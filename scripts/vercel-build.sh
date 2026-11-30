@@ -21,11 +21,11 @@ fi
 export DATABASE_URL_UNPOOLED="$direct"
 export DATABASE_URL="${DATABASE_URL:-$direct}"
 npx prisma generate
-# Les préversions reçoivent la base de production : elles ne la migrent jamais.
-# Seul le déploiement de production applique les migrations, après fusion.
-if [ "${VERCEL_ENV:-production}" = "production" ]; then
+# La production et la préversion (sur la base de test, vérifiée plus haut)
+# appliquent les migrations. Tout autre environnement ne migre jamais.
+if [ "${VERCEL_ENV:-production}" = "production" ] || [ "${VERCEL_ENV:-}" = "preview" ]; then
   npx prisma migrate deploy
 else
-  echo "Préversion (${VERCEL_ENV}) : migrations non appliquées." >&2
+  echo "Environnement ${VERCEL_ENV} : migrations non appliquées." >&2
 fi
 npx react-router build
