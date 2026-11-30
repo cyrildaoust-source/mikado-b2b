@@ -81,6 +81,17 @@ export const BRAND_LIBRARIES: Record<string, BrandLibrary> = {
     access: "dealer_login",
     formats: ["DWG", "SKP"],
   },
+  // Relevées le 30/11/2026 depuis le menu des pages produit de chaque marque.
+  "Audo Copenhagen": {
+    url: "https://audo.presscloud.com/digitalshowroom/#/gallery/2D-3D-Files",
+    access: "public",
+    formats: ["2D", "3D", "Revit"],
+  },
+  "Normann Copenhagen": {
+    url: "https://normann-copenhagen.presscloud.com/digitalshowroom/#/gallery/Technical-Files-Collections",
+    access: "public",
+    formats: ["2D", "3D"],
+  },
 };
 
 const httpsUrl = (v: unknown) => {
