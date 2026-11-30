@@ -14,7 +14,7 @@ import {
 } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import {
-  currentQuoteId,
+  currentQuotePanel,
   quotePanel,
   rememberQuote,
 } from "../services/current-quote.server";
@@ -60,9 +60,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       page ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
       page
         ? null
-        : currentQuoteId(request)
-            .then((id) => quotePanel(c.shop, id, ownerScope(c)))
-            .catch(() => null),
+        : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
     ]);
     return {
       ...list,
