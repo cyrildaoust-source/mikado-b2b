@@ -545,7 +545,7 @@ function AdminView({ data }: { data: AdminData }) {
           <div className="empty-state ref-empty">
             <p className="muted">
               Pas encore de parrainage. Chaque architecte trouve son lien dans
-              « Parrainage ».
+              «{"\u00a0"}Parrainage{"\u00a0"}».
             </p>
           </div>
         )}
