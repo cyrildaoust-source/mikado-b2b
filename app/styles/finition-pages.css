@@ -562,6 +562,11 @@
   font-size: var(--t-body);
   line-height: 1.45;
 }
+.cp-agree a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 @media (max-width: 420px) {
   .cp-names {
     grid-template-columns: minmax(0, 1fr);

@@ -14,17 +14,52 @@ const cookie = createCookie("mikado_devis", {
   sameSite: "lax",
   path: "/",
   secure: process.env.NODE_ENV === "production",
-  maxAge: 60 * 60 * 12,
+  maxAge: 60 * 60 * 24 * 30,
 });
 
+// « Fermer » se retient aussi : sans cela le dernier brouillon se rouvrirait
+// tout seul à la visite suivante.
+const CLOSED = "ferme";
+
 export async function rememberQuote(id: number | null) {
-  return cookie.serialize(id ?? "", id === null ? { maxAge: 0 } : undefined);
+  return cookie.serialize(id ?? CLOSED);
 }
 
 export async function currentQuoteId(request: Request) {
   const value = await cookie.parse(request.headers.get("Cookie"));
   const id = Number(value);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * Devis ouvert à côté du catalogue. Sans choix retenu (première visite, cookie
+ * expiré, devis envoyé depuis), le brouillon modifié en dernier s'ouvre : le
+ * bouton + et le glisser-déposer restent ainsi toujours disponibles. Un devis
+ * fermé à la main reste fermé.
+ */
+export async function currentQuotePanel(
+  request: Request,
+  shop: string,
+  owner: number | null,
+) {
+  const value = await cookie.parse(request.headers.get("Cookie"));
+  if (value === CLOSED) return null;
+  const panel = await quotePanel(shop, await currentQuoteId(request), owner);
+  if (panel) return panel;
+  const recent = await db.quote.findFirst({
+    where: {
+      shop,
+      status: "draft",
+      ...(owner === null ? {} : { ownerId: owner }),
+      OR: [
+        { conversion: null },
+        { conversion: { status: { in: ["preview", "rejected"] } } },
+      ],
+    },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true },
+  });
+  return recent ? quotePanel(shop, recent.id, owner) : null;
 }
 
 /** Résumé du devis ouvert, s'il est encore modifiable par cette personne. */

@@ -35,6 +35,16 @@ export function DecisionPanel({
         </strong>
         <span className="muted">Le {when(d.acceptedAt)}</span>
       </div>
+      {(d.termsAccepted || d.firmOrder) && (
+        <p className="muted decision-consents">
+          {[
+            d.termsAccepted && "Conditions générales de vente acceptées",
+            d.firmOrder && "commande ferme confirmée",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
       {d.remark && (
         <blockquote className="decision-remark">{d.remark}</blockquote>
       )}

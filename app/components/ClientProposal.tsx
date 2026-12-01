@@ -17,6 +17,7 @@ import {
   type Choices,
 } from "../domain/proposal";
 import { safeLogo, sellerLines, type Seller } from "../domain/seller";
+import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
 
 const longDate = (iso: string) =>
@@ -84,6 +85,9 @@ export function ClientProposal({
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
   const busy = useNavigation().state !== "idle";
+  // Le bouton reste grisé tant que les deux cases ne sont pas cochées.
+  const [terms, setTerms] = useState(false);
+  const [firm, setFirm] = useState(false);
   // Sur grand écran, le récapitulatif est une colonne ouverte à droite.
   const summary = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -303,10 +307,32 @@ export function ClientProposal({
               <textarea name="remark" rows={3} maxLength={2000} />
             </label>
             <label className="cp-agree">
-              <input type="checkbox" name="agree" required />
+              <input
+                type="checkbox"
+                name="terms"
+                required
+                checked={terms}
+                onChange={(e) => setTerms(e.currentTarget.checked)}
+              />
               <span>
-                J'accepte cette proposition et je m'engage à la payer selon les
-                conditions indiquées.
+                J'accepte les{" "}
+                <a href={SALES_TERMS_URL} target="_blank" rel="noopener noreferrer">
+                  conditions générales de vente
+                </a>{" "}
+                de Mikado Deco.
+              </span>
+            </label>
+            <label className="cp-agree">
+              <input
+                type="checkbox"
+                name="firm"
+                required
+                checked={firm}
+                onChange={(e) => setFirm(e.currentTarget.checked)}
+              />
+              <span>
+                Je confirme que ma commande est ferme et ne peut être ni annulée
+                ni modifiée.
               </span>
             </label>
             {error && (
@@ -314,7 +340,12 @@ export function ClientProposal({
                 {error}
               </p>
             )}
-            <button className="primary" name="intent" value="accept" disabled={busy}>
+            <button
+              className="primary"
+              name="intent"
+              value="accept"
+              disabled={busy || !terms || !firm}
+            >
               {busy ? "Envoi…" : "Accepter le devis avec obligation de paiement"}
             </button>
           </Form>
