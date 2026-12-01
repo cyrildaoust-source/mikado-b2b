@@ -21,6 +21,7 @@ import {
 } from "../services/catalog-quote.server";
 import {
   currentQuoteId,
+  currentQuotePanel,
   quotePanel,
   rememberQuote,
 } from "../services/current-quote.server";
@@ -41,7 +42,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (!product) throw new Response("Produit introuvable", { status: 404 });
   const [quotes, panel] = await Promise.all([
     openQuotes(c.shop, ownerScope(c)),
-    currentQuoteId(request).then((id) => quotePanel(c.shop, id, ownerScope(c))),
+    currentQuotePanel(request, c.shop, ownerScope(c)),
   ]);
   const wanted = new URL(request.url).searchParams.get("variante") || "";
   const initial =
