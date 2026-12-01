@@ -18,8 +18,15 @@ const choicesSchema = z.object({
 export const acceptSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
   lastName: z.string().trim().min(1, "Indiquez votre nom.").max(80),
-  agree: z.literal("on", {
-    errorMap: () => ({ message: "Cochez la case d'engagement pour accepter." }),
+  terms: z.literal("on", {
+    errorMap: () => ({
+      message: "Cochez la case des conditions générales de vente pour accepter.",
+    }),
+  }),
+  firm: z.literal("on", {
+    errorMap: () => ({
+      message: "Cochez la case de commande ferme pour accepter.",
+    }),
   }),
   remark: z.string().trim().max(2000).default(""),
   choices: z
@@ -76,6 +83,8 @@ export async function acceptProposal(
         acceptedAt: now,
         acceptedIp: (meta.ip || "").slice(0, 100),
         acceptedAgent: (meta.agent || "").slice(0, 300),
+        termsAccepted: true,
+        firmOrder: true,
         net: f.net,
         tax: f.tax,
         gross: f.gross,
@@ -101,6 +110,8 @@ export async function currentDecision(quoteId: number) {
     status: d.status,
     clientName: `${d.clientFirstName} ${d.clientLastName}`,
     remark: d.remark,
+    termsAccepted: d.termsAccepted,
+    firmOrder: d.firmOrder,
     acceptedAt: d.acceptedAt.toISOString(),
     deadline: d.deadline.toISOString(),
     late: d.status === "accepted" && d.deadline <= new Date(),

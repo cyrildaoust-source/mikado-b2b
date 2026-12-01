@@ -52,7 +52,8 @@ async function setup() {
 const form = (choices: object, extra: object = {}) => ({
   firstName: "Anne",
   lastName: "Dupont",
-  agree: "on",
+  terms: "on",
+  firm: "on",
   remark: "",
   choices: JSON.stringify(choices),
   ...extra,
@@ -60,11 +61,15 @@ const form = (choices: object, extra: object = {}) => ({
 
 test("acceptation : montants refaits côté serveur, première décision seulement", async () => {
   const { u, q, token } = await setup();
-  await assert.rejects(() => acceptProposal(token, form({}, { agree: "" })), /engagement/);
+  await assert.rejects(() => acceptProposal(token, form({}, { terms: "" })), /conditions générales/);
+  await assert.rejects(() => acceptProposal(token, form({}, { firm: "" })), /commande ferme/);
   const d = await acceptProposal(token, form({ groups: { g: "b" }, options: { opt: true, liv: false } }));
   // 800 + 200 option + 5 % de 1 000 = 1 050 HTVA ; la livraison ne se décoche pas.
   assert.equal(d.net, 105000);
   assert.equal(d.gross, 127050);
+  // Les deux cases cochées sont gardées avec l'heure de l'accord.
+  assert.equal(d.termsAccepted, true);
+  assert.equal(d.firmOrder, true);
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "accepted");
   await assert.rejects(() => acceptProposal(token, form({})), /déjà reçu une réponse/);
 
