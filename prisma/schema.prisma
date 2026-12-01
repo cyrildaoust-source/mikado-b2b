@@ -303,6 +303,11 @@ model QuoteDecision {
   acceptedAt        DateTime  @default(now())
   acceptedIp        String    @default("")
   acceptedAgent     String    @default("")
+  /// Cases cochées par le client avant d'accepter (Cyril, 01/12/2026) :
+  /// conditions générales de vente, commande ferme ni annulable ni modifiable.
+  /// L'heure de l'accord est acceptedAt.
+  termsAccepted     Boolean   @default(false)
+  firmOrder         Boolean   @default(false)
   /// Montants du client, recalculés côté serveur sur la révision figée (centimes).
   net               Int
   tax               Int

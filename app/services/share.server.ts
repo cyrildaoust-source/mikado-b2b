@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import db from "../db.server";
+import { withAcceptance } from "../domain/acceptance-pdf";
 import { quoteSchema, reference } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 
@@ -168,14 +169,49 @@ export async function sharePdf(token: string) {
       revokedAt: true,
       expiresAt: true,
       quote: { select: { id: true, number: true, status: true, createdAt: true } },
-      revision: { select: { pdf: true, publishedNumber: true } },
+      revision: { select: { id: true, pdf: true, publishedNumber: true } },
     },
   });
   if (!s || s.revokedAt || s.expiresAt <= new Date() || s.quote.status === "deleted")
     return null;
   if (!s.revision.pdf) return null;
+  const number = s.quote.number || reference(s.quote.id, s.quote.createdAt);
+  const version = s.revision.publishedNumber || 1;
+  // Après l'acceptation, le client télécharge le PDF signé.
+  const accepted = await acceptanceForRevision(s.quote.id, s.revision.id);
+  if (accepted)
+    return {
+      bytes: Buffer.from(
+        await withAcceptance(s.revision.pdf, { ...accepted, number, version }),
+      ),
+      name: `${number}-R${version}-signe.pdf`,
+    };
   return {
     bytes: Buffer.from(s.revision.pdf),
-    name: `${s.quote.number || reference(s.quote.id, s.quote.createdAt)}-R${s.revision.publishedNumber}.pdf`,
+    name: `${number}-R${s.revision.publishedNumber}.pdf`,
   };
+}
+
+const acceptanceSelect = {
+  clientFirstName: true,
+  clientLastName: true,
+  acceptedAt: true,
+  acceptedIp: true,
+  termsAccepted: true,
+  firmOrder: true,
+  remark: true,
+  net: true,
+  tax: true,
+  gross: true,
+  architectName: true,
+  architectSignedAt: true,
+} as const;
+
+/** Décision en cours (non rouverte) sur cette révision, s'il y en a une. */
+export async function acceptanceForRevision(quoteId: number, revisionId: number) {
+  return db.quoteDecision.findFirst({
+    where: { quoteId, revisionId, status: { not: "reopened" } },
+    orderBy: { acceptedAt: "desc" },
+    select: acceptanceSelect,
+  });
 }
