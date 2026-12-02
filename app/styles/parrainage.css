@@ -268,10 +268,11 @@
 }
 .ref-empty {
   padding: 28px 20px;
+  text-align: left;
 }
 .ref-empty p {
   margin: 0 0 4px;
-  max-width: 60ch;
+  max-width: none;
 }
 
 /* ---------- Simulateur ---------- */
