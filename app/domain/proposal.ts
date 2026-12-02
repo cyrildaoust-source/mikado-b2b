@@ -37,7 +37,14 @@ export function initialChoices(s: QuoteState): Choices {
  * total envoyé par le navigateur.
  */
 export function applyChoices(raw: QuoteState, choices: Partial<Choices>): QuoteState {
-  const s = clientView(raw);
+  return selectChoices(clientView(raw), choices);
+}
+
+/**
+ * Mêmes choix posés sur le devis de l'architecte, remises comprises : il
+ * reprend ainsi la composition envoyée par son client sans accepter.
+ */
+export function selectChoices(s: QuoteState, choices: Partial<Choices>): QuoteState {
   const allowed = new Set(choosableOptions(s).map((e) => e.id));
   return repriceExtras({
     ...s,
@@ -59,4 +66,23 @@ export function applyChoices(raw: QuoteState, choices: Partial<Choices>): QuoteS
 export function productBlock(s: QuoteState, groupId: string) {
   const g = s.groups.find((x) => x.id === groupId)!;
   return { group: g, options: optionsOf(s, groupId).filter((e) => !e.deliveryFee) };
+}
+
+/** Ce que le client a changé par rapport à la proposition, en phrases courtes. */
+export function choiceChanges(s: QuoteState, choices: Partial<Choices>): string[] {
+  const init = initialChoices(s);
+  const out: string[] = [];
+  for (const g of s.groups) {
+    const pick = choices.groups?.[g.id];
+    if (!pick || pick === init.groups[g.id]) continue;
+    const to = g.items.find((i) => i.id === pick);
+    const from = g.items.find((i) => i.id === init.groups[g.id]);
+    if (to) out.push(from ? `Préfère ${to.name} à ${from.name}` : `Préfère ${to.name}`);
+  }
+  for (const e of choosableOptions(s)) {
+    const v = choices.options?.[e.id];
+    if (typeof v === "boolean" && v !== init.options[e.id])
+      out.push(v ? `Ajoute l'option ${e.name}` : `Retire l'option ${e.name}`);
+  }
+  return out;
 }

@@ -1,6 +1,7 @@
-import { Form, Link, useFetcher, useNavigation } from "react-router";
+import { Form, Link, useNavigation } from "react-router";
 import { money } from "../../domain/quote";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
+import { PROJECT_STEP_LABEL } from "../../domain/orders";
 import {
   FOLLOW_UP_DAYS,
   percent,
@@ -53,6 +54,13 @@ const ACCEPTED = "Accepté par le client";
 function todos(quotes: DashboardQuote[]): Todo[] {
   const out: Todo[] = [];
   for (const q of quotes) {
+    if (q.feedbackAt)
+      out.push({
+        q,
+        rank: 0,
+        tone: "info",
+        text: `Le client a envoyé ses choix et remarques le ${day(q.feedbackAt)} : préparez une nouvelle version`,
+      });
     if (q.stage === "check")
       out.push({
         q,
@@ -132,59 +140,34 @@ function Who({ q, admin }: { q: DashboardQuote; admin: boolean }) {
   );
 }
 
-const TRACK = [
-  { key: "supplierOrderedAt", label: "Commandé chez la marque" },
-  { key: "arrivedAt", label: "Arrivé chez Mikado" },
-  { key: "deliveredAt", label: "Livré" },
-] as const;
-
 /**
- * Suivi de la commande : Mikado Deco coche chaque étape, l'architecte voit
- * les mêmes étapes et leur date (Cyril, 02/12/2026).
+ * Commandes chez les marques : Mikado Deco coche chaque marque, l'architecte
+ * voit où en est son projet (Cyril, 02/12/2026).
  */
-function Track({ q, editable }: { q: DashboardQuote; editable: boolean }) {
-  const f = useFetcher();
-  if (!q.track) return <span className="muted">Dès la confirmation</span>;
-  const track = { ...q.track };
-  // Affichage immédiat du clic, avant la réponse du serveur.
-  if (f.formData) {
-    const k = String(f.formData.get("step")) as keyof typeof track;
-    track[k] = f.formData.get("done") === "1" ? new Date().toISOString() : null;
-  }
+function Progress({ q, admin }: { q: DashboardQuote; admin: boolean }) {
+  const p = q.progress;
+  if (!p) return <span className="muted">Dès la contresignature</span>;
+  const tone =
+    p.step === "delivered" || p.step === "arrived"
+      ? "success"
+      : p.step === "todo"
+        ? "warning"
+        : undefined;
   return (
-    <ol className="dash-track">
-      {TRACK.map((s) => {
-        const at = track[s.key];
-        const body = (
-          <>
-            <span className="dash-track-dot" aria-hidden="true" />
-            <span className="dash-track-label">{s.label}</span>
-            {at && <small>{day(at)}</small>}
-          </>
-        );
-        return (
-          <li key={s.key} className={at ? "done" : undefined}>
-            {editable ? (
-              <f.Form method="post" action="/app/suivi">
-                <input type="hidden" name="quote" value={q.id} />
-                <input type="hidden" name="step" value={s.key} />
-                <input type="hidden" name="done" value={at ? "0" : "1"} />
-                <button
-                  type="submit"
-                  className="dash-track-button"
-                  aria-pressed={!!at}
-                  title={at ? "Décocher cette étape" : "Cocher cette étape"}
-                >
-                  {body}
-                </button>
-              </f.Form>
-            ) : (
-              body
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      <s-badge tone={tone}>{PROJECT_STEP_LABEL[p.step]}</s-badge>
+      {p.total > 0 && p.step !== "delivered" && (
+        <small>
+          {p.ordered}/{p.total} commandée{p.total > 1 ? "s" : ""} · {p.arrived}/
+          {p.total} arrivée{p.total > 1 ? "s" : ""}
+        </small>
+      )}
+      {admin && (
+        <small>
+          <Link to={`/app/commandes?projet=${q.id}`}>Suivre les marques</Link>
+        </small>
+      )}
+    </>
   );
 }
 
@@ -325,7 +308,9 @@ export function DashboardView({
   const sent = quotes
     .filter((q) => q.stage === "sent")
     .sort((a, b) => (a.sentAt || "").localeCompare(b.sentAt || ""));
-  const ordered = quotes.filter((q) => q.stage === "ordered").slice(0, 12);
+  const ordered = quotes
+    .filter((q) => q.stage === "ordered" || q.progress)
+    .slice(0, 12);
   const preparing = quotes
     .filter((q) => q.stage === "draft" || q.stage === "ready")
     .slice(0, 5);
@@ -377,11 +362,11 @@ export function DashboardView({
             </>
           ) : (
             <>
-              <Link className="button primary" to="/app/a-facturer">
-                À facturer
+              <Link className="button primary" to="/app/commandes">
+                Commandes par marque
               </Link>
-              <Link className="button" to="/app/utilisateurs">
-                Architectes
+              <Link className="button" to="/app/a-facturer">
+                À facturer
               </Link>
             </>
           )}
@@ -618,7 +603,9 @@ export function DashboardView({
                           >
                             {q.confirmed
                               ? q.delivery || "Confirmée"
-                              : "Provisoire"}
+                              : q.stage === "ordered"
+                                ? "Provisoire"
+                                : "Contresigné"}
                           </s-badge>
                           <small>
                             {q.orderName}
@@ -629,10 +616,11 @@ export function DashboardView({
                           <LeadText q={q} />
                         </td>
                         <td data-label="Arrivée chez Mikado">
-                          {q.delivery === "Livrée" || q.track?.deliveredAt ? (
+                          {q.delivery === "Livrée" ||
+                          q.progress?.step === "delivered" ? (
                             "Livrée"
-                          ) : q.track?.arrivedAt ? (
-                            `Arrivée le ${day(q.track.arrivedAt)}`
+                          ) : q.progress?.step === "arrived" ? (
+                            "Arrivée"
                           ) : q.arrival ? (
                             <>
                               {day(q.arrival.from) === day(q.arrival.to)
@@ -659,7 +647,7 @@ export function DashboardView({
                           )}
                         </td>
                         <td data-label="Suivi">
-                          <Track q={q} editable={admin} />
+                          <Progress q={q} admin={admin} />
                         </td>
                         <td data-label="Total HTVA" className="dash-num">
                           {money(q.total)}

@@ -1,6 +1,10 @@
 import { SharePanel } from "./quote/SharePanel";
 import { DecisionPanel } from "./quote/DecisionPanel";
 import type { CurrentDecision } from "../services/decision.server";
+import type { QuoteFeedbackView } from "../services/feedback.server";
+import type { ProjectOrders } from "../services/orders.server";
+import { FeedbackPanel } from "./quote/FeedbackPanel";
+import { ProjectOrdersPanel } from "./orders/OrderControls";
 import type { ActiveShare } from "../services/share.server";
 import { ProPrice } from "./ProPrice";
 import { proBilling, publicMerchandise } from "../domain/pro";
@@ -110,8 +114,14 @@ export default function Editor({
   decision = null,
   signerName = "",
   canSign = false,
+  feedbacks = [],
+  orders = null,
+  ordersEditable = false,
 }: {
   decision?: CurrentDecision | null;
+  feedbacks?: QuoteFeedbackView[];
+  orders?: ProjectOrders | null;
+  ordersEditable?: boolean;
   signerName?: string;
   canSign?: boolean;
   q: RecordQuote;
@@ -1430,6 +1440,10 @@ export default function Editor({
           signerName={signerName}
           canSign={canSign}
         />
+      )}
+      {orders && <ProjectOrdersPanel project={orders} editable={ordersEditable} />}
+      {q.status === "draft" && feedbacks.length > 0 && (
+        <FeedbackPanel feedbacks={feedbacks} version={q.version} disabled={busy || dirty} />
       )}
       {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
           à faire ici, donc rien à l'écran (Cyril, 02/12/2026). */}

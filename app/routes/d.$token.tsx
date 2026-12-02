@@ -12,6 +12,8 @@ import { acceptProposal, decisionForShare } from "../services/decision.server";
 import { useMemo } from "react";
 import { ZodError } from "zod";
 import { clientQuote, fromClientQuote } from "../domain/client-quote";
+import { feedbackForShare, sendFeedback } from "../services/feedback.server";
+import { clientTracking } from "../services/orders.server";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -60,6 +62,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       quote: clientQuote(share.state),
       pdfHref: `/d/${String(params.token)}/pdf`,
       decision: await decisionForShare(share.shareId),
+      feedback: await feedbackForShare(share.shareId),
+      // Suivi de la commande, une fois acceptée et contresignée.
+      tracking: await clientTracking(share.quoteId),
     },
     { headers: PRIVATE },
   );
@@ -71,6 +76,22 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (origin && origin !== "null" && new URL(origin).host !== new URL(request.url).host)
     return data({ ok: false as const, error: "Origine refusée." }, { status: 403, headers: PRIVATE });
   const form = Object.fromEntries(await request.formData());
+  if (form.intent === "feedback")
+    try {
+      await sendFeedback(String(params.token), form);
+      return data({ ok: true as const, feedback: true }, { headers: PRIVATE });
+    } catch (e) {
+      const error =
+        e instanceof ZodError
+          ? e.issues[0]?.message || "Vérifiez le formulaire."
+          : e instanceof Error
+            ? e.message
+            : "Envoi impossible.";
+      return data(
+        { ok: false as const, error, feedback: true },
+        { status: 400, headers: PRIVATE },
+      );
+    }
   try {
     await acceptProposal(String(params.token), form, {
       ip:
@@ -125,7 +146,10 @@ export default function SharedQuote() {
         expiresAt={d.expiresAt}
         pdfHref={d.pdfHref}
         decision={d.decision}
-        error={result && !result.ok ? result.error : undefined}
+        feedback={d.feedback}
+        tracking={d.tracking}
+        error={result && !result.ok && !("feedback" in result) ? result.error : undefined}
+        feedbackError={result && !result.ok && "feedback" in result ? result.error : undefined}
       />
     </main>
   );

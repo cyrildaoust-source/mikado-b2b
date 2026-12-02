@@ -135,6 +135,7 @@ export async function lineFor(
       image: product.image,
       vatRate: 21,
       family: product.productType || undefined,
+      vendor: product.vendor || undefined,
     });
   const [line] = (await productsByIds(admin, [variantId])).items;
   if (!line.taxable)

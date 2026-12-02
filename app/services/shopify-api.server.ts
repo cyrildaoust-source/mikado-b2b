@@ -570,6 +570,7 @@ type CatalogVariant = {
   product: {
     description: string;
     productType?: string;
+    vendor?: string;
     featuredMedia?: {
       preview: { image: { url: string } | null } | null;
     } | null;
@@ -599,6 +600,7 @@ function catalogLine(v: CatalogVariant, taxesIncluded: boolean) {
     taxable: v.taxable,
     requiresShipping: true,
     family: v.product.productType || undefined,
+    vendor: v.product.vendor || undefined,
   });
 }
 export async function productsByIds(admin: Admin | null, ids: string[]) {

@@ -188,6 +188,10 @@ function ProNav({
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.8 6 3.2-6 3.2L2 5z"/><path d="m2 8 6 3.2L14 8M2 11l6 3.2 6-3.2"/></svg>
               Matières
             </NavLink>
+            <NavLink to="/app/commandes">
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z"/><path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7"/></svg>
+              Commandes
+            </NavLink>
             <NavLink to="/app/a-facturer">
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M1.5 6.5h13M4 10h3"/></svg>
               À facturer

@@ -66,6 +66,8 @@ import {
   createShare,
   revokeShares,
 } from "../services/share.server";
+import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
+import { loadOrders } from "../services/orders.server";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: `${data?.q?.number || "Devis"} · Mikado Deco Pro` },
@@ -97,6 +99,12 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     odooUrl: c.demo ? null : odooPublicUrl(),
     share: await activeShare(q.id),
     decision: await currentDecision(q.id),
+    feedbacks: await quoteFeedbacks(q.id),
+    // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
+    orders:
+      (await loadOrders(c.shop, c.admin, { quoteId: q.id }).catch(() => null))
+        ?.projects[0] ?? null,
+    ordersEditable: !isExternal(c),
     signerName: c.user?.name ?? "",
     canSign: await canSignQuote(q.ownerId, c),
   }, { headers });
@@ -244,6 +252,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
         isExternal(c) ? externalState(parsed) : parsed,
       );
       return { ok: "Devis enregistré." };
+    }
+    if (intent === "apply-feedback") {
+      await applyFeedback(c.shop, id, version, Number(form.get("feedback")));
+      return { ok: "Choix du client repris. Vérifiez le devis, puis préparez le PDF de la nouvelle version." };
     }
     if (intent === "duplicate") {
       requireCanCreateQuotes(c);

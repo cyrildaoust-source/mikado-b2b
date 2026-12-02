@@ -50,6 +50,48 @@ function Photo({ l }: { l: Line }) {
   return src ? <img className="cp-photo" src={src} alt="" loading="lazy" /> : null;
 }
 
+/** Où en est la commande, après la contresignature de l'architecte. */
+function Tracking({
+  tracking: t,
+  from,
+}: {
+  tracking: NonNullable<Parameters<typeof ClientProposal>[0]["tracking"]>;
+  from: string;
+}) {
+  const p = t.progress;
+  const steps = [
+    { label: `Commande confirmée par ${from}`, done: true, at: t.since },
+    {
+      label: "Commandée chez les fabricants",
+      done: !!t.deliveredAt || (p.total > 0 && p.ordered === p.total),
+      note: !t.deliveredAt && p.ordered > 0 && p.ordered < p.total ? `${p.ordered} sur ${p.total}` : null,
+    },
+    {
+      label: "Arrivée chez Mikado Deco",
+      done: !!t.deliveredAt || (p.total > 0 && p.arrived === p.total),
+      note: !t.deliveredAt && p.arrived > 0 && p.arrived < p.total ? `${p.arrived} sur ${p.total}` : null,
+    },
+    { label: "Livrée", done: !!t.deliveredAt, at: t.deliveredAt },
+  ];
+  return (
+    <section className="cp-tracking" aria-label="Suivi de votre commande">
+      <h2>Suivi de votre commande</h2>
+      <ol>
+        {steps.map((st) => (
+          <li key={st.label} className={st.done ? "done" : undefined}>
+            <span className="cp-tracking-dot" aria-hidden="true" />
+            <span>
+              {st.label}
+              {"note" in st && st.note && <small>{st.note}</small>}
+              {"at" in st && st.at && st.done && <small>{longDate(st.at)}</small>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /**
  * Proposition vue par le client final, pensée pour le téléphone. Le client
  * compare les alternatives et coche les options ; le total suit, calculé comme
@@ -65,7 +107,19 @@ export function ClientProposal({
   pdfHref,
   decision = null,
   error,
+  feedback = null,
+  feedbackError,
+  tracking = null,
 }: {
+  /** Dernier envoi de choix et remarques sans acceptation. */
+  feedback?: { name: string; at: string } | null;
+  feedbackError?: string;
+  /** Suivi de la commande, après contresignature. */
+  tracking?: {
+    since: string | null;
+    deliveredAt: string | null;
+    progress: { total: number; ordered: number; arrived: number };
+  } | null;
   /** Décision déjà enregistrée : la page passe en lecture seule. */
   decision?: {
     name: string;
@@ -129,6 +183,7 @@ export function ClientProposal({
           . {from} revient vers vous pour la suite.
         </p>
       )}
+      {tracking && <Tracking tracking={tracking} from={from} />}
       <header className="cp-head">
         {logo && <img className="cp-logo" src={logo} alt={`Logo de ${from}`} />}
         <p className="cp-from">{from}</p>
@@ -283,6 +338,53 @@ export function ClientProposal({
       </section>
 
       {!locked && (
+        <section className="cp-section cp-feedback" id="remarques">
+          <h2>Pas encore prêt à valider ?</h2>
+          <p className="cp-note">
+            Envoyez vos choix et vos questions à {from}, sans engagement. Vos
+            choix ci-dessus partent avec votre message ; une proposition
+            ajustée vous revient.
+          </p>
+          {feedback && (
+            <p className="cp-sent" role="status">
+              Message envoyé le{" "}
+              {new Date(feedback.at).toLocaleString("fr-BE", {
+                dateStyle: "long",
+                timeStyle: "short",
+                timeZone: "Europe/Brussels",
+              })}
+              . Vous pouvez en envoyer un autre.
+            </p>
+          )}
+          <Form method="post" className="cp-form" key={feedback?.at ?? "new"}>
+            <input type="hidden" name="choices" value={JSON.stringify(choices)} />
+            <label>
+              Votre nom
+              <input
+                name="name"
+                autoComplete="name"
+                required
+                maxLength={120}
+                defaultValue={feedback?.name ?? who ?? ""}
+              />
+            </label>
+            <label>
+              Vos remarques ou questions
+              <textarea name="message" rows={4} required maxLength={2000} />
+            </label>
+            {feedbackError && (
+              <p role="alert" className="error">
+                {feedbackError}
+              </p>
+            )}
+            <button name="intent" value="feedback" disabled={busy}>
+              {busy ? "Envoi…" : "Envoyer mes choix et remarques"}
+            </button>
+          </Form>
+        </section>
+      )}
+
+      {!locked && (
         <section className="cp-section cp-accept" id="accepter">
           <h2>Accepter la proposition</h2>
           <p className="cp-note">
@@ -385,6 +487,21 @@ export function ClientProposal({
                 <span>{money(st.amount)}</span>
               </div>
             ))}
+            {!locked && (
+              <a
+                className="cp-to-feedback"
+                href="#remarques"
+                onClick={() => {
+                  if (
+                    summary.current &&
+                    !window.matchMedia("(min-width: 1024px)").matches
+                  )
+                    summary.current.open = false;
+                }}
+              >
+                Envoyer une remarque sans accepter
+              </a>
+            )}
             {!locked && (
               <a
                 className="cp-to-accept"

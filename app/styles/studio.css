@@ -958,67 +958,265 @@ dialog::backdrop {
 }
 
 /* ------------------------------------------------------------------ */
-/* Suivi de commande (Cyril, 02/12/2026)                               */
+/* Commandes par marque et suivi (Cyril, 02/12/2026)                   */
 /* ------------------------------------------------------------------ */
-.dash-track {
-  display: grid;
-  gap: 4px;
-  min-width: 210px;
-  justify-items: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-}
-.dash-track li {
-  color: var(--ink-3);
-}
-.dash-track li.done {
-  color: var(--ink);
-}
-.dash-track li > span,
-.dash-track-button {
+.orders-tabs {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.orders-tabs a {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-2);
+  text-decoration: none;
 }
-.dash-track small {
-  margin-left: auto;
+.orders-tabs a span {
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
-.dash-track-dot {
+.orders-tabs a[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.orders-tabs a[aria-current="page"] span {
+  color: rgba(255, 255, 255, 0.7);
+}
+.orders-group {
+  padding: 18px 20px 6px;
+}
+.orders-group + .orders-group {
+  margin-top: 16px;
+}
+.orders-group h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.orders-empty {
+  padding: 18px 20px;
+}
+.orders-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orders-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(260px, auto);
+  gap: 10px 24px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.orders-project {
+  display: grid;
+  gap: 2px;
+}
+.orders-project a {
+  font-weight: 600;
+}
+.orders-lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.orders-lines small {
+  color: var(--ink-3);
+}
+.orders-qty {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.orders-controls {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.orders-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+.orders-form {
+  flex-wrap: nowrap;
+}
+.orders-form input {
+  flex: 1 1 180px;
+  min-width: 0;
+  width: auto;
+}
+.orders-form button {
   flex: none;
-  width: 10px;
-  height: 10px;
+  white-space: nowrap;
+}
+.orders-controls form:not(.orders-form) {
+  margin: 0;
+}
+.orders-state {
+  display: inline-grid;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.orders-state small {
+  color: var(--ink-3);
+}
+.orders-state.is-done {
+  color: var(--ok);
+}
+@media (max-width: 900px) {
+  .orders-list > li {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Suivi dans le devis */
+.orders-panel {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.orders-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.orders-panel-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.orders-brands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orders-brands > li,
+.orders-delivery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 20px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.orders-brand {
+  display: grid;
+  gap: 4px;
+}
+@media (max-width: 700px) {
+  .orders-brands > li,
+  .orders-delivery {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Retours du client dans le devis */
+.feedback-panel {
+  border-color: var(--brass, var(--line-strong));
+}
+.feedback-item {
+  display: grid;
+  gap: 8px;
+}
+.feedback-changes {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+}
+.feedback-older summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.feedback-older .feedback-item {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Page client : remarques sans accepter, suivi de commande */
+.cp-feedback .cp-note {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.cp-feedback .cp-form button {
+  justify-self: start;
+  padding: 0 18px;
+}
+.cp-sent {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.cp a.cp-to-feedback {
+  display: block;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
+}
+.cp-tracking {
+  margin: 0 0 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.cp-tracking h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.cp-tracking ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cp-tracking li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ink-3);
+}
+.cp-tracking li.done {
+  color: var(--ink);
+}
+.cp-tracking li > span:last-child {
+  display: grid;
+}
+.cp-tracking small {
+  color: var(--ink-3);
+}
+.cp-tracking-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
   border: 1.5px solid currentColor;
   border-radius: 50%;
 }
-.dash-track li.done .dash-track-dot {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.dash-track li > :not(form) {
-  display: inline-flex;
-}
-.dash-track form {
-  margin: 0;
-}
-button.dash-track-button {
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-button.dash-track-button:hover .dash-track-label {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.cp-tracking li.done .cp-tracking-dot {
+  border-color: var(--ok);
+  background: var(--ok);
 }
 
 /* Vider les devis : carte à part, en bas de la page Accès */
