@@ -166,14 +166,14 @@ test("Google Places : appels serveur, clé jamais renvoyée", async () => {
 test("fiche cabinet : champs requis pour une proposition", () => {
   const full = {
     kind: "company" as "company" | "individual", name: "Atelier A", address: "Rue 1\n1000 Bruxelles", vat: "BE0403170701",
-    legalForm: "SRL", rpm: "Bruxelles", iban: "BE68539007547034",
+    legalForm: "SRL", rpm: "Bruxelles",
     contactFirstName: "Anne", contactLastName: "Lemaire", email: "a@b.be", phone: "02",
   };
+  // Sans IBAN : il est facultatif et n'empêche pas le partage (Cyril, 02/12/2026).
   assert.deepEqual(firmMissing(full), []);
-  assert.deepEqual(firmMissing({ ...full, legalForm: "", rpm: "", iban: "" }), [
+  assert.deepEqual(firmMissing({ ...full, legalForm: "", rpm: "" }), [
     "la forme juridique",
     "le tribunal de l'entreprise (RPM)",
-    "l'IBAN",
   ]);
   // Un indépendant n'a ni forme juridique ni RPM.
   assert.deepEqual(firmMissing({ ...full, kind: "individual" as const, legalForm: "", rpm: "" }), []);
@@ -188,6 +188,7 @@ test("mentions légales : TVA selon le régime, RPM, IBAN, Ordre", () => {
   assert.equal(displayName(f), "Atelier A SRL");
   assert.equal(displayName({ ...f, name: "Atelier A srl" }), "Atelier A srl");
   assert.deepEqual(legalLines(f), ["TVA BE 0403.170.701 · RPM Bruxelles", "IBAN BE68 5390 0754 7034"]);
+  assert.deepEqual(legalLines({ ...f, iban: "", bic: "GEBABEBB" }), ["TVA BE 0403.170.701 · RPM Bruxelles"]);
   assert.equal(vatMention(f.vat, "franchise"), "TVA 0403.170.701");
   assert.equal(vatMention(f.vat, "exempt"), "N° d'entreprise 0403.170.701");
   const solo = { ...f, kind: "individual", name: "Anne Lemaire", tradeName: "Studio L", legalForm: "", rpm: "Bruxelles", orderNumber: "B-12345" };

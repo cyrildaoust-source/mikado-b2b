@@ -234,12 +234,12 @@ du cabinet ne se fige ni ne se partage tant qu'un champ requis manque (`firmMiss
 | Les deux | N° Ordre des architectes | non | imprimé s'il est donné |
 | Adresse | Rue et numéro, code postal, commune, pays | oui | siège ou domicile, CDE art. III.25 |
 | Adresse | Boîte | non | |
-| Paiement | IBAN | oui | CDE art. III.26 (au moins un compte), contrôlé ISO 13616 |
+| Paiement | IBAN | non | imprimé s'il est donné, contrôlé ISO 13616 (Cyril : pas demandé d'office) |
 | Paiement | BIC | non | |
 | Logo | | non | |
 
 Le pied de la proposition et du PDF reprend ces mentions (`app/domain/firm-legal.ts`,
-`legalLines`) : mention TVA et RPM, IBAN et BIC, numéro de l'Ordre. Une fiche créée avant
+`legalLines`) : mention TVA et RPM, IBAN et BIC s'ils sont donnés, numéro de l'Ordre. Une fiche créée avant
 ces champs doit être complétée avant le prochain partage.
 
 ### Proposition en ligne

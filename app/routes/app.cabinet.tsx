@@ -576,7 +576,7 @@ export default function Cabinet() {
             <legend className="firm-card-title">Paiement</legend>
             <div className="firm-fields">
               <label className="firm-wide-2">
-                IBAN
+                <Optional>IBAN</Optional>
                 <input
                   name="iban"
                   value={legal.iban}
@@ -588,7 +588,7 @@ export default function Cabinet() {
                   inputMode="text"
                 />
                 <small className="firm-help">
-                  Le compte sur lequel vos clients vous paient. La loi demande au moins un compte sur vos offres.
+                  Imprimé en bas de vos propositions s'il est rempli, pour que le client sache où payer.
                 </small>
               </label>
               <label>

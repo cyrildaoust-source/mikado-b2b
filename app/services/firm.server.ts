@@ -194,7 +194,6 @@ export function firmMissing(
     | "vat"
     | "legalForm"
     | "rpm"
-    | "iban"
     | "contactFirstName"
     | "contactLastName"
     | "email"
@@ -211,7 +210,6 @@ export function firmMissing(
     [!f.vat, "le numéro d'entreprise"],
     [company && !f.rpm, "le tribunal de l'entreprise (RPM)"],
     [!f.address, "l'adresse"],
-    [!f.iban, "l'IBAN"],
   ];
   return checks.filter(([missing]) => missing).map(([, label]) => label);
 }
