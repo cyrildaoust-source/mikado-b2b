@@ -856,3 +856,103 @@ dialog::backdrop {
     justify-content: flex-start;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Éditeur allégé (Cyril, 02/12/2026 : « beaucoup trop d'informations ») */
+/* Reste visible : produit, quantité, prix, remise, total, prix pro.   */
+/* Passe au second plan : actions de ligne, détails, rappels.          */
+/* ------------------------------------------------------------------ */
+
+/* Le numéro est déjà dans le fil d'Ariane */
+.quote-header .eyebrow {
+  display: none;
+}
+
+/* Les colonnes disent déjà « Prix HTVA » */
+.section-toolbar > span.muted {
+  visibility: hidden;
+}
+
+/* Lien client : une ligne, le bouton à droite */
+.share-panel:not(:has(.share-url)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 10px 12px 10px 16px;
+}
+.share-panel:not(:has(.share-url)) .share-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.share-panel:not(:has(.share-url)) .share-actions {
+  justify-content: flex-end;
+}
+
+/* Prix pro : gris discret, il reste lisible sans tirer l'œil */
+.quote-lot .pro-price {
+  color: var(--ink-3);
+}
+
+/* Actions de ligne : au survol ou quand la ligne est active.
+   Sur écran tactile, elles restent visibles. */
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .group-footer,
+  .quote-lot .product-row .product-details {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .quote-lot .alternative-group:hover .group-footer,
+  .quote-lot .alternative-group:focus-within .group-footer,
+  .quote-lot .group-footer:has(details[open]),
+  .quote-lot .group-footer:has(.alternative-hint),
+  .quote-lot .alternative-group.is-target .group-footer,
+  .quote-lot .product-row:hover .product-details,
+  .quote-lot .product-row:focus-within .product-details,
+  .quote-lot .product-details:has(details[open]) {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .product-row .product-details {
+    margin-top: -6px;
+  }
+  .quote-lot .product-row .product-details details > summary {
+    min-height: 0;
+    padding-block: 0;
+    line-height: 18px;
+  }
+  .quote-lot .group-footer {
+    margin-top: -4px;
+    padding-bottom: 4px;
+  }
+  .quote-lot .group-footer button.add-action,
+  .quote-lot .group-footer details > summary {
+    min-height: 24px;
+    padding-block: 0;
+  }
+}
+/* Téléphone : les actions d'une ligne tiennent sur une seule rangée */
+@media (max-width: 700px) {
+  .quote-lot .group-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 14px;
+    padding-top: 0;
+  }
+  .quote-lot .group-footer button.add-action {
+    width: auto;
+    min-height: 32px;
+    padding-inline: 0;
+    font-size: 12px;
+  }
+  .quote-lot .group-footer > details:not([open]) > summary {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+  .quote-lot .product-row .product-details {
+    margin-top: -4px;
+  }
+}

@@ -57,8 +57,7 @@ export function SharePanel({
           <span className="muted">Le dernier lien a expiré.</span>
         ) : (
           <span className="muted">
-            Votre client ouvre la proposition par un lien privé, sans compte.
-            Les prix sont figés jusqu’à la date de validité.
+            Un lien privé pour votre client, sans compte.
           </span>
         )}
       </div>
