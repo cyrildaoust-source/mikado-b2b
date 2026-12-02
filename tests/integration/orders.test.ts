@@ -144,3 +144,23 @@ test("commandes par marque : après contresignature, cochées et suivies jusqu'�
   );
   setMailTransport(null);
 });
+
+test("compte boutique : devis facturé au client, sans classe ; grille des matières", async () => {
+  setMailTransport(async () => ({ sent: true as const, id: "x" }));
+  const { listClasses, architectStatus } = await import("../../app/services/classes.server");
+  assert.deepEqual(
+    (await listClasses()).map((k) => `${k.name} ${k.discount}`),
+    ["Lin 10", "Chêne 12", "Travertin 14", "Laiton 17", "Marbre 20"],
+  );
+  const { u, q, token } = await setup();
+  await db.user.update({ where: { id: u.id }, data: { house: true } });
+  assert.equal(await architectStatus(shop, u.id), null);
+  await acceptProposal(token, {
+    firstName: "Anne", lastName: "Dupont", terms: "on", firm: "on", remark: "",
+    choices: JSON.stringify({}),
+  });
+  await signDecision(shop, q.id, { id: u.id, role: "architect", name: u.name }, { name: "Mikado", confirm: "on" });
+  const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id } });
+  assert.equal(JSON.parse(d.billing!).kind, "direct");
+  setMailTransport(null);
+});

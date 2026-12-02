@@ -140,6 +140,9 @@ model User {
   email        String    @unique
   name         String
   role         String    @default("architect")
+  /// Compte boutique de Mikado Deco (rôle architect) : fait des devis comme un
+  /// architecte, mais facturés au client, sans classe ni remise pro.
+  house        Boolean   @default(false)
   passwordHash String?
   active       Boolean   @default(true)
   createdAt    DateTime  @default(now())

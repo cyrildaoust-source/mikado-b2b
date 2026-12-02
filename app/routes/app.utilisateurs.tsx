@@ -30,6 +30,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       email: true,
       name: true,
       role: true,
+      house: true,
       active: true,
       lastLoginAt: true,
       passwordHash: true,
@@ -67,8 +68,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
 const newUser = z.object({
   name: z.string().trim().min(1).max(150),
   email: z.string().trim().email().max(250),
-  // Case « équipe Mikado Deco » : cochée, l'accès règle l'outil ; sinon architecte.
-  team: z.literal("1").optional(),
+  // Type d'accès : architecte, compte boutique de Mikado Deco (fait des devis,
+  // facturés au client) ou équipe (tableau de bord, règle l'outil).
+  kind: z.enum(["architect", "house", "team"]).default("architect"),
 });
 
 // L'adresse de la page ouverte : un lien créé sur une Preview mène à cette Preview.
@@ -164,7 +166,8 @@ export async function action({ request }: ActionFunctionArgs) {
       data: {
         name: parsed.data.name,
         email,
-        role: parsed.data.team ? "admin" : "architect",
+        role: parsed.data.kind === "team" ? "admin" : "architect",
+        house: parsed.data.kind === "house",
       },
     });
     return {
@@ -269,7 +272,9 @@ export default function Users() {
                   </td>
                   <td>
                     {u.role === "admin" ? (
-                      "Mikado Deco"
+                      "Équipe Mikado Deco"
+                    ) : u.house ? (
+                      "Compte boutique"
                     ) : (
                       <>
                         Architecte
@@ -343,24 +348,32 @@ export default function Users() {
               autoComplete="off"
             />
           </label>
-          <label className="check-row">
-            <input type="checkbox" name="team" value="1" />
-            C'est un membre de l'équipe Mikado Deco (voit tous les devis et règle
-            l'outil)
+          <label>
+            Type d'accès
+            <select name="kind" defaultValue="architect">
+              <option value="architect">Architecte</option>
+              <option value="house">
+                Compte boutique Mikado Deco (fait des devis, facturés au client)
+              </option>
+              <option value="team">
+                Équipe Mikado Deco (tableau de bord, voit tous les devis)
+              </option>
+            </select>
           </label>
           <button className="primary" name="intent" value="create">
             Créer l'accès
           </button>
           <p className="user-form-help">
             L'architecte voit ses propres devis et démarre au palier ouvert dès
-            l'inscription (chiffre 0 €). Un lien d'invitation est créé, à lui
-            envoyer vous-même.
+            l'inscription (chiffre 0 €). Le compte boutique sert à Mikado Deco
+            pour faire ses propres devis : utilisez une autre adresse que celle
+            de l'équipe. Un lien d'invitation est créé, à envoyer vous-même.
           </p>
         </Form>
       </div>
       <Classes
         classes={classes}
-        architects={users.filter((u) => u.role !== "admin" && u.active)}
+        architects={users.filter((u) => u.role !== "admin" && !u.house && u.active)}
       />
       <section className="list-card danger-card" aria-labelledby="purge-title">
         <h2 id="purge-title">Vider tous les devis</h2>

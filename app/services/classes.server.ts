@@ -75,10 +75,11 @@ export async function architectStatus(
     listClasses(),
     db.user.findUnique({
       where: { id: userId },
-      select: { classId: true, createdAt: true },
+      select: { classId: true, createdAt: true, house: true },
     }),
   ]);
-  if (!classes.length) return null;
+  // Compte boutique de Mikado Deco : ni classe ni remise pro.
+  if (!classes.length || user?.house) return null;
   const accepted = (await acceptedHistory(shop, userId, now)).get(userId) || [];
   return loyaltyStatus(
     classes,

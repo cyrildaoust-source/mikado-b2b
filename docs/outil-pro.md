@@ -77,10 +77,17 @@ serveur le rétablit à chaque enregistrement (`lockPrices`). La colonne « Remi
 reste à lui : c'est la remise qu'il fait à son client, s'il le veut, distincte de la
 remise de palier de Mikado Deco. Ses lignes personnalisées gardent un prix libre.
 
-Grille de départ (décision de Cyril du 26/11/2026), posée par la migration
-`20261126180000_architect_classes_seed` si aucune classe n'existe encore : Esquisse 10 %
-dès l'inscription, Plan 12 % dès 15 000 €, Projet 14 % dès 35 000 €, Signature 16 % dès
-75 000 € HTVA sur 12 mois. Pas de plafond par marque.
+Grille actuelle (décision de Cyril du 02/12/2026), posée par la migration
+`20261202180000_house_account_classes` à la place de la grille de départ du 26/11/2026
+restée telle quelle (Esquisse, Plan, Projet, Signature, de 10 à 16 %) : Lin 10 % dès
+l'inscription, Chêne 12 % dès 20 000 €, Travertin 14 % dès 45 000 €, Laiton 17 % dès
+90 000 €, Marbre 20 % dès 150 000 € HTVA sur 15 mois. Une grille déjà modifiée dans
+« Accès » n'est pas touchée. Pas de plafond par marque.
+
+Compte boutique : dans « Accès », le type « Compte boutique Mikado Deco » crée un compte
+de rôle architecte qui fait ses devis comme un architecte, sans classe ni remise pro ; ses
+devis contresignés passent dans « À facturer » au montant du client. Le compte de
+l'équipe (rôle admin) est un tableau de bord : ni catalogue, ni création de devis.
 
 Leviers de fidélité (`loyaltyStatus`, `app/domain/dashboard.ts`) :
 
