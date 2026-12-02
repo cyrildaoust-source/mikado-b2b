@@ -30,7 +30,25 @@ import {
 } from "../services/firm.server";
 import { AddressFields } from "../components/firm/AddressFields";
 import { FirmPreview } from "../components/firm/FirmPreview";
-import type { Address } from "../domain/address";
+import { normalizeVat as normalizeVatClient, type Address } from "../domain/address";
+import {
+  LEGAL_FORMS,
+  VAT_REGIMES,
+  displayName,
+  formatIban,
+  legalLines,
+  normalizeIban,
+  vatMention,
+} from "../domain/firm-legal";
+
+/** Libellé d'un champ facultatif. */
+function Optional({ children }: { children: string }) {
+  return (
+    <>
+      {children} <span className="firm-optional">facultatif</span>
+    </>
+  );
+}
 
 export const meta = () => [{ title: "Mon cabinet · Mikado Deco Pro" }];
 
@@ -184,6 +202,13 @@ export async function action({ request }: ActionFunctionArgs) {
       country: form.get("country") ?? "BE",
       placeId: form.get("placeId") ?? "",
       vat: form.get("vat") ?? "",
+      tradeName: form.get("tradeName") ?? "",
+      legalForm: form.get("legalForm") ?? "",
+      vatRegime: form.get("vatRegime") ?? "liable",
+      rpm: form.get("rpm") ?? "",
+      iban: form.get("iban") ?? "",
+      bic: form.get("bic") ?? "",
+      orderNumber: form.get("orderNumber") ?? "",
       contactFirstName: form.get("contactFirstName") ?? "",
       contactLastName: form.get("contactLastName") ?? "",
       phone: form.get("phone") ?? "",
@@ -215,6 +240,18 @@ export default function Cabinet() {
   const [kind, setKind] = useState(firm.kind);
   const [name, setName] = useState(firm.name);
   const [vat, setVat] = useState(firm.vat);
+  const firmLegal = () => ({
+    tradeName: firm.tradeName,
+    legalForm: firm.legalForm,
+    vatRegime: firm.vatRegime,
+    rpm: firm.rpm,
+    iban: firm.iban ? formatIban(firm.iban) : "",
+    bic: firm.bic,
+    orderNumber: firm.orderNumber,
+  });
+  const [legal, setLegal] = useState(firmLegal);
+  const setL = (patch: Partial<ReturnType<typeof firmLegal>>) =>
+    setLegal((l) => ({ ...l, ...patch }));
   // Personne de contact : à défaut, le nom du compte, à confirmer.
   const firmContact = () => {
     const [first, ...rest] = who.name.trim().split(/\s+/);
@@ -240,6 +277,7 @@ export default function Cabinet() {
     setKind(firm.kind);
     setName(firm.name);
     setVat(firm.vat);
+    setLegal(firmLegal());
     setContact(firmContact());
     setAddress({
       street: firm.street,
@@ -377,7 +415,7 @@ export default function Cabinet() {
                 />
               </label>
               <label className="firm-wide">
-                Site web
+                <Optional>Site web</Optional>
                 <input
                   name="website"
                   value={contact.website}
@@ -412,7 +450,7 @@ export default function Cabinet() {
                   checked={individual}
                   onChange={() => {
                     setKind("individual");
-                    if (!name && who.name) setName(`${who.name}, architecte`);
+                    if (!name && who.name) setName(who.name);
                   }}
                 />
                 <strong>Indépendant</strong>
@@ -420,21 +458,53 @@ export default function Cabinet() {
               </label>
             </div>
             <div className="firm-fields">
-              <label className="firm-wide">
-                {individual ? "Nom sur les propositions" : "Nom du cabinet"}
+              <label className={individual ? undefined : "firm-wide-2"}>
+                {individual ? "Nom et prénom" : "Dénomination"}
                 <input
                   name="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   maxLength={150}
-                  autoComplete="organization"
-                  placeholder={
-                    individual ? "Prénom Nom, architecte" : "Atelier d'architecture…"
-                  }
+                  autoComplete={individual ? "name" : "organization"}
+                  placeholder={individual ? "Anne Lemaire" : "Atelier Lemaire"}
                 />
+                {!individual && (
+                  <small className="firm-help">Telle qu'inscrite à la Banque-Carrefour des Entreprises.</small>
+                )}
               </label>
-              <label className="firm-wide">
-                {individual ? "Numéro d'entreprise" : "Numéro de TVA"}
+              {individual ? (
+                <label>
+                  <Optional>Nom commercial</Optional>
+                  <input
+                    name="tradeName"
+                    value={legal.tradeName}
+                    onChange={(e) => setL({ tradeName: e.target.value })}
+                    maxLength={150}
+                    placeholder="Studio Lemaire"
+                  />
+                </label>
+              ) : (
+                <label>
+                  Forme juridique
+                  <select
+                    name="legalForm"
+                    value={legal.legalForm}
+                    onChange={(e) => setL({ legalForm: e.target.value })}
+                  >
+                    <option value="" disabled>
+                      Choisir…
+                    </option>
+                    {LEGAL_FORMS.map(([code, label]) => (
+                      <option key={code} value={code}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {individual && <input type="hidden" name="legalForm" value="" />}
+              <label>
+                Numéro d'entreprise
                 <input
                   name="vat"
                   value={vat}
@@ -445,10 +515,49 @@ export default function Cabinet() {
                   spellCheck={false}
                 />
                 <small className="firm-help">
-                  {individual
-                    ? "Votre numéro à la Banque-Carrefour des Entreprises, qui sert aussi de numéro de TVA."
-                    : "Les chiffres de contrôle d'un numéro belge sont vérifiés."}
+                  Numéro BCE, aussi numéro de TVA. Les chiffres de contrôle sont vérifiés.
                 </small>
+              </label>
+              <label>
+                Régime TVA
+                <select
+                  name="vatRegime"
+                  value={legal.vatRegime}
+                  onChange={(e) => setL({ vatRegime: e.target.value })}
+                >
+                  {VAT_REGIMES.map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <small className="firm-help">
+                  Imprimé « {vatMention(normalizeVatClient(vat) || "BE0123456789", legal.vatRegime)} ».
+                </small>
+              </label>
+              {!individual ? (
+                <label>
+                  Tribunal de l'entreprise (RPM)
+                  <input
+                    name="rpm"
+                    value={legal.rpm}
+                    onChange={(e) => setL({ rpm: e.target.value })}
+                    maxLength={60}
+                    placeholder="Bruxelles"
+                  />
+                  <small className="firm-help">Celui du siège, comme sur vos factures : « RPM Bruxelles ».</small>
+                </label>
+              ) : (
+                <input type="hidden" name="rpm" value="" />
+              )}
+              <label className={individual ? "firm-wide" : undefined}>
+                <Optional>N° à l'Ordre des architectes</Optional>
+                <input
+                  name="orderNumber"
+                  value={legal.orderNumber}
+                  onChange={(e) => setL({ orderNumber: e.target.value })}
+                  maxLength={30}
+                />
               </label>
             </div>
           </fieldset>
@@ -461,6 +570,40 @@ export default function Cabinet() {
               initialPlaceId={firm.placeId}
               search={search && !ro}
             />
+          </fieldset>
+
+          <fieldset className="list-card firm-card" disabled={ro}>
+            <legend className="firm-card-title">Paiement</legend>
+            <div className="firm-fields">
+              <label className="firm-wide-2">
+                IBAN
+                <input
+                  name="iban"
+                  value={legal.iban}
+                  onChange={(e) => setL({ iban: e.target.value })}
+                  maxLength={42}
+                  placeholder="BE68 5390 0754 7034"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  inputMode="text"
+                />
+                <small className="firm-help">
+                  Le compte sur lequel vos clients vous paient. La loi demande au moins un compte sur vos offres.
+                </small>
+              </label>
+              <label>
+                <Optional>BIC</Optional>
+                <input
+                  name="bic"
+                  value={legal.bic}
+                  onChange={(e) => setL({ bic: e.target.value })}
+                  maxLength={11}
+                  placeholder="GEBABEBB"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
+              </label>
+            </div>
           </fieldset>
 
           {!ro && (
@@ -480,9 +623,15 @@ export default function Cabinet() {
               {who.own ? "Sur vos propositions" : "Sur ses propositions"}
             </h2>
             <FirmPreview
-              name={name}
+              name={displayName({ kind, name, tradeName: legal.tradeName, legalForm: legal.legalForm })}
               address={address}
-              vat={vat}
+              legal={legalLines({
+                kind,
+                name,
+                ...legal,
+                vat: normalizeVatClient(vat),
+                iban: normalizeIban(legal.iban),
+              })}
               contact={contact}
               logo={firm.hasLogo ? logoSrc : null}
             />

@@ -6,6 +6,8 @@ export type Seller = {
   website: string;
   vat: string;
   phone?: string;
+  /** Mentions légales figées avec la révision (TVA, RPM, IBAN, Ordre). */
+  legal?: string[];
   /** Personne de contact du cabinet, prénom et nom. */
   contactName?: string;
   /** Logo du cabinet en data URL (PNG, JPEG ou WebP), figé avec la révision. */

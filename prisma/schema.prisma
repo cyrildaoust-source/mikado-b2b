@@ -250,7 +250,22 @@ model Firm {
   placeId       String   @default("")
   /// Adresse libre d'avant le 02/12/2026, gardée tant que la fiche n'est pas revue.
   legacyAddress String   @default("")
+  /// Numéro d'entreprise (BCE), écrit BE0123456789.
   vat           String   @default("")
+  /// Mentions légales (Cyril, 02/12/2026), voir app/domain/firm-legal.ts.
+  /// Nom commercial d'un indépendant (facultatif).
+  tradeName     String   @default("")
+  /// Forme juridique d'une société : SRL, SA, SC…
+  legalForm     String   @default("")
+  /// liable : assujetti ; franchise : franchise des petites entreprises ;
+  /// exempt : non assujetti.
+  vatRegime     String   @default("liable")
+  /// Tribunal de l'entreprise du siège, pour la mention « RPM ».
+  rpm           String   @default("")
+  iban          String   @default("")
+  bic           String   @default("")
+  /// Numéro d'inscription à l'Ordre des architectes (facultatif).
+  orderNumber   String   @default("")
   /// Personne de contact du cabinet (Cyril, 02/12/2026).
   contactFirstName String @default("")
   contactLastName  String @default("")

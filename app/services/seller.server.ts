@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { firmMissing, getLogo, getUserFirm } from "./firm.server";
+import { displayName, legalLines } from "../domain/firm-legal";
 
 import type { Seller } from "../domain/seller";
 export type { Seller };
@@ -37,12 +38,13 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
     );
   const logo = firm.hasLogo ? await getLogo(firm.id) : null;
   return {
-    name: firm.name,
+    name: displayName(firm),
     address: firm.address,
     email: firm.email,
     website: firm.website,
     vat: firm.vat,
     phone: firm.phone,
+    legal: legalLines(firm),
     contactName: [firm.contactFirstName, firm.contactLastName].filter(Boolean).join(" "),
     logo: logo
       ? `data:${logo.mime};base64,${Buffer.from(logo.data).toString("base64")}`

@@ -45,7 +45,8 @@ test("cabinet à plusieurs architectes : une fiche, un chiffre, une classe", asy
     kind: "company", name: "Atelier A", street: "Avenue Brugmann 12", box: "3",
     postalCode: "1180", city: "Uccle", country: "BE", vat: "BE0403170701",
     contactFirstName: "Anne", contactLastName: "Lemaire",
-    phone: "", email: "", website: "",
+    phone: "02 000 00 00", email: "atelier@test.be", website: "",
+    legalForm: "SRL", rpm: "Bruxelles", iban: "BE68 5390 0754 7034", orderNumber: "B-123",
   });
 
   // Le titulaire demande, Mikado Deco crée l'accès dans le même cabinet.
@@ -71,7 +72,12 @@ test("cabinet à plusieurs architectes : une fiche, un chiffre, une classe", asy
 
   // Le devis porte l'adresse du cabinet, quel que soit l'architecte.
   const seller = await documentSeller(marc.id);
-  assert.equal(seller.name, "Atelier A");
+  assert.equal(seller.name, "Atelier A SRL");
+  assert.deepEqual(seller.legal, [
+    "TVA BE 0403.170.701 · RPM Bruxelles",
+    "IBAN BE68 5390 0754 7034",
+    "Ordre des architectes n° B-123",
+  ]);
   assert.equal(seller.address, "Avenue Brugmann 12, bte 3\n1180 Uccle");
   assert.equal(seller.contactName, "Anne Lemaire");
 

@@ -54,8 +54,13 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
     postalCode: "1180",
     city: "Uccle",
     vat: "BE0403170701",
-    phone: "",
-    email: "",
+    legalForm: "SRL",
+    rpm: "Bruxelles",
+    iban: "BE68539007547034",
+    contactFirstName: "Anne",
+    contactLastName: "Test",
+    phone: "02 000 00 00",
+    email: "atelier@test.be",
     website: "",
   });
   await ready(q.id, 1);
@@ -70,9 +75,9 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   const open = await resolveShare(first.token);
   assert.equal(open.status, "open");
   if (open.status !== "open") return;
-  assert.equal(open.seller?.name, "Atelier Test");
+  assert.equal(open.seller?.name, "Atelier Test SRL");
   assert.equal(open.seller?.kind, "firm");
-  assert.equal(open.seller?.email, "", "pas d'e-mail Mikado sur l'offre du cabinet");
+  assert.equal(open.seller?.email, "atelier@test.be", "l'e-mail du cabinet, jamais celui de Mikado");
   const frozen = open.state.groups[0].items[0].price;
 
   // Le brouillon change : le lien garde la révision figée.

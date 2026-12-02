@@ -13,6 +13,13 @@ import {
   vatProblem,
 } from "../app/domain/address";
 import { citiesFor } from "../app/services/postcodes.server";
+import {
+  displayName,
+  ibanProblem,
+  legalLines,
+  normalizeIban,
+  vatMention,
+} from "../app/domain/firm-legal";
 import { addressDetails, suggestAddresses } from "../app/services/places.server";
 
 const base = {
@@ -157,11 +164,48 @@ test("Google Places : appels serveur, clé jamais renvoyée", async () => {
 });
 
 test("fiche cabinet : champs requis pour une proposition", () => {
-  assert.deepEqual(firmMissing({ name: "", address: "a", vat: "" }), [
-    "le nom du cabinet",
-    "le numéro de TVA",
+  const full = {
+    kind: "company" as "company" | "individual", name: "Atelier A", address: "Rue 1\n1000 Bruxelles", vat: "BE0403170701",
+    legalForm: "SRL", rpm: "Bruxelles", iban: "BE68539007547034",
+    contactFirstName: "Anne", contactLastName: "Lemaire", email: "a@b.be", phone: "02",
+  };
+  assert.deepEqual(firmMissing(full), []);
+  assert.deepEqual(firmMissing({ ...full, legalForm: "", rpm: "", iban: "" }), [
+    "la forme juridique",
+    "le tribunal de l'entreprise (RPM)",
+    "l'IBAN",
   ]);
-  assert.deepEqual(firmMissing({ name: "n", address: "a", vat: "v" }), []);
+  // Un indépendant n'a ni forme juridique ni RPM.
+  assert.deepEqual(firmMissing({ ...full, kind: "individual" as const, legalForm: "", rpm: "" }), []);
+  assert.deepEqual(firmMissing({ ...full, contactLastName: "" }), ["le prénom et le nom du contact"]);
+});
+
+test("mentions légales : TVA selon le régime, RPM, IBAN, Ordre", () => {
+  const f = {
+    kind: "company", name: "Atelier A", tradeName: "", legalForm: "SRL", vat: "BE0403170701",
+    vatRegime: "liable", rpm: "Bruxelles", iban: "BE68539007547034", bic: "", orderNumber: "",
+  };
+  assert.equal(displayName(f), "Atelier A SRL");
+  assert.equal(displayName({ ...f, name: "Atelier A srl" }), "Atelier A srl");
+  assert.deepEqual(legalLines(f), ["TVA BE 0403.170.701 · RPM Bruxelles", "IBAN BE68 5390 0754 7034"]);
+  assert.equal(vatMention(f.vat, "franchise"), "TVA 0403.170.701");
+  assert.equal(vatMention(f.vat, "exempt"), "N° d'entreprise 0403.170.701");
+  const solo = { ...f, kind: "individual", name: "Anne Lemaire", tradeName: "Studio L", legalForm: "", rpm: "Bruxelles", orderNumber: "B-12345" };
+  assert.equal(displayName(solo), "Studio L · Anne Lemaire");
+  assert.deepEqual(legalLines(solo), ["TVA BE 0403.170.701", "IBAN BE68 5390 0754 7034", "Ordre des architectes n° B-12345"]);
+});
+
+test("IBAN : clé modulo 97 et longueur belge", () => {
+  assert.equal(ibanProblem("BE68539007547034"), null);
+  assert.equal(ibanProblem("FR1420041010050500013M02606"), null);
+  assert.match(ibanProblem("BE68539007547035")!, /n'existe pas/);
+  assert.match(ibanProblem("BE6853900754703")!, /16 caractères/);
+  assert.equal(normalizeIban("be68 5390 0754 7034"), "BE68539007547034");
+  const f = firmSchema.parse({ ...base, iban: "be68 5390 0754 7035" });
+  assert.match(firmProblem(f)!, /IBAN/);
+  assert.match(firmProblem(firmSchema.parse({ ...base, bic: "GEB" }))!, /BIC/);
+  assert.equal(firmSchema.parse({ ...base, rpm: "RPM Liège" }).rpm, "Liège");
+  assert.throws(() => firmSchema.parse({ ...base, legalForm: "SPRL2" }));
 });
 
 test("logo : le type vient du contenu, pas du nom", () => {

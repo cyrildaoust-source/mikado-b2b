@@ -1,16 +1,16 @@
-import { formatAddress, normalizeVat, type Address } from "../../domain/address";
+import { formatAddress, type Address } from "../../domain/address";
 
 /** Aperçu de l'en-tête des propositions, mis à jour pendant la saisie. */
 export function FirmPreview({
   name,
   address,
-  vat,
+  legal,
   contact,
   logo,
 }: {
   name: string;
   address: Address;
-  vat: string;
+  legal: string[];
   contact: {
     contactFirstName: string;
     contactLastName: string;
@@ -30,7 +30,6 @@ export function FirmPreview({
   const contacts = [person, contact.phone, contact.email, contact.website]
     .map((v) => v.trim())
     .filter(Boolean);
-  const number = vat.trim() ? normalizeVat(vat) : "";
   return (
     <div className="firm-preview">
       <div className="firm-preview-head">
@@ -49,9 +48,11 @@ export function FirmPreview({
         {lines || "Rue et numéro\nCode postal et commune"}
       </p>
       {contacts.length > 0 && <p>{contacts.join(" · ")}</p>}
-      <p className={number ? undefined : "is-empty"}>
-        TVA {number || "BE0…"}
-      </p>
+      {legal.length ? (
+        legal.map((l) => <p key={l}>{l}</p>)
+      ) : (
+        <p className="is-empty">TVA, RPM et IBAN</p>
+      )}
     </div>
   );
 }

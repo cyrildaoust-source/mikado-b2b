@@ -408,7 +408,9 @@ export function ClientProposal({
         <strong>{from}</strong>
         {lines.address && <span className="preline">{lines.address}</span>}
         {lines.contact.length > 0 && <span>{lines.contact.join(" · ")}</span>}
-        {seller?.vat && <span>TVA {seller.vat}</span>}
+        {seller?.legal
+          ? seller.legal.map((l) => <span key={l}>{l}</span>)
+          : seller?.vat && <span>TVA {seller.vat}</span>}
       </footer>
 
       <aside className="cp-total" aria-live="polite">

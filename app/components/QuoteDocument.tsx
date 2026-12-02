@@ -397,7 +397,9 @@ export function QuoteDocument({
         <strong>{seller?.name || "Mikado Deco"}</strong>
         <div className="preline">{sellerLines(seller).address}</div>
         {sellerLines(seller).contact.join(" · ")}
-        {seller?.vat && <div>TVA : {seller.vat}</div>}
+        {seller?.legal
+          ? seller.legal.map((l) => <div key={l}>{l}</div>)
+          : seller?.vat && <div>TVA : {seller.vat}</div>}
       </footer>
     </article>
   );

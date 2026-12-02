@@ -495,3 +495,17 @@ fieldset.firm-card:disabled select {
   display: flex;
   gap: 8px;
 }
+
+/* Champs : pleine largeur, mention « facultatif » */
+.firm-wide-2 {
+  grid-column: 1 / -1;
+}
+.firm-optional {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.firm-fields select:invalid,
+.firm-fields select:has(option[value=""]:checked) {
+  color: var(--ink-3);
+}

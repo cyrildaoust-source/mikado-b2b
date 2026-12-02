@@ -193,7 +193,7 @@ npm run user:invite -- --email cyril@exemple.be --name "Cyril" --role admin
 Décision de Cyril du 02/12/2026 : un cabinet regroupe un ou plusieurs architectes. Chaque
 compte d'architecte appartient à un cabinet ; le premier en est le titulaire.
 
-- La fiche (forme, nom, adresse, TVA, contact, logo) est celle du cabinet : toutes les
+- La fiche (contact, société ou indépendant, adresse, paiement, logo) est celle du cabinet : toutes les
   propositions de ses architectes la portent. Le titulaire la modifie ; les autres la
   voient en lecture.
 - Forme « Société » ou « Indépendant » : un architecte en personne physique a un cabinet
@@ -216,8 +216,31 @@ compte d'architecte appartient à un cabinet ; le premier en est le titulaire.
   cabinets » dans « Accès »). Un devis compte pour le cabinet de son architecte au jour de
   sa création : un architecte qui change de cabinet laisse ses devis à l'ancien.
 
-Le nom, l'adresse et la TVA sont requis pour partager une proposition en ligne au nom du
-cabinet.
+Champs de la fiche, dans l'ordre de la page (Cyril, 02/12/2026). Une proposition au nom
+du cabinet ne se fige ni ne se partage tant qu'un champ requis manque (`firmMissing`).
+
+| Bloc | Champ | Requis | Pourquoi |
+| --- | --- | --- | --- |
+| Contact | Prénom, nom | oui | le client sait qui le suit |
+| Contact | Téléphone, e-mail | oui | le client joint l'architecte |
+| Contact | Site web | non | |
+| Société | Dénomination | oui | CSA art. 2:20 |
+| Société | Forme juridique (SRL, SA, SC…) | oui | CSA art. 2:20 |
+| Société | Tribunal de l'entreprise (mention RPM) | oui | CSA art. 2:20 |
+| Indépendant | Nom et prénom | oui | CDE art. III.25 |
+| Indépendant | Nom commercial | non | |
+| Les deux | Numéro d'entreprise (BCE) | oui | CDE art. III.25, contrôlé modulo 97 |
+| Les deux | Régime TVA | oui | assujetti « TVA BE … », franchise « TVA … », exempté « N° d'entreprise … » |
+| Les deux | N° Ordre des architectes | non | imprimé s'il est donné |
+| Adresse | Rue et numéro, code postal, commune, pays | oui | siège ou domicile, CDE art. III.25 |
+| Adresse | Boîte | non | |
+| Paiement | IBAN | oui | CDE art. III.26 (au moins un compte), contrôlé ISO 13616 |
+| Paiement | BIC | non | |
+| Logo | | non | |
+
+Le pied de la proposition et du PDF reprend ces mentions (`app/domain/firm-legal.ts`,
+`legalLines`) : mention TVA et RPM, IBAN et BIC, numéro de l'Ordre. Une fiche créée avant
+ces champs doit être complétée avant le prochain partage.
 
 ### Proposition en ligne
 
@@ -235,7 +258,7 @@ transmet pas son adresse aux sites tiers. Elle est faite pour le téléphone : l
 client compare les alternatives, coche les options et voit le total suivre
 (livraison recalculée sur la marchandise retenue), puis télécharge le PDF. Sur un
 écran large, la page passe sur deux colonnes, le total restant visible à droite. Le devis d'un architecte ne peut être
-figé que si « Mon cabinet » porte le nom, l'adresse et la TVA ; il n'affiche alors
+figé que si « Mon cabinet » porte tous ses champs requis ; il n'affiche alors
 ni les coordonnées ni les conditions générales de Mikado Deco.
 
 ### Acceptation, contresignature et facturation

@@ -13,6 +13,12 @@ import {
   type Address,
 } from "../domain/address";
 import { citiesFor } from "./postcodes.server";
+import {
+  LEGAL_FORMS,
+  VAT_REGIMES,
+  ibanProblem,
+  normalizeIban,
+} from "../domain/firm-legal";
 
 /**
  * Cabinet d'architecture (Cyril, 02/12/2026) : l'identité que verra le client
@@ -38,6 +44,26 @@ export const firmSchema = z
       .default("BE"),
     placeId: z.string().trim().max(300).default(""),
     vat: z.string().trim().max(20).default("").transform(normalizeVat),
+    tradeName: z.string().trim().max(150).default(""),
+    legalForm: z
+      .string()
+      .trim()
+      .refine((v) => !v || LEGAL_FORMS.some(([c]) => c === v), "Forme inconnue.")
+      .default(""),
+    vatRegime: z
+      .string()
+      .refine((v) => VAT_REGIMES.some(([c]) => c === v), "Régime inconnu.")
+      .default("liable"),
+    rpm: z
+      .string()
+      .trim()
+      .max(60)
+      .default("")
+      // « RPM Bruxelles » ou « Bruxelles » : on garde le tribunal seul.
+      .transform((v) => v.replace(/^RPM\s*/i, "")),
+    iban: z.string().max(42).default("").transform(normalizeIban),
+    bic: z.string().trim().toUpperCase().max(11).default(""),
+    orderNumber: z.string().trim().max(30).default(""),
     contactFirstName: z.string().trim().max(80).default(""),
     contactLastName: z.string().trim().max(80).default(""),
     phone: z.string().trim().max(40).default(""),
@@ -77,6 +103,13 @@ const firmSelect = {
   placeId: true,
   legacyAddress: true,
   vat: true,
+  tradeName: true,
+  legalForm: true,
+  vatRegime: true,
+  rpm: true,
+  iban: true,
+  bic: true,
+  orderNumber: true,
   contactFirstName: true,
   contactLastName: true,
   phone: true,
@@ -148,18 +181,49 @@ export async function getUserFirm(userId: number) {
 }
 
 /** Champs manquants pour qu'une proposition puisse porter le nom du cabinet. */
-export function firmMissing(f: Pick<Firm, "name" | "address" | "vat">) {
-  const out: string[] = [];
-  if (!f.name) out.push("le nom du cabinet");
-  if (!f.address) out.push("l'adresse");
-  if (!f.vat) out.push("le numéro de TVA");
-  return out;
+/**
+ * Champs requis pour qu'une proposition porte le nom du cabinet : contact,
+ * identité légale, adresse et compte bancaire (voir app/domain/firm-legal.ts).
+ */
+export function firmMissing(
+  f: Pick<
+    Firm,
+    | "kind"
+    | "name"
+    | "address"
+    | "vat"
+    | "legalForm"
+    | "rpm"
+    | "iban"
+    | "contactFirstName"
+    | "contactLastName"
+    | "email"
+    | "phone"
+  >,
+) {
+  const company = f.kind !== "individual";
+  const checks: [boolean, string][] = [
+    [!f.contactFirstName || !f.contactLastName, "le prénom et le nom du contact"],
+    [!f.email, "l'e-mail"],
+    [!f.phone, "le téléphone"],
+    [!f.name, company ? "la dénomination" : "le nom"],
+    [company && !f.legalForm, "la forme juridique"],
+    [!f.vat, "le numéro d'entreprise"],
+    [company && !f.rpm, "le tribunal de l'entreprise (RPM)"],
+    [!f.address, "l'adresse"],
+    [!f.iban, "l'IBAN"],
+  ];
+  return checks.filter(([missing]) => missing).map(([, label]) => label);
 }
 
 /** Contrôle d'une fiche avant l'enregistrement ; renvoie le premier problème. */
 export function firmProblem(f: FirmInput): string | null {
   const vat = vatProblem(f.vat);
   if (vat) return vat;
+  const iban = ibanProblem(f.iban);
+  if (iban) return iban;
+  if (f.bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(f.bic))
+    return "BIC : 8 ou 11 caractères, par exemple GEBABEBB.";
   const anyAddress = f.street || f.postalCode || f.city;
   if (anyAddress) {
     if (!f.street) return "Indiquez la rue et le numéro.";
