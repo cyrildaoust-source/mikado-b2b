@@ -65,7 +65,12 @@ export function ClientProposal({
   pdfHref,
   decision = null,
   error,
+  feedback = null,
+  feedbackError,
 }: {
+  /** Dernier envoi de choix et remarques sans acceptation. */
+  feedback?: { name: string; at: string } | null;
+  feedbackError?: string;
   /** Décision déjà enregistrée : la page passe en lecture seule. */
   decision?: {
     name: string;
@@ -283,6 +288,53 @@ export function ClientProposal({
       </section>
 
       {!locked && (
+        <section className="cp-section cp-feedback" id="remarques">
+          <h2>Pas encore prêt à valider ?</h2>
+          <p className="cp-note">
+            Envoyez vos choix et vos questions à {from}, sans engagement. Vos
+            choix ci-dessus partent avec votre message ; une proposition
+            ajustée vous revient.
+          </p>
+          {feedback && (
+            <p className="cp-sent" role="status">
+              Message envoyé le{" "}
+              {new Date(feedback.at).toLocaleString("fr-BE", {
+                dateStyle: "long",
+                timeStyle: "short",
+                timeZone: "Europe/Brussels",
+              })}
+              . Vous pouvez en envoyer un autre.
+            </p>
+          )}
+          <Form method="post" className="cp-form" key={feedback?.at ?? "new"}>
+            <input type="hidden" name="choices" value={JSON.stringify(choices)} />
+            <label>
+              Votre nom
+              <input
+                name="name"
+                autoComplete="name"
+                required
+                maxLength={120}
+                defaultValue={feedback?.name ?? who ?? ""}
+              />
+            </label>
+            <label>
+              Vos remarques ou questions
+              <textarea name="message" rows={4} required maxLength={2000} />
+            </label>
+            {feedbackError && (
+              <p role="alert" className="error">
+                {feedbackError}
+              </p>
+            )}
+            <button name="intent" value="feedback" disabled={busy}>
+              {busy ? "Envoi…" : "Envoyer mes choix et remarques"}
+            </button>
+          </Form>
+        </section>
+      )}
+
+      {!locked && (
         <section className="cp-section cp-accept" id="accepter">
           <h2>Accepter la proposition</h2>
           <p className="cp-note">
@@ -385,6 +437,21 @@ export function ClientProposal({
                 <span>{money(st.amount)}</span>
               </div>
             ))}
+            {!locked && (
+              <a
+                className="cp-to-feedback"
+                href="#remarques"
+                onClick={() => {
+                  if (
+                    summary.current &&
+                    !window.matchMedia("(min-width: 1024px)").matches
+                  )
+                    summary.current.open = false;
+                }}
+              >
+                Envoyer une remarque sans accepter
+              </a>
+            )}
             {!locked && (
               <a
                 className="cp-to-accept"

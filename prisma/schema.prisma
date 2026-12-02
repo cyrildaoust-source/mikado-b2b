@@ -55,6 +55,10 @@ model Quote {
   moodImages  MoodImage[]
   shares      QuoteShare[]
   decisions   QuoteDecision[]
+  brandOrders BrandOrder[]
+  feedbacks   QuoteFeedback[]
+  /// Livré au client, coché par Mikado Deco (Cyril, 02/12/2026).
+  deliveredAt DateTime?
   @@index([shop, updatedAt])
   @@index([ownerId])
 }
@@ -390,4 +394,36 @@ model AuthThrottle {
   failures    Int      @default(0)
   windowStart DateTime @default(now())
   lockedUntil DateTime?
+}
+
+/// Commande d'un projet chez une marque, suivie par Mikado Deco (Cyril,
+/// 02/12/2026) : Shopify confirme la commande du client et tient le stock, ce
+/// tableau dit ce qui est commandé chez chaque marque et ce qui est arrivé.
+model BrandOrder {
+  id        Int       @id @default(autoincrement())
+  quoteId   Int
+  quote     Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  vendor    String
+  orderedAt DateTime?
+  reference String    @default("")
+  arrivedAt DateTime?
+  updatedAt DateTime  @updatedAt
+  @@unique([quoteId, vendor])
+}
+
+/// Choix et remarques envoyés par le client depuis le lien, sans accepter
+/// (Cyril, 02/12/2026). L'architecte les reprend dans une nouvelle version.
+model QuoteFeedback {
+  id         Int      @id @default(autoincrement())
+  quoteId    Int
+  quote      Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  shareId    Int
+  revisionId Int
+  name       String
+  message    String
+  choices    String
+  gross      Int
+  createdAt  DateTime @default(now())
+  @@index([quoteId, createdAt])
+  @@index([shareId])
 }

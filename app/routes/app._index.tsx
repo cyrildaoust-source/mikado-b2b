@@ -3,7 +3,7 @@ import {
   useActionData,
   type LoaderFunctionArgs,
 } from "react-router";
-import { context, ownerScope } from "../services/context.server";
+import { canCreateQuotes, context, ownerScope } from "../services/context.server";
 import { loadDashboard } from "../services/dashboard.server";
 import {
   acceptedHistory,
@@ -36,6 +36,7 @@ export async function loader(args: LoaderFunctionArgs) {
         : null,
     name: c.demo ? "" : firstName(c.user?.name),
     admin: c.user?.role === "admin",
+    canQuote: canCreateQuotes(c),
     demo: c.demo,
   };
 }
@@ -60,6 +61,7 @@ export default function Home() {
       tier={data.tier}
       admin={data.admin}
       demo={data.demo}
+      canQuote={data.canQuote}
       error={result && "error" in result ? result.error : undefined}
     />
   );

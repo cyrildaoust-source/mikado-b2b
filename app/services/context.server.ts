@@ -89,6 +89,23 @@ export function isExternal(c: Context) {
   return Boolean(c.user && c.user.role !== "admin");
 }
 
+/**
+ * Le compte Mikado Deco sert de tableau de bord : il suit les devis des
+ * architectes, il n'en crée pas (Cyril, 02/12/2026). La démo garde la
+ * création pour qu'on puisse essayer l'outil.
+ */
+export function canCreateQuotes(c: Context) {
+  return c.demo || c.user?.role !== "admin";
+}
+
+export function requireCanCreateQuotes(c: Context) {
+  if (!canCreateQuotes(c))
+    throw new Response(
+      "Le compte Mikado Deco ne crée pas de devis : connectez-vous avec un compte architecte.",
+      { status: 403 },
+    );
+}
+
 export function requireAdmin(c: Context) {
   if (c.user && c.user.role !== "admin")
     throw new Response("Réservé à Mikado Deco", { status: 403 });

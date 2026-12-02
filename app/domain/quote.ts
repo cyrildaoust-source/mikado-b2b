@@ -51,6 +51,8 @@ export const lineSchema = z.object({
   exactGross: z.boolean().optional(),
   // Famille du produit (type Shopify) : filtre du catalogue pour ses alternatives.
   family: z.string().max(150).optional(),
+  // Marque (vendor Shopify) : commandes de Mikado Deco par marque.
+  vendor: z.string().max(250).optional(),
 });
 export const quoteSchema = z
   .object({

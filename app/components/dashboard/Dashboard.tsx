@@ -1,6 +1,7 @@
 import { Form, Link, useNavigation } from "react-router";
 import { money } from "../../domain/quote";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
+import { PROJECT_STEP_LABEL } from "../../domain/orders";
 import {
   FOLLOW_UP_DAYS,
   percent,
@@ -53,6 +54,13 @@ const ACCEPTED = "Accepté par le client";
 function todos(quotes: DashboardQuote[]): Todo[] {
   const out: Todo[] = [];
   for (const q of quotes) {
+    if (q.feedbackAt)
+      out.push({
+        q,
+        rank: 0,
+        tone: "info",
+        text: `Le client a envoyé ses choix et remarques le ${day(q.feedbackAt)} : préparez une nouvelle version`,
+      });
     if (q.stage === "check")
       out.push({
         q,
@@ -128,6 +136,37 @@ function Who({ q, admin }: { q: DashboardQuote; admin: boolean }) {
     <>
       {q.customer || "Client à choisir"}
       {admin && q.owner && <small>{q.owner}</small>}
+    </>
+  );
+}
+
+/**
+ * Commandes chez les marques : Mikado Deco coche chaque marque, l'architecte
+ * voit où en est son projet (Cyril, 02/12/2026).
+ */
+function Progress({ q, admin }: { q: DashboardQuote; admin: boolean }) {
+  const p = q.progress;
+  if (!p) return <span className="muted">Dès la contresignature</span>;
+  const tone =
+    p.step === "delivered" || p.step === "arrived"
+      ? "success"
+      : p.step === "todo"
+        ? "warning"
+        : undefined;
+  return (
+    <>
+      <s-badge tone={tone}>{PROJECT_STEP_LABEL[p.step]}</s-badge>
+      {p.total > 0 && p.step !== "delivered" && (
+        <small>
+          {p.ordered}/{p.total} commandée{p.total > 1 ? "s" : ""} · {p.arrived}/
+          {p.total} arrivée{p.total > 1 ? "s" : ""}
+        </small>
+      )}
+      {admin && (
+        <small>
+          <Link to={`/app/commandes?projet=${q.id}`}>Suivre les marques</Link>
+        </small>
+      )}
     </>
   );
 }
@@ -249,6 +288,7 @@ export function DashboardView({
   admin,
   demo,
   error,
+  canQuote = true,
 }: {
   data: Dashboard;
   name: string;
@@ -256,6 +296,7 @@ export function DashboardView({
   admin: boolean;
   demo: boolean;
   error?: string;
+  canQuote?: boolean;
 }) {
   const { quotes, counts } = data;
   // Un seul devis par clic : le bouton attend la réponse du serveur.
@@ -267,7 +308,9 @@ export function DashboardView({
   const sent = quotes
     .filter((q) => q.stage === "sent")
     .sort((a, b) => (a.sentAt || "").localeCompare(b.sentAt || ""));
-  const ordered = quotes.filter((q) => q.stage === "ordered").slice(0, 12);
+  const ordered = quotes
+    .filter((q) => q.stage === "ordered" || q.progress)
+    .slice(0, 12);
   const preparing = quotes
     .filter((q) => q.stage === "draft" || q.stage === "ready")
     .slice(0, 5);
@@ -306,14 +349,27 @@ export function DashboardView({
           </p>
         </div>
         <div className="dash-actions">
-          <Form method="post" action="/app/devis">
-            <button className="primary" disabled={creating}>
-              Créer un devis
-            </button>
-          </Form>
-          <Link className="button" to="/app/catalogue">
-            Parcourir le catalogue
-          </Link>
+          {canQuote ? (
+            <>
+              <Form method="post" action="/app/devis">
+                <button className="primary" disabled={creating}>
+                  Créer un devis
+                </button>
+              </Form>
+              <Link className="button" to="/app/catalogue">
+                Parcourir le catalogue
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link className="button primary" to="/app/commandes">
+                Commandes par marque
+              </Link>
+              <Link className="button" to="/app/a-facturer">
+                À facturer
+              </Link>
+            </>
+          )}
         </div>
       </header>
       {demo && (
@@ -522,6 +578,7 @@ export function DashboardView({
                       <th>Commande</th>
                       <th>Délai annoncé</th>
                       <th>Arrivée chez Mikado</th>
+                      <th>Suivi</th>
                       <th>Total HTVA</th>
                     </tr>
                   </thead>
@@ -546,7 +603,9 @@ export function DashboardView({
                           >
                             {q.confirmed
                               ? q.delivery || "Confirmée"
-                              : "Provisoire"}
+                              : q.stage === "ordered"
+                                ? "Provisoire"
+                                : "Contresigné"}
                           </s-badge>
                           <small>
                             {q.orderName}
@@ -557,8 +616,11 @@ export function DashboardView({
                           <LeadText q={q} />
                         </td>
                         <td data-label="Arrivée chez Mikado">
-                          {q.delivery === "Livrée" ? (
+                          {q.delivery === "Livrée" ||
+                          q.progress?.step === "delivered" ? (
                             "Livrée"
+                          ) : q.progress?.step === "arrived" ? (
+                            "Arrivée"
                           ) : q.arrival ? (
                             <>
                               {day(q.arrival.from) === day(q.arrival.to)
@@ -583,6 +645,9 @@ export function DashboardView({
                           ) : (
                             <span className="muted">Dès la confirmation</span>
                           )}
+                        </td>
+                        <td data-label="Suivi">
+                          <Progress q={q} admin={admin} />
                         </td>
                         <td data-label="Total HTVA" className="dash-num">
                           {money(q.total)}

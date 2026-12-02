@@ -42,6 +42,7 @@ export async function listQuotes(
     // ownerId déjà filtré par la requête ci-dessus.
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     include: {
+      owner: { select: { name: true } },
       conversion: { select: { status: true } },
       revisions: {
         where: { publishedNumber: { not: null } },

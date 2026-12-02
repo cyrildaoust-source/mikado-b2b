@@ -13,7 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { context } from "../services/context.server";
+import { canCreateQuotes, context } from "../services/context.server";
 import { priceView, proPricing } from "../services/pro-price.server";
 import type { PriceView, ProPricing } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
@@ -26,6 +26,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     demo: c.demo,
     embedded: c.embedded,
     user: c.user,
+    canQuote: canCreateQuotes(c),
     pro: await proPricing(request, c),
     view: c.embedded ? ("htva" as PriceView) : priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
@@ -33,7 +34,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
 }
 export default function App() {
-  const { apiKey, demo, embedded, user, pro, view, track } =
+  const { apiKey, demo, embedded, user, pro, view, canQuote, track } =
     useLoaderData<typeof loader>();
   useActivity(track);
   if (embedded)
@@ -45,7 +46,7 @@ export default function App() {
     );
   return (
     <div className="pro-app">
-      <ProNav demo={demo} user={user} pro={pro} view={view} />
+      <ProNav demo={demo} user={user} pro={pro} view={view} canQuote={canQuote} />
       <Outlet />
       <FinishChooserHost />
     </div>
@@ -162,11 +163,13 @@ function ProNav({
   user,
   pro,
   view,
+  canQuote = true,
 }: {
   demo: boolean;
   user: NavUser;
   pro: ProPricing | null;
   view: PriceView;
+  canQuote?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
@@ -233,6 +236,10 @@ function ProNav({
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.8 6 3.2-6 3.2L2 5z"/><path d="m2 8 6 3.2L14 8M2 11l6 3.2 6-3.2"/></svg>
               Matières
             </NavLink>
+            <NavLink to="/app/commandes">
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z"/><path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7"/></svg>
+              Commandes
+            </NavLink>
             <NavLink to="/app/a-facturer">
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M1.5 6.5h13M4 10h3"/></svg>
               À facturer
@@ -272,13 +279,15 @@ function ProNav({
         )}
       </div>
       <div className="pro-nav-end">
-        <Form method="post" action="/app?index" className="pro-new-quote">
-          <button aria-label="Nouveau devis" disabled={creating}>
-            <span>
-              Nouveau<span className="nav-new-suffix"> devis</span>
-            </span>
-          </button>
-        </Form>
+        {canQuote && (
+          <Form method="post" action="/app?index" className="pro-new-quote">
+            <button aria-label="Nouveau devis" disabled={creating}>
+              <span>
+                Nouveau<span className="nav-new-suffix"> devis</span>
+              </span>
+            </button>
+          </Form>
+        )}
         <PriceViewPicker pro={pro} view={view} next={pathname + search} />
         <span className="pro-user" title={account}>
           {account}
@@ -417,7 +426,7 @@ function ErrorPage({ error }: { error: unknown }) {
   if (!app || app.embedded) return body;
   return (
     <div className="pro-app">
-      <ProNav demo={app.demo} user={app.user} pro={null} view="htva" />
+      <ProNav demo={app.demo} user={app.user} pro={null} view="htva" canQuote={app.canQuote} />
       {body}
     </div>
   );
