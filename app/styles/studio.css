@@ -1173,52 +1173,6 @@ dialog::backdrop {
   font-size: 14px;
   text-align: center;
 }
-.cp-tracking {
-  margin: 0 0 20px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.cp-tracking h2 {
-  margin: 0 0 10px;
-  font-size: 16px;
-}
-.cp-tracking ol {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cp-tracking li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  color: var(--ink-3);
-}
-.cp-tracking li.done {
-  color: var(--ink);
-}
-.cp-tracking li > span:last-child {
-  display: grid;
-}
-.cp-tracking small {
-  color: var(--ink-3);
-}
-.cp-tracking-dot {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  margin-top: 4px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-.cp-tracking li.done .cp-tracking-dot {
-  border-color: var(--ok);
-  background: var(--ok);
-}
-
 /* Vider les devis : carte à part, en bas de la page Accès */
 .danger-card {
   display: grid;

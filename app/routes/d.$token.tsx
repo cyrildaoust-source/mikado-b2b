@@ -13,7 +13,6 @@ import { useMemo } from "react";
 import { ZodError } from "zod";
 import { clientQuote, fromClientQuote } from "../domain/client-quote";
 import { feedbackForShare, sendFeedback } from "../services/feedback.server";
-import { clientTracking } from "../services/orders.server";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -63,8 +62,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       pdfHref: `/d/${String(params.token)}/pdf`,
       decision: await decisionForShare(share.shareId),
       feedback: await feedbackForShare(share.shareId),
-      // Suivi de la commande, une fois acceptée et contresignée.
-      tracking: await clientTracking(share.quoteId),
     },
     { headers: PRIVATE },
   );
@@ -147,7 +144,6 @@ export default function SharedQuote() {
         pdfHref={d.pdfHref}
         decision={d.decision}
         feedback={d.feedback}
-        tracking={d.tracking}
         error={result && !result.ok && !("feedback" in result) ? result.error : undefined}
         feedbackError={result && !result.ok && "feedback" in result ? result.error : undefined}
       />

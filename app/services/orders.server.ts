@@ -66,18 +66,6 @@ export async function loadOrders(
   });
 }
 
-/** Suivi montré au client sur son lien : le devis vient du jeton vérifié. */
-export async function clientTracking(quoteId: number) {
-  const { projects } = await build(null, { id: quoteId });
-  const p = projects[0];
-  if (!p) return null;
-  return {
-    since: p.since,
-    deliveredAt: p.deliveredAt,
-    progress: p.progress,
-  };
-}
-
 async function build(admin: Admin | null, where: { shop?: string; ownerId?: number; id?: number }) {
   const rows = await db.quote.findMany({
     where: {

@@ -9,7 +9,6 @@ import { createShare } from "../../app/services/share.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 import { acceptProposal, signDecision } from "../../app/services/decision.server";
 import {
-  clientTracking,
   loadOrders,
   setBrandStep,
   setDelivered,
@@ -132,9 +131,9 @@ test("commandes par marque : après contresignature, cochées et suivies jusqu'�
 
   assert.equal(await setDelivered("autre.local", q.id, true), false);
   await setDelivered(shop, q.id, true);
-  const t = await clientTracking(q.id);
-  assert.equal(t?.progress.step, "delivered");
-  assert.ok(t?.deliveredAt);
+  [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
+  assert.equal(p.progress.step, "delivered");
+  assert.ok(p.deliveredAt);
   // L'architecte ne voit que ses projets.
   assert.equal((await loadOrders(shop, null, { owner: u.id })).projects.length, 1);
   assert.equal((await loadOrders(shop, null, { owner: 999999 })).projects.length, 0);

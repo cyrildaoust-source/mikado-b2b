@@ -96,8 +96,7 @@ export default function Orders() {
           <p>
             Les projets contresignés, marque par marque : ce qui reste à
             commander, ce qui est en route et ce qui attend la livraison.
-            L’architecte voit le même suivi dans son devis, et son client sur
-            le lien de la proposition.
+            L’architecte voit le même suivi dans son devis.
           </p>
         </div>
       </header>
