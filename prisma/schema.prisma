@@ -251,6 +251,9 @@ model Firm {
   /// Adresse libre d'avant le 02/12/2026, gardée tant que la fiche n'est pas revue.
   legacyAddress String   @default("")
   vat           String   @default("")
+  /// Personne de contact du cabinet (Cyril, 02/12/2026).
+  contactFirstName String @default("")
+  contactLastName  String @default("")
   phone         String   @default("")
   email         String   @default("")
   website       String   @default("")

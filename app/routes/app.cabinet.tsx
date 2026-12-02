@@ -184,6 +184,8 @@ export async function action({ request }: ActionFunctionArgs) {
       country: form.get("country") ?? "BE",
       placeId: form.get("placeId") ?? "",
       vat: form.get("vat") ?? "",
+      contactFirstName: form.get("contactFirstName") ?? "",
+      contactLastName: form.get("contactLastName") ?? "",
       phone: form.get("phone") ?? "",
       email: form.get("email") ?? "",
       website: form.get("website") ?? "",
@@ -213,11 +215,19 @@ export default function Cabinet() {
   const [kind, setKind] = useState(firm.kind);
   const [name, setName] = useState(firm.name);
   const [vat, setVat] = useState(firm.vat);
-  const [contact, setContact] = useState({
-    phone: firm.phone,
-    email: firm.email,
-    website: firm.website,
-  });
+  // Personne de contact : à défaut, le nom du compte, à confirmer.
+  const firmContact = () => {
+    const [first, ...rest] = who.name.trim().split(/\s+/);
+    const empty = !firm.contactFirstName && !firm.contactLastName;
+    return {
+      contactFirstName: empty ? first || "" : firm.contactFirstName,
+      contactLastName: empty ? rest.join(" ") : firm.contactLastName,
+      phone: firm.phone,
+      email: firm.email,
+      website: firm.website,
+    };
+  };
+  const [contact, setContact] = useState(firmContact);
   const [address, setAddress] = useState<Address>({
     street: firm.street,
     box: firm.box,
@@ -230,7 +240,7 @@ export default function Cabinet() {
     setKind(firm.kind);
     setName(firm.name);
     setVat(firm.vat);
-    setContact({ phone: firm.phone, email: firm.email, website: firm.website });
+    setContact(firmContact());
     setAddress({
       street: firm.street,
       box: firm.box,
@@ -319,6 +329,30 @@ export default function Cabinet() {
           <fieldset className="list-card firm-card" disabled={ro}>
             <legend className="firm-card-title">Contact</legend>
             <div className="firm-fields">
+              <label>
+                Prénom
+                <input
+                  name="contactFirstName"
+                  value={contact.contactFirstName}
+                  onChange={(e) =>
+                    setContact({ ...contact, contactFirstName: e.target.value })
+                  }
+                  maxLength={80}
+                  autoComplete="given-name"
+                />
+              </label>
+              <label>
+                Nom
+                <input
+                  name="contactLastName"
+                  value={contact.contactLastName}
+                  onChange={(e) =>
+                    setContact({ ...contact, contactLastName: e.target.value })
+                  }
+                  maxLength={80}
+                  autoComplete="family-name"
+                />
+              </label>
               <label>
                 Téléphone
                 <input

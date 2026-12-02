@@ -6,6 +6,8 @@ export type Seller = {
   website: string;
   vat: string;
   phone?: string;
+  /** Personne de contact du cabinet, prénom et nom. */
+  contactName?: string;
   /** Logo du cabinet en data URL (PNG, JPEG ou WebP), figé avec la révision. */
   logo?: string;
   kind?: "mikado" | "firm";
@@ -32,6 +34,7 @@ export function sellerLines(seller?: Seller | null) {
   return {
     address: pick(seller.address, MIKADO.address),
     contact: [
+      firm ? (seller.contactName || "").trim() : "",
       firm ? (seller.phone || "").trim() : "",
       pick(seller.email, MIKADO.email),
       pick(seller.website, MIKADO.website),

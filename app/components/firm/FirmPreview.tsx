@@ -11,7 +11,13 @@ export function FirmPreview({
   name: string;
   address: Address;
   vat: string;
-  contact: { phone: string; email: string; website: string };
+  contact: {
+    contactFirstName: string;
+    contactLastName: string;
+    phone: string;
+    email: string;
+    website: string;
+  };
   logo: string | null;
 }) {
   const lines = formatAddress({
@@ -20,7 +26,8 @@ export function FirmPreview({
     city: address.city.trim(),
     postalCode: address.postalCode.trim(),
   });
-  const contacts = [contact.phone, contact.email, contact.website]
+  const person = `${contact.contactFirstName} ${contact.contactLastName}`;
+  const contacts = [person, contact.phone, contact.email, contact.website]
     .map((v) => v.trim())
     .filter(Boolean);
   const number = vat.trim() ? normalizeVat(vat) : "";

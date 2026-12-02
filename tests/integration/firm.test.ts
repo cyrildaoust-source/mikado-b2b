@@ -44,6 +44,7 @@ test("cabinet à plusieurs architectes : une fiche, un chiffre, une classe", asy
   await saveFirm(firmId, {
     kind: "company", name: "Atelier A", street: "Avenue Brugmann 12", box: "3",
     postalCode: "1180", city: "Uccle", country: "BE", vat: "BE0403170701",
+    contactFirstName: "Anne", contactLastName: "Lemaire",
     phone: "", email: "", website: "",
   });
 
@@ -72,6 +73,7 @@ test("cabinet à plusieurs architectes : une fiche, un chiffre, une classe", asy
   const seller = await documentSeller(marc.id);
   assert.equal(seller.name, "Atelier A");
   assert.equal(seller.address, "Avenue Brugmann 12, bte 3\n1180 Uccle");
+  assert.equal(seller.contactName, "Anne Lemaire");
 
   // Un seul titulaire.
   await setOwner(firmId, marc.id);

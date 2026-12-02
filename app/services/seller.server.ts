@@ -43,6 +43,7 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
     website: firm.website,
     vat: firm.vat,
     phone: firm.phone,
+    contactName: [firm.contactFirstName, firm.contactLastName].filter(Boolean).join(" "),
     logo: logo
       ? `data:${logo.mime};base64,${Buffer.from(logo.data).toString("base64")}`
       : undefined,
