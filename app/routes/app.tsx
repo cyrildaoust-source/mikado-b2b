@@ -17,6 +17,7 @@ import { context } from "../services/context.server";
 import { priceView, proPricing } from "../services/pro-price.server";
 import type { PriceView, ProPricing } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
+import { HEARTBEAT_MS } from "../domain/activity";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -27,11 +28,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     user: c.user,
     pro: await proPricing(request, c),
     view: c.embedded ? ("htva" as PriceView) : priceView(request),
+    // Suivi d'usage : comptes architecte de l'outil pro seulement.
+    track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
   };
 }
 export default function App() {
-  const { apiKey, demo, embedded, user, pro, view } =
+  const { apiKey, demo, embedded, user, pro, view, track } =
     useLoaderData<typeof loader>();
+  useActivity(track);
   if (embedded)
     return (
       <AppProvider embedded apiKey={apiKey}>
@@ -46,6 +50,50 @@ export default function App() {
       <FinishChooserHost />
     </div>
   );
+}
+
+let lastSignal = { key: "", at: 0 };
+/** Envoie un signal du suivi d'usage ; un échec est ignoré. Le même signal
+ * répété dans la seconde (effet rejoué par React) n'est envoyé qu'une fois. */
+function signal(body: { kind: "page" | "beat" | "error"; path: string; detail?: string }) {
+  const key = `${body.kind}:${body.path}`,
+    now = Date.now();
+  if (key === lastSignal.key && now - lastSignal.at < 1000) return;
+  lastSignal = { key, at: now };
+  fetch("/suivi", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive: true,
+    credentials: "same-origin",
+  }).catch(() => {});
+}
+
+/**
+ * Suivi d'usage (conditions d'utilisation, /conditions) : chaque page ouverte,
+ * puis un signal par minute tant que l'onglet est visible. Le retour sur un
+ * onglet resté caché compte comme une page ouverte.
+ */
+function useActivity(enabled: boolean) {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (enabled) signal({ kind: "page", path: pathname });
+  }, [enabled, pathname]);
+  useEffect(() => {
+    if (!enabled) return;
+    const visible = () => document.visibilityState === "visible";
+    const beat = setInterval(() => {
+      if (visible()) signal({ kind: "beat", path: location.pathname });
+    }, HEARTBEAT_MS);
+    const onVisibility = () => {
+      if (visible()) signal({ kind: "page", path: location.pathname });
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(beat);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [enabled]);
 }
 
 /** Prix affiché : HTVA, pro (classe de l'architecte) ou TVAC. Un réglage de
@@ -189,6 +237,10 @@ function ProNav({
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M1.5 6.5h13M4 10h3"/></svg>
               À facturer
             </NavLink>
+            <NavLink to="/app/activite">
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></svg>
+              Activité
+            </NavLink>
             <NavLink to="/app/utilisateurs">
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6"/></svg>
               Accès
@@ -316,6 +368,12 @@ export function ErrorBoundary() {
 function ErrorPage({ error }: { error: unknown }) {
   const app = useRouteLoaderData<typeof loader>("routes/app");
   const status = isRouteErrorResponse(error) ? error.status : 500;
+  const track = !!app?.track;
+  // Suivi : une page d'erreur montre où l'architecte a buté.
+  useEffect(() => {
+    if (track)
+      signal({ kind: "error", path: location.pathname, detail: String(status) });
+  }, [track, status]);
   const detail =
     isRouteErrorResponse(error) && typeof error.data === "string"
       ? error.data

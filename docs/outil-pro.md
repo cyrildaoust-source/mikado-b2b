@@ -256,6 +256,36 @@ Code : `app/domain/referral.ts`, `app/services/referral.server.ts`,
 `app/routes/app.parrainage.tsx`, `app/routes/parrainage.$code.tsx`. Taux et durée sont
 deux constantes (`REFERRAL_RATE`, `REFERRAL_MONTHS`).
 
+## Suivi d'activité (Mikado Deco seul)
+
+Page « Activité » (`/app/activite`), demandée par Cyril le 02/12/2026 pour le lancement
+de janvier : quand chaque architecte se connecte, combien de temps elle reste, ce qu'elle
+fait et où elle s'arrête. L'équipe Mikado Deco et la démonstration ne sont pas suivies.
+
+- Vue d'ensemble, sur 30 jours : architectes venues, visites, temps passé, devis. Le
+  parcours compte combien d'architectes ont franchi chaque étape (accès créé, compte
+  ouvert, catalogue parcouru, devis créé, produit ajouté, PDF figé, lien envoyé, lien
+  ouvert par le client, accepté, contresigné) ; la chute entre deux barres montre où
+  elles s'arrêtent. Une ligne par architecte : dernière visite, visites, temps, étapes,
+  étape suivante et depuis quand, signaux (accès jamais ouvert, aucune visite depuis
+  7 jours, échecs de connexion, pages d'erreur, devis restés vides).
+- Fiche d'une architecte (`/app/activite/<id>`) : parcours daté, pages les plus
+  ouvertes, 40 dernières visites (durée, appareil, suite des pages, page quittée),
+  incidents.
+
+Enregistrement : l'onglet d'une architecte envoie à `/suivi` chaque page ouverte, puis un
+signal par minute tant qu'il est visible. 30 minutes sans signal ouvrent une nouvelle
+visite. Tables `ProVisit` et `ProEvent` ; connexions, échecs de connexion et ouverture du
+compte sont notés par `auth.server.ts`. Les étapes des devis sont lues dans les tables
+existantes (devis, révisions, liens, décisions) : rien de plus n'est stocké pour elles.
+Ni adresse IP, ni paramètres d'adresse, ni contenu saisi. Le suivi est effacé après
+12 mois par la tâche quotidienne `/internal/decisions`, et avec le compte.
+
+RGPD : la page publique `/conditions` décrit le suivi (données, finalité, durée, droits,
+contact) ; l'invitation et la connexion y renvoient. Texte à faire relire par Cyril.
+Code : `app/domain/activity.ts`, `app/services/activity.server.ts`,
+`app/routes/app.activite.tsx`, `app/routes/app.activite_.$id.tsx`, `app/routes/suivi.tsx`.
+
 ## Configuration
 
 Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :

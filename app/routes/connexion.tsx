@@ -79,6 +79,10 @@ export default function Connexion() {
         <p className="muted auth-help">
           Mot de passe oublié ? Demandez un nouveau lien à Mikado Deco.
         </p>
+        <p className="auth-terms">
+          <a href="/conditions">Conditions d'utilisation</a> · Mikado Deco suit
+          l'utilisation de l'outil pour l'améliorer.
+        </p>
       </Form>
     </main>
   );
