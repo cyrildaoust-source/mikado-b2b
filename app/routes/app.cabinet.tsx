@@ -317,7 +317,47 @@ export default function Cabinet() {
             </p>
           )}
           <fieldset className="list-card firm-card" disabled={ro}>
-            <legend className="firm-card-title">Forme</legend>
+            <legend className="firm-card-title">Contact</legend>
+            <div className="firm-fields">
+              <label>
+                Téléphone
+                <input
+                  name="phone"
+                  type="tel"
+                  value={contact.phone}
+                  onChange={(e) => setContact({ ...contact, phone: e.target.value })}
+                  maxLength={40}
+                  autoComplete="tel"
+                  placeholder="+32 2 000 00 00"
+                />
+              </label>
+              <label>
+                E-mail
+                <input
+                  name="email"
+                  type="email"
+                  value={contact.email}
+                  onChange={(e) => setContact({ ...contact, email: e.target.value })}
+                  maxLength={250}
+                  autoComplete="email"
+                />
+              </label>
+              <label className="firm-wide">
+                Site web
+                <input
+                  name="website"
+                  value={contact.website}
+                  onChange={(e) => setContact({ ...contact, website: e.target.value })}
+                  maxLength={250}
+                  autoComplete="url"
+                  placeholder="www.votre-cabinet.be"
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset className="list-card firm-card" disabled={ro}>
+            <legend className="firm-card-title">{individual ? "Indépendant" : "Société"}</legend>
             <div className="firm-kind" role="radiogroup" aria-label="Forme du cabinet">
               <label className={kind === "company" ? "is-on" : undefined}>
                 <input
@@ -387,46 +427,6 @@ export default function Cabinet() {
               initialPlaceId={firm.placeId}
               search={search && !ro}
             />
-          </fieldset>
-
-          <fieldset className="list-card firm-card" disabled={ro}>
-            <legend className="firm-card-title">Contact</legend>
-            <div className="firm-fields">
-              <label>
-                Téléphone
-                <input
-                  name="phone"
-                  type="tel"
-                  value={contact.phone}
-                  onChange={(e) => setContact({ ...contact, phone: e.target.value })}
-                  maxLength={40}
-                  autoComplete="tel"
-                  placeholder="+32 2 000 00 00"
-                />
-              </label>
-              <label>
-                E-mail
-                <input
-                  name="email"
-                  type="email"
-                  value={contact.email}
-                  onChange={(e) => setContact({ ...contact, email: e.target.value })}
-                  maxLength={250}
-                  autoComplete="email"
-                />
-              </label>
-              <label className="firm-wide">
-                Site web
-                <input
-                  name="website"
-                  value={contact.website}
-                  onChange={(e) => setContact({ ...contact, website: e.target.value })}
-                  maxLength={250}
-                  autoComplete="url"
-                  placeholder="www.votre-cabinet.be"
-                />
-              </label>
-            </div>
           </fieldset>
 
           {!ro && (
