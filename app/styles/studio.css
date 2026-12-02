@@ -1334,3 +1334,67 @@ dialog::backdrop {
   padding: 0 10px;
   font-size: 12px;
 }
+
+/* ------------------------------------------------------------------ */
+/* Accueil architecte : remise, bonus et parrainage en neutres         */
+/* (Cyril, 02/12/2026 : plus de beige ni de laiton)                    */
+/* ------------------------------------------------------------------ */
+.dash-tier {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.dash-tier-bar {
+  background: var(--line);
+}
+.dash-tier-bar span {
+  background: var(--ink);
+}
+.dash-welcome {
+  gap: 2px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--ground);
+}
+.dash-welcome strong {
+  font-size: var(--t-name);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.ref-teaser {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.ref-teaser:hover {
+  border-color: var(--line-hover);
+}
+.ref-teaser > span[aria-hidden="true"] {
+  color: var(--ink-3);
+}
+.ref-hero {
+  border: 0;
+  background: var(--ground);
+}
+.ref-stat-main dd,
+.ref-request-from {
+  color: var(--ink);
+}
+.ref-sim-range input[type="range"] {
+  accent-color: #fff;
+}
+.ref-sim-dots span.on {
+  background: #fff;
+  border-color: #fff;
+}
+.ref-sim-amount {
+  color: #fff;
+}
+.ref-landing-from .ref-avatar {
+  background: var(--ground);
+  color: var(--ink);
+}
+.ref-perks li {
+  border-left-color: var(--line-strong);
+}
