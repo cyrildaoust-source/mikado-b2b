@@ -1,3 +1,4 @@
+import { DateField, isoDay } from "../DateField";
 import {
   type QuoteState,
   paymentText,
@@ -163,14 +164,12 @@ export function PaymentTerms({
           onChange={(e) => onChange({ ...s, delivery: e.target.value })}
         />
       </label>
-      <label>
-        Valable jusqu’au
-        <input
-          type="date"
-          value={s.validity}
-          onChange={(e) => onChange({ ...s, validity: e.target.value })}
-        />
-      </label>
+      <DateField
+        label="Valable jusqu’au"
+        value={s.validity}
+        min={isoDay(new Date())}
+        onChange={(validity) => onChange({ ...s, validity })}
+      />
     </div>
   );
 }
