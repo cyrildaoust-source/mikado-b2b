@@ -155,7 +155,7 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
     where: { quoteId, status: { not: "reopened" }, quote: { shop } },
     orderBy: { acceptedAt: "desc" },
     include: {
-      quote: { select: { ownerId: true, owner: { select: { role: true } } } },
+      quote: { select: { ownerId: true, owner: { select: { role: true, house: true } } } },
       revision: { select: { state: true } },
     },
   });
@@ -165,7 +165,9 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
   const allowed = ownedByArchitect
     ? actor?.id === d.quote.ownerId
     : actor === null || actor.role === "admin";
-  return { d, allowed, ownedByArchitect };
+  // Compte boutique de Mikado Deco : il signe ses devis, facturés au client.
+  const house = !!d.quote.owner?.house;
+  return { d, allowed, ownedByArchitect, house };
 }
 
 /**
@@ -187,12 +189,12 @@ export async function signDecision(
       }),
     })
     .parse(raw);
-  const { d, allowed, ownedByArchitect } = await loadForActor(shop, quoteId, actor);
+  const { d, allowed, ownedByArchitect, house } = await loadForActor(shop, quoteId, actor);
   if (!allowed) throw Error("Seul l'architecte du devis peut contresigner.");
   if (d.status !== "accepted") throw Error("Cette acceptation est déjà contresignée.");
   const chosen = applyChoices(JSON.parse(d.revision.state), JSON.parse(d.choices));
   let billing: Record<string, unknown>;
-  if (ownedByArchitect && d.quote.ownerId) {
+  if (ownedByArchitect && !house && d.quote.ownerId) {
     const st = await architectStatus(shop, d.quote.ownerId);
     const discount = st?.current?.discount ?? 0;
     billing = {

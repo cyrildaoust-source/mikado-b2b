@@ -13,6 +13,7 @@ import {
   isExternal,
   ownerScope,
   requireAdmin,
+  canCreateQuotes,
   requireCanCreateQuotes,
 } from "../services/context.server";
 import {
@@ -105,6 +106,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       (await loadOrders(c.shop, c.admin, { quoteId: q.id }).catch(() => null))
         ?.projects[0] ?? null,
     ordersEditable: !isExternal(c),
+    // Compte Mikado Deco : pas de catalogue à côté du devis.
+    canQuote: canCreateQuotes(c),
     signerName: c.user?.name ?? "",
     canSign: await canSignQuote(q.ownerId, c),
   }, { headers });
@@ -409,7 +412,7 @@ export default function Quote() {
     !["creating", "uncertain", "complete"].includes(
       data.q.conversion?.status || "",
     );
-  if (data.embedded || !editable)
+  if (data.embedded || !editable || !data.canQuote)
     return (
       <Editor key={editorKey} {...data} result={result} />
     );

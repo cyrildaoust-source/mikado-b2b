@@ -8,6 +8,7 @@ import {
   useLoaderData,
   useNavigation,
   useSubmit,
+  redirect,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
@@ -38,6 +39,7 @@ export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
+  if (!canCreateQuotes(c)) throw redirect("/app");
   const product = await getCatalogProduct(c.admin, String(params.id));
   if (!product) throw new Response("Produit introuvable", { status: 404 });
   const [quotes, panel] = await Promise.all([

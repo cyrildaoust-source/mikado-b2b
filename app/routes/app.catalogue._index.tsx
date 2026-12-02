@@ -9,10 +9,11 @@ import {
   useNavigation,
   useSubmit,
   type ActionFunctionArgs,
+  redirect,
   type LoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
-import { context, ownerScope } from "../services/context.server";
+import { canCreateQuotes, context, ownerScope } from "../services/context.server";
 import {
   currentQuotePanel,
   quotePanel,
@@ -34,8 +35,10 @@ import { CataloguePrice, usePriceView } from "../components/ProPrice";
 export const meta = () => [{ title: "Catalogue · Mikado Deco Pro" }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const c = await context(request),
-    u = new URL(request.url),
+  const c = await context(request);
+  // Compte Mikado Deco : tableau de bord seul, sans catalogue (Cyril, 02/12/2026).
+  if (!canCreateQuotes(c)) throw redirect("/app");
+  const u = new URL(request.url),
     filters = {
       vendors: [...new Set(u.searchParams.getAll("marque"))]
         .map((v) => v.slice(0, 150))

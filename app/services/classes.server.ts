@@ -2,6 +2,7 @@ import db from "../db.server";
 import { quoteSchema, totals } from "../domain/quote";
 import {
   GUARANTEE_DAYS,
+  WINDOW_DAYS,
   loyaltyStatus,
   sortClasses,
   type Accepted,
@@ -9,11 +10,11 @@ import {
 } from "../domain/dashboard";
 
 // Classes d'architectes : remise et palier de chiffre, réglés dans « Accès ».
-// Le chiffre compte les devis acceptés (commande créée) des 12 derniers mois,
-// HTVA, d'après la date de la commande. La garantie de 12 mois relit l'année
-// d'avant : l'historique remonte donc à deux ans.
+// Le chiffre compte les devis acceptés (commande créée) des 15 derniers mois,
+// HTVA, d'après la date de la commande. La garantie de 15 mois relit les 15 mois
+// d'avant : l'historique remonte donc à 30 mois.
 
-const HISTORY = 2 * GUARANTEE_DAYS * 86400000;
+const HISTORY = (WINDOW_DAYS + GUARANTEE_DAYS) * 86400000;
 
 export async function listClasses(): Promise<ArchitectClass[]> {
   const rows = await db.architectClass.findMany({
@@ -74,10 +75,11 @@ export async function architectStatus(
     listClasses(),
     db.user.findUnique({
       where: { id: userId },
-      select: { classId: true, createdAt: true },
+      select: { classId: true, createdAt: true, house: true },
     }),
   ]);
-  if (!classes.length) return null;
+  // Compte boutique de Mikado Deco : ni classe ni remise pro.
+  if (!classes.length || user?.house) return null;
   const accepted = (await acceptedHistory(shop, userId, now)).get(userId) || [];
   return loyaltyStatus(
     classes,
