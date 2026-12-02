@@ -222,10 +222,12 @@ function ProNav({
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z"/><path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg>
           {user?.role === "admin" ? "Devis" : "Mes devis"}
         </NavLink>
-        <NavLink to="/app/catalogue">
+{canQuote && (
+                  <NavLink to="/app/catalogue">
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
           Catalogue
         </NavLink>
+        )}
         {user?.role === "admin" && (
           <>
             <NavLink to="/app/marques">
@@ -269,7 +271,9 @@ function ProNav({
         {open && (
           <div className="pro-nav-account">
             <span className="muted">{account}</span>
-            <PriceViewPicker pro={pro} view={view} next={pathname + search} />
+            {canQuote && (
+              <PriceViewPicker pro={pro} view={view} next={pathname + search} />
+            )}
             {!demo && (
               <Form method="post" action="/deconnexion">
                 <button>Se déconnecter</button>
@@ -288,7 +292,9 @@ function ProNav({
             </button>
           </Form>
         )}
-        <PriceViewPicker pro={pro} view={view} next={pathname + search} />
+        {canQuote && (
+          <PriceViewPicker pro={pro} view={view} next={pathname + search} />
+        )}
         <span className="pro-user" title={account}>
           {account}
         </span>
@@ -416,9 +422,11 @@ function ErrorPage({ error }: { error: unknown }) {
           >
             Voir les devis
           </a>
-          <a className="button" href="/app/catalogue">
-            Ouvrir le catalogue
-          </a>
+          {app?.canQuote !== false && (
+            <a className="button" href="/app/catalogue">
+              Ouvrir le catalogue
+            </a>
+          )}
         </div>
       </div>
     </main>
