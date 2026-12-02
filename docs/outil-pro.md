@@ -50,7 +50,7 @@ n'est écrit en base ni dans Shopify. Sans Shopify, la page s'affiche sans les d
 Dans « Accès », Mikado Deco crée des classes (nom, remise en %, palier en € HTVA) et
 peut choisir une classe pour chaque architecte. La classe d'une architecte est la plus
 haute entre la classe choisie (un minimum) et celle que son chiffre ouvre : devis acceptés
-(commande créée), HTVA, sur les 12 derniers mois glissants. Une classe à palier 0 est
+(commande créée), HTVA, sur les 15 derniers mois glissants (12 mois avant le 02/12/2026). Une classe à palier 0 est
 ouverte dès l'inscription. La remise est affichée, pas appliquée aux prix du devis.
 
 ### Prix pro
@@ -84,7 +84,7 @@ dès l'inscription, Plan 12 % dès 15 000 €, Projet 14 % dès 35 000 €, Sign
 
 Leviers de fidélité (`loyaltyStatus`, `app/domain/dashboard.ts`) :
 
-- Garantie de 12 mois : une classe atteinte reste acquise 12 mois après le devis accepté
+- Garantie de 15 mois : une classe atteinte reste acquise 15 mois après le devis accepté
   qui l'a ouverte ou confirmée, même si le chiffre glissant baisse. L'accueil donne la date
   de fin et, à 60 jours de cette date, le montant à accepter pour la garder.
 - Bienvenue : le premier devis accepté dans les 60 jours qui suivent l'ouverture du compte

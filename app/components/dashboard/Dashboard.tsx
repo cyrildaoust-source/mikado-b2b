@@ -191,7 +191,7 @@ const longDate = (iso: string) =>
     year: "numeric",
   });
 
-/** Garantie de 12 mois et premier devis de bienvenue, en une ou deux phrases. */
+/** Garantie de 15 mois et premier devis de bienvenue, en une ou deux phrases. */
 function TierPromise({ tier }: { tier: ClassStatus }) {
   const { current, guarantee } = tier;
   return (
@@ -206,11 +206,11 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
           {longDate(guarantee.until)}.{" "}
           {guarantee.soon
             ? `Encore ${money(guarantee.keep)} HTVA de devis acceptés d'ici là pour la garder.`
-            : "Une classe atteinte reste acquise 12 mois."}
+            : "Une classe atteinte reste acquise 15 mois."}
         </p>
       ) : current && tier.earned ? (
         <p className="dash-tier-note">
-          Une classe atteinte reste acquise 12 mois, même si votre chiffre
+          Une classe atteinte reste acquise 15 mois, même si votre chiffre
           baisse ensuite.
         </p>
       ) : null}
@@ -262,7 +262,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
             </div>
             <small>
               Encore {money(tier.remaining)} HTVA de devis acceptés. Vous en
-              êtes à {money(tier.volume)} sur les 12 derniers mois.
+              êtes à {money(tier.volume)} sur les 15 derniers mois.
             </small>
             <TierPromise tier={tier} />
           </>
@@ -270,7 +270,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
           <>
             <p>Vous êtes à la remise la plus haute.</p>
             <small>
-              {money(tier.volume)} HTVA de devis acceptés sur les 12 derniers
+              {money(tier.volume)} HTVA de devis acceptés sur les 15 derniers
               mois. Merci pour votre confiance.
             </small>
             <TierPromise tier={tier} />

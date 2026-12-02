@@ -461,7 +461,7 @@ function Classes({
           <p>
             Chaque architecte voit sa remise et la suivante sur son accueil. Sa
             classe est la plus haute entre celle choisie plus bas et celle que
-            son chiffre ouvre : devis acceptés HTVA sur les 12 derniers mois.
+            son chiffre ouvre : devis acceptés HTVA sur les 15 derniers mois.
           </p>
         </div>
         <table className="class-table">
@@ -469,7 +469,7 @@ function Classes({
             <tr>
               <th>Classe</th>
               <th>Remise (%)</th>
-              <th>Palier, € HTVA sur 12 mois</th>
+              <th>Palier, € HTVA sur 15 mois</th>
               <th>
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -498,7 +498,7 @@ function Classes({
                     aria-label="Remise en pour cent"
                   />
                 </td>
-                <td data-label="Palier, € HTVA sur 12 mois">
+                <td data-label="Palier, € HTVA sur 15 mois">
                   <input
                     form={`class-${k.id}`}
                     name="threshold"
@@ -555,7 +555,7 @@ function Classes({
                   aria-label="Remise de la nouvelle classe, en pour cent"
                 />
               </td>
-              <td data-label="Palier, € HTVA sur 12 mois">
+              <td data-label="Palier, € HTVA sur 15 mois">
                 <input
                   form="class-new"
                   name="threshold"
@@ -588,7 +588,7 @@ function Classes({
             <thead>
               <tr>
                 <th>Architecte</th>
-                <th>Chiffre 12 mois</th>
+                <th>Chiffre 15 mois</th>
                 <th>Classe choisie</th>
                 <th>Remise actuelle</th>
               </tr>
@@ -597,7 +597,7 @@ function Classes({
               {architects.map((u) => (
                 <tr key={u.id}>
                   <td data-label="Architecte">{u.name}</td>
-                  <td data-label="Chiffre 12 mois">{money(u.volume)} HTVA</td>
+                  <td data-label="Chiffre 15 mois">{money(u.volume)} HTVA</td>
                   <td data-label="Classe choisie">
                     <Form method="post" className="class-pick">
                       <input type="hidden" name="id" value={u.id} />

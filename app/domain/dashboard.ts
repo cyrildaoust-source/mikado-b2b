@@ -236,7 +236,7 @@ export type ArchitectClass = {
   name: string;
   /** Remise en pour cent. */
   discount: number;
-  /** Chiffre accepté HTVA sur 12 mois, en centimes, pour y entrer. */
+  /** Chiffre accepté HTVA sur 15 mois, en centimes, pour y entrer. */
   threshold: number;
 };
 
@@ -247,12 +247,12 @@ export type ClassStatus = {
   remaining: number;
   /** Avancement vers la classe suivante, de 0 à 1. */
   progress: number;
-  /** Chiffre accepté HTVA sur 12 mois, en centimes. */
+  /** Chiffre accepté HTVA sur 15 mois, en centimes. */
   volume: number;
   /** La classe vient du chiffre (et non du seul choix de Mikado Deco). */
   earned: boolean;
   /**
-   * Classe gardée par la garantie de 12 mois alors que le chiffre actuel est
+   * Classe gardée par la garantie de 15 mois alors que le chiffre actuel est
    * passé sous son palier : date de fin (AAAA-MM-JJ) et centimes HTVA à
    * accepter d'ici là pour la garder. Null sinon.
    */
@@ -274,13 +274,13 @@ export function sortClasses(classes: ArchitectClass[]) {
 
 /**
  * Classe d'un architecte : la plus haute entre celle que Mikado Deco a choisie
- * (un minimum) et celle que son chiffre des 12 derniers mois lui ouvre.
+ * (un minimum) et celle que son chiffre des 15 derniers mois lui ouvre.
  */
 export function classStatus(
   classes: ArchitectClass[],
   assignedId: number | null,
   volume: number,
-  // Plus haut chiffre atteint sur l'année (garantie de 12 mois) : il fixe la
+  // Plus haut chiffre atteint sur 15 mois (garantie de 15 mois) : il fixe la
   // classe gagnée, le chiffre actuel fixe ce qui reste à faire.
   peak = volume,
 ): ClassStatus {
@@ -318,14 +318,20 @@ export function classStatus(
 }
 
 /* ------------------------------------------------------------------ */
-/* Fidélité : garantie de 12 mois et premier devis de bienvenue        */
+/* Fidélité : garantie de 15 mois et premier devis de bienvenue        */
 /* ------------------------------------------------------------------ */
 
 /** Un devis accepté : sa date et son montant HTVA en centimes. */
 export type Accepted = { at: Date; amount: number };
 
-/** Une classe atteinte reste acquise 12 mois après le devis qui l'a ouverte. */
-export const GUARANTEE_DAYS = 365;
+/**
+ * Le chiffre se compte sur 15 mois glissants, et une classe atteinte reste
+ * acquise 15 mois après le devis qui l'a ouverte (Cyril, 02/12/2026 ; 12 mois
+ * avant).
+ */
+export const WINDOW_MONTHS = 15;
+export const WINDOW_DAYS = Math.round((365 * WINDOW_MONTHS) / 12);
+export const GUARANTEE_DAYS = WINDOW_DAYS;
 /** L'accueil prévient ce nombre de jours avant la fin de la garantie. */
 export const GUARANTEE_ALERT_DAYS = 60;
 /** Le premier devis accepté compte double s'il l'est dans ces jours. */
@@ -333,9 +339,9 @@ export const WELCOME_DAYS = 60;
 
 const days = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
 
-/** Chiffre des 12 mois qui finissent au jour `at`, inclus. */
+/** Chiffre des 15 mois qui finissent au jour `at`, inclus. */
 export function rollingVolume(items: Accepted[], at: Date) {
-  const since = days(at, -GUARANTEE_DAYS).getTime();
+  const since = days(at, -WINDOW_DAYS).getTime();
   return items.reduce(
     (sum, i) =>
       i.at.getTime() > since && i.at.getTime() <= at.getTime()
@@ -349,7 +355,7 @@ export function rollingVolume(items: Accepted[], at: Date) {
  * Classe d'un architecte avec les leviers de fidélité :
  * - le premier devis accepté dans les 60 jours qui suivent l'ouverture du
  *   compte compte double ;
- * - une classe atteinte reste acquise 12 mois après le devis accepté qui l'a
+ * - une classe atteinte reste acquise 15 mois après le devis accepté qui l'a
  *   ouverte ou confirmée, même si le chiffre glissant baisse ensuite.
  */
 export function loyaltyStatus(
