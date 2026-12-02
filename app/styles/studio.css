@@ -956,3 +956,100 @@ dialog::backdrop {
     margin-top: -4px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Suivi de commande (Cyril, 02/12/2026)                               */
+/* ------------------------------------------------------------------ */
+.dash-track {
+  display: grid;
+  gap: 4px;
+  min-width: 210px;
+  justify-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.dash-track li {
+  color: var(--ink-3);
+}
+.dash-track li.done {
+  color: var(--ink);
+}
+.dash-track li > span,
+.dash-track-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dash-track small {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.dash-track-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.dash-track li.done .dash-track-dot {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.dash-track li > :not(form) {
+  display: inline-flex;
+}
+.dash-track form {
+  margin: 0;
+}
+button.dash-track-button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.dash-track-button:hover .dash-track-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Vider les devis : carte à part, en bas de la page Accès */
+.danger-card {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 20px;
+}
+.danger-card h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.danger-card p {
+  margin: 0;
+  max-width: 70ch;
+}
+.danger-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.danger-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.danger-form button.danger {
+  border-color: #b42318;
+  color: #b42318;
+}

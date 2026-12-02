@@ -11,7 +11,7 @@ import {
   type ActionFunctionArgs,
   useLocation,
 } from "react-router";
-import { context, ownerScope } from "../services/context.server";
+import { canCreateQuotes, context, ownerScope } from "../services/context.server";
 import { listQuotes, createQuote } from "../services/quotes.server";
 import {
   newQuote,
@@ -35,16 +35,25 @@ export async function loader({ request }: LoaderFunctionArgs) {
     ...result,
     quotes: result.quotes.map((q) => ({
       ...q,
+      owner: q.owner?.name ?? null,
       state: undefined,
       total: totals(quoteSchema.parse(JSON.parse(q.state))).total,
     })),
     search,
     filter,
     demo: c.demo,
+    // Compte Mikado Deco : l'architecte sous le client, pas de création.
+    showOwner: c.user?.role === "admin",
+    canQuote: canCreateQuotes(c),
   };
 }
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
+  if (!canCreateQuotes(c))
+    return {
+      error:
+        "Le compte Mikado Deco ne crée pas de devis : connectez-vous avec un compte architecte.",
+    };
   try {
     const shop = await shopInfo(c.admin);
     if (shop.currencyCode !== "EUR")
@@ -63,7 +72,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function Quotes() {
-  const { quotes, total, page, pages, search, filter, demo } =
+  const { quotes, total, page, pages, search, filter, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   // Recherche et filtre s'appliquent seuls, sans bouton Rechercher.
@@ -137,7 +146,7 @@ export default function Quotes() {
             <thead>
               <tr>
                 <th>Projet</th>
-                <th>Client</th>
+                <th>{showOwner ? "Client · architecte" : "Client"}</th>
                 <th>Statut</th>
                 <th>Total HTVA</th>
                 <th>Dernière activité</th>
@@ -150,7 +159,10 @@ export default function Quotes() {
                     <Link to={`/app/quotes/${q.id}`}>{q.title}</Link>
                     <small>{q.number}</small>
                   </td>
-                  <td>{q.customer || "Client à choisir"}</td>
+                  <td>
+                    {q.customer || "Client à choisir"}
+                    {showOwner && q.owner && <small>{q.owner}</small>}
+                  </td>
                   <td>
                     <s-badge
                       tone={
@@ -169,7 +181,7 @@ export default function Quotes() {
             </tbody>
           </table>
         ) : (
-          <EmptyList search={search} filter={filter} />
+          <EmptyList search={search} filter={filter} canQuote={canQuote} />
         )}
         {total > 0 && (
           <footer className="pagination">
@@ -225,7 +237,15 @@ const EMPTY: Record<string, [string, string]> = {
 
 /** État vide : un premier devis à créer, ou une recherche sans résultat
  * qu'on efface d'un clic. */
-function EmptyList({ search, filter }: { search: string; filter: string }) {
+function EmptyList({
+  search,
+  filter,
+  canQuote,
+}: {
+  search: string;
+  filter: string;
+  canQuote: boolean;
+}) {
   const base = useLocation().pathname;
   if (search)
     return (
@@ -252,6 +272,13 @@ function EmptyList({ search, filter }: { search: string; filter: string }) {
       </div>
     );
   }
+  if (!canQuote)
+    return (
+      <div className="empty-state">
+        <h2>Aucun devis pour l'instant</h2>
+        <p>Les devis des architectes apparaîtront ici dès leur création.</p>
+      </div>
+    );
   return (
     <div className="empty-state">
       <h2>Votre premier projet commence ici</h2>

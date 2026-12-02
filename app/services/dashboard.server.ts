@@ -52,6 +52,12 @@ export type DashboardQuote = {
   leadMissing: number;
   leadProducts: number;
   arrival: { from: string; to: string } | null;
+  /** Étapes cochées par Mikado Deco (dates ISO), commande confirmée seulement. */
+  track: {
+    supplierOrderedAt: string | null;
+    arrivedAt: string | null;
+    deliveredAt: string | null;
+  } | null;
 };
 
 export type Dashboard = {
@@ -154,6 +160,9 @@ export async function loadDashboard(
           draftName: true,
           acceptedAt: true,
           updatedAt: true,
+          supplierOrderedAt: true,
+          arrivedAt: true,
+          deliveredAt: true,
         },
       },
       revisions: {
@@ -272,6 +281,14 @@ export async function loadDashboard(
       arrival: win
         ? { from: win.from.toISOString(), to: win.to.toISOString() }
         : null,
+      track:
+        st === "ordered" && c
+          ? {
+              supplierOrderedAt: c.supplierOrderedAt?.toISOString() ?? null,
+              arrivedAt: c.arrivedAt?.toISOString() ?? null,
+              deliveredAt: c.deliveredAt?.toISOString() ?? null,
+            }
+          : null,
     };
   });
   return {

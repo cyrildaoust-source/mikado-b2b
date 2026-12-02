@@ -12,6 +12,8 @@ import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
 import { createInvite, normalizeEmail } from "../services/auth.server";
 import { readForm } from "../services/form.server";
+import { purgeQuotes } from "../services/purge.server";
+import { PURGE_WORD } from "../domain/purge";
 import { acceptedHistory, listClasses } from "../services/classes.server";
 import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/quote";
@@ -126,6 +128,16 @@ export async function action({ request }: ActionFunctionArgs) {
           ok: "Classe supprimée. Ses architectes suivent maintenant leur chiffre.",
         }
       : { error: "Classe introuvable." };
+  }
+  if (intent === "purge-quotes") {
+    if (String(form.get("confirm") || "").trim().toUpperCase() !== PURGE_WORD)
+      return { error: `Recopiez ${PURGE_WORD} pour confirmer.` };
+    const n = await purgeQuotes(c.shop);
+    return {
+      ok: n
+        ? `${n} devis supprimé${n > 1 ? "s" : ""}. La numérotation repart à zéro.`
+        : "Il n'y avait aucun devis.",
+    };
   }
   if (intent === "user-class") {
     const id = Number(form.get("id")),
@@ -350,6 +362,24 @@ export default function Users() {
         classes={classes}
         architects={users.filter((u) => u.role !== "admin" && u.active)}
       />
+      <section className="list-card danger-card" aria-labelledby="purge-title">
+        <h2 id="purge-title">Vider tous les devis</h2>
+        <p className="muted">
+          Supprime définitivement tous les devis, de tous les architectes, avec
+          leurs versions, liens client, acceptations et mood boards. Les
+          commandes déjà créées dans Shopify ne sont pas touchées. À faire une
+          seule fois, avant le lancement.
+        </p>
+        <Form method="post" className="danger-form">
+          <label>
+            Recopiez {PURGE_WORD} pour confirmer
+            <input name="confirm" autoComplete="off" required />
+          </label>
+          <button className="danger" name="intent" value="purge-quotes">
+            Supprimer tous les devis
+          </button>
+        </Form>
+      </section>
     </main>
   );
 }

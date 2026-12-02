@@ -1,4 +1,4 @@
-import { Form, Link, useNavigation } from "react-router";
+import { Form, Link, useFetcher, useNavigation } from "react-router";
 import { money } from "../../domain/quote";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import {
@@ -132,6 +132,62 @@ function Who({ q, admin }: { q: DashboardQuote; admin: boolean }) {
   );
 }
 
+const TRACK = [
+  { key: "supplierOrderedAt", label: "Commandé chez la marque" },
+  { key: "arrivedAt", label: "Arrivé chez Mikado" },
+  { key: "deliveredAt", label: "Livré" },
+] as const;
+
+/**
+ * Suivi de la commande : Mikado Deco coche chaque étape, l'architecte voit
+ * les mêmes étapes et leur date (Cyril, 02/12/2026).
+ */
+function Track({ q, editable }: { q: DashboardQuote; editable: boolean }) {
+  const f = useFetcher();
+  if (!q.track) return <span className="muted">Dès la confirmation</span>;
+  const track = { ...q.track };
+  // Affichage immédiat du clic, avant la réponse du serveur.
+  if (f.formData) {
+    const k = String(f.formData.get("step")) as keyof typeof track;
+    track[k] = f.formData.get("done") === "1" ? new Date().toISOString() : null;
+  }
+  return (
+    <ol className="dash-track">
+      {TRACK.map((s) => {
+        const at = track[s.key];
+        const body = (
+          <>
+            <span className="dash-track-dot" aria-hidden="true" />
+            <span className="dash-track-label">{s.label}</span>
+            {at && <small>{day(at)}</small>}
+          </>
+        );
+        return (
+          <li key={s.key} className={at ? "done" : undefined}>
+            {editable ? (
+              <f.Form method="post" action="/app/suivi">
+                <input type="hidden" name="quote" value={q.id} />
+                <input type="hidden" name="step" value={s.key} />
+                <input type="hidden" name="done" value={at ? "0" : "1"} />
+                <button
+                  type="submit"
+                  className="dash-track-button"
+                  aria-pressed={!!at}
+                  title={at ? "Décocher cette étape" : "Cocher cette étape"}
+                >
+                  {body}
+                </button>
+              </f.Form>
+            ) : (
+              body
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Project({ q }: { q: DashboardQuote }) {
   return (
     <>
@@ -249,6 +305,7 @@ export function DashboardView({
   admin,
   demo,
   error,
+  canQuote = true,
 }: {
   data: Dashboard;
   name: string;
@@ -256,6 +313,7 @@ export function DashboardView({
   admin: boolean;
   demo: boolean;
   error?: string;
+  canQuote?: boolean;
 }) {
   const { quotes, counts } = data;
   // Un seul devis par clic : le bouton attend la réponse du serveur.
@@ -306,14 +364,27 @@ export function DashboardView({
           </p>
         </div>
         <div className="dash-actions">
-          <Form method="post" action="/app/devis">
-            <button className="primary" disabled={creating}>
-              Créer un devis
-            </button>
-          </Form>
-          <Link className="button" to="/app/catalogue">
-            Parcourir le catalogue
-          </Link>
+          {canQuote ? (
+            <>
+              <Form method="post" action="/app/devis">
+                <button className="primary" disabled={creating}>
+                  Créer un devis
+                </button>
+              </Form>
+              <Link className="button" to="/app/catalogue">
+                Parcourir le catalogue
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link className="button primary" to="/app/a-facturer">
+                À facturer
+              </Link>
+              <Link className="button" to="/app/utilisateurs">
+                Architectes
+              </Link>
+            </>
+          )}
         </div>
       </header>
       {demo && (
@@ -522,6 +593,7 @@ export function DashboardView({
                       <th>Commande</th>
                       <th>Délai annoncé</th>
                       <th>Arrivée chez Mikado</th>
+                      <th>Suivi</th>
                       <th>Total HTVA</th>
                     </tr>
                   </thead>
@@ -557,8 +629,10 @@ export function DashboardView({
                           <LeadText q={q} />
                         </td>
                         <td data-label="Arrivée chez Mikado">
-                          {q.delivery === "Livrée" ? (
+                          {q.delivery === "Livrée" || q.track?.deliveredAt ? (
                             "Livrée"
+                          ) : q.track?.arrivedAt ? (
+                            `Arrivée le ${day(q.track.arrivedAt)}`
                           ) : q.arrival ? (
                             <>
                               {day(q.arrival.from) === day(q.arrival.to)
@@ -583,6 +657,9 @@ export function DashboardView({
                           ) : (
                             <span className="muted">Dès la confirmation</span>
                           )}
+                        </td>
+                        <td data-label="Suivi">
+                          <Track q={q} editable={admin} />
                         </td>
                         <td data-label="Total HTVA" className="dash-num">
                           {money(q.total)}

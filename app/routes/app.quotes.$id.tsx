@@ -8,7 +8,13 @@ import {
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
 } from "react-router";
-import { context, isExternal, ownerScope, requireAdmin } from "../services/context.server";
+import {
+  context,
+  isExternal,
+  ownerScope,
+  requireAdmin,
+  requireCanCreateQuotes,
+} from "../services/context.server";
 import {
   getQuote,
   assertQuoteAccess,
@@ -240,6 +246,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       return { ok: "Devis enregistré." };
     }
     if (intent === "duplicate") {
+      requireCanCreateQuotes(c);
       const q = await getQuote(c.shop, id);
       const state = quoteSchema.parse(JSON.parse(q.state));
       const q2 = await createQuote(

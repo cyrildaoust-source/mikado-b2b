@@ -92,6 +92,10 @@ model Conversion {
   orderName String?
   orderStatus String?
   acceptedAt DateTime?
+  // Suivi posé par Mikado Deco, vu aussi par l'architecte.
+  supplierOrderedAt DateTime?
+  arrivedAt         DateTime?
+  deliveredAt       DateTime?
   error       String?
   updatedAt   DateTime @updatedAt
 }
