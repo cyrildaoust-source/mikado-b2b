@@ -13,6 +13,7 @@ import finitionCatalogueCss from "./styles/finition-catalogue.css?url";
 import finitionDevisCss from "./styles/finition-devis.css?url";
 import finitionMoodboardCss from "./styles/finition-moodboard.css?url";
 import finitionPagesCss from "./styles/finition-pages.css?url";
+import studioCss from "./styles/studio.css?url";
 import {
   Links,
   Meta,
@@ -48,6 +49,8 @@ const STYLES = {
     parrainageCss,
     // Base visuelle commune, chargée en dernier : elle a le dernier mot.
     systemeCss,
+    // Direction « studio » (01/12/2026) : elle habille par-dessus tout le reste.
+    studioCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss],
 };
