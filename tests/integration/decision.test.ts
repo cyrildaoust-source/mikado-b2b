@@ -6,7 +6,7 @@ import { createQuote } from "../../app/services/quotes.server";
 import { publishQuote } from "../../app/services/conversion.server";
 import { saveFirm } from "../../app/services/firm.server";
 import { createShare } from "../../app/services/share.server";
-import { architectStatus } from "../../app/services/classes.server";
+import { acceptedHistory, architectStatus } from "../../app/services/classes.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 import {
   acceptProposal,
@@ -90,6 +90,21 @@ test("acceptation : montants refaits côté serveur, première décision seuleme
   assert.equal(row.billing?.merchandisePro, pro);
   assert.equal(row.billing?.net, pro + Math.round(pro * 0.05));
   await assert.rejects(() => reopenDecision(shop, q.id, me), /contresignée/);
+
+  // Commande créée : la classe compte la marchandise facturée au prix pro,
+  // ni le prix du client final ni la livraison (Cyril, 02/12/2026).
+  const conversion = { version: 1, status: "complete", preview: "{}", acceptedAt: new Date() };
+  await db.quote.update({
+    where: { id: q.id },
+    data: {
+      status: "converted",
+      conversion: { upsert: { create: conversion, update: conversion } },
+    },
+  });
+  assert.deepEqual(
+    (await acceptedHistory(shop, u.id)).get(u.id)?.map((a) => a.amount),
+    [pro],
+  );
 
   await assert.rejects(() => markInvoiced(shop, row.id, null, ""), /échéance/);
   await markInvoiced(shop, row.id, null, "2027-01-15");

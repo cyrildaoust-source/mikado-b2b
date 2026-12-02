@@ -479,7 +479,8 @@ function Classes({
           <p>
             Chaque architecte voit sa remise et la suivante sur son accueil. Sa
             classe est la plus haute entre celle choisie plus bas et celle que
-            son chiffre ouvre : devis acceptés HTVA sur les 15 derniers mois.
+            son chiffre ouvre : la marchandise que Mikado Deco lui facture au
+            prix pro HTVA, hors livraison, sur les 15 derniers mois.
           </p>
         </div>
         <table className="class-table">
