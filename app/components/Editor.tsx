@@ -1419,11 +1419,9 @@ export default function Editor({
           </button>
         </div>
       </header>
-      {q.status === "draft" && ready && !dirty && (
+      {q.status === "draft" && ready && !dirty && current?.sentAt && (
         <p className="muted">
-          {current?.sentAt
-            ? `Envoi déclaré le ${new Date(current.sentAt).toLocaleDateString("fr-BE")}.`
-            : "PDF prêt, pas encore déclaré envoyé. Après votre envoi par e-mail ou WhatsApp, cliquez sur « Marquer comme envoyé »."}
+          {`Envoi déclaré le ${new Date(current.sentAt).toLocaleDateString("fr-BE")}.`}
         </p>
       )}
       {decision && (
@@ -1433,26 +1431,16 @@ export default function Editor({
           canSign={canSign}
         />
       )}
-      {q.status === "draft" &&
-        (ready && !dirty ? (
-          <SharePanel
-            version={q.version}
-            publishedNumber={current?.publishedNumber ?? null}
-            share={share}
-            disabled={busy}
-          />
-        ) : (
-          <section className="share-panel" aria-label="Proposition en ligne">
-            <div className="share-head">
-              <strong>Proposition en ligne</strong>
-              <span className="muted">
-                {dirty
-                  ? "Enregistrez puis préparez le PDF : le bouton « Créer le lien » apparaîtra ici."
-                  : "Préparez le PDF : le bouton « Créer le lien » apparaîtra ici."}
-              </span>
-            </div>
-          </section>
-        ))}
+      {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
+          à faire ici, donc rien à l'écran (Cyril, 02/12/2026). */}
+      {q.status === "draft" && ready && !dirty && (
+        <SharePanel
+          version={q.version}
+          publishedNumber={current?.publishedNumber ?? null}
+          share={share}
+          disabled={busy}
+        />
+      )}
       {demo && (
         <div className="demo-ribbon">
           Démonstration · catalogue fictif · aucune commande réelle
