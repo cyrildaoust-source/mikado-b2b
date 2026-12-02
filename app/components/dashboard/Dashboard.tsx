@@ -205,7 +205,7 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
           Votre remise de {percent(current.discount)} est garantie jusqu'au{" "}
           {longDate(guarantee.until)}.{" "}
           {guarantee.soon
-            ? `Encore ${money(guarantee.keep)} HTVA de devis acceptés d'ici là pour la garder.`
+            ? `Encore ${money(guarantee.keep)} de marchandise au prix pro HTVA d'ici là pour la garder.`
             : "Une classe atteinte reste acquise 15 mois."}
         </p>
       ) : current && tier.earned ? (
@@ -261,8 +261,8 @@ function TierCard({ tier }: { tier: ClassStatus }) {
               <span style={{ width: `${Math.max(2, tier.progress * 100)}%` }} />
             </div>
             <small>
-              Encore {money(tier.remaining)} HTVA de devis acceptés. Vous en
-              êtes à {money(tier.volume)} sur les 15 derniers mois.
+              Encore {money(tier.remaining)} de marchandise au prix pro HTVA.
+              Vous en êtes à {money(tier.volume)} sur les 15 derniers mois.
             </small>
             <TierPromise tier={tier} />
           </>
@@ -270,8 +270,8 @@ function TierCard({ tier }: { tier: ClassStatus }) {
           <>
             <p>Vous êtes à la remise la plus haute.</p>
             <small>
-              {money(tier.volume)} HTVA de devis acceptés sur les 15 derniers
-              mois. Merci pour votre confiance.
+              {money(tier.volume)} de marchandise au prix pro HTVA sur les 15
+              derniers mois. Merci pour votre confiance.
             </small>
             <TierPromise tier={tier} />
           </>

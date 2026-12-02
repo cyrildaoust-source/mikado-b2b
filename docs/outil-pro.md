@@ -50,7 +50,10 @@ n'est écrit en base ni dans Shopify. Sans Shopify, la page s'affiche sans les d
 Dans « Accès », Mikado Deco crée des classes (nom, remise en %, palier en € HTVA) et
 peut choisir une classe pour chaque architecte. La classe d'une architecte est la plus
 haute entre la classe choisie (un minimum) et celle que son chiffre ouvre : devis acceptés
-(commande créée), HTVA, sur les 15 derniers mois glissants (12 mois avant le 02/12/2026). Une classe à palier 0 est
+(commande créée), comptés sur la marchandise que Mikado Deco facture à l'architecte au
+prix pro HTVA, après sa remise de classe et hors livraison (Cyril, 02/12/2026 ; ni le
+prix du client final ni les remises de l'architecte n'entrent en compte), sur les 15
+derniers mois glissants (12 mois avant le 02/12/2026). Une classe à palier 0 est
 ouverte dès l'inscription. La remise est affichée, pas appliquée aux prix du devis.
 
 ### Prix pro
