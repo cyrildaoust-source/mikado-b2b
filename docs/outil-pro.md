@@ -48,9 +48,11 @@ n'est écrit en base ni dans Shopify. Sans Shopify, la page s'affiche sans les d
 ## Classes et remises
 
 Dans « Accès », Mikado Deco crée des classes (nom, remise en %, palier en € HTVA) et
-peut choisir une classe pour chaque architecte. La classe d'une architecte est la plus
-haute entre la classe choisie (un minimum) et celle que son chiffre ouvre : devis acceptés
-(commande créée), HTVA, sur les 15 derniers mois glissants (12 mois avant le 02/12/2026). Une classe à palier 0 est
+peut choisir une classe pour chaque cabinet. Depuis le 02/12/2026, la classe et le
+chiffre sont ceux du cabinet (voir « Mon cabinet ») : tous ses architectes ont la même
+remise. La classe d'un cabinet est la plus haute entre la classe choisie (un minimum) et
+celle que son chiffre ouvre : devis acceptés (commande créée) de tous ses architectes,
+HTVA, sur les 15 derniers mois glissants (12 mois avant le 02/12/2026). Une classe à palier 0 est
 ouverte dès l'inscription. La remise est affichée, pas appliquée aux prix du devis.
 
 ### Prix pro
@@ -188,11 +190,34 @@ npm run user:invite -- --email cyril@exemple.be --name "Cyril" --role admin
 
 ### Mon cabinet
 
-Chaque architecte remplit sa fiche cabinet dans « Mon cabinet » : nom, adresse,
-numéro de TVA, téléphone, e-mail, site et logo (PNG, JPEG ou WebP, 1 Mo au plus ;
-le type est lu dans le fichier, pas dans son nom). Le nom, l'adresse et la TVA
-sont requis pour partager une proposition en ligne au nom du cabinet. Mikado
-Deco ouvre la fiche d'un architecte par « Fiche cabinet » dans « Accès ».
+Décision de Cyril du 02/12/2026 : un cabinet regroupe un ou plusieurs architectes. Chaque
+compte d'architecte appartient à un cabinet ; le premier en est le titulaire.
+
+- La fiche (forme, nom, adresse, TVA, contact, logo) est celle du cabinet : toutes les
+  propositions de ses architectes la portent. Le titulaire la modifie ; les autres la
+  voient en lecture.
+- Forme « Société » ou « Indépendant » : un architecte en personne physique a un cabinet
+  à son nom, avec son numéro d'entreprise (qui sert de numéro de TVA). Même modèle.
+- Adresse en champs séparés : rue et numéro, boîte, code postal, commune, pays. La
+  recherche Google (Places API New, appelée par le serveur, Belgique et pays voisins)
+  remplit tout d'un coup si `GOOGLE_PLACES_API_KEY` est posée. Sans clé, le code postal
+  belge propose sa commune (liste bpost dans `app/data/postcodes-be.json`). Un code
+  postal belge inconnu est refusé ; le numéro de TVA belge est contrôlé (modulo 97).
+- Les anciennes fiches (adresse en texte libre) sont découpées à l'affichage ; elles
+  sont enregistrées en champs à la prochaine sauvegarde du titulaire.
+- Le titulaire demande l'ajout d'un collègue (nom, e-mail) : Mikado Deco reçoit un e-mail
+  et crée l'accès dans « Accès », bloc « Demandes des cabinets », ou l'écarte.
+- Mikado Deco ouvre la fiche d'un cabinet par le lien du rôle dans « Accès » : il y crée
+  un accès dans ce cabinet, nomme le titulaire, sort un architecte du cabinet (il reçoit
+  son propre cabinet) ou y rattache un architecte existant. À la création d'un accès,
+  « Cabinet » choisit un nouveau cabinet ou un cabinet existant.
+- Classe et chiffre par cabinet : les devis acceptés de tous ses architectes
+  s'additionnent sur 15 mois, et la classe choisie se règle par cabinet (« Classe des
+  cabinets » dans « Accès »). Un devis compte pour le cabinet de son architecte au jour de
+  sa création : un architecte qui change de cabinet laisse ses devis à l'ancien.
+
+Le nom, l'adresse et la TVA sont requis pour partager une proposition en ligne au nom du
+cabinet.
 
 ### Proposition en ligne
 

@@ -327,10 +327,14 @@ export async function inviteFromRequest(id: number) {
         referredAt: new Date(),
       },
     });
-    if (r.firm || r.phone)
-      await tx.firmProfile.create({
-        data: { userId: u.id, name: r.firm, phone: r.phone, email: r.email },
-      });
+    // Nouveau cabinet, dont le compte est titulaire, prérempli par la demande.
+    const firm = await tx.firm.create({
+      data: { name: r.firm, phone: r.phone, email: r.email },
+    });
+    await tx.user.update({
+      where: { id: u.id },
+      data: { firmId: firm.id, firmOwner: true },
+    });
     await tx.referralRequest.update({ where: { id }, data: { userId: u.id } });
     return u;
   });

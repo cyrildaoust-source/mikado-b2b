@@ -59,8 +59,13 @@ model Quote {
   feedbacks   QuoteFeedback[]
   /// Livré au client, coché par Mikado Deco (Cyril, 02/12/2026).
   deliveredAt DateTime?
+  /// Cabinet du propriétaire à la création : le devis compte dans son chiffre,
+  /// même si l'architecte change ensuite de cabinet.
+  firmId      Int?
+  firm        Firm?     @relation(fields: [firmId], references: [id], onDelete: SetNull)
   @@index([shop, updatedAt])
   @@index([ownerId])
+  @@index([firmId])
 }
 
 model Revision {
@@ -149,10 +154,13 @@ model User {
   lastLoginAt  DateTime?
   quotes       Quote[]
   invites      Invite[]
-  // Classe choisie par Mikado Deco : un minimum, le chiffre peut la dépasser.
-  classId      Int?
-  class        ArchitectClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
-  firm         FirmProfile?
+  // Cabinet du compte (Cyril, 02/12/2026) : plusieurs architectes peuvent
+  // partager un cabinet. Le titulaire modifie la fiche et demande l'ajout d'un
+  // collègue ; la classe et le chiffre sont ceux du cabinet.
+  firmId       Int?
+  firm         Firm?     @relation(fields: [firmId], references: [id], onDelete: SetNull)
+  firmOwner    Boolean   @default(false)
+  firmRequests FirmMemberRequest[] @relation("FirmMemberRequester")
   // Parrainage : code du lien personnel, créé à la première visite de la page.
   referralCode String?   @unique
   // Parrain qui a fait venir ce compte, et depuis quand.
@@ -223,19 +231,58 @@ model ReferralRequest {
   @@index([referrerId])
 }
 
-// Fiche du cabinet de l'architecte : l'identité de ses propositions client.
-model FirmProfile {
-  userId    Int      @id
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String   @default("")
-  address   String   @default("")
-  vat       String   @default("")
-  phone     String   @default("")
-  email     String   @default("")
-  website   String   @default("")
-  logoMime  String?
-  logo      Bytes?
-  updatedAt DateTime @updatedAt
+/// Cabinet d'architecture (Cyril, 02/12/2026) : l'identité des propositions
+/// client, partagée par ses architectes. Un architecte indépendant (personne
+/// physique) a un cabinet à son nom, de type « individual ».
+model Firm {
+  id            Int      @id @default(autoincrement())
+  /// company : société ; individual : indépendant, personne physique.
+  kind          String   @default("company")
+  name          String   @default("")
+  /// Rue et numéro, boîte à part.
+  street        String   @default("")
+  box           String   @default("")
+  postalCode    String   @default("")
+  city          String   @default("")
+  /// Code pays ISO à deux lettres.
+  country       String   @default("BE")
+  /// Adresse choisie dans la recherche Google ; vide si saisie à la main.
+  placeId       String   @default("")
+  /// Adresse libre d'avant le 02/12/2026, gardée tant que la fiche n'est pas revue.
+  legacyAddress String   @default("")
+  vat           String   @default("")
+  phone         String   @default("")
+  email         String   @default("")
+  website       String   @default("")
+  logoMime      String?
+  logo          Bytes?
+  /// Classe choisie par Mikado Deco : un minimum, le chiffre peut la dépasser.
+  classId       Int?
+  class         ArchitectClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  members       User[]
+  quotes        Quote[]
+  memberRequests FirmMemberRequest[]
+}
+
+/// Demande du titulaire d'un cabinet : ajouter un architecte. Mikado Deco crée
+/// l'accès dans « Accès » ou écarte la demande.
+model FirmMemberRequest {
+  id            Int       @id @default(autoincrement())
+  firmId        Int
+  firm          Firm      @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  requestedById Int?
+  requestedBy   User?     @relation("FirmMemberRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  name          String
+  email         String
+  /// open : à traiter ; invited : accès créé ; dismissed : écartée.
+  status        String    @default("open")
+  userId        Int?
+  createdAt     DateTime  @default(now())
+  handledAt     DateTime?
+  @@index([status])
+  @@index([firmId])
 }
 
 // Classe d'architecte : une remise et le chiffre annuel qui l'ouvre.
@@ -247,7 +294,7 @@ model ArchitectClass {
   // Devis acceptés HTVA sur 12 mois glissants, en centimes, pour y entrer.
   threshold Int      @default(0)
   createdAt DateTime @default(now())
-  users     User[]
+  firms     Firm[]
 }
 
 model Invite {

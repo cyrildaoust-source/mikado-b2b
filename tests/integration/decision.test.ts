@@ -4,7 +4,7 @@ import db from "../../app/db.server";
 import { emptyQuote, lineSchema, setDeliveryFee, type QuoteState } from "../../app/domain/quote";
 import { createQuote } from "../../app/services/quotes.server";
 import { publishQuote } from "../../app/services/conversion.server";
-import { saveFirm } from "../../app/services/firm.server";
+import { ensureFirmId, saveFirm } from "../../app/services/firm.server";
 import { createShare } from "../../app/services/share.server";
 import { architectStatus } from "../../app/services/classes.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
@@ -38,7 +38,7 @@ async function setup() {
   const u = await db.user.create({
     data: { email: `d-${Date.now()}-${Math.random()}@test.be`, name: "Archi Test", role: "architect" },
   });
-  await saveFirm(u.id, { name: "Atelier", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "" });
+  await saveFirm((await ensureFirmId(u.id))!, { name: "Atelier", street: "Rue Neuve 1", postalCode: "1000", city: "Bruxelles", vat: "BE0403170701", phone: "", email: "", website: "" });
   const q = await createQuote(shop, state(), u.id);
   await publishQuote(shop, q.id, 1, null);
   await db.revision.update({

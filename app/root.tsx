@@ -15,6 +15,7 @@ import finitionMoodboardCss from "./styles/finition-moodboard.css?url";
 import finitionPagesCss from "./styles/finition-pages.css?url";
 import studioCss from "./styles/studio.css?url";
 import activiteCss from "./styles/activite.css?url";
+import cabinetCss from "./styles/cabinet.css?url";
 import {
   Links,
   Meta,
@@ -54,6 +55,8 @@ const STYLES = {
     studioCss,
     // Page « Activité » : suivi d'usage des architectes.
     activiteCss,
+    // Page « Mon cabinet » (02/12/2026).
+    cabinetCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss],
 };

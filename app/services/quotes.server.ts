@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { ensureFirmId } from "./firm.server";
 import db from "../db.server";
 import { quoteSchema, emptyQuote, withExactGross, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
@@ -117,9 +118,12 @@ export async function createQuote(
       create: { shop: "*", year, value: (priorCounter._max.value ?? 0) + 1 },
       update: { value: { increment: 1 } },
     });
+    // Le devis compte pour le cabinet de l'architecte au jour de sa création.
+    const firmId = ownerId ? await ensureFirmId(ownerId, tx) : null;
     return tx.quote.create({
       data: {
         shop,
+        firmId,
         number: `MD-${year}-${String(counter.value).padStart(4, "0")}`,
         title: s.project,
         customer: s.client,

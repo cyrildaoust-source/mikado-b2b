@@ -1,0 +1,497 @@
+/*
+ * Mon cabinet (Cyril, 02/12/2026) : fiche partagée par les architectes du
+ * cabinet, adresse en champs séparés avec recherche Google, aperçu de l'en-tête
+ * des propositions. Direction « studio » : champs gris sans bordure, libellé
+ * au-dessus, cartes à filet fin, boutons en pilule.
+ */
+
+.firm-page {
+  max-width: 1180px;
+}
+.firm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  align-items: start;
+}
+.firm-main,
+.firm-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.firm-side {
+  position: sticky;
+  top: 88px;
+}
+
+/* Cartes : un fieldset garde le libellé de groupe pour les lecteurs d'écran. */
+.firm-page .firm-card {
+  margin: 0;
+  padding: 20px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+/* Une légende flottante se place comme un titre ordinaire, dans la carte. */
+.firm-page fieldset.firm-card > legend.firm-card-title {
+  float: left;
+  width: 100%;
+}
+.firm-page fieldset.firm-card > legend + * {
+  clear: both;
+}
+.firm-card-title {
+  margin: 0 0 14px;
+  padding: 0;
+  font-size: var(--t-section);
+  font-weight: 500;
+  color: var(--ink);
+}
+fieldset.firm-card:disabled input,
+fieldset.firm-card:disabled select {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.firm-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.firm-fields label,
+.firm-search label,
+.firm-attach label {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.firm-wide {
+  grid-column: 1 / -1;
+}
+.firm-help {
+  display: block;
+  margin: 6px 0 0;
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.firm-readonly {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--ground);
+  color: var(--ink-2);
+}
+
+/* Forme : deux grandes pastilles, comme le choix HTVA / Pro / TVAC. */
+.firm-kind {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.firm-kind label {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.firm-kind label:hover {
+  border-color: var(--line-hover);
+}
+.firm-kind label.is-on {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.firm-kind input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.firm-kind label:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.firm-kind strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+.firm-kind small {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+
+/* Adresse */
+.firm-search {
+  position: relative;
+  margin-bottom: 16px;
+}
+.firm-search-box {
+  position: relative;
+  display: block;
+}
+.firm-search-box svg {
+  position: absolute;
+  left: 12px;
+  top: calc(50% + 3px);
+  transform: translateY(-50%);
+  z-index: 1;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.firm-page .firm-search-box input[type="search"] {
+  padding-left: 38px;
+}
+.firm-suggestions {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.08);
+}
+.firm-suggestions li[role="option"] {
+  display: grid;
+  gap: 1px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.firm-suggestions li[aria-selected="true"] {
+  background: var(--ground);
+}
+.firm-suggestions strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+.firm-suggestions small {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.firm-google {
+  padding: 6px 10px 2px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.firm-address-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.firm-street {
+  grid-column: span 5;
+}
+.firm-box {
+  grid-column: span 1;
+}
+.firm-postal {
+  grid-column: span 2;
+}
+.firm-city {
+  grid-column: span 4;
+}
+.firm-country {
+  grid-column: 1 / -1;
+}
+.firm-address [aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--error, #a33a2b);
+}
+.firm-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: var(--t-small);
+}
+.firm-check.is-ok {
+  color: var(--ok, #2f6b4a);
+}
+.firm-check.is-bad {
+  color: var(--error, #a33a2b);
+}
+
+.firm-save {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Aperçu de l'en-tête des propositions */
+.firm-preview {
+  padding: 18px;
+  border-radius: 10px;
+  background: var(--ground);
+  font-size: var(--t-small);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.firm-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.firm-preview-head img {
+  max-width: 96px;
+  max-height: 40px;
+  object-fit: contain;
+}
+.firm-preview-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+}
+.firm-preview-head strong {
+  font-size: var(--t-name);
+  font-weight: 500;
+  color: var(--ink);
+}
+.firm-preview p {
+  margin: 0;
+}
+.firm-preview .is-empty {
+  color: var(--ink-3);
+  font-style: italic;
+}
+.firm-preview .preline {
+  white-space: pre-line;
+}
+
+/* Logo : la zone entière ouvre le choix du fichier. */
+.firm-drop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  min-height: 120px;
+  padding: 16px;
+  border: 1px dashed var(--line-hover);
+  border-radius: 10px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--ink);
+}
+.firm-drop:hover {
+  background: var(--ground);
+}
+.firm-drop.is-static {
+  cursor: default;
+}
+.firm-drop img {
+  max-width: 100%;
+  max-height: 80px;
+  object-fit: contain;
+}
+.firm-drop small {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.firm-drop input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.firm-drop:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.firm-logo .text-button {
+  margin-top: 8px;
+}
+
+/* Architectes du cabinet */
+.firm-members {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.firm-members li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+.firm-members li + li {
+  border-top: 1px solid var(--line);
+}
+.firm-members li.is-off {
+  opacity: 0.55;
+}
+.firm-members.is-pending {
+  margin-top: 2px;
+  border-top: 1px solid var(--line);
+}
+.firm-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ground);
+  color: var(--ink);
+  font-weight: 500;
+}
+.is-pending .firm-avatar {
+  background: transparent;
+  border: 1px dashed var(--line-hover);
+  color: var(--ink-3);
+}
+.firm-member-name {
+  display: grid;
+  min-width: 0;
+}
+.firm-member-name strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+.firm-member-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.firm-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--brass-bg);
+  color: var(--brass);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.firm-badge.is-wait {
+  background: var(--ground);
+  color: var(--ink-2);
+}
+.firm-member-actions {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.firm-member-actions .text-button {
+  padding: 0;
+  font-size: var(--t-small);
+}
+.firm-add,
+.firm-attach {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.firm-add .firm-help {
+  margin: 0;
+}
+.firm-add button,
+.firm-attach button {
+  justify-self: start;
+}
+.firm-side .firm-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* iPad portrait et téléphone : une colonne, l'aperçu juste après la forme. */
+@media (max-width: 960px) {
+  .firm-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .firm-side {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .firm-card {
+    padding: 16px;
+  }
+  .firm-fields,
+  .firm-kind {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .firm-address-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .firm-street {
+    grid-column: 1 / -1;
+  }
+  .firm-box {
+    grid-column: span 1;
+  }
+  .firm-postal {
+    grid-column: span 2;
+  }
+  .firm-city,
+  .firm-country {
+    grid-column: 1 / -1;
+  }
+  .firm-save button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+/* Accès : demandes des cabinets et classe par cabinet */
+.firm-requests {
+  margin-bottom: 16px;
+  padding: 20px;
+}
+.firm-requests h2 {
+  margin: 0 0 8px;
+  font-size: var(--t-section);
+  font-weight: 500;
+}
+.firm-requests ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.firm-requests li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 0;
+}
+.firm-requests li + li {
+  border-top: 1px solid var(--line);
+}
+.firm-requests li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.firm-requests strong {
+  font-weight: 500;
+}
+.firm-requests small,
+.class-members {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.firm-requests .row-actions {
+  display: flex;
+  gap: 8px;
+}

@@ -62,7 +62,9 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
     const { user, token } = await inviteFromRequest(req.id);
     assert.ok(token.length > 20);
     assert.equal(user.referredById, p.id);
-    assert.equal((await db.firmProfile.findUnique({ where: { userId: user.id } }))?.name, "Atelier M");
+    const joined = await db.user.findUnique({ where: { id: user.id }, select: { firmOwner: true, firm: { select: { name: true } } } });
+    assert.equal(joined?.firm?.name, "Atelier M");
+    assert.equal(joined?.firmOwner, true);
     await assert.rejects(() => inviteFromRequest(req.id), /déjà traitée/);
     // Un compte existant ne redemande pas d'accès.
     await assert.rejects(() => createReferralRequest(p, { name: "Marc", email }, "10.0.0.2"), /déjà un accès/);

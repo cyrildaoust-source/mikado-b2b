@@ -16,6 +16,14 @@ import { purgeQuotes } from "../services/purge.server";
 import { PURGE_WORD } from "../domain/purge";
 import { acceptedHistory, listClasses } from "../services/classes.server";
 import { loyaltyStatus, percent } from "../domain/dashboard";
+import {
+  FirmRefused,
+  addMember,
+  dismissMemberRequest,
+  ensureFirmId,
+  listFirms,
+  openMemberRequests,
+} from "../services/firm.server";
 import { money } from "../domain/quote";
 
 export const meta = () => [{ title: "Accès · Mikado Deco Pro" }];
@@ -34,32 +42,70 @@ export async function loader({ request }: LoaderFunctionArgs) {
       active: true,
       lastLoginAt: true,
       passwordHash: true,
-      classId: true,
-      createdAt: true,
+      firmOwner: true,
+      firm: {
+        select: { id: true, name: true, classId: true, createdAt: true },
+      },
     },
   });
   const now = new Date();
-  const [classes, history] = await Promise.all([
+  const [classes, history, firmChoices, requests] = await Promise.all([
     listClasses(),
     acceptedHistory(c.shop, null, now),
+    listFirms(),
+    openMemberRequests(),
   ]);
+  // Classe par cabinet (Cyril, 02/12/2026) : une ligne par cabinet, avec ses
+  // architectes, hors comptes boutique.
+  const firms = new Map<
+    number,
+    {
+      id: number;
+      name: string;
+      members: string[];
+      classId: number | null;
+      createdAt: Date;
+    }
+  >();
+  for (const u of users) {
+    if (u.role === "admin" || u.house || !u.active || !u.firm) continue;
+    const f = firms.get(u.firm.id) || {
+      id: u.firm.id,
+      name: u.firm.name,
+      members: [],
+      classId: u.firm.classId,
+      createdAt: u.firm.createdAt,
+    };
+    f.members.push(u.name);
+    firms.set(f.id, f);
+  }
   return {
-    users: users.map(({ passwordHash, createdAt, ...u }) => {
+    users: users.map(({ passwordHash, firm, ...u }) => ({
+      ...u,
+      ready: !!passwordHash,
+      firmId: firm?.id ?? null,
+      firmName: firm?.name ?? "",
+    })),
+    firms: [...firms.values()].map((f) => {
       const status = loyaltyStatus(
         classes,
-        u.classId,
-        history.get(u.id) || [],
-        createdAt,
+        f.classId,
+        history.get(f.id) || [],
+        f.createdAt,
         now,
       );
       return {
-        ...u,
-        ready: !!passwordHash,
+        id: f.id,
+        name: f.name || `Cabinet de ${f.members[0]}`,
+        members: f.members,
+        classId: f.classId,
         volume: status.volume,
         current: status.current,
         guarantee: status.guarantee,
       };
     }),
+    firmChoices,
+    requests,
     classes,
     me: c.user?.id ?? null,
   };
@@ -71,6 +117,8 @@ const newUser = z.object({
   // Type d'accès : architecte, compte boutique de Mikado Deco (fait des devis,
   // facturés au client) ou équipe (tableau de bord, règle l'outil).
   kind: z.enum(["architect", "house", "team"]).default("architect"),
+  // Cabinet d'un architecte : un nouveau, ou un cabinet existant.
+  firm: z.union([z.literal("new"), z.coerce.number().int().positive()]).default("new"),
 });
 
 // L'adresse de la page ouverte : un lien créé sur une Preview mène à cette Preview.
@@ -141,7 +189,26 @@ export async function action({ request }: ActionFunctionArgs) {
         : "Il n'y avait aucun devis.",
     };
   }
-  if (intent === "user-class") {
+  if (intent === "request-invite" || intent === "request-dismiss") {
+    const id = Number(form.get("id"));
+    try {
+      if (intent === "request-dismiss") {
+        await dismissMemberRequest(id);
+        return { ok: "Demande écartée." };
+      }
+      const r = await db.firmMemberRequest.findUnique({ where: { id } });
+      if (!r) return { error: "Demande introuvable." };
+      const user = await addMember(r.firmId, r, r.id);
+      return {
+        ok: `Accès créé pour ${user.name}, dans son cabinet.`,
+        link: inviteUrl(request, await createInvite(user.id)),
+      };
+    } catch (e) {
+      if (e instanceof FirmRefused) return { error: e.message };
+      throw e;
+    }
+  }
+  if (intent === "firm-class") {
     const id = Number(form.get("id")),
       raw = String(form.get("classId") || ""),
       classId = raw ? Number(raw) : null;
@@ -150,11 +217,11 @@ export async function action({ request }: ActionFunctionArgs) {
       (classId !== null &&
         !(await db.architectClass.findUnique({ where: { id: classId } })))
     )
-      return { error: "Classe ou accès introuvable." };
-    const done = await db.user.updateMany({ where: { id }, data: { classId } });
+      return { error: "Classe ou cabinet introuvable." };
+    const done = await db.firm.updateMany({ where: { id }, data: { classId } });
     return done.count
-      ? { ok: "Classe enregistrée." }
-      : { error: "Accès introuvable." };
+      ? { ok: "Classe du cabinet enregistrée." }
+      : { error: "Cabinet introuvable." };
   }
   if (intent === "create") {
     const parsed = newUser.safeParse(Object.fromEntries(form));
@@ -162,14 +229,26 @@ export async function action({ request }: ActionFunctionArgs) {
     const email = normalizeEmail(parsed.data.email);
     if (await db.user.findUnique({ where: { email } }))
       return { error: "Cet e-mail a déjà un accès." };
-    const user = await db.user.create({
-      data: {
-        name: parsed.data.name,
-        email,
-        role: parsed.data.kind === "team" ? "admin" : "architect",
-        house: parsed.data.kind === "house",
-      },
-    });
+    let user;
+    if (parsed.data.kind === "architect" && parsed.data.firm !== "new") {
+      try {
+        user = await addMember(parsed.data.firm, { name: parsed.data.name, email });
+      } catch (e) {
+        if (e instanceof FirmRefused) return { error: e.message };
+        throw e;
+      }
+    } else {
+      user = await db.user.create({
+        data: {
+          name: parsed.data.name,
+          email,
+          role: parsed.data.kind === "team" ? "admin" : "architect",
+          house: parsed.data.kind === "house",
+        },
+      });
+      // Nouveau cabinet, dont l'architecte est titulaire.
+      if (user.role === "architect") await ensureFirmId(user.id);
+    }
     return {
       ok: `Accès créé pour ${user.name}.`,
       link: inviteUrl(request, await createInvite(user.id)),
@@ -202,7 +281,9 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Users() {
-  const { users, me, classes } = useLoaderData<typeof loader>();
+  const { users, me, classes, firms, firmChoices, requests } =
+    useLoaderData<typeof loader>();
+  const [kind, setKind] = useState("architect");
   const result = useActionData<typeof action>();
   // Le message (et le lien d'invitation) est en haut de page : on y revient
   // après chaque action, sinon il reste hors de l'écran sur téléphone.
@@ -247,6 +328,33 @@ export default function Users() {
         </div>
       )}
       </div>
+      {requests.length > 0 && (
+        <section className="list-card firm-requests" aria-labelledby="firm-requests">
+          <h2 id="firm-requests">Demandes des cabinets</h2>
+          <ul>
+            {requests.map((r) => (
+              <li key={r.id}>
+                <div>
+                  <strong>{r.name}</strong>
+                  <small>
+                    {r.email} · pour {r.firm.name || "son cabinet"}
+                    {r.requestedBy ? `, demandé par ${r.requestedBy.name}` : ""}
+                  </small>
+                </div>
+                <Form method="post" className="row-actions">
+                  <input type="hidden" name="id" value={r.id} />
+                  <button className="primary" name="intent" value="request-invite">
+                    Créer l'accès
+                  </button>
+                  <button name="intent" value="request-dismiss">
+                    Écarter
+                  </button>
+                </Form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="list-card">
         {users.length > 0 ? (
           <table className="quote-table user-table">
@@ -278,9 +386,10 @@ export default function Users() {
                     ) : (
                       <>
                         Architecte
+                        {u.firmOwner ? ", titulaire" : ""}
                         <small>
                           <Link to={`/app/cabinet?compte=${u.id}`}>
-                            Fiche cabinet
+                            {u.firmName || "Fiche cabinet"}
                           </Link>
                         </small>
                       </>
@@ -350,7 +459,11 @@ export default function Users() {
           </label>
           <label>
             Type d'accès
-            <select name="kind" defaultValue="architect">
+            <select
+              name="kind"
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+            >
               <option value="architect">Architecte</option>
               <option value="house">
                 Compte boutique Mikado Deco (fait des devis, facturés au client)
@@ -360,6 +473,19 @@ export default function Users() {
               </option>
             </select>
           </label>
+          {kind === "architect" && (
+            <label>
+              Cabinet
+              <select name="firm" defaultValue="new">
+                <option value="new">Nouveau cabinet (il en sera titulaire)</option>
+                {firmChoices.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label} ({f.members} architecte{f.members > 1 ? "s" : ""})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button className="primary" name="intent" value="create">
             Créer l'accès
           </button>
@@ -371,10 +497,7 @@ export default function Users() {
           </p>
         </Form>
       </div>
-      <Classes
-        classes={classes}
-        architects={users.filter((u) => u.role !== "admin" && !u.house && u.active)}
-      />
+      <Classes classes={classes} firms={firms} />
       <section className="list-card danger-card" aria-labelledby="purge-title">
         <h2 id="purge-title">Vider tous les devis</h2>
         <p className="muted">
@@ -453,12 +576,13 @@ const shortDate = (iso: string) =>
 
 function Classes({
   classes,
-  architects,
+  firms,
 }: {
   classes: ClassRow[];
-  architects: {
+  firms: {
     id: number;
     name: string;
+    members: string[];
     classId: number | null;
     volume: number;
     current: ClassRow | null;
@@ -472,9 +596,10 @@ function Classes({
         <div className="class-head">
           <h2 id="classes-title">Classes et remises</h2>
           <p>
-            Chaque architecte voit sa remise et la suivante sur son accueil. Sa
-            classe est la plus haute entre celle choisie plus bas et celle que
-            son chiffre ouvre : devis acceptés HTVA sur les 15 derniers mois.
+            Chaque architecte voit la remise de son cabinet et la suivante sur
+            son accueil. La classe d'un cabinet est la plus haute entre celle
+            choisie plus bas et celle que son chiffre ouvre : devis acceptés
+            HTVA de tous ses architectes sur les 15 derniers mois.
           </p>
         </div>
         <table className="class-table">
@@ -592,29 +717,32 @@ function Classes({
           </tbody>
         </table>
       </section>
-      {classes.length > 0 && architects.length > 0 && (
+      {classes.length > 0 && firms.length > 0 && (
         <section className="list-card class-card" aria-labelledby="class-users">
           <div className="class-head">
-            <h2 id="class-users">Classe des architectes</h2>
+            <h2 id="class-users">Classe des cabinets</h2>
           </div>
           <table className="class-table">
             <thead>
               <tr>
-                <th>Architecte</th>
+                <th>Cabinet</th>
                 <th>Chiffre 15 mois</th>
                 <th>Classe choisie</th>
                 <th>Remise actuelle</th>
               </tr>
             </thead>
             <tbody>
-              {architects.map((u) => (
+              {firms.map((u) => (
                 <tr key={u.id}>
-                  <td data-label="Architecte">{u.name}</td>
+                  <td data-label="Cabinet">
+                    {u.name}
+                    <small className="class-members">{u.members.join(", ")}</small>
+                  </td>
                   <td data-label="Chiffre 15 mois">{money(u.volume)} HTVA</td>
                   <td data-label="Classe choisie">
                     <Form method="post" className="class-pick">
                       <input type="hidden" name="id" value={u.id} />
-                      <input type="hidden" name="intent" value="user-class" />
+                      <input type="hidden" name="intent" value="firm-class" />
                       <select
                         name="classId"
                         defaultValue={u.classId ?? ""}

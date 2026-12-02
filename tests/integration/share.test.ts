@@ -5,7 +5,7 @@ import { emptyQuote, type QuoteState } from "../../app/domain/quote";
 import { demoLines } from "../../app/services/shopify-api.server";
 import { createQuote, saveQuote } from "../../app/services/quotes.server";
 import { publishQuote } from "../../app/services/conversion.server";
-import { saveFirm } from "../../app/services/firm.server";
+import { ensureFirmId, saveFirm } from "../../app/services/firm.server";
 import {
   activeShare,
   createShare,
@@ -48,10 +48,12 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   const q = await createQuote(shop, state(), u.id);
   // Sans fiche cabinet complète, pas de révision au nom de Mikado Deco.
   await assert.rejects(() => publishQuote(shop, q.id, 1, null), /Mon cabinet/);
-  await saveFirm(u.id, {
+  await saveFirm((await ensureFirmId(u.id))!, {
     name: "Atelier Test",
-    address: "Rue Test 1, 1180 Uccle",
-    vat: "BE0123456789",
+    street: "Rue Test 1",
+    postalCode: "1180",
+    city: "Uccle",
+    vat: "BE0403170701",
     phone: "",
     email: "",
     website: "",

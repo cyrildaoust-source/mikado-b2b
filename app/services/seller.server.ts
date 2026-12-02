@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { firmMissing, getFirm, getLogo } from "./firm.server";
+import { firmMissing, getLogo, getUserFirm } from "./firm.server";
 
 import type { Seller } from "../domain/seller";
 export type { Seller };
@@ -28,13 +28,14 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
     select: { role: true },
   });
   if (owner?.role !== "architect") return sellerSnapshot();
-  const firm = await getFirm(ownerId);
+  const firm = await getUserFirm(ownerId);
+  if (!firm) return sellerSnapshot();
   const missing = firmMissing(firm);
   if (missing.length)
     throw Error(
       `Complétez « Mon cabinet » avant de préparer le PDF : ${missing.join(", ")}.`,
     );
-  const logo = firm.hasLogo ? await getLogo(ownerId) : null;
+  const logo = firm.hasLogo ? await getLogo(firm.id) : null;
   return {
     name: firm.name,
     address: firm.address,

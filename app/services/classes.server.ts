@@ -13,6 +13,8 @@ import {
 // Le chiffre compte les devis acceptés (commande créée) des 15 derniers mois,
 // HTVA, d'après la date de la commande. La garantie de 15 mois relit les 15 mois
 // d'avant : l'historique remonte donc à 30 mois.
+// Depuis le 02/12/2026, la classe et le chiffre sont ceux du cabinet : les devis
+// de tous ses architectes s'additionnent (Cyril).
 
 const HISTORY = (WINDOW_DAYS + GUARANTEE_DAYS) * 86400000;
 
@@ -23,10 +25,13 @@ export async function listClasses(): Promise<ArchitectClass[]> {
   return sortClasses(rows);
 }
 
-/** Devis acceptés par architecte sur deux ans : date et montant HTVA en centimes. */
+/**
+ * Devis acceptés par cabinet sur 30 mois : date et montant HTVA en centimes.
+ * Un devis compte pour le cabinet de son architecte au moment où il a été créé.
+ */
 export async function acceptedHistory(
   shop: string,
-  owner: number | null = null,
+  firm: number | null = null,
   now = new Date(),
   // Démo : les devis sans propriétaire comptent, sous l'identifiant 0.
   unowned = false,
@@ -36,7 +41,16 @@ export async function acceptedHistory(
     where: {
       shop,
       status: "converted",
-      ...(unowned ? {} : { ownerId: owner === null ? { not: null } : owner }),
+      ...(unowned
+        ? {}
+        : firm === null
+          ? { ownerId: { not: null } }
+          : {
+              OR: [
+                { firmId: firm },
+                { firmId: null, owner: { firmId: firm } },
+              ],
+            }),
       conversion: {
         OR: [
           { acceptedAt: { gte: since } },
@@ -46,13 +60,16 @@ export async function acceptedHistory(
     },
     select: {
       ownerId: true,
+      firmId: true,
+      owner: { select: { firmId: true } },
       state: true,
       conversion: { select: { acceptedAt: true, updatedAt: true } },
     },
   });
   const history = new Map<number, Accepted[]>();
   for (const r of rows) {
-    const key = r.ownerId ?? (unowned ? 0 : null);
+    const key =
+      r.firmId ?? r.owner?.firmId ?? (unowned ? 0 : null);
     const at = r.conversion?.acceptedAt || r.conversion?.updatedAt;
     if (key === null || !at) continue;
     try {
@@ -65,7 +82,10 @@ export async function acceptedHistory(
   return history;
 }
 
-/** Classe d'un architecte pour son tableau de bord. Null si aucune classe n'existe. */
+/**
+ * Classe du cabinet d'un architecte, pour son tableau de bord et ses prix.
+ * Null si aucune classe n'existe.
+ */
 export async function architectStatus(
   shop: string,
   userId: number,
@@ -75,17 +95,24 @@ export async function architectStatus(
     listClasses(),
     db.user.findUnique({
       where: { id: userId },
-      select: { classId: true, createdAt: true, house: true },
+      select: {
+        house: true,
+        createdAt: true,
+        firm: { select: { id: true, classId: true, createdAt: true } },
+      },
     }),
   ]);
   // Compte boutique de Mikado Deco : ni classe ni remise pro.
-  if (!classes.length || user?.house) return null;
-  const accepted = (await acceptedHistory(shop, userId, now)).get(userId) || [];
+  if (!classes.length || !user || user.house) return null;
+  const firm = user.firm;
+  const accepted = firm
+    ? (await acceptedHistory(shop, firm.id, now)).get(firm.id) || []
+    : [];
   return loyaltyStatus(
     classes,
-    user?.classId ?? null,
+    firm?.classId ?? null,
     accepted,
-    user?.createdAt ?? null,
+    firm?.createdAt ?? user.createdAt,
     now,
   );
 }
