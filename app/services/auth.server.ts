@@ -1,6 +1,7 @@
 import { createCookieSessionStorage, redirect } from "react-router";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import db from "../db.server";
+import { recordAccount } from "./activity.server";
 
 function scryptAsync(password: string, salt: Buffer, keylen: number) {
   return new Promise<Buffer>((resolve, reject) =>
@@ -195,6 +196,9 @@ export async function login(
   const ok = await verifyPassword(password, user?.passwordHash || DUMMY_HASH);
   if (!user || !user.active || !user.passwordHash || !ok) {
     await recordFailure(request, address);
+    // Suivi : un compte existant qui n'arrive pas à se connecter.
+    if (user?.active && user.passwordHash)
+      await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
   }
   await db.authThrottle.deleteMany({ where: { key: `email:${address}` } });
@@ -202,6 +206,7 @@ export async function login(
     where: { id: user.id },
     data: { lastLoginAt: new Date() },
   });
+  await recordAccount(user.id, "login").catch(() => null);
   return startSession(request, user.id, next);
 }
 
@@ -269,5 +274,6 @@ export async function acceptInvite(token: string, password: string) {
     db.invite.update({ where: { id: invite.id }, data: { usedAt: new Date() } }),
     db.user.update({ where: { id: invite.userId }, data: { passwordHash } }),
   ]);
+  await recordAccount(invite.userId, "invite").catch(() => null);
   return invite.userId;
 }

@@ -83,6 +83,13 @@ export default function Invitation() {
             <button className="primary" disabled={busy}>
               {busy ? "Ouverture…" : "Ouvrir mon accès"}
             </button>
+            <p className="auth-terms">
+              En ouvrant votre accès, vous acceptez les{" "}
+              <a href="/conditions" target="_blank" rel="noreferrer">
+                conditions d'utilisation
+              </a>
+              , dont le suivi de votre utilisation de l'outil par Mikado Deco.
+            </p>
           </Form>
         ) : (
           <>

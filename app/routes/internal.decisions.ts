@@ -1,11 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import type { LoaderFunctionArgs } from "react-router";
 import { remindOverdue } from "../services/decision.server";
+import { purgeActivity } from "../services/activity.server";
 
 /**
  * Tâche planifiée Vercel (vercel.json, une fois par jour) : rappels des
  * acceptations sans contresignature après 48 h. Vercel envoie
  * « Authorization: Bearer $CRON_SECRET ». Sans secret configuré, rien ne tourne.
+ * Le même passage efface le suivi d'usage de plus de 12 mois.
  */
 export async function loader({ request }: LoaderFunctionArgs) {
   const secret = process.env.CRON_SECRET || "";
@@ -18,5 +20,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   )
     return new Response("Non autorisé", { status: 401 });
   const n = await remindOverdue();
-  return Response.json({ reminded: n });
+  const purged = await purgeActivity();
+  return Response.json({ reminded: n, purged });
 }

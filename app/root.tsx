@@ -14,6 +14,7 @@ import finitionDevisCss from "./styles/finition-devis.css?url";
 import finitionMoodboardCss from "./styles/finition-moodboard.css?url";
 import finitionPagesCss from "./styles/finition-pages.css?url";
 import studioCss from "./styles/studio.css?url";
+import activiteCss from "./styles/activite.css?url";
 import {
   Links,
   Meta,
@@ -51,6 +52,8 @@ const STYLES = {
     systemeCss,
     // Direction « studio » (01/12/2026) : elle habille par-dessus tout le reste.
     studioCss,
+    // Page « Activité » : suivi d'usage des architectes.
+    activiteCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss],
 };

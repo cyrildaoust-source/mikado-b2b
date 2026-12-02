@@ -154,6 +154,44 @@ model User {
   referredAt   DateTime?
   referrals    User[]    @relation("Referral")
   referralRequests ReferralRequest[] @relation("ReferralRequestReferrer")
+  visits       ProVisit[]
+  events       ProEvent[]
+}
+
+/// Suivi d'usage de l'outil pro par les architectes (Cyril, 02/12/2026) :
+/// une visite par séance de travail. Une visite se prolonge tant que l'onglet
+/// envoie un signal toutes les minutes ; 30 minutes sans signal en ouvrent une
+/// nouvelle. Ni adresse IP ni contenu saisi. Effacé après 12 mois
+/// (/internal/decisions) et avec le compte.
+model ProVisit {
+  id         Int        @id @default(autoincrement())
+  userId     Int
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt  DateTime   @default(now())
+  lastSeenAt DateTime   @default(now())
+  /// phone, tablet ou desktop, tiré du navigateur.
+  device     String     @default("")
+  pages      Int        @default(0)
+  /// Dernière page ouverte : là où l'architecte a quitté l'outil.
+  exitPath   String     @default("")
+  events     ProEvent[]
+  @@index([userId, lastSeenAt])
+}
+
+/// Événement du suivi : login, login_failed, invite (compte ouvert), page,
+/// error (page d'erreur affichée, detail = code HTTP).
+model ProEvent {
+  id      Int       @id @default(autoincrement())
+  userId  Int
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visitId Int?
+  visit   ProVisit? @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  kind    String
+  path    String    @default("")
+  detail  String    @default("")
+  at      DateTime  @default(now())
+  @@index([userId, at])
+  @@index([at])
 }
 
 /// Demande d'accès laissée par un cabinet sur le lien de parrainage d'une
