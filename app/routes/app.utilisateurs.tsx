@@ -204,6 +204,11 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function Users() {
   const { users, me, classes } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  // Le mot recopié ne reste pas dans le champ après l'envoi.
+  const purgeForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (result) purgeForm.current?.reset();
+  }, [result]);
   // Le message (et le lien d'invitation) est en haut de page : on y revient
   // après chaque action, sinon il reste hors de l'écran sur téléphone.
   const feedback = useRef<HTMLDivElement>(null);
@@ -383,7 +388,7 @@ export default function Users() {
           commandes déjà créées dans Shopify ne sont pas touchées. À faire une
           seule fois, avant le lancement.
         </p>
-        <Form method="post" className="danger-form">
+        <Form method="post" className="danger-form" ref={purgeForm}>
           <label>
             Recopiez {PURGE_WORD} pour confirmer
             <input name="confirm" autoComplete="off" required />
