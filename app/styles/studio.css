@@ -1600,3 +1600,310 @@ dialog::backdrop {
 .ref-step-n {
   background: var(--mikado);
 }
+
+/* ------------------------------------------------------------------ */
+/* En-tête, prix, compte et pied de page (Cyril, 03/12/2026)           */
+/* La marque est celle de la boutique : MIKADO DECO en capitales,      */
+/* comme sur mikadodeco.be, puis l'espace en bleu Mikado. Le compte    */
+/* connecté a sa propre pastille à droite, il ne se confond plus avec  */
+/* la marque.                                                          */
+/* ------------------------------------------------------------------ */
+.pro-nav .pro-brand,
+.pro-nav .pro-brand:hover,
+.pro-nav .pro-brand.active,
+.pro-app:has(.quote-workspace) .pro-nav .pro-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.pro-nav .pro-brand > span::before,
+.pro-app:has(.quote-workspace) .pro-brand > span::before {
+  content: none;
+  display: none;
+}
+.pro-nav .pro-brand .mk-wordmark,
+.pro-app:has(.quote-workspace) .pro-brand .mk-wordmark {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pro-nav .pro-brand .mk-space,
+.pro-app:has(.quote-workspace) .pro-brand .mk-space {
+  padding-left: 12px;
+  border-left: 1px solid var(--line-hover);
+  color: var(--mikado);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .pro-nav .pro-brand,
+  .pro-nav .pro-brand:hover,
+  .pro-nav .pro-brand.active {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+  }
+  .pro-nav .pro-brand .mk-wordmark {
+    font-size: 14px;
+    letter-spacing: 0.16em;
+  }
+  .pro-nav .pro-brand .mk-space {
+    padding-left: 0;
+    border-left: 0;
+    font-size: 11px;
+    line-height: 1;
+  }
+}
+
+/* Prix affichés : un menu déroulant qui nomme le prix choisi */
+.pro-nav .price-menu > summary {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+}
+.price-menu > .price-menu-list {
+  min-width: 260px;
+  padding: 6px;
+}
+.price-menu-list button,
+.action-menu > .price-menu-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.price-menu-list button:hover:not(:disabled) {
+  background: var(--ground);
+}
+.price-menu-list button small {
+  grid-column: 1;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+.price-menu-list button::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: center;
+  width: 5px;
+  height: 10px;
+  margin-top: -3px;
+  border-right: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  transform: rotate(45deg);
+}
+.price-menu-list button[aria-pressed="true"]::after {
+  border-color: var(--mikado);
+}
+.price-menu-list button[aria-pressed="true"] span {
+  color: var(--mikado);
+}
+/* Dans le panneau du téléphone et de l'iPad, la même liste à plat */
+.pro-nav-account .price-menu-inline {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.price-menu-title {
+  padding: 0 12px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pro-nav.menu-open .pro-nav-account .price-menu-list button {
+  min-height: var(--touch, 44px);
+}
+
+/* Compte : une pastille aux initiales, le menu nomme le compte */
+.account-menu > summary,
+.pro-nav .account-menu > summary {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.account-menu > summary::after {
+  content: none;
+}
+.account-initials {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--mikado);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.account-menu > summary:hover .account-initials,
+.account-menu[open] .account-initials {
+  background: var(--mikado-hover);
+}
+.account-menu > div {
+  min-width: 240px;
+  padding: 6px;
+}
+.account-menu .account-head {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.account-menu .account-head strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.account-menu .account-head span {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.account-menu > div a,
+.pro-nav .account-menu > div a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+}
+.account-menu > div a:hover,
+.pro-nav .account-menu > div a:hover,
+.pro-nav .account-menu > div a.active {
+  background: var(--ground);
+}
+.account-menu > div form {
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.account-menu > div form button {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+/* Sous 1180 px, le compte et la sortie sont dans le panneau Menu */
+@media (max-width: 1180px) {
+  .pro-nav-end .account-menu {
+    display: none;
+  }
+}
+
+/* Pied de page : bandeau noir, lisière d'échantillons */
+.pro-footer {
+  margin-top: 72px;
+  background: #0f0f0f;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 13px;
+}
+.pro-app:has(.quote-workspace) .pro-footer {
+  display: none;
+}
+.pro-footer-samples {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 8px;
+}
+.pro-footer-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 48px var(--gutter) 28px;
+}
+.pro-footer .pro-footer-mark {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 40px;
+  color: #fff;
+  font-size: clamp(28px, 4.4vw, 56px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.pro-footer-mark span {
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+.pro-footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  padding: 28px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.pro-footer h2 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.pro-footer p {
+  margin: 0;
+  line-height: 1.8;
+}
+.pro-footer a {
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+}
+.pro-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pro-footer .pro-footer-legal {
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .pro-footer-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .pro-footer-inner {
+    padding-top: 36px;
+  }
+  .pro-footer .pro-footer-mark {
+    margin-bottom: 28px;
+  }
+}
