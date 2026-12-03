@@ -267,13 +267,20 @@ model ReferralCreditUse {
 
 model ReferralRequest {
   id         Int       @id @default(autoincrement())
-  referrerId Int
-  referrer   User      @relation("ReferralRequestReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  /// Vide pour une inscription directe, sans parrain.
+  referrerId Int?
+  referrer   User?     @relation("ReferralRequestReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
   name       String
   firm       String    @default("")
   email      String
   phone      String    @default("")
   message    String    @default("")
+  /// Numéro de TVA donné dans le formulaire, contrôlé dans le registre VIES.
+  vat        String    @default("")
+  /// Accès ouvert tout seul après contrôle (Cyril, 03/12/2026).
+  auto       Boolean   @default(false)
+  /// Ce que le contrôle a vu : nom au registre, ou raison de l'attente.
+  note       String    @default("")
   /// open : à traiter ; invited : accès créé ; dismissed : écartée.
   status     String    @default("open")
   userId     Int?

@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import db from "../db.server";
 import { createInvite, normalizeEmail } from "./auth.server";
-import { mikadoAlertEmail, sendMail } from "./mail.server";
+import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { checkVies } from "./vies.server";
 import {
   commissionLines,
   sameVat,
@@ -18,6 +19,8 @@ import {
 } from "../domain/referral";
 import { APP_NAME } from "../domain/brand";
 import { withFullName } from "../domain/person";
+import { parseVat } from "../domain/vat";
+import { firstName } from "../domain/dashboard";
 
 // Parrainage : le lien personnel, les demandes d'accès laissées sur ce lien,
 // les filleuls et la commission (voir app/domain/referral.ts).
@@ -294,6 +297,8 @@ export async function referralAdmin(shop: string) {
         email: true,
         phone: true,
         message: true,
+        vat: true,
+        note: true,
         createdAt: true,
         referrer: { select: { id: true, name: true } },
       },
@@ -340,26 +345,45 @@ export async function referralAdmin(shop: string) {
 
 export const requestInput = z.object({
   name: z.string().trim().min(2, "Indiquez votre prénom et votre nom.").max(150),
-  firm: z.string().trim().max(150).default(""),
+  firm: z.string().trim().min(2, "Indiquez le nom de votre cabinet.").max(150),
   email: z.string().trim().email("Vérifiez l'adresse e-mail.").max(250),
+  vat: z
+    .string()
+    .trim()
+    .max(30)
+    .transform((v, ctx) => {
+      const vat = parseVat(v);
+      if (!vat) {
+        ctx.addIssue({ code: "custom", message: "Vérifiez le numéro de TVA : BE suivi de 10 chiffres, par exemple BE0123456749." });
+        return z.NEVER;
+      }
+      return vat;
+    }),
   phone: z.string().trim().max(40).default(""),
   message: z.string().trim().max(1000).default(""),
 });
 
 export class ReferralRefused extends Error {}
 
+export type RequestOutcome = "opened" | "pending" | "duplicate";
+
 /**
- * Demande d'accès laissée sur un lien de parrainage. Limites : 5 demandes par
- * heure depuis une même adresse, une demande ouverte par e-mail, et rien pour
- * une adresse qui a déjà un accès. Mikado Deco reçoit une alerte.
+ * Demande d'accès laissée sur un lien de parrainage (Cyril, 03/12/2026 : plus
+ * de création à la main). Le numéro de TVA est contrôlé dans le registre
+ * européen ; s'il est actif et neuf, l'accès s'ouvre au statut de départ,
+ * relié au parrain, et le lien du mot de passe part par e-mail. Un cas
+ * douteux (registre muet, TVA déjà connue) attend Mikado Deco comme avant.
+ * Limites : 5 demandes par heure depuis une même adresse, une demande
+ * ouverte par e-mail, et rien pour une adresse qui a déjà un accès.
  */
 export async function createReferralRequest(
-  referrer: { id: number; name: string },
+  referrer: { id: number; name: string } | null,
   raw: Record<string, unknown>,
   ip: string,
-) {
+): Promise<{ outcome: RequestOutcome }> {
   const input = requestInput.parse(withFullName(raw));
   const email = normalizeEmail(input.email);
+  const vat = input.vat.display;
   if (ip) {
     const recent = await db.referralRequest.count({
       where: { ip, createdAt: { gte: new Date(Date.now() - 3600000) } },
@@ -377,24 +401,123 @@ export async function createReferralRequest(
     where: { email, status: "open" },
     select: { id: true },
   });
-  if (open) return { duplicate: true as const };
-  const r = await db.referralRequest.create({
-    data: { ...input, email, referrerId: referrer.id, ip },
+  if (open) return { outcome: "duplicate" };
+
+  const hold = await holdReason(referrer?.id ?? null, vat);
+  const registry = hold ? null : await checkVies(input.vat);
+  if (registry?.status === "invalid")
+    throw new ReferralRefused(
+      "Ce numéro de TVA n'est pas actif dans le registre européen. Vérifiez-le, ou écrivez à Mikado Deco.",
+    );
+  const data = {
+    name: input.name,
+    firm: input.firm,
+    email,
+    phone: input.phone,
+    message: input.message,
+    vat,
+    referrerId: referrer?.id ?? null,
+    ip,
+  };
+  const origin = referrer ? `parrain ${referrer.name}` : "inscription directe";
+  const who = [
+    `${input.name}, ${input.firm} (TVA ${vat}).`,
+    referrer ? `Parrain : ${referrer.name}.` : "Inscription directe, sans parrain.",
+    `E-mail : ${email}${input.phone ? ` · Téléphone : ${input.phone}` : ""}`,
+  ];
+
+  if (registry?.status !== "valid") {
+    const note = hold || "Registre européen de TVA indisponible au moment de la demande";
+    const r = await db.referralRequest.create({ data: { ...data, note } });
+    await sendMail({
+      to: [mikadoAlertEmail()],
+      subject: `${APP_NAME} : ${input.name} attend votre accord (${origin})`,
+      text: [
+        ...who,
+        input.message ? `\nMessage :\n${input.message}` : "",
+        `\nPas d'ouverture automatique : ${note}.`,
+        `Créez l'accès ou écartez la demande : ${appUrl()}/app/parrainage`,
+      ].join("\n"),
+      replyTo: email,
+      idempotencyKey: `referral-request-${r.id}`,
+    });
+    return { outcome: "pending" };
+  }
+
+  const note = registry.name ? `Au registre : ${registry.name}` : "Numéro actif au registre";
+  const { user, requestId } = await db.$transaction(async (tx) => {
+    const r = await tx.referralRequest.create({
+      data: { ...data, note, auto: true, status: "invited", handledAt: new Date() },
+    });
+    const u = await tx.user.create({
+      data: {
+        name: input.name,
+        email,
+        role: "architect",
+        referredById: referrer?.id ?? null,
+        referredAt: referrer ? new Date() : null,
+      },
+    });
+    await tx.firmProfile.create({
+      data: {
+        userId: u.id,
+        name: input.firm,
+        vat,
+        address: registry.address,
+        phone: input.phone,
+        email,
+      },
+    });
+    await tx.referralRequest.update({ where: { id: r.id }, data: { userId: u.id } });
+    return { user: u, requestId: r.id };
+  });
+  const link = `${appUrl()}/invitation/${await createInvite(user.id)}`;
+  const welcome = await sendMail({
+    to: [email],
+    subject: `Votre accès à ${APP_NAME} est ouvert`,
+    text: [
+      `Bonjour ${firstName(input.name) || input.name},`,
+      "",
+      `Votre accès à ${APP_NAME} est prêt.`,
+      "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
+      link,
+      "",
+      "Vos prix pro s'affichent dès votre première connexion.",
+      "Une question ? Répondez simplement à cet e-mail.",
+      "",
+      "Mikado Deco",
+    ].join("\n"),
+    replyTo: mikadoAlertEmail(),
+    idempotencyKey: `referral-welcome-${requestId}`,
   });
   await sendMail({
     to: [mikadoAlertEmail()],
-    subject: `Parrainage : ${input.name} demande un accès (de la part de ${referrer.name})`,
+    subject: `Nouveau compte : ${input.name}, ${input.firm} (${origin})`,
     text: [
-      `${input.name}${input.firm ? `, ${input.firm}` : ""} demande un accès à l'outil pro.`,
-      `Parrain : ${referrer.name}.`,
-      `E-mail : ${email}${input.phone ? ` · Téléphone : ${input.phone}` : ""}`,
+      ...who,
+      note + ".",
       input.message ? `\nMessage :\n${input.message}` : "",
-      "\nCréez l'accès ou écartez la demande dans Parrainage.",
+      welcome.sent
+        ? "\nL'accès est ouvert et le lien du mot de passe est parti."
+        : "\nL'accès est ouvert, mais l'e-mail de bienvenue n'est pas parti : renvoyez le lien depuis Accès.",
+      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${user.id}`,
     ].join("\n"),
     replyTo: email,
-    idempotencyKey: `referral-request-${r.id}`,
+    idempotencyKey: `referral-opened-${requestId}`,
   });
-  return { duplicate: false as const };
+  return { outcome: "opened" };
+}
+
+/** Raison d'attendre Mikado Deco avant tout appel au registre, ou "". */
+async function holdReason(referrerId: number | null, vat: string) {
+  const firms = await db.firmProfile.findMany({
+    where: { vat: { not: "" } },
+    select: { userId: true, vat: true },
+  });
+  const same = firms.filter((f) => sameVat(f.vat, vat));
+  if (same.some((f) => f.userId === referrerId)) return "même numéro de TVA que le parrain";
+  if (same.length) return "ce numéro de TVA a déjà un compte";
+  return "";
 }
 
 /** Mikado Deco crée l'accès d'une demande : le compte est relié au parrain. */
@@ -415,12 +538,12 @@ export async function inviteFromRequest(id: number) {
         email: r.email,
         role: "architect",
         referredById: r.referrerId,
-        referredAt: new Date(),
+        referredAt: r.referrerId ? new Date() : null,
       },
     });
-    if (r.firm || r.phone)
+    if (r.firm || r.phone || r.vat)
       await tx.firmProfile.create({
-        data: { userId: u.id, name: r.firm, phone: r.phone, email: r.email },
+        data: { userId: u.id, name: r.firm, vat: r.vat, phone: r.phone, email: r.email },
       });
     await tx.referralRequest.update({ where: { id }, data: { userId: u.id } });
     return u;

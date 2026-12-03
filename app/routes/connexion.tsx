@@ -77,6 +77,9 @@ export default function Connexion() {
         <button className="primary" disabled={busy}>
           {busy ? "Connexion…" : "Se connecter"}
         </button>
+        <p className="auth-signup">
+          Pas encore d'accès ? <a href="/inscription">Créer mon accès</a>
+        </p>
         <p className="muted auth-help">
           Mot de passe oublié ? Demandez un nouveau lien à Mikado Deco.
         </p>

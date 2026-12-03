@@ -232,8 +232,12 @@ function AdminView({ data }: { data: AdminData }) {
 
       <section className="list-card" aria-labelledby="ref-req-title">
         <div className="ref-section-head">
-          <h2 id="ref-req-title">Demandes d'accès</h2>
+          <h2 id="ref-req-title">Demandes en attente</h2>
         </div>
+        <p className="muted ref-req-lead">
+          Un numéro de TVA actif et encore inconnu ouvre l'accès tout seul, et
+          vous recevez un e-mail. Ici, seulement les cas à regarder.
+        </p>
         {data.requests.length ? (
           <ul className="ref-requests">
             {data.requests.map((r) => (
@@ -248,8 +252,18 @@ function AdminView({ data }: { data: AdminData }) {
                     {r.phone ? ` · ${r.phone}` : ""} · le {date(r.createdAt)}
                   </span>
                   <span className="ref-request-from">
-                    Parrain : {r.referrer.name}
+                    {r.referrer
+                      ? `Parrain : ${r.referrer.name}`
+                      : "Inscription directe"}
                   </span>
+                  {r.vat && (
+                    <span className="muted">TVA {r.vat}</span>
+                  )}
+                  {r.note && (
+                    <span className="ref-request-note">
+                      En attente : {r.note}
+                    </span>
+                  )}
                   {r.message && <p className="ref-request-msg">{r.message}</p>}
                 </div>
                 <div className="ref-request-actions">
