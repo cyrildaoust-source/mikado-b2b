@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { firmMissing, getFirm } from "../services/firm.server";
 import { lockPrices } from "../domain/pro";
 import {
   data,
@@ -114,6 +115,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     canQuote: canCreateQuotes(c),
     signerName: c.user?.name ?? "",
     canSign: await canSignQuote(q.ownerId, c),
+    // Fiche « Mon bureau » incomplète : « Préparer le PDF » y mène d'abord.
+    firmMissing:
+      c.user?.role === "architect" && q.ownerId
+        ? firmMissing(await getFirm(q.ownerId))
+        : [],
     // Commande directe : l'architecte, sur la version figée en cours.
     directOrder:
       q.status === "draft" && c.user?.role === "architect"

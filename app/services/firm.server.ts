@@ -50,13 +50,28 @@ export async function getFirm(userId: number): Promise<Firm> {
   return { ...rest, hasLogo: !!logoMime, version: updatedAt.getTime() };
 }
 
-/** Champs manquants pour qu'une proposition puisse porter le nom du cabinet. */
+const REQUIRED = [
+  ["name", "le nom du bureau"],
+  ["address", "l'adresse"],
+  ["vat", "le numéro d'entreprise"],
+] as const;
+
+/** Champs manquants pour qu'une proposition puisse porter le nom du bureau. */
 export function firmMissing(f: Pick<Firm, "name" | "address" | "vat">) {
-  const out: string[] = [];
-  if (!f.name) out.push("le nom du bureau");
-  if (!f.address) out.push("l'adresse");
-  if (!f.vat) out.push("le numéro d'entreprise");
-  return out;
+  return REQUIRED.filter(([k]) => !f[k]).map(([, label]) => label);
+}
+
+/** Les mêmes, par nom de champ du formulaire « Mon bureau ». */
+export function firmMissingFields(f: Pick<Firm, "name" | "address" | "vat">) {
+  return REQUIRED.filter(([k]) => !f[k]).map(([k]) => k);
+}
+
+/**
+ * Retour vers un devis après « Mon bureau » (Cyril, 03/12/2026) : seul un
+ * chemin de devis de l'outil est suivi, jamais une adresse extérieure.
+ */
+export function quoteReturn(raw: string | null | undefined) {
+  return raw && /^\/app\/quotes\/\d+$/.test(raw) ? raw : null;
 }
 
 /**

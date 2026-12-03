@@ -13,7 +13,9 @@ import db from "../db.server";
 import { context, type Context } from "../services/context.server";
 import {
   firmMissing,
+  firmMissingFields,
   getFirm,
+  quoteReturn,
   lockedFields,
   saveFirm,
   saveLogo,
@@ -60,7 +62,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Un collègue lit la fiche du bureau sans la modifier.
   const readOnly = t.own && !team.isOwner;
   const locked = t.own ? lockedFields(firm) : [];
-  return { firm, missing: firmMissing(firm), who: t, locked, team, readOnly };
+  // Venu d'un devis dont le PDF attend la fiche : on y revient une fois remplie.
+  const back = t.own ? quoteReturn(new URL(request.url).searchParams.get("retour")) : null;
+  const quote = back
+    ? await db.quote.findFirst({
+        where: { id: Number(back.split("/").pop()), ownerId: t.id },
+        select: { title: true },
+      })
+    : null;
+  return {
+    firm,
+    missing: firmMissing(firm),
+    missingFields: firmMissingFields(firm),
+    who: t,
+    locked,
+    team,
+    readOnly,
+    back: quote ? { to: back!, title: quote.title } : null,
+  };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -119,6 +138,10 @@ export async function action({ request }: ActionFunctionArgs) {
         ? { lockIdentity: true }
         : { vatActive: form.get("vatActive") === "on" },
     );
+    // Fiche complète et venue d'un devis : retour au devis, PDF à préparer.
+    const back = t.own ? quoteReturn(String(form.get("retour") || "")) : null;
+    if (back && !firmMissing(await getFirm(t.id)).length)
+      return redirect(`${back}?pdf=1`);
     return { ok: "Fiche enregistrée." };
   } catch (e) {
     const message =
@@ -135,7 +158,10 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Cabinet() {
-  const { firm, missing, who, locked, team, readOnly } = useLoaderData<typeof loader>();
+  const { firm, missing, missingFields, who, locked, team, readOnly, back } =
+    useLoaderData<typeof loader>();
+  // Venu d'un devis : le curseur va droit au premier champ qui manque.
+  const focus = back && !readOnly ? (missingFields as string[])[0] : undefined;
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
@@ -162,10 +188,22 @@ export default function Cabinet() {
           </p>
         </div>
       </header>
-      {missing.length > 0 && (
-        <p className="notice" role="status">
-          À compléter pour partager une proposition : {missing.join(", ")}.
-        </p>
+      {back && missing.length > 0 ? (
+        <div className="firm-needed" role="status">
+          <p>
+            <strong>Le PDF de « {back.title} » attend votre fiche.</strong>{" "}
+            {readOnly
+              ? `Il manque ${missing.join(", ")}. Demandez à ${team.members.find((m) => m.owner)?.name} de compléter la fiche du bureau.`
+              : `Il manque ${missing.join(", ")}. Enregistrez, et vous revenez au devis pour préparer le PDF.`}
+          </p>
+          <Link to={back.to}>Revenir au devis</Link>
+        </div>
+      ) : (
+        missing.length > 0 && (
+          <p className="notice" role="status">
+            À compléter pour partager une proposition : {missing.join(", ")}.
+          </p>
+        )
       )}
       <div ref={feedback}>
         {result && "error" in result && (
@@ -207,6 +245,7 @@ export default function Cabinet() {
           className="list-card cabinet-form"
           key={firm.version}
         >
+          {back && <input type="hidden" name="retour" value={back.to} />}
           <fieldset className="unframed" disabled={readOnly}>
           <h2>Identité</h2>
           <label>
@@ -214,6 +253,7 @@ export default function Cabinet() {
             <input
               name="name"
               defaultValue={firm.name}
+              autoFocus={focus === "name"}
               maxLength={150}
               readOnly={isLocked("name")}
               aria-describedby={
@@ -226,6 +266,7 @@ export default function Cabinet() {
             <input
               name="vat"
               defaultValue={firm.vat}
+              autoFocus={focus === "vat"}
               maxLength={20}
               placeholder="BE0123456789"
               readOnly={isLocked("vat")}
@@ -270,6 +311,7 @@ export default function Cabinet() {
               name="address"
               rows={3}
               defaultValue={firm.address}
+              autoFocus={focus === "address"}
               maxLength={500}
             />
           </label>

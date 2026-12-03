@@ -2573,3 +2573,59 @@ button.primary.signup-submit:hover:not(:disabled) {
     width: 100%;
   }
 }
+
+/* Devis : le PDF est l'action du devis, en bleu Mikado ; « Nouveau devis »
+   reste noir dans la barre du haut (Cyril, 03/12/2026). */
+button.primary.pdf-action {
+  background: var(--mikado);
+  border-color: var(--mikado);
+  color: #fff;
+}
+button.primary.pdf-action:hover:not(:disabled) {
+  background: var(--mikado-hover);
+  border-color: var(--mikado-hover);
+}
+
+/* Total du devis : une carte à côté des pièces, à sa place dans la page,
+   au lieu de la barre flottante qui couvrait les lignes. */
+.lot-summary a.lot-total {
+  border-color: var(--line-strong);
+  background: var(--ground);
+}
+.lot-total > span {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.lot-total > strong {
+  font-weight: 600;
+}
+.lot-total > small {
+  color: var(--ink-2);
+}
+.lot-total .lot-total-pro {
+  display: block;
+  margin: 0;
+}
+
+/* Mon bureau, venu d'un devis : ce qui manque au PDF, et le retour */
+.firm-needed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--mikado);
+  color: #fff;
+}
+.firm-needed p {
+  margin: 0;
+  max-width: 70ch;
+}
+.firm-needed a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

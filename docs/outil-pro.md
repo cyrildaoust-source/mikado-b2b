@@ -282,6 +282,19 @@ remisée, prestations exclues, TVA par taux ; « Facturé »
 enregistre l'échéance. La commande Shopify et le brouillon Odoo viendront après
 un essai validé par Cyril.
 
+### Éditeur de devis, retours du 03/12/2026 (soir)
+
+- Le total ne flotte plus en bas de l'écran : il prend place dans une carte « Total du
+  devis » à côté des pièces (HTVA, TVAC, prix pro).
+- « Préparer le PDF » / « Télécharger le PDF » est en bleu Mikado ; « Nouveau devis »
+  reste noir dans la barre du haut.
+- « Compléter les photos Shopify » (reprend dans Shopify la photo des lignes qui n'en ont
+  pas) n'apparaît plus que pour Mikado Deco.
+- Fiche « Mon bureau » incomplète : « Préparer le PDF » mène directement à « Mon bureau »
+  (`?retour=/app/quotes/<id>`), curseur sur le premier champ manquant. Une fois la fiche
+  enregistrée et complète, retour au devis avec l'aperçu du PDF ouvert (`?pdf=1`). Seul
+  un chemin de devis est suivi (`quoteReturn`).
+
 ### Commande directe (Cyril, 03/12/2026)
 
 L'architecte peut commander lui-même, sans faire signer son client. Une fois le PDF

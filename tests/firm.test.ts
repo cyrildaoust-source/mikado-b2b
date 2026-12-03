@@ -35,3 +35,11 @@ test("logo : le type vient du contenu, pas du nom", () => {
   assert.equal(sniffImage(webp), "image/webp");
   assert.equal(sniffImage(new TextEncoder().encode("<svg onload=x>")), null);
 });
+
+test("retour vers le devis après « Mon bureau » : seulement un chemin de devis", async () => {
+  const { quoteReturn, firmMissingFields } = await import("../app/services/firm.server");
+  assert.equal(quoteReturn("/app/quotes/12"), "/app/quotes/12");
+  for (const bad of ["https://exemple.be", "//exemple.be", "/app/quotes/12/../../x", "/app/cabinet", "", null])
+    assert.equal(quoteReturn(bad), null);
+  assert.deepEqual(firmMissingFields({ name: "A", address: "", vat: "" }), ["address", "vat"]);
+});
