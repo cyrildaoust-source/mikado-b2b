@@ -166,7 +166,9 @@ test("écarter une demande, relier à la main, pas de boucle", async () => {
     await dismissRequest(req.id);
     await assert.rejects(() => dismissRequest(req.id), /déjà traitée/);
 
-    await setReferrer(b.id, a.id);
+    assert.equal(await setReferrer(b.id, a.id), "changed");
+    // Le même lien une seconde fois : rien ne change, et la page le dit.
+    assert.equal(await setReferrer(b.id, a.id), "unchanged");
     assert.equal((await db.user.findUniqueOrThrow({ where: { id: b.id } })).referredById, a.id);
     await assert.rejects(() => setReferrer(a.id, b.id), /boucle/);
     await assert.rejects(() => setReferrer(a.id, a.id), /propre parrain/);

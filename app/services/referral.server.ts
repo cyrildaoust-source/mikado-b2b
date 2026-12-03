@@ -4,6 +4,7 @@ import db from "../db.server";
 import { createInvite, normalizeEmail } from "./auth.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { checkVies } from "./vies.server";
+import { officeOwnerId } from "./office.server";
 import {
   commissionLines,
   sameVat,
@@ -584,9 +585,24 @@ export async function dismissRequest(id: number) {
 }
 
 /** Mikado Deco relie (ou détache) un compte existant à un parrain. */
-export async function setReferrer(userId: number, referrerId: number | null) {
+/**
+ * Relie un filleul à son parrain (ou le délie). Rend « unchanged » quand le
+ * compte avait déjà ce parrain, pour que la page le dise au lieu de se taire.
+ */
+export async function setReferrer(
+  userId: number,
+  referrerId: number | null,
+): Promise<"changed" | "unchanged"> {
   if (referrerId === userId)
     throw new ReferralRefused("Un compte ne peut pas être son propre parrain.");
+  // Deux comptes du même bureau : pas de parrainage entre eux (Cyril, 03/12/2026).
+  if (
+    referrerId !== null &&
+    (await officeOwnerId(userId)) === (await officeOwnerId(referrerId))
+  )
+    throw new ReferralRefused(
+      "Ces deux comptes sont dans le même bureau : pas de parrainage entre eux.",
+    );
   if (referrerId !== null) {
     // Pas de boucle : le parrain choisi ne doit pas descendre de ce compte.
     let cur: number | null = referrerId;
@@ -609,7 +625,7 @@ export async function setReferrer(userId: number, referrerId: number | null) {
     },
   });
   if (!u) throw new ReferralRefused("Accès introuvable.");
-  if (u.referredById === referrerId) return;
+  if (u.referredById === referrerId) return "unchanged";
   // Un filleul déjà repris sur un relevé garde son parrain.
   if (
     await db.referralStatementLine.findFirst({
@@ -637,6 +653,7 @@ export async function setReferrer(userId: number, referrerId: number | null) {
       referredAt: referrerId === null ? null : u.createdAt,
     },
   });
+  return "changed";
 }
 
 /**

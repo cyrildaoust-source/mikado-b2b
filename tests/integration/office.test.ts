@@ -4,6 +4,7 @@ import db from "../../app/db.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 import { getFirm, saveFirm } from "../../app/services/firm.server";
 import { documentSeller } from "../../app/services/seller.server";
+import { setReferrer } from "../../app/services/referral.server";
 import {
   inviteColleague,
   officeMemberIds,
@@ -85,4 +86,17 @@ test("numéro sans TVA active : le PDF du bureau dit « N° d'entreprise »", as
   await saveFirm(owner.id, { ...blank, name: "Atelier Rita", address: "Rue 1", vat: "BE0123456789" }, { vatActive: false });
   const s = await documentSeller(owner.id);
   assert.equal(s.vatActive, false);
+});
+
+test("bureau : pas de parrainage entre deux collègues", async () => {
+  setMailTransport(async () => ({ sent: true, id: "x" }));
+  try {
+    const owner = await founder();
+    const email = mail();
+    await inviteColleague(owner.id, { firstName: "Zoé", lastName: "Collègue", email });
+    const c = await db.user.findUniqueOrThrow({ where: { email } });
+    await assert.rejects(() => setReferrer(c.id, owner.id), /même bureau/);
+  } finally {
+    setMailTransport(null);
+  }
 });
