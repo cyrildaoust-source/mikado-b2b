@@ -3,8 +3,9 @@ import { context, requireAdmin } from "../services/context.server";
 import { activityOverview } from "../services/activity.server";
 import { WINDOW_DAYS, duration } from "../domain/activity";
 import { Steps, StepHalt, SignalBadges, seen } from "../components/activity/Activity";
+import { pageTitle } from "../domain/brand";
 
-export const meta = () => [{ title: "Activité · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Activité") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);

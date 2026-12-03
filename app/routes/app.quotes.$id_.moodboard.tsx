@@ -10,9 +10,10 @@ import {
 } from "../services/moodboard.server";
 import { listLibrary } from "../services/library.server";
 import { MoodBoardEditor } from "../components/moodboard/MoodBoardEditor";
+import { pageTitle } from "../domain/brand";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
-  { title: `Mood board ${data?.number || ""} · Mikado Deco Pro` },
+  { title: pageTitle(`Mood board ${data?.number || ""}`) },
 ];
 
 export async function loader({ request, params }: LoaderFunctionArgs) {

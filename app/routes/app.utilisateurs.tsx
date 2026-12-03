@@ -22,8 +22,10 @@ import { PURGE_WORD } from "../domain/purge";
 import { acceptedHistory, listClasses } from "../services/classes.server";
 import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/quote";
+import { pageTitle } from "../domain/brand";
+import { withFullName } from "../domain/person";
 
-export const meta = () => [{ title: "Accès · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Accès") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -164,8 +166,8 @@ export async function action({ request }: ActionFunctionArgs) {
       : { error: "Accès introuvable." };
   }
   if (intent === "create") {
-    const parsed = newUser.safeParse(Object.fromEntries(form));
-    if (!parsed.success) return { error: "Vérifiez le nom et l'e-mail." };
+    const parsed = newUser.safeParse(withFullName(Object.fromEntries(form)));
+    if (!parsed.success) return { error: "Vérifiez le prénom, le nom et l'e-mail." };
     const email = normalizeEmail(parsed.data.email);
     if (await db.user.findUnique({ where: { email } }))
       return { error: "Cet e-mail a déjà un accès." };
@@ -354,10 +356,16 @@ export default function Users() {
         {/* La clé vide le formulaire une fois l'accès créé. */}
         <Form method="post" className="user-form" key={users.length}>
           <h2>Ajouter une personne</h2>
-          <label>
-            Nom
-            <input name="name" required maxLength={150} autoComplete="off" />
-          </label>
+          <div className="name-pair">
+            <label>
+              Prénom
+              <input name="firstName" required maxLength={70} autoComplete="off" />
+            </label>
+            <label>
+              Nom
+              <input name="lastName" required maxLength={70} autoComplete="off" />
+            </label>
+          </div>
           <label>
             E-mail
             <input

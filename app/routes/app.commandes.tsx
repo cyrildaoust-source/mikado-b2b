@@ -12,8 +12,9 @@ import {
   DeliveredControl,
   orderDay,
 } from "../components/orders/OrderControls";
+import { pageTitle } from "../domain/brand";
 
-export const meta = () => [{ title: "Commandes · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Commandes") }];
 
 // Commandes par marque (Cyril, 02/12/2026) : ce qui reste à commander chez
 // chaque marque, ce qui est en route, ce qui est arrivé et reste à livrer.

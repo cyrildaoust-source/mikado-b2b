@@ -15,8 +15,9 @@ import {
   safeNext,
   TooManyAttempts,
 } from "../services/auth.server";
+import { pageTitle, APP_NAME } from "../domain/brand";
 
-export const meta = () => [{ title: "Connexion · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Connexion") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   if (!isStandalone()) throw redirect("/app");
@@ -52,7 +53,7 @@ export default function Connexion() {
   return (
     <main className="auth-page">
       <Form method="post" className="auth-card">
-        <p className="auth-brand">Mikado Deco · Pro</p>
+        <p className="auth-brand">{APP_NAME}</p>
         <h1>Connexion</h1>
         <input type="hidden" name="next" value={next} />
         <label>

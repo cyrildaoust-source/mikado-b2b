@@ -7,6 +7,7 @@ import { architectStatus } from "./classes.server";
 import { resolveShare } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { adjustCredit, applyCredit, creditPreview, lockReferral } from "./referral.server";
+import { withFullName } from "../domain/person";
 
 /** Délai de contresignature de l'architecte (Cyril, 26/11/2026). */
 export const SIGN_HOURS = 48;
@@ -188,12 +189,12 @@ export async function signDecision(
 ) {
   const input = z
     .object({
-      name: z.string().trim().min(2, "Indiquez votre nom.").max(120),
+      name: z.string().trim().min(2, "Indiquez votre prénom et votre nom.").max(120),
       confirm: z.literal("on", {
         errorMap: () => ({ message: "Cochez la confirmation pour signer." }),
       }),
     })
-    .parse(raw);
+    .parse(withFullName(raw));
   const { d, allowed, ownedByArchitect, house } = await loadForActor(shop, quoteId, actor);
   if (!allowed) throw Error("Seul l'architecte du devis peut contresigner.");
   if (d.status !== "accepted") throw Error("Cette acceptation est déjà contresignée.");

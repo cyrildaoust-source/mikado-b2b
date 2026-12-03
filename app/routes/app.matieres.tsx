@@ -14,8 +14,9 @@ import {
 } from "../domain/library";
 
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
+import { pageTitle } from "../domain/brand";
 
-export const meta = () => [{ title: "Matières · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Matières") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);

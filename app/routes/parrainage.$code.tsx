@@ -18,12 +18,13 @@ import {
 } from "../services/referral.server";
 import { firstName } from "../domain/dashboard";
 import { listClasses } from "../services/classes.server";
+import { pageTitle, APP_NAME } from "../domain/brand";
 
 // Page publique du lien de parrainage : un cabinet invité par une architecte
 // demande son accès. Mikado Deco crée l'accès ensuite, à la main.
 
 export const meta = () => [
-  { title: "Invitation · Mikado Deco Pro" },
+  { title: pageTitle("Invitation") },
   { name: "robots", content: "noindex, nofollow" },
 ];
 
@@ -45,7 +46,10 @@ export async function loader({ params }: LoaderFunctionArgs) {
     first: firstName(referrer.name) || referrer.name,
     firm: referrer.firm,
     discount: rates.length
-      ? { from: start.length ? Math.max(...start) : null, max: Math.max(...rates) }
+      ? {
+          from: start.length ? Math.max(...start) : null,
+          max: Math.max(...rates),
+        }
       : null,
   };
 }
@@ -72,25 +76,28 @@ export async function action({ request, params }: ActionFunctionArgs) {
 const pct = (n: number) => `${String(n).replace(".", ",")} %`;
 function perks(discount: { from: number | null; max: number } | null) {
   const price = !discount
-    ? "Une remise Mikado Deco sur le prix public, qui grandit avec votre volume."
+    ? "Une remise sur le prix public, qui grandit avec votre volume."
     : discount.from !== null && discount.from < discount.max
-      ? `Une remise de ${pct(discount.from)} dès l'ouverture du compte, puis jusqu'à ${pct(discount.max)} selon votre volume.`
-      : `Une remise Mikado Deco jusqu'à ${pct(discount.max)} sur le prix public.`;
+      ? `${pct(discount.from)} de remise dès le premier jour, jusqu'à ${pct(discount.max)} quand votre volume grandit. Vos prix pro s'affichent partout dans l'outil.`
+      : `Jusqu'à ${pct(discount.max)} de remise sur le prix public, affichée partout dans l'outil.`;
   return [
-  {
-    title: "Tout le catalogue",
-    text: "Plus de 50 marques de mobilier, luminaires et objets, en grandes photos, avec les finitions et les modèles 3D.",
-  },
-  {
-    title: "Vos prix pro",
-    text: price,
-  },
-  {
-    title: "Des devis à votre nom",
-    text: "Devis au nom de votre cabinet, lien en ligne pour votre client, acceptation et suivi des commandes.",
-  },
+    {
+      title: "Nos marques, sous la main",
+      text: "Plus de 50 marques de mobilier, luminaires et objets, avec les photos, les finitions et les modèles 3D.",
+    },
+    { title: "Vos prix pro", text: price },
+    {
+      title: "Des devis à votre nom",
+      text: "Votre client reçoit une proposition au nom de votre cabinet, la consulte en ligne et l'accepte en un clic. Notre nom n'y apparaît pas.",
+    },
   ];
 }
+
+const STEPS = [
+  "Vous nous laissez vos coordonnées dans le formulaire.",
+  "Nous lisons votre demande et ouvrons votre accès nous-mêmes.",
+  "Vous recevez votre lien par e-mail, vous choisissez votre mot de passe, et c'est parti.",
+];
 
 export default function ReferralLanding() {
   const data = useLoaderData<typeof loader>();
@@ -100,7 +107,7 @@ export default function ReferralLanding() {
     return (
       <main className="auth-page">
         <div className="auth-card">
-          <p className="auth-brand">Mikado Deco · Pro</p>
+          <p className="auth-brand">{APP_NAME}</p>
           <h1>Lien expiré</h1>
           <p className="muted">
             Ce lien d'invitation n'est plus valable. Demandez-en un nouveau à la
@@ -109,24 +116,27 @@ export default function ReferralLanding() {
         </div>
       </main>
     );
-  const who = data.firm ? `${data.name}, ${data.firm}` : data.name;
+  // « Atelier Lune » invite : pas de prénom à extraire d'un nom de cabinet.
+  const host = data.firm && data.firm === data.name ? data.name : data.first;
   return (
     <main className="ref-landing">
       <div className="ref-landing-inner">
         <section className="ref-landing-intro">
-          <p className="auth-brand">Mikado Deco · Pro</p>
+          <p className="auth-brand">{APP_NAME}</p>
           <p className="ref-landing-from">
             <span className="ref-avatar" aria-hidden="true">
-              {data.first.slice(0, 1).toUpperCase()}
+              {host.slice(0, 1).toUpperCase()}
             </span>
-            Invitation de {who}
+            {host} vous invite
+            {data.firm && data.firm !== data.name ? ` · ${data.firm}` : ""}
           </p>
-          <h1>
-            {data.first} vous ouvre l'outil pro de Mikado Deco
-          </h1>
+          <h1>Bienvenue chez {APP_NAME}</h1>
           <p className="ref-landing-lead">
-            L'espace des architectes et architectes d'intérieur qui travaillent
-            avec la boutique Mikado Deco, à Uccle.
+            Bonjour ! Nous sommes Mikado Deco, une boutique de design à Uccle.{" "}
+            {APP_NAME}, c'est l'outil que nous avons fait pour les architectes
+            et architectes d'intérieur avec qui nous travaillons. Vous y
+            choisissez vos pièces, vous voyez vos prix pro et vous faites vos
+            devis à votre nom. Nous nous occupons de la commande et du suivi.
           </p>
           <ul className="ref-perks">
             {perks(data.discount).map((p) => (
@@ -136,6 +146,17 @@ export default function ReferralLanding() {
               </li>
             ))}
           </ul>
+          <div className="ref-landing-steps">
+            <h2>Comment ça se passe</h2>
+            <ol>
+              {STEPS.map((t, i) => (
+                <li key={i}>
+                  <span className="ref-step-n">{i + 1}</span>
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
         <section className="ref-landing-card" aria-labelledby="ref-form-title">
           {result && "done" in result ? (
@@ -143,23 +164,38 @@ export default function ReferralLanding() {
               <span className="ref-done-mark" aria-hidden="true">
                 ✓
               </span>
-              <h2 id="ref-form-title">Demande envoyée</h2>
+              <h2 id="ref-form-title">Merci, c'est bien reçu !</h2>
               <p>
-                Mikado Deco a bien reçu votre demande et vous enverra votre lien
-                d'accès par e-mail.
+                Nous lisons votre demande et revenons vers vous par e-mail avec
+                votre lien d'accès. À très vite sur {APP_NAME}.
               </p>
             </div>
           ) : (
             <Form method="post" className="ref-form">
               <h2 id="ref-form-title">Demander mon accès</h2>
               <p className="muted">
-                Gratuit, sans engagement. Mikado Deco ouvre chaque accès
-                lui-même.
+                C'est gratuit et sans engagement. Comptez deux minutes.
               </p>
-              <label>
-                Nom et prénom
-                <input name="name" autoComplete="name" required maxLength={150} />
-              </label>
+              <div className="name-pair">
+                <label>
+                  Prénom
+                  <input
+                    name="firstName"
+                    autoComplete="given-name"
+                    required
+                    maxLength={70}
+                  />
+                </label>
+                <label>
+                  Nom
+                  <input
+                    name="lastName"
+                    autoComplete="family-name"
+                    required
+                    maxLength={70}
+                  />
+                </label>
+              </div>
               <label>
                 Cabinet
                 <input
@@ -169,7 +205,7 @@ export default function ReferralLanding() {
                 />
               </label>
               <label>
-                E-mail professionnel
+                E-mail pro
                 <input
                   name="email"
                   type="email"
@@ -180,11 +216,22 @@ export default function ReferralLanding() {
               </label>
               <label>
                 Téléphone <span className="muted">(facultatif)</span>
-                <input name="phone" type="tel" autoComplete="tel" maxLength={40} />
+                <input
+                  name="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  maxLength={40}
+                />
               </label>
               <label>
-                Un mot sur vos projets <span className="muted">(facultatif)</span>
-                <textarea name="message" rows={3} maxLength={1000} />
+                Parlez-nous de vos projets{" "}
+                <span className="muted">(facultatif)</span>
+                <textarea
+                  name="message"
+                  rows={3}
+                  maxLength={1000}
+                  placeholder="Appartements, maisons, bureaux, hôtels…"
+                />
               </label>
               <label className="ref-trap" aria-hidden="true">
                 Site web
@@ -196,7 +243,7 @@ export default function ReferralLanding() {
                 </p>
               )}
               <button className="primary" disabled={busy}>
-                {busy ? "Envoi…" : "Demander mon accès"}
+                {busy ? "Envoi…" : "Envoyer ma demande"}
               </button>
             </Form>
           )}

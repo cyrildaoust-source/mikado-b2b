@@ -19,6 +19,7 @@ import {
 import { safeLogo, sellerLines, type Seller } from "../domain/seller";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
+import { splitName } from "../domain/person";
 
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", {
@@ -308,16 +309,32 @@ export function ClientProposal({
           )}
           <Form method="post" className="cp-form" key={feedback?.at ?? "new"}>
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
-            <label>
-              Votre nom
-              <input
-                name="name"
-                autoComplete="name"
-                required
-                maxLength={120}
-                defaultValue={feedback?.name ?? who ?? ""}
-              />
-            </label>
+            <div className="cp-names">
+              <label>
+                Prénom
+                <input
+                  name="firstName"
+                  autoComplete="given-name"
+                  required
+                  maxLength={60}
+                  defaultValue={
+                    feedback ? splitName(feedback.name).first : s.firstName || ""
+                  }
+                />
+              </label>
+              <label>
+                Nom
+                <input
+                  name="lastName"
+                  autoComplete="family-name"
+                  required
+                  maxLength={60}
+                  defaultValue={
+                    feedback ? splitName(feedback.name).last : s.lastName || ""
+                  }
+                />
+              </label>
+            </div>
             <label>
               Vos remarques ou questions
               <textarea name="message" rows={4} required maxLength={2000} />

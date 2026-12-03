@@ -19,6 +19,7 @@ import type { PriceView, ProPricing } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
+import { APP_NAME } from "../domain/brand";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -268,9 +269,9 @@ function ProNav({
         to="/app"
         end
         className="pro-brand"
-        aria-label="Mikado Deco : accueil"
+        aria-label={`${APP_NAME} : accueil`}
       >
-        <span className="mk-wordmark">Mikado Deco</span>
+        <span className="mk-wordmark">{APP_NAME}</span>
       </NavLink>
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end>
@@ -316,12 +317,19 @@ function ProNav({
           </>
         )}
         {user && user.role !== "admin" && (
-          <NavLink to="/app/compte" className="nav-account">
+          <NavLink
+            to="/app/compte"
+            className={({ isActive }) =>
+              isActive || pathname.startsWith("/app/cabinet")
+                ? "nav-account active"
+                : "nav-account"
+            }
+          >
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75"/></svg>
             Mon compte
           </NavLink>
         )}
-        {user && (
+        {user?.role === "admin" && (
           <NavLink to="/app/parrainage">
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="6" width="12" height="8" rx="1"/><path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z"/></svg>
             Parrainage

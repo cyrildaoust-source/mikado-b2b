@@ -39,6 +39,7 @@ try {
       "tests/integration/orders.test.ts",
       "tests/integration/activity.test.ts",
       "tests/integration/admin-owner.test.ts",
+      "tests/integration/firm-lock.test.ts",
     ],
   ]) {
     const status = run(args);

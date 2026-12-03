@@ -14,11 +14,14 @@ import { context, type Context } from "../services/context.server";
 import {
   firmMissing,
   getFirm,
+  lockedFields,
   saveFirm,
   saveLogo,
 } from "../services/firm.server";
+import { pageTitle } from "../domain/brand";
+import { AccountTabs } from "../components/account/AccountTabs";
 
-export const meta = () => [{ title: "Mon cabinet · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Mon cabinet") }];
 
 /**
  * Compte dont on lit la fiche : l'architecte connecté, ou pour Mikado Deco
@@ -26,7 +29,8 @@ export const meta = () => [{ title: "Mon cabinet · Mikado Deco Pro" }];
  */
 async function target(request: Request, c: Context) {
   if (c.embedded || !c.user) throw redirect("/app");
-  if (c.user.role !== "admin") return { id: c.user.id, name: c.user.name, own: true };
+  if (c.user.role !== "admin")
+    return { id: c.user.id, name: c.user.name, own: true };
   const id = Number(new URL(request.url).searchParams.get("compte"));
   if (!Number.isInteger(id) || id <= 0) throw redirect("/app/utilisateurs");
   const u = await db.user.findUnique({
@@ -42,7 +46,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const t = await target(request, c);
   const firm = await getFirm(t.id);
-  return { firm, missing: firmMissing(firm), who: t };
+  // Figés pour l'architecte une fois remplis ; Mikado Deco garde la main.
+  const locked = t.own ? lockedFields(firm) : [];
+  return { firm, missing: firmMissing(firm), who: t, locked };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -62,14 +68,18 @@ export async function action({ request }: ActionFunctionArgs) {
       await saveLogo(t.id, null);
       return { ok: "Logo retiré." };
     }
-    await saveFirm(t.id, {
-      name: form.get("name") ?? "",
-      address: form.get("address") ?? "",
-      vat: form.get("vat") ?? "",
-      phone: form.get("phone") ?? "",
-      email: form.get("email") ?? "",
-      website: form.get("website") ?? "",
-    });
+    await saveFirm(
+      t.id,
+      {
+        name: form.get("name") ?? "",
+        address: form.get("address") ?? "",
+        vat: form.get("vat") ?? "",
+        phone: form.get("phone") ?? "",
+        email: form.get("email") ?? "",
+        website: form.get("website") ?? "",
+      },
+      { lockIdentity: t.own },
+    );
     return { ok: "Fiche enregistrée." };
   } catch (e) {
     const message =
@@ -81,7 +91,8 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Cabinet() {
-  const { firm, missing, who } = useLoaderData<typeof loader>();
+  const { firm, missing, who, locked } = useLoaderData<typeof loader>();
+  const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   // Le message est en haut de page : on y revient après chaque envoi.
@@ -97,6 +108,7 @@ export default function Cabinet() {
           ← Retour aux accès
         </Link>
       )}
+      {who.own && <AccountTabs current="cabinet" />}
       <header className="list-header">
         <div>
           <h1>{who.own ? "Mon cabinet" : `Cabinet de ${who.name}`}</h1>
@@ -112,16 +124,16 @@ export default function Cabinet() {
         </p>
       )}
       <div ref={feedback}>
-      {result && "error" in result && (
-        <p role="alert" className="error">
-          {result.error}
-        </p>
-      )}
-      {result && "ok" in result && (
-        <p role="status" className="success">
-          {result.ok}
-        </p>
-      )}
+        {result && "error" in result && (
+          <p role="alert" className="error">
+            {result.error}
+          </p>
+        )}
+        {result && "ok" in result && (
+          <p role="status" className="success">
+            {result.ok}
+          </p>
+        )}
       </div>
       <div className="cabinet-grid">
         <Form
@@ -132,15 +144,14 @@ export default function Cabinet() {
           <h2>Identité</h2>
           <label>
             Nom du cabinet
-            <input name="name" defaultValue={firm.name} maxLength={150} />
-          </label>
-          <label>
-            Adresse
-            <textarea
-              name="address"
-              rows={3}
-              defaultValue={firm.address}
-              maxLength={500}
+            <input
+              name="name"
+              defaultValue={firm.name}
+              maxLength={150}
+              readOnly={isLocked("name")}
+              aria-describedby={
+                isLocked("name") ? "identity-locked" : undefined
+              }
             />
           </label>
           <label>
@@ -150,6 +161,38 @@ export default function Cabinet() {
               defaultValue={firm.vat}
               maxLength={20}
               placeholder="BE0123456789"
+              readOnly={isLocked("vat")}
+              aria-describedby={isLocked("vat") ? "identity-locked" : undefined}
+            />
+          </label>
+          {locked.length > 0 ? (
+            <p className="cabinet-locked" id="identity-locked">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="3" y="7" width="10" height="7" rx="1.5" />
+                <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+              </svg>
+              <span>
+                Fixé à l'inscription pour que vos devis restent à votre nom. Une
+                correction ? Écrivez à{" "}
+                <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>.
+              </span>
+            </p>
+          ) : (
+            who.own && (
+              <p className="muted cabinet-locked-hint">
+                Le nom du cabinet et le numéro de TVA ne se modifient plus une
+                fois enregistrés.
+              </p>
+            )
+          )}
+          <h2 className="cabinet-sub">Coordonnées</h2>
+          <label>
+            Adresse
+            <textarea
+              name="address"
+              rows={3}
+              defaultValue={firm.address}
+              maxLength={500}
             />
           </label>
           <div className="cabinet-row">

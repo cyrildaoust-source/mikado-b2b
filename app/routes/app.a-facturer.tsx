@@ -15,8 +15,9 @@ import {
 } from "../services/decision.server";
 import { readForm } from "../services/form.server";
 import { money } from "../domain/quote";
+import { pageTitle } from "../domain/brand";
 
-export const meta = () => [{ title: "À facturer · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("À facturer") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);

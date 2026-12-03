@@ -2,6 +2,7 @@ import { redirect } from "react-router";
 import { isStandalone } from "../services/mode.server";
 import { isDemo } from "../services/context.server";
 import { RETENTION_MONTHS } from "../domain/activity";
+import { pageTitle, APP_NAME } from "../domain/brand";
 
 /**
  * Conditions d'utilisation de l'outil pro, page publique : elle s'ouvre depuis
@@ -9,7 +10,7 @@ import { RETENTION_MONTHS } from "../domain/activity";
  * annoncé (Cyril, 02/12/2026). Texte à faire relire avant la mise en ligne.
  */
 export const meta = () => [
-  { title: "Conditions d'utilisation · Mikado Deco Pro" },
+  { title: pageTitle("Conditions d'utilisation") },
   { name: "robots", content: "noindex, nofollow" },
 ];
 
@@ -22,7 +23,7 @@ export default function Conditions() {
   return (
     <main className="auth-page terms-page">
       <article className="auth-card terms-card">
-        <p className="auth-brand">Mikado Deco · Pro</p>
+        <p className="auth-brand">{APP_NAME}</p>
         <h1>Conditions d'utilisation</h1>
         <p className="muted">Outil pro de Mikado Deco · version du 2 décembre 2026</p>
 
