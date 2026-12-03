@@ -51,8 +51,31 @@ export function firmMissing(f: Pick<Firm, "name" | "address" | "vat">) {
   return out;
 }
 
-export async function saveFirm(userId: number, raw: unknown) {
+/**
+ * Identité figée (Cyril, 03/12/2026) : une fois remplis, le nom du cabinet et
+ * le numéro de TVA ne changent plus depuis la fiche de l'architecte, pour que
+ * tout reste nominatif. Mikado Deco les corrige depuis « Accès ».
+ */
+export const IDENTITY_FIELDS = ["name", "vat"] as const;
+
+export function lockedFields(f: Pick<Firm, "name" | "vat">) {
+  return IDENTITY_FIELDS.filter((k) => f[k] !== "");
+}
+
+export async function saveFirm(
+  userId: number,
+  raw: unknown,
+  { lockIdentity = false }: { lockIdentity?: boolean } = {},
+) {
   const data = firmSchema.parse(raw);
+  if (lockIdentity) {
+    const now = await db.firmProfile.findUnique({
+      where: { userId },
+      select: { name: true, vat: true },
+    });
+    // Ce qui est déjà rempli reste tel quel, quoi que le formulaire envoie.
+    for (const k of IDENTITY_FIELDS) if (now?.[k]) data[k] = now[k];
+  }
   await db.firmProfile.upsert({
     where: { userId },
     create: { userId, ...data },

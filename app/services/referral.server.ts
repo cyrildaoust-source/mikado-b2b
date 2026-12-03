@@ -16,6 +16,8 @@ import {
   type ReferralSale,
   type Stage,
 } from "../domain/referral";
+import { APP_NAME } from "../domain/brand";
+import { withFullName } from "../domain/person";
 
 // Parrainage : le lien personnel, les demandes d'accès laissées sur ce lien,
 // les filleuls et la commission (voir app/domain/referral.ts).
@@ -337,7 +339,7 @@ export async function referralAdmin(shop: string) {
 }
 
 export const requestInput = z.object({
-  name: z.string().trim().min(2, "Indiquez votre nom.").max(150),
+  name: z.string().trim().min(2, "Indiquez votre prénom et votre nom.").max(150),
   firm: z.string().trim().max(150).default(""),
   email: z.string().trim().email("Vérifiez l'adresse e-mail.").max(250),
   phone: z.string().trim().max(40).default(""),
@@ -356,7 +358,7 @@ export async function createReferralRequest(
   raw: Record<string, unknown>,
   ip: string,
 ) {
-  const input = requestInput.parse(raw);
+  const input = requestInput.parse(withFullName(raw));
   const email = normalizeEmail(input.email);
   if (ip) {
     const recent = await db.referralRequest.count({
@@ -369,7 +371,7 @@ export async function createReferralRequest(
   }
   if (await db.user.findUnique({ where: { email }, select: { id: true } }))
     throw new ReferralRefused(
-      "Cette adresse a déjà un accès à Mikado Deco Pro. Connectez-vous, ou écrivez à Mikado Deco.",
+      `Cette adresse a déjà un accès à ${APP_NAME}. Connectez-vous, ou écrivez à Mikado Deco.`,
     );
   const open = await db.referralRequest.findFirst({
     where: { email, status: "open" },

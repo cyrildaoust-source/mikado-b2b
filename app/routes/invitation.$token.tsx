@@ -14,8 +14,9 @@ import {
   findInvite,
   startSession,
 } from "../services/auth.server";
+import { pageTitle, APP_NAME } from "../domain/brand";
 
-export const meta = () => [{ title: "Invitation · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Invitation") }];
 
 export async function loader({ params }: LoaderFunctionArgs) {
   if (!isStandalone()) throw redirect("/app");
@@ -48,7 +49,7 @@ export default function Invitation() {
   return (
     <main className="auth-page">
       <div className="auth-card">
-        <p className="auth-brand">Mikado Deco · Pro</p>
+        <p className="auth-brand">{APP_NAME}</p>
         {data.valid ? (
           <Form method="post">
             <h1>Bienvenue {data.name}</h1>

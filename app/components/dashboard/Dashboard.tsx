@@ -413,7 +413,7 @@ export function DashboardView({
       )}
       {tier && <TierCard tier={tier} />}
       {!admin && !demo && (
-        <Link to="/app/parrainage" className="ref-teaser">
+        <Link to="/app/compte?onglet=parrainage" className="ref-teaser">
           <span>
             <strong>Parrainez un confrère</strong>
             <span className="ref-teaser-sub">

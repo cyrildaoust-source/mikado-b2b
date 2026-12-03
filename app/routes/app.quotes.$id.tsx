@@ -69,9 +69,10 @@ import {
 } from "../services/share.server";
 import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
 import { loadOrders } from "../services/orders.server";
+import { pageTitle } from "../domain/brand";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
-  { title: `${data?.q?.number || "Devis"} · Mikado Deco Pro` },
+  { title: pageTitle(`${data?.q?.number || "Devis"}`) },
 ];
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -280,7 +281,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
     }
     if (intent === "sign") {
       await signDecision(c.shop, id, signer(c), {
-        name: form.get("name") ?? "",
+        firstName: form.get("firstName") ?? "",
+        lastName: form.get("lastName") ?? "",
         confirm: form.get("confirm") ?? "",
       });
       return { ok: "Contresigné. Mikado Deco a reçu la commande pour facturation." };

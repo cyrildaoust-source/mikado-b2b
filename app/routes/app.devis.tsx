@@ -22,8 +22,9 @@ import {
 } from "../domain/quote";
 import { shopInfo } from "../services/shopify-api.server";
 import { FOLLOW_UP_DAYS } from "../domain/dashboard";
+import { pageTitle } from "../domain/brand";
 
-export const meta = () => [{ title: "Devis · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Devis") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request),
     u = new URL(request.url),

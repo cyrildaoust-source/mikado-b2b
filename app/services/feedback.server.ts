@@ -10,6 +10,7 @@ import {
 import { resolveShare } from "./share.server";
 import { saveQuote } from "./quotes.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { withFullName } from "../domain/person";
 
 // Retour du client sans acceptation (Cyril, 02/12/2026) : il compose sa
 // proposition, écrit ses questions, et l'architecte prépare une nouvelle
@@ -24,7 +25,7 @@ const choicesSchema = z.object({
 });
 
 export const feedbackSchema = z.object({
-  name: z.string().trim().min(1, "Indiquez votre nom.").max(120),
+  name: z.string().trim().min(1, "Indiquez votre prénom et votre nom.").max(120),
   message: z
     .string()
     .trim()
@@ -49,7 +50,7 @@ export async function sendFeedback(token: string, raw: Record<string, unknown>) 
     throw Error("Ce lien n'est plus valable : demandez une nouvelle proposition.");
   if (share.quoteStatus !== "draft")
     throw Error("Cette proposition a déjà été acceptée.");
-  const input = feedbackSchema.parse(raw);
+  const input = feedbackSchema.parse(withFullName(raw));
   const sent = await db.quoteFeedback.count({ where: { shareId: share.shareId } });
   if (sent >= FEEDBACK_LIMIT)
     throw Error("Vos messages sont bien arrivés. Attendez la nouvelle proposition.");

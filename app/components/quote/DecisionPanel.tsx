@@ -1,6 +1,7 @@
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
 import type { CurrentDecision } from "../../services/decision.server";
+import { splitName } from "../../domain/person";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("fr-BE", {
@@ -57,10 +58,28 @@ export function DecisionPanel({
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">
-              <label>
-                Votre nom
-                <input name="name" defaultValue={signerName} required maxLength={120} />
-              </label>
+              <div className="name-pair">
+                <label>
+                  Prénom
+                  <input
+                    name="firstName"
+                    autoComplete="given-name"
+                    defaultValue={splitName(signerName).first}
+                    required
+                    maxLength={60}
+                  />
+                </label>
+                <label>
+                  Nom
+                  <input
+                    name="lastName"
+                    autoComplete="family-name"
+                    defaultValue={splitName(signerName).last}
+                    required
+                    maxLength={60}
+                  />
+                </label>
+              </div>
               <label className="decision-confirm">
                 <input type="checkbox" name="confirm" required />
                 <span>

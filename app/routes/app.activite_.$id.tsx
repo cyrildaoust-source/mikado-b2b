@@ -14,9 +14,10 @@ import {
   hour,
   seen,
 } from "../components/activity/Activity";
+import { pageTitle } from "../domain/brand";
 
 export const meta = ({ data }: { data?: { user: { name: string } } }) => [
-  { title: `${data?.user.name ?? "Activité"} · Activité · Mikado Deco Pro` },
+  { title: pageTitle(`${data?.user.name ?? "Activité"} · Activité`) },
 ];
 
 export async function loader({ request, params }: LoaderFunctionArgs) {

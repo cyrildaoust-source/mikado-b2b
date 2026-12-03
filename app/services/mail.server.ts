@@ -1,3 +1,5 @@
+import { APP_NAME } from "../domain/brand";
+
 /**
  * Envoi d'e-mails par Resend (validé par Cyril le 26/11/2026). Sans clé
  * RESEND_API_KEY, rien ne part : le message est seulement journalisé, et
@@ -53,7 +55,7 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
         ...(mail.idempotencyKey ? { "Idempotency-Key": mail.idempotencyKey } : {}),
       },
       body: JSON.stringify({
-        from: process.env.MAIL_FROM || "Mikado Deco Pro <noreply@mikadodeco.be>",
+        from: process.env.MAIL_FROM || `${APP_NAME} <noreply@mikadodeco.be>`,
         to,
         subject: mail.subject,
         text: mail.text,

@@ -2166,3 +2166,130 @@ dialog::backdrop {
     margin: 4px 16px 12px;
   }
 }
+
+/* Prénom et nom côte à côte (Cyril, 03/12/2026) */
+.name-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.name-pair > label {
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .name-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Page publique du lien : comment ça se passe (03/12/2026) */
+.ref-landing-steps {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ref-landing-steps h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.ref-landing-steps ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ref-landing-steps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.ref-landing-steps .ref-step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--mikado);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Onglets de Mon compte (03/12/2026) */
+.account-tabs {
+  display: flex;
+  gap: 4px;
+  margin: -12px 0 28px;
+  padding: 4px;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.account-tabs a {
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-2);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.account-tabs a:hover {
+  color: var(--ink);
+}
+.account-tabs a[aria-current="page"] {
+  background: var(--ink);
+  color: #fff;
+}
+.cabinet-page > .account-tabs {
+  margin: 0 0 24px;
+}
+.account-referral {
+  display: grid;
+  gap: 24px;
+  padding: 0;
+}
+.account-referral-lead {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--ink-2);
+}
+
+/* Fiche cabinet : identité figée (03/12/2026) */
+.cabinet-form input[readonly] {
+  background: transparent;
+  border: 1px dashed var(--line-hover);
+  color: var(--ink);
+  cursor: default;
+}
+.cabinet-locked {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: -4px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cabinet-locked svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+.cabinet-locked-hint {
+  margin: -4px 0 0;
+  font-size: 13px;
+}
+.cabinet-form h2.cabinet-sub {
+  margin-top: 12px;
+}

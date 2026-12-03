@@ -27,9 +27,10 @@ import {
 } from "react-router";
 import { isDemo } from "./services/context.server";
 import { isStandalone } from "./services/mode.server";
+import { pageTitle, APP_NAME } from "./domain/brand";
 
 export const meta = () => [
-  { title: "Mikado Deco Pro" },
+  { title: pageTitle() },
   // Outil privé : aucune page n'a à apparaître dans un moteur de recherche.
   { name: "robots", content: "noindex, nofollow" },
 ];
@@ -141,7 +142,7 @@ export function ErrorBoundary() {
             </p>
             <div className="error-actions">
               <a className="button primary" href="/app">
-                Ouvrir Mikado Deco Pro
+                Ouvrir {APP_NAME}
               </a>
             </div>
           </div>

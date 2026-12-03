@@ -31,8 +31,9 @@ import { sized } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { CataloguePrice, usePriceView } from "../components/ProPrice";
+import { pageTitle } from "../domain/brand";
 
-export const meta = () => [{ title: "Catalogue · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Catalogue") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
