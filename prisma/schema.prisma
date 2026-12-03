@@ -161,6 +161,7 @@ model User {
   referredAt   DateTime?
   referrals    User[]    @relation("Referral")
   referralRequests ReferralRequest[] @relation("ReferralRequestReferrer")
+  referralStatements ReferralStatement[]
   visits       ProVisit[]
   events       ProEvent[]
 }
@@ -204,6 +205,43 @@ model ProEvent {
 /// Demande d'accès laissée par un cabinet sur le lien de parrainage d'une
 /// architecte. Mikado Deco crée l'accès (le filleul est alors relié à son
 /// parrain) ou écarte la demande.
+/// Relevé de parrainage figé (Cyril, 03/12/2026) : les commissions acquises
+/// jusqu'à une date, pour un parrain. Une ligne par devis et par relevé ; le
+/// montant d'un devis déjà relevé n'est repris que pour sa différence (un
+/// avoir arrivé après donne une ligne négative au relevé suivant). Réglé une
+/// seule fois, par crédit ou par versement.
+model ReferralStatement {
+  id          Int       @id @default(autoincrement())
+  number      String    @unique
+  referrerId  Int
+  referrer    User      @relation(fields: [referrerId], references: [id], onDelete: Restrict)
+  until       DateTime
+  total       Int
+  createdAt   DateTime  @default(now())
+  createdById Int?
+  settledAt   DateTime?
+  settledById Int?
+  /// Comment il a été réglé : « Crédit sur facture F2027-0012 », « Virement »…
+  settlement  String    @default("")
+  lines       ReferralStatementLine[]
+  @@index([referrerId])
+}
+
+model ReferralStatementLine {
+  id           Int               @id @default(autoincrement())
+  statementId  Int
+  statement    ReferralStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  decisionId   Int
+  quoteId      Int
+  filleulId    Int
+  /// Base retenue (marchandise HTVA au prix pro moins les avoirs), en centimes.
+  merchandise  Int
+  /// Commission de cette ligne : la différence avec ce qui était déjà relevé.
+  commission   Int
+  @@unique([statementId, decisionId])
+  @@index([decisionId])
+}
+
 model ReferralRequest {
   id         Int       @id @default(autoincrement())
   referrerId Int
@@ -367,6 +405,14 @@ model QuoteDecision {
   dueDate           DateTime?
   invoicedAt        DateTime?
   invoicedById      Int?
+  /// Facture de l'architecte payée, notée par Mikado Deco (Cyril, 03/12/2026) :
+  /// la commission de parrainage n'est acquise qu'à partir de là.
+  paidAt            DateTime?
+  paidById          Int?
+  /// Avoir sur la marchandise HTVA au prix pro (centimes), cumulé : il réduit
+  /// la base de la commission de parrainage.
+  creditedMerchandise Int     @default(0)
+  creditedAt        DateTime?
   reopenedAt        DateTime?
   @@index([quoteId])
   @@index([status])

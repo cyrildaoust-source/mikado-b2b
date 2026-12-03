@@ -1997,3 +1997,106 @@ dialog::backdrop {
     font-size: 17px;
   }
 }
+
+/* Parrainage : paiements, avoirs et relevés figés (Cyril, 03/12/2026) */
+.invoice-after {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+.payment-forms {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+.invoice-paid {
+  color: var(--mikado);
+  font-size: 13px;
+  font-weight: 500;
+}
+.invoice-credit > summary {
+  color: var(--ink-2);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+.invoice-credit[open] > summary {
+  margin-bottom: 6px;
+}
+.ref-excluded {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ref-st-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ref-st-list li {
+  display: grid;
+  grid-template-columns: 120px 140px 110px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.ref-st-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.ref-st-list strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: right;
+}
+.ref-st-done {
+  color: var(--mikado);
+}
+.ref-st-wait {
+  color: var(--ink-2);
+}
+.ref-st-settle {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+.ref-st-settle input {
+  flex: 1;
+  min-width: 0;
+}
+.ref-st-empty {
+  margin: 0;
+}
+.ref-group .ref-st-list {
+  margin-top: 8px;
+}
+@media (max-width: 700px) {
+  .ref-st-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ref-st-list li > :nth-child(n + 4) {
+    grid-column: 1 / -1;
+  }
+  .invoice-after,
+  .payment-forms {
+    justify-items: start;
+  }
+}
+.ref-group .ref-st-list,
+.ref-statements > .ref-st-list,
+.ref-statements > .ref-st-empty {
+  padding: 0 20px 8px;
+}
+@media (max-width: 700px) {
+  .ref-group .ref-st-list,
+  .ref-statements > .ref-st-list,
+  .ref-statements > .ref-st-empty {
+    padding: 0 16px 8px;
+  }
+}
+.ref-st-list li:first-child {
+  border-top: 0;
+}

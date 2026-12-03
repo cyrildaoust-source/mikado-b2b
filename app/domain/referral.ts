@@ -6,9 +6,11 @@
 //
 // Commission : 2 % de la marchandise HTVA facturée au filleul (prix pro, hors
 // livraison et prestations), sur chaque devis contresigné pendant les
-// 12 mois qui suivent son arrivée. Contresignée, elle est « à venir » ;
-// facturée par Mikado Deco, elle est « acquise ». La page l'affiche : le
-// versement se règle à part, comme la remise de classe.
+// 12 mois qui suivent son arrivée. Contresignée ou facturée, elle est « à
+// venir » ; elle n'est « acquise » que quand le filleul a payé la facture de
+// Mikado Deco (Cyril, 03/12/2026). Un avoir réduit sa base. Les commissions
+// acquises passent sur un relevé figé, réglé une seule fois (crédit ou
+// versement, au choix de Mikado Deco).
 
 export const REFERRAL_RATE = 2;
 export const REFERRAL_MONTHS = 12;
@@ -33,15 +35,24 @@ export const commissionOf = (cents: number) =>
 /** Une vente du filleul : un devis contresigné (signed) ou facturé (invoiced). */
 export type ReferralSale = {
   quoteId: number;
+  /** Décision d'acceptation : la clé des relevés. */
+  decisionId?: number;
   signedAt: Date;
   status: string;
   /** Marchandise HTVA facturée au filleul, en centimes. */
   merchandise: number;
+  /** Facture payée par le filleul, notée par Mikado Deco. */
+  paidAt?: Date | null;
+  /** Avoirs sur cette marchandise, en centimes HTVA. */
+  credited?: number;
 };
 
 export type CommissionLine = ReferralSale & {
+  /** Base retenue : marchandise moins les avoirs. */
+  base: number;
   commission: number;
-  state: "pending" | "earned";
+  /** pending : pas encore payé ; earned : payé ; cancelled : annulé par avoir. */
+  state: "pending" | "earned" | "cancelled";
 };
 
 /** Ventes qui ouvrent une commission : dans la période, contresignées ou facturées. */
@@ -60,12 +71,65 @@ export function commissionLines(
         s.merchandise > 0,
     )
     .sort((a, b) => b.signedAt.getTime() - a.signedAt.getTime())
-    .map((s) => ({
-      ...s,
-      commission: commissionOf(s.merchandise),
-      state: s.status === "invoiced" ? "earned" : "pending",
-    }));
+    .map((s) => {
+      const base = Math.max(0, s.merchandise - Math.max(0, s.credited ?? 0));
+      const state: CommissionLine["state"] =
+        base === 0 ? "cancelled" : s.status === "invoiced" && s.paidAt ? "earned" : "pending";
+      return { ...s, base, commission: state === "cancelled" ? 0 : commissionOf(base), state };
+    });
 }
+
+/** Ligne d'un relevé : ce qui reste à relever pour une décision. */
+export type StatementLine = {
+  decisionId: number;
+  quoteId: number;
+  filleulId: number;
+  merchandise: number;
+  commission: number;
+};
+
+/**
+ * Lignes d'un nouveau relevé. Une commission payée au plus tard à `until`
+ * entre pour la différence entre ce qu'elle vaut aujourd'hui et ce que les
+ * relevés précédents en ont déjà repris : rien deux fois, et un avoir arrivé
+ * après un relevé donne une ligne négative. Une décision déjà relevée qui ne
+ * compte plus (avoir total, compte exclu) est reprise pour zéro.
+ */
+export function statementLines(
+  lines: (CommissionLine & { filleulId: number })[],
+  stated: Map<number, number>,
+  until: Date,
+): StatementLine[] {
+  const out: StatementLine[] = [];
+  for (const l of lines) {
+    if (l.decisionId === undefined) continue;
+    const already = stated.get(l.decisionId) ?? 0;
+    const counts = l.state === "earned" && !!l.paidAt && l.paidAt <= until;
+    const worth = counts ? l.commission : l.state === "cancelled" ? 0 : already;
+    const delta = worth - already;
+    if (delta !== 0)
+      out.push({
+        decisionId: l.decisionId,
+        quoteId: l.quoteId,
+        filleulId: l.filleulId,
+        merchandise: counts ? l.base : 0,
+        commission: delta,
+      });
+  }
+  return out;
+}
+
+/** Numéro de TVA comparable : lettres et chiffres, sans le préfixe BE. */
+export function normalizeVat(vat: string | null | undefined) {
+  const v = (vat ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return v.replace(/^BE/, "");
+}
+
+/** Même numéro de TVA des deux côtés : ce n'est pas un parrainage. */
+export const sameVat = (a: string | null | undefined, b: string | null | undefined) => {
+  const x = normalizeVat(a);
+  return x.length >= 6 && x === normalizeVat(b);
+};
 
 /** Étapes du filleul, de la demande à la première commission. */
 export const STAGES = [
@@ -89,12 +153,13 @@ export function stageOf(f: {
 export const stageIndex = (s: Stage) => STAGES.findIndex((x) => x.key === s);
 
 export type Totals = { earned: number; pending: number; volume: number };
+/** Totaux affichés : les avoirs sont déjà retirés de la base. */
 export function totalsOf(lines: CommissionLine[]): Totals {
   return lines.reduce(
     (t, l) => ({
       earned: t.earned + (l.state === "earned" ? l.commission : 0),
       pending: t.pending + (l.state === "pending" ? l.commission : 0),
-      volume: t.volume + l.merchandise,
+      volume: t.volume + l.base,
     }),
     { earned: 0, pending: 0, volume: 0 },
   );

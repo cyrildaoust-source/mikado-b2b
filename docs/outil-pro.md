@@ -374,3 +374,11 @@ tâche planifiée Vercel, sera un chantier à part.
 npm test                      # unitaires
 TEST_DATABASE_URL=postgresql://… npm run test:integration   # Postgres, schéma jetable
 ```
+
+## Protections du parrainage (Cyril, 03/12/2026)
+
+- La commission n'est **acquise** que quand le filleul a payé la facture de Mikado Deco : « Noter payé » dans « À facturer ». Avant, elle est « à venir ».
+- Un **avoir** (marchandise HTVA au prix pro) réduit la base ; les avoirs cumulés ne dépassent pas la marchandise facturée. Un avoir total annule la commission.
+- **Relevés** (Parrainage, vue Mikado Deco) : « Établir les relevés » fige, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie (PAR-AAAA-NNN). Une décision n'entre que pour la différence avec ce qui est déjà relevé : rien deux fois, et un avoir arrivé après coup revient en négatif au relevé suivant. Un relevé se note réglé une seule fois (crédit sur facture ou virement) ; la base refuse toute modification d'un relevé ou de ses lignes.
+- Pas de commission entre deux comptes au même numéro de TVA, ni pour un compte boutique ; un compte n'a qu'un parrain, et il ne change plus une fois une commission relevée.
+- Le mode de récompense (crédit sur facture ou versement) reste au choix de Mikado Deco au moment de régler le relevé.
