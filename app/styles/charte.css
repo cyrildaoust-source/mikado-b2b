@@ -1,0 +1,400 @@
+/*
+ * Charte graphique de Mikado Pro (Cyril, 03/12/2026 : « le design system a
+ * trop de problèmes »). Chargée en tout dernier : elle a le dernier mot.
+ *
+ * Les feuilles précédentes empilaient trois directions (systeme, studio,
+ * finitions) : deux noirs, deux hauteurs de bouton, trois rayons, du bleu
+ * Mikado posé bouton par bouton. Cette feuille fixe une seule règle par
+ * composant, à partir de jetons uniques. Les feuilles d'écran gardent leur
+ * mise en page ; leurs couleurs, rayons et hauteurs viennent d'ici.
+ *
+ * Deux couleurs, deux rôles :
+ * - le bleu Mikado dit ce qu'on peut faire (action principale, lien, case
+ *   cochée, focus) ;
+ * - l'encre dit où l'on est (onglet, filtre ou pastille sélectionnés).
+ *
+ * Trois rayons :
+ * - pilule pour tout ce qu'on clique (boutons, onglets, filtres, menus) ;
+ * - 10 px pour les champs de saisie ;
+ * - 14 px pour les cartes et panneaux.
+ *
+ * Deux hauteurs : 36 px (44 px au doigt) pour une commande, 30 px pour une
+ * commande secondaire dans une ligne ou un en-tête de carte.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Jetons                                                              */
+/* ------------------------------------------------------------------ */
+:root {
+  --mikado: #1a3f8e;
+  --mikado-hover: #15336f;
+  --mikado-soft: #eef2f9;
+  --mikado-ring: rgba(26, 63, 142, 0.18);
+  --primary: var(--mikado);
+  --primary-hover: var(--mikado-hover);
+  /* L'ancien accent laiton (focus, sélection, glisser-déposer, pastilles
+     d'information) devient le bleu Mikado : un seul accent dans l'outil. */
+  --brass: var(--mikado);
+  --brass-bg: var(--mikado-soft);
+  --danger: #b42318;
+  --danger-soft: #fdf0ee;
+
+  --pill: 999px;
+  --radius-field: 10px;
+  --radius-card: 14px;
+  --radius: var(--radius-field);
+  --field-radius: var(--radius-field);
+
+  --control: 36px;
+  --compact: 30px;
+  --control-pad: 16px;
+  --compact-pad: 12px;
+  --control-font: 13px;
+}
+@media (pointer: coarse) {
+  :root {
+    --control: var(--touch, 44px);
+    --compact: var(--touch, 44px);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Boutons                                                             */
+/* ------------------------------------------------------------------ */
+button,
+.button {
+  min-height: var(--control);
+  padding: 0 var(--control-pad);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--control-font);
+  font-weight: 500;
+  box-shadow: none;
+}
+button:hover:not(:disabled),
+.button:hover {
+  border-color: var(--line-hover);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Action principale : une seule couleur, le bleu Mikado, partout. */
+button.primary,
+.button.primary,
+a.button.primary,
+.pro-nav .pro-new-quote button,
+button.primary.pdf-action,
+button.primary.signup-submit {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+  font-weight: 500;
+}
+button.primary:hover:not(:disabled),
+.button.primary:hover,
+a.button.primary:hover,
+.pro-nav .pro-new-quote button:hover:not(:disabled),
+button.primary.pdf-action:hover:not(:disabled),
+button.primary.signup-submit:hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  color: #fff;
+}
+
+/* Action qui supprime : contour rouge, jamais plein. */
+button.danger,
+.button.danger,
+button.destructive {
+  border-color: var(--danger);
+  background: var(--surface);
+  color: var(--danger);
+}
+button.danger:hover:not(:disabled),
+button.destructive:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Barre du haut : même hauteur que les autres commandes. */
+.pro-nav .pro-new-quote button,
+.pro-nav .price-menu > summary {
+  min-height: var(--control);
+  padding: 0 var(--control-pad);
+}
+.pro-app:has(.quote-workspace) .pro-new-quote button {
+  min-height: var(--control);
+}
+
+/* Commandes secondaires d'une ligne ou d'un en-tête de carte : la même
+   pilule, plus basse. */
+.coords-band > summary .coords-action,
+.coords-action,
+.lot-head button:not(.text-button),
+.group-footer button:not(.text-button):not(.primary),
+.office-actions button:not(.text-button),
+.date-pop-quick button,
+button.small,
+.button.small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--compact);
+  padding: 0 var(--compact-pad);
+  border-radius: var(--pill);
+  font-size: 12px;
+}
+
+/* Lien d'action : souligné discret, même couleur que les liens. */
+button.text-button,
+.text-button,
+button.link-button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+button.text-button:hover:not(:disabled),
+button.link-button:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+/* ------------------------------------------------------------------ */
+/* Focus : un seul anneau, bleu                                         */
+/* ------------------------------------------------------------------ */
+:where(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--mikado);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Champs                                                              */
+/* ------------------------------------------------------------------ */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+select,
+textarea {
+  border-radius: var(--radius-field);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--mikado);
+  background-color: var(--surface);
+  box-shadow: 0 0 0 3px var(--mikado-ring);
+  outline: none;
+}
+/* Bouton qui ouvre un calendrier : il a l'allure d'un champ. */
+.date-field-trigger {
+  border-radius: var(--radius-field);
+}
+/* Recherche et filtres de liste : des pilules, comme les boutons. */
+input[type="search"],
+.catalogue-filters select,
+.list-toolbar select,
+.catalog-filters select {
+  border-radius: var(--pill);
+}
+
+/* Libellé au-dessus du champ, toujours au même écart. */
+label:has(> input:not([type="checkbox"]):not([type="radio"]), > select, > textarea) {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+label > input:not([type="checkbox"]):not([type="radio"]),
+label > select,
+label > textarea {
+  margin: 0;
+}
+
+/* Champ figé (identité du bureau) : lisible, sans fond, filet plein. */
+.cabinet-form input[readonly] {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: default;
+}
+.cabinet-form input[readonly]:focus {
+  box-shadow: none;
+  border-color: var(--line-strong);
+}
+
+/* Cases et boutons radio : bleu Mikado. */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--mikado);
+}
+
+/* Choix de fichier : le bouton natif (« Choose File ») prend la pilule. */
+input[type="file"],
+.cabinet-logo input[type="file"],
+label > input[type="file"] {
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+input[type="file"]::file-selector-button {
+  min-height: var(--control);
+  margin-right: 12px;
+  padding: 0 var(--control-pad);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover {
+  border-color: var(--line-hover);
+}
+
+/* ------------------------------------------------------------------ */
+/* Cartes                                                              */
+/* ------------------------------------------------------------------ */
+.list-card,
+.dash-tier,
+.firm-needed,
+.lot-total,
+.coords-band,
+.ref-card {
+  border-radius: var(--radius-card);
+}
+
+/* ------------------------------------------------------------------ */
+/* Onglets et sélection : l'encre dit où l'on est                      */
+/* ------------------------------------------------------------------ */
+.account-tabs a[aria-current="page"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ */
+/* Actions encore en noir dans les feuilles d'écran                    */
+/* ------------------------------------------------------------------ */
+.class-table .row-actions button.primary,
+.cp a.cp-to-accept,
+.cp-to-accept {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.class-table .row-actions button.primary:hover:not(:disabled),
+.cp a.cp-to-accept:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+.cp a.cp-to-accept,
+.cp-to-accept {
+  border-radius: var(--pill);
+  font-weight: 500;
+}
+button.catalogue-add:hover:not(:disabled),
+.catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.switch input[type="checkbox"]:checked {
+  background: var(--primary);
+}
+
+/* ------------------------------------------------------------------ */
+/* Mon bureau (capture de Cyril, 03/12/2026)                           */
+/* ------------------------------------------------------------------ */
+/* Le fieldset ajouté pour la lecture seule cassait l'écart de la grille :
+   libellés collés au champ du dessus, « Enregistrer » collé au site web. */
+.cabinet-form > fieldset.unframed {
+  display: grid;
+  gap: 16px;
+}
+.cabinet-form > fieldset.unframed > h2 {
+  margin: 0;
+}
+.cabinet-form > fieldset.unframed > h2.cabinet-sub {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.cabinet-form > fieldset.unframed > button.primary {
+  justify-self: start;
+  margin-top: 8px;
+}
+@media (max-width: 700px) {
+  .cabinet-form > fieldset.unframed > button.primary {
+    justify-self: stretch;
+  }
+}
+.cabinet-form .cabinet-locked {
+  margin: -6px 0 0;
+}
+.cabinet-form,
+.cabinet-logo,
+.office-team {
+  padding: 24px;
+}
+.cabinet-logo-preview {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--ground);
+}
+.office-invite-fields {
+  align-items: end;
+}
+
+/* Mon bureau garde l'en-tête de Mon compte, comme Activité et Parrainage
+   (Cyril, 03/12/2026). */
+.cabinet-page > .account-tabs {
+  margin: -12px 0 28px;
+}
+.cabinet-page > .cabinet-lead {
+  margin: 0 0 20px;
+}
+
+/* Bouton « Catalogue » du devis (iPad vertical, téléphone) : dans la page,
+   en tête du devis, au lieu de flotter sur les lignes. */
+@media (max-width: 1000px) {
+  .quote-pane > .catalogue-toggle {
+    position: static;
+    display: flex;
+    width: calc(100% - 2 * var(--gutter));
+    margin: 16px var(--gutter) 0;
+    border-color: var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  .quote-pane > .catalogue-toggle:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .quote-pane .quote-editor {
+    padding-bottom: 32px;
+  }
+}

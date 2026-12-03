@@ -22,6 +22,7 @@ import {
 } from "../services/firm.server";
 import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
+import { AccountHero } from "../components/account/AccountHero";
 import { OfficeTeamCard } from "../components/account/OfficeTeam";
 import {
   inviteColleague,
@@ -58,6 +59,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const t = await target(request, c);
   const firm = await getFirm(t.id);
   const team = await officeTeam(t.id);
+  // En-tête de Mon compte, le même que sur Activité et Parrainage.
+  const since = t.own
+    ? (
+        await db.user.findUnique({
+          where: { id: t.id },
+          select: { createdAt: true },
+        })
+      )?.createdAt.toISOString() ?? null
+    : null;
   // Figés pour l'architecte une fois remplis ; Mikado Deco garde la main.
   // Un collègue lit la fiche du bureau sans la modifier.
   const readOnly = t.own && !team.isOwner;
@@ -75,6 +85,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     missing: firmMissing(firm),
     missingFields: firmMissingFields(firm),
     who: t,
+    since: c.demo ? null : since,
     locked,
     team,
     readOnly,
@@ -158,7 +169,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Cabinet() {
-  const { firm, missing, missingFields, who, locked, team, readOnly, back } =
+  const { firm, missing, missingFields, who, since, locked, team, readOnly, back } =
     useLoaderData<typeof loader>();
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
   const focus = back && !readOnly ? (missingFields as string[])[0] : undefined;
@@ -178,16 +189,24 @@ export default function Cabinet() {
           ← Retour aux accès
         </Link>
       )}
+      {who.own && <AccountHero name={who.name} admin={false} since={since} />}
       {who.own && <AccountTabs current="cabinet" />}
-      <header className="list-header">
-        <div>
-          <h1>{who.own ? "Mon bureau" : `Bureau de ${who.name}`}</h1>
-          <p>
-            Ces informations figurent sur les propositions envoyées aux
-            clients du bureau. Mikado Deco n'y apparaît pas.
-          </p>
-        </div>
-      </header>
+      {who.own ? (
+        <p className="account-referral-lead cabinet-lead">
+          Ces informations figurent sur les propositions envoyées aux clients
+          du bureau. Mikado Deco n'y apparaît pas.
+        </p>
+      ) : (
+        <header className="list-header">
+          <div>
+            <h1>{`Bureau de ${who.name}`}</h1>
+            <p>
+              Ces informations figurent sur les propositions envoyées aux
+              clients du bureau. Mikado Deco n'y apparaît pas.
+            </p>
+          </div>
+        </header>
+      )}
       {back && missing.length > 0 ? (
         <div className="firm-needed" role="status">
           <p>

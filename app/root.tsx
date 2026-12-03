@@ -16,6 +16,7 @@ import finitionPagesCss from "./styles/finition-pages.css?url";
 import studioCss from "./styles/studio.css?url";
 import activiteCss from "./styles/activite.css?url";
 import marquesCss from "./styles/marques.css?url";
+import charteCss from "./styles/charte.css?url";
 import {
   Links,
   Meta,
@@ -58,6 +59,8 @@ const STYLES = {
     activiteCss,
     // Page « Marques » : catalogues, mediabox, 3D et délais par marque.
     marquesCss,
+    // Charte graphique (03/12/2026) : jetons et composants uniques, en dernier.
+    charteCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss],
 };
