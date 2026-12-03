@@ -1,0 +1,455 @@
+import { useEffect, useState } from "react";
+import { Form, useNavigation } from "react-router";
+import type {
+  Credit,
+  Filleul,
+  Statement,
+} from "../../services/referral.server";
+import {
+  REFERRAL_MONTHS,
+  REFERRAL_RATE,
+  STAGES,
+  simulate,
+  stageIndex,
+} from "../../domain/referral";
+import { money } from "../../domain/quote";
+import { APP_NAME } from "../../domain/brand";
+
+// Parrainage d'une architecte : sur « Mon compte » pour elle (Cyril,
+// 03/12/2026), et sur « Parrainage » pour Mikado Deco qui ouvre sa page.
+
+const TZ = "Europe/Brussels";
+export const date = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-BE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: TZ,
+  });
+
+export type ReferralData = {
+  link: string;
+  first: string;
+  earned: number;
+  pending: number;
+  open: number;
+  filleuls: Filleul[];
+  statements: Statement[];
+  credit: Credit;
+};
+
+/** Lien, chiffres, étapes, filleuls, crédit et simulateur. */
+export function ReferralSections({ data }: { data: ReferralData }) {
+  const count = data.filleuls.length;
+  return (
+    <>
+      <section className="ref-hero" aria-label="Votre lien et vos commissions">
+        <div className="ref-hero-share">
+          <h2>Votre lien personnel</h2>
+          <p className="ref-hero-text">
+            Le bureau qui l'ouvre demande son accès. Dès que Mikado Deco
+            l'accepte, il devient votre filleul.
+          </p>
+          <ShareLink link={data.link} first={data.first} />
+        </div>
+        <dl className="ref-hero-stats">
+          <div className="ref-stat ref-stat-main">
+            <dt>Commission acquise</dt>
+            <dd>{money(data.earned)}</dd>
+          </div>
+          <div className="ref-stat">
+            <dt>À venir</dt>
+            <dd>{money(data.pending)}</dd>
+          </div>
+          <div className="ref-stat">
+            <dt>{count > 1 ? "Filleuls" : "Filleul"}</dt>
+            <dd>{count}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <ol className="ref-steps" aria-label="Comment ça marche">
+        <li>
+          <span className="ref-step-n">1</span>
+          <strong>Partagez votre lien</strong>
+          <span>
+            Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.
+          </span>
+        </li>
+        <li>
+          <span className="ref-step-n">2</span>
+          <strong>Le bureau rejoint l'outil</strong>
+          <span>
+            Il demande son accès, Mikado Deco l'ouvre. Il a ses prix pro dès le
+            premier jour.
+          </span>
+        </li>
+        <li>
+          <span className="ref-step-n">3</span>
+          <strong>Vous touchez {REFERRAL_RATE} %</strong>
+          <span>
+            Sur la marchandise HTVA de chaque devis qu'il signe pendant{" "}
+            {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a
+            payé sa facture.
+          </span>
+        </li>
+      </ol>
+
+      <section className="list-card ref-list" aria-labelledby="ref-list-title">
+        <div className="ref-section-head">
+          <h2 id="ref-list-title">Vos filleuls</h2>
+          {count > 0 && (
+            <span className="muted">
+              {count} {count > 1 ? "bureaux" : "bureau"}
+            </span>
+          )}
+        </div>
+        {count ? (
+          <ul className="ref-filleuls">
+            {data.filleuls.map((f) => (
+              <FilleulRow key={f.key} f={f} />
+            ))}
+          </ul>
+        ) : (
+          <div className="empty-state ref-empty">
+            <p>
+              <strong>Pas encore de filleul.</strong>
+            </p>
+            <p className="muted">
+              Pensez aux bureaux avec qui vous partagez des chantiers : votre
+              lien leur ouvre le catalogue et vos prix pro en deux minutes.
+            </p>
+          </div>
+        )}
+      </section>
+
+      {(data.statements.length > 0 || data.open !== 0) && (
+        <section
+          className="list-card ref-statements"
+          aria-labelledby="ref-st-title"
+        >
+          <div className="ref-section-head">
+            <h2 id="ref-st-title">Votre crédit</h2>
+            <span className="ref-credit-balance">
+              {money(data.credit.balance + data.open)}
+            </span>
+          </div>
+          <p className="muted ref-credit-help">
+            Vos commissions acquises sont déduites automatiquement de votre
+            prochaine facture Mikado Deco, une seule fois. Le crédit encore
+            inutilisé en fin d'année vous est versé.
+          </p>
+          <CreditLedger
+            statements={data.statements}
+            credit={data.credit}
+            open={data.open}
+          />
+        </section>
+      )}
+
+      <Simulator />
+    </>
+  );
+}
+
+/**
+ * Crédit du parrain, mouvement par mouvement : relevés figés (+), crédit déduit
+ * d'une facture ou versé (−). Le solde est la somme.
+ */
+export function CreditLedger({
+  statements,
+  credit,
+  open,
+  payout,
+}: {
+  statements: Statement[];
+  credit: Credit;
+  open: number;
+  payout?: number;
+}) {
+  const busy = useNavigation().state !== "idle";
+  const moves = [
+    ...statements.map((st) => ({
+      key: `s${st.id}`,
+      at: st.createdAt,
+      title: `Relevé ${st.number}`,
+      detail: `commissions payées jusqu'au ${date(st.until)}`,
+      amount: st.total,
+      cancelled: false,
+    })),
+    ...credit.uses.map((u) => ({
+      key: `u${u.id}`,
+      at: u.at,
+      title: u.kind === "payout" ? "Versement" : "Déduit de la facture",
+      detail:
+        u.kind === "payout"
+          ? u.label.replace(/^Versé · /, "")
+          : u.label.replace(/^Facture /, ""),
+      amount: -u.amount,
+      cancelled: Boolean(u.cancelledAt),
+    })),
+  ]
+    // Le plus récent en haut ; à la même seconde, la déduction suit son relevé.
+    .sort((a, b) => b.at.localeCompare(a.at) || (a.key < b.key ? 1 : -1));
+  return (
+    <>
+      <ul className="ref-st-list ref-ledger">
+        {open !== 0 && (
+          <li className="ref-ledger-open">
+            <span className="ref-st-number">Acquis</span>
+            <span className="muted">à relever</span>
+            <strong>{money(open)}</strong>
+            <span className="ref-st-wait">Relevé à la prochaine facture</span>
+          </li>
+        )}
+        {moves.map((m) => (
+          <li key={m.key} className={m.cancelled ? "is-cancelled" : undefined}>
+            <span className="ref-st-number">{m.title}</span>
+            <span className="muted">{date(m.at)}</span>
+            <strong>
+              {m.amount > 0 ? "+" : "−"}
+              {money(Math.abs(m.amount))}
+            </strong>
+            <span className={m.cancelled ? "ref-st-wait" : "ref-st-done"}>
+              {m.detail}
+              {m.cancelled ? " · annulé par un avoir, revenu au crédit" : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {payout !== undefined && credit.balance + open > 0 && (
+        <Form
+          method="post"
+          className="ref-st-settle ref-payout"
+          onSubmit={(e) => {
+            if (
+              !window.confirm(
+                `Noter le versement de tout le crédit, ${money(credit.balance + open)} ? Le crédit passe à zéro.`,
+              )
+            )
+              e.preventDefault();
+          }}
+        >
+          <input type="hidden" name="intent" value="payout" />
+          <input type="hidden" name="id" value={payout} />
+          <input
+            name="how"
+            required
+            minLength={3}
+            placeholder="Virement du … ou référence"
+            aria-label="Référence du versement"
+          />
+          <button disabled={busy}>
+            Noter le versement de {money(credit.balance + open)}
+          </button>
+        </Form>
+      )}
+    </>
+  );
+}
+
+/** Le lien, et les façons de l'envoyer. */
+export function ShareLink({ link, first }: { link: string; first: string }) {
+  const [copied, setCopied] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => setCanShare(typeof navigator.share === "function"), []);
+  const message = `Bonjour, je travaille avec Mikado Deco pour mes projets : un catalogue de plus de 50 marques, des prix pro et des devis à notre nom. Voici mon lien pour demander ton accès : ${link}`;
+  const subject = `${first ? `${first} t'invite` : "Invitation"} sur ${APP_NAME}`;
+  return (
+    <div className="ref-share">
+      <div className="ref-link">
+        <input
+          readOnly
+          aria-label="Votre lien de parrainage"
+          value={link}
+          onFocus={(e) => e.target.select()}
+        />
+        <button
+          type="button"
+          className="primary"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(link);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2500);
+            } catch {
+              setCopied(false);
+            }
+          }}
+        >
+          {copied ? "Lien copié" : "Copier le lien"}
+        </button>
+      </div>
+      <div className="ref-share-buttons">
+        <a
+          className="button"
+          href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}
+        >
+          Envoyer par e-mail
+        </a>
+        <a
+          className="button"
+          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          WhatsApp
+        </a>
+        {canShare && (
+          <button
+            type="button"
+            onClick={() =>
+              navigator.share({ title: subject, text: message }).catch(() => {})
+            }
+          >
+            Partager…
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function FilleulRow({ f }: { f: Filleul }) {
+  const at = stageIndex(f.stage);
+  const total = f.earned + f.pending;
+  return (
+    <li className="ref-filleul">
+      <div className="ref-filleul-who">
+        <span className="ref-avatar" aria-hidden="true">
+          {(f.firm || f.name).slice(0, 1).toUpperCase()}
+        </span>
+        <div>
+          <strong>{f.firm || f.name}</strong>
+          <span className="muted">
+            {f.firm ? `${f.name} · ` : ""}
+            {f.stage === "request" ? "demande du" : "depuis le"} {date(f.since)}
+          </span>
+        </div>
+      </div>
+      <ol className="ref-track" aria-label={`Étape : ${STAGES[at].label}`}>
+        {STAGES.map((s, i) => (
+          <li
+            key={s.key}
+            className={i < at ? "done" : i === at ? "now" : ""}
+            aria-current={i === at ? "step" : undefined}
+          >
+            <span>{s.label}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="ref-filleul-gain">
+        {f.excluded ? (
+          <span className="ref-excluded">
+            Sans commission : {f.excluded.toLowerCase()}
+          </span>
+        ) : total > 0 ? (
+          <>
+            <strong>{money(total)}</strong>
+            <span className="muted">
+              {f.pending > 0 && f.earned > 0
+                ? `dont ${money(f.pending)} à venir`
+                : f.pending > 0
+                  ? "à venir"
+                  : "acquise"}
+            </span>
+          </>
+        ) : (
+          <span className="muted">
+            {f.until
+              ? `${REFERRAL_RATE} % jusqu'au ${date(f.until)}`
+              : "en attente de Mikado Deco"}
+          </span>
+        )}
+      </div>
+    </li>
+  );
+}
+
+const euros = (cents: number) =>
+  new Intl.NumberFormat("fr-BE", {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+  }).format(cents / 100);
+
+const VOLUMES = [20000, 50000, 100000, 200000];
+
+/** « Et si… » : ce que rapporteraient n cabinets sur un an. */
+function Simulator() {
+  const [n, setN] = useState(3);
+  const [volume, setVolume] = useState(50000);
+  const gain = simulate(n, volume * 100);
+  return (
+    <section className="ref-sim" aria-labelledby="ref-sim-title">
+      <div className="ref-sim-controls">
+        <h2 id="ref-sim-title">Et si vous parrainiez…</h2>
+        <label className="ref-sim-range">
+          <span>
+            <strong>{n}</strong> {n > 1 ? "bureaux" : "bureau"}
+          </span>
+          <input
+            type="range"
+            min={1}
+            max={10}
+            value={n}
+            onChange={(e) => setN(Number(e.target.value))}
+            aria-label="Nombre de bureaux parrainés"
+          />
+        </label>
+        <div
+          className="ref-sim-volumes"
+          role="group"
+          aria-label="Commandes par bureau et par an"
+        >
+          <span className="muted">Commandes par cabinet et par an, HTVA</span>
+          <div className="price-switch">
+            {VOLUMES.map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={volume === v}
+                onClick={() => setVolume(v)}
+              >
+                {v / 1000} k€
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="ref-sim-result" aria-live="polite">
+        <div className="ref-sim-dots" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, i) => (
+            <span key={i} className={i < n ? "on" : ""} />
+          ))}
+        </div>
+        <p className="ref-sim-amount">{euros(gain)}</p>
+        <p className="muted">
+          de commission sur un an, sans rien changer à votre façon de
+          travailler. Exemple indicatif : {REFERRAL_RATE} % de{" "}
+          {euros(n * volume * 100)} de commandes HTVA.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setDone(true);
+          setTimeout(() => setDone(false), 2500);
+        } catch {
+          setDone(false);
+        }
+      }}
+    >
+      {done ? "Lien copié" : "Copier le lien"}
+    </button>
+  );
+}

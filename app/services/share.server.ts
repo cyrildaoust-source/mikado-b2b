@@ -152,6 +152,9 @@ export async function resolveShare(token: string, count = true) {
     status: "open" as const,
     seller,
     shareId: s.id,
+    quoteId: s.quote.id,
+    revisionId: s.revisionId,
+    quoteStatus: s.quote.status,
     expiresAt: s.expiresAt,
     number: s.quote.number || reference(s.quote.id, s.quote.createdAt),
     publishedNumber: s.revision.publishedNumber || 1,
@@ -193,6 +196,8 @@ export async function sharePdf(token: string) {
 }
 
 const acceptanceSelect = {
+  direct: true,
+  billing: true,
   clientFirstName: true,
   clientLastName: true,
   acceptedAt: true,

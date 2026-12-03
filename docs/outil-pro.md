@@ -47,10 +47,15 @@ n'est écrit en base ni dans Shopify. Sans Shopify, la page s'affiche sans les d
 
 ## Classes et remises
 
+À l'écran, une classe s'appelle un **statut** (« Votre statut », « Statut Lin », « Prochain statut », Cyril, 03/12/2026). Le code et la base gardent le mot « classe ».
+
 Dans « Accès », Mikado Deco crée des classes (nom, remise en %, palier en € HTVA) et
 peut choisir une classe pour chaque architecte. La classe d'une architecte est la plus
 haute entre la classe choisie (un minimum) et celle que son chiffre ouvre : devis acceptés
-(commande créée), HTVA, sur les 12 derniers mois glissants. Une classe à palier 0 est
+(commande créée), comptés sur la marchandise que Mikado Deco facture à l'architecte au
+prix pro HTVA, après sa remise de classe et hors livraison (Cyril, 02/12/2026 ; ni le
+prix du client final ni les remises de l'architecte n'entrent en compte), sur les 15
+derniers mois glissants (12 mois avant le 02/12/2026). Une classe à palier 0 est
 ouverte dès l'inscription. La remise est affichée, pas appliquée aux prix du devis.
 
 ### Prix pro
@@ -77,14 +82,21 @@ serveur le rétablit à chaque enregistrement (`lockPrices`). La colonne « Remi
 reste à lui : c'est la remise qu'il fait à son client, s'il le veut, distincte de la
 remise de palier de Mikado Deco. Ses lignes personnalisées gardent un prix libre.
 
-Grille de départ (décision de Cyril du 26/11/2026), posée par la migration
-`20261126180000_architect_classes_seed` si aucune classe n'existe encore : Esquisse 10 %
-dès l'inscription, Plan 12 % dès 15 000 €, Projet 14 % dès 35 000 €, Signature 16 % dès
-75 000 € HTVA sur 12 mois. Pas de plafond par marque.
+Grille actuelle (décision de Cyril du 02/12/2026), posée par la migration
+`20261202180000_house_account_classes` à la place de la grille de départ du 26/11/2026
+restée telle quelle (Esquisse, Plan, Projet, Signature, de 10 à 16 %) : Lin 10 % dès
+l'inscription, Chêne 12 % dès 20 000 €, Travertin 14 % dès 45 000 €, Laiton 17 % dès
+90 000 €, Marbre 20 % dès 150 000 € HTVA sur 15 mois. Une grille déjà modifiée dans
+« Accès » n'est pas touchée. Pas de plafond par marque.
+
+Compte boutique : dans « Accès », le type « Compte boutique Mikado Deco » crée un compte
+de rôle architecte qui fait ses devis comme un architecte, sans classe ni remise pro ; ses
+devis contresignés passent dans « À facturer » au montant du client. Le compte de
+l'équipe (rôle admin) est un tableau de bord : ni catalogue, ni création de devis.
 
 Leviers de fidélité (`loyaltyStatus`, `app/domain/dashboard.ts`) :
 
-- Garantie de 12 mois : une classe atteinte reste acquise 12 mois après le devis accepté
+- Garantie de 15 mois : une classe atteinte reste acquise 15 mois après le devis accepté
   qui l'a ouverte ou confirmée, même si le chiffre glissant baisse. L'accueil donne la date
   de fin et, à 60 jours de cette date, le montant à accepter pour la garder.
 - Bienvenue : le premier devis accepté dans les 60 jours qui suivent l'ouverture du compte
@@ -110,6 +122,15 @@ Les fiches sont lues dans Shopify côté serveur. Rien n'est publié ni modifié
   l'importateur). Sans fichier, elle renvoie vers la bibliothèque 3D de la marque
   (`app/domain/models3d.ts`) ; pour une marque réservée aux revendeurs, elle invite à
   demander le fichier à Mikado Deco. Une marque sans source vérifiée n'affiche rien.
+  Cyril peut remplacer ou ajouter la bibliothèque d'une marque depuis la page Marques,
+  sans déploiement.
+- Page Marques (`/app/marques`, Cyril, 03/12/2026) : une carte par marque visible, avec
+  sa photo, son nombre de pièces, son délai habituel, ses catalogues, sa mediabox, sa
+  bibliothèque 3D et un mot de Mikado. Valeurs par défaut reprises de l'importateur
+  (`app/domain/brand-page.ts` : délais de `config/lead_times.yaml`, banques d'images
+  publiques du registre des marques) ; Cyril les modifie ou les retire carte par carte,
+  et y masque une marque. Champ resté vide en base : valeur par défaut ; champ vidé :
+  rien ne s'affiche.
 - Les prix affichés sont les prix publics HTVA (prix Shopify TVAC divisé par 1,21).
 
 ## Le mood board
@@ -179,20 +200,60 @@ Premier accès admin, sur le serveur :
 npm run user:invite -- --email cyril@exemple.be --name "Cyril" --role admin
 ```
 
-### Mon cabinet
+**Un seul administrateur (Cyril, 03/12/2026).** Seule l'adresse `ADMIN_EMAIL`, à défaut
+`BOOTSTRAP_ADMIN_EMAIL`, ouvre l'interface Mikado Deco. La règle est vérifiée sur le
+serveur, à chaque requête (`currentUser`), à la connexion, sur les liens d'invitation et
+pour les routes `/internal/*` ouvertes par session. Tout autre compte administrateur est
+refusé, désactivé à la connexion de Cyril et à l'ouverture de « Accès », et ne peut être ni
+rouvert ni recevoir de lien. L'écran « Accès » ne crée plus que des architectes et des
+comptes boutique ; le script refuse `--role admin` pour une autre adresse. En production
+sans aucune de ces deux variables, personne n'est administrateur.
 
-Chaque architecte remplit sa fiche cabinet dans « Mon cabinet » : nom, adresse,
-numéro de TVA, téléphone, e-mail, site et logo (PNG, JPEG ou WebP, 1 Mo au plus ;
-le type est lu dans le fichier, pas dans son nom). Le nom, l'adresse et la TVA
-sont requis pour partager une proposition en ligne au nom du cabinet. Mikado
-Deco ouvre la fiche d'un architecte par « Fiche cabinet » dans « Accès ».
+### Mon bureau (Cyril, 03/12/2026)
+
+« Mon bureau » est un onglet de « Mon compte » (ex « Mon cabinet »). La personne qui
+crée le bureau remplit sa fiche : nom du bureau, adresse, numéro d'entreprise,
+téléphone, e-mail, site et logo (PNG, JPEG ou WebP, 1 Mo au plus ; le type est lu dans
+le fichier, pas dans son nom). Le nom, l'adresse et le numéro sont requis pour partager
+une proposition en ligne au nom du bureau. Mikado Deco ouvre la fiche d'un architecte
+par « Fiche bureau » dans « Accès ».
+
+**Équipe.** Un bureau a plusieurs architectes au même numéro d'entreprise. La personne
+qui l'a créé invite ses collègues (prénom, nom, e-mail) depuis « Mon bureau » : le compte
+est créé tout de suite, relié au bureau (`User.officeId` = identifiant de cette
+personne), et le collègue reçoit un lien pour choisir son mot de passe, valable 7 jours.
+Le lien s'affiche aussi à l'écran, à copier si l'e-mail ne part pas ; Mikado Deco reçoit
+une alerte. 25 collègues au plus, 10 invitations par jour. « Nouveau lien » tant que le
+mot de passe manque ; « Retirer » coupe l'accès, les devis restent. Un collègue voit la
+fiche en lecture seule.
+
+Ce que partage le bureau : la fiche et le logo (les devis de chacun portent le nom du
+bureau), et le statut. Le chiffre de tous les collègues sur 15 mois fait le statut de
+chacun ; la classe choisie par Mikado Deco et l'ancienneté sont celles de la personne
+qui a créé le bureau. Chacun garde ses devis, ses clients et son lien de parrainage.
+
+**Bureau ou parrainage.** Même numéro d'entreprise : même bureau, sans commission. Une
+demande d'accès à un numéro qui a déjà un bureau attend Mikado Deco (« ce numéro a déjà
+un bureau ») ; en l'acceptant, le compte rejoint ce bureau, sans parrain ni fiche à lui.
+Une autre structure, à un autre numéro, vient par le parrainage.
+
+**Numéro sans TVA active.** Un architecte indépendant peut avoir un numéro d'entreprise
+sans TVA active (franchise). Le registre européen le donne alors inactif : la demande
+n'est plus refusée, elle attend Mikado Deco avec la note « Numéro d'entreprise sans TVA
+active ». À l'acceptation, la fiche porte `vatActive = false` et le PDF écrit « N°
+d'entreprise » au lieu de « TVA ». Mikado Deco change ce drapeau dans la fiche ouverte
+depuis « Accès » (case « TVA active »). Le devis au client affiche toujours la TVA à
+21 % : le calcul ne change pas.
+
+Code : `app/services/office.server.ts`, `app/components/account/OfficeTeam.tsx`,
+`app/routes/app.cabinet.tsx`, migration `20261203180000_shared_office`.
 
 ### Proposition en ligne
 
 Une fois le PDF prêt, « Créer le lien » (bloc « Proposition en ligne », sous
 l'en-tête du devis) donne une adresse privée `/d/…` à
 envoyer au client. Le lien montre la révision figée : mêmes prix, alternatives
-et options, au nom du cabinet de l'architecte (ou de Mikado Deco pour ses propres
+et options, au nom du bureau de l'architecte (ou de Mikado Deco pour ses propres
 devis). Il vaut jusqu'à la fin du jour de validité, et un mois au plus après
 l'émission. Un seul lien est actif par devis : « Remplacer le lien » retire
 l'ancien, « Retirer le lien » le ferme. La base ne garde que l'empreinte SHA-256
@@ -203,7 +264,7 @@ transmet pas son adresse aux sites tiers. Elle est faite pour le téléphone : l
 client compare les alternatives, coche les options et voit le total suivre
 (livraison recalculée sur la marchandise retenue), puis télécharge le PDF. Sur un
 écran large, la page passe sur deux colonnes, le total restant visible à droite. Le devis d'un architecte ne peut être
-figé que si « Mon cabinet » porte le nom, l'adresse et la TVA ; il n'affiche alors
+figé que si « Mon bureau » porte le nom, l'adresse et le numéro d'entreprise ; il n'affiche alors
 ni les coordonnées ni les conditions générales de Mikado Deco.
 
 ### Acceptation, contresignature et facturation
@@ -229,6 +290,61 @@ ligne par ligne puis additionné, livraison (3 % ou 5 %) sur cette marchandise
 remisée, prestations exclues, TVA par taux ; « Facturé »
 enregistre l'échéance. La commande Shopify et le brouillon Odoo viendront après
 un essai validé par Cyril.
+
+### Éditeur de devis, retours du 03/12/2026 (soir)
+
+- Le total ne flotte plus en bas de l'écran : il prend place dans une carte « Total du
+  devis » à côté des pièces (HTVA, TVAC, prix pro).
+- « Préparer le PDF » / « Télécharger le PDF » est en bleu Mikado ; « Nouveau devis »
+  reste noir dans la barre du haut.
+- « Compléter les photos Shopify » (reprend dans Shopify la photo des lignes qui n'en ont
+  pas) n'apparaît plus que pour Mikado Deco.
+- Fiche « Mon bureau » incomplète : « Préparer le PDF » mène directement à « Mon bureau »
+  (`?retour=/app/quotes/<id>`), curseur sur le premier champ manquant. Une fois la fiche
+  enregistrée et complète, retour au devis avec l'aperçu du PDF ouvert (`?pdf=1`). Seul
+  un chemin de devis est suivi (`quoteReturn`).
+
+### Commande directe (Cyril, 03/12/2026)
+
+L'architecte peut commander lui-même, sans faire signer son client. Une fois le PDF
+prêt, le bloc « Commande directe » s'affiche sous « Proposition en ligne », avec le
+montant que Mikado Deco facturera au prix pro HTVA. « Commander » ouvre le détail
+(marchandise au prix pro et statut, livraison, TVA, TVAC), le prénom et le nom en deux
+champs, une remarque facultative pour Mikado Deco et les deux cases du client :
+conditions générales de vente, commande ferme. « Confirmer la commande » :
+
+- commande la révision figée telle qu'elle est composée (alternatives retenues, options
+  cochées) ;
+- crée une décision `direct` déjà contresignée (`status = signed`) : prénom et nom sont
+  ceux de l'architecte, le montant facturé est figé comme à une contresignature ;
+- retire le lien client : le client ne peut plus accepter par-dessus ;
+- envoie une alerte à Mikado Deco et place la ligne dans « À facturer » (« commande
+  directe de … ») ; parrainage, crédit et statut suivent la même règle qu'un devis
+  contresigné.
+
+Réservé à l'architecte propriétaire du devis : ni Mikado Deco ni le compte boutique. Le
+devis affiche « Commandé directement » ; le PDF téléchargé porte une page « Commande
+directe » (montant au prix pro, cases cochées, heure) et finit par `-commande.pdf`. Une
+commande directe ne se rouvre pas depuis l'outil. Code : `orderDirect` et
+`directOrderPreview` (`app/services/decision.server.ts`),
+`app/components/quote/DirectOrderPanel.tsx`, migration `20261203170000_direct_order`.
+
+**Acompte demandé à l'architecte.** Mikado Deco demande 40 % d'acompte sur la commande
+de l'architecte, 30 % pour un petit projet ; l'architecte ne le choisit pas. Le montant
+s'affiche dans le détail de la commande directe et sous chaque ligne de « À facturer ».
+Le plafond du petit projet se règle par `PRO_SMALL_PROJECT_MAX_EUR` (euros HTVA). Tant
+qu'il est vide, tout projet est à 40 %. Code : `app/domain/pro-deposit.ts`.
+
+### Retours d'usage du 03/12/2026
+
+- Prestations : saisie libre, aux prix de l'architecte. Le bouton « Depuis le catalogue »
+  est retiré.
+- Client du devis : l'adresse de livraison se saisit d'abord ; « Facturation identique à
+  la livraison » est cochée par défaut, l'adresse de facturation ne s'ouvre qu'en la
+  décochant. Un architecte ne voit plus « Rechercher un client Shopify » ; ses
+  coordonnées restent dans le devis, aucune fiche client Shopify n'est créée.
+- Modalités de paiement : pour un architecte, elles valent entre lui et son client.
+  Mikado Deco lui facture selon ses propres conditions.
 
 ## Parrainage
 
@@ -256,6 +372,36 @@ Code : `app/domain/referral.ts`, `app/services/referral.server.ts`,
 `app/routes/app.parrainage.tsx`, `app/routes/parrainage.$code.tsx`. Taux et durée sont
 deux constantes (`REFERRAL_RATE`, `REFERRAL_MONTHS`).
 
+## Suivi d'activité (Mikado Deco seul)
+
+Page « Activité » (`/app/activite`), demandée par Cyril le 02/12/2026 pour le lancement
+de janvier : quand chaque architecte se connecte, combien de temps elle reste, ce qu'elle
+fait et où elle s'arrête. L'équipe Mikado Deco et la démonstration ne sont pas suivies.
+
+- Vue d'ensemble, sur 30 jours : architectes venues, visites, temps passé, devis. Le
+  parcours compte combien d'architectes ont franchi chaque étape (accès créé, compte
+  ouvert, catalogue parcouru, devis créé, produit ajouté, PDF figé, lien envoyé, lien
+  ouvert par le client, accepté, contresigné) ; la chute entre deux barres montre où
+  elles s'arrêtent. Une ligne par architecte : dernière visite, visites, temps, étapes,
+  étape suivante et depuis quand, signaux (accès jamais ouvert, aucune visite depuis
+  7 jours, échecs de connexion, pages d'erreur, devis restés vides).
+- Fiche d'une architecte (`/app/activite/<id>`) : parcours daté, pages les plus
+  ouvertes, 40 dernières visites (durée, appareil, suite des pages, page quittée),
+  incidents.
+
+Enregistrement : l'onglet d'une architecte envoie à `/suivi` chaque page ouverte, puis un
+signal par minute tant qu'il est visible. 30 minutes sans signal ouvrent une nouvelle
+visite. Tables `ProVisit` et `ProEvent` ; connexions, échecs de connexion et ouverture du
+compte sont notés par `auth.server.ts`. Les étapes des devis sont lues dans les tables
+existantes (devis, révisions, liens, décisions) : rien de plus n'est stocké pour elles.
+Ni adresse IP, ni paramètres d'adresse, ni contenu saisi. Le suivi est effacé après
+12 mois par la tâche quotidienne `/internal/decisions`, et avec le compte.
+
+RGPD : la page publique `/conditions` décrit le suivi (données, finalité, durée, droits,
+contact) ; l'invitation et la connexion y renvoient. Texte à faire relire par Cyril.
+Code : `app/domain/activity.ts`, `app/services/activity.server.ts`,
+`app/routes/app.activite.tsx`, `app/routes/app.activite_.$id.tsx`, `app/routes/suivi.tsx`.
+
 ## Configuration
 
 Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
@@ -264,6 +410,8 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
 - `RESEND_API_KEY` : envoi des courriels (sans elle, ils sont seulement journalisés)
 - `MAIL_FROM` : expéditeur, par défaut `Mikado Deco Pro <noreply@mikadodeco.be>`
 - `MIKADO_ALERT_EMAIL` : destinataire des alertes, par défaut `shop@mikadodeco.be`
+- `PRO_SMALL_PROJECT_MAX_EUR` : plafond HTVA, en euros, d'un petit projet (acompte de 30 %
+  au lieu de 40 %). Vide tant que Cyril ne l'a pas fixé.
 - `CRON_SECRET` : jeton du rappel quotidien `/internal/decisions` (Vercel Cron)
 - `MAIL_SIMULATE=true` : aucun e-mail ne part, chaque envoi est journalisé (essais, préversions)
 - `SHOPIFY_SHOP` : domaine `*.myshopify.com` de la boutique
@@ -289,6 +437,18 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
   cadre d'un autre site (`frame-ancestors 'none'`).
 
 Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme avant.
+
+## Charte graphique
+
+`app/styles/charte.css` est chargée en dernier et fixe une règle par composant
+(Cyril, 03/12/2026). Une nouvelle page reprend ces jetons au lieu d'en poser d'autres :
+
+- Bleu Mikado `#1a3f8e` (`--mikado`, `--primary`) pour l'action principale, les liens,
+  les cases cochées et le focus. L'encre (`--ink`) marque ce qui est sélectionné :
+  onglet, filtre, pastille. L'ancien accent laiton (`--brass`) pointe vers le bleu.
+- Boutons en pilule, 36 px de haut (44 px au doigt), 30 px pour une commande
+  secondaire dans un en-tête de carte ; contour rouge pour une suppression.
+- Champs à 10 px de rayon (`--radius-field`), cartes à 14 px (`--radius-card`).
 
 ## Essai local
 
@@ -332,3 +492,14 @@ tâche planifiée Vercel, sera un chantier à part.
 npm test                      # unitaires
 TEST_DATABASE_URL=postgresql://… npm run test:integration   # Postgres, schéma jetable
 ```
+
+## Protections du parrainage (Cyril, 03/12/2026)
+
+- La commission n'est **acquise** que quand le filleul a payé la facture de Mikado Deco : « Noter payé » dans « À facturer ». Avant, elle est « à venir ».
+- Un **avoir** (marchandise HTVA au prix pro) réduit la base ; les avoirs cumulés ne dépassent pas la marchandise facturée. Un avoir total annule la commission.
+- **Relevés** (Parrainage, vue Mikado Deco) : « Établir les relevés » fige, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie (PAR-AAAA-NNN). Une décision n'entre que pour la différence avec ce qui est déjà relevé : rien deux fois, et un avoir arrivé après coup revient en négatif au relevé suivant. La base refuse toute modification d'un relevé ou de ses lignes.
+- Pas de commission entre deux comptes au même numéro de TVA, ni pour un compte boutique ; un compte n'a qu'un parrain, et il ne change plus une fois une commission relevée.
+- **Crédit sur facture** (Cyril, 03/12/2026) : un relevé ajoute ses commissions au crédit du parrain. Quand Mikado Deco marque comme facturé un devis du parrain adressé à lui (« À facturer »), l'outil établit son relevé et déduit le crédit dans la même transaction : « Crédit parrainage −X · à facturer Y HTVA ». Le crédit est plafonné à la facture ; le reste attend la suivante. Le montant affiché doit être celui que l'outil recalcule à l'enregistrement, sinon la facturation est refusée et la page se recharge.
+- Une facture n'utilise le crédit qu'une fois (index unique sur les utilisations actives, verrou commun à tous les mouvements du parrainage). Une utilisation ne se modifie ni ne se supprime ; seule son annulation est permise, une fois.
+- Un avoir sur une facture qui a utilisé du crédit ramène le crédit à ce qui reste facturé (au prorata, livraison comprise) ; le surplus revient au solde. Un avoir total rend tout le crédit. Un avoir chez un filleul revient en négatif au relevé suivant et réduit le crédit suivant.
+- Le crédit inutilisé se verse en fin d'année : « Noter le versement » (Parrainage, sous chaque parrain) relève ce qui est acquis et verse tout le solde, une fois. Les relevés notés réglés avant ce mode sont repris comme versés par la migration `20261203150000_referral_credit`.

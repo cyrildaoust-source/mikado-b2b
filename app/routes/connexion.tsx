@@ -15,8 +15,9 @@ import {
   safeNext,
   TooManyAttempts,
 } from "../services/auth.server";
+import { pageTitle, APP_NAME } from "../domain/brand";
 
-export const meta = () => [{ title: "Connexion · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Connexion") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   if (!isStandalone()) throw redirect("/app");
@@ -52,7 +53,7 @@ export default function Connexion() {
   return (
     <main className="auth-page">
       <Form method="post" className="auth-card">
-        <p className="auth-brand">Mikado Deco · Pro</p>
+        <p className="auth-brand">{APP_NAME}</p>
         <h1>Connexion</h1>
         <input type="hidden" name="next" value={next} />
         <label>
@@ -76,8 +77,15 @@ export default function Connexion() {
         <button className="primary" disabled={busy}>
           {busy ? "Connexion…" : "Se connecter"}
         </button>
+        <p className="auth-signup">
+          Pas encore d'accès ? <a href="/inscription">Créer mon accès</a>
+        </p>
         <p className="muted auth-help">
           Mot de passe oublié ? Demandez un nouveau lien à Mikado Deco.
+        </p>
+        <p className="auth-terms">
+          <a href="/conditions">Conditions d'utilisation</a> · Mikado Deco suit
+          l'utilisation de l'outil pour l'améliorer.
         </p>
       </Form>
     </main>

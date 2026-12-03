@@ -1,11 +1,15 @@
 import { z } from "zod";
+import { proDepositFor } from "./pro-deposit.server";
 import db from "../db.server";
 import { fiscalTotals, money } from "../domain/quote";
-import { applyChoices, type Choices } from "../domain/proposal";
+import { applyChoices, initialChoices, type Choices } from "../domain/proposal";
+import { quoteSchema } from "../domain/quote";
 import { proBilling } from "../domain/pro";
 import { architectStatus } from "./classes.server";
 import { resolveShare } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { adjustCredit, applyCredit, creditPreview, lockReferral } from "./referral.server";
+import { withFullName } from "../domain/person";
 
 /** Délai de contresignature de l'architecte (Cyril, 26/11/2026). */
 export const SIGN_HOURS = 48;
@@ -69,8 +73,7 @@ export async function acceptProposal(
       where: { id: s.quoteId, status: "draft" },
       data: { status: "accepted" },
     });
-    if (moved.count !== 1)
-      throw Error("Cette proposition a déjà reçu une réponse.");
+    if (moved.count !== 1) throw Error("Cette proposition a déjà reçu une réponse.");
     return tx.quoteDecision.create({
       data: {
         quoteId: s.quoteId,
@@ -98,6 +101,149 @@ export async function acceptProposal(
   return decision;
 }
 
+export const directOrderSchema = z.object({
+  firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
+  lastName: z.string().trim().min(1, "Indiquez votre nom.").max(80),
+  terms: z.literal("on", {
+    errorMap: () => ({
+      message: "Cochez la case des conditions générales de vente pour commander.",
+    }),
+  }),
+  firm: z.literal("on", {
+    errorMap: () => ({ message: "Cochez la case de commande ferme pour commander." }),
+  }),
+  remark: z.string().trim().max(2000).default(""),
+});
+
+/**
+ * Révision prête à commander : la version en cours du devis, figée avec son
+ * PDF, telle que l'architecte l'a composée (alternative retenue, options
+ * cochées). Rend aussi ce que Mikado Deco lui facturera, au prix pro.
+ */
+async function directOrderBasis(shop: string, quoteId: number, version: number, userId: number) {
+  const q = await db.quote.findFirst({
+    where: { id: quoteId, shop },
+    select: {
+      version: true,
+      status: true,
+      ownerId: true,
+      owner: { select: { role: true, house: true } },
+    },
+  });
+  if (!q) throw Error("Devis introuvable.");
+  // Commande directe : l'architecte, sur ses propres devis. Ni Mikado Deco ni
+  // le compte boutique, dont les devis sont facturés au client.
+  if (q.owner?.role !== "architect" || q.owner.house || q.ownerId !== userId)
+    throw Error("Seul l'architecte du devis peut le commander directement.");
+  if (q.status !== "draft") throw Error("Ce devis a déjà reçu une réponse.");
+  if (q.version !== version) throw Error("Ce devis a changé. Rechargez la page.");
+  const r = await db.revision.findUnique({
+    where: { quoteId_version: { quoteId, version } },
+    select: { id: true, state: true, publishedNumber: true, pdfGeneratedAt: true },
+  });
+  if (!r?.publishedNumber || !r.pdfGeneratedAt)
+    throw Error("Préparez le PDF de cette version avant de commander.");
+  const state = quoteSchema.parse(JSON.parse(r.state));
+  const choices = initialChoices(state);
+  const chosen = applyChoices(state, choices);
+  const f = fiscalTotals(chosen);
+  if (!f.complete) throw Error("Ce devis a des prix à confirmer : il ne peut pas encore être commandé.");
+  const st = await architectStatus(shop, userId);
+  const billing = {
+    kind: "architect" as const,
+    className: st?.current?.name ?? null,
+    ...proBilling(chosen, st?.current?.discount ?? 0),
+  };
+  return { revisionId: r.id, publishedNumber: r.publishedNumber, choices, f, billing };
+}
+
+/**
+ * Ce que l'architecte verra avant de commander : montant facturé par Mikado
+ * Deco au prix pro. Null quand la commande directe n'est pas ouverte.
+ */
+export async function directOrderPreview(
+  shop: string,
+  quoteId: number,
+  version: number,
+  userId: number | null,
+) {
+  if (!userId) return null;
+  try {
+    const b = await directOrderBasis(shop, quoteId, version, userId);
+    return {
+      publishedNumber: b.publishedNumber,
+      ...b.billing,
+      deposit: proDepositFor(b.billing.net),
+    };
+  } catch {
+    return null;
+  }
+}
+export type DirectOrderPreview = NonNullable<Awaited<ReturnType<typeof directOrderPreview>>>;
+
+/**
+ * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
+ * révision figée, sans faire signer son client. Il coche les deux mêmes cases
+ * que le client (conditions générales, commande ferme). La décision naît
+ * contresignée : elle passe directement dans « À facturer », au prix pro. Le
+ * lien client est retiré, pour qu'une acceptation ne vienne pas s'y ajouter.
+ */
+export async function orderDirect(
+  shop: string,
+  quoteId: number,
+  version: number,
+  actor: Actor,
+  raw: Record<string, unknown>,
+  meta: { ip?: string; agent?: string } = {},
+) {
+  if (!actor || actor.role !== "architect")
+    throw Error("Seul l'architecte du devis peut le commander directement.");
+  const input = directOrderSchema.parse(raw);
+  const b = await directOrderBasis(shop, quoteId, version, actor.id);
+  const now = new Date();
+  const name = `${input.firstName} ${input.lastName}`;
+  const decision = await db.$transaction(async (tx) => {
+    const moved = await tx.quote.updateMany({
+      where: { id: quoteId, shop, version, status: "draft" },
+      data: { status: "accepted" },
+    });
+    if (moved.count !== 1) throw Error("Ce devis a changé ou a déjà reçu une réponse. Rechargez la page.");
+    await tx.quoteShare.updateMany({
+      where: { quoteId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    return tx.quoteDecision.create({
+      data: {
+        quoteId,
+        revisionId: b.revisionId,
+        status: "signed",
+        direct: true,
+        choices: JSON.stringify(b.choices),
+        remark: input.remark,
+        clientFirstName: input.firstName,
+        clientLastName: input.lastName,
+        acceptedAt: now,
+        acceptedIp: (meta.ip || "").slice(0, 100),
+        acceptedAgent: (meta.agent || "").slice(0, 300),
+        termsAccepted: true,
+        firmOrder: true,
+        net: b.f.net,
+        tax: b.f.tax,
+        gross: b.f.gross,
+        deadline: now,
+        architectName: name,
+        architectUserId: actor.id,
+        architectSignedAt: now,
+        billing: JSON.stringify(b.billing),
+      },
+    });
+  });
+  await notifyDirectOrder(decision.id).catch((e) =>
+    console.error("[décision] e-mail de commande directe", e),
+  );
+  return decision;
+}
+
 /** Dernière décision non rouverte d'un devis, pour l'écran du devis. */
 export async function currentDecision(quoteId: number) {
   const d = await db.quoteDecision.findFirst({
@@ -105,9 +251,13 @@ export async function currentDecision(quoteId: number) {
     orderBy: { acceptedAt: "desc" },
   });
   if (!d) return null;
+  const b = readBilling(d.billing);
   return {
     id: d.id,
     status: d.status,
+    direct: d.direct,
+    /** Montant HTVA facturé par Mikado Deco, figé à la contresignature. */
+    billedNet: b?.kind === "architect" ? b.net : null,
     clientName: `${d.clientFirstName} ${d.clientLastName}`,
     remark: d.remark,
     termsAccepted: d.termsAccepted,
@@ -155,7 +305,12 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
     where: { quoteId, status: { not: "reopened" }, quote: { shop } },
     orderBy: { acceptedAt: "desc" },
     include: {
-      quote: { select: { ownerId: true, owner: { select: { role: true } } } },
+      quote: {
+        select: {
+          ownerId: true,
+          owner: { select: { role: true, house: true } },
+        },
+      },
       revision: { select: { state: true } },
     },
   });
@@ -165,7 +320,9 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
   const allowed = ownedByArchitect
     ? actor?.id === d.quote.ownerId
     : actor === null || actor.role === "admin";
-  return { d, allowed, ownedByArchitect };
+  // Compte boutique de Mikado Deco : il signe ses devis, facturés au client.
+  const house = !!d.quote.owner?.house;
+  return { d, allowed, ownedByArchitect, house };
 }
 
 /**
@@ -181,18 +338,18 @@ export async function signDecision(
 ) {
   const input = z
     .object({
-      name: z.string().trim().min(2, "Indiquez votre nom.").max(120),
+      name: z.string().trim().min(2, "Indiquez votre prénom et votre nom.").max(120),
       confirm: z.literal("on", {
         errorMap: () => ({ message: "Cochez la confirmation pour signer." }),
       }),
     })
-    .parse(raw);
-  const { d, allowed, ownedByArchitect } = await loadForActor(shop, quoteId, actor);
+    .parse(withFullName(raw));
+  const { d, allowed, ownedByArchitect, house } = await loadForActor(shop, quoteId, actor);
   if (!allowed) throw Error("Seul l'architecte du devis peut contresigner.");
   if (d.status !== "accepted") throw Error("Cette acceptation est déjà contresignée.");
   const chosen = applyChoices(JSON.parse(d.revision.state), JSON.parse(d.choices));
   let billing: Record<string, unknown>;
-  if (ownedByArchitect && d.quote.ownerId) {
+  if (ownedByArchitect && !house && d.quote.ownerId) {
     const st = await architectStatus(shop, d.quote.ownerId);
     const discount = st?.current?.discount ?? 0;
     billing = {
@@ -241,25 +398,143 @@ export async function reopenDecision(shop: string, quoteId: number, actor: Actor
   ]);
 }
 
-/** Mikado Deco note la facture : échéance fixée, la ligne quitte la file. */
+const readBilling = (raw: string | null): BillingSnapshot | null => {
+  try {
+    return raw ? (JSON.parse(raw) as BillingSnapshot) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Mikado Deco note la facture : échéance fixée, la ligne quitte la file. Si
+ * l'architecte facturé a du crédit de parrainage, il est déduit dans la même
+ * transaction (Cyril, 03/12/2026) ; `expectedCredit` est le montant affiché
+ * sur la page, refusé s'il a changé entre-temps. Rend le crédit déduit.
+ */
 export async function markInvoiced(
   shop: string,
   decisionId: number,
   adminId: number | null,
   dueDate: string,
+  expectedCredit = 0,
 ) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate))
-    throw Error("Choisissez la date d'échéance.");
-  const done = await db.quoteDecision.updateMany({
-    where: { id: decisionId, status: "signed", quote: { shop } },
-    data: {
-      status: "invoiced",
-      dueDate: new Date(`${dueDate}T12:00:00Z`),
-      invoicedAt: new Date(),
-      invoicedById: adminId,
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw Error("Choisissez la date d'échéance.");
+  if (!Number.isSafeInteger(expectedCredit) || expectedCredit < 0)
+    throw Error("Montant du crédit illisible. Rechargez la page.");
+  return db.$transaction(
+    async (tx) => {
+      // Verrou du parrainage d'abord, puis la ligne : même ordre que les avoirs.
+      await lockReferral(tx);
+      const d = await tx.quoteDecision.findFirst({
+        where: { id: decisionId, quote: { shop } },
+        select: { billing: true, quote: { select: { ownerId: true } } },
+      });
+      const done = await tx.quoteDecision.updateMany({
+        where: { id: decisionId, status: "signed", quote: { shop } },
+        data: {
+          status: "invoiced",
+          dueDate: new Date(`${dueDate}T12:00:00Z`),
+          invoicedAt: new Date(),
+          invoicedById: adminId,
+        },
+      });
+      if (!d || done.count !== 1) throw Error("Cette ligne a déjà été traitée. Rechargez la page.");
+      const b = readBilling(d.billing);
+      // Crédit seulement sur une facture adressée à l'architecte.
+      const architect = b?.kind === "architect";
+      return applyCredit(
+        tx,
+        shop,
+        architect ? d.quote.ownerId : null,
+        decisionId,
+        architect ? b!.net : 0,
+        expectedCredit,
+        adminId,
+      );
     },
+    { timeout: 30_000 },
+  );
+}
+
+/**
+ * Facture de l'architecte payée (Cyril, 03/12/2026) : la commission de
+ * parrainage sur ce devis devient acquise. Une seule fois, jamais avant la
+ * facture ni dans le futur.
+ */
+export async function markPaid(
+  shop: string,
+  decisionId: number,
+  adminId: number | null,
+  paidOn: string,
+) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) throw Error("Choisissez la date du paiement.");
+  const paidAt = new Date(`${paidOn}T12:00:00Z`);
+  if (paidAt.getTime() > Date.now() + 86400_000)
+    throw Error("La date du paiement ne peut pas être dans le futur.");
+  const d = await db.quoteDecision.findFirst({
+    where: { id: decisionId, quote: { shop } },
+    select: { status: true, paidAt: true, invoicedAt: true },
   });
-  if (done.count !== 1) throw Error("Cette ligne a déjà été traitée. Rechargez la page.");
+  if (!d || d.status !== "invoiced") throw Error("Seule une facture émise se note payée.");
+  if (d.invoicedAt && paidAt.getTime() < d.invoicedAt.getTime() - 86400_000)
+    throw Error("Le paiement ne peut pas précéder la facture.");
+  const done = await db.quoteDecision.updateMany({
+    where: {
+      id: decisionId,
+      status: "invoiced",
+      paidAt: null,
+      quote: { shop },
+    },
+    data: { paidAt, paidById: adminId },
+  });
+  if (done.count !== 1) throw Error("Ce paiement est déjà noté. Rechargez la page.");
+}
+
+/**
+ * Avoir sur la marchandise d'un devis facturé, en centimes HTVA au prix pro.
+ * Les avoirs se cumulent sans dépasser la marchandise facturée ; ils
+ * réduisent la commission de parrainage, même déjà relevée.
+ */
+export async function addCredit(
+  shop: string,
+  decisionId: number,
+  cents: number,
+  adminId: number | null = null,
+) {
+  if (!Number.isSafeInteger(cents) || cents <= 0) throw Error("Indiquez le montant de l'avoir.");
+  return db.$transaction(
+    async (tx) => {
+      await lockReferral(tx);
+      const d = await tx.quoteDecision.findFirst({
+        where: { id: decisionId, quote: { shop } },
+        select: { status: true, billing: true, creditedMerchandise: true },
+      });
+      if (!d || d.status !== "invoiced") throw Error("Un avoir se note sur une facture émise.");
+      const b = readBilling(d.billing);
+      const merchandise = b?.kind === "architect" ? (b.merchandisePro ?? 0) : 0;
+      const credited = d.creditedMerchandise + cents;
+      if (credited > merchandise) throw Error("Les avoirs dépasseraient la marchandise facturée.");
+      const done = await tx.quoteDecision.updateMany({
+        where: { id: decisionId, creditedMerchandise: d.creditedMerchandise },
+        data: {
+          creditedMerchandise: { increment: cents },
+          creditedAt: new Date(),
+        },
+      });
+      if (done.count !== 1) throw Error("Un autre avoir vient d'être noté. Rechargez la page.");
+      // Le crédit de parrainage déduit ne dépasse jamais ce qui reste facturé.
+      return adjustCredit(tx, decisionId, remainingNet(b!, credited), adminId);
+    },
+    { timeout: 30_000 },
+  );
+}
+
+/** Montant HTVA qui reste facturé après des avoirs sur la marchandise. */
+export function remainingNet(b: BillingSnapshot, credited: number) {
+  const merchandise = b.merchandisePro ?? 0;
+  if (merchandise <= 0) return b.net;
+  return Math.max(0, Math.round((b.net * (merchandise - credited)) / merchandise));
 }
 
 /** File de Mikado Deco : contresignés à facturer, et acceptations en attente. */
@@ -269,9 +544,11 @@ export async function invoiceQueue(shop: string) {
       quote: { shop },
       OR: [
         { status: { in: ["accepted", "signed"] } },
+        // Facturés : tant qu'ils ne sont pas payés, puis 30 jours.
+        { status: "invoiced", paidAt: null },
         {
           status: "invoiced",
-          invoicedAt: { gte: new Date(Date.now() - 30 * 86400_000) },
+          paidAt: { gte: new Date(Date.now() - 30 * 86400_000) },
         },
       ],
     },
@@ -282,29 +559,65 @@ export async function invoiceQueue(shop: string) {
           id: true,
           number: true,
           title: true,
-          owner: { select: { name: true, firm: { select: { name: true } } } },
+          ownerId: true,
+          owner: {
+            select: {
+              name: true,
+              firm: { select: { name: true } },
+              office: { select: { firm: { select: { name: true } } } },
+            },
+          },
         },
       },
     },
   });
   const now = new Date();
+  // Crédit de parrainage : déjà déduit (facturés), ou à déduire (à facturer).
+  const used = new Map(
+    (
+      await db.referralCreditUse.findMany({
+        where: { decisionId: { in: rows.map((d) => d.id) }, cancelledAt: null },
+        select: { decisionId: true, amount: true },
+      })
+    ).map((u) => [u.decisionId!, u.amount]),
+  );
+  const preview = new Map<number, number>();
+  for (const d of rows) {
+    const b = readBilling(d.billing);
+    if (d.status === "signed" && b?.kind === "architect")
+      preview.set(d.id, await creditPreview(shop, d.quote.ownerId, b.net));
+  }
   return rows.map((d) => ({
     id: d.id,
     quoteId: d.quote.id,
     number: d.quote.number || `#${d.quote.id}`,
     project: d.quote.title,
-    firm: d.quote.owner?.firm?.name || d.quote.owner?.name || "Mikado Deco",
+    firm:
+      d.quote.owner?.firm?.name ||
+      d.quote.owner?.office?.firm?.name ||
+      d.quote.owner?.name ||
+      "Mikado Deco",
     client: `${d.clientFirstName} ${d.clientLastName}`,
+    direct: d.direct,
     status: d.status,
     late: d.status === "accepted" && d.deadline <= now,
     acceptedAt: d.acceptedAt.toISOString(),
     deadline: d.deadline.toISOString(),
     architectSignedAt: d.architectSignedAt?.toISOString() ?? null,
-    billing: d.billing ? (JSON.parse(d.billing) as BillingSnapshot) : null,
+    billing: readBilling(d.billing),
+    /** Acompte demandé à l'architecte sur sa commande, 40 % ou 30 %. */
+    deposit: (() => {
+      const b = readBilling(d.billing);
+      return b?.kind === "architect" ? proDepositFor(b.net) : null;
+    })(),
     clientNet: d.net,
     clientGross: d.gross,
     dueDate: d.dueDate?.toISOString() ?? null,
     invoicedAt: d.invoicedAt?.toISOString() ?? null,
+    paidAt: d.paidAt?.toISOString() ?? null,
+    credited: d.creditedMerchandise,
+    /** Crédit de parrainage déduit de cette facture, ou à déduire. */
+    referralCredit: (d.status === "signed" ? preview.get(d.id) : used.get(d.id)) ?? 0,
   }));
 }
 export type BillingSnapshot = {
@@ -335,7 +648,9 @@ async function contacts(quoteId: number) {
 }
 
 async function notifyAccepted(decisionId: number) {
-  const d = await db.quoteDecision.findUniqueOrThrow({ where: { id: decisionId } });
+  const d = await db.quoteDecision.findUniqueOrThrow({
+    where: { id: decisionId },
+  });
   const { q, architect, link } = await contacts(d.quoteId);
   const who = `${d.clientFirstName} ${d.clientLastName}`;
   const until = d.deadline.toLocaleString("fr-BE", {
@@ -357,6 +672,27 @@ async function notifyAccepted(decisionId: number) {
   });
 }
 
+/** Alerte à Mikado Deco : une commande directe attend sa facture. */
+async function notifyDirectOrder(decisionId: number) {
+  const d = await db.quoteDecision.findUniqueOrThrow({ where: { id: decisionId } });
+  const { q, architect } = await contacts(d.quoteId);
+  const b = readBilling(d.billing);
+  await sendMail({
+    to: [mikadoAlertEmail()],
+    subject: `[Mikado Pro] ${q.number || q.title} : commande directe de ${d.architectName}`,
+    text: [
+      `${d.architectName} commande « ${q.title} » directement, sans signature de son client.`,
+      b ? `À facturer : ${money(b.net)} HTVA au prix pro.` : "",
+      d.remark ? `\nSa remarque : ${d.remark}\n` : "",
+      `Architecte : ${architect?.name || "?"}`,
+      ``,
+      `${appUrl()}/app/a-facturer`,
+    ]
+      .filter((l) => l !== "")
+      .join("\n"),
+  });
+}
+
 /**
  * Acceptations restées sans contresignature après 48 h : un rappel à
  * l'architecte et une alerte à Mikado Deco, une seule fois. Rien n'est facturé.
@@ -374,7 +710,12 @@ const CLAIM_MINUTES = 10;
 export async function remindOverdue(now = new Date()) {
   const late = await db.quoteDecision.findMany({
     where: { status: "accepted", deadline: { lte: now }, remindedAt: null },
-    select: { id: true, quoteId: true, clientFirstName: true, clientLastName: true },
+    select: {
+      id: true,
+      quoteId: true,
+      clientFirstName: true,
+      clientLastName: true,
+    },
     take: 50,
   });
   let sent = 0;
@@ -390,7 +731,12 @@ export async function remindOverdue(now = new Date()) {
     ].join("\n");
     const mails = [
       ...(architect
-        ? [{ kind: "architect", mail: { to: [architect.email], subject, text } }]
+        ? [
+            {
+              kind: "architect",
+              mail: { to: [architect.email], subject, text },
+            },
+          ]
         : []),
       {
         kind: "mikado",

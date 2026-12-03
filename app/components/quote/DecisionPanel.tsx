@@ -1,6 +1,7 @@
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
 import type { CurrentDecision } from "../../services/decision.server";
+import { splitName } from "../../domain/person";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("fr-BE", {
@@ -24,16 +25,24 @@ export function DecisionPanel({
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const busy = f.state !== "idle";
+  // Le bouton déclenché dit ce qui se passe ; prénom, nom et case restent
+  // remplis si la requête échoue, pour réessayer tel quel.
+  const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
   return (
     <section
       className={`decision-panel${d.late ? " is-late" : ""}`}
-      aria-label="Réponse du client"
+      aria-label={d.direct ? "Commande directe" : "Réponse du client"}
     >
       <div className="decision-head">
         <strong>
-          Accepté par {d.clientName} · {money(d.gross)} TVAC
+          {d.direct
+            ? `Commandé par ${d.clientName}${d.billedNet !== null ? ` · ${money(d.billedNet)} HTVA au prix pro` : ""}`
+            : `Accepté par ${d.clientName} · ${money(d.gross)} TVAC`}
         </strong>
-        <span className="muted">Le {when(d.acceptedAt)}</span>
+        <span className="muted">
+          {d.direct ? "Commande directe, sans signature du client, le " : "Le "}
+          {when(d.acceptedAt)}
+        </span>
       </div>
       {(d.termsAccepted || d.firmOrder) && (
         <p className="muted decision-consents">
@@ -57,10 +66,28 @@ export function DecisionPanel({
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">
-              <label>
-                Votre nom
-                <input name="name" defaultValue={signerName} required maxLength={120} />
-              </label>
+              <div className="name-pair">
+                <label>
+                  Prénom
+                  <input
+                    name="firstName"
+                    autoComplete="given-name"
+                    defaultValue={splitName(signerName).first}
+                    required
+                    maxLength={60}
+                  />
+                </label>
+                <label>
+                  Nom
+                  <input
+                    name="lastName"
+                    autoComplete="family-name"
+                    defaultValue={splitName(signerName).last}
+                    required
+                    maxLength={60}
+                  />
+                </label>
+              </div>
               <label className="decision-confirm">
                 <input type="checkbox" name="confirm" required />
                 <span>
@@ -69,8 +96,14 @@ export function DecisionPanel({
                 </span>
               </label>
               <div className="decision-actions">
-                <button className="primary" name="intent" value="sign" disabled={busy}>
-                  Contresigner
+                <button
+                  className="primary"
+                  name="intent"
+                  value="sign"
+                  disabled={busy}
+                  aria-busy={pending === "sign" || undefined}
+                >
+                  {pending === "sign" ? "Contresignature en cours…" : "Contresigner"}
                 </button>
                 <button
                   className="text-button"
@@ -78,8 +111,9 @@ export function DecisionPanel({
                   value="reopen"
                   formNoValidate
                   disabled={busy}
+                  aria-busy={pending === "reopen" || undefined}
                 >
-                  Rouvrir pour réviser
+                  {pending === "reopen" ? "Réouverture du devis…" : "Rouvrir pour réviser"}
                 </button>
               </div>
             </f.Form>
@@ -88,7 +122,10 @@ export function DecisionPanel({
           )}
         </>
       )}
-      {d.status === "signed" && (
+      {d.status === "signed" && d.direct && (
+        <p className="success">Transmis à Mikado Deco pour facturation.</p>
+      )}
+      {d.status === "signed" && !d.direct && (
         <p className="success">
           Contresigné par {d.architectName} le {when(d.architectSignedAt!)}.
           Transmis à Mikado Deco pour facturation.
@@ -102,7 +139,7 @@ export function DecisionPanel({
           .
         </p>
       )}
-      {f.data?.error && (
+      {!busy && f.data?.error && (
         <p role="alert" className="error">
           {f.data.error}
         </p>

@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { firmMissing, getFirm } from "../services/firm.server";
 import { lockPrices } from "../domain/pro";
 import {
   data,
@@ -7,8 +8,17 @@ import {
   useActionData,
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
+  type ClientActionFunctionArgs,
 } from "react-router";
-import { context, isExternal, ownerScope, requireAdmin } from "../services/context.server";
+import { keepFormOnNetworkError } from "../lib/offline";
+import {
+  context,
+  isExternal,
+  ownerScope,
+  requireAdmin,
+  canCreateQuotes,
+  requireCanCreateQuotes,
+} from "../services/context.server";
 import {
   getQuote,
   assertQuoteAccess,
@@ -52,17 +62,23 @@ import { useFetchers } from "react-router";
 import { rememberQuote } from "../services/current-quote.server";
 import {
   currentDecision,
+  directOrderPreview,
+  orderDirect,
   reopenDecision,
   signDecision,
 } from "../services/decision.server";
+import { clientIp } from "../services/auth.server";
 import {
   activeShare,
   createShare,
   revokeShares,
 } from "../services/share.server";
+import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
+import { loadOrders } from "../services/orders.server";
+import { pageTitle } from "../domain/brand";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
-  { title: `${data?.q?.number || "Devis"} · Mikado Deco Pro` },
+  { title: pageTitle(`${data?.q?.number || "Devis"}`) },
 ];
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -91,10 +107,32 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     odooUrl: c.demo ? null : odooPublicUrl(),
     share: await activeShare(q.id),
     decision: await currentDecision(q.id),
+    feedbacks: await quoteFeedbacks(q.id),
+    // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
+    orders:
+      (await loadOrders(c.shop, c.admin, { quoteId: q.id }).catch(() => null))
+        ?.projects[0] ?? null,
+    ordersEditable: !isExternal(c),
+    // Compte Mikado Deco : pas de catalogue à côté du devis.
+    canQuote: canCreateQuotes(c),
     signerName: c.user?.name ?? "",
     canSign: await canSignQuote(q.ownerId, c),
+    // Fiche « Mon bureau » incomplète : « Préparer le PDF » y mène d'abord.
+    firmMissing:
+      c.user?.role === "architect" && q.ownerId
+        ? firmMissing(await getFirm(q.ownerId))
+        : [],
+    // Commande directe : l'architecte, sur la version figée en cours.
+    directOrder:
+      q.status === "draft" && c.user?.role === "architect"
+        ? await directOrderPreview(c.shop, q.id, q.version, c.user.id)
+        : null,
   }, { headers });
 }
+/** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */
+export const clientAction = (args: ClientActionFunctionArgs) =>
+  keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
+
 /** Qui signe : l'utilisateur connecté, ou l'admin Shopify / la démo (null). */
 const signer = (c: Awaited<ReturnType<typeof context>>) =>
   c.user ? { id: c.user.id, role: c.user.role, name: c.user.name } : null;
@@ -239,7 +277,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
       );
       return { ok: "Devis enregistré." };
     }
+    if (intent === "apply-feedback") {
+      await applyFeedback(c.shop, id, version, Number(form.get("feedback")));
+      return { ok: "Choix du client repris. Vérifiez le devis, puis préparez le PDF de la nouvelle version." };
+    }
     if (intent === "duplicate") {
+      requireCanCreateQuotes(c);
       const q = await getQuote(c.shop, id);
       const state = quoteSchema.parse(JSON.parse(q.state));
       const q2 = await createQuote(
@@ -258,10 +301,18 @@ export async function action({ request, params }: ActionFunctionArgs) {
     }
     if (intent === "sign") {
       await signDecision(c.shop, id, signer(c), {
-        name: form.get("name") ?? "",
+        firstName: form.get("firstName") ?? "",
+        lastName: form.get("lastName") ?? "",
         confirm: form.get("confirm") ?? "",
       });
       return { ok: "Contresigné. Mikado Deco a reçu la commande pour facturation." };
+    }
+    if (intent === "order-direct") {
+      await orderDirect(c.shop, id, version, signer(c), Object.fromEntries(form), {
+        ip: clientIp(request),
+        agent: request.headers.get("user-agent") || "",
+      });
+      return { ok: "Commande transmise à Mikado Deco pour facturation." };
     }
     if (intent === "reopen") {
       await reopenDecision(c.shop, id, signer(c));
@@ -390,7 +441,7 @@ export default function Quote() {
     !["creating", "uncertain", "complete"].includes(
       data.q.conversion?.status || "",
     );
-  if (data.embedded || !editable)
+  if (data.embedded || !editable || !data.canQuote)
     return (
       <Editor key={editorKey} {...data} result={result} />
     );
@@ -415,7 +466,6 @@ export default function Quote() {
         onCancelAlternative={() => chooseAlternative(null)}
       />
       <div className="quote-pane">
-        {editor}
         <button
           type="button"
           className="catalogue-toggle"
@@ -424,6 +474,7 @@ export default function Quote() {
         >
           {catalogue ? "Fermer le catalogue" : "Catalogue"}
         </button>
+        {editor}
       </div>
     </div>
   );

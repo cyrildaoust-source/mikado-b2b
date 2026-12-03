@@ -5,6 +5,11 @@ export type Seller = {
   email: string;
   website: string;
   vat: string;
+  /**
+   * Faux pour un architecte indépendant au numéro d'entreprise sans TVA active
+   * (Cyril, 03/12/2026) : le PDF dit « N° d'entreprise » au lieu de « TVA ».
+   */
+  vatActive?: boolean;
   phone?: string;
   /** Logo du cabinet en data URL (PNG, JPEG ou WebP), figé avec la révision. */
   logo?: string;
@@ -44,4 +49,9 @@ export function safeLogo(src?: string | null) {
   return src && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(src)
     ? src
     : undefined;
+}
+
+/** Libellé du numéro de l'émetteur : « TVA », ou « N° d'entreprise » sans TVA active. */
+export function sellerVatLabel(seller?: Pick<Seller, "vatActive"> | null) {
+  return seller?.vatActive === false ? "N° d'entreprise" : "TVA";
 }

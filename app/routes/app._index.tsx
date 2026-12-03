@@ -3,7 +3,7 @@ import {
   useActionData,
   type LoaderFunctionArgs,
 } from "react-router";
-import { context, ownerScope } from "../services/context.server";
+import { canCreateQuotes, context, ownerScope } from "../services/context.server";
 import { loadDashboard } from "../services/dashboard.server";
 import {
   acceptedHistory,
@@ -14,11 +14,12 @@ import { loyaltyStatus } from "../domain/dashboard";
 import { firstName } from "../domain/dashboard";
 import { DashboardView } from "../components/dashboard/Dashboard";
 import Quotes, { loader as quotesLoader, action } from "./app.devis";
+import { pageTitle } from "../domain/brand";
 
 // Accueil. Outil pro : le tableau de bord du compte. Dans l'admin Shopify,
 // l'accueil reste la liste des devis, comme avant.
 export { action };
-export const meta = () => [{ title: "Accueil · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Accueil") }];
 
 export async function loader(args: LoaderFunctionArgs) {
   const c = await context(args.request);
@@ -36,6 +37,7 @@ export async function loader(args: LoaderFunctionArgs) {
         : null,
     name: c.demo ? "" : firstName(c.user?.name),
     admin: c.user?.role === "admin",
+    canQuote: canCreateQuotes(c),
     demo: c.demo,
   };
 }
@@ -60,6 +62,7 @@ export default function Home() {
       tier={data.tier}
       admin={data.admin}
       demo={data.demo}
+      canQuote={data.canQuote}
       error={result && "error" in result ? result.error : undefined}
     />
   );

@@ -34,6 +34,13 @@ try {
       "tests/integration/decision.test.ts",
       "tests/integration/login-throttle.test.ts",
       "tests/integration/referral.test.ts",
+      "tests/integration/referral-credit.test.ts",
+      "tests/integration/purge.test.ts",
+      "tests/integration/orders.test.ts",
+      "tests/integration/activity.test.ts",
+      "tests/integration/office.test.ts",
+      "tests/integration/admin-owner.test.ts",
+      "tests/integration/firm-lock.test.ts",
     ],
   ]) {
     const status = run(args);

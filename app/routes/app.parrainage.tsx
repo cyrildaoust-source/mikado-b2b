@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Form,
   Link,
@@ -18,20 +18,23 @@ import {
   referralAdmin,
   referralOverview,
   ReferralRefused,
+  createStatements,
+  payOutCredit,
   setReferrer,
-  type Filleul,
 } from "../services/referral.server";
-import {
-  REFERRAL_MONTHS,
-  REFERRAL_RATE,
-  STAGES,
-  simulate,
-  stageIndex,
-} from "../domain/referral";
+import { REFERRAL_MONTHS, REFERRAL_RATE } from "../domain/referral";
 import { firstName } from "../domain/dashboard";
 import { money } from "../domain/quote";
+import { pageTitle } from "../domain/brand";
+import {
+  CopyButton,
+  CreditLedger,
+  FilleulRow,
+  ReferralSections,
+  date,
+} from "../components/referral/ReferralParts";
 
-export const meta = () => [{ title: "Parrainage · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Parrainage") }];
 
 const origin = (request: Request) => new URL(request.url).origin;
 
@@ -41,6 +44,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (c.embedded || !c.user) throw redirect("/app");
   const admin = c.user.role === "admin";
+  // L'architecte trouve son parrainage dans « Mon compte » (Cyril, 03/12/2026).
+  if (!admin) throw redirect("/app/compte?onglet=parrainage");
   const asked = Number(new URL(request.url).searchParams.get("compte"));
   if (!admin || (Number.isInteger(asked) && asked > 0)) {
     const id = admin ? asked : c.user.id;
@@ -81,12 +86,53 @@ export async function action({ request }: ActionFunctionArgs) {
       await dismissRequest(id);
       return { ok: "Demande écartée." };
     }
+    if (intent === "statements") {
+      const until = String(form.get("until") || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(until))
+        return { error: "Choisissez la date." };
+      // Fin de journée à Bruxelles : tout ce qui est payé ce jour-là compte.
+      const made = await createStatements(
+        c.shop,
+        new Date(Math.min(Date.parse(`${until}T22:59:59Z`), Date.now())),
+        c.user.id,
+      );
+      return {
+        ok: made.length
+          ? `${made.length} relevé${made.length > 1 ? "s" : ""} établi${made.length > 1 ? "s" : ""} : ${made.map((m) => m.number).join(", ")}.`
+          : "Aucune commission acquise à relever.",
+      };
+    }
+    if (intent === "payout") {
+      const paid = await payOutCredit(
+        c.shop,
+        id,
+        c.user.id,
+        String(form.get("how") || ""),
+      );
+      return { ok: `Versement de ${money(paid)} noté. Le crédit est à zéro.` };
+    }
     if (intent === "link") {
       const user = Number(form.get("user"));
       const raw = String(form.get("referrer") || "");
-      if (!Number.isSafeInteger(user)) return { error: "Choisissez un compte." };
-      await setReferrer(user, raw ? Number(raw) : null);
-      return { ok: raw ? "Parrain enregistré." : "Parrain retiré." };
+      if (!Number.isSafeInteger(user) || user <= 0)
+        return { linkError: "Choisissez le filleul." };
+      try {
+        const done = await setReferrer(user, raw ? Number(raw) : null);
+        return {
+          linkOk:
+            done === "unchanged"
+              ? raw
+                ? "Ce compte a déjà ce parrain : rien n'a changé."
+                : "Ce compte n'avait pas de parrain : rien n'a changé."
+              : raw
+                ? "Parrain enregistré."
+                : "Parrain retiré.",
+        };
+      } catch (e) {
+        // Le message reste à côté du formulaire, pas en haut de la page.
+        if (e instanceof ReferralRefused) return { linkError: e.message };
+        throw e;
+      }
     }
   } catch (e) {
     if (e instanceof ReferralRefused) return { error: e.message };
@@ -95,18 +141,100 @@ export async function action({ request }: ActionFunctionArgs) {
   return { error: "Action inconnue." };
 }
 
-const TZ = "Europe/Brussels";
-const date = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: TZ,
-  });
+/**
+ * Relier un compte existant (Cyril, 03/12/2026) : le filleul ne figure pas
+ * parmi les parrains possibles, le parrain actuel est déjà choisi, et le
+ * résultat s'affiche à côté du formulaire.
+ */
+function LinkForm({
+  architects,
+  busy,
+  result,
+}: {
+  architects: { id: number; name: string; referredById: number | null }[];
+  busy: boolean;
+  result: ReturnType<typeof useActionData<typeof action>>;
+}) {
+  const [user, setUser] = useState("");
+  const [referrer, setReferrer] = useState("");
+  const current = architects.find((a) => String(a.id) === user);
+  const unchanged =
+    !!current && String(current.referredById ?? "") === referrer;
+  const name = (id: number | null) => architects.find((a) => a.id === id)?.name;
+  return (
+    <Form method="post" className="ref-link-form-body">
+      <input type="hidden" name="intent" value="link" />
+      <div className="ref-link-row">
+        <label>
+          Filleul
+          <select
+            name="user"
+            required
+            value={user}
+            onChange={(e) => {
+              setUser(e.target.value);
+              const a = architects.find((x) => String(x.id) === e.target.value);
+              setReferrer(String(a?.referredById ?? ""));
+            }}
+          >
+            <option value="" disabled>
+              Choisir…
+            </option>
+            {architects.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Parrain
+          <select
+            name="referrer"
+            value={referrer}
+            disabled={!user}
+            onChange={(e) => setReferrer(e.target.value)}
+          >
+            <option value="">Aucun</option>
+            {architects
+              .filter((a) => String(a.id) !== user)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <button disabled={busy || !user || unchanged}>Enregistrer</button>
+      </div>
+      {current && (
+        <p className="muted ref-link-now">
+          {current.referredById
+            ? `Parrain actuel : ${name(current.referredById) ?? "compte retiré"}.`
+            : "Pas de parrain pour l'instant."}
+        </p>
+      )}
+      {result && "linkError" in result && (
+        <p role="alert" className="error">
+          {result.linkError}
+        </p>
+      )}
+      {result && "linkOk" in result && (
+        <p role="status" className="success">
+          {result.linkOk}
+        </p>
+      )}
+    </Form>
+  );
+}
 
 export default function Referral() {
   const data = useLoaderData<typeof loader>();
-  return data.kind === "admin" ? <AdminView data={data} /> : <ArchitectView data={data} />;
+  return data.kind === "admin" ? (
+    <AdminView data={data} />
+  ) : (
+    <ArchitectView data={data} />
+  );
 }
 
 type ArchitectData = Extract<
@@ -122,276 +250,21 @@ function ArchitectView({ data }: { data: ArchitectData }) {
         <div>
           {data.who && (
             <p className="ref-eyebrow">
-              <Link to="/app/parrainage">Parrainage</Link> · page de {data.who.name}
+              <Link to="/app/parrainage">Parrainage</Link> · page de{" "}
+              {data.who.name}
             </p>
           )}
           <h1>Parrainage</h1>
           <p>
-            Faites découvrir Mikado Deco aux cabinets avec qui vous travaillez.
+            Faites découvrir Mikado Deco aux bureaux avec qui vous travaillez.
             Vous touchez {REFERRAL_RATE} % de leurs commandes pendant{" "}
             {REFERRAL_MONTHS} mois.
           </p>
         </div>
       </header>
 
-      <section className="ref-hero" aria-label="Votre lien et vos commissions">
-        <div className="ref-hero-share">
-          <h2>Votre lien personnel</h2>
-          <p className="ref-hero-text">
-            Le cabinet qui l'ouvre demande son accès. Dès que Mikado Deco
-            l'accepte, il devient votre filleul.
-          </p>
-          <ShareLink link={data.link} first={data.first} />
-        </div>
-        <dl className="ref-hero-stats">
-          <div className="ref-stat ref-stat-main">
-            <dt>Commission acquise</dt>
-            <dd>{money(data.earned)}</dd>
-          </div>
-          <div className="ref-stat">
-            <dt>À venir</dt>
-            <dd>{money(data.pending)}</dd>
-          </div>
-          <div className="ref-stat">
-            <dt>{count > 1 ? "Filleuls" : "Filleul"}</dt>
-            <dd>{count}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <ol className="ref-steps" aria-label="Comment ça marche">
-        <li>
-          <span className="ref-step-n">1</span>
-          <strong>Partagez votre lien</strong>
-          <span>Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.</span>
-        </li>
-        <li>
-          <span className="ref-step-n">2</span>
-          <strong>Le cabinet rejoint l'outil</strong>
-          <span>
-            Il demande son accès, Mikado Deco l'ouvre. Il a ses prix pro dès le
-            premier jour.
-          </span>
-        </li>
-        <li>
-          <span className="ref-step-n">3</span>
-          <strong>Vous touchez {REFERRAL_RATE} %</strong>
-          <span>
-            Sur la marchandise HTVA de chaque devis qu'il signe pendant{" "}
-            {REFERRAL_MONTHS} mois. À venir à la signature, acquise à la
-            facture.
-          </span>
-        </li>
-      </ol>
-
-      <section className="list-card ref-list" aria-labelledby="ref-list-title">
-        <div className="ref-section-head">
-          <h2 id="ref-list-title">Vos filleuls</h2>
-          {count > 0 && (
-            <span className="muted">
-              {count} {count > 1 ? "cabinets" : "cabinet"}
-            </span>
-          )}
-        </div>
-        {count ? (
-          <ul className="ref-filleuls">
-            {data.filleuls.map((f) => (
-              <FilleulRow key={f.key} f={f} />
-            ))}
-          </ul>
-        ) : (
-          <div className="empty-state ref-empty">
-            <p>
-              <strong>Pas encore de filleul.</strong>
-            </p>
-            <p className="muted">
-              Pensez aux cabinets avec qui vous partagez des chantiers : votre
-              lien leur ouvre le catalogue et vos prix pro en deux minutes.
-            </p>
-          </div>
-        )}
-      </section>
-
-      <Simulator />
+      <ReferralSections data={data} />
     </main>
-  );
-}
-
-/** Le lien, et les façons de l'envoyer. */
-function ShareLink({ link, first }: { link: string; first: string }) {
-  const [copied, setCopied] = useState(false);
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => setCanShare(typeof navigator.share === "function"), []);
-  const message = `Bonjour, je travaille avec Mikado Deco pour mes projets : un catalogue de plus de 50 marques, des prix pro et des devis à notre nom. Voici mon lien pour demander ton accès : ${link}`;
-  const subject = `${first ? `${first} t'invite` : "Invitation"} sur Mikado Deco Pro`;
-  return (
-    <div className="ref-share">
-      <div className="ref-link">
-        <input
-          readOnly
-          aria-label="Votre lien de parrainage"
-          value={link}
-          onFocus={(e) => e.target.select()}
-        />
-        <button
-          type="button"
-          className="primary"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(link);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2500);
-            } catch {
-              setCopied(false);
-            }
-          }}
-        >
-          {copied ? "Lien copié" : "Copier le lien"}
-        </button>
-      </div>
-      <div className="ref-share-buttons">
-        <a
-          className="button"
-          href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}
-        >
-          Envoyer par e-mail
-        </a>
-        <a
-          className="button"
-          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          WhatsApp
-        </a>
-        {canShare && (
-          <button
-            type="button"
-            onClick={() =>
-              navigator.share({ title: subject, text: message }).catch(() => {})
-            }
-          >
-            Partager…
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function FilleulRow({ f }: { f: Filleul }) {
-  const at = stageIndex(f.stage);
-  const total = f.earned + f.pending;
-  return (
-    <li className="ref-filleul">
-      <div className="ref-filleul-who">
-        <span className="ref-avatar" aria-hidden="true">
-          {(f.firm || f.name).slice(0, 1).toUpperCase()}
-        </span>
-        <div>
-          <strong>{f.firm || f.name}</strong>
-          <span className="muted">
-            {f.firm ? `${f.name} · ` : ""}
-            {f.stage === "request" ? "demande du" : "depuis le"} {date(f.since)}
-          </span>
-        </div>
-      </div>
-      <ol className="ref-track" aria-label={`Étape : ${STAGES[at].label}`}>
-        {STAGES.map((s, i) => (
-          <li
-            key={s.key}
-            className={i < at ? "done" : i === at ? "now" : ""}
-            aria-current={i === at ? "step" : undefined}
-          >
-            <span>{s.label}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="ref-filleul-gain">
-        {total > 0 ? (
-          <>
-            <strong>{money(total)}</strong>
-            <span className="muted">
-              {f.pending > 0 && f.earned > 0
-                ? `dont ${money(f.pending)} à venir`
-                : f.pending > 0
-                  ? "à venir"
-                  : "acquise"}
-            </span>
-          </>
-        ) : (
-          <span className="muted">
-            {f.until
-              ? `${REFERRAL_RATE} % jusqu'au ${date(f.until)}`
-              : "en attente de Mikado Deco"}
-          </span>
-        )}
-      </div>
-    </li>
-  );
-}
-
-const euros = (cents: number) =>
-  new Intl.NumberFormat("fr-BE", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(cents / 100);
-
-const VOLUMES = [20000, 50000, 100000, 200000];
-
-/** « Et si… » : ce que rapporteraient n cabinets sur un an. */
-function Simulator() {
-  const [n, setN] = useState(3);
-  const [volume, setVolume] = useState(50000);
-  const gain = simulate(n, volume * 100);
-  return (
-    <section className="ref-sim" aria-labelledby="ref-sim-title">
-      <div className="ref-sim-controls">
-        <h2 id="ref-sim-title">Et si vous parrainiez…</h2>
-        <label className="ref-sim-range">
-          <span>
-            <strong>{n}</strong> {n > 1 ? "cabinets" : "cabinet"}
-          </span>
-          <input
-            type="range"
-            min={1}
-            max={10}
-            value={n}
-            onChange={(e) => setN(Number(e.target.value))}
-            aria-label="Nombre de cabinets parrainés"
-          />
-        </label>
-        <div className="ref-sim-volumes" role="group" aria-label="Commandes par cabinet et par an">
-          <span className="muted">Commandes par cabinet et par an, HTVA</span>
-          <div className="price-switch">
-            {VOLUMES.map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={volume === v}
-                onClick={() => setVolume(v)}
-              >
-                {v / 1000} k€
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="ref-sim-result" aria-live="polite">
-        <div className="ref-sim-dots" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <span key={i} className={i < n ? "on" : ""} />
-          ))}
-        </div>
-        <p className="ref-sim-amount">{euros(gain)}</p>
-        <p className="muted">
-          de commission sur un an, sans rien changer à votre façon de
-          travailler. Exemple indicatif : {REFERRAL_RATE} % de{" "}
-          {euros(n * volume * 100)} de commandes HTVA.
-        </p>
-      </div>
-    </section>
   );
 }
 
@@ -412,8 +285,8 @@ function AdminView({ data }: { data: AdminData }) {
           <h1>Parrainage</h1>
           <p>
             Les demandes d'accès laissées sur les liens des architectes, et les
-            commissions de {REFERRAL_RATE} % sur les commandes de leurs
-            filleuls ({REFERRAL_MONTHS} mois).
+            commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls
+            ({REFERRAL_MONTHS} mois).
           </p>
         </div>
       </header>
@@ -428,8 +301,8 @@ function AdminView({ data }: { data: AdminData }) {
           {"link" in result && result.link && (
             <>
               <p>
-                Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant
-                7 jours, pour choisir son mot de passe :
+                Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7
+                jours, pour choisir son mot de passe :
               </p>
               <div className="invite-link">
                 <input
@@ -462,8 +335,12 @@ function AdminView({ data }: { data: AdminData }) {
 
       <section className="list-card" aria-labelledby="ref-req-title">
         <div className="ref-section-head">
-          <h2 id="ref-req-title">Demandes d'accès</h2>
+          <h2 id="ref-req-title">Demandes en attente</h2>
         </div>
+        <p className="muted ref-req-lead">
+          Un numéro de TVA actif et encore inconnu ouvre l'accès tout seul, et
+          vous recevez un e-mail. Ici, seulement les cas à regarder.
+        </p>
         {data.requests.length ? (
           <ul className="ref-requests">
             {data.requests.map((r) => (
@@ -478,8 +355,18 @@ function AdminView({ data }: { data: AdminData }) {
                     {r.phone ? ` · ${r.phone}` : ""} · le {date(r.createdAt)}
                   </span>
                   <span className="ref-request-from">
-                    Parrain : {r.referrer.name}
+                    {r.referrer
+                      ? `Parrain : ${r.referrer.name}`
+                      : "Inscription directe"}
                   </span>
+                  {r.vat && (
+                    <span className="muted">TVA {r.vat}</span>
+                  )}
+                  {r.note && (
+                    <span className="ref-request-note">
+                      En attente : {r.note}
+                    </span>
+                  )}
                   {r.message && <p className="ref-request-msg">{r.message}</p>}
                 </div>
                 <div className="ref-request-actions">
@@ -516,6 +403,53 @@ function AdminView({ data }: { data: AdminData }) {
         )}
       </section>
 
+      <section
+        className="list-card ref-statements"
+        aria-labelledby="ref-make-title"
+      >
+        <div className="ref-section-head">
+          <h2 id="ref-make-title">Relevés</h2>
+          <span className="muted">
+            {money(data.groups.reduce((n, g) => n + g.open, 0))} acquis, pas
+            encore relevés
+          </span>
+        </div>
+        <p className="muted">
+          Un relevé reprend, pour chaque parrain, les commissions des factures
+          payées jusqu'à la date choisie, et les ajoute à son crédit. Il est
+          figé : une commission n'entre jamais sur deux relevés, et un avoir
+          noté après coup revient en négatif sur le relevé suivant. À la
+          facturation d'un devis du parrain, l'outil établit son relevé et
+          déduit le crédit lui-même ; il n'y a rien à faire ici en cours
+          d'année.
+        </p>
+        <Form
+          method="post"
+          className="ref-link-row"
+          onSubmit={(e) => {
+            if (
+              !window.confirm(
+                "Établir et figer les relevés de tous les parrains ?",
+              )
+            )
+              e.preventDefault();
+          }}
+        >
+          <input type="hidden" name="intent" value="statements" />
+          <label>
+            Payé jusqu'au
+            <input
+              type="date"
+              name="until"
+              required
+              defaultValue={new Date().toISOString().slice(0, 10)}
+              max={new Date().toISOString().slice(0, 10)}
+            />
+          </label>
+          <button disabled={busy}>Établir les relevés</button>
+        </Form>
+      </section>
+
       <section className="list-card" aria-labelledby="ref-groups-title">
         <div className="ref-section-head">
           <h2 id="ref-groups-title">Parrains et filleuls</h2>
@@ -528,6 +462,10 @@ function AdminView({ data }: { data: AdminData }) {
                   <strong>{g.name}</strong>
                   <span className="muted">
                     {money(g.earned)} acquis · {money(g.pending)} à venir
+                    {g.open !== 0 ? ` · ${money(g.open)} à relever` : ""}
+                    {g.credit.balance !== 0
+                      ? ` · crédit ${money(g.credit.balance)}`
+                      : ""}
                   </span>
                   <Link to={`?compte=${g.id}`} className="text-button">
                     Voir sa page
@@ -538,76 +476,40 @@ function AdminView({ data }: { data: AdminData }) {
                     <FilleulRow key={f.key} f={f} />
                   ))}
                 </ul>
+                {(g.statements.length > 0 || g.open !== 0) && (
+                  <CreditLedger
+                    statements={g.statements}
+                    credit={g.credit}
+                    open={g.open}
+                    payout={g.id}
+                  />
+                )}
               </div>
             ))}
           </div>
         ) : (
           <div className="empty-state ref-empty">
             <p className="muted">
-              Pas encore de parrainage. Chaque architecte trouve son lien dans
-              « Parrainage ».
+              Pas encore de parrainage. Chaque architecte trouve son lien dans «
+              {"\u00a0"}Parrainage{"\u00a0"}».
             </p>
           </div>
         )}
       </section>
 
-      <section className="list-card ref-link-form" aria-labelledby="ref-link-title">
+      <section
+        className="list-card ref-link-form"
+        aria-labelledby="ref-link-title"
+      >
         <div className="ref-section-head">
           <h2 id="ref-link-title">Relier un compte existant</h2>
         </div>
         <p className="muted">
-          Pour un cabinet arrivé par une architecte sans passer par son lien.
-          La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.
+          Pour un bureau arrivé par une architecte sans passer par son lien. La
+          période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.
         </p>
-        <Form method="post" className="ref-link-row">
-          <input type="hidden" name="intent" value="link" />
-          <label>
-            Filleul
-            <select name="user" required defaultValue="">
-              <option value="" disabled>
-                Choisir…
-              </option>
-              {data.architects.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Parrain
-            <select name="referrer" defaultValue="">
-              <option value="">Aucun</option>
-              {data.architects.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button disabled={busy}>Enregistrer</button>
-        </Form>
+        <LinkForm architects={data.architects} busy={busy} result={result} />
       </section>
     </main>
-  );
-}
-
-function CopyButton({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setDone(true);
-          setTimeout(() => setDone(false), 2500);
-        } catch {
-          setDone(false);
-        }
-      }}
-    >
-      {done ? "Lien copié" : "Copier le lien"}
-    </button>
   );
 }

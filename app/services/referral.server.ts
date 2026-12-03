@@ -2,9 +2,13 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import db from "../db.server";
 import { createInvite, normalizeEmail } from "./auth.server";
-import { mikadoAlertEmail, sendMail } from "./mail.server";
+import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { checkVies } from "./vies.server";
+import { officeOwnerId } from "./office.server";
 import {
   commissionLines,
+  sameVat,
+  statementLines,
   isReferralCode,
   makeReferralCode,
   referralEnd,
@@ -14,6 +18,10 @@ import {
   type ReferralSale,
   type Stage,
 } from "../domain/referral";
+import { APP_NAME } from "../domain/brand";
+import { withFullName } from "../domain/person";
+import { parseVat } from "../domain/vat";
+import { firstName } from "../domain/dashboard";
 
 // Parrainage : le lien personnel, les demandes d'accès laissées sur ce lien,
 // les filleuls et la commission (voir app/domain/referral.ts).
@@ -78,10 +86,13 @@ async function salesOf(shop: string, userIds: number[]) {
       quote: { shop, ownerId: { in: userIds } },
     },
     select: {
+      id: true,
       quoteId: true,
       status: true,
       architectSignedAt: true,
       billing: true,
+      paidAt: true,
+      creditedMerchandise: true,
       quote: { select: { ownerId: true } },
     },
   });
@@ -103,9 +114,12 @@ async function salesOf(shop: string, userIds: number[]) {
       ...(map.get(owner) || []),
       {
         quoteId: r.quoteId,
+        decisionId: r.id,
         signedAt: r.architectSignedAt,
         status: r.status,
         merchandise,
+        paidAt: r.paidAt,
+        credited: r.creditedMerchandise,
       },
     ]);
   }
@@ -120,25 +134,35 @@ export type Filleul = {
   since: string;
   /** Fin de la période de commission (ISO), pour un compte créé. */
   until: string | null;
-  lines: (Omit<CommissionLine, "signedAt"> & { signedAt: string })[];
+  lines: (Omit<CommissionLine, "signedAt" | "paidAt"> & {
+    signedAt: string;
+    paidAt: string | null;
+  })[];
   earned: number;
   pending: number;
+  /** Raison pour laquelle ce compte n'ouvre aucune commission. */
+  excluded: string | null;
 };
 
 const iso = (d: Date) => d.toISOString();
 
 /** Filleuls d'un parrain, demandes en cours comprises, du plus récent au plus ancien. */
 async function filleulsOf(shop: string, referrerId: number) {
-  const [users, requests] = await Promise.all([
+  const [parrain, users, requests] = await Promise.all([
+    db.user.findUnique({
+      where: { id: referrerId },
+      select: { house: true, firm: { select: { vat: true } } },
+    }),
     db.user.findMany({
       where: { referredById: referrerId },
       select: {
         id: true,
         name: true,
+        house: true,
         passwordHash: true,
         createdAt: true,
         referredAt: true,
-        firm: { select: { name: true } },
+        firm: { select: { name: true, vat: true } },
       },
     }),
     db.referralRequest.findMany({
@@ -153,7 +177,10 @@ async function filleulsOf(shop: string, referrerId: number) {
   const out: Filleul[] = [
     ...users.map((u) => {
       const from = u.referredAt ?? u.createdAt;
-      const lines = commissionLines(sales.get(u.id) || [], from);
+      const excluded = exclusion(parrain, u);
+      const lines = commissionLines(sales.get(u.id) || [], from).map((l) =>
+        excluded ? { ...l, commission: 0, state: "cancelled" as const } : l,
+      );
       const t = totalsOf(lines);
       return {
         key: `u${u.id}`,
@@ -166,9 +193,14 @@ async function filleulsOf(shop: string, referrerId: number) {
         }),
         since: iso(from),
         until: iso(referralEnd(from)),
-        lines: lines.map((l) => ({ ...l, signedAt: iso(l.signedAt) })),
+        lines: lines.map((l) => ({
+          ...l,
+          signedAt: iso(l.signedAt),
+          paidAt: l.paidAt ? iso(l.paidAt) : null,
+        })),
         earned: t.earned,
         pending: t.pending,
+        excluded,
       };
     }),
     ...requests.map((r) => ({
@@ -181,20 +213,75 @@ async function filleulsOf(shop: string, referrerId: number) {
       lines: [],
       earned: 0,
       pending: 0,
+      excluded: null,
     })),
   ];
   return out.sort((a, b) => b.since.localeCompare(a.since));
 }
 
+/**
+ * Pas de commission entre deux comptes d'un même cabinet (même numéro de TVA)
+ * ni pour un compte boutique de Mikado Deco.
+ */
+function exclusion(
+  parrain: { house: boolean; firm: { vat: string } | null } | null,
+  filleul: { house: boolean; firm: { vat: string } | null },
+) {
+  if (parrain?.house || filleul.house) return "Compte de la boutique Mikado Deco";
+  if (sameVat(parrain?.firm?.vat, filleul.firm?.vat)) return "Même numéro de TVA que le parrain";
+  return null;
+}
+
+/** Relevés d'un parrain, du plus récent au plus ancien. */
+async function statementsOf(referrerId: number) {
+  const rows = await db.referralStatement.findMany({
+    where: { referrerId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      number: true,
+      until: true,
+      total: true,
+      createdAt: true,
+      settledAt: true,
+      settlement: true,
+      _count: { select: { lines: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    number: r.number,
+    until: iso(r.until),
+    total: r.total,
+    createdAt: iso(r.createdAt),
+    settledAt: r.settledAt ? iso(r.settledAt) : null,
+    settlement: r.settlement,
+    lines: r._count.lines,
+  }));
+}
+export type Statement = Awaited<ReturnType<typeof statementsOf>>[number];
+
+/** Ce qui entrerait dans un relevé établi à `until` pour ce parrain. */
+const nextStatement = (filleuls: Filleul[], until: Date) => nextStatementIn(db, filleuls, until);
+
 /** Page « Parrainage » d'une architecte. */
 export async function referralOverview(shop: string, userId: number) {
   const code = await ensureReferralCode(userId);
-  const filleuls = await filleulsOf(shop, userId);
+  const [filleuls, statements, credit] = await Promise.all([
+    filleulsOf(shop, userId),
+    statementsOf(userId),
+    creditOf(userId),
+  ]);
+  const open = (await nextStatement(filleuls, new Date())).reduce((n, l) => n + l.commission, 0);
   return {
     code,
     filleuls,
     earned: filleuls.reduce((n, f) => n + f.earned, 0),
     pending: filleuls.reduce((n, f) => n + f.pending, 0),
+    statements,
+    /** Acquis, pas encore sur un relevé. */
+    open,
+    credit,
   };
 }
 
@@ -211,6 +298,8 @@ export async function referralAdmin(shop: string) {
         email: true,
         phone: true,
         message: true,
+        vat: true,
+        note: true,
         createdAt: true,
         referrer: { select: { id: true, name: true } },
       },
@@ -231,12 +320,20 @@ export async function referralAdmin(shop: string) {
   const groups = await Promise.all(
     parrains.map(async (p) => {
       const filleuls = await filleulsOf(shop, p.id);
+      const [statements, next, credit] = await Promise.all([
+        statementsOf(p.id),
+        nextStatement(filleuls, new Date()),
+        creditOf(p.id),
+      ]);
       return {
         id: p.id,
         name: p.name,
         filleuls,
         earned: filleuls.reduce((n, f) => n + f.earned, 0),
         pending: filleuls.reduce((n, f) => n + f.pending, 0),
+        statements,
+        open: next.reduce((n, l) => n + l.commission, 0),
+        credit,
       };
     }),
   );
@@ -248,27 +345,46 @@ export async function referralAdmin(shop: string) {
 }
 
 export const requestInput = z.object({
-  name: z.string().trim().min(2, "Indiquez votre nom.").max(150),
-  firm: z.string().trim().max(150).default(""),
+  name: z.string().trim().min(2, "Indiquez votre prénom et votre nom.").max(150),
+  firm: z.string().trim().min(2, "Indiquez le nom de votre bureau.").max(150),
   email: z.string().trim().email("Vérifiez l'adresse e-mail.").max(250),
+  vat: z
+    .string()
+    .trim()
+    .max(30)
+    .transform((v, ctx) => {
+      const vat = parseVat(v);
+      if (!vat) {
+        ctx.addIssue({ code: "custom", message: "Vérifiez le numéro de TVA : BE suivi de 10 chiffres, par exemple BE0123456749." });
+        return z.NEVER;
+      }
+      return vat;
+    }),
   phone: z.string().trim().max(40).default(""),
   message: z.string().trim().max(1000).default(""),
 });
 
 export class ReferralRefused extends Error {}
 
+export type RequestOutcome = "opened" | "pending" | "duplicate";
+
 /**
- * Demande d'accès laissée sur un lien de parrainage. Limites : 5 demandes par
- * heure depuis une même adresse, une demande ouverte par e-mail, et rien pour
- * une adresse qui a déjà un accès. Mikado Deco reçoit une alerte.
+ * Demande d'accès laissée sur un lien de parrainage (Cyril, 03/12/2026 : plus
+ * de création à la main). Le numéro de TVA est contrôlé dans le registre
+ * européen ; s'il est actif et neuf, l'accès s'ouvre au statut de départ,
+ * relié au parrain, et le lien du mot de passe part par e-mail. Un cas
+ * douteux (registre muet, TVA déjà connue) attend Mikado Deco comme avant.
+ * Limites : 5 demandes par heure depuis une même adresse, une demande
+ * ouverte par e-mail, et rien pour une adresse qui a déjà un accès.
  */
 export async function createReferralRequest(
-  referrer: { id: number; name: string },
+  referrer: { id: number; name: string } | null,
   raw: Record<string, unknown>,
   ip: string,
-) {
-  const input = requestInput.parse(raw);
+): Promise<{ outcome: RequestOutcome }> {
+  const input = requestInput.parse(withFullName(raw));
   const email = normalizeEmail(input.email);
+  const vat = input.vat.display;
   if (ip) {
     const recent = await db.referralRequest.count({
       where: { ip, createdAt: { gte: new Date(Date.now() - 3600000) } },
@@ -280,30 +396,134 @@ export async function createReferralRequest(
   }
   if (await db.user.findUnique({ where: { email }, select: { id: true } }))
     throw new ReferralRefused(
-      "Cette adresse a déjà un accès à Mikado Deco Pro. Connectez-vous, ou écrivez à Mikado Deco.",
+      `Cette adresse a déjà un accès à ${APP_NAME}. Connectez-vous, ou écrivez à Mikado Deco.`,
     );
   const open = await db.referralRequest.findFirst({
     where: { email, status: "open" },
     select: { id: true },
   });
-  if (open) return { duplicate: true as const };
-  const r = await db.referralRequest.create({
-    data: { ...input, email, referrerId: referrer.id, ip },
+  if (open) return { outcome: "duplicate" };
+
+  const hold = await holdReason(referrer?.id ?? null, vat);
+  const registry = hold ? null : await checkVies(input.vat);
+  // Numéro sans TVA active (indépendant en franchise) : pas de refus, la
+  // demande attend l'accord de Cyril (03/12/2026).
+  const vatActive = registry?.status !== "invalid";
+  const data = {
+    vatActive,
+    name: input.name,
+    firm: input.firm,
+    email,
+    phone: input.phone,
+    message: input.message,
+    vat,
+    referrerId: referrer?.id ?? null,
+    ip,
+  };
+  const origin = referrer ? `parrain ${referrer.name}` : "inscription directe";
+  const who = [
+    `${input.name}, ${input.firm} (TVA ${vat}).`,
+    referrer ? `Parrain : ${referrer.name}.` : "Inscription directe, sans parrain.",
+    `E-mail : ${email}${input.phone ? ` · Téléphone : ${input.phone}` : ""}`,
+  ];
+
+  if (registry?.status !== "valid") {
+    const note =
+      hold ||
+      (vatActive
+        ? "Registre européen de TVA indisponible au moment de la demande"
+        : "Numéro d'entreprise sans TVA active au registre européen (franchise ?)");
+    const r = await db.referralRequest.create({ data: { ...data, note } });
+    await sendMail({
+      to: [mikadoAlertEmail()],
+      subject: `${APP_NAME} : ${input.name} attend votre accord (${origin})`,
+      text: [
+        ...who,
+        input.message ? `\nMessage :\n${input.message}` : "",
+        `\nPas d'ouverture automatique : ${note}.`,
+        `Créez l'accès ou écartez la demande : ${appUrl()}/app/parrainage`,
+      ].join("\n"),
+      replyTo: email,
+      idempotencyKey: `referral-request-${r.id}`,
+    });
+    return { outcome: "pending" };
+  }
+
+  const note = registry.name ? `Au registre : ${registry.name}` : "Numéro actif au registre";
+  const { user, requestId } = await db.$transaction(async (tx) => {
+    const r = await tx.referralRequest.create({
+      data: { ...data, note, auto: true, status: "invited", handledAt: new Date() },
+    });
+    const u = await tx.user.create({
+      data: {
+        name: input.name,
+        email,
+        role: "architect",
+        referredById: referrer?.id ?? null,
+        referredAt: referrer ? new Date() : null,
+      },
+    });
+    await tx.firmProfile.create({
+      data: {
+        userId: u.id,
+        name: input.firm,
+        vat,
+        address: registry.address,
+        phone: input.phone,
+        email,
+      },
+    });
+    await tx.referralRequest.update({ where: { id: r.id }, data: { userId: u.id } });
+    return { user: u, requestId: r.id };
+  });
+  const link = `${appUrl()}/invitation/${await createInvite(user.id)}`;
+  const welcome = await sendMail({
+    to: [email],
+    subject: `Votre accès à ${APP_NAME} est ouvert`,
+    text: [
+      `Bonjour ${firstName(input.name) || input.name},`,
+      "",
+      `Votre accès à ${APP_NAME} est prêt.`,
+      "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
+      link,
+      "",
+      "Vos prix pro s'affichent dès votre première connexion.",
+      "Une question ? Répondez simplement à cet e-mail.",
+      "",
+      "Mikado Deco",
+    ].join("\n"),
+    replyTo: mikadoAlertEmail(),
+    idempotencyKey: `referral-welcome-${requestId}`,
   });
   await sendMail({
     to: [mikadoAlertEmail()],
-    subject: `Parrainage : ${input.name} demande un accès (de la part de ${referrer.name})`,
+    subject: `Nouveau compte : ${input.name}, ${input.firm} (${origin})`,
     text: [
-      `${input.name}${input.firm ? `, ${input.firm}` : ""} demande un accès à l'outil pro.`,
-      `Parrain : ${referrer.name}.`,
-      `E-mail : ${email}${input.phone ? ` · Téléphone : ${input.phone}` : ""}`,
+      ...who,
+      note + ".",
       input.message ? `\nMessage :\n${input.message}` : "",
-      "\nCréez l'accès ou écartez la demande dans Parrainage.",
+      welcome.sent
+        ? "\nL'accès est ouvert et le lien du mot de passe est parti."
+        : "\nL'accès est ouvert, mais l'e-mail de bienvenue n'est pas parti : renvoyez le lien depuis Accès.",
+      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${user.id}`,
     ].join("\n"),
     replyTo: email,
-    idempotencyKey: `referral-request-${r.id}`,
+    idempotencyKey: `referral-opened-${requestId}`,
   });
-  return { duplicate: false as const };
+  return { outcome: "opened" };
+}
+
+/** Raison d'attendre Mikado Deco avant tout appel au registre, ou "". */
+async function holdReason(referrerId: number | null, vat: string) {
+  const firms = await db.firmProfile.findMany({
+    where: { vat: { not: "" } },
+    select: { userId: true, vat: true },
+  });
+  const same = firms.filter((f) => sameVat(f.vat, vat));
+  if (same.some((f) => f.userId === referrerId)) return "même numéro de TVA que le parrain";
+  if (same.length)
+    return "ce numéro a déjà un bureau : en acceptant, le compte rejoint ce bureau";
+  return "";
 }
 
 /** Mikado Deco crée l'accès d'une demande : le compte est relié au parrain. */
@@ -312,6 +532,17 @@ export async function inviteFromRequest(id: number) {
   if (!r || r.status !== "open") throw new ReferralRefused("Demande déjà traitée.");
   const exists = await db.user.findUnique({ where: { email: r.email } });
   if (exists) throw new ReferralRefused("Cet e-mail a déjà un accès.");
+  // Même numéro qu'un bureau existant : le compte rejoint ce bureau, sans
+  // parrain ni fiche à lui (Cyril, 03/12/2026).
+  const office = r.vat
+    ? (
+        await db.firmProfile.findMany({
+          where: { vat: { not: "" }, user: { officeId: null } },
+          select: { userId: true, vat: true },
+          orderBy: { userId: "asc" },
+        })
+      ).find((f) => sameVat(f.vat, r.vat))?.userId ?? null
+    : null;
   const user = await db.$transaction(async (tx) => {
     const done = await tx.referralRequest.updateMany({
       where: { id, status: "open" },
@@ -323,13 +554,21 @@ export async function inviteFromRequest(id: number) {
         name: r.name,
         email: r.email,
         role: "architect",
-        referredById: r.referrerId,
-        referredAt: new Date(),
+        officeId: office,
+        referredById: office ? null : r.referrerId,
+        referredAt: !office && r.referrerId ? new Date() : null,
       },
     });
-    if (r.firm || r.phone)
+    if (!office && (r.firm || r.phone || r.vat))
       await tx.firmProfile.create({
-        data: { userId: u.id, name: r.firm, phone: r.phone, email: r.email },
+        data: {
+          userId: u.id,
+          name: r.firm,
+          vat: r.vat,
+          vatActive: r.vatActive,
+          phone: r.phone,
+          email: r.email,
+        },
       });
     await tx.referralRequest.update({ where: { id }, data: { userId: u.id } });
     return u;
@@ -346,28 +585,66 @@ export async function dismissRequest(id: number) {
 }
 
 /** Mikado Deco relie (ou détache) un compte existant à un parrain. */
-export async function setReferrer(userId: number, referrerId: number | null) {
+/**
+ * Relie un filleul à son parrain (ou le délie). Rend « unchanged » quand le
+ * compte avait déjà ce parrain, pour que la page le dise au lieu de se taire.
+ */
+export async function setReferrer(
+  userId: number,
+  referrerId: number | null,
+): Promise<"changed" | "unchanged"> {
   if (referrerId === userId)
     throw new ReferralRefused("Un compte ne peut pas être son propre parrain.");
+  // Deux comptes du même bureau : pas de parrainage entre eux (Cyril, 03/12/2026).
+  if (
+    referrerId !== null &&
+    (await officeOwnerId(userId)) === (await officeOwnerId(referrerId))
+  )
+    throw new ReferralRefused(
+      "Ces deux comptes sont dans le même bureau : pas de parrainage entre eux.",
+    );
   if (referrerId !== null) {
     // Pas de boucle : le parrain choisi ne doit pas descendre de ce compte.
     let cur: number | null = referrerId;
     for (let i = 0; cur !== null && i < 50; i++) {
-      if (cur === userId)
-        throw new ReferralRefused("Ce lien ferait une boucle de parrainage.");
-      const next: { referredById: number | null } | null =
-        await db.user.findUnique({
-          where: { id: cur },
-          select: { referredById: true },
-        });
+      if (cur === userId) throw new ReferralRefused("Ce lien ferait une boucle de parrainage.");
+      const next: { referredById: number | null } | null = await db.user.findUnique({
+        where: { id: cur },
+        select: { referredById: true },
+      });
       cur = next?.referredById ?? null;
     }
   }
   const u = await db.user.findUnique({
     where: { id: userId },
-    select: { referredById: true, createdAt: true },
+    select: {
+      referredById: true,
+      createdAt: true,
+      house: true,
+      firm: { select: { vat: true } },
+    },
   });
   if (!u) throw new ReferralRefused("Accès introuvable.");
+  if (u.referredById === referrerId) return "unchanged";
+  // Un filleul déjà repris sur un relevé garde son parrain.
+  if (
+    await db.referralStatementLine.findFirst({
+      where: { filleulId: userId },
+      select: { id: true },
+    })
+  )
+    throw new ReferralRefused(
+      "Ce compte a déjà des commissions sur un relevé : son parrain ne change plus.",
+    );
+  if (referrerId !== null) {
+    const p = await db.user.findUnique({
+      where: { id: referrerId },
+      select: { house: true, firm: { select: { vat: true } } },
+    });
+    if (!p) throw new ReferralRefused("Parrain introuvable.");
+    const why = exclusion(p, u);
+    if (why) throw new ReferralRefused(`Parrainage impossible : ${why.toLowerCase()}.`);
+  }
   await db.user.update({
     where: { id: userId },
     data: {
@@ -376,4 +653,277 @@ export async function setReferrer(userId: number, referrerId: number | null) {
       referredAt: referrerId === null ? null : u.createdAt,
     },
   });
+  return "changed";
+}
+
+/**
+ * Relevés figés au `until` donné, pour chaque parrain qui a des commissions
+ * acquises non relevées. Un verrou de base empêche deux relevés simultanés ;
+ * les numéros suivent l'année : PAR-2026-001.
+ */
+export async function createStatements(shop: string, until: Date, adminId: number | null) {
+  if (Number.isNaN(until.getTime()) || until.getTime() > Date.now())
+    throw new ReferralRefused("La date du relevé ne peut pas être dans le futur.");
+  const parrains = await db.user.findMany({
+    where: { referrals: { some: {} } },
+    select: { id: true },
+  });
+  return db.$transaction(
+    async (tx) => {
+      await lockReferral(tx);
+      const created: { number: string; referrerId: number; total: number }[] = [];
+      for (const p of parrains) {
+        const st = await statementFor(tx, shop, p.id, until, adminId);
+        if (st) created.push(st);
+      }
+      return created;
+    },
+    { timeout: 30_000 },
+  );
+}
+
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/** Un seul mouvement d'argent du parrainage à la fois, dans toute la base. */
+export const lockReferral = (tx: Tx) => tx.$executeRaw`SELECT pg_advisory_xact_lock(4207031203)`;
+
+/** Relevé d'un parrain jusqu'à `until`, s'il y a quelque chose à relever. Sous le verrou. */
+async function statementFor(
+  tx: Tx,
+  shop: string,
+  referrerId: number,
+  until: Date,
+  adminId: number | null,
+) {
+  const filleuls = await filleulsOf(shop, referrerId);
+  const lines = await nextStatementIn(tx, filleuls, until);
+  if (!lines.length) return null;
+  const total = lines.reduce((n, l) => n + l.commission, 0);
+  const year = until.getUTCFullYear();
+  const seq =
+    (await tx.referralStatement.count({
+      where: { number: { startsWith: `PAR-${year}-` } },
+    })) + 1;
+  const number = `PAR-${year}-${String(seq).padStart(3, "0")}`;
+  await tx.referralStatement.create({
+    data: {
+      number,
+      referrerId,
+      until,
+      total,
+      createdById: adminId,
+      lines: { create: lines },
+    },
+  });
+  return { number, referrerId, total };
+}
+
+/** Solde de crédit : relevés moins utilisations actives. */
+async function balanceIn(tx: Tx | typeof db, referrerId: number) {
+  const [st, used] = await Promise.all([
+    tx.referralStatement.aggregate({
+      where: { referrerId },
+      _sum: { total: true },
+    }),
+    tx.referralCreditUse.aggregate({
+      where: { referrerId, cancelledAt: null },
+      _sum: { amount: true },
+    }),
+  ]);
+  return (st._sum.total ?? 0) - (used._sum.amount ?? 0);
+}
+
+/**
+ * Crédit à déduire d'une facture de `ownerId` d'un montant `net` (centimes
+ * HTVA) : le solde, avec ce qui est acquis et pas encore relevé, plafonné à la
+ * facture. Lecture seule, pour l'affichage ; `applyCredit` refait le calcul.
+ */
+export async function creditPreview(shop: string, ownerId: number | null, net: number) {
+  if (!ownerId || net <= 0) return 0;
+  const open = (await nextStatement(await filleulsOf(shop, ownerId), new Date())).reduce(
+    (n, l) => n + l.commission,
+    0,
+  );
+  return Math.max(0, Math.min((await balanceIn(db, ownerId)) + open, net));
+}
+
+/**
+ * Applique le crédit du parrain à sa facture, dans la transaction de la
+ * facturation et sous le verrou : relevé de ce qui est acquis, puis une
+ * utilisation liée à la facture (une seule active, garantie par la base). Le
+ * montant doit être celui que Mikado Deco a vu en facturant, sinon rien ne se
+ * fait.
+ */
+export async function applyCredit(
+  tx: Tx,
+  shop: string,
+  ownerId: number | null,
+  decisionId: number,
+  net: number,
+  expected: number,
+  adminId: number | null,
+) {
+  await lockReferral(tx);
+  let amount = 0;
+  if (ownerId && net > 0) {
+    await statementFor(tx, shop, ownerId, new Date(), adminId);
+    amount = Math.max(0, Math.min(await balanceIn(tx, ownerId), net));
+  }
+  if (amount !== expected)
+    throw new ReferralRefused(
+      "Le crédit de parrainage a changé depuis l'ouverture de la page. Rechargez-la avant de facturer.",
+    );
+  if (amount > 0)
+    await tx.referralCreditUse.create({
+      data: {
+        referrerId: ownerId!,
+        kind: "invoice",
+        decisionId,
+        amount,
+        createdById: adminId,
+      },
+    });
+  return amount;
+}
+
+/**
+ * Avoir sur une facture qui avait utilisé du crédit : le crédit ne dépasse
+ * jamais ce qui reste facturé. L'utilisation est annulée et, s'il reste une
+ * facture, remplacée par une utilisation au montant restant ; le surplus
+ * revient au solde. Rend le crédit qui reste sur la facture.
+ */
+export async function adjustCredit(
+  tx: Tx,
+  decisionId: number,
+  remainingNet: number,
+  adminId: number | null,
+) {
+  await lockReferral(tx);
+  const use = await tx.referralCreditUse.findFirst({
+    where: { decisionId, cancelledAt: null },
+  });
+  if (!use) return 0;
+  const keep = Math.max(0, Math.min(use.amount, remainingNet));
+  if (keep === use.amount) return keep;
+  await tx.referralCreditUse.update({
+    where: { id: use.id },
+    data: { cancelledAt: new Date() },
+  });
+  if (keep > 0)
+    await tx.referralCreditUse.create({
+      data: {
+        referrerId: use.referrerId,
+        kind: "invoice",
+        decisionId,
+        amount: keep,
+        note: `Réduit après avoir (était ${use.amount})`,
+        createdById: adminId,
+      },
+    });
+  return keep;
+}
+
+/**
+ * Crédit inutilisé versé (fin d'année) : ce qui est acquis est d'abord relevé,
+ * puis tout le solde est versé, une fois.
+ */
+export async function payOutCredit(
+  shop: string,
+  referrerId: number,
+  adminId: number | null,
+  note: string,
+) {
+  const how = note.trim();
+  if (how.length < 3) throw new ReferralRefused("Indiquez le virement (date ou référence).");
+  return db.$transaction(
+    async (tx) => {
+      await lockReferral(tx);
+      await statementFor(tx, shop, referrerId, new Date(), adminId);
+      const amount = await balanceIn(tx, referrerId);
+      if (amount <= 0) throw new ReferralRefused("Aucun crédit à verser.");
+      await tx.referralCreditUse.create({
+        data: {
+          referrerId,
+          kind: "payout",
+          amount,
+          note: how.slice(0, 200),
+          createdById: adminId,
+        },
+      });
+      return amount;
+    },
+    { timeout: 30_000 },
+  );
+}
+
+/** Crédit d'un parrain : solde et utilisations, pour les pages. */
+export async function creditOf(referrerId: number) {
+  const [balance, uses] = await Promise.all([
+    balanceIn(db, referrerId),
+    db.referralCreditUse.findMany({
+      where: { referrerId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        kind: true,
+        amount: true,
+        note: true,
+        createdAt: true,
+        cancelledAt: true,
+        decisionId: true,
+      },
+    }),
+  ]);
+  const numbers = new Map(
+    (
+      await db.quoteDecision.findMany({
+        where: {
+          id: { in: uses.flatMap((u) => (u.decisionId ? [u.decisionId] : [])) },
+        },
+        select: { id: true, quote: { select: { number: true, title: true } } },
+      })
+    ).map((d) => [d.id, `${d.quote.number ?? ""} · ${d.quote.title}`]),
+  );
+  return {
+    balance,
+    uses: uses.map((u) => ({
+      id: u.id,
+      kind: u.kind,
+      amount: u.amount,
+      label:
+        u.kind === "payout"
+          ? `Versé · ${u.note}`
+          : `Facture ${numbers.get(u.decisionId!) ?? ""}${u.note ? ` · ${u.note}` : ""}`,
+      at: iso(u.createdAt),
+      cancelledAt: u.cancelledAt ? iso(u.cancelledAt) : null,
+    })),
+  };
+}
+export type Credit = Awaited<ReturnType<typeof creditOf>>;
+
+async function nextStatementIn(
+  tx: Pick<typeof db, "referralStatementLine">,
+  filleuls: Filleul[],
+  until: Date,
+) {
+  const lines = filleuls.flatMap((f) =>
+    f.key.startsWith("u")
+      ? f.lines.map((l) => ({
+          ...l,
+          signedAt: new Date(l.signedAt),
+          paidAt: l.paidAt ? new Date(l.paidAt) : null,
+          filleulId: Number(f.key.slice(1)),
+        }))
+      : [],
+  );
+  const ids = lines.flatMap((l) => (l.decisionId === undefined ? [] : [l.decisionId]));
+  const stated = new Map<number, number>();
+  if (ids.length)
+    for (const r of await tx.referralStatementLine.groupBy({
+      by: ["decisionId"],
+      where: { decisionId: { in: ids } },
+      _sum: { commission: true },
+    }))
+      stated.set(r.decisionId, r._sum.commission ?? 0);
+  return statementLines(lines, stated, until);
 }

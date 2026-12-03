@@ -8,10 +8,11 @@ import {
   useLoaderData,
   useNavigation,
   useSubmit,
+  redirect,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { context, ownerScope } from "../services/context.server";
+import { canCreateQuotes, context, ownerScope } from "../services/context.server";
 import { getCatalogProduct } from "../services/catalog.server";
 import {
   addToQuote,
@@ -31,13 +32,15 @@ import { sized } from "../components/catalog/image";
 import { FinishPicker } from "../components/catalog/FinishPicker";
 import { Models3dBlock } from "../components/catalog/Models3d";
 import { CataloguePrice } from "../components/ProPrice";
+import { pageTitle } from "../domain/brand";
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
-  { title: `${data?.product?.title || "Produit"} · Mikado Deco Pro` },
+  { title: pageTitle(`${data?.product?.title || "Produit"}`) },
 ];
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
+  if (!canCreateQuotes(c)) throw redirect("/app");
   const product = await getCatalogProduct(c.admin, String(params.id));
   if (!product) throw new Response("Produit introuvable", { status: 404 });
   const [quotes, panel] = await Promise.all([
@@ -48,7 +51,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const initial =
     product.productVariants.find((v) => v.id.endsWith(`/${wanted}`))?.id ||
     product.productVariants[0]?.id;
-  return { product, quotes, panel, initial, demo: c.demo };
+  return { product, quotes, panel, initial, demo: c.demo, canQuote: canCreateQuotes(c) };
 }
 
 export async function action({ request, params }: ActionFunctionArgs) {
@@ -62,6 +65,11 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (!product) return { error: "Ce produit n'est plus au catalogue." };
   const form = await readForm(request),
     target = String(form.get("quote") || "new");
+  if (target === "new" && !canCreateQuotes(c))
+    return {
+      ok: "",
+      error: "Le compte Mikado Deco ne crée pas de devis.",
+    };
   if (form.get("intent") === "close")
     return data(
       { ok: "", error: "" },
@@ -109,7 +117,7 @@ const sameImage = (a: string, b: string) => a.split("?")[0] === b.split("?")[0];
 type Target = { quote: string; placement: string; label: string; button: string };
 
 export default function Product() {
-  const { product, quotes, panel, initial, demo } =
+  const { product, quotes, panel, initial, demo, canQuote } =
     useLoaderData<typeof loader>();
   const [quoteId, setQuoteId] = useState(String(panel?.id ?? quotes[0]?.id ?? "new"));
   const [placement, setPlacement] = useState("end");
@@ -203,7 +211,9 @@ export default function Product() {
         label: `${q.title}${q.customer ? ` · ${q.customer}` : ""} (${q.number})`,
         button: "Ajouter au devis",
       })),
-      { quote: "new", placement: "end", label: "Nouveau devis", button: "Créer un devis avec ce produit" },
+      ...(canQuote
+        ? [{ quote: "new", placement: "end", label: "Nouveau devis", button: "Créer un devis avec ce produit" }]
+        : []),
     ],
   });
   const undo = result && "line" in result && result.line && (
@@ -300,6 +310,7 @@ export default function Product() {
               setShown(null);
             }}
           />
+          {chosen && (
           <Form method="post" className="product-add" onSubmit={() => setHere("")}>
             <input type="hidden" name="variant" value={variant?.id} />
             <input type="hidden" name="quote" value={chosen.quote} />
@@ -364,6 +375,7 @@ export default function Product() {
               </p>
             )}
           </Form>
+          )}
           {product.models3d && (
             <Models3dBlock models={product.models3d} title={product.title} />
           )}

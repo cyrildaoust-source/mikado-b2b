@@ -13,10 +13,13 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { context } from "../services/context.server";
+import { canCreateQuotes, context } from "../services/context.server";
 import { priceView, proPricing } from "../services/pro-price.server";
 import type { PriceView, ProPricing } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
+import { HEARTBEAT_MS } from "../domain/activity";
+import { initials } from "../domain/account";
+import { APP_NAME } from "../domain/brand";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -25,13 +28,19 @@ export async function loader({ request }: LoaderFunctionArgs) {
     demo: c.demo,
     embedded: c.embedded,
     user: c.user,
+    canQuote: canCreateQuotes(c),
     pro: await proPricing(request, c),
     view: c.embedded ? ("htva" as PriceView) : priceView(request),
+    // Suivi d'usage : comptes architecte de l'outil pro seulement.
+    track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
+    // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
+    vat: process.env.SELLER_VAT || "",
   };
 }
 export default function App() {
-  const { apiKey, demo, embedded, user, pro, view } =
+  const { apiKey, demo, embedded, user, pro, view, canQuote, track, vat } =
     useLoaderData<typeof loader>();
+  useActivity(track);
   if (embedded)
     return (
       <AppProvider embedded apiKey={apiKey}>
@@ -41,66 +50,163 @@ export default function App() {
     );
   return (
     <div className="pro-app">
-      <ProNav demo={demo} user={user} pro={pro} view={view} />
+      <ProNav demo={demo} user={user} pro={pro} view={view} canQuote={canQuote} />
       <Outlet />
+      <ProFooter vat={vat} />
       <FinishChooserHost />
     </div>
   );
 }
 
-/** Prix affiché : HTVA, pro (classe de l'architecte) ou TVAC. Un réglage de
- * l'appareil, sans effet sur les devis ni les PDF. */
+/** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
+ * application. Le détail est dans « Mon compte ». */
+function ProFooter({ vat }: { vat: string }) {
+  return (
+    <footer className="pro-footer">
+      <span>Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · TVA ${vat}` : ""}</span>
+      <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
+      <a href="/conditions">Conditions d'utilisation</a>
+      <a
+        href="https://www.mikadodeco.be/conditions-generales-de-vente"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Conditions de vente
+      </a>
+    </footer>
+  );
+}
+
+let lastSignal = { key: "", at: 0 };
+/** Envoie un signal du suivi d'usage ; un échec est ignoré. Le même signal
+ * répété dans la seconde (effet rejoué par React) n'est envoyé qu'une fois. */
+function signal(body: { kind: "page" | "beat" | "error"; path: string; detail?: string }) {
+  const key = `${body.kind}:${body.path}`,
+    now = Date.now();
+  if (key === lastSignal.key && now - lastSignal.at < 1000) return;
+  lastSignal = { key, at: now };
+  fetch("/suivi", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive: true,
+    credentials: "same-origin",
+  }).catch(() => {});
+}
+
+/**
+ * Suivi d'usage (conditions d'utilisation, /conditions) : chaque page ouverte,
+ * puis un signal par minute tant que l'onglet est visible. Le retour sur un
+ * onglet resté caché compte comme une page ouverte.
+ */
+function useActivity(enabled: boolean) {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (enabled) signal({ kind: "page", path: pathname });
+  }, [enabled, pathname]);
+  useEffect(() => {
+    if (!enabled) return;
+    const visible = () => document.visibilityState === "visible";
+    const beat = setInterval(() => {
+      if (visible()) signal({ kind: "beat", path: location.pathname });
+    }, HEARTBEAT_MS);
+    const onVisibility = () => {
+      if (visible()) signal({ kind: "page", path: location.pathname });
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(beat);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [enabled]);
+}
+
+/** Prix affiché : HTVA, pro (statut de l'architecte) ou TVAC. Un réglage de
+ * l'appareil, sans effet sur les devis ni les PDF. Dans la barre, un menu
+ * déroulant qui nomme le prix choisi (Cyril, 03/12/2026) ; dans le panneau du
+ * téléphone, la même liste à plat. */
 function PriceViewPicker({
   pro,
   view,
   next,
+  inline = false,
 }: {
   pro: ProPricing | null;
   view: PriceView;
   next: string;
+  inline?: boolean;
 }) {
   const current = !pro && view === "pro" ? "htva" : view;
-  const choices: { value: PriceView; label: string; title: string }[] = [
-    { value: "htva", label: "HTVA", title: "Prix public hors TVA" },
+  const choices: { value: PriceView; label: string; hint: string }[] = [
+    { value: "htva", label: "Prix public HTVA", hint: "Tarif boutique, hors TVA" },
     ...(pro
       ? [
           {
             value: "pro" as const,
-            label: "Pro",
-            title:
+            label: "Votre prix pro HTVA",
+            hint:
               pro.discount === null
-                ? "Prix pro : aucune classe attribuée, à confirmer"
-                : `Prix pro HTVA · ${pro.className} · remise de ${pro.discount} %`,
+                ? "Statut à confirmer par Mikado Deco"
+                : `${pro.className} · ${pro.discount} % de remise`,
           },
         ]
       : []),
-    { value: "tvac", label: "TVAC", title: "Prix public TVA comprise (21 %)" },
+    { value: "tvac", label: "Prix public TVAC", hint: "TVA de 21 % comprise" },
   ];
+  const chosen = choices.find((c) => c.value === current) ?? choices[0];
+  const list = (
+    <div className="price-menu-list" role="group" aria-label="Prix affichés">
+      {choices.map((c) => (
+        <button
+          key={c.value}
+          name="view"
+          value={c.value}
+          aria-pressed={current === c.value}
+        >
+          <span>{c.label}</span>
+          <small>{c.hint}</small>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <Form
       method="post"
       action="/app/prix-pro"
-      className="pro-price-toggle"
+      className={`pro-price-toggle${inline ? " price-menu-inline" : ""}`}
       preventScrollReset
+      // Le choix fait, le menu se referme.
+      onSubmit={(e) => e.currentTarget.querySelector("details")?.removeAttribute("open")}
     >
       <input type="hidden" name="next" value={next} />
-      <div className="price-switch" role="group" aria-label="Prix affichés">
-        <span className="price-switch-label" aria-hidden="true">
-          Prix
-        </span>
-        {choices.map((c) => (
-          <button
-            key={c.value}
-            name="view"
-            value={c.value}
-            title={c.title}
-            aria-pressed={current === c.value}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
+      {inline ? (
+        <>
+          <span className="price-menu-title">Prix affichés</span>
+          {list}
+        </>
+      ) : (
+        <details className="action-menu price-menu">
+          <summary aria-label={`Prix affichés : ${chosen.label}`}>
+            {chosen.label}
+          </summary>
+          {list}
+        </details>
+      )}
     </Form>
+  );
+}
+
+/** Compte connecté : sa pastille mène à « Mon compte ». La marque à gauche
+ * reste celle de Mikado Deco, sans se confondre avec le compte. */
+function AccountLink({ user }: { user: NavUser }) {
+  if (!user) return null;
+  return (
+    <NavLink to="/app/compte" className="account-link" title="Mon compte">
+      <span className="account-initials" aria-hidden="true">
+        {initials(user.name)}
+      </span>
+      <span className="account-name">{user.name}</span>
+    </NavLink>
   );
 }
 
@@ -114,11 +220,13 @@ function ProNav({
   user,
   pro,
   view,
+  canQuote = true,
 }: {
   demo: boolean;
   user: NavUser;
   pro: ProPricing | null;
   view: PriceView;
+  canQuote?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
@@ -157,10 +265,13 @@ function ProNav({
       className={`pro-nav${open ? " menu-open" : ""}`}
       aria-label="Navigation principale"
     >
-      <NavLink to="/app" end className="pro-brand">
-        <span>
-          Mikado Deco<span className="pro-brand-suffix"> · Pro</span>
-        </span>
+      <NavLink
+        to="/app"
+        end
+        className="pro-brand"
+        aria-label={`${APP_NAME} : accueil`}
+      >
+        <span className="mk-wordmark">{APP_NAME}</span>
       </NavLink>
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end>
@@ -171,10 +282,18 @@ function ProNav({
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z"/><path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg>
           {user?.role === "admin" ? "Devis" : "Mes devis"}
         </NavLink>
-        <NavLink to="/app/catalogue">
+{canQuote && (
+                  <NavLink to="/app/catalogue">
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
           Catalogue
         </NavLink>
+        )}
+        {user && user.role !== "admin" && (
+          <NavLink to="/app/marques">
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.6V2.5a.5.5 0 0 1 .5-.5h6.1a1 1 0 0 1 .7.3l4.4 4.4a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1-.3-.7z"/><circle cx="5.2" cy="5.2" r=".9"/></svg>
+            Marques
+          </NavLink>
+        )}
         {user?.role === "admin" && (
           <>
             <NavLink to="/app/marques">
@@ -185,9 +304,17 @@ function ProNav({
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.8 6 3.2-6 3.2L2 5z"/><path d="m2 8 6 3.2L14 8M2 11l6 3.2 6-3.2"/></svg>
               Matières
             </NavLink>
+            <NavLink to="/app/commandes">
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z"/><path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7"/></svg>
+              Commandes
+            </NavLink>
             <NavLink to="/app/a-facturer">
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M1.5 6.5h13M4 10h3"/></svg>
               À facturer
+            </NavLink>
+            <NavLink to="/app/activite">
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></svg>
+              Activité
             </NavLink>
             <NavLink to="/app/utilisateurs">
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6"/></svg>
@@ -196,12 +323,19 @@ function ProNav({
           </>
         )}
         {user && user.role !== "admin" && (
-          <NavLink to="/app/cabinet">
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 14V3a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 .5.5v11M9.5 6.5H13a.5.5 0 0 1 .5.5v7M1.5 14h13M5 5.5h2M5 8h2M5 10.5h2"/></svg>
-            Mon cabinet
+          <NavLink
+            to="/app/compte"
+            className={({ isActive }) =>
+              isActive || pathname.startsWith("/app/cabinet")
+                ? "nav-account active"
+                : "nav-account"
+            }
+          >
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75"/></svg>
+            Mon compte
           </NavLink>
         )}
-        {user && (
+        {user?.role === "admin" && (
           <NavLink to="/app/parrainage">
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="6" width="12" height="8" rx="1"/><path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z"/></svg>
             Parrainage
@@ -210,7 +344,14 @@ function ProNav({
         {open && (
           <div className="pro-nav-account">
             <span className="muted">{account}</span>
-            <PriceViewPicker pro={pro} view={view} next={pathname + search} />
+            {canQuote && (
+              <PriceViewPicker
+                pro={pro}
+                view={view}
+                next={pathname + search}
+                inline
+              />
+            )}
             {!demo && (
               <Form method="post" action="/deconnexion">
                 <button>Se déconnecter</button>
@@ -220,22 +361,19 @@ function ProNav({
         )}
       </div>
       <div className="pro-nav-end">
-        <Form method="post" action="/app?index" className="pro-new-quote">
-          <button aria-label="Nouveau devis" disabled={creating}>
-            <span>
-              Nouveau<span className="nav-new-suffix"> devis</span>
-            </span>
-          </button>
-        </Form>
-        <PriceViewPicker pro={pro} view={view} next={pathname + search} />
-        <span className="pro-user" title={account}>
-          {account}
-        </span>
-        {!demo && (
-          <Form method="post" action="/deconnexion" className="pro-logout-form">
-            <button className="text-button pro-logout">Se déconnecter</button>
+        {canQuote && (
+          <Form method="post" action="/app?index" className="pro-new-quote">
+            <button aria-label="Nouveau devis" disabled={creating}>
+              <span>
+                Nouveau<span className="nav-new-suffix"> devis</span>
+              </span>
+            </button>
           </Form>
         )}
+        {canQuote && (
+          <PriceViewPicker pro={pro} view={view} next={pathname + search} />
+        )}
+        <AccountLink user={user} />
         <button
           ref={toggle}
           type="button"
@@ -316,6 +454,12 @@ export function ErrorBoundary() {
 function ErrorPage({ error }: { error: unknown }) {
   const app = useRouteLoaderData<typeof loader>("routes/app");
   const status = isRouteErrorResponse(error) ? error.status : 500;
+  const track = !!app?.track;
+  // Suivi : une page d'erreur montre où l'architecte a buté.
+  useEffect(() => {
+    if (track)
+      signal({ kind: "error", path: location.pathname, detail: String(status) });
+  }, [track, status]);
   const detail =
     isRouteErrorResponse(error) && typeof error.data === "string"
       ? error.data
@@ -349,9 +493,11 @@ function ErrorPage({ error }: { error: unknown }) {
           >
             Voir les devis
           </a>
-          <a className="button" href="/app/catalogue">
-            Ouvrir le catalogue
-          </a>
+          {app?.canQuote !== false && (
+            <a className="button" href="/app/catalogue">
+              Ouvrir le catalogue
+            </a>
+          )}
         </div>
       </div>
     </main>
@@ -359,7 +505,7 @@ function ErrorPage({ error }: { error: unknown }) {
   if (!app || app.embedded) return body;
   return (
     <div className="pro-app">
-      <ProNav demo={app.demo} user={app.user} pro={null} view="htva" />
+      <ProNav demo={app.demo} user={app.user} pro={null} view="htva" canQuote={app.canQuote} />
       {body}
     </div>
   );

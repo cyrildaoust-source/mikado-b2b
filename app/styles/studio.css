@@ -1,0 +1,2694 @@
+/*
+ * Direction « studio » (Cyril, 01/12/2026), chargée en tout dernier.
+ *
+ * Trois références relevées sur Mobbin, reproduites au plus près :
+ * - Cosmos : barre du haut en pastilles, recherche au centre, images sans
+ *   cadre, titres moyens et calmes, boutons ronds, onglets en pilule.
+ * - Programa : devis rangé par pièce, une ligne par produit avec vignette,
+ *   petites étiquettes en capitales sous les valeurs.
+ * - Mercury : champs à fond gris clair sans bordure, libellé au-dessus,
+ *   total aligné à droite, centimes en exposant.
+ * Elle ne change que l'apparence : aucune règle ne masque une commande.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Jetons                                                              */
+/* ------------------------------------------------------------------ */
+:root {
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --ground: #f6f6f5;
+  --field: #f4f4f3;
+  --line: #efefee;
+  --line-strong: #e4e4e2;
+  --line-hover: #cfcfcc;
+  --ink: #111111;
+  --ink-hover: #2b2b2b;
+  --ink-2: #6f6f6c;
+  --ink-3: #9a9a96;
+  --brass: #8a6a3d;
+  --brass-bg: #f6f2ec;
+  --t-title: 22px;
+  --t-section: 15px;
+  --t-name: 14px;
+  --t-body: 14px;
+  --t-small: 12px;
+  --radius: 10px;
+  --radius-small: 6px;
+  --pill: 999px;
+  --control: 36px;
+  --compact: 30px;
+  --shadow-control: none;
+  --shadow-pill: 0 1px 2px rgba(17, 17, 17, 0.06);
+  --shadow-float:
+    0 0 0 1px rgba(17, 17, 17, 0.05), 0 12px 32px rgba(17, 17, 17, 0.1);
+}
+@media (pointer: coarse) {
+  :root {
+    --control: var(--touch);
+    --compact: var(--touch);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Typographie : graisses moyennes, titres sans gras appuyé            */
+/* ------------------------------------------------------------------ */
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+h1 {
+  font-size: var(--t-title);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+h2 {
+  font-size: var(--t-section);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+h3,
+strong,
+b {
+  font-weight: 500;
+}
+label {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.muted,
+small {
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ */
+/* Commandes : pilules                                                 */
+/* ------------------------------------------------------------------ */
+button,
+.button {
+  min-height: var(--control);
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+button:hover:not(:disabled),
+.button:hover {
+  border-color: var(--line-hover);
+  background: var(--surface);
+}
+button.primary,
+.button.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+}
+button.primary:hover:not(:disabled),
+.button.primary:hover {
+  border-color: var(--ink-hover);
+  background: var(--ink-hover);
+}
+button.text-button,
+.text-button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+button.text-button:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+/* Champs : fond gris clair, sans bordure (Mercury). Les jetons sont lus
+   par la règle de base des champs (outil.css) : les règles d'écran plus
+   précises gardent la main. */
+:root {
+  --field-bg: var(--field);
+  --field-border: transparent;
+  --field-radius: 8px;
+  --field-shadow: none;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  background-color: var(--surface);
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
+}
+input[type="search"],
+.catalogue-filters select,
+.list-toolbar select {
+  border-radius: var(--pill);
+}
+
+/* Pastilles d'état : petites, arrondies, sans bordure */
+s-badge,
+.badge,
+.dash-badge {
+  min-height: 20px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--ground);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 500;
+}
+.demo-ribbon {
+  display: inline-flex;
+  width: auto;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--ground);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* ------------------------------------------------------------------ */
+/* Barre du haut (Cosmos) : logo rond, liens en pilule, actions à droite */
+/* ------------------------------------------------------------------ */
+.pro-nav {
+  min-height: 64px;
+  padding: 12px var(--gutter);
+  border-bottom: 0;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(1.6) blur(16px);
+  gap: 12px;
+}
+.pro-nav .pro-brand,
+.pro-nav .pro-brand:hover,
+.pro-nav .pro-brand.active {
+  min-height: 40px;
+  margin-right: 4px;
+  padding: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.pro-nav .pro-brand > span::before {
+  content: "M";
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 10px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+.pro-nav .pro-brand-suffix {
+  color: var(--ink-3);
+}
+.pro-nav-toggle {
+  min-height: 40px;
+  border-color: var(--line);
+}
+.pro-nav .pro-new-quote button {
+  min-height: 32px;
+  padding: 0 14px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+}
+.pro-nav .pro-new-quote button:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+.pro-nav-end {
+  gap: 8px;
+}
+.price-switch {
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  background: var(--ground);
+}
+.price-switch button {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  color: var(--ink-2);
+  font-size: 12px;
+  box-shadow: none;
+}
+.price-switch button[aria-pressed="true"],
+.price-switch button.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-pill);
+}
+
+@media (min-width: 1181px) {
+  :root,
+  .pro-app:has(.quote-workspace) {
+    --side: 0px;
+    --nav-h: 64px;
+  }
+  .pro-app,
+  .pro-app:has(.quote-workspace) {
+    padding-left: 0;
+  }
+  .pro-nav,
+  .pro-app:has(.quote-workspace) .pro-nav {
+    position: sticky;
+    inset: auto;
+    top: 0;
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    padding: 12px var(--gutter);
+    border-right: 0;
+    border-bottom: 0;
+    overflow: visible;
+  }
+  .pro-app:has(.quote-workspace) .pro-nav {
+    padding-inline: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pro-nav .pro-brand,
+  .pro-nav .pro-brand:hover,
+  .pro-nav .pro-brand.active,
+  .pro-app:has(.quote-workspace) .pro-brand {
+    order: 0;
+    width: auto;
+    margin: 0 4px 0 0;
+    padding: 0;
+    justify-content: flex-start;
+  }
+  .pro-app:has(.quote-workspace) .pro-brand > span {
+    font-size: 14px;
+  }
+  .pro-app:has(.quote-workspace) .pro-brand > span::before {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .pro-nav-end {
+    display: flex;
+    order: 3;
+    margin-left: auto;
+  }
+  /* Liens : un groupe en pilule, l'actif en gras foncé, les autres gris */
+  .pro-nav-links {
+    order: 1;
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--pill);
+    background: var(--surface);
+  }
+  .nav-icon,
+  .pro-app:has(.quote-workspace) .nav-icon {
+    display: none;
+  }
+  .pro-nav .pro-nav-links a,
+  .pro-app:has(.quote-workspace) .pro-nav-links a {
+    width: auto;
+    min-height: 30px;
+    padding: 0 12px;
+    gap: 0;
+    border-radius: var(--pill);
+    background: none;
+    color: var(--ink-3);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .pro-nav .pro-nav-links a:hover {
+    background: none;
+    color: var(--ink);
+  }
+  .pro-nav .pro-nav-links a.active {
+    background: none;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .pro-nav .pro-new-quote,
+  .pro-app:has(.quote-workspace) .pro-new-quote {
+    order: 2;
+    margin: 0;
+  }
+  .pro-nav .pro-new-quote button,
+  .pro-app:has(.quote-workspace) .pro-new-quote button {
+    width: auto;
+    min-height: 32px;
+    padding: 0 14px;
+    font-size: 13px;
+    gap: 0;
+  }
+  .pro-nav .pro-new-quote button::before {
+    content: none;
+  }
+  .pro-nav .pro-price-toggle,
+  .pro-app:has(.quote-workspace) .pro-price-toggle {
+    order: 1;
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+  .pro-nav .pro-price-toggle .price-switch,
+  .pro-app:has(.quote-workspace) .pro-price-toggle .price-switch {
+    display: inline-flex;
+    flex-direction: row;
+    width: auto;
+    height: auto;
+    padding: 3px;
+    border-radius: var(--pill);
+  }
+  .pro-nav .pro-price-toggle .price-switch button,
+  .pro-app:has(.quote-workspace) .pro-price-toggle .price-switch button {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    min-height: 26px;
+    padding: 0 10px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .pro-nav .pro-user {
+    order: 3;
+    margin: 0 0 0 4px;
+    padding: 0;
+    border: 0;
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .pro-app:has(.quote-workspace) .pro-user {
+    display: none;
+  }
+  .pro-nav .pro-logout-form {
+    order: 4;
+    padding: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Pages                                                               */
+/* ------------------------------------------------------------------ */
+.workspace {
+  padding-top: 24px;
+}
+.list-header h1,
+.catalogue-head h1,
+.dash-head h1,
+.dash-name {
+  font-size: var(--t-title);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* Cartes : plus de cadre ni d'ombre, des filets très fins */
+s-section,
+.list-card,
+.share-panel,
+.dash-tier,
+.dash-stats,
+.quote-lot {
+  border-color: var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Accueil                                                             */
+/* ------------------------------------------------------------------ */
+.dash-head {
+  margin-bottom: 28px;
+}
+.dash-date {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.dash-tier {
+  border: 0;
+  background: var(--ground);
+}
+.dash-tier-label {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.dash-tier-now strong {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.dash-tier-bar {
+  height: 4px;
+  border-radius: var(--pill);
+  background: #e6e6e3;
+}
+.dash-stats {
+  gap: 12px;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+.dash-stat,
+.dash-stat + .dash-stat {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.dash-stat:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+.dash-stat span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.dash-stat strong {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.dash-stat small {
+  font-size: 12px;
+}
+.dash-section > h2,
+.dash-section-head {
+  border-bottom: 0;
+  padding-bottom: 8px;
+}
+.dash-section h2 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.dash-section-head a {
+  font-weight: 400;
+}
+.dash-recent strong,
+.dash-table td:first-child a {
+  font-weight: 500;
+}
+.dash-note {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Listes (devis, à facturer, accès)                                   */
+/* ------------------------------------------------------------------ */
+.quote-table {
+  border-top: 0;
+}
+.quote-table th {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 400;
+}
+.quote-table td {
+  padding-block: 14px;
+  border-bottom-color: var(--line);
+}
+.quote-table td:first-child a {
+  font-weight: 500;
+}
+.quote-table:not(.brand-table) tbody tr:hover {
+  background: var(--ground);
+  box-shadow:
+    -16px 0 0 var(--ground),
+    16px 0 0 var(--ground);
+}
+
+/* ------------------------------------------------------------------ */
+/* Catalogue (Cosmos) : images nues, légende courte en dessous         */
+/* ------------------------------------------------------------------ */
+.catalogue-head {
+  align-items: center;
+}
+.catalogue-head p,
+.catalogue-head small,
+.catalogue-head span {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.catalogue-filters {
+  gap: 8px;
+}
+.catalogue-grid {
+  gap: 36px 24px;
+}
+.catalogue-photo,
+.product-photo {
+  border-radius: 6px;
+  background: var(--ground);
+}
+.catalogue-photo {
+  padding: 0;
+}
+.catalogue-nophoto {
+  border-radius: 0;
+}
+.catalogue-meta {
+  padding-top: 10px;
+  gap: 1px;
+}
+.catalogue-meta small {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.catalogue-meta strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.catalogue-finish {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.catalogue-price {
+  font-size: 13px;
+  font-weight: 400;
+}
+/* Bouton + : rond, blanc, discret, posé dans le coin de l'image */
+.catalogue-add {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow-pill);
+  font-size: 18px;
+  font-weight: 400;
+}
+.catalogue-add:hover:not(:disabled) {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(17, 17, 17, 0.14);
+}
+/* Barre du bas : une pilule flottante (« Added 1 element · View ») */
+.catalogue-dock {
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-float);
+}
+.catalogue-toast {
+  border: 0;
+  border-radius: var(--pill);
+  box-shadow: var(--shadow-float);
+}
+
+/* Fiche produit */
+.product-vendor {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-3);
+}
+.product-info h1 {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.product-price {
+  font-weight: 400;
+}
+.product-thumbs button {
+  border-radius: 6px;
+}
+.product-values button {
+  min-height: 34px;
+  border-radius: var(--pill);
+  font-weight: 400;
+}
+.product-values button[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: none;
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ */
+/* Éditeur de devis                                                    */
+/* ------------------------------------------------------------------ */
+.quote-header .eyebrow {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.quote-title input:not([type="checkbox"]) {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.quote-title input:not([type="checkbox"]):hover {
+  border-color: transparent;
+  background: var(--ground);
+}
+s-section {
+  border: 1px solid var(--line);
+}
+s-section[heading]::before {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Pièces (Programa) : le nom de la pièce en titre, puis chaque produit
+   dans son propre cadre fin, arrondi, séparé du suivant. */
+.quote-lot,
+.quote-lot:target {
+  margin-bottom: 32px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.lot-heading {
+  padding: 0 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.lot-heading input:not([type="checkbox"]) {
+  margin-left: -6px;
+  padding-inline: 6px;
+  background: none;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lot-heading > span {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.quote-lot .line-head {
+  min-height: 24px;
+  border-bottom: 0;
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.quote-lot .alternative-group {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 0.12s;
+}
+.quote-lot .alternative-group:hover {
+  border-color: var(--line-strong);
+}
+.quote-lot .alternative-group + .alternative-group {
+  border-top: 1px solid var(--line);
+}
+.quote-lot .alternative-group.is-target,
+.quote-lot .alternative-group.drop-over {
+  border-color: var(--ink);
+}
+.lot-footer {
+  padding: 12px 0 0;
+}
+/* Ajouts (+) : discrets, en texte gris ; la pilule n'apparaît qu'au survol */
+button.add-action {
+  border: 0;
+  border-radius: var(--pill);
+  padding: 0 10px 0 8px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+button.add-action:hover:not(:disabled) {
+  background: var(--ground);
+  color: var(--ink);
+}
+/* « Nouvelle pièce » et ajouts de bas de pièce : pleine largeur, comme
+   « + New Section » de Programa */
+.lot-footer > button.add-action,
+s-section > button.add-action {
+  width: 100%;
+  justify-content: center;
+  min-height: 36px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+.lot-summary > strong {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 400;
+}
+.lot-summary a {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+  font-weight: 500;
+}
+.lot-summary a:hover {
+  border-color: var(--line-strong);
+}
+
+/* Libellés des champs d'une ligne : petites capitales espacées */
+.quote-lot label,
+.product-row label,
+.option-fields label {
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.quote-lot input:not([type="checkbox"]):not([type="radio"]) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Total : barre flottante en pilule */
+.total-bar {
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-float);
+  font-size: 13px;
+}
+.total-bar strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panneau catalogue de l'éditeur */
+.catalogue-pane {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.catalogue-pane h2 {
+  font-weight: 500;
+}
+
+/* Menus et fenêtres */
+details.action-menu > div,
+details.brand-picker > div {
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--shadow-float);
+}
+dialog {
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--shadow-float);
+}
+dialog::backdrop {
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+/* Lignes plus serrées : détails et actions en petit texte gris */
+.quote-lot .product-row {
+  padding-top: 14px;
+  padding-bottom: 4px;
+}
+.quote-lot .product-row details > summary,
+.quote-lot .group-footer details > summary {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.quote-lot .group-footer {
+  padding-top: 0;
+  padding-bottom: 8px;
+}
+.quote-lot .group-footer button.add-action {
+  min-height: 28px;
+}
+@media (max-width: 700px) {
+  .quote-lot .group-footer button.add-action {
+    justify-content: flex-start;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Éditeur allégé (Cyril, 02/12/2026 : « beaucoup trop d'informations ») */
+/* Reste visible : produit, quantité, prix, remise, total, prix pro.   */
+/* Passe au second plan : actions de ligne, détails, rappels.          */
+/* ------------------------------------------------------------------ */
+
+/* Le numéro est déjà dans le fil d'Ariane */
+.quote-header .eyebrow {
+  display: none;
+}
+
+/* Les colonnes disent déjà « Prix HTVA » */
+.section-toolbar > span.muted {
+  visibility: hidden;
+}
+
+/* Lien client : une ligne, le bouton à droite */
+.share-panel:not(:has(.share-url)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 10px 12px 10px 16px;
+}
+.share-panel:not(:has(.share-url)) .share-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.share-panel:not(:has(.share-url)) .share-actions {
+  justify-content: flex-end;
+}
+
+/* Prix pro : gris discret, il reste lisible sans tirer l'œil */
+.quote-lot .pro-price {
+  color: var(--ink-3);
+}
+
+/* Actions de ligne : au survol ou quand la ligne est active.
+   Sur écran tactile, elles restent visibles. */
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .group-footer,
+  .quote-lot .product-row .product-details {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .quote-lot .alternative-group:hover .group-footer,
+  .quote-lot .alternative-group:focus-within .group-footer,
+  .quote-lot .group-footer:has(details[open]),
+  .quote-lot .group-footer:has(.alternative-hint),
+  .quote-lot .alternative-group.is-target .group-footer,
+  .quote-lot .product-row:hover .product-details,
+  .quote-lot .product-row:focus-within .product-details,
+  .quote-lot .product-details:has(details[open]) {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .product-row .product-details {
+    margin-top: -6px;
+  }
+  .quote-lot .product-row .product-details details > summary {
+    min-height: 0;
+    padding-block: 0;
+    line-height: 18px;
+  }
+  /* Plus de marge négative : « Détails du produit » de la dernière ligne
+     mordait sur « Proposer une alternative » (Cyril, 03/12/2026). */
+  .quote-lot .group-footer {
+    margin-top: 8px;
+    padding-bottom: 6px;
+  }
+  .quote-lot .group-footer button.add-action,
+  .quote-lot .group-footer details > summary {
+    min-height: 24px;
+    padding-block: 0;
+  }
+}
+/* Téléphone : les actions d'une ligne tiennent sur une seule rangée */
+@media (max-width: 700px) {
+  .quote-lot .group-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 14px;
+    padding-top: 0;
+  }
+  .quote-lot .group-footer button.add-action {
+    width: auto;
+    min-height: 32px;
+    padding-inline: 0;
+    font-size: 12px;
+  }
+  .quote-lot .group-footer > details:not([open]) > summary {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+  .quote-lot .product-row .product-details {
+    margin-top: -4px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Commandes par marque et suivi (Cyril, 02/12/2026)                   */
+/* ------------------------------------------------------------------ */
+.orders-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.orders-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.orders-tabs a span {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.orders-tabs a[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.orders-tabs a[aria-current="page"] span {
+  color: rgba(255, 255, 255, 0.7);
+}
+.orders-group {
+  padding: 18px 20px 6px;
+}
+.orders-group + .orders-group {
+  margin-top: 16px;
+}
+.orders-group h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.orders-empty {
+  padding: 18px 20px;
+}
+.orders-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orders-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(260px, auto);
+  gap: 10px 24px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.orders-project {
+  display: grid;
+  gap: 2px;
+}
+.orders-project a {
+  font-weight: 600;
+}
+.orders-lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.orders-lines small {
+  color: var(--ink-3);
+}
+.orders-qty {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.orders-controls {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.orders-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+.orders-form {
+  flex-wrap: nowrap;
+}
+.orders-form input {
+  flex: 1 1 180px;
+  min-width: 0;
+  width: auto;
+}
+.orders-form button {
+  flex: none;
+  white-space: nowrap;
+}
+.orders-controls form:not(.orders-form) {
+  margin: 0;
+}
+.orders-state {
+  display: inline-grid;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.orders-state small {
+  color: var(--ink-3);
+}
+.orders-state.is-done {
+  color: var(--ok);
+}
+@media (max-width: 900px) {
+  .orders-list > li {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Suivi dans le devis */
+.orders-panel {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.orders-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.orders-panel-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.orders-brands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orders-brands > li,
+.orders-delivery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 20px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.orders-brand {
+  display: grid;
+  gap: 4px;
+}
+@media (max-width: 700px) {
+  .orders-brands > li,
+  .orders-delivery {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Retours du client dans le devis */
+.feedback-panel {
+  border-color: var(--brass, var(--line-strong));
+}
+.feedback-item {
+  display: grid;
+  gap: 8px;
+}
+.feedback-changes {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+}
+.feedback-older summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.feedback-older .feedback-item {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Page client : remarques sans accepter, suivi de commande */
+.cp-feedback .cp-note {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.cp-feedback .cp-form button {
+  justify-self: start;
+  padding: 0 18px;
+}
+.cp-sent {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.cp a.cp-to-feedback {
+  display: block;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
+}
+/* Vider les devis : carte à part, en bas de la page Accès */
+.danger-card {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 20px;
+}
+.danger-card h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.danger-card p {
+  margin: 0;
+  max-width: 70ch;
+}
+.danger-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.danger-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.danger-form button.danger {
+  border-color: #b42318;
+  color: #b42318;
+}
+
+/* ------------------------------------------------------------------ */
+/* Calendrier (validité du devis) : même champ gris, carte flottante   */
+/* ------------------------------------------------------------------ */
+.date-field {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+.date-field-label {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.date-field-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: 400;
+  text-align: left;
+}
+.date-field-trigger span::first-letter {
+  text-transform: uppercase;
+}
+.date-field-trigger svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.date-field-trigger:hover:not(:disabled) {
+  background: var(--line-strong);
+}
+.date-field-trigger[aria-expanded="true"] {
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
+}
+.date-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: min(296px, calc(100vw - 32px));
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.date-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.date-pop-head strong {
+  font-size: var(--t-name);
+  text-transform: capitalize;
+}
+.date-pop-head button {
+  width: var(--compact);
+  min-height: var(--compact);
+  padding: 0;
+  border: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+.date-pop-head button:hover:not(:disabled) {
+  background: var(--ground);
+}
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.date-weekday {
+  padding: 4px 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  text-align: center;
+}
+.date-grid .date-day {
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.date-grid .date-day:hover:not(:disabled) {
+  background: var(--ground);
+}
+.date-grid .date-day[data-outside] {
+  color: var(--ink-3);
+}
+.date-grid .date-day[data-today] {
+  box-shadow: inset 0 0 0 1px var(--line-hover);
+}
+.date-grid .date-day[aria-pressed="true"],
+.date-grid .date-day[aria-pressed="true"]:hover {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+}
+.date-grid .date-day:disabled {
+  color: var(--line-hover);
+  cursor: default;
+}
+.date-pop-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.date-pop-quick button {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* Bleu Mikado du site (Cyril, 03/12/2026 : même bleu pour la continuité ;
+   valeur du thème, mikado-importer docs/PRESTIGE_SETUP.md). */
+:root {
+  --mikado: #1a3f8e;
+  --mikado-hover: #15336f;
+}
+
+/* ------------------------------------------------------------------ */
+/* Accueil architecte : classes en échantillons de matière             */
+/* (Cyril, 03/12/2026 : une vraie identité, sans aplat beige)          */
+/* ------------------------------------------------------------------ */
+.dash-tier {
+  grid-template-columns: minmax(260px, 340px) 1fr;
+  gap: 32px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.dash-tier-now {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+}
+.dash-tier-figures {
+  display: grid;
+  gap: 2px;
+}
+.dash-tier-label {
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dash-tier-now strong {
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.dash-tier-sub {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.dash-tier-goal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dash-tier-bar {
+  height: 3px;
+  border-radius: var(--pill);
+  background: var(--line);
+}
+.dash-tier-bar span {
+  background: var(--mikado);
+}
+
+/* Échantillons : lin, chêne, travertin, laiton, marbre */
+.mat {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 92px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 1px rgba(17, 17, 17, 0.06),
+    0 1px 2px rgba(17, 17, 17, 0.08);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 500;
+}
+.mat-small {
+  width: 22px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.mat-lin {
+  background:
+    repeating-linear-gradient(0deg, rgba(110, 95, 70, 0.07) 0 1px, transparent 1px 2px),
+    repeating-linear-gradient(90deg, rgba(110, 95, 70, 0.06) 0 1px, transparent 1px 2px),
+    repeating-linear-gradient(90deg, transparent 0 13px, rgba(110, 95, 70, 0.05) 13px 15px),
+    linear-gradient(160deg, #eee9df, #ddd5c6);
+}
+.mat-chene {
+  background:
+    repeating-linear-gradient(
+      93deg,
+      rgba(70, 45, 20, 0.16) 0 1px,
+      transparent 1px 6px,
+      rgba(70, 45, 20, 0.09) 6px 8px,
+      transparent 8px 13px
+    ),
+    linear-gradient(170deg, #b99268, #9c7650 55%, #ab8660);
+}
+.mat-travertin {
+  background:
+    radial-gradient(ellipse 9% 3% at 24% 31%, rgba(125, 100, 65, 0.35), transparent),
+    radial-gradient(ellipse 6% 2% at 71% 57%, rgba(125, 100, 65, 0.3), transparent),
+    radial-gradient(ellipse 12% 2.5% at 45% 82%, rgba(125, 100, 65, 0.28), transparent),
+    radial-gradient(ellipse 5% 2% at 82% 18%, rgba(125, 100, 65, 0.3), transparent),
+    linear-gradient(
+      179deg,
+      #e8dfcf 0 14%,
+      #ddd1bc 14% 22%,
+      #e6dccb 22% 41%,
+      #d8cab2 41% 46%,
+      #e4d9c6 46% 68%,
+      #dacdb7 68% 76%,
+      #e7ddcc 76%
+    );
+}
+.mat-laiton {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 2px),
+    linear-gradient(125deg, #9f7a3f, #d8bb7e 42%, #a9843f 60%, #c9a865);
+}
+.mat-marbre {
+  background:
+    linear-gradient(122deg, transparent 47%, rgba(80, 80, 88, 0.22) 48.5%, transparent 50%),
+    linear-gradient(150deg, transparent 64%, rgba(80, 80, 88, 0.12) 65%, transparent 66.5%),
+    linear-gradient(160deg, #f7f6f3, #e9e7e3);
+}
+.mat-autre {
+  background: var(--ink);
+}
+
+/* Bonus de bienvenue : une marque ×2 */
+.dash-welcome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-hover);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.dash-welcome > span {
+  display: grid;
+  gap: 2px;
+}
+.dash-welcome strong {
+  font-size: var(--t-name);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.dash-welcome-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  aspect-ratio: 1;
+  border-radius: var(--pill);
+  background: var(--mikado);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Parrainage : bandeau bleu Mikado */
+.ref-teaser {
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--mikado);
+  color: #fff;
+}
+.ref-teaser > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.ref-teaser-sub {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: var(--t-small);
+}
+.ref-teaser:hover {
+  background: var(--mikado-hover);
+}
+.ref-teaser-go {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  aspect-ratio: 1;
+  border-radius: var(--pill);
+  background: #fff;
+  color: var(--mikado);
+}
+/* Page Parrainage : la carte du lien en bleu Mikado */
+.ref-hero {
+  border: 0;
+  border-radius: 14px;
+  background: var(--mikado);
+  color: #fff;
+}
+.ref-hero h2,
+.ref-hero strong {
+  color: #fff;
+}
+.ref-hero .ref-hero-text {
+  color: rgba(255, 255, 255, 0.65);
+}
+.ref-hero .ref-link button,
+.ref-hero .ref-link button:hover:not(:disabled) {
+  border-color: #fff;
+  background: #fff;
+  color: var(--mikado);
+}
+.ref-hero .ref-share-buttons .button,
+.ref-hero .ref-share-buttons button {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: #fff;
+}
+.ref-hero .ref-share-buttons .button:hover,
+.ref-hero .ref-share-buttons button:hover:not(:disabled) {
+  border-color: #fff;
+  background: transparent;
+}
+.ref-hero .ref-stat {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+}
+.ref-hero .ref-stat dt {
+  color: rgba(255, 255, 255, 0.6);
+}
+.ref-hero .ref-stat dd {
+  color: #fff;
+}
+.ref-request-from {
+  color: var(--ink);
+}
+.ref-sim-range input[type="range"] {
+  accent-color: #fff;
+}
+.ref-sim-dots span.on {
+  background: #fff;
+  border-color: #fff;
+}
+.ref-sim-amount {
+  color: #fff;
+}
+.ref-landing-from .ref-avatar {
+  background: var(--ground);
+  color: var(--ink);
+}
+.ref-perks li {
+  border-left-color: var(--ink);
+}
+
+@media (max-width: 700px) {
+  .dash-tier {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 18px;
+  }
+  .mat:not(.mat-small) {
+    width: 72px;
+  }
+}
+.ref-step-n {
+  background: var(--mikado);
+}
+
+/* ------------------------------------------------------------------ */
+/* En-tête, prix, compte et bas de page (Cyril, 03/12/2026)            */
+/* La marque est celle de la boutique : MIKADO DECO en capitales,      */
+/* comme sur mikadodeco.be. Le compte connecté a sa pastille nommée à  */
+/* droite, qui mène à « Mon compte ».                                  */
+/* ------------------------------------------------------------------ */
+.pro-nav .pro-brand,
+.pro-nav .pro-brand:hover,
+.pro-nav .pro-brand.active,
+.pro-app:has(.quote-workspace) .pro-nav .pro-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.pro-nav .pro-brand > span::before,
+.pro-app:has(.quote-workspace) .pro-brand > span::before {
+  content: none;
+  display: none;
+}
+.pro-nav .pro-brand .mk-wordmark,
+.pro-app:has(.quote-workspace) .pro-brand .mk-wordmark {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .pro-nav .pro-brand .mk-wordmark {
+    font-size: 14px;
+    letter-spacing: 0.16em;
+  }
+}
+
+/* Prix affichés : un menu déroulant qui nomme le prix choisi */
+.pro-nav .price-menu > summary {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+}
+.price-menu > .price-menu-list {
+  min-width: 260px;
+  padding: 6px;
+}
+.price-menu-list button,
+.action-menu > .price-menu-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.price-menu-list button:hover:not(:disabled) {
+  background: var(--ground);
+}
+.price-menu-list button small {
+  grid-column: 1;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+.price-menu-list button::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: center;
+  width: 5px;
+  height: 10px;
+  margin-top: -3px;
+  border-right: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  transform: rotate(45deg);
+}
+.price-menu-list button[aria-pressed="true"]::after {
+  border-color: var(--mikado);
+}
+.price-menu-list button[aria-pressed="true"] span {
+  color: var(--mikado);
+}
+/* Dans le panneau du téléphone et de l'iPad, la même liste à plat */
+.pro-nav-account .price-menu-inline {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.price-menu-title {
+  padding: 0 12px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pro-nav.menu-open .pro-nav-account .price-menu-list button {
+  min-height: var(--touch, 44px);
+}
+
+/* Compte : pastille aux initiales en bleu Mikado, puis le nom du compte */
+.pro-nav .account-link,
+.pro-nav .account-link:hover,
+.pro-nav .account-link.active {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px 0 2px;
+  border: 1px solid transparent;
+  border-radius: var(--pill);
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.pro-nav .account-link:hover,
+.pro-nav .account-link.active {
+  border-color: var(--line-strong);
+}
+.account-initials {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--mikado);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.account-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1320px) {
+  .account-name {
+    display: none;
+  }
+  .pro-nav .account-link,
+  .pro-nav .account-link:hover,
+  .pro-nav .account-link.active {
+    padding: 0 2px;
+  }
+}
+/* Au-dessus de 1180 px, la pastille suffit ; en dessous, « Mon compte » est
+   dans le panneau Menu */
+@media (min-width: 1181px) {
+  .pro-nav .pro-nav-links a.nav-account {
+    display: none;
+  }
+}
+@media (max-width: 1180px) {
+  .pro-nav .pro-nav-end .account-link {
+    display: none;
+  }
+}
+
+/* Bas de page : une ligne discrète, comme une application */
+.pro-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  max-width: 1440px;
+  margin: 48px auto 0;
+  padding: 18px var(--gutter) 28px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.pro-footer span {
+  margin-right: auto;
+}
+.pro-footer a {
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.pro-footer a:hover {
+  color: var(--ink);
+}
+.pro-app:has(.quote-workspace) .pro-footer {
+  display: none;
+}
+@media (max-width: 700px) {
+  .pro-footer {
+    flex-direction: column;
+  }
+}
+
+/* Mon compte : le journal à gauche, le compte à droite */
+.account-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 36px;
+}
+.account-hero-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--mikado);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.account-hero h1 {
+  margin: 0;
+  font-size: var(--t-title);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.account-hero p {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 56px;
+  align-items: start;
+}
+.account-page h2 {
+  margin: 0 0 12px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.feed-day + .feed-day {
+  margin-top: 28px;
+}
+.feed-day h3 {
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.feed-day ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feed-row {
+  display: grid;
+  grid-template-columns: 52px 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.feed-row time {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.feed-actor {
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.feed-client .feed-actor {
+  color: var(--mikado);
+}
+.feed-vous .feed-actor {
+  color: var(--ink-2);
+}
+.feed-mikado .feed-actor {
+  color: var(--brass);
+}
+.feed-row p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.feed-row p a {
+  color: var(--ink-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+.feed-row p a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.feed-row p a small {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.account-empty {
+  color: var(--ink-2);
+}
+.account-side {
+  display: grid;
+  gap: 0;
+}
+.account-block {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.account-block:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.account-block p {
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.account-block a {
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+.account-block p a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.account-class-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.account-class-now strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.account-class-now span:last-child {
+  color: var(--mikado);
+  font-size: 13px;
+  font-weight: 500;
+}
+.account-logout {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.account-logout button {
+  min-height: 36px;
+}
+@media (max-width: 1000px) {
+  .account-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+@media (max-width: 700px) {
+  .feed-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  .feed-row p {
+    grid-column: 2;
+    flex-direction: column;
+  }
+  .account-hero-mark {
+    width: 52px;
+    height: 52px;
+    font-size: 17px;
+  }
+}
+
+/* Parrainage : paiements, avoirs et relevés figés (Cyril, 03/12/2026) */
+.invoice-after {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+.payment-forms {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+.invoice-paid {
+  color: var(--mikado);
+  font-size: 13px;
+  font-weight: 500;
+}
+.invoice-credit > summary {
+  color: var(--ink-2);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+.invoice-credit[open] > summary {
+  margin-bottom: 6px;
+}
+.ref-excluded {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ref-st-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ref-st-list li {
+  display: grid;
+  grid-template-columns: 120px 140px 110px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.ref-st-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.ref-st-list strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: right;
+}
+.ref-st-done {
+  color: var(--mikado);
+}
+.ref-st-wait {
+  color: var(--ink-2);
+}
+.ref-st-settle {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+.ref-st-settle input {
+  flex: 1;
+  min-width: 0;
+}
+.ref-st-empty {
+  margin: 0;
+}
+.ref-group .ref-st-list {
+  margin-top: 8px;
+}
+@media (max-width: 700px) {
+  .ref-st-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ref-st-list li > :nth-child(n + 4) {
+    grid-column: 1 / -1;
+  }
+  .invoice-after,
+  .payment-forms {
+    justify-items: start;
+  }
+}
+.ref-group .ref-st-list,
+.ref-statements > .ref-st-list,
+.ref-statements > .ref-st-empty {
+  padding: 0 20px 8px;
+}
+@media (max-width: 700px) {
+  .ref-group .ref-st-list,
+  .ref-statements > .ref-st-list,
+  .ref-statements > .ref-st-empty {
+    padding: 0 16px 8px;
+  }
+}
+.ref-st-list li:first-child {
+  border-top: 0;
+}
+
+/* Crédit de parrainage (03/12/2026) */
+.invoice-referral {
+  color: var(--mikado);
+  font-size: 13px;
+}
+.invoice-referral strong {
+  font-weight: 600;
+}
+.ref-credit-balance {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ref-statements > p.muted {
+  margin: 0;
+  padding: 12px 20px 4px;
+}
+.ref-ledger li {
+  grid-template-columns: 180px 100px 110px minmax(0, 1fr);
+}
+.ref-ledger li.is-cancelled strong {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.ref-ledger-open strong {
+  color: var(--ink-2);
+}
+.ref-payout {
+  margin: 4px 0 8px;
+  max-width: 520px;
+}
+.ref-group .ref-payout {
+  margin: 4px 20px 12px;
+}
+@media (max-width: 700px) {
+  .ref-statements > p.muted {
+    padding: 12px 16px 4px;
+  }
+  .ref-ledger li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title amount" "date date" "detail detail";
+    gap: 2px 12px;
+  }
+  .ref-ledger li > :nth-child(1) {
+    grid-area: title;
+  }
+  .ref-ledger li > :nth-child(2) {
+    grid-area: date;
+  }
+  .ref-ledger li > :nth-child(3) {
+    grid-area: amount;
+  }
+  .ref-ledger li > :nth-child(4) {
+    grid-area: detail;
+  }
+  .ref-payout {
+    flex-wrap: wrap;
+  }
+  .ref-payout input {
+    flex-basis: 100%;
+  }
+  .ref-group .ref-payout {
+    margin: 4px 16px 12px;
+  }
+}
+
+/* Prénom et nom côte à côte (Cyril, 03/12/2026) */
+.name-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.name-pair > label {
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .name-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Page publique du lien : comment ça se passe (03/12/2026) */
+.ref-landing-steps {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ref-landing-steps h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.ref-landing-steps ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ref-landing-steps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.ref-landing-steps .ref-step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--mikado);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Onglets de Mon compte (03/12/2026) */
+.account-tabs {
+  display: flex;
+  gap: 4px;
+  margin: -12px 0 28px;
+  padding: 4px;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.account-tabs a {
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-2);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.account-tabs a:hover {
+  color: var(--ink);
+}
+.account-tabs a[aria-current="page"] {
+  background: var(--ink);
+  color: #fff;
+}
+.cabinet-page > .account-tabs {
+  margin: 0 0 24px;
+}
+.account-referral {
+  display: grid;
+  gap: 24px;
+  padding: 0;
+}
+.account-referral-lead {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--ink-2);
+}
+
+/* Fiche cabinet : identité figée (03/12/2026) */
+.cabinet-form input[readonly] {
+  background: transparent;
+  border: 1px dashed var(--line-hover);
+  color: var(--ink);
+  cursor: default;
+}
+.cabinet-locked {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: -4px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cabinet-locked svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+.cabinet-locked-hint {
+  margin: -4px 0 0;
+  font-size: 13px;
+}
+.cabinet-form h2.cabinet-sub {
+  margin-top: 12px;
+}
+
+/* Indication sous un champ (TVA de la demande d'accès). */
+.ref-form .field-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.ref-request-note {
+  font-size: 13px;
+  color: var(--warning-ink, #8a5a00);
+}
+.ref-req-lead {
+  margin: 14px 20px 0;
+  font-size: 13.5px;
+}
+
+/* Inscription (Cyril, 03/12/2026) : trois lignes nettes, bouton bleu du site. */
+.signup-perks {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.signup-perks li {
+  position: relative;
+  padding-left: 28px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.signup-perks li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mikado)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 16px no-repeat;
+}
+button.primary.signup-submit {
+  background: var(--mikado);
+  border-color: var(--mikado);
+  color: #fff;
+}
+button.primary.signup-submit:hover:not(:disabled) {
+  background: var(--mikado-hover);
+  border-color: var(--mikado-hover);
+}
+.signup-login {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+}
+.auth-signup {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 14px;
+}
+.auth-signup a,
+.signup-login a {
+  color: var(--mikado);
+  font-weight: 500;
+}
+
+/* Commande directe de l'architecte (Cyril, 03/12/2026) : fermée, une ligne
+   comme le lien client, juste dessous ; ouverte, le montant au prix pro puis
+   la signature. */
+.direct-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  margin: -8px 0 16px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.direct-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.direct-order.is-open {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px;
+  border-color: var(--line-strong);
+}
+.direct-order-form {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+.direct-order-form p {
+  margin: 0;
+}
+.direct-order-sum {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--ground);
+  font-variant-numeric: tabular-nums;
+}
+.direct-order-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.direct-order-sum dt {
+  min-width: 0;
+}
+.direct-order-sum dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.direct-order-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--line-strong);
+  font-weight: 600;
+}
+.direct-order-form > label {
+  display: grid;
+  gap: 6px;
+}
+.direct-order-form > label.decision-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.direct-order-form textarea {
+  resize: vertical;
+}
+@media (max-width: 560px) {
+  .direct-order:not(.is-open) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .direct-order-actions button {
+    width: 100%;
+  }
+}
+
+/* Mon bureau : équipe et invitation des collègues (03/12/2026) */
+.cabinet-form label.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.office-team {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  margin-top: 20px;
+}
+.office-team-head h2 {
+  margin: 0 0 4px;
+}
+.office-team-head p {
+  margin: 0;
+  max-width: 62ch;
+}
+.office-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.office-members li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.office-members li:first-child {
+  border-top: 0;
+}
+.office-members li.is-off {
+  opacity: 0.55;
+}
+.office-initials {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brass-bg);
+  color: var(--brass);
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.office-who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.office-who strong {
+  font-weight: 500;
+}
+.office-who small {
+  overflow-wrap: anywhere;
+}
+.office-actions {
+  display: flex;
+  gap: 12px;
+}
+.office-invite {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+}
+.office-invite h3 {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 500;
+}
+.office-invite-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+}
+.office-invite-fields label {
+  display: grid;
+  gap: 6px;
+}
+.office-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.office-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.office-link input {
+  flex: 1 1 280px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.office-readonly {
+  margin: 0 0 16px;
+}
+@media (max-width: 760px) {
+  .office-invite-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .office-invite-email {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .office-members li {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .office-actions {
+    grid-column: 2;
+  }
+  .office-invite-actions button {
+    width: 100%;
+  }
+}
+
+/* Devis : le PDF est l'action du devis, en bleu Mikado ; « Nouveau devis »
+   reste noir dans la barre du haut (Cyril, 03/12/2026). */
+button.primary.pdf-action {
+  background: var(--mikado);
+  border-color: var(--mikado);
+  color: #fff;
+}
+button.primary.pdf-action:hover:not(:disabled) {
+  background: var(--mikado-hover);
+  border-color: var(--mikado-hover);
+}
+
+/* Total du devis : une carte à côté des pièces, à sa place dans la page,
+   au lieu de la barre flottante qui couvrait les lignes. */
+.lot-summary a.lot-total {
+  border-color: var(--line-strong);
+  background: var(--ground);
+}
+.lot-total > span {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.lot-total > strong {
+  font-weight: 600;
+}
+.lot-total > small {
+  color: var(--ink-2);
+}
+.lot-total .lot-total-pro {
+  display: block;
+  margin: 0;
+}
+
+/* Mon bureau, venu d'un devis : ce qui manque au PDF, et le retour */
+.firm-needed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--mikado);
+  color: #fff;
+}
+.firm-needed p {
+  margin: 0;
+  max-width: 70ch;
+}
+.firm-needed a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* « Organiser » reste à sa place quand on l'ouvre (Cyril, 03/12/2026) :
+   ses réglages s'ouvrent en panneau sous le bouton, aligné à droite, au lieu
+   de passer à la ligne et d'emmener le bouton à gauche. */
+@container devis (min-width: 521px) {
+  .group-footer > details[open] {
+    position: relative;
+    flex-basis: auto;
+    order: 0;
+    margin-left: auto;
+    align-self: center;
+  }
+  .group-footer > details[open] > .group-settings {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    width: 320px;
+    max-width: none;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+}
+
+/* Catalogue du devis : libellé visible au-dessus du champ de recherche */
+.catalogue-pane .catalogue-search {
+  display: grid;
+  flex-basis: 100%;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.catalogue-pane .catalogue-search input[type="search"] {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.catalogue-pane .catalogue-searching {
+  padding: 24px 0;
+  text-align: center;
+}
+
+/* Charte des boutons (Cyril, 03/12/2026) : « Autres actions » et tout menu
+   d'actions ont la même pilule que les boutons voisins (« Mood board »,
+   « Préparer le PDF ») : même bord, même rayon, même hauteur, même texte. */
+.action-menu > summary {
+  min-height: var(--control);
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.action-menu > summary:hover,
+.action-menu[open] > summary {
+  border-color: var(--line-hover);
+  background: var(--surface);
+}

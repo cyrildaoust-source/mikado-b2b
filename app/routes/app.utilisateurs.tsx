@@ -10,17 +10,29 @@ import {
 import { z } from "zod";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
-import { createInvite, normalizeEmail } from "../services/auth.server";
+import {
+  createInvite,
+  normalizeEmail,
+  refusedAdmin,
+  retireOtherAdmins,
+} from "../services/auth.server";
 import { readForm } from "../services/form.server";
-import { acceptedHistory, listClasses } from "../services/classes.server";
+import { purgeQuotes } from "../services/purge.server";
+import { PURGE_WORD } from "../domain/purge";
+import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
+import { officeMap } from "../services/office.server";
 import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/quote";
+import { pageTitle } from "../domain/brand";
+import { withFullName } from "../domain/person";
 
-export const meta = () => [{ title: "Accès · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Accès") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
+  // Un seul compte administrateur : tout autre est désactivé (Cyril, 03/12/2026).
+  await retireOtherAdmins();
   const users = await db.user.findMany({
     orderBy: { createdAt: "asc" },
     select: {
@@ -28,6 +40,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       email: true,
       name: true,
       role: true,
+      house: true,
       active: true,
       lastLoginAt: true,
       passwordHash: true,
@@ -36,21 +49,29 @@ export async function loader({ request }: LoaderFunctionArgs) {
     },
   });
   const now = new Date();
-  const [classes, history] = await Promise.all([
+  const [classes, raw, offices] = await Promise.all([
     listClasses(),
     acceptedHistory(c.shop, null, now),
+    officeMap(),
   ]);
+  // Statut par bureau : un collègue a le statut et le chiffre de son bureau.
+  const history = byOffice(raw, offices, users.map((u) => u.id));
+  const ownerOf = (id: number) => offices.get(id) ?? id;
+  const byId = new Map(users.map((u) => [u.id, u]));
   return {
     users: users.map(({ passwordHash, createdAt, ...u }) => {
+      const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
         classes,
-        u.classId,
+        head?.classId ?? u.classId,
         history.get(u.id) || [],
-        createdAt,
+        head?.createdAt ?? createdAt,
         now,
       );
       return {
         ...u,
+        /** Bureau rejoint : le nom de la personne qui l'a créé. */
+        officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
         volume: status.volume,
         current: status.current,
@@ -65,8 +86,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
 const newUser = z.object({
   name: z.string().trim().min(1).max(150),
   email: z.string().trim().email().max(250),
-  // Case « équipe Mikado Deco » : cochée, l'accès règle l'outil ; sinon architecte.
-  team: z.literal("1").optional(),
+  // Type d'accès : architecte, compte boutique de Mikado Deco (fait des devis,
+  // facturés au client) ou équipe (tableau de bord, règle l'outil).
+  kind: z.enum(["architect", "house"]).default("architect"),
 });
 
 // L'adresse de la page ouverte : un lien créé sur une Preview mène à cette Preview.
@@ -108,24 +130,34 @@ export async function action({ request }: ActionFunctionArgs) {
     };
     if (intent === "class-create") {
       await db.architectClass.create({ data });
-      return { ok: `Classe ${data.name} créée.` };
+      return { ok: `Statut ${data.name} créé.` };
     }
     const id = Number(form.get("id"));
-    if (!Number.isSafeInteger(id)) return { error: "Classe introuvable." };
+    if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
     const done = await db.architectClass.updateMany({ where: { id }, data });
     return done.count
-      ? { ok: `Classe ${data.name} enregistrée.` }
-      : { error: "Classe introuvable." };
+      ? { ok: `Statut ${data.name} enregistré.` }
+      : { error: "Statut introuvable." };
   }
   if (intent === "class-delete") {
     const id = Number(form.get("id"));
-    if (!Number.isSafeInteger(id)) return { error: "Classe introuvable." };
+    if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
     const done = await db.architectClass.deleteMany({ where: { id } });
     return done.count
       ? {
-          ok: "Classe supprimée. Ses architectes suivent maintenant leur chiffre.",
+          ok: "Statut supprimé. Ses architectes suivent maintenant leur chiffre.",
         }
-      : { error: "Classe introuvable." };
+      : { error: "Statut introuvable." };
+  }
+  if (intent === "purge-quotes") {
+    if (String(form.get("confirm") || "").trim().toUpperCase() !== PURGE_WORD)
+      return { error: `Recopiez ${PURGE_WORD} pour confirmer.` };
+    const n = await purgeQuotes(c.shop);
+    return {
+      ok: n
+        ? `${n} devis supprimé${n > 1 ? "s" : ""}. La numérotation repart à zéro.`
+        : "Il n'y avait aucun devis.",
+    };
   }
   if (intent === "user-class") {
     const id = Number(form.get("id")),
@@ -136,15 +168,15 @@ export async function action({ request }: ActionFunctionArgs) {
       (classId !== null &&
         !(await db.architectClass.findUnique({ where: { id: classId } })))
     )
-      return { error: "Classe ou accès introuvable." };
+      return { error: "Statut ou accès introuvable." };
     const done = await db.user.updateMany({ where: { id }, data: { classId } });
     return done.count
-      ? { ok: "Classe enregistrée." }
+      ? { ok: "Statut enregistré." }
       : { error: "Accès introuvable." };
   }
   if (intent === "create") {
-    const parsed = newUser.safeParse(Object.fromEntries(form));
-    if (!parsed.success) return { error: "Vérifiez le nom et l'e-mail." };
+    const parsed = newUser.safeParse(withFullName(Object.fromEntries(form)));
+    if (!parsed.success) return { error: "Vérifiez le prénom, le nom et l'e-mail." };
     const email = normalizeEmail(parsed.data.email);
     if (await db.user.findUnique({ where: { email } }))
       return { error: "Cet e-mail a déjà un accès." };
@@ -152,7 +184,9 @@ export async function action({ request }: ActionFunctionArgs) {
       data: {
         name: parsed.data.name,
         email,
-        role: parsed.data.team ? "admin" : "architect",
+        // Jamais de second administrateur depuis cet écran.
+        role: "architect",
+        house: parsed.data.kind === "house",
       },
     });
     return {
@@ -165,6 +199,8 @@ export async function action({ request }: ActionFunctionArgs) {
     ? await db.user.findUnique({ where: { id } })
     : null;
   if (!user) return { error: "Accès introuvable." };
+  if (intent === "invite" && refusedAdmin(user))
+    return { error: "Aucun lien pour un autre compte administrateur." };
   if (intent === "invite")
     return {
       ok: `Nouveau lien pour ${user.name}.`,
@@ -173,6 +209,11 @@ export async function action({ request }: ActionFunctionArgs) {
   if (intent === "toggle") {
     if (user.id === c.user?.id)
       return { error: "Vous ne pouvez pas retirer votre propre accès." };
+    if (!user.active && refusedAdmin(user))
+      return {
+        error:
+          "Ce compte administrateur ne peut pas être rouvert : seul le compte de Cyril ouvre cette interface.",
+      };
     await db.user.update({
       where: { id },
       data: { active: !user.active },
@@ -189,6 +230,11 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function Users() {
   const { users, me, classes } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  // Le mot recopié ne reste pas dans le champ après l'envoi.
+  const purgeForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (result) purgeForm.current?.reset();
+  }, [result]);
   // Le message (et le lien d'invitation) est en haut de page : on y revient
   // après chaque action, sinon il reste hors de l'écran sur téléphone.
   const feedback = useRef<HTMLDivElement>(null);
@@ -247,23 +293,28 @@ export default function Users() {
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className={u.active ? undefined : "is-off"}>
+                <tr key={u.id} id={`compte-${u.id}`} className={u.active ? undefined : "is-off"}>
                   <td>
                     <span className="user-name">
                       {u.name}
                       {u.id === me && <span className="muted"> · vous</span>}
                     </span>
                     <small>{u.email}</small>
+                    {u.officeOf && (
+                      <small className="muted">Bureau de {u.officeOf}</small>
+                    )}
                   </td>
                   <td>
                     {u.role === "admin" ? (
-                      "Mikado Deco"
+                      "Équipe Mikado Deco"
+                    ) : u.house ? (
+                      "Compte boutique"
                     ) : (
                       <>
                         Architecte
                         <small>
                           <Link to={`/app/cabinet?compte=${u.id}`}>
-                            Fiche cabinet
+                            Fiche bureau
                           </Link>
                         </small>
                       </>
@@ -317,10 +368,16 @@ export default function Users() {
         {/* La clé vide le formulaire une fois l'accès créé. */}
         <Form method="post" className="user-form" key={users.length}>
           <h2>Ajouter une personne</h2>
-          <label>
-            Nom
-            <input name="name" required maxLength={150} autoComplete="off" />
-          </label>
+          <div className="name-pair">
+            <label>
+              Prénom
+              <input name="firstName" required maxLength={70} autoComplete="off" />
+            </label>
+            <label>
+              Nom
+              <input name="lastName" required maxLength={70} autoComplete="off" />
+            </label>
+          </div>
           <label>
             E-mail
             <input
@@ -331,25 +388,48 @@ export default function Users() {
               autoComplete="off"
             />
           </label>
-          <label className="check-row">
-            <input type="checkbox" name="team" value="1" />
-            C'est un membre de l'équipe Mikado Deco (voit tous les devis et règle
-            l'outil)
+          <label>
+            Type d'accès
+            <select name="kind" defaultValue="architect">
+              <option value="architect">Architecte</option>
+              <option value="house">
+                Compte boutique Mikado Deco (fait des devis, facturés au client)
+              </option>
+            </select>
           </label>
           <button className="primary" name="intent" value="create">
             Créer l'accès
           </button>
           <p className="user-form-help">
             L'architecte voit ses propres devis et démarre au palier ouvert dès
-            l'inscription (chiffre 0 €). Un lien d'invitation est créé, à lui
-            envoyer vous-même.
+            l'inscription (chiffre 0 €). Le compte boutique sert à Mikado Deco
+            pour faire ses propres devis : utilisez une autre adresse que celle
+            de l'équipe. Un lien d'invitation est créé, à envoyer vous-même.
           </p>
         </Form>
       </div>
       <Classes
         classes={classes}
-        architects={users.filter((u) => u.role !== "admin" && u.active)}
+        architects={users.filter((u) => u.role !== "admin" && !u.house && u.active)}
       />
+      <section className="list-card danger-card" aria-labelledby="purge-title">
+        <h2 id="purge-title">Vider tous les devis</h2>
+        <p className="muted">
+          Supprime définitivement tous les devis, de tous les architectes, avec
+          leurs versions, liens client, acceptations et mood boards. Les
+          commandes déjà créées dans Shopify ne sont pas touchées. À faire une
+          seule fois, avant le lancement.
+        </p>
+        <Form method="post" className="danger-form" ref={purgeForm}>
+          <label>
+            Recopiez {PURGE_WORD} pour confirmer
+            <input name="confirm" autoComplete="off" required />
+          </label>
+          <button className="danger" name="intent" value="purge-quotes">
+            Supprimer tous les devis
+          </button>
+        </Form>
+      </section>
     </main>
   );
 }
@@ -427,19 +507,20 @@ function Classes({
     <>
       <section className="list-card class-card" aria-labelledby="classes-title">
         <div className="class-head">
-          <h2 id="classes-title">Classes et remises</h2>
+          <h2 id="classes-title">Statuts et remises</h2>
           <p>
-            Chaque architecte voit sa remise et la suivante sur son accueil. Sa
-            classe est la plus haute entre celle choisie plus bas et celle que
-            son chiffre ouvre : devis acceptés HTVA sur les 12 derniers mois.
+            Chaque architecte voit sa remise et la suivante sur son accueil. Son
+            statut est le plus haut entre celui choisi plus bas et celui que
+            son chiffre ouvre : la marchandise que Mikado Deco lui facture au
+            prix pro HTVA, hors livraison, sur les 15 derniers mois.
           </p>
         </div>
         <table className="class-table">
           <thead>
             <tr>
-              <th>Classe</th>
+              <th>Statut</th>
               <th>Remise (%)</th>
-              <th>Palier, € HTVA sur 12 mois</th>
+              <th>Palier, € HTVA sur 15 mois</th>
               <th>
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -448,14 +529,14 @@ function Classes({
           <tbody>
             {classes.map((k) => (
               <tr key={k.id}>
-                <td data-label="Classe">
+                <td data-label="Statut">
                   <input
                     form={`class-${k.id}`}
                     name="name"
                     defaultValue={k.name}
                     required
                     maxLength={60}
-                    aria-label="Nom de la classe"
+                    aria-label="Nom du statut"
                   />
                 </td>
                 <td data-label="Remise (%)">
@@ -468,7 +549,7 @@ function Classes({
                     aria-label="Remise en pour cent"
                   />
                 </td>
-                <td data-label="Palier, € HTVA sur 12 mois">
+                <td data-label="Palier, € HTVA sur 15 mois">
                   <input
                     form={`class-${k.id}`}
                     name="threshold"
@@ -490,7 +571,7 @@ function Classes({
                       onClick={(e) => {
                         if (
                           !window.confirm(
-                            `Supprimer la classe ${k.name} ? Ses architectes suivront leur chiffre.`,
+                            `Supprimer le statut ${k.name} ? Ses architectes suivront leur chiffre.`,
                           )
                         )
                           e.preventDefault();
@@ -503,16 +584,16 @@ function Classes({
               </tr>
             ))}
             <tr className="class-new" key={`new-${classes.length}`}>
-              <td data-label="Nouvelle classe">
+              <td data-label="Nouveau statut">
                 <input
                   form="class-new"
                   name="name"
                   required
                   maxLength={60}
                   placeholder={
-                    classes.length ? "Nouvelle classe" : "Ex. Bronze"
+                    classes.length ? "Nouveau statut" : "Ex. Bronze"
                   }
-                  aria-label="Nom de la nouvelle classe"
+                  aria-label="Nom du nouveau statut"
                 />
               </td>
               <td data-label="Remise (%)">
@@ -522,16 +603,16 @@ function Classes({
                   inputMode="decimal"
                   required
                   placeholder="Ex. 5"
-                  aria-label="Remise de la nouvelle classe, en pour cent"
+                  aria-label="Remise du nouveau statut, en pour cent"
                 />
               </td>
-              <td data-label="Palier, € HTVA sur 12 mois">
+              <td data-label="Palier, € HTVA sur 15 mois">
                 <input
                   form="class-new"
                   name="threshold"
                   inputMode="numeric"
                   placeholder="0 = dès l'inscription"
-                  aria-label="Palier de la nouvelle classe, en euros HTVA"
+                  aria-label="Palier du nouveau statut, en euros HTVA"
                 />
               </td>
               <td className="row-actions">
@@ -552,14 +633,14 @@ function Classes({
       {classes.length > 0 && architects.length > 0 && (
         <section className="list-card class-card" aria-labelledby="class-users">
           <div className="class-head">
-            <h2 id="class-users">Classe des architectes</h2>
+            <h2 id="class-users">Statut des architectes</h2>
           </div>
           <table className="class-table">
             <thead>
               <tr>
                 <th>Architecte</th>
-                <th>Chiffre 12 mois</th>
-                <th>Classe choisie</th>
+                <th>Chiffre 15 mois</th>
+                <th>Statut choisi</th>
                 <th>Remise actuelle</th>
               </tr>
             </thead>
@@ -567,15 +648,15 @@ function Classes({
               {architects.map((u) => (
                 <tr key={u.id}>
                   <td data-label="Architecte">{u.name}</td>
-                  <td data-label="Chiffre 12 mois">{money(u.volume)} HTVA</td>
-                  <td data-label="Classe choisie">
+                  <td data-label="Chiffre 15 mois">{money(u.volume)} HTVA</td>
+                  <td data-label="Statut choisi">
                     <Form method="post" className="class-pick">
                       <input type="hidden" name="id" value={u.id} />
                       <input type="hidden" name="intent" value="user-class" />
                       <select
                         name="classId"
                         defaultValue={u.classId ?? ""}
-                        aria-label={`Classe de ${u.name}`}
+                        aria-label={`Statut de ${u.name}`}
                         onChange={(e) => e.currentTarget.form?.requestSubmit()}
                       >
                         <option value="">Selon le chiffre</option>

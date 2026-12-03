@@ -13,6 +13,10 @@ import finitionCatalogueCss from "./styles/finition-catalogue.css?url";
 import finitionDevisCss from "./styles/finition-devis.css?url";
 import finitionMoodboardCss from "./styles/finition-moodboard.css?url";
 import finitionPagesCss from "./styles/finition-pages.css?url";
+import studioCss from "./styles/studio.css?url";
+import activiteCss from "./styles/activite.css?url";
+import marquesCss from "./styles/marques.css?url";
+import charteCss from "./styles/charte.css?url";
 import {
   Links,
   Meta,
@@ -25,9 +29,10 @@ import {
 } from "react-router";
 import { isDemo } from "./services/context.server";
 import { isStandalone } from "./services/mode.server";
+import { pageTitle, APP_NAME } from "./domain/brand";
 
 export const meta = () => [
-  { title: "Mikado Deco Pro" },
+  { title: pageTitle() },
   // Outil privé : aucune page n'a à apparaître dans un moteur de recherche.
   { name: "robots", content: "noindex, nofollow" },
 ];
@@ -48,6 +53,14 @@ const STYLES = {
     parrainageCss,
     // Base visuelle commune, chargée en dernier : elle a le dernier mot.
     systemeCss,
+    // Direction « studio » (01/12/2026) : elle habille par-dessus tout le reste.
+    studioCss,
+    // Page « Activité » : suivi d'usage des architectes.
+    activiteCss,
+    // Page « Marques » : catalogues, mediabox, 3D et délais par marque.
+    marquesCss,
+    // Charte graphique (03/12/2026) : jetons et composants uniques, en dernier.
+    charteCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss],
 };
@@ -135,7 +148,7 @@ export function ErrorBoundary() {
             </p>
             <div className="error-actions">
               <a className="button primary" href="/app">
-                Ouvrir Mikado Deco Pro
+                Ouvrir {APP_NAME}
               </a>
             </div>
           </div>

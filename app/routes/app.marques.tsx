@@ -1,5 +1,6 @@
+import { useMemo, useState, type ReactNode } from "react";
 import {
-  useActionData,
+  Link,
   useFetcher,
   useLoaderData,
   type ActionFunctionArgs,
@@ -7,27 +8,63 @@ import {
 } from "react-router";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
-import { allVendors, brandRules } from "../services/catalog.server";
+import { allVendors, brandCovers, brandRules, catalogFacets } from "../services/catalog.server";
 import { readForm } from "../services/form.server";
+import { pageTitle } from "../domain/brand";
+import {
+  ACCESS_LABEL,
+  BRAND_LIBRARY_DEFAULTS,
+  DEFAULT_LEAD_TIMES,
+  DEFAULT_MEDIABOXES,
+  brandPage,
+  readBrandForm,
+  type BrandPage,
+  type BrandRow,
+} from "../domain/brand-page";
+import { ACCESS_NOTE } from "../domain/models3d";
 
-export const meta = () => [{ title: "Marques · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Marques") }];
 
+// Page « Marques » (Cyril, 03/12/2026) : les architectes y trouvent catalogues,
+// mediabox, bibliothèque 3D et délai habituel de chaque marque ; Cyril règle sur
+// la même page ce qui est montré, marque par marque.
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  requireAdmin(c);
-  const [vendors, rules] = await Promise.all([
-    allVendors(c.admin).catch(() => [] as string[]),
-    brandRules(),
-  ]);
-  const names = [...new Set([...vendors, ...rules.map((r) => r.vendor)])].sort(
-    (a, b) => a.localeCompare(b, "fr"),
-  );
+  const admin = !c.user || c.user.role === "admin";
+  const rows = (await brandRules()) as BrandRow[];
+  const vendors = admin
+    ? [
+        ...new Set([
+          ...(await allVendors(c.admin).catch(() => [] as string[])),
+          ...rows.map((r) => r.vendor),
+        ]),
+      ]
+    : (await catalogFacets(c.admin).catch(() => ({ vendors: [] as string[] }))).vendors;
+  const names = vendors
+    .filter((v) => v && v !== "Mikado Deco")
+    .sort((a, b) => a.localeCompare(b, "fr"));
+  const covers = await brandCovers(
+    c.admin,
+    names.filter((v) => rows.find((r) => r.vendor === v)?.visible !== false),
+  ).catch(() => ({}) as Awaited<ReturnType<typeof brandCovers>>);
   return {
+    admin,
     brands: names.map((vendor) => {
-      const r = rules.find((x) => x.vendor === vendor);
+      const row = rows.find((r) => r.vendor === vendor);
       return {
-        vendor,
-        visible: r?.visible ?? true,
+        ...brandPage(vendor, row),
+        cover: covers[vendor] || null,
+        // Formulaire de Cyril : valeurs actuelles et valeurs relevées par défaut.
+        edit: admin
+          ? {
+              leadTime: row?.leadTime ?? DEFAULT_LEAD_TIMES[vendor] ?? "",
+              mediabox: row?.mediabox ?? DEFAULT_MEDIABOXES[vendor] ?? "",
+              library3d: row?.library3d ?? BRAND_LIBRARY_DEFAULTS(vendor).url,
+              library3dAccess: row?.library3dAccess ?? BRAND_LIBRARY_DEFAULTS(vendor).access,
+              library3dFormats: row?.library3dFormats ?? BRAND_LIBRARY_DEFAULTS(vendor).formats,
+              note: row?.note ?? "",
+            }
+          : null,
       };
     }),
   };
@@ -39,6 +76,20 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await readForm(request),
     vendor = String(form.get("vendor") || "").slice(0, 255);
   if (!vendor) return { error: "Marque manquante." };
+  if (form.get("intent") === "edit") {
+    const read = readBrandForm(
+      vendor,
+      (n) => String(form.get(n) || ""),
+      (n) => form.getAll(n).map(String),
+    );
+    if ("error" in read) return { error: read.error };
+    await db.brandSetting.upsert({
+      where: { vendor },
+      create: { vendor, visible: true, ...read.data },
+      update: read.data,
+    });
+    return { ok: `${vendor} : fiche enregistrée.` };
+  }
   const visible = form.get("visible") === "on";
   await db.brandSetting.upsert({
     where: { vendor },
@@ -48,97 +99,285 @@ export async function action({ request }: ActionFunctionArgs) {
   return { ok: `${vendor} : réglage enregistré.` };
 }
 
+type Brand = ReturnType<typeof useLoaderData<typeof loader>>["brands"][number];
+
+const fold = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
 export default function Brands() {
-  const { brands } = useLoaderData<typeof loader>();
-  const result = useActionData<typeof action>();
+  const { brands, admin } = useLoaderData<typeof loader>();
+  const [q, setQ] = useState("");
+  const shown = useMemo(
+    () => brands.filter((b) => !q.trim() || fold(b.vendor).includes(fold(q.trim()))),
+    [brands, q],
+  );
   return (
-    <main className="workspace">
-      <header className="list-header">
+    <main className="workspace brands-page">
+      <header className="brands-head">
         <div>
           <h1>Marques</h1>
           <p>
-            Ce que les architectes voient dans le catalogue. Rien n'est modifié
-            dans Shopify ni sur le site public.
+            Catalogues, photos, fichiers 3D et délais habituels des marques que nous
+            proposons.
           </p>
         </div>
+        <label className="brands-search">
+          <span className="visually-hidden">Chercher une marque</span>
+          <input
+            type="search"
+            placeholder="Chercher une marque"
+            value={q}
+            onChange={(e) => setQ(e.currentTarget.value)}
+          />
+        </label>
       </header>
-      {result && "ok" in result && (
-        <p role="status" className="success">
-          {result.ok}
+      {admin && (
+        <p className="muted brands-admin-note">
+          Vous voyez aussi les marques masquées. Les architectes ne voient que les
+          marques visibles. Rien n'est modifié dans Shopify ni sur le site public.
         </p>
       )}
-      {result && "error" in result && (
-        <p role="alert" className="error">
-          {result.error}
-        </p>
+      {shown.length === 0 ? (
+        <p className="muted">Aucune marque ne correspond à « {q} ».</p>
+      ) : (
+        <ul className="brands-grid">
+          {shown.map((b) => (
+            <BrandCard key={b.vendor} brand={b} admin={admin} />
+          ))}
+        </ul>
       )}
-      <div className="list-card">
-        <table className="quote-table brand-table">
-          <thead>
-            <tr>
-              <th>Marque</th>
-              <th>Catalogue des architectes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {brands.map((b) => (
-              <tr key={b.vendor}>
-                <td>{b.vendor}</td>
-                <td>
-                  <BrandToggle vendor={b.vendor} visible={b.visible} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="muted brand-note">
-          Toutes les fiches encodées sont visibles, actives ou en brouillon,
-          gold ou non. Désactivez « Visible » pour retirer une marque du catalogue
-          des architectes. Les fiches archivées n'apparaissent jamais.
-        </p>
-      </div>
+      <p className="muted brands-foot">
+        Délai habituel : délai indicatif de la marque jusqu'à notre showroom, quand la
+        pièce est en stock chez elle. Nous le confirmons sur chaque devis.
+      </p>
     </main>
   );
 }
 
-// Un clic sur l'interrupteur enregistre : pas de bouton Enregistrer.
-function BrandToggle({
-  vendor,
-  visible,
-}: {
-  vendor: string;
-  visible: boolean;
-}) {
-  const fetcher = useFetcher<typeof action>();
-  const pending = fetcher.formData
-    ? fetcher.formData.get("visible") === "on"
-    : undefined;
-  const on = pending ?? visible;
-  const error =
-    fetcher.data && "error" in fetcher.data ? fetcher.data.error : "";
+const ext = { target: "_blank", rel: "noreferrer noopener" } as const;
+
+function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
+  const catalogueHref = `/app/catalogue?marque=${encodeURIComponent(b.vendor)}`;
+  const count = b.cover?.count ?? 0;
   return (
-    <fetcher.Form method="post" className="brand-form">
-      <input type="hidden" name="vendor" value={vendor} />
-      <label className="switch">
-        <input
-          type="checkbox"
-          role="switch"
-          name="visible"
-          checked={on}
-          aria-label={`${vendor} visible dans le catalogue`}
-          onChange={(e) => fetcher.submit(e.currentTarget.form)}
-        />
-        <span>{on ? "Visible" : "Masquée"}</span>
-      </label>
-      <span className="brand-state" role="status">
-        {fetcher.state !== "idle"
-          ? "Enregistrement…"
-          : error
-            ? error
-            : fetcher.data
-              ? "Enregistré"
-              : ""}
-      </span>
-    </fetcher.Form>
+    <li className={`brand-card${b.visible ? "" : " is-hidden"}`}>
+      <Link to={catalogueHref} className="brand-cover" tabIndex={-1} aria-hidden="true">
+        {b.cover?.image ? (
+          <img src={b.cover.image} alt="" loading="lazy" />
+        ) : (
+          <span className="brand-cover-initial">{b.vendor.replace(/^&/, "").charAt(0)}</span>
+        )}
+      </Link>
+      <div className="brand-body">
+        <div className="brand-title">
+          <h2>
+            <Link to={catalogueHref}>{b.vendor}</Link>
+          </h2>
+          {!b.visible && <span className="brand-badge">Masquée</span>}
+          {b.visible && count > 0 && (
+            <span className="brand-count">
+              {count} pièce{count > 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+        {b.leadTime && (
+          <p className="brand-lead">
+            <span className="brand-label">Délai habituel</span>
+            <strong>{b.leadTime}</strong>
+          </p>
+        )}
+        <BrandLinks brand={b} catalogueHref={catalogueHref} />
+        {b.note && <p className="brand-note-text">{b.note}</p>}
+        {admin && <BrandAdmin brand={b} />}
+      </div>
+    </li>
+  );
+}
+
+function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHref: string }) {
+  const lib = b.library;
+  const items: ReactNode[] = [];
+  for (const c of b.catalogues)
+    items.push(
+      <a key={c.url} className="brand-link" href={c.url} {...ext}>
+        <Icon name="book" />
+        {c.label}
+      </a>,
+    );
+  if (b.mediabox)
+    items.push(
+      <a key="media" className="brand-link" href={b.mediabox} {...ext}>
+        <Icon name="photo" />
+        Mediabox
+      </a>,
+    );
+  if (b.productFiles)
+    items.push(
+      <Link key="files" className="brand-link brand-link-3d" to={catalogueHref}>
+        <Icon name="cube" />
+        3D sur les fiches
+      </Link>,
+    );
+  if (lib && lib.access !== "dealer_login")
+    items.push(
+      <a
+        key="lib"
+        className="brand-link"
+        href={lib.url}
+        title={`${lib.formats.length ? lib.formats.join(", ") + ". " : ""}${ACCESS_NOTE[lib.access]}`}
+        {...ext}
+      >
+        <Icon name="cube" />
+        Bibliothèque 3D
+      </a>,
+    );
+  if (!items.length && !(lib && lib.access === "dealer_login")) return null;
+  return (
+    <>
+      {items.length > 0 && <div className="brand-links">{items}</div>}
+      {lib && lib.access === "dealer_login" && (
+        <p className="brand-hint">
+          Fichiers 3D réservés aux revendeurs : demandez-nous le modèle, nous vous
+          l'envoyons.
+        </p>
+      )}
+      {lib && lib.access === "free_account" && (
+        <p className="brand-hint">La bibliothèque 3D demande un compte gratuit.</p>
+      )}
+    </>
+  );
+}
+
+function Icon({ name }: { name: "book" | "photo" | "cube" }) {
+  return (
+    <svg className="brand-icon" viewBox="0 0 16 16" aria-hidden="true">
+      {name === "book" && <path d="M2.5 3c2-.8 3.8-.8 5.5.5 1.7-1.3 3.5-1.3 5.5-.5v9.5c-2-.8-3.8-.8-5.5.5-1.7-1.3-3.5-1.3-5.5-.5zM8 3.5V13" />}
+      {name === "photo" && (
+        <>
+          <rect x="2" y="3" width="12" height="10" rx="1.5" />
+          <path d="m2.5 11 3.5-3.5 3 3 2-2 2.5 2.5" />
+          <circle cx="10.5" cy="6" r="1" />
+        </>
+      )}
+      {name === "cube" && <path d="M8 1.8 13.5 5v6L8 14.2 2.5 11V5zM2.5 5 8 8.2 13.5 5M8 8.2v6" />}
+    </svg>
+  );
+}
+
+/** Réglages de Cyril : visibilité en un clic, fiche de la marque dans un volet. */
+function BrandAdmin({ brand: b }: { brand: Brand }) {
+  const toggle = useFetcher<typeof action>();
+  const edit = useFetcher<typeof action>();
+  const [rows, setRows] = useState(Math.max(1, b.catalogues.length));
+  const pending = toggle.formData ? toggle.formData.get("visible") === "on" : undefined;
+  const on = pending ?? b.visible;
+  const e = b.edit!;
+  const editResult = edit.data;
+  return (
+    <div className="brand-admin">
+      <toggle.Form method="post" className="brand-form">
+        <input type="hidden" name="vendor" value={b.vendor} />
+        <label className="switch">
+          <input
+            type="checkbox"
+            role="switch"
+            name="visible"
+            checked={on}
+            aria-label={`${b.vendor} visible pour les architectes`}
+            onChange={(ev) => toggle.submit(ev.currentTarget.form)}
+          />
+          <span>{on ? "Visible" : "Masquée"}</span>
+        </label>
+      </toggle.Form>
+      <details className="brand-edit">
+        <summary>Modifier</summary>
+        <edit.Form method="post" className="brand-edit-form">
+          <input type="hidden" name="vendor" value={b.vendor} />
+          <input type="hidden" name="intent" value="edit" />
+          <label>
+            Délai habituel
+            <input name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3-4 semaines" maxLength={60} />
+          </label>
+          <fieldset>
+            <legend>Catalogues</legend>
+            {Array.from({ length: rows }, (_, i) => (
+              <div className="brand-edit-pair" key={i}>
+                <input
+                  name="catalogueLabel"
+                  defaultValue={b.catalogues[i]?.label || ""}
+                  placeholder="Nom, ex. Collection 2026"
+                  aria-label={`Nom du catalogue ${i + 1}`}
+                  maxLength={80}
+                />
+                <input
+                  name="catalogueUrl"
+                  type="url"
+                  defaultValue={b.catalogues[i]?.url || ""}
+                  placeholder="https://… (PDF ou page)"
+                  aria-label={`Lien du catalogue ${i + 1}`}
+                />
+              </div>
+            ))}
+            {rows < 12 && (
+              <button type="button" className="brand-add" onClick={() => setRows(rows + 1)}>
+                Ajouter un catalogue
+              </button>
+            )}
+          </fieldset>
+          <label>
+            Mediabox (photos, fiches techniques)
+            <input name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
+          </label>
+          <fieldset>
+            <legend>Bibliothèque 3D de la marque</legend>
+            <input
+              name="library3d"
+              type="url"
+              defaultValue={e.library3d}
+              placeholder="https://…"
+              aria-label="Lien de la bibliothèque 3D"
+            />
+            <div className="brand-edit-pair">
+              <select name="library3dAccess" defaultValue={e.library3dAccess} aria-label="Accès">
+                {Object.entries(ACCESS_LABEL).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <input
+                name="library3dFormats"
+                defaultValue={e.library3dFormats}
+                placeholder="Formats : DWG, SKP, RFA"
+                aria-label="Formats"
+                maxLength={120}
+              />
+            </div>
+          </fieldset>
+          <label>
+            Mot de Mikado (facultatif)
+            <textarea
+              name="note"
+              defaultValue={e.note}
+              rows={2}
+              maxLength={280}
+              placeholder="ex. Échantillons de tissus disponibles au showroom."
+            />
+          </label>
+          <p className="muted brand-edit-help">
+            Un champ vidé n'apparaît plus. Délais et liens déjà remplis viennent des
+            relevés de l'importateur.
+          </p>
+          <div className="brand-edit-actions">
+            <button type="submit" className="primary" disabled={edit.state !== "idle"}>
+              {edit.state !== "idle" ? "Enregistrement…" : "Enregistrer"}
+            </button>
+            <span role="status" className={editResult && "error" in editResult ? "error" : "muted"}>
+              {editResult ? ("error" in editResult ? editResult.error : "Enregistré") : ""}
+            </span>
+          </div>
+        </edit.Form>
+      </details>
+    </div>
   );
 }

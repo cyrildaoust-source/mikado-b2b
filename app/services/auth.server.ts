@@ -1,6 +1,7 @@
 import { createCookieSessionStorage, redirect } from "react-router";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import db from "../db.server";
+import { recordAccount } from "./activity.server";
 
 function scryptAsync(password: string, salt: Buffer, keylen: number) {
   return new Promise<Buffer>((resolve, reject) =>
@@ -71,6 +72,45 @@ export function passwordProblem(password: string) {
 
 export const normalizeEmail = (e: string) => e.trim().toLowerCase();
 
+/**
+ * Une seule adresse ouvre l'interface Mikado Deco (Cyril, 03/12/2026) :
+ * ADMIN_EMAIL, sinon BOOTSTRAP_ADMIN_EMAIL (l'adresse du premier accès, qui
+ * sert aussi de secours). Aucune autre, jamais.
+ */
+export function ownerEmail(): string | null {
+  const raw = process.env.ADMIN_EMAIL || process.env.BOOTSTRAP_ADMIN_EMAIL || "";
+  return raw.trim() ? normalizeEmail(raw) : null;
+}
+
+/**
+ * Ce compte administrateur est-il admis ? En production sans adresse
+ * configurée : aucun (refus par défaut). En local et en test, sans adresse,
+ * les comptes administrateurs restent utilisables.
+ */
+export function adminAllowed(email: string) {
+  const owner = ownerEmail();
+  if (!owner) return process.env.NODE_ENV !== "production";
+  return normalizeEmail(email) === owner;
+}
+
+/** Compte administrateur qui n'est pas celui de Cyril : refusé partout. */
+export const refusedAdmin = (u: { role: string; email: string }) =>
+  u.role === "admin" && !adminAllowed(u.email);
+
+/**
+ * Retire l'accès à tout autre compte administrateur (désactivé, jamais
+ * supprimé). Sans adresse configurée, ne touche à rien.
+ */
+export async function retireOtherAdmins() {
+  const owner = ownerEmail();
+  if (!owner) return 0;
+  const done = await db.user.updateMany({
+    where: { role: "admin", email: { not: owner }, active: true },
+    data: { active: false },
+  });
+  return done.count;
+}
+
 export async function currentUser(
   request: Request,
 ): Promise<SessionUser | null> {
@@ -78,7 +118,8 @@ export async function currentUser(
   const id = session.get("userId");
   if (typeof id !== "number") return null;
   const user = await db.user.findUnique({ where: { id } });
-  if (!user || !user.active || !user.passwordHash) return null;
+  if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
+    return null;
   return {
     id: user.id,
     email: user.email,
@@ -193,8 +234,11 @@ export async function login(
     );
   const user = await db.user.findUnique({ where: { email: address } });
   const ok = await verifyPassword(password, user?.passwordHash || DUMMY_HASH);
-  if (!user || !user.active || !user.passwordHash || !ok) {
+  if (!user || !user.active || !user.passwordHash || !ok || refusedAdmin(user)) {
     await recordFailure(request, address);
+    // Suivi : un compte existant qui n'arrive pas à se connecter.
+    if (user?.active && user.passwordHash)
+      await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
   }
   await db.authThrottle.deleteMany({ where: { key: `email:${address}` } });
@@ -202,6 +246,8 @@ export async function login(
     where: { id: user.id },
     data: { lastLoginAt: new Date() },
   });
+  await recordAccount(user.id, "login").catch(() => null);
+  if (user.role === "admin") await retireOtherAdmins();
   return startSession(request, user.id, next);
 }
 
@@ -252,7 +298,8 @@ export async function findInvite(token: string) {
     !invite ||
     invite.usedAt ||
     invite.expiresAt < new Date() ||
-    !invite.user.active
+    !invite.user.active ||
+    refusedAdmin(invite.user)
   )
     return null;
   return invite;
@@ -269,5 +316,6 @@ export async function acceptInvite(token: string, password: string) {
     db.invite.update({ where: { id: invite.id }, data: { usedAt: new Date() } }),
     db.user.update({ where: { id: invite.userId }, data: { passwordHash } }),
   ]);
+  await recordAccount(invite.userId, "invite").catch(() => null);
   return invite.userId;
 }

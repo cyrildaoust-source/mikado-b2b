@@ -14,8 +14,9 @@ import {
   findInvite,
   startSession,
 } from "../services/auth.server";
+import { pageTitle, APP_NAME } from "../domain/brand";
 
-export const meta = () => [{ title: "Invitation · Mikado Deco Pro" }];
+export const meta = () => [{ title: pageTitle("Invitation") }];
 
 export async function loader({ params }: LoaderFunctionArgs) {
   if (!isStandalone()) throw redirect("/app");
@@ -48,7 +49,7 @@ export default function Invitation() {
   return (
     <main className="auth-page">
       <div className="auth-card">
-        <p className="auth-brand">Mikado Deco · Pro</p>
+        <p className="auth-brand">{APP_NAME}</p>
         {data.valid ? (
           <Form method="post">
             <h1>Bienvenue {data.name}</h1>
@@ -83,6 +84,13 @@ export default function Invitation() {
             <button className="primary" disabled={busy}>
               {busy ? "Ouverture…" : "Ouvrir mon accès"}
             </button>
+            <p className="auth-terms">
+              En ouvrant votre accès, vous acceptez les{" "}
+              <a href="/conditions" target="_blank" rel="noreferrer">
+                conditions d'utilisation
+              </a>
+              , dont le suivi de votre utilisation de l'outil par Mikado Deco.
+            </p>
           </Form>
         ) : (
           <>

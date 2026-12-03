@@ -1,6 +1,11 @@
 import { SharePanel } from "./quote/SharePanel";
 import { DecisionPanel } from "./quote/DecisionPanel";
-import type { CurrentDecision } from "../services/decision.server";
+import { DirectOrderPanel } from "./quote/DirectOrderPanel";
+import type { CurrentDecision, DirectOrderPreview } from "../services/decision.server";
+import type { QuoteFeedbackView } from "../services/feedback.server";
+import type { ProjectOrders } from "../services/orders.server";
+import { FeedbackPanel } from "./quote/FeedbackPanel";
+import { ProjectOrdersPanel } from "./orders/OrderControls";
 import type { ActiveShare } from "../services/share.server";
 import { ProPrice } from "./ProPrice";
 import { proBilling, publicMerchandise } from "../domain/pro";
@@ -110,10 +115,22 @@ export default function Editor({
   decision = null,
   signerName = "",
   canSign = false,
+  directOrder = null,
+  firmMissing = [],
+  feedbacks = [],
+  orders = null,
+  ordersEditable = false,
 }: {
   decision?: CurrentDecision | null;
+  feedbacks?: QuoteFeedbackView[];
+  orders?: ProjectOrders | null;
+  ordersEditable?: boolean;
   signerName?: string;
   canSign?: boolean;
+  /** Commande directe ouverte : montant que Mikado Deco facturera. */
+  directOrder?: DirectOrderPreview | null;
+  /** Champs de « Mon bureau » qui manquent au PDF de l'architecte. */
+  firmMissing?: string[];
   q: RecordQuote;
   /** Lien en ligne actif du devis, sans son jeton. */
   share?: ActiveShare | null;
@@ -580,6 +597,12 @@ export default function Editor({
     );
   }
   function prepare() {
+    // Fiche du bureau incomplète : on y va directement, puis retour ici
+    // avec le PDF à préparer (Cyril, 03/12/2026).
+    if (firmMissing.length && !embedded) {
+      navigate(`/app/cabinet?retour=/app/quotes/${q.id}`);
+      return;
+    }
     const valid = quoteSchema.safeParse(s);
     if (!valid.success) {
       setError(valid.error.issues.map((i) => i.message).join(" "));
@@ -587,6 +610,15 @@ export default function Editor({
     }
     setModal("pdf");
   }
+  // Retour de « Mon bureau » une fois la fiche remplie : le PDF s'ouvre.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("pdf") !== "1") return;
+    url.searchParams.delete("pdf");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (!firmMissing.length) prepare();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Les blocs du devis, assemblés différemment selon l'écran : colonne
   // de droite dans l'admin Shopify, espace de travail dans l'outil pro.
   const productsSection = (
@@ -904,20 +936,16 @@ export default function Editor({
             <s-section heading="Prestations">
               <div className="section-toolbar">
                 <p className="muted">
-                  Menuiserie, carrelage, peinture, installation… Seules les
-                  prestations cochées entrent dans le total.
+                  Vos prestations, à vos prix : pose, menuiserie, peinture…
+                  Seules les prestations cochées entrent dans le total.
                 </p>
+                {/* Prestations saisies librement, à vos prix : plus de
+                    catalogue ici (Cyril, 03/12/2026). */}
                 <div>
                   <button
                     onClick={() => setCustom({ kind: "products", extra: true })}
                   >
                     Ajouter une prestation
-                  </button>
-                  <button
-                    className="text-button"
-                    onClick={() => pick({ kind: "products", extra: true })}
-                  >
-                    Depuis le catalogue
                   </button>
                 </div>
               </div>
@@ -1075,7 +1103,15 @@ export default function Editor({
   );
   const paymentSection = (
             <s-section heading="Paiement et livraison">
-              <PaymentTerms state={s} onChange={change} />
+              <PaymentTerms
+                state={s}
+                onChange={change}
+                hint={
+                  admin
+                    ? undefined
+                    : "Entre vous et votre client. Mikado Deco vous facture selon ses propres conditions, quelles que soient celles choisies ici."
+                }
+              />
               <details className="notes-details">
                 <summary>Note visible sur le devis</summary>
                 <textarea
@@ -1354,7 +1390,7 @@ export default function Editor({
                   Préparer une nouvelle version PDF
                 </button>
               )}
-              {!demo && !locked && (
+              {admin && !demo && !locked && (
                 <button disabled={busy || dirty} onClick={() => send("photos")}>
                   Compléter les photos Shopify
                 </button>
@@ -1409,7 +1445,7 @@ export default function Editor({
           <button
             disabled={busy}
             onClick={ready && !dirty ? () => download(q.version) : prepare}
-            className="primary"
+            className="primary pdf-action"
           >
             {working
               ? "Préparation…"
@@ -1419,11 +1455,9 @@ export default function Editor({
           </button>
         </div>
       </header>
-      {q.status === "draft" && ready && !dirty && (
+      {q.status === "draft" && ready && !dirty && current?.sentAt && (
         <p className="muted">
-          {current?.sentAt
-            ? `Envoi déclaré le ${new Date(current.sentAt).toLocaleDateString("fr-BE")}.`
-            : "PDF prêt, pas encore déclaré envoyé. Après votre envoi par e-mail ou WhatsApp, cliquez sur « Marquer comme envoyé »."}
+          {`Envoi déclaré le ${new Date(current.sentAt).toLocaleDateString("fr-BE")}.`}
         </p>
       )}
       {decision && (
@@ -1433,26 +1467,30 @@ export default function Editor({
           canSign={canSign}
         />
       )}
-      {q.status === "draft" &&
-        (ready && !dirty ? (
-          <SharePanel
-            version={q.version}
-            publishedNumber={current?.publishedNumber ?? null}
-            share={share}
-            disabled={busy}
-          />
-        ) : (
-          <section className="share-panel" aria-label="Proposition en ligne">
-            <div className="share-head">
-              <strong>Proposition en ligne</strong>
-              <span className="muted">
-                {dirty
-                  ? "Enregistrez puis préparez le PDF : le bouton « Créer le lien » apparaîtra ici."
-                  : "Préparez le PDF : le bouton « Créer le lien » apparaîtra ici."}
-              </span>
-            </div>
-          </section>
-        ))}
+      {orders && <ProjectOrdersPanel project={orders} editable={ordersEditable} />}
+      {q.status === "draft" && feedbacks.length > 0 && (
+        <FeedbackPanel feedbacks={feedbacks} version={q.version} disabled={busy || dirty} />
+      )}
+      {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
+          à faire ici, donc rien à l'écran (Cyril, 02/12/2026). */}
+      {q.status === "draft" && ready && !dirty && (
+        <SharePanel
+          version={q.version}
+          publishedNumber={current?.publishedNumber ?? null}
+          share={share}
+          disabled={busy}
+        />
+      )}
+      {/* L'architecte peut aussi commander lui-même, sans signature du
+          client (Cyril, 03/12/2026). */}
+      {q.status === "draft" && ready && !dirty && directOrder && (
+        <DirectOrderPanel
+          version={q.version}
+          preview={directOrder}
+          signerName={signerName}
+          disabled={busy}
+        />
+      )}
       {demo && (
         <div className="demo-ribbon">
           Démonstration · catalogue fictif · aucune commande réelle
@@ -1540,9 +1578,11 @@ export default function Editor({
           </div>
         </div>
       )}
-      {sections.length > 1 && (
+      {/* Le total vit avec les pièces, à sa place, et non plus dans une barre
+          flottante qui couvrait les lignes (Cyril, 03/12/2026). */}
+      {!embedded && sections.length > 0 && (
         <nav className="lot-summary" aria-label="Sommaire des pièces">
-          <strong>Vos pièces</strong>
+          <strong>{sections.length > 1 ? "Vos pièces" : "Total"}</strong>
           <div>
             {sections.map((section, index) => (
               <a key={section.id} href={`#lot-${section.id}`}>
@@ -1566,6 +1606,18 @@ export default function Editor({
                 </small>
               </a>
             ))}
+            <a className="lot-total" href="#recapitulatif">
+              <span>Total du devis</span>
+              <strong>{money(fiscal.net)} HTVA</strong>
+              <small>{money(fiscal.gross)} TVAC</small>
+              <ProPrice
+                always
+                cents={publicMerchandise(s)}
+                compute={(d) => proBilling(s, d).merchandisePro}
+                className="lot-total-pro"
+                label="Prix pro"
+              />
+            </a>
           </div>
         </nav>
       )}
@@ -1622,18 +1674,6 @@ export default function Editor({
               {shopifySection}
             </div>
           </div>
-          <a className="total-bar" href="#recapitulatif">
-            <span>Total HTVA</span>
-            <strong>{money(fiscal.net)}</strong>
-            <span className="total-bar-gross">TVAC {money(fiscal.gross)}</span>
-            <ProPrice
-              always
-              cents={publicMerchandise(s)}
-              compute={(d) => proBilling(s, d).merchandisePro}
-              className="total-bar-pro"
-              label="Marchandise au prix pro"
-            />
-          </a>
         </div>
       )}
       {picker && (
@@ -1649,28 +1689,32 @@ export default function Editor({
           onClose={() => setModal(null)}
         >
           <p className="muted">
-            Ces coordonnées sont enregistrées dans le devis. Aucune fiche client
-            Shopify n’est créée automatiquement.
+            {admin
+              ? "Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement."
+              : "Ces coordonnées restent dans votre devis. Mikado Deco ne les utilise que pour livrer."}
           </p>
-          <button
-            disabled={locked}
-            onClick={() => {
-              setModal(null);
-              pick({ kind: "customers" });
-            }}
-          >
-            Rechercher un client Shopify
-          </button>
+          {admin && (
+            <button
+              disabled={locked}
+              onClick={() => {
+                setModal(null);
+                pick({ kind: "customers" });
+              }}
+            >
+              Rechercher un client Shopify
+            </button>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              // La facturation se saisit d'abord ; « même adresse » copie la
-              // facturation vers la livraison (adresse de la commande Shopify).
+              // La livraison se saisit d'abord ; « facturation identique »
+              // copie la livraison vers la facturation (Cyril, 03/12/2026) :
+              // tout le monde ne veut pas une facture au nom d'une société.
               const d = withClientNames({
                 ...clientDraft,
-                shipping: clientDraft.billingSame
-                  ? clientDraft.billing
-                  : clientDraft.shipping,
+                billing: clientDraft.billingSame
+                  ? clientDraft.shipping
+                  : clientDraft.billing,
               });
               change({
                 ...s,
@@ -1747,14 +1791,14 @@ export default function Editor({
                   />
                 </label>
               </div>
-              <h3>Adresse de facturation</h3>
+              <h3>Adresse de livraison</h3>
               <AddressFields
-                value={clientDraft.billing}
-                onChange={(billing) =>
-                  setClientDraft({ ...clientDraft, billing })
+                value={clientDraft.shipping}
+                onChange={(shipping) =>
+                  setClientDraft({ ...clientDraft, shipping })
                 }
               />
-              <h3>Adresse de livraison</h3>
+              <h3>Adresse de facturation</h3>
               <label className="check">
                 <input
                   type="checkbox"
@@ -1763,21 +1807,21 @@ export default function Editor({
                     setClientDraft({
                       ...clientDraft,
                       billingSame: e.target.checked,
-                      shipping: e.target.checked
-                        ? clientDraft.shipping
-                        : clientDraft.shipping.address1
-                          ? clientDraft.shipping
-                          : clientDraft.billing,
+                      billing: e.target.checked
+                        ? clientDraft.billing
+                        : clientDraft.billing.address1
+                          ? clientDraft.billing
+                          : clientDraft.shipping,
                     })
                   }
                 />
-                Livrer à l’adresse de facturation
+                Facturation identique à la livraison
               </label>
               {!clientDraft.billingSame && (
                 <AddressFields
-                  value={clientDraft.shipping}
-                  onChange={(shipping) =>
-                    setClientDraft({ ...clientDraft, shipping })
+                  value={clientDraft.billing}
+                  onChange={(billing) =>
+                    setClientDraft({ ...clientDraft, billing })
                   }
                 />
               )}

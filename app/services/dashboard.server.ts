@@ -17,6 +17,7 @@ import {
   type Stage,
 } from "../domain/dashboard";
 import { gql, type Admin } from "./shopify-api.server";
+import { loadOrders, type ProjectOrders } from "./orders.server";
 
 // Tableau de bord : les devis du compte (tous pour Mikado Deco), classés par
 // étape, avec les délais des produits et l'état des commandes Shopify.
@@ -52,6 +53,10 @@ export type DashboardQuote = {
   leadMissing: number;
   leadProducts: number;
   arrival: { from: string; to: string } | null;
+  /** Commandes chez les marques, cochées par Mikado Deco (projet contresigné ou commandé). */
+  progress: ProjectOrders["progress"] | null;
+  /** Dernier retour du client sans acceptation, s'il est plus récent que la version. */
+  feedbackAt: string | null;
 };
 
 export type Dashboard = {
@@ -156,10 +161,18 @@ export async function loadDashboard(
           updatedAt: true,
         },
       },
+      feedbacks: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { createdAt: true, revisionId: true },
+      },
+      // Commande directe de l'architecte : libellé « Commandé directement ».
+      decisions: { where: { direct: true, status: { not: "reopened" } }, select: { direct: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
         select: {
+          id: true,
           version: true,
           publishedNumber: true,
           sentAt: true,
@@ -204,6 +217,15 @@ export async function loadDashboard(
           : [],
       ),
     );
+  } catch {
+    shopifyError = true;
+  }
+
+  let progress = new Map<number, ProjectOrders["progress"]>();
+  try {
+    const o = await loadOrders(shop, admin, { owner });
+    progress = new Map(o.projects.map((p) => [p.quoteId, p.progress]));
+    if (o.shopifyError) shopifyError = true;
   } catch {
     shopifyError = true;
   }
@@ -272,6 +294,13 @@ export async function loadDashboard(
       arrival: win
         ? { from: win.from.toISOString(), to: win.to.toISOString() }
         : null,
+      progress: progress.get(q.id) ?? null,
+      // Retour sur la dernière révision publiée : l'architecte n'a pas encore
+      // envoyé de nouvelle version.
+      feedbackAt:
+        q.feedbacks[0] && q.feedbacks[0].revisionId === q.revisions[0]?.id
+          ? q.feedbacks[0].createdAt.toISOString()
+          : null,
     };
   });
   return {

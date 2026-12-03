@@ -20,8 +20,8 @@ test("fiche cabinet : TVA normalisée, e-mail vide admis", () => {
 
 test("fiche cabinet : champs requis pour une proposition", () => {
   assert.deepEqual(firmMissing({ name: "", address: "a", vat: "" }), [
-    "le nom du cabinet",
-    "le numéro de TVA",
+    "le nom du bureau",
+    "le numéro d'entreprise",
   ]);
   assert.deepEqual(firmMissing({ name: "n", address: "a", vat: "v" }), []);
 });
@@ -34,4 +34,12 @@ test("logo : le type vient du contenu, pas du nom", () => {
   assert.equal(sniffImage(jpg), "image/jpeg");
   assert.equal(sniffImage(webp), "image/webp");
   assert.equal(sniffImage(new TextEncoder().encode("<svg onload=x>")), null);
+});
+
+test("retour vers le devis après « Mon bureau » : seulement un chemin de devis", async () => {
+  const { quoteReturn, firmMissingFields } = await import("../app/services/firm.server");
+  assert.equal(quoteReturn("/app/quotes/12"), "/app/quotes/12");
+  for (const bad of ["https://exemple.be", "//exemple.be", "/app/quotes/12/../../x", "/app/cabinet", "", null])
+    assert.equal(quoteReturn(bad), null);
+  assert.deepEqual(firmMissingFields({ name: "A", address: "", vat: "" }), ["address", "vat"]);
 });

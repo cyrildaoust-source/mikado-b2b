@@ -16,9 +16,10 @@ import {
   initialChoices,
   type Choices,
 } from "../domain/proposal";
-import { safeLogo, sellerLines, type Seller } from "../domain/seller";
+import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/seller";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
+import { splitName } from "../domain/person";
 
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", {
@@ -65,7 +66,12 @@ export function ClientProposal({
   pdfHref,
   decision = null,
   error,
+  feedback = null,
+  feedbackError,
 }: {
+  /** Dernier envoi de choix et remarques sans acceptation. */
+  feedback?: { name: string; at: string } | null;
+  feedbackError?: string;
   /** Décision déjà enregistrée : la page passe en lecture seule. */
   decision?: {
     name: string;
@@ -84,7 +90,14 @@ export function ClientProposal({
   const [picked, setChoices] = useState<Choices>(() => initialChoices(state));
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
-  const busy = useNavigation().state !== "idle";
+  const navigation = useNavigation();
+  const busy = navigation.state !== "idle";
+  // Quel envoi est en cours : remarques ou acceptation. Les deux boutons sont
+  // bloqués pendant l'envoi ; en cas d'échec, la saisie reste en place.
+  const sending =
+    navigation.state === "submitting"
+      ? String(navigation.formData?.get("intent") ?? "")
+      : "";
   // Le bouton reste grisé tant que les deux cases ne sont pas cochées.
   const [terms, setTerms] = useState(false);
   const [firm, setFirm] = useState(false);
@@ -283,6 +296,76 @@ export function ClientProposal({
       </section>
 
       {!locked && (
+        <section className="cp-section cp-feedback" id="remarques">
+          <h2>Pas encore prêt à valider ?</h2>
+          <p className="cp-note">
+            Envoyez vos choix et vos questions à {from}, sans engagement. Vos
+            choix ci-dessus partent avec votre message ; une proposition
+            ajustée vous revient.
+          </p>
+          {feedback && (
+            <p className="cp-sent" role="status">
+              Message envoyé le{" "}
+              {new Date(feedback.at).toLocaleString("fr-BE", {
+                dateStyle: "long",
+                timeStyle: "short",
+                timeZone: "Europe/Brussels",
+              })}
+              . Vous pouvez en envoyer un autre.
+            </p>
+          )}
+          <Form method="post" className="cp-form" key={feedback?.at ?? "new"}>
+            <input type="hidden" name="choices" value={JSON.stringify(choices)} />
+            <div className="cp-names">
+              <label>
+                Prénom
+                <input
+                  name="firstName"
+                  autoComplete="given-name"
+                  required
+                  maxLength={60}
+                  defaultValue={
+                    feedback ? splitName(feedback.name).first : s.firstName || ""
+                  }
+                />
+              </label>
+              <label>
+                Nom
+                <input
+                  name="lastName"
+                  autoComplete="family-name"
+                  required
+                  maxLength={60}
+                  defaultValue={
+                    feedback ? splitName(feedback.name).last : s.lastName || ""
+                  }
+                />
+              </label>
+            </div>
+            <label>
+              Vos remarques ou questions
+              <textarea name="message" rows={4} required maxLength={2000} />
+            </label>
+            {feedbackError && (
+              <p role="alert" className="error">
+                {feedbackError}
+              </p>
+            )}
+            <button
+              name="intent"
+              value="feedback"
+              disabled={busy}
+              aria-busy={sending === "feedback" || undefined}
+            >
+              {sending === "feedback"
+                ? "Envoi des remarques…"
+                : "Envoyer mes choix et remarques"}
+            </button>
+          </Form>
+        </section>
+      )}
+
+      {!locked && (
         <section className="cp-section cp-accept" id="accepter">
           <h2>Accepter la proposition</h2>
           <p className="cp-note">
@@ -345,8 +428,11 @@ export function ClientProposal({
               name="intent"
               value="accept"
               disabled={busy || !terms || !firm}
+              aria-busy={sending === "accept" || undefined}
             >
-              {busy ? "Envoi…" : "Accepter le devis avec obligation de paiement"}
+              {sending === "accept"
+                ? "Enregistrement de l’acceptation…"
+                : "Accepter le devis avec obligation de paiement"}
             </button>
           </Form>
         </section>
@@ -356,7 +442,7 @@ export function ClientProposal({
         <strong>{from}</strong>
         {lines.address && <span className="preline">{lines.address}</span>}
         {lines.contact.length > 0 && <span>{lines.contact.join(" · ")}</span>}
-        {seller?.vat && <span>TVA {seller.vat}</span>}
+        {seller?.vat && <span>{sellerVatLabel(seller)} {seller.vat}</span>}
       </footer>
 
       <aside className="cp-total" aria-live="polite">
@@ -385,6 +471,21 @@ export function ClientProposal({
                 <span>{money(st.amount)}</span>
               </div>
             ))}
+            {!locked && (
+              <a
+                className="cp-to-feedback"
+                href="#remarques"
+                onClick={() => {
+                  if (
+                    summary.current &&
+                    !window.matchMedia("(min-width: 1024px)").matches
+                  )
+                    summary.current.open = false;
+                }}
+              >
+                Envoyer une remarque sans accepter
+              </a>
+            )}
             {!locked && (
               <a
                 className="cp-to-accept"

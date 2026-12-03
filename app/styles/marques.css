@@ -1,0 +1,313 @@
+/*
+ * Page « Marques » (Cyril, 03/12/2026) : une carte par marque, sa photo,
+ * son délai habituel et ses ressources en pastilles. Bleu Mikado pour les
+ * liens utiles ; photos sur fond de pierre claire, sans cadre.
+ */
+.brands-page {
+  max-width: 1240px;
+}
+.brands-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 20px;
+}
+.brands-head h1 {
+  margin: 0 0 4px;
+  font-size: var(--t-title);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.brands-head p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.brands-search input {
+  width: min(300px, 100%);
+  min-height: var(--control);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--pill, 999px);
+  background: var(--field, #f4f4f3);
+  font: inherit;
+}
+.brands-admin-note {
+  margin: -8px 0 20px;
+  font-size: var(--t-small);
+}
+.brands-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 28px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.brand-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand-card.is-hidden .brand-cover {
+  opacity: 0.45;
+}
+.brand-cover {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f1efeb;
+}
+.brand-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  padding: 10%;
+  transition: transform 0.35s ease;
+}
+.brand-card:hover .brand-cover img {
+  transform: scale(1.03);
+}
+.brand-cover-initial {
+  color: var(--mikado, #1a3f8e);
+  font-size: 44px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  opacity: 0.55;
+}
+.brand-body {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+}
+.brand-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-title h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-title h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.brand-title h2 a:hover {
+  color: var(--mikado, #1a3f8e);
+}
+.brand-count {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.brand-badge {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: var(--pill, 999px);
+  background: var(--ground);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.brand-lead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+.brand-label {
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.brand-lead strong {
+  font-weight: 500;
+}
+.brand-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--pill, 999px);
+  background: #eef2f9;
+  color: var(--mikado, #1a3f8e);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.brand-link:hover {
+  background: var(--mikado, #1a3f8e);
+  color: #fff;
+}
+.brand-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.brand-hint,
+.brand-note-text {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.brand-note-text {
+  padding-left: 10px;
+  border-left: 2px solid var(--brass);
+}
+.brands-foot {
+  margin-top: 36px;
+  font-size: var(--t-small);
+}
+
+/* Réglages de Cyril */
+.brand-admin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.brand-admin .brand-form {
+  margin: 0;
+}
+.brand-edit {
+  margin-left: auto;
+}
+.brand-edit[open] {
+  flex: 1 1 100%;
+  margin-left: 0;
+}
+.brand-edit > summary {
+  display: inline-flex;
+  cursor: pointer;
+  color: var(--mikado, #1a3f8e);
+  font-size: 13px;
+  font-weight: 500;
+  list-style: none;
+}
+.brand-edit > summary::-webkit-details-marker {
+  display: none;
+}
+.brand-edit[open] > summary {
+  margin-bottom: 10px;
+}
+.brand-edit-form {
+  display: grid;
+  gap: 12px;
+}
+.brand-edit-form label,
+.brand-edit-form fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.brand-edit-form legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.brand-edit-form input,
+.brand-edit-form select,
+.brand-edit-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control, 36px);
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-field, 10px);
+  background: var(--field, #f4f4f3);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.brand-edit-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.brand-add {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mikado, #1a3f8e);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.brand-edit-help {
+  margin: 0;
+  font-size: 11px;
+}
+.brand-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-edit-actions .error {
+  color: var(--error);
+}
+
+@media (max-width: 700px) {
+  .brands-search,
+  .brands-search input {
+    width: 100%;
+  }
+  .brands-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  /* Téléphone : vignette à gauche, la liste se parcourt d'un pouce. */
+  .brand-card {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .brand-cover {
+    aspect-ratio: 1;
+    border-radius: 10px;
+  }
+  .brand-cover-initial {
+    font-size: 30px;
+  }
+  .brand-body {
+    padding-top: 2px;
+  }
+  .brand-edit-pair {
+    grid-template-columns: 1fr;
+  }
+}
+@media (pointer: coarse) {
+  .brand-link {
+    min-height: 40px;
+  }
+}
