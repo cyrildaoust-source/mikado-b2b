@@ -918,20 +918,16 @@ export default function Editor({
             <s-section heading="Prestations">
               <div className="section-toolbar">
                 <p className="muted">
-                  Menuiserie, carrelage, peinture, installation… Seules les
-                  prestations cochées entrent dans le total.
+                  Vos prestations, à vos prix : pose, menuiserie, peinture…
+                  Seules les prestations cochées entrent dans le total.
                 </p>
+                {/* Prestations saisies librement, à vos prix : plus de
+                    catalogue ici (Cyril, 03/12/2026). */}
                 <div>
                   <button
                     onClick={() => setCustom({ kind: "products", extra: true })}
                   >
                     Ajouter une prestation
-                  </button>
-                  <button
-                    className="text-button"
-                    onClick={() => pick({ kind: "products", extra: true })}
-                  >
-                    Depuis le catalogue
                   </button>
                 </div>
               </div>
@@ -1090,6 +1086,13 @@ export default function Editor({
   const paymentSection = (
             <s-section heading="Paiement et livraison">
               <PaymentTerms state={s} onChange={change} />
+              {!admin && (
+                <p className="muted payment-between">
+                  Ces modalités valent entre vous et votre client. Mikado Deco
+                  vous facture selon ses propres conditions, quelles que soient
+                  celles choisies ici.
+                </p>
+              )}
               <details className="notes-details">
                 <summary>Note visible sur le devis</summary>
                 <textarea
@@ -1665,28 +1668,32 @@ export default function Editor({
           onClose={() => setModal(null)}
         >
           <p className="muted">
-            Ces coordonnées sont enregistrées dans le devis. Aucune fiche client
-            Shopify n’est créée automatiquement.
+            {admin
+              ? "Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement."
+              : "Ces coordonnées restent dans votre devis. Mikado Deco ne les utilise que pour livrer."}
           </p>
-          <button
-            disabled={locked}
-            onClick={() => {
-              setModal(null);
-              pick({ kind: "customers" });
-            }}
-          >
-            Rechercher un client Shopify
-          </button>
+          {admin && (
+            <button
+              disabled={locked}
+              onClick={() => {
+                setModal(null);
+                pick({ kind: "customers" });
+              }}
+            >
+              Rechercher un client Shopify
+            </button>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              // La facturation se saisit d'abord ; « même adresse » copie la
-              // facturation vers la livraison (adresse de la commande Shopify).
+              // La livraison se saisit d'abord ; « facturation identique »
+              // copie la livraison vers la facturation (Cyril, 03/12/2026) :
+              // tout le monde ne veut pas une facture au nom d'une société.
               const d = withClientNames({
                 ...clientDraft,
-                shipping: clientDraft.billingSame
-                  ? clientDraft.billing
-                  : clientDraft.shipping,
+                billing: clientDraft.billingSame
+                  ? clientDraft.shipping
+                  : clientDraft.billing,
               });
               change({
                 ...s,
@@ -1763,14 +1770,14 @@ export default function Editor({
                   />
                 </label>
               </div>
-              <h3>Adresse de facturation</h3>
+              <h3>Adresse de livraison</h3>
               <AddressFields
-                value={clientDraft.billing}
-                onChange={(billing) =>
-                  setClientDraft({ ...clientDraft, billing })
+                value={clientDraft.shipping}
+                onChange={(shipping) =>
+                  setClientDraft({ ...clientDraft, shipping })
                 }
               />
-              <h3>Adresse de livraison</h3>
+              <h3>Adresse de facturation</h3>
               <label className="check">
                 <input
                   type="checkbox"
@@ -1779,21 +1786,21 @@ export default function Editor({
                     setClientDraft({
                       ...clientDraft,
                       billingSame: e.target.checked,
-                      shipping: e.target.checked
-                        ? clientDraft.shipping
-                        : clientDraft.shipping.address1
-                          ? clientDraft.shipping
-                          : clientDraft.billing,
+                      billing: e.target.checked
+                        ? clientDraft.billing
+                        : clientDraft.billing.address1
+                          ? clientDraft.billing
+                          : clientDraft.shipping,
                     })
                   }
                 />
-                Livrer à l’adresse de facturation
+                Facturation identique à la livraison
               </label>
               {!clientDraft.billingSame && (
                 <AddressFields
-                  value={clientDraft.shipping}
-                  onChange={(shipping) =>
-                    setClientDraft({ ...clientDraft, shipping })
+                  value={clientDraft.billing}
+                  onChange={(billing) =>
+                    setClientDraft({ ...clientDraft, billing })
                   }
                 />
               )}

@@ -922,9 +922,11 @@ dialog::backdrop {
     padding-block: 0;
     line-height: 18px;
   }
+  /* Plus de marge négative : « Détails du produit » de la dernière ligne
+     mordait sur « Proposer une alternative » (Cyril, 03/12/2026). */
   .quote-lot .group-footer {
-    margin-top: -4px;
-    padding-bottom: 4px;
+    margin-top: 8px;
+    padding-bottom: 6px;
   }
   .quote-lot .group-footer button.add-action,
   .quote-lot .group-footer details > summary {

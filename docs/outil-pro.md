@@ -276,6 +276,17 @@ commande directe ne se rouvre pas depuis l'outil. Code : `orderDirect` et
 `directOrderPreview` (`app/services/decision.server.ts`),
 `app/components/quote/DirectOrderPanel.tsx`, migration `20261203170000_direct_order`.
 
+### Retours d'usage du 03/12/2026
+
+- Prestations : saisie libre, aux prix de l'architecte. Le bouton « Depuis le catalogue »
+  est retiré.
+- Client du devis : l'adresse de livraison se saisit d'abord ; « Facturation identique à
+  la livraison » est cochée par défaut, l'adresse de facturation ne s'ouvre qu'en la
+  décochant. Un architecte ne voit plus « Rechercher un client Shopify » ; ses
+  coordonnées restent dans le devis, aucune fiche client Shopify n'est créée.
+- Modalités de paiement : pour un architecte, elles valent entre lui et son client.
+  Mikado Deco lui facture selon ses propres conditions.
+
 ## Parrainage
 
 Page « Parrainage » (`/app/parrainage`), pour chaque compte. Une architecte y trouve son

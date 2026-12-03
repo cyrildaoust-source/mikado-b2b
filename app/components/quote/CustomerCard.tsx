@@ -90,11 +90,11 @@ export function CustomerCard({
           {s.email && <p className="muted">{s.email}</p>}
           {s.customerVat && <p className="muted">N° TVA : {s.customerVat}</p>}
           <div className="address-summary">
-            <h3>Facturation</h3>
-            <p>{line(s.billingSame ? s.shipping : s.billing)}</p>
             <h3>Livraison</h3>
+            <p>{line(s.shipping)}</p>
+            <h3>Facturation</h3>
             <p>
-              {s.billingSame ? "À l’adresse de facturation" : line(s.shipping)}
+              {s.billingSame ? "Identique à la livraison" : line(s.billing)}
             </p>
           </div>
         </>
