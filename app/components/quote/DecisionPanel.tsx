@@ -28,13 +28,18 @@ export function DecisionPanel({
   return (
     <section
       className={`decision-panel${d.late ? " is-late" : ""}`}
-      aria-label="Réponse du client"
+      aria-label={d.direct ? "Commande directe" : "Réponse du client"}
     >
       <div className="decision-head">
         <strong>
-          Accepté par {d.clientName} · {money(d.gross)} TVAC
+          {d.direct
+            ? `Commandé par ${d.clientName}${d.billedNet !== null ? ` · ${money(d.billedNet)} HTVA au prix pro` : ""}`
+            : `Accepté par ${d.clientName} · ${money(d.gross)} TVAC`}
         </strong>
-        <span className="muted">Le {when(d.acceptedAt)}</span>
+        <span className="muted">
+          {d.direct ? "Commande directe, sans signature du client, le " : "Le "}
+          {when(d.acceptedAt)}
+        </span>
       </div>
       {(d.termsAccepted || d.firmOrder) && (
         <p className="muted decision-consents">
@@ -107,7 +112,10 @@ export function DecisionPanel({
           )}
         </>
       )}
-      {d.status === "signed" && (
+      {d.status === "signed" && d.direct && (
+        <p className="success">Transmis à Mikado Deco pour facturation.</p>
+      )}
+      {d.status === "signed" && !d.direct && (
         <p className="success">
           Contresigné par {d.architectName} le {when(d.architectSignedAt!)}.
           Transmis à Mikado Deco pour facturation.

@@ -196,6 +196,8 @@ export async function sharePdf(token: string) {
 }
 
 const acceptanceSelect = {
+  direct: true,
+  billing: true,
   clientFirstName: true,
   clientLastName: true,
   acceptedAt: true,

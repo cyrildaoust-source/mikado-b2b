@@ -13,6 +13,7 @@ import {
   currentDecision,
   invoiceQueue,
   markInvoiced,
+  orderDirect,
   remindOverdue,
   reopenDecision,
   signDecision,
@@ -167,4 +168,51 @@ test("révision : l'architecte rouvre, le lien est retiré, rappel unique après
   assert.equal((await invoiceQueue(shop)).find((r) => r.id === d.id)?.status, "accepted");
   await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" });
   assert.equal((await invoiceQueue(shop)).find((r) => r.id === d.id)?.status, "signed");
+});
+
+test("commande directe : l'architecte commande sans son client, au prix pro", async () => {
+  const { u, q, token } = await setup();
+  const me = { id: u.id, role: "architect", name: "Archi Test" };
+  const order = { firstName: "Archi", lastName: "Test", terms: "on", firm: "on", remark: "Chantier A" };
+  await assert.rejects(() => orderDirect(shop, q.id, 1, me, { ...order, terms: "" }), /conditions générales/);
+  await assert.rejects(() => orderDirect(shop, q.id, 1, me, { ...order, firm: "" }), /commande ferme/);
+  // Ni un autre compte, ni Mikado Deco.
+  await assert.rejects(
+    () => orderDirect(shop, q.id, 1, { id: 999999, role: "architect", name: "X" }, order),
+    /Seul l'architecte/,
+  );
+  await assert.rejects(
+    () => orderDirect(shop, q.id, 1, { id: u.id, role: "admin", name: "X" }, order),
+    /Seul l'architecte/,
+  );
+  // Une version sans PDF prêt ne se commande pas.
+  await assert.rejects(() => orderDirect(shop, q.id, 2, me, order), /changé/);
+
+  const d = await orderDirect(shop, q.id, 1, me, order);
+  assert.equal(d.status, "signed");
+  assert.equal(d.direct, true);
+  assert.equal(d.architectName, "Archi Test");
+  assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "accepted");
+  // Le lien client est retiré : le client ne peut plus accepter par-dessus.
+  await assert.rejects(() => acceptProposal(token, form({})), /plus valable/);
+  await assert.rejects(() => orderDirect(shop, q.id, 1, me, order), /déjà reçu une réponse/);
+
+  // Composition du devis : alternative a (1 000 au prix public), option non cochée.
+  const st = await architectStatus(shop, u.id);
+  const pro = Math.round((100000 * (100 - (st?.current?.discount ?? 0))) / 100);
+  const row = (await invoiceQueue(shop)).find((r) => r.quoteId === q.id)!;
+  assert.equal(row.status, "signed");
+  assert.equal(row.direct, true);
+  assert.equal(row.billing?.kind, "architect");
+  assert.equal(row.billing?.merchandisePro, pro);
+  assert.equal(row.billing?.net, pro + Math.round(pro * 0.05));
+  const cur = await currentDecision(q.id);
+  assert.equal(cur?.direct, true);
+  assert.equal(cur?.billedNet, row.billing?.net);
+  // Pas de rappel de contresignature pour une commande directe.
+  assert.equal(await remindOverdue(new Date(Date.now() + 72 * 3600_000)) >= 0, true);
+  assert.equal(
+    (await db.decisionReminder.count({ where: { decisionId: d.id } })),
+    0,
+  );
 });

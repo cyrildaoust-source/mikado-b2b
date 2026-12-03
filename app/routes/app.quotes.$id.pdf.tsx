@@ -31,7 +31,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
         version: revision.publishedNumber || version,
       })
     : pdf.bytes;
-  const name = `${pdf.number}-${pdf.fileVersion}${accepted ? "-signe" : ""}.pdf`;
+  const name = `${pdf.number}-${pdf.fileVersion}${accepted ? (accepted.direct ? "-commande" : "-signe") : ""}.pdf`;
   return new Response(new Uint8Array(bytes), {
     headers: {
       "Content-Type": "application/pdf",

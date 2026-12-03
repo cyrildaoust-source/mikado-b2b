@@ -409,6 +409,10 @@ model QuoteDecision {
   /// accepted : le client a signé ; signed : l'architecte a contresigné, à
   /// facturer ; invoiced : facturé par Mikado ; reopened : l'architecte révise.
   status            String    @default("accepted")
+  /// Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même,
+  /// sans signature du client. Prénom et nom sont alors les siens, la
+  /// décision naît contresignée (status signed).
+  direct            Boolean   @default(false)
   choices           String
   remark            String    @default("")
   clientFirstName   String

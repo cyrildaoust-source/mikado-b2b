@@ -230,7 +230,7 @@ export default function ToInvoice() {
     {
       key: "signed",
       title: "À facturer",
-      help: "Contresignés par l’architecte. Fixez l’échéance une fois la facture faite.",
+      help: "Contresignés ou commandés directement par l’architecte. Fixez l’échéance une fois la facture faite.",
       rows: rows.filter((r) => r.status === "signed"),
     },
     {
@@ -282,10 +282,19 @@ export default function ToInvoice() {
                       {r.number} · {r.project}
                     </Link>
                     <span className="muted">
-                      {r.firm} · client {r.client} · accepté le{" "}
-                      {day(r.acceptedAt)}
-                      {r.architectSignedAt &&
-                        ` · contresigné le ${day(r.architectSignedAt)}`}
+                      {r.direct ? (
+                        <>
+                          {r.firm} · commande directe de {r.client}, sans
+                          signature du client, le {day(r.acceptedAt)}
+                        </>
+                      ) : (
+                        <>
+                          {r.firm} · client {r.client} · accepté le{" "}
+                          {day(r.acceptedAt)}
+                          {r.architectSignedAt &&
+                            ` · contresigné le ${day(r.architectSignedAt)}`}
+                        </>
+                      )}
                     </span>
                     {r.late && (
                       <span className="notice">

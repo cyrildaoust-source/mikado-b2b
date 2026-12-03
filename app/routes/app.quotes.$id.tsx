@@ -59,9 +59,12 @@ import { useFetchers } from "react-router";
 import { rememberQuote } from "../services/current-quote.server";
 import {
   currentDecision,
+  directOrderPreview,
+  orderDirect,
   reopenDecision,
   signDecision,
 } from "../services/decision.server";
+import { clientIp } from "../services/auth.server";
 import {
   activeShare,
   createShare,
@@ -111,6 +114,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     canQuote: canCreateQuotes(c),
     signerName: c.user?.name ?? "",
     canSign: await canSignQuote(q.ownerId, c),
+    // Commande directe : l'architecte, sur la version figée en cours.
+    directOrder:
+      q.status === "draft" && c.user?.role === "architect"
+        ? await directOrderPreview(c.shop, q.id, q.version, c.user.id)
+        : null,
   }, { headers });
 }
 /** Qui signe : l'utilisateur connecté, ou l'admin Shopify / la démo (null). */
@@ -286,6 +294,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
         confirm: form.get("confirm") ?? "",
       });
       return { ok: "Contresigné. Mikado Deco a reçu la commande pour facturation." };
+    }
+    if (intent === "order-direct") {
+      await orderDirect(c.shop, id, version, signer(c), Object.fromEntries(form), {
+        ip: clientIp(request),
+        agent: request.headers.get("user-agent") || "",
+      });
+      return { ok: "Commande transmise à Mikado Deco pour facturation." };
     }
     if (intent === "reopen") {
       await reopenDecision(c.shop, id, signer(c));

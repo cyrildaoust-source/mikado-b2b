@@ -23,7 +23,23 @@ export type AcceptanceRecord = {
   gross: number;
   architectName: string | null;
   architectSignedAt: Date | null;
+  /** Commande directe de l'architecte, sans signature du client (03/12/2026). */
+  direct?: boolean;
+  /** Montant facturé par Mikado Deco, figé à la commande (JSON). */
+  billing?: string | null;
 };
+
+/** Montants au prix pro d'une commande directe, s'ils sont lisibles. */
+function proAmounts(raw: string | null | undefined) {
+  try {
+    const b = raw ? JSON.parse(raw) : null;
+    return b && typeof b.net === "number" && typeof b.tax === "number" && typeof b.gross === "number"
+      ? { net: b.net as number, tax: b.tax as number, gross: b.gross as number }
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 const when = (d: Date) =>
   new Intl.DateTimeFormat("fr-BE", {
@@ -145,6 +161,39 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     }
     y -= 6;
   };
+
+  if (r.direct) {
+    text("Commande directe", { font: bold, size: 18, gap: 4 });
+    text(`${r.number} · révision R${r.version}`, { color: muted, gap: 18 });
+    const by = `${r.clientFirstName} ${r.clientLastName}`.trim();
+    text(
+      `Commandé par ${by}, architecte, le ${when(r.acceptedAt)}, sans signature du client.`,
+      { gap: 14 },
+    );
+    text("Cases cochées avant de commander", { font: bold, size: 11, gap: 4 });
+    box("J'accepte les conditions générales de vente de Mikado Deco.", r.termsAccepted);
+    box("Cette commande est ferme : elle ne peut être ni annulée ni modifiée.", r.firmOrder);
+    text(`Conditions générales de vente : ${SALES_TERMS_URL}`, { size: 9, color: muted, gap: 16 });
+    const pro = proAmounts(r.billing);
+    text(pro ? "Montant facturé par Mikado Deco, au prix pro" : "Montants du devis", {
+      font: bold,
+      size: 11,
+      gap: 4,
+    });
+    const m = pro ?? r;
+    row("Total HTVA", money(m.net));
+    row("TVA", money(m.tax));
+    row("Total TVAC", money(m.gross));
+    y -= 10;
+    if (r.remark) {
+      text("Remarque pour Mikado Deco", { font: bold, size: 11, gap: 2 });
+      text(r.remark, { gap: 14 });
+    }
+    y = Math.min(y, 90);
+    text(`Heure de la commande : ${r.acceptedAt.toISOString()} (UTC)`, { size: 8.5, color: muted });
+    if (r.acceptedIp) text(`Adresse IP : ${r.acceptedIp}`, { size: 8.5, color: muted });
+    return pdf.save();
+  }
 
   text("Acceptation du devis", { font: bold, size: 18, gap: 4 });
   text(`${r.number} · révision R${r.version}`, { color: muted, gap: 18 });

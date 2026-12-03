@@ -1,6 +1,7 @@
 import { SharePanel } from "./quote/SharePanel";
 import { DecisionPanel } from "./quote/DecisionPanel";
-import type { CurrentDecision } from "../services/decision.server";
+import { DirectOrderPanel } from "./quote/DirectOrderPanel";
+import type { CurrentDecision, DirectOrderPreview } from "../services/decision.server";
 import type { QuoteFeedbackView } from "../services/feedback.server";
 import type { ProjectOrders } from "../services/orders.server";
 import { FeedbackPanel } from "./quote/FeedbackPanel";
@@ -114,6 +115,7 @@ export default function Editor({
   decision = null,
   signerName = "",
   canSign = false,
+  directOrder = null,
   feedbacks = [],
   orders = null,
   ordersEditable = false,
@@ -124,6 +126,8 @@ export default function Editor({
   ordersEditable?: boolean;
   signerName?: string;
   canSign?: boolean;
+  /** Commande directe ouverte : montant que Mikado Deco facturera. */
+  directOrder?: DirectOrderPreview | null;
   q: RecordQuote;
   /** Lien en ligne actif du devis, sans son jeton. */
   share?: ActiveShare | null;
@@ -1452,6 +1456,16 @@ export default function Editor({
           version={q.version}
           publishedNumber={current?.publishedNumber ?? null}
           share={share}
+          disabled={busy}
+        />
+      )}
+      {/* L'architecte peut aussi commander lui-même, sans signature du
+          client (Cyril, 03/12/2026). */}
+      {q.status === "draft" && ready && !dirty && directOrder && (
+        <DirectOrderPanel
+          version={q.version}
+          preview={directOrder}
+          signerName={signerName}
           disabled={busy}
         />
       )}

@@ -23,6 +23,7 @@ export async function loadFeed(shop: string, ownerId: number | null, now = new D
       decisions: {
         select: {
           acceptedAt: true,
+          direct: true,
           clientFirstName: true,
           clientLastName: true,
           architectSignedAt: true,

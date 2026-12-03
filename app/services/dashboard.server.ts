@@ -166,6 +166,8 @@ export async function loadDashboard(
         take: 1,
         select: { createdAt: true, revisionId: true },
       },
+      // Commande directe de l'architecte : libellé « Commandé directement ».
+      decisions: { where: { direct: true, status: { not: "reopened" } }, select: { direct: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },

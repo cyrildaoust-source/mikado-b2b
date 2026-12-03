@@ -251,6 +251,31 @@ remisée, prestations exclues, TVA par taux ; « Facturé »
 enregistre l'échéance. La commande Shopify et le brouillon Odoo viendront après
 un essai validé par Cyril.
 
+### Commande directe (Cyril, 03/12/2026)
+
+L'architecte peut commander lui-même, sans faire signer son client. Une fois le PDF
+prêt, le bloc « Commande directe » s'affiche sous « Proposition en ligne », avec le
+montant que Mikado Deco facturera au prix pro HTVA. « Commander » ouvre le détail
+(marchandise au prix pro et statut, livraison, TVA, TVAC), le prénom et le nom en deux
+champs, une remarque facultative pour Mikado Deco et les deux cases du client :
+conditions générales de vente, commande ferme. « Confirmer la commande » :
+
+- commande la révision figée telle qu'elle est composée (alternatives retenues, options
+  cochées) ;
+- crée une décision `direct` déjà contresignée (`status = signed`) : prénom et nom sont
+  ceux de l'architecte, le montant facturé est figé comme à une contresignature ;
+- retire le lien client : le client ne peut plus accepter par-dessus ;
+- envoie une alerte à Mikado Deco et place la ligne dans « À facturer » (« commande
+  directe de … ») ; parrainage, crédit et statut suivent la même règle qu'un devis
+  contresigné.
+
+Réservé à l'architecte propriétaire du devis : ni Mikado Deco ni le compte boutique. Le
+devis affiche « Commandé directement » ; le PDF téléchargé porte une page « Commande
+directe » (montant au prix pro, cases cochées, heure) et finit par `-commande.pdf`. Une
+commande directe ne se rouvre pas depuis l'outil. Code : `orderDirect` et
+`directOrderPreview` (`app/services/decision.server.ts`),
+`app/components/quote/DirectOrderPanel.tsx`, migration `20261203170000_direct_order`.
+
 ## Parrainage
 
 Page « Parrainage » (`/app/parrainage`), pour chaque compte. Une architecte y trouve son

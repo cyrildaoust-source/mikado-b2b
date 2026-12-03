@@ -81,3 +81,27 @@ test("initiales d'un compte", () => {
   assert.equal(initials("  "), "?");
   assert.equal(initials("Studio d'Arc"), "SD");
 });
+
+test("commande directe : une seule ligne, sans acceptation du client", () => {
+  const feed = accountFeed(
+    [
+      quote({
+        decisions: [
+          {
+            acceptedAt: d("2026-12-03T08:00:00Z"),
+            direct: true,
+            clientFirstName: "Anne",
+            clientLastName: "Lambert",
+            architectSignedAt: d("2026-12-03T08:00:00Z"),
+            invoicedAt: null,
+          },
+        ],
+      }),
+    ],
+    since,
+  );
+  assert.deepEqual(
+    feed.map((e) => [e.kind, e.text]),
+    [["signed", "Commandé directement, transmis à Mikado Deco"]],
+  );
+});
