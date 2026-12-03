@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { officeMemberIds } from "./office.server";
 import { quoteSchema } from "../domain/quote";
 import { applyChoices } from "../domain/proposal";
 import { proBilling } from "../domain/pro";
@@ -52,7 +53,7 @@ export function billedMerchandise(
 /** Devis acceptés par architecte sur deux ans : date et montant HTVA en centimes. */
 export async function acceptedHistory(
   shop: string,
-  owner: number | null = null,
+  owner: number | number[] | null = null,
   now = new Date(),
   // Démo : les devis sans propriétaire comptent, sous l'identifiant 0.
   unowned = false,
@@ -62,7 +63,16 @@ export async function acceptedHistory(
     where: {
       shop,
       status: "converted",
-      ...(unowned ? {} : { ownerId: owner === null ? { not: null } : owner }),
+      ...(unowned
+        ? {}
+        : {
+            ownerId:
+              owner === null
+                ? { not: null }
+                : Array.isArray(owner)
+                  ? { in: owner }
+                  : owner,
+          }),
       conversion: {
         OR: [
           { acceptedAt: { gte: since } },
@@ -107,17 +117,34 @@ export async function architectStatus(
     listClasses(),
     db.user.findUnique({
       where: { id: userId },
-      select: { classId: true, createdAt: true, house: true },
+      select: { house: true },
     }),
   ]);
   // Compte boutique de Mikado Deco : ni classe ni remise pro.
   if (!classes.length || user?.house) return null;
-  const accepted = (await acceptedHistory(shop, userId, now)).get(userId) || [];
+  // Bureau partagé (Cyril, 03/12/2026) : le chiffre de tous les collègues fait
+  // le statut de chacun ; la classe choisie et l'ancienneté sont celles du
+  // bureau, c'est-à-dire de la personne qui l'a créé.
+  const members = await officeMemberIds(userId);
+  const office = await db.user.findUnique({
+    where: { id: members[0] },
+    select: { classId: true, createdAt: true },
+  });
+  const history = await acceptedHistory(shop, members, now);
+  const accepted = members.flatMap((id) => history.get(id) || []);
   return loyaltyStatus(
     classes,
-    user?.classId ?? null,
+    office?.classId ?? null,
     accepted,
-    user?.createdAt ?? null,
+    office?.createdAt ?? null,
     now,
   );
+}
+
+/** Historiques regroupés par bureau : chaque compte reçoit celui de son bureau. */
+export function byOffice<T>(history: Map<number, T[]>, offices: Map<number, number>, ids: number[]) {
+  const owner = (id: number) => offices.get(id) ?? id;
+  const sums = new Map<number, T[]>();
+  for (const [id, rows] of history) sums.set(owner(id), [...(sums.get(owner(id)) || []), ...rows]);
+  return new Map(ids.map((id) => [id, sums.get(owner(id)) || []]));
 }

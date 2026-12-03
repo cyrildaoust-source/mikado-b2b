@@ -47,7 +47,7 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   });
   const q = await createQuote(shop, state(), u.id);
   // Sans fiche cabinet complète, pas de révision au nom de Mikado Deco.
-  await assert.rejects(() => publishQuote(shop, q.id, 1, null), /Mon cabinet/);
+  await assert.rejects(() => publishQuote(shop, q.id, 1, null), /Mon bureau/);
   await saveFirm(u.id, {
     name: "Atelier Test",
     address: "Rue Test 1, 1180 Uccle",

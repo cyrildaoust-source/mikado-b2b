@@ -20,8 +20,8 @@ test("fiche cabinet : TVA normalisée, e-mail vide admis", () => {
 
 test("fiche cabinet : champs requis pour une proposition", () => {
   assert.deepEqual(firmMissing({ name: "", address: "a", vat: "" }), [
-    "le nom du cabinet",
-    "le numéro de TVA",
+    "le nom du bureau",
+    "le numéro d'entreprise",
   ]);
   assert.deepEqual(firmMissing({ name: "n", address: "a", vat: "v" }), []);
 });

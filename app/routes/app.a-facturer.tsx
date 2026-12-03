@@ -205,6 +205,12 @@ function Amount({ row }: { row: Row }) {
           : ""}
         {gross !== null ? ` · ${money(gross)} TVAC` : ""}
       </small>
+      {row.deposit && (
+        <small>
+          Acompte {row.deposit.percent} %{row.deposit.small ? " (petit projet)" : ""} :{" "}
+          {money(row.deposit.amount)} HTVA
+        </small>
+      )}
       {row.referralCredit > 0 && (
         <span className="invoice-referral">
           {row.status === "signed" ? (

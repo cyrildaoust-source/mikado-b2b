@@ -345,7 +345,7 @@ export async function referralAdmin(shop: string) {
 
 export const requestInput = z.object({
   name: z.string().trim().min(2, "Indiquez votre prénom et votre nom.").max(150),
-  firm: z.string().trim().min(2, "Indiquez le nom de votre cabinet.").max(150),
+  firm: z.string().trim().min(2, "Indiquez le nom de votre bureau.").max(150),
   email: z.string().trim().email("Vérifiez l'adresse e-mail.").max(250),
   vat: z
     .string()
@@ -405,11 +405,11 @@ export async function createReferralRequest(
 
   const hold = await holdReason(referrer?.id ?? null, vat);
   const registry = hold ? null : await checkVies(input.vat);
-  if (registry?.status === "invalid")
-    throw new ReferralRefused(
-      "Ce numéro de TVA n'est pas actif dans le registre européen. Vérifiez-le, ou écrivez à Mikado Deco.",
-    );
+  // Numéro sans TVA active (indépendant en franchise) : pas de refus, la
+  // demande attend l'accord de Cyril (03/12/2026).
+  const vatActive = registry?.status !== "invalid";
   const data = {
+    vatActive,
     name: input.name,
     firm: input.firm,
     email,
@@ -427,7 +427,11 @@ export async function createReferralRequest(
   ];
 
   if (registry?.status !== "valid") {
-    const note = hold || "Registre européen de TVA indisponible au moment de la demande";
+    const note =
+      hold ||
+      (vatActive
+        ? "Registre européen de TVA indisponible au moment de la demande"
+        : "Numéro d'entreprise sans TVA active au registre européen (franchise ?)");
     const r = await db.referralRequest.create({ data: { ...data, note } });
     await sendMail({
       to: [mikadoAlertEmail()],
@@ -516,7 +520,8 @@ async function holdReason(referrerId: number | null, vat: string) {
   });
   const same = firms.filter((f) => sameVat(f.vat, vat));
   if (same.some((f) => f.userId === referrerId)) return "même numéro de TVA que le parrain";
-  if (same.length) return "ce numéro de TVA a déjà un compte";
+  if (same.length)
+    return "ce numéro a déjà un bureau : en acceptant, le compte rejoint ce bureau";
   return "";
 }
 
@@ -526,6 +531,17 @@ export async function inviteFromRequest(id: number) {
   if (!r || r.status !== "open") throw new ReferralRefused("Demande déjà traitée.");
   const exists = await db.user.findUnique({ where: { email: r.email } });
   if (exists) throw new ReferralRefused("Cet e-mail a déjà un accès.");
+  // Même numéro qu'un bureau existant : le compte rejoint ce bureau, sans
+  // parrain ni fiche à lui (Cyril, 03/12/2026).
+  const office = r.vat
+    ? (
+        await db.firmProfile.findMany({
+          where: { vat: { not: "" }, user: { officeId: null } },
+          select: { userId: true, vat: true },
+          orderBy: { userId: "asc" },
+        })
+      ).find((f) => sameVat(f.vat, r.vat))?.userId ?? null
+    : null;
   const user = await db.$transaction(async (tx) => {
     const done = await tx.referralRequest.updateMany({
       where: { id, status: "open" },
@@ -537,13 +553,21 @@ export async function inviteFromRequest(id: number) {
         name: r.name,
         email: r.email,
         role: "architect",
-        referredById: r.referrerId,
-        referredAt: r.referrerId ? new Date() : null,
+        officeId: office,
+        referredById: office ? null : r.referrerId,
+        referredAt: !office && r.referrerId ? new Date() : null,
       },
     });
-    if (r.firm || r.phone || r.vat)
+    if (!office && (r.firm || r.phone || r.vat))
       await tx.firmProfile.create({
-        data: { userId: u.id, name: r.firm, vat: r.vat, phone: r.phone, email: r.email },
+        data: {
+          userId: u.id,
+          name: r.firm,
+          vat: r.vat,
+          vatActive: r.vatActive,
+          phone: r.phone,
+          email: r.email,
+        },
       });
     await tx.referralRequest.update({ where: { id }, data: { userId: u.id } });
     return u;

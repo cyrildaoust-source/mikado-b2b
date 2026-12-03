@@ -153,7 +153,7 @@ function ArchitectView({ data }: { data: ArchitectData }) {
           )}
           <h1>Parrainage</h1>
           <p>
-            Faites découvrir Mikado Deco aux cabinets avec qui vous travaillez.
+            Faites découvrir Mikado Deco aux bureaux avec qui vous travaillez.
             Vous touchez {REFERRAL_RATE} % de leurs commandes pendant{" "}
             {REFERRAL_MONTHS} mois.
           </p>
@@ -402,7 +402,7 @@ function AdminView({ data }: { data: AdminData }) {
           <h2 id="ref-link-title">Relier un compte existant</h2>
         </div>
         <p className="muted">
-          Pour un cabinet arrivé par une architecte sans passer par son lien. La
+          Pour un bureau arrivé par une architecte sans passer par son lien. La
           période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.
         </p>
         <Form method="post" className="ref-link-row">

@@ -52,7 +52,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     demo: c.demo,
     feed,
     tier,
-    firm: firm && { name: firm.name, address: firm.address, vat: firm.vat },
+    firm: firm && { name: firm.name, address: firm.address, vat: firm.vat, vatActive: firm.vatActive },
     tab,
     referral: referral && {
       count: referral.filleuls.length,
@@ -145,7 +145,7 @@ export default function Account() {
       {d.tab === "parrainage" && d.referralFull ? (
         <div className="account-referral ref-page">
           <p className="account-referral-lead">
-            Faites découvrir Mikado Deco aux cabinets avec qui vous travaillez.
+            Faites découvrir Mikado Deco aux bureaux avec qui vous travaillez.
             Vous touchez {REFERRAL_RATE} % de leurs commandes pendant{" "}
             {REFERRAL_MONTHS} mois.
           </p>
@@ -204,7 +204,7 @@ export default function Account() {
 
             {d.firm && (
               <section className="account-block">
-                <h2>Votre cabinet</h2>
+                <h2>Votre bureau</h2>
                 {d.firm.name ? (
                   <p>
                     {d.firm.name}
@@ -213,7 +213,7 @@ export default function Account() {
                     {d.firm.vat && (
                       <>
                         <br />
-                        TVA {d.firm.vat}
+                        {d.firm.vatActive ? "TVA" : "N° d'entreprise"} {d.firm.vat}
                       </>
                     )}
                   </p>
@@ -222,7 +222,7 @@ export default function Account() {
                     À compléter : vos devis porteront ce nom et cette adresse.
                   </p>
                 )}
-                <Link to="/app/cabinet">Modifier le cabinet et le logo</Link>
+                <Link to="/app/cabinet">Voir le bureau et l’équipe</Link>
               </section>
             )}
 

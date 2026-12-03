@@ -19,7 +19,8 @@ import {
 import { readForm } from "../services/form.server";
 import { purgeQuotes } from "../services/purge.server";
 import { PURGE_WORD } from "../domain/purge";
-import { acceptedHistory, listClasses } from "../services/classes.server";
+import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
+import { officeMap } from "../services/office.server";
 import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/quote";
 import { pageTitle } from "../domain/brand";
@@ -48,21 +49,29 @@ export async function loader({ request }: LoaderFunctionArgs) {
     },
   });
   const now = new Date();
-  const [classes, history] = await Promise.all([
+  const [classes, raw, offices] = await Promise.all([
     listClasses(),
     acceptedHistory(c.shop, null, now),
+    officeMap(),
   ]);
+  // Statut par bureau : un collègue a le statut et le chiffre de son bureau.
+  const history = byOffice(raw, offices, users.map((u) => u.id));
+  const ownerOf = (id: number) => offices.get(id) ?? id;
+  const byId = new Map(users.map((u) => [u.id, u]));
   return {
     users: users.map(({ passwordHash, createdAt, ...u }) => {
+      const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
         classes,
-        u.classId,
+        head?.classId ?? u.classId,
         history.get(u.id) || [],
-        createdAt,
+        head?.createdAt ?? createdAt,
         now,
       );
       return {
         ...u,
+        /** Bureau rejoint : le nom de la personne qui l'a créé. */
+        officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
         volume: status.volume,
         current: status.current,
@@ -291,6 +300,9 @@ export default function Users() {
                       {u.id === me && <span className="muted"> · vous</span>}
                     </span>
                     <small>{u.email}</small>
+                    {u.officeOf && (
+                      <small className="muted">Bureau de {u.officeOf}</small>
+                    )}
                   </td>
                   <td>
                     {u.role === "admin" ? (
@@ -302,7 +314,7 @@ export default function Users() {
                         Architecte
                         <small>
                           <Link to={`/app/cabinet?compte=${u.id}`}>
-                            Fiche cabinet
+                            Fiche bureau
                           </Link>
                         </small>
                       </>

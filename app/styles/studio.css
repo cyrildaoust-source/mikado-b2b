@@ -2444,3 +2444,132 @@ button.primary.signup-submit:hover:not(:disabled) {
     width: 100%;
   }
 }
+
+/* Mon bureau : équipe et invitation des collègues (03/12/2026) */
+.cabinet-form label.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.office-team {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  margin-top: 20px;
+}
+.office-team-head h2 {
+  margin: 0 0 4px;
+}
+.office-team-head p {
+  margin: 0;
+  max-width: 62ch;
+}
+.office-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.office-members li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.office-members li:first-child {
+  border-top: 0;
+}
+.office-members li.is-off {
+  opacity: 0.55;
+}
+.office-initials {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brass-bg);
+  color: var(--brass);
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.office-who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.office-who strong {
+  font-weight: 500;
+}
+.office-who small {
+  overflow-wrap: anywhere;
+}
+.office-actions {
+  display: flex;
+  gap: 12px;
+}
+.office-invite {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+}
+.office-invite h3 {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 500;
+}
+.office-invite-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+}
+.office-invite-fields label {
+  display: grid;
+  gap: 6px;
+}
+.office-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.office-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.office-link input {
+  flex: 1 1 280px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.office-readonly {
+  margin: 0 0 16px;
+}
+@media (max-width: 760px) {
+  .office-invite-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .office-invite-email {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .office-members li {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .office-actions {
+    grid-column: 2;
+  }
+  .office-invite-actions button {
+    width: 100%;
+  }
+}

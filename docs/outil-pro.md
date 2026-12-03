@@ -200,20 +200,51 @@ rouvert ni recevoir de lien. L'écran « Accès » ne crée plus que des archite
 comptes boutique ; le script refuse `--role admin` pour une autre adresse. En production
 sans aucune de ces deux variables, personne n'est administrateur.
 
-### Mon cabinet
+### Mon bureau (Cyril, 03/12/2026)
 
-Chaque architecte remplit sa fiche cabinet dans « Mon cabinet » : nom, adresse,
-numéro de TVA, téléphone, e-mail, site et logo (PNG, JPEG ou WebP, 1 Mo au plus ;
-le type est lu dans le fichier, pas dans son nom). Le nom, l'adresse et la TVA
-sont requis pour partager une proposition en ligne au nom du cabinet. Mikado
-Deco ouvre la fiche d'un architecte par « Fiche cabinet » dans « Accès ».
+« Mon bureau » est un onglet de « Mon compte » (ex « Mon cabinet »). La personne qui
+crée le bureau remplit sa fiche : nom du bureau, adresse, numéro d'entreprise,
+téléphone, e-mail, site et logo (PNG, JPEG ou WebP, 1 Mo au plus ; le type est lu dans
+le fichier, pas dans son nom). Le nom, l'adresse et le numéro sont requis pour partager
+une proposition en ligne au nom du bureau. Mikado Deco ouvre la fiche d'un architecte
+par « Fiche bureau » dans « Accès ».
+
+**Équipe.** Un bureau a plusieurs architectes au même numéro d'entreprise. La personne
+qui l'a créé invite ses collègues (prénom, nom, e-mail) depuis « Mon bureau » : le compte
+est créé tout de suite, relié au bureau (`User.officeId` = identifiant de cette
+personne), et le collègue reçoit un lien pour choisir son mot de passe, valable 7 jours.
+Le lien s'affiche aussi à l'écran, à copier si l'e-mail ne part pas ; Mikado Deco reçoit
+une alerte. 25 collègues au plus, 10 invitations par jour. « Nouveau lien » tant que le
+mot de passe manque ; « Retirer » coupe l'accès, les devis restent. Un collègue voit la
+fiche en lecture seule.
+
+Ce que partage le bureau : la fiche et le logo (les devis de chacun portent le nom du
+bureau), et le statut. Le chiffre de tous les collègues sur 15 mois fait le statut de
+chacun ; la classe choisie par Mikado Deco et l'ancienneté sont celles de la personne
+qui a créé le bureau. Chacun garde ses devis, ses clients et son lien de parrainage.
+
+**Bureau ou parrainage.** Même numéro d'entreprise : même bureau, sans commission. Une
+demande d'accès à un numéro qui a déjà un bureau attend Mikado Deco (« ce numéro a déjà
+un bureau ») ; en l'acceptant, le compte rejoint ce bureau, sans parrain ni fiche à lui.
+Une autre structure, à un autre numéro, vient par le parrainage.
+
+**Numéro sans TVA active.** Un architecte indépendant peut avoir un numéro d'entreprise
+sans TVA active (franchise). Le registre européen le donne alors inactif : la demande
+n'est plus refusée, elle attend Mikado Deco avec la note « Numéro d'entreprise sans TVA
+active ». À l'acceptation, la fiche porte `vatActive = false` et le PDF écrit « N°
+d'entreprise » au lieu de « TVA ». Mikado Deco change ce drapeau dans la fiche ouverte
+depuis « Accès » (case « TVA active »). Le devis au client affiche toujours la TVA à
+21 % : le calcul ne change pas.
+
+Code : `app/services/office.server.ts`, `app/components/account/OfficeTeam.tsx`,
+`app/routes/app.cabinet.tsx`, migration `20261203180000_shared_office`.
 
 ### Proposition en ligne
 
 Une fois le PDF prêt, « Créer le lien » (bloc « Proposition en ligne », sous
 l'en-tête du devis) donne une adresse privée `/d/…` à
 envoyer au client. Le lien montre la révision figée : mêmes prix, alternatives
-et options, au nom du cabinet de l'architecte (ou de Mikado Deco pour ses propres
+et options, au nom du bureau de l'architecte (ou de Mikado Deco pour ses propres
 devis). Il vaut jusqu'à la fin du jour de validité, et un mois au plus après
 l'émission. Un seul lien est actif par devis : « Remplacer le lien » retire
 l'ancien, « Retirer le lien » le ferme. La base ne garde que l'empreinte SHA-256
@@ -224,7 +255,7 @@ transmet pas son adresse aux sites tiers. Elle est faite pour le téléphone : l
 client compare les alternatives, coche les options et voit le total suivre
 (livraison recalculée sur la marchandise retenue), puis télécharge le PDF. Sur un
 écran large, la page passe sur deux colonnes, le total restant visible à droite. Le devis d'un architecte ne peut être
-figé que si « Mon cabinet » porte le nom, l'adresse et la TVA ; il n'affiche alors
+figé que si « Mon bureau » porte le nom, l'adresse et le numéro d'entreprise ; il n'affiche alors
 ni les coordonnées ni les conditions générales de Mikado Deco.
 
 ### Acceptation, contresignature et facturation
@@ -275,6 +306,12 @@ directe » (montant au prix pro, cases cochées, heure) et finit par `-commande.
 commande directe ne se rouvre pas depuis l'outil. Code : `orderDirect` et
 `directOrderPreview` (`app/services/decision.server.ts`),
 `app/components/quote/DirectOrderPanel.tsx`, migration `20261203170000_direct_order`.
+
+**Acompte demandé à l'architecte.** Mikado Deco demande 40 % d'acompte sur la commande
+de l'architecte, 30 % pour un petit projet ; l'architecte ne le choisit pas. Le montant
+s'affiche dans le détail de la commande directe et sous chaque ligne de « À facturer ».
+Le plafond du petit projet se règle par `PRO_SMALL_PROJECT_MAX_EUR` (euros HTVA). Tant
+qu'il est vide, tout projet est à 40 %. Code : `app/domain/pro-deposit.ts`.
 
 ### Retours d'usage du 03/12/2026
 
@@ -351,6 +388,8 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
 - `RESEND_API_KEY` : envoi des courriels (sans elle, ils sont seulement journalisés)
 - `MAIL_FROM` : expéditeur, par défaut `Mikado Deco Pro <noreply@mikadodeco.be>`
 - `MIKADO_ALERT_EMAIL` : destinataire des alertes, par défaut `shop@mikadodeco.be`
+- `PRO_SMALL_PROJECT_MAX_EUR` : plafond HTVA, en euros, d'un petit projet (acompte de 30 %
+  au lieu de 40 %). Vide tant que Cyril ne l'a pas fixé.
 - `CRON_SECRET` : jeton du rappel quotidien `/internal/decisions` (Vercel Cron)
 - `MAIL_SIMULATE=true` : aucun e-mail ne part, chaque envoi est journalisé (essais, préversions)
 - `SHOPIFY_SHOP` : domaine `*.myshopify.com` de la boutique
