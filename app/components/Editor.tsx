@@ -1085,14 +1085,15 @@ export default function Editor({
   );
   const paymentSection = (
             <s-section heading="Paiement et livraison">
-              <PaymentTerms state={s} onChange={change} />
-              {!admin && (
-                <p className="muted payment-between">
-                  Ces modalités valent entre vous et votre client. Mikado Deco
-                  vous facture selon ses propres conditions, quelles que soient
-                  celles choisies ici.
-                </p>
-              )}
+              <PaymentTerms
+                state={s}
+                onChange={change}
+                hint={
+                  admin
+                    ? undefined
+                    : "Entre vous et votre client. Mikado Deco vous facture selon ses propres conditions, quelles que soient celles choisies ici."
+                }
+              />
               <details className="notes-details">
                 <summary>Note visible sur le devis</summary>
                 <textarea
