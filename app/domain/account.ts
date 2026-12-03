@@ -46,6 +46,8 @@ export type FeedQuote = {
   feedbacks: { createdAt: Date; name: string }[];
   decisions: {
     acceptedAt: Date;
+    /** Commande directe de l'architecte, sans signature du client. */
+    direct?: boolean;
     clientFirstName: string;
     clientLastName: string;
     architectSignedAt: Date | null;
@@ -86,6 +88,11 @@ export function accountFeed(quotes: FeedQuote[], since: Date, limit = 30) {
     for (const f of q.feedbacks)
       push(f.createdAt, "feedback", `${f.name.trim() || client} a envoyé ses choix et remarques`);
     for (const d of q.decisions) {
+      if (d.direct) {
+        push(d.acceptedAt, "signed", "Commandé directement, transmis à Mikado Deco");
+        push(d.invoicedAt, "invoiced", "Facturé par Mikado Deco");
+        continue;
+      }
       push(
         d.acceptedAt,
         "accepted",

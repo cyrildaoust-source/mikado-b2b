@@ -683,6 +683,8 @@ export function commercialStatus(q: {
   status: string;
   version: number;
   conversion?: { status: string } | null;
+  /** Décisions en cours ; une commande directe change le libellé. */
+  decisions?: { direct: boolean }[];
   revisions?: {
     version: number;
     publishedNumber: number | null;
@@ -695,7 +697,8 @@ export function commercialStatus(q: {
   if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
     return "À vérifier";
   if (q.status === "converted") return "Commande créée";
-  if (q.status === "accepted") return "Accepté par le client";
+  if (q.status === "accepted")
+    return q.decisions?.some((d) => d.direct) ? "Commandé directement" : "Accepté par le client";
   const ready = q.revisions?.find((r) => r.publishedNumber && r.pdfGeneratedAt);
   if (!ready)
     return q.revisions?.some((r) => r.publishedNumber)

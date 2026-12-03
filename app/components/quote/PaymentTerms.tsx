@@ -10,9 +10,12 @@ import {
 export function PaymentTerms({
   state: s,
   onChange,
+  hint,
 }: {
   state: QuoteState;
   onChange: (s: QuoteState) => void;
+  /** Pour un architecte : ces modalités valent entre lui et son client. */
+  hint?: string;
 }) {
   const fee = s.extras.find((e) => e.deliveryFee && e.selected);
   // Un ancien devis à un autre taux (4 %) ne coche aucune formule tant qu'on n'en choisit pas une.
@@ -71,6 +74,7 @@ export function PaymentTerms({
             <option value="deposit">Acompte personnalisé</option>
           )}
         </select>
+        {hint && <small className="muted payment-between">{hint}</small>}
       </label>
       {s.payment === "deposit" && (
         <label>

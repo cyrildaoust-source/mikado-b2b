@@ -44,6 +44,8 @@ export async function listQuotes(
     include: {
       owner: { select: { name: true } },
       conversion: { select: { status: true } },
+      // Commande directe de l'architecte : libellé « Commandé directement ».
+      decisions: { where: { direct: true, status: { not: "reopened" } }, select: { direct: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -66,6 +68,8 @@ export async function getQuote(shop: string, id: number) {
     include: {
       conversion: true,
       billingRequests: { orderBy: { createdAt: "asc" } },
+      // Commande directe de l'architecte : libellé « Commandé directement ».
+      decisions: { where: { direct: true, status: { not: "reopened" } }, select: { direct: true } },
       revisions: {
         select: {
           version: true,

@@ -133,7 +133,7 @@ export default function Quotes() {
             <option value="ready">Prêts à envoyer · non envoyés</option>
             <option value="sent">Envoyés</option>
             <option value="relance">À relancer · {FOLLOW_UP_DAYS} jours sans réponse</option>
-            <option value="accepted">Acceptés par le client</option>
+            <option value="accepted">Acceptés ou commandés</option>
             <option value="ordered">Commandes créées</option>
             <option value="archived">Archives</option>
             <option value="deleted">Corbeille</option>
@@ -167,7 +167,7 @@ export default function Quotes() {
                   <td>
                     <s-badge
                       tone={
-                        /^(Prêt|Accepté)/.test(commercialStatus(q))
+                        /^(Prêt|Accepté|Commandé)/.test(commercialStatus(q))
                           ? "success"
                           : "info"
                       }

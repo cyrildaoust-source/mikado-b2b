@@ -922,9 +922,11 @@ dialog::backdrop {
     padding-block: 0;
     line-height: 18px;
   }
+  /* Plus de marge négative : « Détails du produit » de la dernière ligne
+     mordait sur « Proposer une alternative » (Cyril, 03/12/2026). */
   .quote-lot .group-footer {
-    margin-top: -4px;
-    padding-bottom: 4px;
+    margin-top: 8px;
+    padding-bottom: 6px;
   }
   .quote-lot .group-footer button.add-action,
   .quote-lot .group-footer details > summary {
@@ -2361,4 +2363,84 @@ button.primary.signup-submit:hover:not(:disabled) {
 .signup-login a {
   color: var(--mikado);
   font-weight: 500;
+}
+
+/* Commande directe de l'architecte (Cyril, 03/12/2026) : fermée, une ligne
+   comme le lien client, juste dessous ; ouverte, le montant au prix pro puis
+   la signature. */
+.direct-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  margin: -8px 0 16px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.direct-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.direct-order.is-open {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px;
+  border-color: var(--line-strong);
+}
+.direct-order-form {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+.direct-order-form p {
+  margin: 0;
+}
+.direct-order-sum {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--ground);
+  font-variant-numeric: tabular-nums;
+}
+.direct-order-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.direct-order-sum dt {
+  min-width: 0;
+}
+.direct-order-sum dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.direct-order-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--line-strong);
+  font-weight: 600;
+}
+.direct-order-form > label {
+  display: grid;
+  gap: 6px;
+}
+.direct-order-form > label.decision-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.direct-order-form textarea {
+  resize: vertical;
+}
+@media (max-width: 560px) {
+  .direct-order:not(.is-open) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .direct-order-actions button {
+    width: 100%;
+  }
 }

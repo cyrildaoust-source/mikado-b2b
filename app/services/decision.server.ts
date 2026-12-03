@@ -1,7 +1,8 @@
 import { z } from "zod";
 import db from "../db.server";
 import { fiscalTotals, money } from "../domain/quote";
-import { applyChoices, type Choices } from "../domain/proposal";
+import { applyChoices, initialChoices, type Choices } from "../domain/proposal";
+import { quoteSchema } from "../domain/quote";
 import { proBilling } from "../domain/pro";
 import { architectStatus } from "./classes.server";
 import { resolveShare } from "./share.server";
@@ -99,6 +100,145 @@ export async function acceptProposal(
   return decision;
 }
 
+export const directOrderSchema = z.object({
+  firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
+  lastName: z.string().trim().min(1, "Indiquez votre nom.").max(80),
+  terms: z.literal("on", {
+    errorMap: () => ({
+      message: "Cochez la case des conditions générales de vente pour commander.",
+    }),
+  }),
+  firm: z.literal("on", {
+    errorMap: () => ({ message: "Cochez la case de commande ferme pour commander." }),
+  }),
+  remark: z.string().trim().max(2000).default(""),
+});
+
+/**
+ * Révision prête à commander : la version en cours du devis, figée avec son
+ * PDF, telle que l'architecte l'a composée (alternative retenue, options
+ * cochées). Rend aussi ce que Mikado Deco lui facturera, au prix pro.
+ */
+async function directOrderBasis(shop: string, quoteId: number, version: number, userId: number) {
+  const q = await db.quote.findFirst({
+    where: { id: quoteId, shop },
+    select: {
+      version: true,
+      status: true,
+      ownerId: true,
+      owner: { select: { role: true, house: true } },
+    },
+  });
+  if (!q) throw Error("Devis introuvable.");
+  // Commande directe : l'architecte, sur ses propres devis. Ni Mikado Deco ni
+  // le compte boutique, dont les devis sont facturés au client.
+  if (q.owner?.role !== "architect" || q.owner.house || q.ownerId !== userId)
+    throw Error("Seul l'architecte du devis peut le commander directement.");
+  if (q.status !== "draft") throw Error("Ce devis a déjà reçu une réponse.");
+  if (q.version !== version) throw Error("Ce devis a changé. Rechargez la page.");
+  const r = await db.revision.findUnique({
+    where: { quoteId_version: { quoteId, version } },
+    select: { id: true, state: true, publishedNumber: true, pdfGeneratedAt: true },
+  });
+  if (!r?.publishedNumber || !r.pdfGeneratedAt)
+    throw Error("Préparez le PDF de cette version avant de commander.");
+  const state = quoteSchema.parse(JSON.parse(r.state));
+  const choices = initialChoices(state);
+  const chosen = applyChoices(state, choices);
+  const f = fiscalTotals(chosen);
+  if (!f.complete) throw Error("Ce devis a des prix à confirmer : il ne peut pas encore être commandé.");
+  const st = await architectStatus(shop, userId);
+  const billing = {
+    kind: "architect" as const,
+    className: st?.current?.name ?? null,
+    ...proBilling(chosen, st?.current?.discount ?? 0),
+  };
+  return { revisionId: r.id, publishedNumber: r.publishedNumber, choices, f, billing };
+}
+
+/**
+ * Ce que l'architecte verra avant de commander : montant facturé par Mikado
+ * Deco au prix pro. Null quand la commande directe n'est pas ouverte.
+ */
+export async function directOrderPreview(
+  shop: string,
+  quoteId: number,
+  version: number,
+  userId: number | null,
+) {
+  if (!userId) return null;
+  try {
+    const b = await directOrderBasis(shop, quoteId, version, userId);
+    return { publishedNumber: b.publishedNumber, ...b.billing };
+  } catch {
+    return null;
+  }
+}
+export type DirectOrderPreview = NonNullable<Awaited<ReturnType<typeof directOrderPreview>>>;
+
+/**
+ * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
+ * révision figée, sans faire signer son client. Il coche les deux mêmes cases
+ * que le client (conditions générales, commande ferme). La décision naît
+ * contresignée : elle passe directement dans « À facturer », au prix pro. Le
+ * lien client est retiré, pour qu'une acceptation ne vienne pas s'y ajouter.
+ */
+export async function orderDirect(
+  shop: string,
+  quoteId: number,
+  version: number,
+  actor: Actor,
+  raw: Record<string, unknown>,
+  meta: { ip?: string; agent?: string } = {},
+) {
+  if (!actor || actor.role !== "architect")
+    throw Error("Seul l'architecte du devis peut le commander directement.");
+  const input = directOrderSchema.parse(raw);
+  const b = await directOrderBasis(shop, quoteId, version, actor.id);
+  const now = new Date();
+  const name = `${input.firstName} ${input.lastName}`;
+  const decision = await db.$transaction(async (tx) => {
+    const moved = await tx.quote.updateMany({
+      where: { id: quoteId, shop, version, status: "draft" },
+      data: { status: "accepted" },
+    });
+    if (moved.count !== 1) throw Error("Ce devis a changé ou a déjà reçu une réponse. Rechargez la page.");
+    await tx.quoteShare.updateMany({
+      where: { quoteId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    return tx.quoteDecision.create({
+      data: {
+        quoteId,
+        revisionId: b.revisionId,
+        status: "signed",
+        direct: true,
+        choices: JSON.stringify(b.choices),
+        remark: input.remark,
+        clientFirstName: input.firstName,
+        clientLastName: input.lastName,
+        acceptedAt: now,
+        acceptedIp: (meta.ip || "").slice(0, 100),
+        acceptedAgent: (meta.agent || "").slice(0, 300),
+        termsAccepted: true,
+        firmOrder: true,
+        net: b.f.net,
+        tax: b.f.tax,
+        gross: b.f.gross,
+        deadline: now,
+        architectName: name,
+        architectUserId: actor.id,
+        architectSignedAt: now,
+        billing: JSON.stringify(b.billing),
+      },
+    });
+  });
+  await notifyDirectOrder(decision.id).catch((e) =>
+    console.error("[décision] e-mail de commande directe", e),
+  );
+  return decision;
+}
+
 /** Dernière décision non rouverte d'un devis, pour l'écran du devis. */
 export async function currentDecision(quoteId: number) {
   const d = await db.quoteDecision.findFirst({
@@ -106,9 +246,13 @@ export async function currentDecision(quoteId: number) {
     orderBy: { acceptedAt: "desc" },
   });
   if (!d) return null;
+  const b = readBilling(d.billing);
   return {
     id: d.id,
     status: d.status,
+    direct: d.direct,
+    /** Montant HTVA facturé par Mikado Deco, figé à la contresignature. */
+    billedNet: b?.kind === "architect" ? b.net : null,
     clientName: `${d.clientFirstName} ${d.clientLastName}`,
     remark: d.remark,
     termsAccepted: d.termsAccepted,
@@ -439,6 +583,7 @@ export async function invoiceQueue(shop: string) {
     project: d.quote.title,
     firm: d.quote.owner?.firm?.name || d.quote.owner?.name || "Mikado Deco",
     client: `${d.clientFirstName} ${d.clientLastName}`,
+    direct: d.direct,
     status: d.status,
     late: d.status === "accepted" && d.deadline <= now,
     acceptedAt: d.acceptedAt.toISOString(),
@@ -504,6 +649,27 @@ async function notifyAccepted(decisionId: number) {
       ``,
       link,
     ].join("\n"),
+  });
+}
+
+/** Alerte à Mikado Deco : une commande directe attend sa facture. */
+async function notifyDirectOrder(decisionId: number) {
+  const d = await db.quoteDecision.findUniqueOrThrow({ where: { id: decisionId } });
+  const { q, architect } = await contacts(d.quoteId);
+  const b = readBilling(d.billing);
+  await sendMail({
+    to: [mikadoAlertEmail()],
+    subject: `[Mikado Pro] ${q.number || q.title} : commande directe de ${d.architectName}`,
+    text: [
+      `${d.architectName} commande « ${q.title} » directement, sans signature de son client.`,
+      b ? `À facturer : ${money(b.net)} HTVA au prix pro.` : "",
+      d.remark ? `\nSa remarque : ${d.remark}\n` : "",
+      `Architecte : ${architect?.name || "?"}`,
+      ``,
+      `${appUrl()}/app/a-facturer`,
+    ]
+      .filter((l) => l !== "")
+      .join("\n"),
   });
 }
 
