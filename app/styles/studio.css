@@ -1335,6 +1335,13 @@ dialog::backdrop {
   font-size: 12px;
 }
 
+/* Bleu Mikado du site (Cyril, 03/12/2026 : même bleu pour la continuité ;
+   valeur du thème, mikado-importer docs/PRESTIGE_SETUP.md). */
+:root {
+  --mikado: #1a3f8e;
+  --mikado-hover: #15336f;
+}
+
 /* ------------------------------------------------------------------ */
 /* Accueil architecte : classes en échantillons de matière             */
 /* (Cyril, 03/12/2026 : une vraie identité, sans aplat beige)          */
@@ -1383,7 +1390,7 @@ dialog::backdrop {
   background: var(--line);
 }
 .dash-tier-bar span {
-  background: var(--ink);
+  background: var(--mikado);
 }
 
 /* Échantillons : lin, chêne, travertin, laiton, marbre */
@@ -1484,18 +1491,18 @@ dialog::backdrop {
   width: 40px;
   aspect-ratio: 1;
   border-radius: var(--pill);
-  background: var(--ink);
+  background: var(--mikado);
   color: #fff;
   font-size: 14px;
   font-weight: 500;
 }
 
-/* Parrainage : bandeau noir, comme le simulateur de la page Parrainage */
+/* Parrainage : bandeau bleu Mikado */
 .ref-teaser {
   padding: 16px 20px;
   border: 0;
   border-radius: 14px;
-  background: var(--ink);
+  background: var(--mikado);
   color: #fff;
 }
 .ref-teaser > span:first-child {
@@ -1507,7 +1514,7 @@ dialog::backdrop {
   font-size: var(--t-small);
 }
 .ref-teaser:hover {
-  background: var(--ink-hover);
+  background: var(--mikado-hover);
 }
 .ref-teaser-go {
   display: grid;
@@ -1516,13 +1523,13 @@ dialog::backdrop {
   aspect-ratio: 1;
   border-radius: var(--pill);
   background: #fff;
-  color: var(--ink);
+  color: var(--mikado);
 }
-/* Page Parrainage : la carte du lien en noir, comme le simulateur */
+/* Page Parrainage : la carte du lien en bleu Mikado */
 .ref-hero {
   border: 0;
   border-radius: 14px;
-  background: var(--ink);
+  background: var(--mikado);
   color: #fff;
 }
 .ref-hero h2,
@@ -1536,7 +1543,7 @@ dialog::backdrop {
 .ref-hero .ref-link button:hover:not(:disabled) {
   border-color: #fff;
   background: #fff;
-  color: var(--ink);
+  color: var(--mikado);
 }
 .ref-hero .ref-share-buttons .button,
 .ref-hero .ref-share-buttons button {
@@ -1550,8 +1557,8 @@ dialog::backdrop {
   background: transparent;
 }
 .ref-hero .ref-stat {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
 }
 .ref-hero .ref-stat dt {
   color: rgba(255, 255, 255, 0.6);
@@ -1589,4 +1596,7 @@ dialog::backdrop {
   .mat:not(.mat-small) {
     width: 72px;
   }
+}
+.ref-step-n {
+  background: var(--mikado);
 }
