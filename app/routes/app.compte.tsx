@@ -11,12 +11,13 @@ import { loadFeed } from "../services/account.server";
 import { architectStatus } from "../services/classes.server";
 import { getFirm } from "../services/firm.server";
 import { referralOverview } from "../services/referral.server";
-import { FEED_ACTOR, byDay, initials, type FeedEvent } from "../domain/account";
+import { FEED_ACTOR, byDay, type FeedEvent } from "../domain/account";
 import { percent } from "../domain/dashboard";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../domain/referral";
 import { money } from "../domain/quote";
 import { Swatch } from "../components/dashboard/Dashboard";
 import { AccountTabs } from "../components/account/AccountTabs";
+import { AccountHero } from "../components/account/AccountHero";
 import { ReferralSections } from "../components/referral/ReferralParts";
 import { firstName } from "../domain/dashboard";
 import { pageTitle } from "../domain/brand";
@@ -82,11 +83,6 @@ const hour = new Intl.DateTimeFormat("fr-BE", {
   hour: "2-digit",
   minute: "2-digit",
 });
-const monthYear = new Intl.DateTimeFormat("fr-BE", {
-  timeZone: TZ,
-  month: "long",
-  year: "numeric",
-});
 
 function dayTitle(day: string) {
   const today = dayKey.format(new Date());
@@ -125,20 +121,11 @@ export default function Account() {
   const next = d.tier?.next ?? null;
   return (
     <main className="workspace account-page">
-      <header className="account-hero">
-        <span className="account-hero-mark" aria-hidden="true">
-          {initials(d.name)}
-        </span>
-        <div>
-          <h1>{d.name}</h1>
-          <p>
-            {d.admin ? "Équipe Mikado Deco" : "Compte architecte"}
-            {d.since &&
-              !d.demo &&
-              ` · depuis ${monthYear.format(new Date(d.since))}`}
-          </p>
-        </div>
-      </header>
+      <AccountHero
+        name={d.name}
+        admin={d.admin}
+        since={d.demo ? null : d.since}
+      />
 
       {!d.admin && <AccountTabs current={d.tab} />}
 

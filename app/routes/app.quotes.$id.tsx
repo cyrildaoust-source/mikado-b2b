@@ -466,7 +466,6 @@ export default function Quote() {
         onCancelAlternative={() => chooseAlternative(null)}
       />
       <div className="quote-pane">
-        {editor}
         <button
           type="button"
           className="catalogue-toggle"
@@ -475,6 +474,7 @@ export default function Quote() {
         >
           {catalogue ? "Fermer le catalogue" : "Catalogue"}
         </button>
+        {editor}
       </div>
     </div>
   );

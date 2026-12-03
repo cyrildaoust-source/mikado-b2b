@@ -298,7 +298,6 @@ input[type="file"]::file-selector-button:hover {
 /* Actions encore en noir dans les feuilles d'écran                    */
 /* ------------------------------------------------------------------ */
 .class-table .row-actions button.primary,
-.catalogue-toggle,
 .cp a.cp-to-accept,
 .cp-to-accept {
   border-color: var(--primary);
@@ -306,7 +305,6 @@ input[type="file"]::file-selector-button:hover {
   color: #fff;
 }
 .class-table .row-actions button.primary:hover:not(:disabled),
-.catalogue-toggle:hover:not(:disabled),
 .cp a.cp-to-accept:hover {
   border-color: var(--primary-hover);
   background: var(--primary-hover);
@@ -367,4 +365,36 @@ button.catalogue-add:hover:not(:disabled),
 }
 .office-invite-fields {
   align-items: end;
+}
+
+/* Mon bureau garde l'en-tête de Mon compte, comme Activité et Parrainage
+   (Cyril, 03/12/2026). */
+.cabinet-page > .account-tabs {
+  margin: -12px 0 28px;
+}
+.cabinet-page > .cabinet-lead {
+  margin: 0 0 20px;
+}
+
+/* Bouton « Catalogue » du devis (iPad vertical, téléphone) : dans la page,
+   en tête du devis, au lieu de flotter sur les lignes. */
+@media (max-width: 1000px) {
+  .quote-pane > .catalogue-toggle {
+    position: static;
+    display: flex;
+    width: calc(100% - 2 * var(--gutter));
+    margin: 16px var(--gutter) 0;
+    border-color: var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  .quote-pane > .catalogue-toggle:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .quote-pane .quote-editor {
+    padding-bottom: 32px;
+  }
 }
