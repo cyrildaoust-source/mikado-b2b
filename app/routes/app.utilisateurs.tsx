@@ -284,7 +284,7 @@ export default function Users() {
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className={u.active ? undefined : "is-off"}>
+                <tr key={u.id} id={`compte-${u.id}`} className={u.active ? undefined : "is-off"}>
                   <td>
                     <span className="user-name">
                       {u.name}

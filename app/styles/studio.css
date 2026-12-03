@@ -2293,3 +2293,20 @@ dialog::backdrop {
 .cabinet-form h2.cabinet-sub {
   margin-top: 12px;
 }
+
+/* Indication sous un champ (TVA de la demande d'accès). */
+.ref-form .field-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.ref-request-note {
+  font-size: 13px;
+  color: var(--warning-ink, #8a5a00);
+}
+.ref-req-lead {
+  margin: 14px 20px 0;
+  font-size: 13.5px;
+}

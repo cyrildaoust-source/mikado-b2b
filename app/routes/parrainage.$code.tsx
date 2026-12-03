@@ -61,10 +61,16 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (!referrer) return { error: "Ce lien n'est plus valable." };
   const form = Object.fromEntries(await request.formData());
   // Champ piège : invisible pour une personne, rempli par un robot.
-  if (form.website) return { done: true as const };
+  if (form.website) return { done: "pending" as const };
   try {
-    await createReferralRequest(referrer, form, clientIp(request));
-    return { done: true as const };
+    const { outcome } = await createReferralRequest(
+      referrer,
+      form,
+      clientIp(request),
+    );
+    return {
+      done: outcome === "opened" ? ("opened" as const) : ("pending" as const),
+    };
   } catch (e) {
     if (e instanceof ZodError)
       return { error: e.issues[0]?.message || "Vérifiez le formulaire." };
@@ -94,9 +100,9 @@ function perks(discount: { from: number | null; max: number } | null) {
 }
 
 const STEPS = [
-  "Vous nous laissez vos coordonnées dans le formulaire.",
-  "Nous lisons votre demande et ouvrons votre accès nous-mêmes.",
-  "Vous recevez votre lien par e-mail, vous choisissez votre mot de passe, et c'est parti.",
+  "Vous remplissez le formulaire, avec le numéro de TVA de votre cabinet.",
+  "Nous le vérifions dans le registre européen, en quelques secondes.",
+  "Votre lien arrive par e-mail : vous choisissez votre mot de passe, et c'est parti.",
 ];
 
 export default function ReferralLanding() {
@@ -132,11 +138,10 @@ export default function ReferralLanding() {
           </p>
           <h1>Bienvenue chez {APP_NAME}</h1>
           <p className="ref-landing-lead">
-            Bonjour ! Nous sommes Mikado Deco, une boutique de design à Uccle.{" "}
-            {APP_NAME}, c'est l'outil que nous avons fait pour les architectes
-            et architectes d'intérieur avec qui nous travaillons. Vous y
-            choisissez vos pièces, vous voyez vos prix pro et vous faites vos
-            devis à votre nom. Nous nous occupons de la commande et du suivi.
+            {host} travaille déjà avec nous et pense que ça vous plaira.{" "}
+            {APP_NAME}, c'est notre boutique d'Uccle version atelier : vous
+            choisissez, vous chiffrez au prix pro, vous envoyez un devis à votre
+            nom. La commande et la livraison, c'est pour nous.
           </p>
           <ul className="ref-perks">
             {perks(data.discount).map((p) => (
@@ -164,17 +169,30 @@ export default function ReferralLanding() {
               <span className="ref-done-mark" aria-hidden="true">
                 ✓
               </span>
-              <h2 id="ref-form-title">Merci, c'est bien reçu !</h2>
-              <p>
-                Nous lisons votre demande et revenons vers vous par e-mail avec
-                votre lien d'accès. À très vite sur {APP_NAME}.
-              </p>
+              {result.done === "opened" ? (
+                <>
+                  <h2 id="ref-form-title">Votre accès est ouvert !</h2>
+                  <p>
+                    Le lien pour choisir votre mot de passe vient de partir par
+                    e-mail. Pensez à regarder dans les indésirables. À tout de
+                    suite sur {APP_NAME}.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 id="ref-form-title">Merci, c'est bien reçu !</h2>
+                  <p>
+                    Nous regardons votre demande et revenons vers vous par
+                    e-mail avec votre lien d'accès. À très vite sur {APP_NAME}.
+                  </p>
+                </>
+              )}
             </div>
           ) : (
             <Form method="post" className="ref-form">
               <h2 id="ref-form-title">Demander mon accès</h2>
               <p className="muted">
-                C'est gratuit et sans engagement. Comptez deux minutes.
+                C'est gratuit et sans engagement. Comptez une minute.
               </p>
               <div className="name-pair">
                 <label>
@@ -201,8 +219,23 @@ export default function ReferralLanding() {
                 <input
                   name="firm"
                   autoComplete="organization"
+                  required
                   maxLength={150}
                 />
+              </label>
+              <label>
+                Numéro de TVA
+                <input
+                  name="vat"
+                  required
+                  maxLength={30}
+                  placeholder="BE0123456749"
+                  aria-describedby="ref-vat-hint"
+                />
+                <span className="field-hint muted" id="ref-vat-hint">
+                  Il ouvre votre accès tout de suite, et vos devis porteront ce
+                  numéro.
+                </span>
               </label>
               <label>
                 E-mail pro
