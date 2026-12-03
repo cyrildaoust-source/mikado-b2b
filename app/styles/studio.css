@@ -2672,3 +2672,23 @@ button.primary.pdf-action:hover:not(:disabled) {
   padding: 24px 0;
   text-align: center;
 }
+
+/* Charte des boutons (Cyril, 03/12/2026) : « Autres actions » et tout menu
+   d'actions ont la même pilule que les boutons voisins (« Mood board »,
+   « Préparer le PDF ») : même bord, même rayon, même hauteur, même texte. */
+.action-menu > summary {
+  min-height: var(--control);
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.action-menu > summary:hover,
+.action-menu[open] > summary {
+  border-color: var(--line-hover);
+  background: var(--surface);
+}
