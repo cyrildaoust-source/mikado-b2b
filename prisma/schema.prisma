@@ -162,6 +162,7 @@ model User {
   referrals    User[]    @relation("Referral")
   referralRequests ReferralRequest[] @relation("ReferralRequestReferrer")
   referralStatements ReferralStatement[]
+  referralCreditUses ReferralCreditUse[]
   visits       ProVisit[]
   events       ProEvent[]
 }
@@ -239,6 +240,28 @@ model ReferralStatementLine {
   /// Commission de cette ligne : la différence avec ce qui était déjà relevé.
   commission   Int
   @@unique([statementId, decisionId])
+  @@index([decisionId])
+}
+
+/// Crédit de parrainage utilisé (Cyril, 03/12/2026 : crédit sur facture).
+/// Le solde d'un parrain est la somme de ses relevés moins ses utilisations
+/// actives. Une utilisation par facture (decisionId unique) ; elle ne se
+/// modifie pas et ne s'annule qu'une fois, avec la facture (avoir total).
+/// kind : invoice (déduit d'une facture Mikado) ou payout (solde versé).
+model ReferralCreditUse {
+  id          Int       @id @default(autoincrement())
+  referrerId  Int
+  referrer    User      @relation(fields: [referrerId], references: [id], onDelete: Restrict)
+  kind        String
+  /// Une seule utilisation active par facture : index unique partiel (WHERE
+  /// "cancelledAt" IS NULL) posé en SQL par la migration 20261203150000.
+  decisionId  Int?
+  amount      Int
+  note        String    @default("")
+  createdAt   DateTime  @default(now())
+  createdById Int?
+  cancelledAt DateTime?
+  @@index([referrerId])
   @@index([decisionId])
 }
 

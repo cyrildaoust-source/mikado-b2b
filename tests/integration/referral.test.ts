@@ -11,7 +11,6 @@ import {
   referralAdmin,
   referralOverview,
   createStatements,
-  settleStatement,
   setReferrer,
 } from "../../app/services/referral.server";
 import { addCredit, markPaid } from "../../app/services/decision.server";
@@ -128,13 +127,10 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
     assert.deepEqual(await mine(), []);
     assert.equal((await referralOverview(shop, p.id)).open, 0);
 
-    // Un relevé ne se modifie pas et ne se règle qu'une fois.
+    // Un relevé ne se modifie pas.
     const row = await db.referralStatement.findUniqueOrThrow({ where: { number: st.number } });
     await assert.rejects(() => db.referralStatement.update({ where: { id: row.id }, data: { total: 5 } }), /figé/);
     await assert.rejects(() => db.referralStatementLine.deleteMany({ where: { statementId: row.id } }), /figées/);
-    await assert.rejects(() => settleStatement(row.id, null, ""), /Indiquez/);
-    await settleStatement(row.id, null, "Crédit sur facture F-1");
-    await assert.rejects(() => settleStatement(row.id, null, "Virement"), /déjà réglé/);
 
     // Avoir de 250 € après le relevé : -5 € au relevé suivant ; pas plus que facturé.
     await assert.rejects(() => addCredit(shop, invoiced.id, 60000), /dépasseraient/);
