@@ -8,11 +8,11 @@ const pct = (n: number) => `${String(n).replace(".", ",")} %`;
 
 /** Trois lignes, pas de prose (Cyril, 03/12/2026). */
 function perks(discount: Discount) {
-  const price = !discount
-    ? "Vos prix pro partout dans l'outil"
-    : discount.from !== null && discount.from < discount.max
-      ? `${pct(discount.from)} de remise dès l'inscription, jusqu'à ${pct(discount.max)}`
-      : `Jusqu'à ${pct(discount.max)} de remise sur le prix public`;
+  // Le taux de départ seulement, pas de plafond affiché (Cyril, 03/12/2026).
+  const price =
+    discount?.from != null
+      ? `${pct(discount.from)} de remise dès l'inscription`
+      : "Vos prix pro partout dans l'outil";
   return [
     "Plus de 50 marques de design, avec photos, finitions et 3D",
     price,
