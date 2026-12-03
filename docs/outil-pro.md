@@ -47,6 +47,8 @@ n'est écrit en base ni dans Shopify. Sans Shopify, la page s'affiche sans les d
 
 ## Classes et remises
 
+À l'écran, une classe s'appelle un **statut** (« Votre statut », « Statut Lin », « Prochain statut », Cyril, 03/12/2026). Le code et la base gardent le mot « classe ».
+
 Dans « Accès », Mikado Deco crée des classes (nom, remise en %, palier en € HTVA) et
 peut choisir une classe pour chaque architecte. La classe d'une architecte est la plus
 haute entre la classe choisie (un minimum) et celle que son chiffre ouvre : devis acceptés

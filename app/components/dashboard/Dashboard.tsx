@@ -183,7 +183,7 @@ function Project({ q }: { q: DashboardQuote }) {
   );
 }
 
-/** Classe de l'architecte : sa remise, et ce qui ouvre la suivante. */
+/** Statut de l'architecte : sa remise, et ce qui ouvre le suivant. */
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
     day: "numeric",
@@ -206,11 +206,11 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
           {longDate(guarantee.until)}.{" "}
           {guarantee.soon
             ? `Encore ${money(guarantee.keep)} de marchandise au prix pro HTVA d'ici là pour la garder.`
-            : "Une classe atteinte reste acquise 15 mois."}
+            : "Un statut atteint reste acquis 15 mois."}
         </p>
       ) : current && tier.earned ? (
         <p className="dash-tier-note">
-          Une classe atteinte reste acquise 15 mois, même si votre chiffre
+          Un statut atteint reste acquis 15 mois, même si votre chiffre
           baisse ensuite.
         </p>
       ) : null}
@@ -260,12 +260,12 @@ export function Swatch({ name, small }: { name: string; small?: boolean }) {
 function TierCard({ tier }: { tier: ClassStatus }) {
   const { current, next } = tier;
   return (
-    <section className="dash-tier" aria-label="Votre classe et votre remise">
+    <section className="dash-tier" aria-label="Votre statut et votre remise">
       <div className="dash-tier-now">
         {current && <Swatch name={current.name} />}
         <div className="dash-tier-figures">
           <span className="dash-tier-label">
-            {current ? `Classe ${current.name}` : "Pas encore de classe"}
+            {current ? `Statut ${current.name}` : "Pas encore de statut"}
           </span>
           <strong>{current ? percent(current.discount) : "—"}</strong>
           <span className="dash-tier-sub">de remise Mikado Deco</span>
@@ -277,14 +277,14 @@ function TierCard({ tier }: { tier: ClassStatus }) {
             <p className="dash-tier-goal">
               <Swatch name={next.name} small />
               <span>
-                Prochaine classe : <strong>{next.name}</strong>,{" "}
+                Prochain statut : <strong>{next.name}</strong>,{" "}
                 {percent(next.discount)} de remise
               </span>
             </p>
             <div
               className="dash-tier-bar"
               role="progressbar"
-              aria-label={`Avancement vers la classe ${next.name}`}
+              aria-label={`Avancement vers le statut ${next.name}`}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(tier.progress * 100)}

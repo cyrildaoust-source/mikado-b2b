@@ -136,15 +136,15 @@ export default function Account() {
         <aside className="account-side">
           {d.tier && (
             <section className="account-block account-class">
-              <h2>Votre classe</h2>
+              <h2>Votre statut</h2>
               <div className="account-class-now">
                 {current && <Swatch name={current.name} small />}
-                <strong>{current ? current.name : "Pas encore de classe"}</strong>
+                <strong>{current ? current.name : "Pas encore de statut"}</strong>
                 {current && <span>{percent(current.discount)} de remise</span>}
               </div>
               {next ? (
                 <p>
-                  Classe {next.name} ({percent(next.discount)}) dans{" "}
+                  Statut {next.name} ({percent(next.discount)}) dans{" "}
                   {money(d.tier.remaining)} de marchandise au prix pro HTVA.
                 </p>
               ) : (

@@ -120,7 +120,7 @@ function useActivity(enabled: boolean) {
   }, [enabled]);
 }
 
-/** Prix affiché : HTVA, pro (classe de l'architecte) ou TVAC. Un réglage de
+/** Prix affiché : HTVA, pro (statut de l'architecte) ou TVAC. Un réglage de
  * l'appareil, sans effet sur les devis ni les PDF. Dans la barre, un menu
  * déroulant qui nomme le prix choisi (Cyril, 03/12/2026) ; dans le panneau du
  * téléphone, la même liste à plat. */
@@ -145,7 +145,7 @@ function PriceViewPicker({
             label: "Votre prix pro HTVA",
             hint:
               pro.discount === null
-                ? "Classe à confirmer par Mikado Deco"
+                ? "Statut à confirmer par Mikado Deco"
                 : `${pro.className} · ${pro.discount} % de remise`,
           },
         ]
