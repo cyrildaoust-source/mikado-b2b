@@ -18,6 +18,7 @@ import { priceView, proPricing } from "../services/pro-price.server";
 import type { PriceView, ProPricing } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
+import { initials } from "../domain/account";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -56,63 +57,21 @@ export default function App() {
   );
 }
 
-const SAMPLES = ["lin", "chene", "travertin", "laiton", "marbre"];
-
-/** Pied de page (Cyril, 03/12/2026) : bandeau noir avec la boutique, le
- * contact et les mentions légales. Une lisière d'échantillons de matière le
- * relie aux classes de l'accueil. */
+/** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
+ * application. Le détail est dans « Mon compte ». */
 function ProFooter({ vat }: { vat: string }) {
   return (
     <footer className="pro-footer">
-      <div className="pro-footer-samples" aria-hidden="true">
-        {SAMPLES.map((m) => (
-          <span key={m} className={`mat-${m}`} />
-        ))}
-      </div>
-      <div className="pro-footer-inner">
-        <p className="pro-footer-mark">
-          Mikado Deco
-          <span>Design d'intérieur · Uccle</span>
-        </p>
-        <div className="pro-footer-cols">
-          <section>
-            <h2>Showroom</h2>
-            <p>
-              Rue du Doyenné 75
-              <br />
-              1180 Uccle, Bruxelles
-            </p>
-          </section>
-          <section>
-            <h2>Contact</h2>
-            <p>
-              <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
-              <br />
-              <a href="https://www.mikadodeco.be" target="_blank" rel="noreferrer">
-                mikadodeco.be
-              </a>
-            </p>
-          </section>
-          <section>
-            <h2>Espace architectes</h2>
-            <p>
-              <a href="/conditions">Conditions d'utilisation</a>
-              <br />
-              <a
-                href="https://www.mikadodeco.be/conditions-generales-de-vente"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Conditions générales de vente
-              </a>
-            </p>
-          </section>
-        </div>
-        <p className="pro-footer-legal">
-          © {new Date().getFullYear()} Mikado Deco · Rue du Doyenné 75, 1180 Uccle
-          {vat ? ` · TVA ${vat}` : ""}
-        </p>
-      </div>
+      <span>Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · TVA ${vat}` : ""}</span>
+      <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
+      <a href="/conditions">Conditions d'utilisation</a>
+      <a
+        href="https://www.mikadodeco.be/conditions-generales-de-vente"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Conditions de vente
+      </a>
     </footer>
   );
 }
@@ -236,39 +195,17 @@ function PriceViewPicker({
   );
 }
 
-/** Initiales du compte, pour la pastille de la barre. */
-function initials(name: string) {
-  const words = name.replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2))
-    .toUpperCase();
-}
-
-/** Compte connecté : la pastille ouvre le nom, le cabinet et la sortie. La
- * marque à gauche reste celle de Mikado Deco, sans se confondre avec le compte. */
-function AccountMenu({ user, demo }: { user: NavUser; demo: boolean }) {
+/** Compte connecté : sa pastille mène à « Mon compte ». La marque à gauche
+ * reste celle de Mikado Deco, sans se confondre avec le compte. */
+function AccountLink({ user }: { user: NavUser }) {
   if (!user) return null;
-  const role = user.role === "admin" ? "Équipe Mikado Deco" : "Compte architecte";
   return (
-    <details className="action-menu account-menu">
-      <summary aria-label={`Compte : ${user.name}`}>
-        <span className="account-initials" aria-hidden="true">
-          {initials(user.name)}
-        </span>
-      </summary>
-      <div>
-        <p className="account-head">
-          <strong>{user.name}</strong>
-          <span>{role}</span>
-        </p>
-        {user.role !== "admin" && <NavLink to="/app/cabinet">Mon cabinet</NavLink>}
-        <a href="/conditions">Conditions d'utilisation</a>
-        {!demo && (
-          <Form method="post" action="/deconnexion">
-            <button>Se déconnecter</button>
-          </Form>
-        )}
-      </div>
-    </details>
+    <NavLink to="/app/compte" className="account-link" title="Mon compte">
+      <span className="account-initials" aria-hidden="true">
+        {initials(user.name)}
+      </span>
+      <span className="account-name">{user.name}</span>
+    </NavLink>
   );
 }
 
@@ -331,10 +268,9 @@ function ProNav({
         to="/app"
         end
         className="pro-brand"
-        aria-label="Mikado Deco, espace architectes : accueil"
+        aria-label="Mikado Deco : accueil"
       >
         <span className="mk-wordmark">Mikado Deco</span>
-        <span className="mk-space">Espace architectes</span>
       </NavLink>
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end>
@@ -380,9 +316,9 @@ function ProNav({
           </>
         )}
         {user && user.role !== "admin" && (
-          <NavLink to="/app/cabinet">
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 14V3a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 .5.5v11M9.5 6.5H13a.5.5 0 0 1 .5.5v7M1.5 14h13M5 5.5h2M5 8h2M5 10.5h2"/></svg>
-            Mon cabinet
+          <NavLink to="/app/compte" className="nav-account">
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75"/></svg>
+            Mon compte
           </NavLink>
         )}
         {user && (
@@ -423,7 +359,7 @@ function ProNav({
         {canQuote && (
           <PriceViewPicker pro={pro} view={view} next={pathname + search} />
         )}
-        <AccountMenu user={user} demo={demo} />
+        <AccountLink user={user} />
         <button
           ref={toggle}
           type="button"

@@ -1602,11 +1602,10 @@ dialog::backdrop {
 }
 
 /* ------------------------------------------------------------------ */
-/* En-tête, prix, compte et pied de page (Cyril, 03/12/2026)           */
+/* En-tête, prix, compte et bas de page (Cyril, 03/12/2026)            */
 /* La marque est celle de la boutique : MIKADO DECO en capitales,      */
-/* comme sur mikadodeco.be, puis l'espace en bleu Mikado. Le compte    */
-/* connecté a sa propre pastille à droite, il ne se confond plus avec  */
-/* la marque.                                                          */
+/* comme sur mikadodeco.be. Le compte connecté a sa pastille nommée à  */
+/* droite, qui mène à « Mon compte ».                                  */
 /* ------------------------------------------------------------------ */
 .pro-nav .pro-brand,
 .pro-nav .pro-brand:hover,
@@ -1633,34 +1632,10 @@ dialog::backdrop {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.pro-nav .pro-brand .mk-space,
-.pro-app:has(.quote-workspace) .pro-brand .mk-space {
-  padding-left: 12px;
-  border-left: 1px solid var(--line-hover);
-  color: var(--mikado);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  white-space: nowrap;
-}
 @media (max-width: 700px) {
-  .pro-nav .pro-brand,
-  .pro-nav .pro-brand:hover,
-  .pro-nav .pro-brand.active {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 3px;
-  }
   .pro-nav .pro-brand .mk-wordmark {
     font-size: 14px;
     letter-spacing: 0.16em;
-  }
-  .pro-nav .pro-brand .mk-space {
-    padding-left: 0;
-    border-left: 0;
-    font-size: 11px;
-    line-height: 1;
   }
 }
 
@@ -1743,167 +1718,282 @@ dialog::backdrop {
   min-height: var(--touch, 44px);
 }
 
-/* Compte : une pastille aux initiales, le menu nomme le compte */
-.account-menu > summary,
-.pro-nav .account-menu > summary {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
+/* Compte : pastille aux initiales en bleu Mikado, puis le nom du compte */
+.pro-nav .account-link,
+.pro-nav .account-link:hover,
+.pro-nav .account-link.active {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px 0 2px;
+  border: 1px solid transparent;
+  border-radius: var(--pill);
   background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
 }
-.account-menu > summary::after {
-  content: none;
+.pro-nav .account-link:hover,
+.pro-nav .account-link.active {
+  border-color: var(--line-strong);
 }
 .account-initials {
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--mikado);
   color: #fff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
-.account-menu > summary:hover .account-initials,
-.account-menu[open] .account-initials {
-  background: var(--mikado-hover);
+.account-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.account-menu > div {
-  min-width: 240px;
-  padding: 6px;
+@media (max-width: 1320px) {
+  .account-name {
+    display: none;
+  }
+  .pro-nav .account-link,
+  .pro-nav .account-link:hover,
+  .pro-nav .account-link.active {
+    padding: 0 2px;
+  }
 }
-.account-menu .account-head {
-  display: grid;
-  gap: 2px;
-  margin: 0 0 6px;
-  padding: 8px 12px 12px;
-  border-bottom: 1px solid var(--line);
+/* Au-dessus de 1180 px, la pastille suffit ; en dessous, « Mon compte » est
+   dans le panneau Menu */
+@media (min-width: 1181px) {
+  .pro-nav .pro-nav-links a.nav-account {
+    display: none;
+  }
 }
-.account-menu .account-head strong {
-  font-size: 14px;
-  font-weight: 600;
-}
-.account-menu .account-head span {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-.account-menu > div a,
-.pro-nav .account-menu > div a {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: none;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 400;
-}
-.account-menu > div a:hover,
-.pro-nav .account-menu > div a:hover,
-.pro-nav .account-menu > div a.active {
-  background: var(--ground);
-}
-.account-menu > div form {
-  margin: 6px 0 0;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-}
-.account-menu > div form button {
-  color: var(--ink-2);
-  font-size: 13px;
-}
-/* Sous 1180 px, le compte et la sortie sont dans le panneau Menu */
 @media (max-width: 1180px) {
-  .pro-nav-end .account-menu {
+  .pro-nav .pro-nav-end .account-link {
     display: none;
   }
 }
 
-/* Pied de page : bandeau noir, lisière d'échantillons */
+/* Bas de page : une ligne discrète, comme une application */
 .pro-footer {
-  margin-top: 72px;
-  background: #0f0f0f;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  max-width: 1440px;
+  margin: 48px auto 0;
+  padding: 18px var(--gutter) 28px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.pro-footer span {
+  margin-right: auto;
+}
+.pro-footer a {
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.pro-footer a:hover {
+  color: var(--ink);
 }
 .pro-app:has(.quote-workspace) .pro-footer {
   display: none;
 }
-.pro-footer-samples {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  height: 8px;
+@media (max-width: 700px) {
+  .pro-footer {
+    flex-direction: column;
+  }
 }
-.pro-footer-inner {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 48px var(--gutter) 28px;
+
+/* Mon compte : le journal à gauche, le compte à droite */
+.account-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 36px;
 }
-.pro-footer .pro-footer-mark {
-  display: grid;
-  gap: 14px;
-  margin: 0 0 40px;
+.account-hero-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--mikado);
   color: #fff;
-  font-size: clamp(28px, 4.4vw, 56px);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  line-height: 1;
-  text-transform: uppercase;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
-.pro-footer-mark span {
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
+.account-hero h1 {
+  margin: 0;
+  font-size: var(--t-title);
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
-.pro-footer-cols {
+.account-hero p {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.account-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  padding: 28px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 56px;
+  align-items: start;
 }
-.pro-footer h2 {
-  margin: 0 0 10px;
-  color: #fff;
+.account-page h2 {
+  margin: 0 0 12px;
+  color: var(--ink-3);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.pro-footer p {
-  margin: 0;
-  line-height: 1.8;
+.feed-day + .feed-day {
+  margin-top: 28px;
 }
-.pro-footer a {
-  color: rgba(255, 255, 255, 0.78);
+.feed-day h3 {
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.feed-day ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feed-row {
+  display: grid;
+  grid-template-columns: 52px 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.feed-row time {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.feed-actor {
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.feed-client .feed-actor {
+  color: var(--mikado);
+}
+.feed-vous .feed-actor {
+  color: var(--ink-2);
+}
+.feed-mikado .feed-actor {
+  color: var(--brass);
+}
+.feed-row p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.feed-row p a {
+  color: var(--ink-2);
+  font-size: 13px;
   text-decoration: none;
 }
-.pro-footer a:hover {
-  color: #fff;
+.feed-row p a:hover {
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.pro-footer .pro-footer-legal {
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.42);
+.feed-row p a small {
+  margin-left: 8px;
+  color: var(--ink-3);
   font-size: 12px;
 }
-@media (max-width: 700px) {
-  .pro-footer-cols {
+.account-empty {
+  color: var(--ink-2);
+}
+.account-side {
+  display: grid;
+  gap: 0;
+}
+.account-block {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.account-block:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.account-block p {
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.account-block a {
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+.account-block p a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.account-class-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.account-class-now strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.account-class-now span:last-child {
+  color: var(--mikado);
+  font-size: 13px;
+  font-weight: 500;
+}
+.account-logout {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.account-logout button {
+  min-height: 36px;
+}
+@media (max-width: 1000px) {
+  .account-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
+    gap: 40px;
   }
-  .pro-footer-inner {
-    padding-top: 36px;
+}
+@media (max-width: 700px) {
+  .feed-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    row-gap: 4px;
   }
-  .pro-footer .pro-footer-mark {
-    margin-bottom: 28px;
+  .feed-row p {
+    grid-column: 2;
+    flex-direction: column;
+  }
+  .account-hero-mark {
+    width: 52px;
+    height: 52px;
+    font-size: 17px;
   }
 }

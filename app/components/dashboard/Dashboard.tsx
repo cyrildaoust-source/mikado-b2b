@@ -245,7 +245,7 @@ export function materialOf(name: string) {
   const n = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return MATERIALS.find((m) => n.includes(m)) ?? null;
 }
-function Swatch({ name, small }: { name: string; small?: boolean }) {
+export function Swatch({ name, small }: { name: string; small?: boolean }) {
   const m = materialOf(name);
   return (
     <span
