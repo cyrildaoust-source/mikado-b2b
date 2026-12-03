@@ -6,6 +6,7 @@ import { proBilling } from "../domain/pro";
 import { architectStatus } from "./classes.server";
 import { resolveShare } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { adjustCredit, applyCredit, creditPreview, lockReferral } from "./referral.server";
 
 /** Délai de contresignature de l'architecte (Cyril, 26/11/2026). */
 export const SIGN_HOURS = 48;
@@ -69,8 +70,7 @@ export async function acceptProposal(
       where: { id: s.quoteId, status: "draft" },
       data: { status: "accepted" },
     });
-    if (moved.count !== 1)
-      throw Error("Cette proposition a déjà reçu une réponse.");
+    if (moved.count !== 1) throw Error("Cette proposition a déjà reçu une réponse.");
     return tx.quoteDecision.create({
       data: {
         quoteId: s.quoteId,
@@ -155,7 +155,12 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
     where: { quoteId, status: { not: "reopened" }, quote: { shop } },
     orderBy: { acceptedAt: "desc" },
     include: {
-      quote: { select: { ownerId: true, owner: { select: { role: true, house: true } } } },
+      quote: {
+        select: {
+          ownerId: true,
+          owner: { select: { role: true, house: true } },
+        },
+      },
       revision: { select: { state: true } },
     },
   });
@@ -243,25 +248,63 @@ export async function reopenDecision(shop: string, quoteId: number, actor: Actor
   ]);
 }
 
-/** Mikado Deco note la facture : échéance fixée, la ligne quitte la file. */
+const readBilling = (raw: string | null): BillingSnapshot | null => {
+  try {
+    return raw ? (JSON.parse(raw) as BillingSnapshot) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Mikado Deco note la facture : échéance fixée, la ligne quitte la file. Si
+ * l'architecte facturé a du crédit de parrainage, il est déduit dans la même
+ * transaction (Cyril, 03/12/2026) ; `expectedCredit` est le montant affiché
+ * sur la page, refusé s'il a changé entre-temps. Rend le crédit déduit.
+ */
 export async function markInvoiced(
   shop: string,
   decisionId: number,
   adminId: number | null,
   dueDate: string,
+  expectedCredit = 0,
 ) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate))
-    throw Error("Choisissez la date d'échéance.");
-  const done = await db.quoteDecision.updateMany({
-    where: { id: decisionId, status: "signed", quote: { shop } },
-    data: {
-      status: "invoiced",
-      dueDate: new Date(`${dueDate}T12:00:00Z`),
-      invoicedAt: new Date(),
-      invoicedById: adminId,
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw Error("Choisissez la date d'échéance.");
+  if (!Number.isSafeInteger(expectedCredit) || expectedCredit < 0)
+    throw Error("Montant du crédit illisible. Rechargez la page.");
+  return db.$transaction(
+    async (tx) => {
+      // Verrou du parrainage d'abord, puis la ligne : même ordre que les avoirs.
+      await lockReferral(tx);
+      const d = await tx.quoteDecision.findFirst({
+        where: { id: decisionId, quote: { shop } },
+        select: { billing: true, quote: { select: { ownerId: true } } },
+      });
+      const done = await tx.quoteDecision.updateMany({
+        where: { id: decisionId, status: "signed", quote: { shop } },
+        data: {
+          status: "invoiced",
+          dueDate: new Date(`${dueDate}T12:00:00Z`),
+          invoicedAt: new Date(),
+          invoicedById: adminId,
+        },
+      });
+      if (!d || done.count !== 1) throw Error("Cette ligne a déjà été traitée. Rechargez la page.");
+      const b = readBilling(d.billing);
+      // Crédit seulement sur une facture adressée à l'architecte.
+      const architect = b?.kind === "architect";
+      return applyCredit(
+        tx,
+        shop,
+        architect ? d.quote.ownerId : null,
+        decisionId,
+        architect ? b!.net : 0,
+        expectedCredit,
+        adminId,
+      );
     },
-  });
-  if (done.count !== 1) throw Error("Cette ligne a déjà été traitée. Rechargez la page.");
+    { timeout: 30_000 },
+  );
 }
 
 /**
@@ -287,7 +330,12 @@ export async function markPaid(
   if (d.invoicedAt && paidAt.getTime() < d.invoicedAt.getTime() - 86400_000)
     throw Error("Le paiement ne peut pas précéder la facture.");
   const done = await db.quoteDecision.updateMany({
-    where: { id: decisionId, status: "invoiced", paidAt: null, quote: { shop } },
+    where: {
+      id: decisionId,
+      status: "invoiced",
+      paidAt: null,
+      quote: { shop },
+    },
     data: { paidAt, paidById: adminId },
   });
   if (done.count !== 1) throw Error("Ce paiement est déjà noté. Rechargez la page.");
@@ -298,29 +346,45 @@ export async function markPaid(
  * Les avoirs se cumulent sans dépasser la marchandise facturée ; ils
  * réduisent la commission de parrainage, même déjà relevée.
  */
-export async function addCredit(shop: string, decisionId: number, cents: number) {
+export async function addCredit(
+  shop: string,
+  decisionId: number,
+  cents: number,
+  adminId: number | null = null,
+) {
   if (!Number.isSafeInteger(cents) || cents <= 0) throw Error("Indiquez le montant de l'avoir.");
-  await db.$transaction(async (tx) => {
-    const d = await tx.quoteDecision.findFirst({
-      where: { id: decisionId, quote: { shop } },
-      select: { status: true, billing: true, creditedMerchandise: true },
-    });
-    if (!d || d.status !== "invoiced") throw Error("Un avoir se note sur une facture émise.");
-    let merchandise = 0;
-    try {
-      const b = JSON.parse(d.billing || "{}") as BillingSnapshot;
-      merchandise = b.kind === "architect" ? (b.merchandisePro ?? 0) : 0;
-    } catch {
-      merchandise = 0;
-    }
-    if (d.creditedMerchandise + cents > merchandise)
-      throw Error("Les avoirs dépasseraient la marchandise facturée.");
-    const done = await tx.quoteDecision.updateMany({
-      where: { id: decisionId, creditedMerchandise: d.creditedMerchandise },
-      data: { creditedMerchandise: { increment: cents }, creditedAt: new Date() },
-    });
-    if (done.count !== 1) throw Error("Un autre avoir vient d'être noté. Rechargez la page.");
-  });
+  return db.$transaction(
+    async (tx) => {
+      await lockReferral(tx);
+      const d = await tx.quoteDecision.findFirst({
+        where: { id: decisionId, quote: { shop } },
+        select: { status: true, billing: true, creditedMerchandise: true },
+      });
+      if (!d || d.status !== "invoiced") throw Error("Un avoir se note sur une facture émise.");
+      const b = readBilling(d.billing);
+      const merchandise = b?.kind === "architect" ? (b.merchandisePro ?? 0) : 0;
+      const credited = d.creditedMerchandise + cents;
+      if (credited > merchandise) throw Error("Les avoirs dépasseraient la marchandise facturée.");
+      const done = await tx.quoteDecision.updateMany({
+        where: { id: decisionId, creditedMerchandise: d.creditedMerchandise },
+        data: {
+          creditedMerchandise: { increment: cents },
+          creditedAt: new Date(),
+        },
+      });
+      if (done.count !== 1) throw Error("Un autre avoir vient d'être noté. Rechargez la page.");
+      // Le crédit de parrainage déduit ne dépasse jamais ce qui reste facturé.
+      return adjustCredit(tx, decisionId, remainingNet(b!, credited), adminId);
+    },
+    { timeout: 30_000 },
+  );
+}
+
+/** Montant HTVA qui reste facturé après des avoirs sur la marchandise. */
+export function remainingNet(b: BillingSnapshot, credited: number) {
+  const merchandise = b.merchandisePro ?? 0;
+  if (merchandise <= 0) return b.net;
+  return Math.max(0, Math.round((b.net * (merchandise - credited)) / merchandise));
 }
 
 /** File de Mikado Deco : contresignés à facturer, et acceptations en attente. */
@@ -345,12 +409,28 @@ export async function invoiceQueue(shop: string) {
           id: true,
           number: true,
           title: true,
+          ownerId: true,
           owner: { select: { name: true, firm: { select: { name: true } } } },
         },
       },
     },
   });
   const now = new Date();
+  // Crédit de parrainage : déjà déduit (facturés), ou à déduire (à facturer).
+  const used = new Map(
+    (
+      await db.referralCreditUse.findMany({
+        where: { decisionId: { in: rows.map((d) => d.id) }, cancelledAt: null },
+        select: { decisionId: true, amount: true },
+      })
+    ).map((u) => [u.decisionId!, u.amount]),
+  );
+  const preview = new Map<number, number>();
+  for (const d of rows) {
+    const b = readBilling(d.billing);
+    if (d.status === "signed" && b?.kind === "architect")
+      preview.set(d.id, await creditPreview(shop, d.quote.ownerId, b.net));
+  }
   return rows.map((d) => ({
     id: d.id,
     quoteId: d.quote.id,
@@ -363,13 +443,15 @@ export async function invoiceQueue(shop: string) {
     acceptedAt: d.acceptedAt.toISOString(),
     deadline: d.deadline.toISOString(),
     architectSignedAt: d.architectSignedAt?.toISOString() ?? null,
-    billing: d.billing ? (JSON.parse(d.billing) as BillingSnapshot) : null,
+    billing: readBilling(d.billing),
     clientNet: d.net,
     clientGross: d.gross,
     dueDate: d.dueDate?.toISOString() ?? null,
     invoicedAt: d.invoicedAt?.toISOString() ?? null,
     paidAt: d.paidAt?.toISOString() ?? null,
     credited: d.creditedMerchandise,
+    /** Crédit de parrainage déduit de cette facture, ou à déduire. */
+    referralCredit: (d.status === "signed" ? preview.get(d.id) : used.get(d.id)) ?? 0,
   }));
 }
 export type BillingSnapshot = {
@@ -400,7 +482,9 @@ async function contacts(quoteId: number) {
 }
 
 async function notifyAccepted(decisionId: number) {
-  const d = await db.quoteDecision.findUniqueOrThrow({ where: { id: decisionId } });
+  const d = await db.quoteDecision.findUniqueOrThrow({
+    where: { id: decisionId },
+  });
   const { q, architect, link } = await contacts(d.quoteId);
   const who = `${d.clientFirstName} ${d.clientLastName}`;
   const until = d.deadline.toLocaleString("fr-BE", {
@@ -439,7 +523,12 @@ const CLAIM_MINUTES = 10;
 export async function remindOverdue(now = new Date()) {
   const late = await db.quoteDecision.findMany({
     where: { status: "accepted", deadline: { lte: now }, remindedAt: null },
-    select: { id: true, quoteId: true, clientFirstName: true, clientLastName: true },
+    select: {
+      id: true,
+      quoteId: true,
+      clientFirstName: true,
+      clientLastName: true,
+    },
     take: 50,
   });
   let sent = 0;
@@ -455,7 +544,12 @@ export async function remindOverdue(now = new Date()) {
     ].join("\n");
     const mails = [
       ...(architect
-        ? [{ kind: "architect", mail: { to: [architect.email], subject, text } }]
+        ? [
+            {
+              kind: "architect",
+              mail: { to: [architect.email], subject, text },
+            },
+          ]
         : []),
       {
         kind: "mikado",

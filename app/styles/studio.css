@@ -2100,3 +2100,69 @@ dialog::backdrop {
 .ref-st-list li:first-child {
   border-top: 0;
 }
+
+/* Crédit de parrainage (03/12/2026) */
+.invoice-referral {
+  color: var(--mikado);
+  font-size: 13px;
+}
+.invoice-referral strong {
+  font-weight: 600;
+}
+.ref-credit-balance {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ref-statements > p.muted {
+  margin: 0;
+  padding: 12px 20px 4px;
+}
+.ref-ledger li {
+  grid-template-columns: 180px 100px 110px minmax(0, 1fr);
+}
+.ref-ledger li.is-cancelled strong {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.ref-ledger-open strong {
+  color: var(--ink-2);
+}
+.ref-payout {
+  margin: 4px 0 8px;
+  max-width: 520px;
+}
+.ref-group .ref-payout {
+  margin: 4px 20px 12px;
+}
+@media (max-width: 700px) {
+  .ref-statements > p.muted {
+    padding: 12px 16px 4px;
+  }
+  .ref-ledger li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title amount" "date date" "detail detail";
+    gap: 2px 12px;
+  }
+  .ref-ledger li > :nth-child(1) {
+    grid-area: title;
+  }
+  .ref-ledger li > :nth-child(2) {
+    grid-area: date;
+  }
+  .ref-ledger li > :nth-child(3) {
+    grid-area: amount;
+  }
+  .ref-ledger li > :nth-child(4) {
+    grid-area: detail;
+  }
+  .ref-payout {
+    flex-wrap: wrap;
+  }
+  .ref-payout input {
+    flex-basis: 100%;
+  }
+  .ref-group .ref-payout {
+    margin: 4px 16px 12px;
+  }
+}

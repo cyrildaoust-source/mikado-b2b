@@ -47,16 +47,30 @@ export async function action({ request }: ActionFunctionArgs) {
           .replace(/\s/g, "")
           .replace(",", "."),
       );
-      await addCredit(c.shop, id, Math.round(euros * 100));
-      return { ok: "Avoir noté." };
+      const left = await addCredit(
+        c.shop,
+        id,
+        Math.round(euros * 100),
+        c.user?.id ?? null,
+      );
+      return {
+        ok: left
+          ? `Avoir noté. Crédit parrainage restant sur la facture : ${money(left)}.`
+          : "Avoir noté.",
+      };
     }
-    await markInvoiced(
+    const credit = await markInvoiced(
       c.shop,
-      Number(form.get("id")),
+      id,
       c.user?.id ?? null,
       String(form.get("dueDate") || ""),
+      Number(form.get("credit") || 0),
     );
-    return { ok: "Noté comme facturé." };
+    return {
+      ok: credit
+        ? `Noté comme facturé, crédit parrainage de ${money(credit)} déduit.`
+        : "Noté comme facturé.",
+    };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Action impossible." };
   }
@@ -76,15 +90,19 @@ function InvoiceForm({ row }: { row: Row }) {
       className="invoice-form"
       onSubmit={(e) => {
         // Sans retour possible depuis l'écran : on demande confirmation.
+        const credit = row.referralCredit
+          ? `\n\nCrédit parrainage déduit : ${money(row.referralCredit)} HTVA. Montant à facturer : ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé sur cette facture.`
+          : "";
         if (
           !window.confirm(
-            `Marquer le devis ${row.number} comme facturé ? Il quittera la liste « À facturer ».`,
+            `Marquer le devis ${row.number} comme facturé ? Il quittera la liste « À facturer ».${credit}`,
           )
         )
           e.preventDefault();
       }}
     >
       <input type="hidden" name="id" value={row.id} />
+      <input type="hidden" name="credit" value={row.referralCredit} />
       <label>
         Échéance
         <input type="date" name="dueDate" defaultValue={in30} required />
@@ -186,6 +204,21 @@ function Amount({ row }: { row: Row }) {
           : ""}
         {gross !== null ? ` · ${money(gross)} TVAC` : ""}
       </small>
+      {row.referralCredit > 0 && (
+        <span className="invoice-referral">
+          {row.status === "signed" ? (
+            <>
+              Crédit parrainage à déduire −{money(row.referralCredit)} · à
+              facturer <strong>{money(b.net - row.referralCredit)} HTVA</strong>
+            </>
+          ) : (
+            <>
+              Crédit parrainage déduit de cette facture −
+              {money(row.referralCredit)}
+            </>
+          )}
+        </span>
+      )}
     </span>
   );
 }

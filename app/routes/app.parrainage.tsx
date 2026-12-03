@@ -19,8 +19,9 @@ import {
   referralOverview,
   ReferralRefused,
   createStatements,
-  settleStatement,
+  payOutCredit,
   setReferrer,
+  type Credit,
   type Statement,
   type Filleul,
 } from "../services/referral.server";
@@ -100,9 +101,14 @@ export async function action({ request }: ActionFunctionArgs) {
           : "Aucune commission acquise à relever.",
       };
     }
-    if (intent === "settle") {
-      await settleStatement(id, c.user.id, String(form.get("how") || ""));
-      return { ok: "Relevé noté comme réglé." };
+    if (intent === "payout") {
+      const paid = await payOutCredit(
+        c.shop,
+        id,
+        c.user.id,
+        String(form.get("how") || ""),
+      );
+      return { ok: `Versement de ${money(paid)} noté. Le crédit est à zéro.` };
     }
     if (intent === "link") {
       const user = Number(form.get("user"));
@@ -249,14 +255,21 @@ function ArchitectView({ data }: { data: ArchitectData }) {
           aria-labelledby="ref-st-title"
         >
           <div className="ref-section-head">
-            <h2 id="ref-st-title">Vos relevés</h2>
-            {data.open !== 0 && (
-              <span className="muted">
-                {money(data.open)} acquis, pour le prochain relevé
-              </span>
-            )}
+            <h2 id="ref-st-title">Votre crédit</h2>
+            <span className="ref-credit-balance">
+              {money(data.credit.balance + data.open)}
+            </span>
           </div>
-          <StatementList statements={data.statements} />
+          <p className="muted ref-credit-help">
+            Vos commissions acquises sont déduites automatiquement de votre
+            prochaine facture Mikado Deco, une seule fois. Le crédit encore
+            inutilisé en fin d'année vous est versé.
+          </p>
+          <CreditLedger
+            statements={data.statements}
+            credit={data.credit}
+            open={data.open}
+          />
         </section>
       )}
 
@@ -265,58 +278,99 @@ function ArchitectView({ data }: { data: ArchitectData }) {
   );
 }
 
-/** Relevés figés : numéro, date, montant, et comment ils ont été réglés. */
-function StatementList({
+/**
+ * Crédit du parrain, mouvement par mouvement : relevés figés (+), crédit déduit
+ * d'une facture ou versé (−). Le solde est la somme.
+ */
+function CreditLedger({
   statements,
-  settle = false,
+  credit,
+  open,
+  payout,
 }: {
   statements: Statement[];
-  settle?: boolean;
+  credit: Credit;
+  open: number;
+  payout?: number;
 }) {
   const busy = useNavigation().state !== "idle";
-  if (!statements.length)
-    return <p className="muted ref-st-empty">Pas encore de relevé.</p>;
+  const moves = [
+    ...statements.map((st) => ({
+      key: `s${st.id}`,
+      at: st.createdAt,
+      title: `Relevé ${st.number}`,
+      detail: `commissions payées jusqu'au ${date(st.until)}`,
+      amount: st.total,
+      cancelled: false,
+    })),
+    ...credit.uses.map((u) => ({
+      key: `u${u.id}`,
+      at: u.at,
+      title: u.kind === "payout" ? "Versement" : "Déduit de la facture",
+      detail:
+        u.kind === "payout"
+          ? u.label.replace(/^Versé · /, "")
+          : u.label.replace(/^Facture /, ""),
+      amount: -u.amount,
+      cancelled: Boolean(u.cancelledAt),
+    })),
+  ]
+    // Le plus récent en haut ; à la même seconde, la déduction suit son relevé.
+    .sort((a, b) => b.at.localeCompare(a.at) || (a.key < b.key ? 1 : -1));
   return (
-    <ul className="ref-st-list">
-      {statements.map((st) => (
-        <li key={st.id}>
-          <span className="ref-st-number">{st.number}</span>
-          <span className="muted">jusqu'au {date(st.until)}</span>
-          <strong>{money(st.total)}</strong>
-          {st.settledAt ? (
-            <span className="ref-st-done">
-              Réglé le {date(st.settledAt)} · {st.settlement}
+    <>
+      <ul className="ref-st-list ref-ledger">
+        {open !== 0 && (
+          <li className="ref-ledger-open">
+            <span className="ref-st-number">Acquis</span>
+            <span className="muted">à relever</span>
+            <strong>{money(open)}</strong>
+            <span className="ref-st-wait">Relevé à la prochaine facture</span>
+          </li>
+        )}
+        {moves.map((m) => (
+          <li key={m.key} className={m.cancelled ? "is-cancelled" : undefined}>
+            <span className="ref-st-number">{m.title}</span>
+            <span className="muted">{date(m.at)}</span>
+            <strong>
+              {m.amount > 0 ? "+" : "−"}
+              {money(Math.abs(m.amount))}
+            </strong>
+            <span className={m.cancelled ? "ref-st-wait" : "ref-st-done"}>
+              {m.detail}
+              {m.cancelled ? " · annulé par un avoir, revenu au crédit" : ""}
             </span>
-          ) : settle ? (
-            <Form
-              method="post"
-              className="ref-st-settle"
-              onSubmit={(e) => {
-                if (
-                  !window.confirm(
-                    `Noter le relevé ${st.number} comme réglé ? Il ne pourra plus l'être une seconde fois.`,
-                  )
-                )
-                  e.preventDefault();
-              }}
-            >
-              <input type="hidden" name="intent" value="settle" />
-              <input type="hidden" name="id" value={st.id} />
-              <input
-                name="how"
-                required
-                minLength={3}
-                placeholder="Crédit sur facture F… ou virement"
-                aria-label={`Comment le relevé ${st.number} a été réglé`}
-              />
-              <button disabled={busy}>Noter réglé</button>
-            </Form>
-          ) : (
-            <span className="ref-st-wait">À régler par Mikado Deco</span>
-          )}
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+      {payout !== undefined && credit.balance + open > 0 && (
+        <Form
+          method="post"
+          className="ref-st-settle ref-payout"
+          onSubmit={(e) => {
+            if (
+              !window.confirm(
+                `Noter le versement de tout le crédit, ${money(credit.balance + open)} ? Le crédit passe à zéro.`,
+              )
+            )
+              e.preventDefault();
+          }}
+        >
+          <input type="hidden" name="intent" value="payout" />
+          <input type="hidden" name="id" value={payout} />
+          <input
+            name="how"
+            required
+            minLength={3}
+            placeholder="Virement du … ou référence"
+            aria-label="Référence du versement"
+          />
+          <button disabled={busy}>
+            Noter le versement de {money(credit.balance + open)}
+          </button>
+        </Form>
+      )}
+    </>
   );
 }
 
@@ -640,9 +694,12 @@ function AdminView({ data }: { data: AdminData }) {
         </div>
         <p className="muted">
           Un relevé reprend, pour chaque parrain, les commissions des factures
-          payées jusqu'à la date choisie. Il est figé : une commission n'entre
-          jamais sur deux relevés, et un avoir noté après coup revient en
-          négatif sur le relevé suivant.
+          payées jusqu'à la date choisie, et les ajoute à son crédit. Il est
+          figé : une commission n'entre jamais sur deux relevés, et un avoir
+          noté après coup revient en négatif sur le relevé suivant. À la
+          facturation d'un devis du parrain, l'outil établit son relevé et
+          déduit le crédit lui-même ; il n'y a rien à faire ici en cours
+          d'année.
         </p>
         <Form
           method="post"
@@ -684,6 +741,9 @@ function AdminView({ data }: { data: AdminData }) {
                   <span className="muted">
                     {money(g.earned)} acquis · {money(g.pending)} à venir
                     {g.open !== 0 ? ` · ${money(g.open)} à relever` : ""}
+                    {g.credit.balance !== 0
+                      ? ` · crédit ${money(g.credit.balance)}`
+                      : ""}
                   </span>
                   <Link to={`?compte=${g.id}`} className="text-button">
                     Voir sa page
@@ -694,8 +754,13 @@ function AdminView({ data }: { data: AdminData }) {
                     <FilleulRow key={f.key} f={f} />
                   ))}
                 </ul>
-                {g.statements.length > 0 && (
-                  <StatementList statements={g.statements} settle />
+                {(g.statements.length > 0 || g.open !== 0) && (
+                  <CreditLedger
+                    statements={g.statements}
+                    credit={g.credit}
+                    open={g.open}
+                    payout={g.id}
+                  />
                 )}
               </div>
             ))}

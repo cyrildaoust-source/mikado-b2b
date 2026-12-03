@@ -38,6 +38,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       count: referral.filleuls.length,
       earned: referral.earned,
       pending: referral.pending,
+      credit: referral.credit.balance + referral.open,
     },
   };
 }
@@ -183,6 +184,12 @@ export default function Account() {
                   ? `${d.referral.count} confrère${d.referral.count > 1 ? "s" : ""} parrainé${d.referral.count > 1 ? "s" : ""} · ${money(d.referral.earned)} gagnés`
                   : "Aucun confrère parrainé pour l'instant."}
               </p>
+              {d.referral.credit > 0 && (
+                <p>
+                  Crédit de {money(d.referral.credit)} HTVA, déduit de votre
+                  prochaine facture Mikado Deco.
+                </p>
+              )}
               <Link to="/app/parrainage">Voir le parrainage</Link>
             </section>
           )}
