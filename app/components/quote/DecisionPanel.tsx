@@ -25,6 +25,9 @@ export function DecisionPanel({
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const busy = f.state !== "idle";
+  // Le bouton déclenché dit ce qui se passe ; prénom, nom et case restent
+  // remplis si la requête échoue, pour réessayer tel quel.
+  const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
   return (
     <section
       className={`decision-panel${d.late ? " is-late" : ""}`}
@@ -93,8 +96,14 @@ export function DecisionPanel({
                 </span>
               </label>
               <div className="decision-actions">
-                <button className="primary" name="intent" value="sign" disabled={busy}>
-                  Contresigner
+                <button
+                  className="primary"
+                  name="intent"
+                  value="sign"
+                  disabled={busy}
+                  aria-busy={pending === "sign" || undefined}
+                >
+                  {pending === "sign" ? "Contresignature en cours…" : "Contresigner"}
                 </button>
                 <button
                   className="text-button"
@@ -102,8 +111,9 @@ export function DecisionPanel({
                   value="reopen"
                   formNoValidate
                   disabled={busy}
+                  aria-busy={pending === "reopen" || undefined}
                 >
-                  Rouvrir pour réviser
+                  {pending === "reopen" ? "Réouverture du devis…" : "Rouvrir pour réviser"}
                 </button>
               </div>
             </f.Form>
@@ -129,7 +139,7 @@ export function DecisionPanel({
           .
         </p>
       )}
-      {f.data?.error && (
+      {!busy && f.data?.error && (
         <p role="alert" className="error">
           {f.data.error}
         </p>

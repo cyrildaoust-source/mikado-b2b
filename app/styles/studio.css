@@ -2654,3 +2654,21 @@ button.primary.pdf-action:hover:not(:disabled) {
     box-shadow: var(--shadow-float);
   }
 }
+
+/* Catalogue du devis : libellé visible au-dessus du champ de recherche */
+.catalogue-pane .catalogue-search {
+  display: grid;
+  flex-basis: 100%;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.catalogue-pane .catalogue-search input[type="search"] {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.catalogue-pane .catalogue-searching {
+  padding: 24px 0;
+  text-align: center;
+}
