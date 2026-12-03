@@ -239,10 +239,10 @@
 .brand-edit-form textarea {
   width: 100%;
   min-width: 0;
-  min-height: 34px;
+  min-height: var(--control, 36px);
   padding: 6px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-field, 10px);
   background: var(--field, #f4f4f3);
   color: var(--ink);
   font: inherit;
