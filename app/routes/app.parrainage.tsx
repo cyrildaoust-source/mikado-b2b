@@ -18,7 +18,10 @@ import {
   referralAdmin,
   referralOverview,
   ReferralRefused,
+  createStatements,
+  settleStatement,
   setReferrer,
+  type Statement,
   type Filleul,
 } from "../services/referral.server";
 import {
@@ -81,10 +84,31 @@ export async function action({ request }: ActionFunctionArgs) {
       await dismissRequest(id);
       return { ok: "Demande écartée." };
     }
+    if (intent === "statements") {
+      const until = String(form.get("until") || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(until))
+        return { error: "Choisissez la date." };
+      // Fin de journée à Bruxelles : tout ce qui est payé ce jour-là compte.
+      const made = await createStatements(
+        c.shop,
+        new Date(Math.min(Date.parse(`${until}T22:59:59Z`), Date.now())),
+        c.user.id,
+      );
+      return {
+        ok: made.length
+          ? `${made.length} relevé${made.length > 1 ? "s" : ""} établi${made.length > 1 ? "s" : ""} : ${made.map((m) => m.number).join(", ")}.`
+          : "Aucune commission acquise à relever.",
+      };
+    }
+    if (intent === "settle") {
+      await settleStatement(id, c.user.id, String(form.get("how") || ""));
+      return { ok: "Relevé noté comme réglé." };
+    }
     if (intent === "link") {
       const user = Number(form.get("user"));
       const raw = String(form.get("referrer") || "");
-      if (!Number.isSafeInteger(user)) return { error: "Choisissez un compte." };
+      if (!Number.isSafeInteger(user))
+        return { error: "Choisissez un compte." };
       await setReferrer(user, raw ? Number(raw) : null);
       return { ok: raw ? "Parrain enregistré." : "Parrain retiré." };
     }
@@ -106,7 +130,11 @@ const date = (iso: string) =>
 
 export default function Referral() {
   const data = useLoaderData<typeof loader>();
-  return data.kind === "admin" ? <AdminView data={data} /> : <ArchitectView data={data} />;
+  return data.kind === "admin" ? (
+    <AdminView data={data} />
+  ) : (
+    <ArchitectView data={data} />
+  );
 }
 
 type ArchitectData = Extract<
@@ -122,7 +150,8 @@ function ArchitectView({ data }: { data: ArchitectData }) {
         <div>
           {data.who && (
             <p className="ref-eyebrow">
-              <Link to="/app/parrainage">Parrainage</Link> · page de {data.who.name}
+              <Link to="/app/parrainage">Parrainage</Link> · page de{" "}
+              {data.who.name}
             </p>
           )}
           <h1>Parrainage</h1>
@@ -163,7 +192,9 @@ function ArchitectView({ data }: { data: ArchitectData }) {
         <li>
           <span className="ref-step-n">1</span>
           <strong>Partagez votre lien</strong>
-          <span>Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.</span>
+          <span>
+            Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.
+          </span>
         </li>
         <li>
           <span className="ref-step-n">2</span>
@@ -178,8 +209,8 @@ function ArchitectView({ data }: { data: ArchitectData }) {
           <strong>Vous touchez {REFERRAL_RATE} %</strong>
           <span>
             Sur la marchandise HTVA de chaque devis qu'il signe pendant{" "}
-            {REFERRAL_MONTHS} mois. À venir à la signature, acquise à la
-            facture.
+            {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a
+            payé sa facture.
           </span>
         </li>
       </ol>
@@ -212,8 +243,80 @@ function ArchitectView({ data }: { data: ArchitectData }) {
         )}
       </section>
 
+      {(data.statements.length > 0 || data.open !== 0) && (
+        <section
+          className="list-card ref-statements"
+          aria-labelledby="ref-st-title"
+        >
+          <div className="ref-section-head">
+            <h2 id="ref-st-title">Vos relevés</h2>
+            {data.open !== 0 && (
+              <span className="muted">
+                {money(data.open)} acquis, pour le prochain relevé
+              </span>
+            )}
+          </div>
+          <StatementList statements={data.statements} />
+        </section>
+      )}
+
       <Simulator />
     </main>
+  );
+}
+
+/** Relevés figés : numéro, date, montant, et comment ils ont été réglés. */
+function StatementList({
+  statements,
+  settle = false,
+}: {
+  statements: Statement[];
+  settle?: boolean;
+}) {
+  const busy = useNavigation().state !== "idle";
+  if (!statements.length)
+    return <p className="muted ref-st-empty">Pas encore de relevé.</p>;
+  return (
+    <ul className="ref-st-list">
+      {statements.map((st) => (
+        <li key={st.id}>
+          <span className="ref-st-number">{st.number}</span>
+          <span className="muted">jusqu'au {date(st.until)}</span>
+          <strong>{money(st.total)}</strong>
+          {st.settledAt ? (
+            <span className="ref-st-done">
+              Réglé le {date(st.settledAt)} · {st.settlement}
+            </span>
+          ) : settle ? (
+            <Form
+              method="post"
+              className="ref-st-settle"
+              onSubmit={(e) => {
+                if (
+                  !window.confirm(
+                    `Noter le relevé ${st.number} comme réglé ? Il ne pourra plus l'être une seconde fois.`,
+                  )
+                )
+                  e.preventDefault();
+              }}
+            >
+              <input type="hidden" name="intent" value="settle" />
+              <input type="hidden" name="id" value={st.id} />
+              <input
+                name="how"
+                required
+                minLength={3}
+                placeholder="Crédit sur facture F… ou virement"
+                aria-label={`Comment le relevé ${st.number} a été réglé`}
+              />
+              <button disabled={busy}>Noter réglé</button>
+            </Form>
+          ) : (
+            <span className="ref-st-wait">À régler par Mikado Deco</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -308,7 +411,11 @@ function FilleulRow({ f }: { f: Filleul }) {
         ))}
       </ol>
       <div className="ref-filleul-gain">
-        {total > 0 ? (
+        {f.excluded ? (
+          <span className="ref-excluded">
+            Sans commission : {f.excluded.toLowerCase()}
+          </span>
+        ) : total > 0 ? (
           <>
             <strong>{money(total)}</strong>
             <span className="muted">
@@ -362,7 +469,11 @@ function Simulator() {
             aria-label="Nombre de cabinets parrainés"
           />
         </label>
-        <div className="ref-sim-volumes" role="group" aria-label="Commandes par cabinet et par an">
+        <div
+          className="ref-sim-volumes"
+          role="group"
+          aria-label="Commandes par cabinet et par an"
+        >
           <span className="muted">Commandes par cabinet et par an, HTVA</span>
           <div className="price-switch">
             {VOLUMES.map((v) => (
@@ -412,8 +523,8 @@ function AdminView({ data }: { data: AdminData }) {
           <h1>Parrainage</h1>
           <p>
             Les demandes d'accès laissées sur les liens des architectes, et les
-            commissions de {REFERRAL_RATE} % sur les commandes de leurs
-            filleuls ({REFERRAL_MONTHS} mois).
+            commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls
+            ({REFERRAL_MONTHS} mois).
           </p>
         </div>
       </header>
@@ -428,8 +539,8 @@ function AdminView({ data }: { data: AdminData }) {
           {"link" in result && result.link && (
             <>
               <p>
-                Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant
-                7 jours, pour choisir son mot de passe :
+                Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7
+                jours, pour choisir son mot de passe :
               </p>
               <div className="invite-link">
                 <input
@@ -516,6 +627,50 @@ function AdminView({ data }: { data: AdminData }) {
         )}
       </section>
 
+      <section
+        className="list-card ref-statements"
+        aria-labelledby="ref-make-title"
+      >
+        <div className="ref-section-head">
+          <h2 id="ref-make-title">Relevés</h2>
+          <span className="muted">
+            {money(data.groups.reduce((n, g) => n + g.open, 0))} acquis, pas
+            encore relevés
+          </span>
+        </div>
+        <p className="muted">
+          Un relevé reprend, pour chaque parrain, les commissions des factures
+          payées jusqu'à la date choisie. Il est figé : une commission n'entre
+          jamais sur deux relevés, et un avoir noté après coup revient en
+          négatif sur le relevé suivant.
+        </p>
+        <Form
+          method="post"
+          className="ref-link-row"
+          onSubmit={(e) => {
+            if (
+              !window.confirm(
+                "Établir et figer les relevés de tous les parrains ?",
+              )
+            )
+              e.preventDefault();
+          }}
+        >
+          <input type="hidden" name="intent" value="statements" />
+          <label>
+            Payé jusqu'au
+            <input
+              type="date"
+              name="until"
+              required
+              defaultValue={new Date().toISOString().slice(0, 10)}
+              max={new Date().toISOString().slice(0, 10)}
+            />
+          </label>
+          <button disabled={busy}>Établir les relevés</button>
+        </Form>
+      </section>
+
       <section className="list-card" aria-labelledby="ref-groups-title">
         <div className="ref-section-head">
           <h2 id="ref-groups-title">Parrains et filleuls</h2>
@@ -528,6 +683,7 @@ function AdminView({ data }: { data: AdminData }) {
                   <strong>{g.name}</strong>
                   <span className="muted">
                     {money(g.earned)} acquis · {money(g.pending)} à venir
+                    {g.open !== 0 ? ` · ${money(g.open)} à relever` : ""}
                   </span>
                   <Link to={`?compte=${g.id}`} className="text-button">
                     Voir sa page
@@ -538,26 +694,32 @@ function AdminView({ data }: { data: AdminData }) {
                     <FilleulRow key={f.key} f={f} />
                   ))}
                 </ul>
+                {g.statements.length > 0 && (
+                  <StatementList statements={g.statements} settle />
+                )}
               </div>
             ))}
           </div>
         ) : (
           <div className="empty-state ref-empty">
             <p className="muted">
-              Pas encore de parrainage. Chaque architecte trouve son lien dans
-              «{"\u00a0"}Parrainage{"\u00a0"}».
+              Pas encore de parrainage. Chaque architecte trouve son lien dans «
+              {"\u00a0"}Parrainage{"\u00a0"}».
             </p>
           </div>
         )}
       </section>
 
-      <section className="list-card ref-link-form" aria-labelledby="ref-link-title">
+      <section
+        className="list-card ref-link-form"
+        aria-labelledby="ref-link-title"
+      >
         <div className="ref-section-head">
           <h2 id="ref-link-title">Relier un compte existant</h2>
         </div>
         <p className="muted">
-          Pour un cabinet arrivé par une architecte sans passer par son lien.
-          La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.
+          Pour un cabinet arrivé par une architecte sans passer par son lien. La
+          période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.
         </p>
         <Form method="post" className="ref-link-row">
           <input type="hidden" name="intent" value="link" />

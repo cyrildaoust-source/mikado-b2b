@@ -18,6 +18,7 @@ import { priceView, proPricing } from "../services/pro-price.server";
 import type { PriceView, ProPricing } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
+import { initials } from "../domain/account";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -31,10 +32,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     view: c.embedded ? ("htva" as PriceView) : priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
     track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
+    // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
+    vat: process.env.SELLER_VAT || "",
   };
 }
 export default function App() {
-  const { apiKey, demo, embedded, user, pro, view, canQuote, track } =
+  const { apiKey, demo, embedded, user, pro, view, canQuote, track, vat } =
     useLoaderData<typeof loader>();
   useActivity(track);
   if (embedded)
@@ -48,8 +51,28 @@ export default function App() {
     <div className="pro-app">
       <ProNav demo={demo} user={user} pro={pro} view={view} canQuote={canQuote} />
       <Outlet />
+      <ProFooter vat={vat} />
       <FinishChooserHost />
     </div>
+  );
+}
+
+/** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
+ * application. Le détail est dans « Mon compte ». */
+function ProFooter({ vat }: { vat: string }) {
+  return (
+    <footer className="pro-footer">
+      <span>Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · TVA ${vat}` : ""}</span>
+      <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
+      <a href="/conditions">Conditions d'utilisation</a>
+      <a
+        href="https://www.mikadodeco.be/conditions-generales-de-vente"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Conditions de vente
+      </a>
+    </footer>
   );
 }
 
@@ -97,59 +120,92 @@ function useActivity(enabled: boolean) {
   }, [enabled]);
 }
 
-/** Prix affiché : HTVA, pro (classe de l'architecte) ou TVAC. Un réglage de
- * l'appareil, sans effet sur les devis ni les PDF. */
+/** Prix affiché : HTVA, pro (statut de l'architecte) ou TVAC. Un réglage de
+ * l'appareil, sans effet sur les devis ni les PDF. Dans la barre, un menu
+ * déroulant qui nomme le prix choisi (Cyril, 03/12/2026) ; dans le panneau du
+ * téléphone, la même liste à plat. */
 function PriceViewPicker({
   pro,
   view,
   next,
+  inline = false,
 }: {
   pro: ProPricing | null;
   view: PriceView;
   next: string;
+  inline?: boolean;
 }) {
   const current = !pro && view === "pro" ? "htva" : view;
-  const choices: { value: PriceView; label: string; title: string }[] = [
-    { value: "htva", label: "HTVA", title: "Prix public hors TVA" },
+  const choices: { value: PriceView; label: string; hint: string }[] = [
+    { value: "htva", label: "Prix public HTVA", hint: "Tarif boutique, hors TVA" },
     ...(pro
       ? [
           {
             value: "pro" as const,
-            label: "Pro",
-            title:
+            label: "Votre prix pro HTVA",
+            hint:
               pro.discount === null
-                ? "Prix pro : aucune classe attribuée, à confirmer"
-                : `Prix pro HTVA · ${pro.className} · remise de ${pro.discount} %`,
+                ? "Statut à confirmer par Mikado Deco"
+                : `${pro.className} · ${pro.discount} % de remise`,
           },
         ]
       : []),
-    { value: "tvac", label: "TVAC", title: "Prix public TVA comprise (21 %)" },
+    { value: "tvac", label: "Prix public TVAC", hint: "TVA de 21 % comprise" },
   ];
+  const chosen = choices.find((c) => c.value === current) ?? choices[0];
+  const list = (
+    <div className="price-menu-list" role="group" aria-label="Prix affichés">
+      {choices.map((c) => (
+        <button
+          key={c.value}
+          name="view"
+          value={c.value}
+          aria-pressed={current === c.value}
+        >
+          <span>{c.label}</span>
+          <small>{c.hint}</small>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <Form
       method="post"
       action="/app/prix-pro"
-      className="pro-price-toggle"
+      className={`pro-price-toggle${inline ? " price-menu-inline" : ""}`}
       preventScrollReset
+      // Le choix fait, le menu se referme.
+      onSubmit={(e) => e.currentTarget.querySelector("details")?.removeAttribute("open")}
     >
       <input type="hidden" name="next" value={next} />
-      <div className="price-switch" role="group" aria-label="Prix affichés">
-        <span className="price-switch-label" aria-hidden="true">
-          Prix
-        </span>
-        {choices.map((c) => (
-          <button
-            key={c.value}
-            name="view"
-            value={c.value}
-            title={c.title}
-            aria-pressed={current === c.value}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
+      {inline ? (
+        <>
+          <span className="price-menu-title">Prix affichés</span>
+          {list}
+        </>
+      ) : (
+        <details className="action-menu price-menu">
+          <summary aria-label={`Prix affichés : ${chosen.label}`}>
+            {chosen.label}
+          </summary>
+          {list}
+        </details>
+      )}
     </Form>
+  );
+}
+
+/** Compte connecté : sa pastille mène à « Mon compte ». La marque à gauche
+ * reste celle de Mikado Deco, sans se confondre avec le compte. */
+function AccountLink({ user }: { user: NavUser }) {
+  if (!user) return null;
+  return (
+    <NavLink to="/app/compte" className="account-link" title="Mon compte">
+      <span className="account-initials" aria-hidden="true">
+        {initials(user.name)}
+      </span>
+      <span className="account-name">{user.name}</span>
+    </NavLink>
   );
 }
 
@@ -208,10 +264,13 @@ function ProNav({
       className={`pro-nav${open ? " menu-open" : ""}`}
       aria-label="Navigation principale"
     >
-      <NavLink to="/app" end className="pro-brand">
-        <span>
-          Mikado Deco<span className="pro-brand-suffix"> · Pro</span>
-        </span>
+      <NavLink
+        to="/app"
+        end
+        className="pro-brand"
+        aria-label="Mikado Deco : accueil"
+      >
+        <span className="mk-wordmark">Mikado Deco</span>
       </NavLink>
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end>
@@ -257,9 +316,9 @@ function ProNav({
           </>
         )}
         {user && user.role !== "admin" && (
-          <NavLink to="/app/cabinet">
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 14V3a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 .5.5v11M9.5 6.5H13a.5.5 0 0 1 .5.5v7M1.5 14h13M5 5.5h2M5 8h2M5 10.5h2"/></svg>
-            Mon cabinet
+          <NavLink to="/app/compte" className="nav-account">
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75"/></svg>
+            Mon compte
           </NavLink>
         )}
         {user && (
@@ -272,7 +331,12 @@ function ProNav({
           <div className="pro-nav-account">
             <span className="muted">{account}</span>
             {canQuote && (
-              <PriceViewPicker pro={pro} view={view} next={pathname + search} />
+              <PriceViewPicker
+                pro={pro}
+                view={view}
+                next={pathname + search}
+                inline
+              />
             )}
             {!demo && (
               <Form method="post" action="/deconnexion">
@@ -295,14 +359,7 @@ function ProNav({
         {canQuote && (
           <PriceViewPicker pro={pro} view={view} next={pathname + search} />
         )}
-        <span className="pro-user" title={account}>
-          {account}
-        </span>
-        {!demo && (
-          <Form method="post" action="/deconnexion" className="pro-logout-form">
-            <button className="text-button pro-logout">Se déconnecter</button>
-          </Form>
-        )}
+        <AccountLink user={user} />
         <button
           ref={toggle}
           type="button"

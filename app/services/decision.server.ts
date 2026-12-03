@@ -264,6 +264,65 @@ export async function markInvoiced(
   if (done.count !== 1) throw Error("Cette ligne a déjà été traitée. Rechargez la page.");
 }
 
+/**
+ * Facture de l'architecte payée (Cyril, 03/12/2026) : la commission de
+ * parrainage sur ce devis devient acquise. Une seule fois, jamais avant la
+ * facture ni dans le futur.
+ */
+export async function markPaid(
+  shop: string,
+  decisionId: number,
+  adminId: number | null,
+  paidOn: string,
+) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) throw Error("Choisissez la date du paiement.");
+  const paidAt = new Date(`${paidOn}T12:00:00Z`);
+  if (paidAt.getTime() > Date.now() + 86400_000)
+    throw Error("La date du paiement ne peut pas être dans le futur.");
+  const d = await db.quoteDecision.findFirst({
+    where: { id: decisionId, quote: { shop } },
+    select: { status: true, paidAt: true, invoicedAt: true },
+  });
+  if (!d || d.status !== "invoiced") throw Error("Seule une facture émise se note payée.");
+  if (d.invoicedAt && paidAt.getTime() < d.invoicedAt.getTime() - 86400_000)
+    throw Error("Le paiement ne peut pas précéder la facture.");
+  const done = await db.quoteDecision.updateMany({
+    where: { id: decisionId, status: "invoiced", paidAt: null, quote: { shop } },
+    data: { paidAt, paidById: adminId },
+  });
+  if (done.count !== 1) throw Error("Ce paiement est déjà noté. Rechargez la page.");
+}
+
+/**
+ * Avoir sur la marchandise d'un devis facturé, en centimes HTVA au prix pro.
+ * Les avoirs se cumulent sans dépasser la marchandise facturée ; ils
+ * réduisent la commission de parrainage, même déjà relevée.
+ */
+export async function addCredit(shop: string, decisionId: number, cents: number) {
+  if (!Number.isSafeInteger(cents) || cents <= 0) throw Error("Indiquez le montant de l'avoir.");
+  await db.$transaction(async (tx) => {
+    const d = await tx.quoteDecision.findFirst({
+      where: { id: decisionId, quote: { shop } },
+      select: { status: true, billing: true, creditedMerchandise: true },
+    });
+    if (!d || d.status !== "invoiced") throw Error("Un avoir se note sur une facture émise.");
+    let merchandise = 0;
+    try {
+      const b = JSON.parse(d.billing || "{}") as BillingSnapshot;
+      merchandise = b.kind === "architect" ? (b.merchandisePro ?? 0) : 0;
+    } catch {
+      merchandise = 0;
+    }
+    if (d.creditedMerchandise + cents > merchandise)
+      throw Error("Les avoirs dépasseraient la marchandise facturée.");
+    const done = await tx.quoteDecision.updateMany({
+      where: { id: decisionId, creditedMerchandise: d.creditedMerchandise },
+      data: { creditedMerchandise: { increment: cents }, creditedAt: new Date() },
+    });
+    if (done.count !== 1) throw Error("Un autre avoir vient d'être noté. Rechargez la page.");
+  });
+}
+
 /** File de Mikado Deco : contresignés à facturer, et acceptations en attente. */
 export async function invoiceQueue(shop: string) {
   const rows = await db.quoteDecision.findMany({
@@ -271,9 +330,11 @@ export async function invoiceQueue(shop: string) {
       quote: { shop },
       OR: [
         { status: { in: ["accepted", "signed"] } },
+        // Facturés : tant qu'ils ne sont pas payés, puis 30 jours.
+        { status: "invoiced", paidAt: null },
         {
           status: "invoiced",
-          invoicedAt: { gte: new Date(Date.now() - 30 * 86400_000) },
+          paidAt: { gte: new Date(Date.now() - 30 * 86400_000) },
         },
       ],
     },
@@ -307,6 +368,8 @@ export async function invoiceQueue(shop: string) {
     clientGross: d.gross,
     dueDate: d.dueDate?.toISOString() ?? null,
     invoicedAt: d.invoicedAt?.toISOString() ?? null,
+    paidAt: d.paidAt?.toISOString() ?? null,
+    credited: d.creditedMerchandise,
   }));
 }
 export type BillingSnapshot = {

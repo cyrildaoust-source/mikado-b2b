@@ -5,6 +5,8 @@ import { createInvite, normalizeEmail } from "./auth.server";
 import { mikadoAlertEmail, sendMail } from "./mail.server";
 import {
   commissionLines,
+  sameVat,
+  statementLines,
   isReferralCode,
   makeReferralCode,
   referralEnd,
@@ -78,10 +80,13 @@ async function salesOf(shop: string, userIds: number[]) {
       quote: { shop, ownerId: { in: userIds } },
     },
     select: {
+      id: true,
       quoteId: true,
       status: true,
       architectSignedAt: true,
       billing: true,
+      paidAt: true,
+      creditedMerchandise: true,
       quote: { select: { ownerId: true } },
     },
   });
@@ -103,9 +108,12 @@ async function salesOf(shop: string, userIds: number[]) {
       ...(map.get(owner) || []),
       {
         quoteId: r.quoteId,
+        decisionId: r.id,
         signedAt: r.architectSignedAt,
         status: r.status,
         merchandise,
+        paidAt: r.paidAt,
+        credited: r.creditedMerchandise,
       },
     ]);
   }
@@ -120,25 +128,35 @@ export type Filleul = {
   since: string;
   /** Fin de la période de commission (ISO), pour un compte créé. */
   until: string | null;
-  lines: (Omit<CommissionLine, "signedAt"> & { signedAt: string })[];
+  lines: (Omit<CommissionLine, "signedAt" | "paidAt"> & {
+    signedAt: string;
+    paidAt: string | null;
+  })[];
   earned: number;
   pending: number;
+  /** Raison pour laquelle ce compte n'ouvre aucune commission. */
+  excluded: string | null;
 };
 
 const iso = (d: Date) => d.toISOString();
 
 /** Filleuls d'un parrain, demandes en cours comprises, du plus récent au plus ancien. */
 async function filleulsOf(shop: string, referrerId: number) {
-  const [users, requests] = await Promise.all([
+  const [parrain, users, requests] = await Promise.all([
+    db.user.findUnique({
+      where: { id: referrerId },
+      select: { house: true, firm: { select: { vat: true } } },
+    }),
     db.user.findMany({
       where: { referredById: referrerId },
       select: {
         id: true,
         name: true,
+        house: true,
         passwordHash: true,
         createdAt: true,
         referredAt: true,
-        firm: { select: { name: true } },
+        firm: { select: { name: true, vat: true } },
       },
     }),
     db.referralRequest.findMany({
@@ -153,7 +171,10 @@ async function filleulsOf(shop: string, referrerId: number) {
   const out: Filleul[] = [
     ...users.map((u) => {
       const from = u.referredAt ?? u.createdAt;
-      const lines = commissionLines(sales.get(u.id) || [], from);
+      const excluded = exclusion(parrain, u);
+      const lines = commissionLines(sales.get(u.id) || [], from).map((l) =>
+        excluded ? { ...l, commission: 0, state: "cancelled" as const } : l,
+      );
       const t = totalsOf(lines);
       return {
         key: `u${u.id}`,
@@ -166,9 +187,14 @@ async function filleulsOf(shop: string, referrerId: number) {
         }),
         since: iso(from),
         until: iso(referralEnd(from)),
-        lines: lines.map((l) => ({ ...l, signedAt: iso(l.signedAt) })),
+        lines: lines.map((l) => ({
+          ...l,
+          signedAt: iso(l.signedAt),
+          paidAt: l.paidAt ? iso(l.paidAt) : null,
+        })),
         earned: t.earned,
         pending: t.pending,
+        excluded,
       };
     }),
     ...requests.map((r) => ({
@@ -181,20 +207,78 @@ async function filleulsOf(shop: string, referrerId: number) {
       lines: [],
       earned: 0,
       pending: 0,
+      excluded: null,
     })),
   ];
   return out.sort((a, b) => b.since.localeCompare(a.since));
 }
 
+/**
+ * Pas de commission entre deux comptes d'un même cabinet (même numéro de TVA)
+ * ni pour un compte boutique de Mikado Deco.
+ */
+function exclusion(
+  parrain: { house: boolean; firm: { vat: string } | null } | null,
+  filleul: { house: boolean; firm: { vat: string } | null },
+) {
+  if (parrain?.house || filleul.house) return "Compte de la boutique Mikado Deco";
+  if (sameVat(parrain?.firm?.vat, filleul.firm?.vat))
+    return "Même numéro de TVA que le parrain";
+  return null;
+}
+
+/** Relevés d'un parrain, du plus récent au plus ancien. */
+async function statementsOf(referrerId: number) {
+  const rows = await db.referralStatement.findMany({
+    where: { referrerId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      number: true,
+      until: true,
+      total: true,
+      createdAt: true,
+      settledAt: true,
+      settlement: true,
+      _count: { select: { lines: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    number: r.number,
+    until: iso(r.until),
+    total: r.total,
+    createdAt: iso(r.createdAt),
+    settledAt: r.settledAt ? iso(r.settledAt) : null,
+    settlement: r.settlement,
+    lines: r._count.lines,
+  }));
+}
+export type Statement = Awaited<ReturnType<typeof statementsOf>>[number];
+
+/** Ce qui entrerait dans un relevé établi à `until` pour ce parrain. */
+const nextStatement = (filleuls: Filleul[], until: Date) =>
+  nextStatementIn(db, filleuls, until);
+
 /** Page « Parrainage » d'une architecte. */
 export async function referralOverview(shop: string, userId: number) {
   const code = await ensureReferralCode(userId);
-  const filleuls = await filleulsOf(shop, userId);
+  const [filleuls, statements] = await Promise.all([
+    filleulsOf(shop, userId),
+    statementsOf(userId),
+  ]);
+  const open = (await nextStatement(filleuls, new Date())).reduce(
+    (n, l) => n + l.commission,
+    0,
+  );
   return {
     code,
     filleuls,
     earned: filleuls.reduce((n, f) => n + f.earned, 0),
     pending: filleuls.reduce((n, f) => n + f.pending, 0),
+    statements,
+    /** Acquis, pas encore sur un relevé. */
+    open,
   };
 }
 
@@ -231,12 +315,18 @@ export async function referralAdmin(shop: string) {
   const groups = await Promise.all(
     parrains.map(async (p) => {
       const filleuls = await filleulsOf(shop, p.id);
+      const [statements, next] = await Promise.all([
+        statementsOf(p.id),
+        nextStatement(filleuls, new Date()),
+      ]);
       return {
         id: p.id,
         name: p.name,
         filleuls,
         earned: filleuls.reduce((n, f) => n + f.earned, 0),
         pending: filleuls.reduce((n, f) => n + f.pending, 0),
+        statements,
+        open: next.reduce((n, l) => n + l.commission, 0),
       };
     }),
   );
@@ -365,9 +455,24 @@ export async function setReferrer(userId: number, referrerId: number | null) {
   }
   const u = await db.user.findUnique({
     where: { id: userId },
-    select: { referredById: true, createdAt: true },
+    select: { referredById: true, createdAt: true, house: true, firm: { select: { vat: true } } },
   });
   if (!u) throw new ReferralRefused("Accès introuvable.");
+  if (u.referredById === referrerId) return;
+  // Un filleul déjà repris sur un relevé garde son parrain.
+  if (await db.referralStatementLine.findFirst({ where: { filleulId: userId }, select: { id: true } }))
+    throw new ReferralRefused(
+      "Ce compte a déjà des commissions sur un relevé : son parrain ne change plus.",
+    );
+  if (referrerId !== null) {
+    const p = await db.user.findUnique({
+      where: { id: referrerId },
+      select: { house: true, firm: { select: { vat: true } } },
+    });
+    if (!p) throw new ReferralRefused("Parrain introuvable.");
+    const why = exclusion(p, u);
+    if (why) throw new ReferralRefused(`Parrainage impossible : ${why.toLowerCase()}.`);
+  }
   await db.user.update({
     where: { id: userId },
     data: {
@@ -376,4 +481,89 @@ export async function setReferrer(userId: number, referrerId: number | null) {
       referredAt: referrerId === null ? null : u.createdAt,
     },
   });
+}
+
+/**
+ * Relevés figés au `until` donné, pour chaque parrain qui a des commissions
+ * acquises non relevées. Un verrou de base empêche deux relevés simultanés ;
+ * les numéros suivent l'année : PAR-2026-001.
+ */
+export async function createStatements(shop: string, until: Date, adminId: number | null) {
+  if (Number.isNaN(until.getTime()) || until.getTime() > Date.now())
+    throw new ReferralRefused("La date du relevé ne peut pas être dans le futur.");
+  const parrains = await db.user.findMany({
+    where: { referrals: { some: {} } },
+    select: { id: true },
+  });
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(4207031203)`;
+      const year = until.getUTCFullYear();
+      let seq = await tx.referralStatement.count({
+        where: { number: { startsWith: `PAR-${year}-` } },
+      });
+      const created: { number: string; referrerId: number; total: number }[] = [];
+      for (const p of parrains) {
+        // Lu sous le verrou : un relevé concurrent est déjà visible.
+        const filleuls = await filleulsOf(shop, p.id);
+        const lines = await nextStatementIn(tx, filleuls, until);
+        if (!lines.length) continue;
+        const total = lines.reduce((n, l) => n + l.commission, 0);
+        seq += 1;
+        const number = `PAR-${year}-${String(seq).padStart(3, "0")}`;
+        await tx.referralStatement.create({
+          data: {
+            number,
+            referrerId: p.id,
+            until,
+            total,
+            createdById: adminId,
+            lines: { create: lines },
+          },
+        });
+        created.push({ number, referrerId: p.id, total });
+      }
+      return created;
+    },
+    { timeout: 30_000 },
+  );
+}
+
+async function nextStatementIn(
+  tx: Pick<typeof db, "referralStatementLine">,
+  filleuls: Filleul[],
+  until: Date,
+) {
+  const lines = filleuls.flatMap((f) =>
+    f.key.startsWith("u")
+      ? f.lines.map((l) => ({
+          ...l,
+          signedAt: new Date(l.signedAt),
+          paidAt: l.paidAt ? new Date(l.paidAt) : null,
+          filleulId: Number(f.key.slice(1)),
+        }))
+      : [],
+  );
+  const ids = lines.flatMap((l) => (l.decisionId === undefined ? [] : [l.decisionId]));
+  const stated = new Map<number, number>();
+  if (ids.length)
+    for (const r of await tx.referralStatementLine.groupBy({
+      by: ["decisionId"],
+      where: { decisionId: { in: ids } },
+      _sum: { commission: true },
+    }))
+      stated.set(r.decisionId, r._sum.commission ?? 0);
+  return statementLines(lines, stated, until);
+}
+
+/** Relevé réglé (crédit sur facture ou versement) : une seule fois. */
+export async function settleStatement(id: number, adminId: number | null, how: string) {
+  const settlement = how.trim();
+  if (settlement.length < 3)
+    throw new ReferralRefused("Indiquez comment il a été réglé (n° de facture ou virement).");
+  const done = await db.referralStatement.updateMany({
+    where: { id, settledAt: null },
+    data: { settledAt: new Date(), settledById: adminId, settlement: settlement.slice(0, 200) },
+  });
+  if (done.count !== 1) throw new ReferralRefused("Ce relevé est déjà réglé.");
 }

@@ -112,24 +112,24 @@ export async function action({ request }: ActionFunctionArgs) {
     };
     if (intent === "class-create") {
       await db.architectClass.create({ data });
-      return { ok: `Classe ${data.name} créée.` };
+      return { ok: `Statut ${data.name} créé.` };
     }
     const id = Number(form.get("id"));
-    if (!Number.isSafeInteger(id)) return { error: "Classe introuvable." };
+    if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
     const done = await db.architectClass.updateMany({ where: { id }, data });
     return done.count
-      ? { ok: `Classe ${data.name} enregistrée.` }
-      : { error: "Classe introuvable." };
+      ? { ok: `Statut ${data.name} enregistré.` }
+      : { error: "Statut introuvable." };
   }
   if (intent === "class-delete") {
     const id = Number(form.get("id"));
-    if (!Number.isSafeInteger(id)) return { error: "Classe introuvable." };
+    if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
     const done = await db.architectClass.deleteMany({ where: { id } });
     return done.count
       ? {
-          ok: "Classe supprimée. Ses architectes suivent maintenant leur chiffre.",
+          ok: "Statut supprimé. Ses architectes suivent maintenant leur chiffre.",
         }
-      : { error: "Classe introuvable." };
+      : { error: "Statut introuvable." };
   }
   if (intent === "purge-quotes") {
     if (String(form.get("confirm") || "").trim().toUpperCase() !== PURGE_WORD)
@@ -150,10 +150,10 @@ export async function action({ request }: ActionFunctionArgs) {
       (classId !== null &&
         !(await db.architectClass.findUnique({ where: { id: classId } })))
     )
-      return { error: "Classe ou accès introuvable." };
+      return { error: "Statut ou accès introuvable." };
     const done = await db.user.updateMany({ where: { id }, data: { classId } });
     return done.count
-      ? { ok: "Classe enregistrée." }
+      ? { ok: "Statut enregistré." }
       : { error: "Accès introuvable." };
   }
   if (intent === "create") {
@@ -475,10 +475,10 @@ function Classes({
     <>
       <section className="list-card class-card" aria-labelledby="classes-title">
         <div className="class-head">
-          <h2 id="classes-title">Classes et remises</h2>
+          <h2 id="classes-title">Statuts et remises</h2>
           <p>
-            Chaque architecte voit sa remise et la suivante sur son accueil. Sa
-            classe est la plus haute entre celle choisie plus bas et celle que
+            Chaque architecte voit sa remise et la suivante sur son accueil. Son
+            statut est le plus haut entre celui choisi plus bas et celui que
             son chiffre ouvre : la marchandise que Mikado Deco lui facture au
             prix pro HTVA, hors livraison, sur les 15 derniers mois.
           </p>
@@ -486,7 +486,7 @@ function Classes({
         <table className="class-table">
           <thead>
             <tr>
-              <th>Classe</th>
+              <th>Statut</th>
               <th>Remise (%)</th>
               <th>Palier, € HTVA sur 15 mois</th>
               <th>
@@ -497,14 +497,14 @@ function Classes({
           <tbody>
             {classes.map((k) => (
               <tr key={k.id}>
-                <td data-label="Classe">
+                <td data-label="Statut">
                   <input
                     form={`class-${k.id}`}
                     name="name"
                     defaultValue={k.name}
                     required
                     maxLength={60}
-                    aria-label="Nom de la classe"
+                    aria-label="Nom du statut"
                   />
                 </td>
                 <td data-label="Remise (%)">
@@ -539,7 +539,7 @@ function Classes({
                       onClick={(e) => {
                         if (
                           !window.confirm(
-                            `Supprimer la classe ${k.name} ? Ses architectes suivront leur chiffre.`,
+                            `Supprimer le statut ${k.name} ? Ses architectes suivront leur chiffre.`,
                           )
                         )
                           e.preventDefault();
@@ -552,16 +552,16 @@ function Classes({
               </tr>
             ))}
             <tr className="class-new" key={`new-${classes.length}`}>
-              <td data-label="Nouvelle classe">
+              <td data-label="Nouveau statut">
                 <input
                   form="class-new"
                   name="name"
                   required
                   maxLength={60}
                   placeholder={
-                    classes.length ? "Nouvelle classe" : "Ex. Bronze"
+                    classes.length ? "Nouveau statut" : "Ex. Bronze"
                   }
-                  aria-label="Nom de la nouvelle classe"
+                  aria-label="Nom du nouveau statut"
                 />
               </td>
               <td data-label="Remise (%)">
@@ -571,7 +571,7 @@ function Classes({
                   inputMode="decimal"
                   required
                   placeholder="Ex. 5"
-                  aria-label="Remise de la nouvelle classe, en pour cent"
+                  aria-label="Remise du nouveau statut, en pour cent"
                 />
               </td>
               <td data-label="Palier, € HTVA sur 15 mois">
@@ -580,7 +580,7 @@ function Classes({
                   name="threshold"
                   inputMode="numeric"
                   placeholder="0 = dès l'inscription"
-                  aria-label="Palier de la nouvelle classe, en euros HTVA"
+                  aria-label="Palier du nouveau statut, en euros HTVA"
                 />
               </td>
               <td className="row-actions">
@@ -601,14 +601,14 @@ function Classes({
       {classes.length > 0 && architects.length > 0 && (
         <section className="list-card class-card" aria-labelledby="class-users">
           <div className="class-head">
-            <h2 id="class-users">Classe des architectes</h2>
+            <h2 id="class-users">Statut des architectes</h2>
           </div>
           <table className="class-table">
             <thead>
               <tr>
                 <th>Architecte</th>
                 <th>Chiffre 15 mois</th>
-                <th>Classe choisie</th>
+                <th>Statut choisi</th>
                 <th>Remise actuelle</th>
               </tr>
             </thead>
@@ -617,14 +617,14 @@ function Classes({
                 <tr key={u.id}>
                   <td data-label="Architecte">{u.name}</td>
                   <td data-label="Chiffre 15 mois">{money(u.volume)} HTVA</td>
-                  <td data-label="Classe choisie">
+                  <td data-label="Statut choisi">
                     <Form method="post" className="class-pick">
                       <input type="hidden" name="id" value={u.id} />
                       <input type="hidden" name="intent" value="user-class" />
                       <select
                         name="classId"
                         defaultValue={u.classId ?? ""}
-                        aria-label={`Classe de ${u.name}`}
+                        aria-label={`Statut de ${u.name}`}
                         onChange={(e) => e.currentTarget.form?.requestSubmit()}
                       >
                         <option value="">Selon le chiffre</option>

@@ -10,8 +10,11 @@ import {
   inviteFromRequest,
   referralAdmin,
   referralOverview,
+  createStatements,
+  settleStatement,
   setReferrer,
 } from "../../app/services/referral.server";
+import { addCredit, markPaid } from "../../app/services/decision.server";
 
 const shop = `referral-${Date.now()}.local`;
 const mail = () => `r-${Date.now()}-${Math.random()}@test.be`;
@@ -95,10 +98,50 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
     view = await referralOverview(shop, p.id);
     const f = view.filleuls[0];
     assert.equal(f.stage, "invited");
-    assert.equal(f.pending, 2000);
-    assert.equal(f.earned, 1000);
-    assert.equal(view.pending, 2000);
+    // Facturé mais pas payé : tout est encore à venir.
+    assert.equal(f.pending, 3000);
+    assert.equal(f.earned, 0);
+    assert.equal(view.open, 0);
+
+    const invoiced = await db.quoteDecision.findFirstOrThrow({
+      where: { status: "invoiced", quote: { shop, ownerId: user.id } },
+    });
+    const signed = await db.quoteDecision.findFirstOrThrow({
+      where: { status: "signed", quote: { shop, ownerId: user.id } },
+    });
+    const today = new Date().toISOString().slice(0, 10);
+    await assert.rejects(() => markPaid(shop, signed.id, null, today), /facture émise/);
+    await assert.rejects(() => markPaid(shop, invoiced.id, null, "2999-01-01"), /futur/);
+    await markPaid(shop, invoiced.id, null, today);
+    await assert.rejects(() => markPaid(shop, invoiced.id, null, today), /déjà noté/);
+    view = await referralOverview(shop, p.id);
     assert.equal(view.earned, 1000);
+    assert.equal(view.pending, 2000);
+    assert.equal(view.open, 1000);
+
+    // Premier relevé : 10 €, figé. Le suivant ne reprend rien.
+    const mine = async () =>
+      (await createStatements(shop, new Date(), null)).filter((m) => m.referrerId === p.id);
+    const [st] = await mine();
+    assert.equal(st.total, 1000);
+    assert.match(st.number, /^PAR-\d{4}-\d{3}$/);
+    assert.deepEqual(await mine(), []);
+    assert.equal((await referralOverview(shop, p.id)).open, 0);
+
+    // Un relevé ne se modifie pas et ne se règle qu'une fois.
+    const row = await db.referralStatement.findUniqueOrThrow({ where: { number: st.number } });
+    await assert.rejects(() => db.referralStatement.update({ where: { id: row.id }, data: { total: 5 } }), /figé/);
+    await assert.rejects(() => db.referralStatementLine.deleteMany({ where: { statementId: row.id } }), /figées/);
+    await assert.rejects(() => settleStatement(row.id, null, ""), /Indiquez/);
+    await settleStatement(row.id, null, "Crédit sur facture F-1");
+    await assert.rejects(() => settleStatement(row.id, null, "Virement"), /déjà réglé/);
+
+    // Avoir de 250 € après le relevé : -5 € au relevé suivant ; pas plus que facturé.
+    await assert.rejects(() => addCredit(shop, invoiced.id, 60000), /dépasseraient/);
+    await addCredit(shop, invoiced.id, 25000);
+    assert.equal((await referralOverview(shop, p.id)).open, -500);
+    const [credited] = await mine();
+    assert.equal(credited.total, -500);
   } finally {
     setMailTransport(null);
   }
@@ -120,6 +163,11 @@ test("écarter une demande, relier à la main, pas de boucle", async () => {
     await assert.rejects(() => setReferrer(a.id, a.id), /propre parrain/);
     await setReferrer(b.id, null);
     assert.equal((await db.user.findUniqueOrThrow({ where: { id: b.id } })).referredAt, null);
+
+    // Même numéro de TVA : un cabinet ne se parraine pas lui-même.
+    await db.firmProfile.create({ data: { userId: a.id, name: "Cabinet", vat: "BE 0123.456.789" } });
+    await db.firmProfile.create({ data: { userId: b.id, name: "Cabinet bis", vat: "0123456789" } });
+    await assert.rejects(() => setReferrer(b.id, a.id), /même numéro de tva/);
   } finally {
     setMailTransport(null);
   }
