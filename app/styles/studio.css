@@ -2444,3 +2444,213 @@ button.primary.signup-submit:hover:not(:disabled) {
     width: 100%;
   }
 }
+
+/* Mon bureau : équipe et invitation des collègues (03/12/2026) */
+.cabinet-form label.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.office-team {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  margin-top: 20px;
+}
+.office-team-head h2 {
+  margin: 0 0 4px;
+}
+.office-team-head p {
+  margin: 0;
+  max-width: 62ch;
+}
+.office-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.office-members li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.office-members li:first-child {
+  border-top: 0;
+}
+.office-members li.is-off {
+  opacity: 0.55;
+}
+.office-initials {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brass-bg);
+  color: var(--brass);
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.office-who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.office-who strong {
+  font-weight: 500;
+}
+.office-who small {
+  overflow-wrap: anywhere;
+}
+.office-actions {
+  display: flex;
+  gap: 12px;
+}
+.office-invite {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+}
+.office-invite h3 {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 500;
+}
+.office-invite-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+}
+.office-invite-fields label {
+  display: grid;
+  gap: 6px;
+}
+.office-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.office-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.office-link input {
+  flex: 1 1 280px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.office-readonly {
+  margin: 0 0 16px;
+}
+@media (max-width: 760px) {
+  .office-invite-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .office-invite-email {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .office-members li {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .office-actions {
+    grid-column: 2;
+  }
+  .office-invite-actions button {
+    width: 100%;
+  }
+}
+
+/* Devis : le PDF est l'action du devis, en bleu Mikado ; « Nouveau devis »
+   reste noir dans la barre du haut (Cyril, 03/12/2026). */
+button.primary.pdf-action {
+  background: var(--mikado);
+  border-color: var(--mikado);
+  color: #fff;
+}
+button.primary.pdf-action:hover:not(:disabled) {
+  background: var(--mikado-hover);
+  border-color: var(--mikado-hover);
+}
+
+/* Total du devis : une carte à côté des pièces, à sa place dans la page,
+   au lieu de la barre flottante qui couvrait les lignes. */
+.lot-summary a.lot-total {
+  border-color: var(--line-strong);
+  background: var(--ground);
+}
+.lot-total > span {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.lot-total > strong {
+  font-weight: 600;
+}
+.lot-total > small {
+  color: var(--ink-2);
+}
+.lot-total .lot-total-pro {
+  display: block;
+  margin: 0;
+}
+
+/* Mon bureau, venu d'un devis : ce qui manque au PDF, et le retour */
+.firm-needed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--mikado);
+  color: #fff;
+}
+.firm-needed p {
+  margin: 0;
+  max-width: 70ch;
+}
+.firm-needed a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* « Organiser » reste à sa place quand on l'ouvre (Cyril, 03/12/2026) :
+   ses réglages s'ouvrent en panneau sous le bouton, aligné à droite, au lieu
+   de passer à la ligne et d'emmener le bouton à gauche. */
+@container devis (min-width: 521px) {
+  .group-footer > details[open] {
+    position: relative;
+    flex-basis: auto;
+    order: 0;
+    margin-left: auto;
+    align-self: center;
+  }
+  .group-footer > details[open] > .group-settings {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    width: 320px;
+    max-width: none;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+}

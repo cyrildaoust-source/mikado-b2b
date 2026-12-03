@@ -16,7 +16,7 @@ import {
   initialChoices,
   type Choices,
 } from "../domain/proposal";
-import { safeLogo, sellerLines, type Seller } from "../domain/seller";
+import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/seller";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
 import { splitName } from "../domain/person";
@@ -425,7 +425,7 @@ export function ClientProposal({
         <strong>{from}</strong>
         {lines.address && <span className="preline">{lines.address}</span>}
         {lines.contact.length > 0 && <span>{lines.contact.join(" · ")}</span>}
-        {seller?.vat && <span>TVA {seller.vat}</span>}
+        {seller?.vat && <span>{sellerVatLabel(seller)} {seller.vat}</span>}
       </footer>
 
       <aside className="cp-total" aria-live="polite">

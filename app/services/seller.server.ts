@@ -32,7 +32,7 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
   const missing = firmMissing(firm);
   if (missing.length)
     throw Error(
-      `Complétez « Mon cabinet » avant de préparer le PDF : ${missing.join(", ")}.`,
+      `Complétez « Mon bureau » avant de préparer le PDF : ${missing.join(", ")}.`,
     );
   const logo = firm.hasLogo ? await getLogo(ownerId) : null;
   return {
@@ -41,6 +41,7 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
     email: firm.email,
     website: firm.website,
     vat: firm.vat,
+    vatActive: firm.vatActive,
     phone: firm.phone,
     logo: logo
       ? `data:${logo.mime};base64,${Buffer.from(logo.data).toString("base64")}`

@@ -676,3 +676,10 @@
 .ref-teaser:hover {
   border-color: var(--brass);
 }
+
+/* Relier un compte : parrain actuel et résultat sous le formulaire */
+.ref-link-form-body > .ref-link-now,
+.ref-link-form-body > .error,
+.ref-link-form-body > .success {
+  margin: -8px 20px 16px;
+}

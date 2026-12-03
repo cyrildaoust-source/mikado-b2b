@@ -114,7 +114,7 @@ export function SignupPage({
                 </label>
               </div>
               <label>
-                Cabinet
+                Bureau
                 <input
                   name="firm"
                   autoComplete="organization"

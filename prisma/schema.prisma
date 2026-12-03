@@ -160,11 +160,20 @@ model User {
   referredBy   User?     @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
   referredAt   DateTime?
   referrals    User[]    @relation("Referral")
+  /// Bureau partagé (Cyril, 03/12/2026) : un collègue invité pointe vers la
+  /// personne qui a créé le bureau. Il en partage l'identité (nom, numéro,
+  /// logo), et le chiffre du bureau fait le statut de tous. Null : c'est son
+  /// propre bureau.
+  officeId     Int?
+  office       User?     @relation("Office", fields: [officeId], references: [id], onDelete: SetNull)
+  colleagues   User[]    @relation("Office")
   referralRequests ReferralRequest[] @relation("ReferralRequestReferrer")
   referralStatements ReferralStatement[]
   referralCreditUses ReferralCreditUse[]
   visits       ProVisit[]
   events       ProEvent[]
+
+  @@index([officeId])
 }
 
 /// Suivi d'usage de l'outil pro par les architectes (Cyril, 02/12/2026) :
@@ -279,6 +288,9 @@ model ReferralRequest {
   vat        String    @default("")
   /// Accès ouvert tout seul après contrôle (Cyril, 03/12/2026).
   auto       Boolean   @default(false)
+  /// Faux quand le registre européen ne donne pas le numéro comme actif :
+  /// numéro d'entreprise sans TVA (franchise), demande en attente de Cyril.
+  vatActive  Boolean   @default(true)
   /// Ce que le contrôle a vu : nom au registre, ou raison de l'attente.
   note       String    @default("")
   /// open : à traiter ; invited : accès créé ; dismissed : écartée.
@@ -301,6 +313,9 @@ model FirmProfile {
   phone     String   @default("")
   email     String   @default("")
   website   String   @default("")
+  /// Faux : numéro d'entreprise sans TVA active (indépendant en franchise,
+  /// Cyril, 03/12/2026). Le PDF écrit alors « N° d'entreprise ».
+  vatActive Boolean  @default(true)
   logoMime  String?
   logo      Bytes?
   updatedAt DateTime @updatedAt

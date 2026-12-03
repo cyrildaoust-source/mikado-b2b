@@ -1,0 +1,196 @@
+import { z } from "zod";
+import db from "../db.server";
+import { createInvite, normalizeEmail } from "./auth.server";
+import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { APP_NAME } from "../domain/brand";
+import { firstName } from "../domain/dashboard";
+
+/**
+ * Bureau partagé (Cyril, 03/12/2026). La personne qui crée le bureau en tient
+ * la fiche (nom, adresse, numéro d'entreprise, logo) et invite ses collègues.
+ * Un collègue invité porte `officeId` = l'identifiant de cette personne : il
+ * signe ses devis au nom du bureau, et le chiffre de tout le bureau fait le
+ * statut de chacun. Une autre structure, à un autre numéro, vient par le
+ * parrainage.
+ */
+
+/** Plus de collègues que cela : Mikado Deco s'en occupe. */
+export const OFFICE_MAX = 25;
+/** Invitations par bureau sur 24 heures. */
+export const OFFICE_INVITES_PER_DAY = 10;
+
+/** Identifiant de la personne qui tient le bureau de ce compte. */
+export async function officeOwnerId(userId: number) {
+  const u = await db.user.findUnique({
+    where: { id: userId },
+    select: { officeId: true },
+  });
+  return u?.officeId ?? userId;
+}
+
+/** Tous les comptes du bureau, la personne qui l'a créé d'abord. */
+export async function officeMemberIds(userId: number) {
+  const owner = await officeOwnerId(userId);
+  const colleagues = await db.user.findMany({
+    where: { officeId: owner },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+  });
+  return [owner, ...colleagues.map((c) => c.id)];
+}
+
+/** Rattachement de chaque compte à son bureau, pour les listes de Mikado Deco. */
+export async function officeMap() {
+  const rows = await db.user.findMany({
+    where: { officeId: { not: null } },
+    select: { id: true, officeId: true },
+  });
+  return new Map(rows.map((r) => [r.id, r.officeId!]));
+}
+
+export async function officeTeam(userId: number) {
+  const owner = await officeOwnerId(userId);
+  const users = await db.user.findMany({
+    where: { OR: [{ id: owner }, { officeId: owner }] },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      active: true,
+      passwordHash: true,
+      lastLoginAt: true,
+      createdAt: true,
+    },
+  });
+  return {
+    ownerId: owner,
+    isOwner: owner === userId,
+    // La personne qui a créé le bureau d'abord, puis les collègues par ancienneté.
+    members: [
+      ...users.filter((u) => u.id === owner),
+      ...users.filter((u) => u.id !== owner),
+    ].map(({ passwordHash, ...u }) => ({
+      ...u,
+      owner: u.id === owner,
+      me: u.id === userId,
+      ready: !!passwordHash,
+      lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
+      createdAt: u.createdAt.toISOString(),
+    })),
+  };
+}
+export type OfficeTeam = Awaited<ReturnType<typeof officeTeam>>;
+
+export class OfficeRefused extends Error {}
+
+const colleagueSchema = z.object({
+  firstName: z.string().trim().min(1, "Indiquez son prénom.").max(80),
+  lastName: z.string().trim().min(1, "Indiquez son nom.").max(80),
+  email: z.string().trim().email("Indiquez une adresse e-mail valable.").max(250),
+});
+
+/** Seule la personne qui a créé le bureau invite et retire ses collègues. */
+async function ownerOnly(userId: number) {
+  const u = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      house: true,
+      active: true,
+      officeId: true,
+      firm: { select: { name: true, vat: true } },
+    },
+  });
+  if (!u || !u.active || u.role !== "architect" || u.house)
+    throw new OfficeRefused("Seul un compte architecte invite des collègues.");
+  if (u.officeId)
+    throw new OfficeRefused("Seule la personne qui a créé le bureau invite des collègues.");
+  if (!u.firm?.name || !u.firm.vat)
+    throw new OfficeRefused(
+      "Complétez d'abord le nom du bureau et son numéro d'entreprise.",
+    );
+  return u as typeof u & { firm: { name: string; vat: string } };
+}
+
+/**
+ * Invite un collègue dans le bureau : son compte est créé tout de suite, relié
+ * au bureau, et il reçoit un lien pour choisir son mot de passe (7 jours). Le
+ * lien est aussi rendu, pour le cas où l'e-mail ne partirait pas.
+ */
+export async function inviteColleague(userId: number, raw: Record<string, unknown>) {
+  const owner = await ownerOnly(userId);
+  const input = colleagueSchema.parse(raw);
+  const email = normalizeEmail(input.email);
+  const name = `${input.firstName} ${input.lastName}`;
+  const exists = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (exists)
+    throw new OfficeRefused(
+      "Cette adresse a déjà un accès. Écrivez à Mikado Deco pour la rattacher à votre bureau.",
+    );
+  const count = await db.user.count({ where: { officeId: owner.id } });
+  if (count >= OFFICE_MAX)
+    throw new OfficeRefused("Votre bureau est complet. Écrivez à Mikado Deco.");
+  const recent = await db.user.count({
+    where: { officeId: owner.id, createdAt: { gte: new Date(Date.now() - 86400_000) } },
+  });
+  if (recent >= OFFICE_INVITES_PER_DAY)
+    throw new OfficeRefused("Trop d'invitations aujourd'hui. Réessayez demain.");
+  const colleague = await db.user.create({
+    data: { name, email, role: "architect", officeId: owner.id },
+  });
+  const link = `${appUrl()}/invitation/${await createInvite(colleague.id)}`;
+  const mail = await sendMail({
+    to: [email],
+    subject: `${firstName(owner.name) || owner.name} vous invite sur ${APP_NAME}`,
+    text: [
+      `Bonjour ${input.firstName},`,
+      "",
+      `${owner.name} vous invite à rejoindre ${owner.firm.name} sur ${APP_NAME}, l'outil pro de Mikado Deco.`,
+      "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
+      link,
+      "",
+      "Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut.",
+      "",
+      "Mikado Deco",
+    ].join("\n"),
+    replyTo: mikadoAlertEmail(),
+    idempotencyKey: `office-invite-${colleague.id}`,
+  });
+  await sendMail({
+    to: [mikadoAlertEmail()],
+    subject: `[${APP_NAME}] ${owner.name} invite ${name} dans ${owner.firm.name}`,
+    text: [
+      `${owner.name} a invité ${name} (${email}) dans son bureau ${owner.firm.name} (${owner.firm.vat}).`,
+      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${colleague.id}`,
+    ].join("\n"),
+    idempotencyKey: `office-invite-alert-${colleague.id}`,
+  }).catch((e) => console.error("[bureau] alerte", e));
+  return { link, mailed: mail.sent, name };
+}
+
+/** Nouveau lien pour un collègue qui n'a pas encore choisi son mot de passe. */
+export async function reinviteColleague(userId: number, colleagueId: number) {
+  const owner = await ownerOnly(userId);
+  const c = await db.user.findFirst({
+    where: { id: colleagueId, officeId: owner.id, active: true, passwordHash: null },
+    select: { id: true },
+  });
+  if (!c) throw new OfficeRefused("Ce collègue a déjà ouvert son accès.");
+  return `${appUrl()}/invitation/${await createInvite(c.id)}`;
+}
+
+/**
+ * Retire un collègue du bureau : son accès est coupé, ses devis restent.
+ * Mikado Deco peut le rouvrir depuis « Accès ».
+ */
+export async function removeColleague(userId: number, colleagueId: number) {
+  const owner = await ownerOnly(userId);
+  const done = await db.user.updateMany({
+    where: { id: colleagueId, officeId: owner.id, active: true },
+    data: { active: false },
+  });
+  if (!done.count) throw new OfficeRefused("Ce collègue n'est plus dans le bureau.");
+}

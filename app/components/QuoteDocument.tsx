@@ -17,7 +17,7 @@ export { safeImage } from "./LegacyQuoteDocument";
 import { safeImage } from "./LegacyQuoteDocument";
 import { SALES_TERMS_NOTICE, SALES_TERMS_URL } from "../domain/legal";
 import type { Seller } from "../domain/seller";
-import { sellerLines, safeLogo } from "../domain/seller";
+import { sellerLines, safeLogo, sellerVatLabel } from "../domain/seller";
 export function QuoteDocument({
   state: raw,
   number,
@@ -397,7 +397,7 @@ export function QuoteDocument({
         <strong>{seller?.name || "Mikado Deco"}</strong>
         <div className="preline">{sellerLines(seller).address}</div>
         {sellerLines(seller).contact.join(" · ")}
-        {seller?.vat && <div>TVA : {seller.vat}</div>}
+        {seller?.vat && <div>{sellerVatLabel(seller)} : {seller.vat}</div>}
       </footer>
     </article>
   );

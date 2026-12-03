@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Form,
   Link,
@@ -113,16 +114,118 @@ export async function action({ request }: ActionFunctionArgs) {
     if (intent === "link") {
       const user = Number(form.get("user"));
       const raw = String(form.get("referrer") || "");
-      if (!Number.isSafeInteger(user))
-        return { error: "Choisissez un compte." };
-      await setReferrer(user, raw ? Number(raw) : null);
-      return { ok: raw ? "Parrain enregistré." : "Parrain retiré." };
+      if (!Number.isSafeInteger(user) || user <= 0)
+        return { linkError: "Choisissez le filleul." };
+      try {
+        const done = await setReferrer(user, raw ? Number(raw) : null);
+        return {
+          linkOk:
+            done === "unchanged"
+              ? raw
+                ? "Ce compte a déjà ce parrain : rien n'a changé."
+                : "Ce compte n'avait pas de parrain : rien n'a changé."
+              : raw
+                ? "Parrain enregistré."
+                : "Parrain retiré.",
+        };
+      } catch (e) {
+        // Le message reste à côté du formulaire, pas en haut de la page.
+        if (e instanceof ReferralRefused) return { linkError: e.message };
+        throw e;
+      }
     }
   } catch (e) {
     if (e instanceof ReferralRefused) return { error: e.message };
     throw e;
   }
   return { error: "Action inconnue." };
+}
+
+/**
+ * Relier un compte existant (Cyril, 03/12/2026) : le filleul ne figure pas
+ * parmi les parrains possibles, le parrain actuel est déjà choisi, et le
+ * résultat s'affiche à côté du formulaire.
+ */
+function LinkForm({
+  architects,
+  busy,
+  result,
+}: {
+  architects: { id: number; name: string; referredById: number | null }[];
+  busy: boolean;
+  result: ReturnType<typeof useActionData<typeof action>>;
+}) {
+  const [user, setUser] = useState("");
+  const [referrer, setReferrer] = useState("");
+  const current = architects.find((a) => String(a.id) === user);
+  const unchanged =
+    !!current && String(current.referredById ?? "") === referrer;
+  const name = (id: number | null) => architects.find((a) => a.id === id)?.name;
+  return (
+    <Form method="post" className="ref-link-form-body">
+      <input type="hidden" name="intent" value="link" />
+      <div className="ref-link-row">
+        <label>
+          Filleul
+          <select
+            name="user"
+            required
+            value={user}
+            onChange={(e) => {
+              setUser(e.target.value);
+              const a = architects.find((x) => String(x.id) === e.target.value);
+              setReferrer(String(a?.referredById ?? ""));
+            }}
+          >
+            <option value="" disabled>
+              Choisir…
+            </option>
+            {architects.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Parrain
+          <select
+            name="referrer"
+            value={referrer}
+            disabled={!user}
+            onChange={(e) => setReferrer(e.target.value)}
+          >
+            <option value="">Aucun</option>
+            {architects
+              .filter((a) => String(a.id) !== user)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <button disabled={busy || !user || unchanged}>Enregistrer</button>
+      </div>
+      {current && (
+        <p className="muted ref-link-now">
+          {current.referredById
+            ? `Parrain actuel : ${name(current.referredById) ?? "compte retiré"}.`
+            : "Pas de parrain pour l'instant."}
+        </p>
+      )}
+      {result && "linkError" in result && (
+        <p role="alert" className="error">
+          {result.linkError}
+        </p>
+      )}
+      {result && "linkOk" in result && (
+        <p role="status" className="success">
+          {result.linkOk}
+        </p>
+      )}
+    </Form>
+  );
 }
 
 export default function Referral() {
@@ -153,7 +256,7 @@ function ArchitectView({ data }: { data: ArchitectData }) {
           )}
           <h1>Parrainage</h1>
           <p>
-            Faites découvrir Mikado Deco aux cabinets avec qui vous travaillez.
+            Faites découvrir Mikado Deco aux bureaux avec qui vous travaillez.
             Vous touchez {REFERRAL_RATE} % de leurs commandes pendant{" "}
             {REFERRAL_MONTHS} mois.
           </p>
@@ -402,37 +505,10 @@ function AdminView({ data }: { data: AdminData }) {
           <h2 id="ref-link-title">Relier un compte existant</h2>
         </div>
         <p className="muted">
-          Pour un cabinet arrivé par une architecte sans passer par son lien. La
+          Pour un bureau arrivé par une architecte sans passer par son lien. La
           période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.
         </p>
-        <Form method="post" className="ref-link-row">
-          <input type="hidden" name="intent" value="link" />
-          <label>
-            Filleul
-            <select name="user" required defaultValue="">
-              <option value="" disabled>
-                Choisir…
-              </option>
-              {data.architects.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Parrain
-            <select name="referrer" defaultValue="">
-              <option value="">Aucun</option>
-              {data.architects.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button disabled={busy}>Enregistrer</button>
-        </Form>
+        <LinkForm architects={data.architects} busy={busy} result={result} />
       </section>
     </main>
   );

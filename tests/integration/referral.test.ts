@@ -166,7 +166,9 @@ test("écarter une demande, relier à la main, pas de boucle", async () => {
     await dismissRequest(req.id);
     await assert.rejects(() => dismissRequest(req.id), /déjà traitée/);
 
-    await setReferrer(b.id, a.id);
+    assert.equal(await setReferrer(b.id, a.id), "changed");
+    // Le même lien une seconde fois : rien ne change, et la page le dit.
+    assert.equal(await setReferrer(b.id, a.id), "unchanged");
     assert.equal((await db.user.findUniqueOrThrow({ where: { id: b.id } })).referredById, a.id);
     await assert.rejects(() => setReferrer(a.id, b.id), /boucle/);
     await assert.rejects(() => setReferrer(a.id, a.id), /propre parrain/);
@@ -249,14 +251,14 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     assert.equal(twin.outcome, "pending");
     assert.equal(called, false);
     const held = (await referralAdmin(shop)).requests.find((x) => x.firm === "Nord bis")!;
-    assert.match(held.note, /déjà un compte/);
+    assert.match(held.note, /déjà un bureau/);
   } finally {
     setMailTransport(null);
     setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
   }
 });
 
-test("TVA refusée : mal formée ou inactive, aucun compte", async () => {
+test("TVA mal formée refusée ; numéro sans TVA active : demande en attente", async () => {
   setMailTransport(async () => ({ sent: true, id: "x" }));
   setViesLookup(async () => ({ status: "invalid" }));
   try {
@@ -266,15 +268,50 @@ test("TVA refusée : mal formée ou inactive, aucun compte", async () => {
       () => createReferralRequest(p, { name: "Max Faux", firm: "Studio F", email, vat: "BE0123456788" }, ""),
       /numéro de TVA/,
     );
-    await assert.rejects(
-      () => createReferralRequest(p, { name: "Max Faux", firm: "Studio F", email, vat: vat() }, ""),
-      /pas actif/,
+    // Indépendant en franchise (Cyril, 03/12/2026) : pas de refus, pas de compte
+    // ouvert tout seul. La demande attend, et la fiche dira « N° d'entreprise ».
+    const r = await createReferralRequest(
+      p,
+      { name: "Max Franchise", firm: "Studio F", email, vat: vat() },
+      "",
     );
+    assert.equal(r.outcome, "pending");
     assert.equal(await db.user.count({ where: { email } }), 0);
-    assert.equal(await db.referralRequest.count({ where: { email } }), 0);
+    const req = await db.referralRequest.findFirstOrThrow({ where: { email } });
+    assert.equal(req.vatActive, false);
+    assert.match(req.note, /sans TVA active/);
+    await inviteFromRequest(req.id);
+    const u = await db.user.findUniqueOrThrow({ where: { email }, include: { firm: true } });
+    assert.equal(u.firm?.vatActive, false);
   } finally {
     setMailTransport(null);
     setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+  }
+});
+
+test("même numéro qu'un bureau : le compte accepté rejoint ce bureau, sans parrain", async () => {
+  setMailTransport(async () => ({ sent: true, id: "x" }));
+  try {
+    const owner = await architect("Iris Fondatrice");
+    const number = vat();
+    await db.firmProfile.create({ data: { userId: owner.id, name: "Atelier Iris", vat: number } });
+    const p = await architect();
+    const email = mail();
+    const r = await createReferralRequest(
+      p,
+      { name: "Hugo Collègue", firm: "Atelier Iris", email, vat: number },
+      "",
+    );
+    assert.equal(r.outcome, "pending");
+    const req = await db.referralRequest.findFirstOrThrow({ where: { email } });
+    assert.match(req.note, /rejoint ce bureau/);
+    await inviteFromRequest(req.id);
+    const u = await db.user.findUniqueOrThrow({ where: { email }, include: { firm: true } });
+    assert.equal(u.officeId, owner.id);
+    assert.equal(u.referredById, null);
+    assert.equal(u.firm, null);
+  } finally {
+    setMailTransport(null);
   }
 });
 

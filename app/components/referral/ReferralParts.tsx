@@ -47,7 +47,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         <div className="ref-hero-share">
           <h2>Votre lien personnel</h2>
           <p className="ref-hero-text">
-            Le cabinet qui l'ouvre demande son accès. Dès que Mikado Deco
+            Le bureau qui l'ouvre demande son accès. Dès que Mikado Deco
             l'accepte, il devient votre filleul.
           </p>
           <ShareLink link={data.link} first={data.first} />
@@ -78,7 +78,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         </li>
         <li>
           <span className="ref-step-n">2</span>
-          <strong>Le cabinet rejoint l'outil</strong>
+          <strong>Le bureau rejoint l'outil</strong>
           <span>
             Il demande son accès, Mikado Deco l'ouvre. Il a ses prix pro dès le
             premier jour.
@@ -100,7 +100,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           <h2 id="ref-list-title">Vos filleuls</h2>
           {count > 0 && (
             <span className="muted">
-              {count} {count > 1 ? "cabinets" : "cabinet"}
+              {count} {count > 1 ? "bureaux" : "bureau"}
             </span>
           )}
         </div>
@@ -116,7 +116,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
               <strong>Pas encore de filleul.</strong>
             </p>
             <p className="muted">
-              Pensez aux cabinets avec qui vous partagez des chantiers : votre
+              Pensez aux bureaux avec qui vous partagez des chantiers : votre
               lien leur ouvre le catalogue et vos prix pro en deux minutes.
             </p>
           </div>
@@ -386,7 +386,7 @@ function Simulator() {
         <h2 id="ref-sim-title">Et si vous parrainiez…</h2>
         <label className="ref-sim-range">
           <span>
-            <strong>{n}</strong> {n > 1 ? "cabinets" : "cabinet"}
+            <strong>{n}</strong> {n > 1 ? "bureaux" : "bureau"}
           </span>
           <input
             type="range"
@@ -394,13 +394,13 @@ function Simulator() {
             max={10}
             value={n}
             onChange={(e) => setN(Number(e.target.value))}
-            aria-label="Nombre de cabinets parrainés"
+            aria-label="Nombre de bureaux parrainés"
           />
         </label>
         <div
           className="ref-sim-volumes"
           role="group"
-          aria-label="Commandes par cabinet et par an"
+          aria-label="Commandes par bureau et par an"
         >
           <span className="muted">Commandes par cabinet et par an, HTVA</span>
           <div className="price-switch">

@@ -11,7 +11,7 @@ const TABS: { key: AccountTab; label: string; to: string }[] = [
     label: "Parrainage",
     to: "/app/compte?onglet=parrainage",
   },
-  { key: "cabinet", label: "Mon cabinet", to: "/app/cabinet" },
+  { key: "cabinet", label: "Mon bureau", to: "/app/cabinet" },
 ];
 
 export function AccountTabs({ current }: { current: AccountTab }) {

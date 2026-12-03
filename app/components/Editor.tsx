@@ -116,6 +116,7 @@ export default function Editor({
   signerName = "",
   canSign = false,
   directOrder = null,
+  firmMissing = [],
   feedbacks = [],
   orders = null,
   ordersEditable = false,
@@ -128,6 +129,8 @@ export default function Editor({
   canSign?: boolean;
   /** Commande directe ouverte : montant que Mikado Deco facturera. */
   directOrder?: DirectOrderPreview | null;
+  /** Champs de « Mon bureau » qui manquent au PDF de l'architecte. */
+  firmMissing?: string[];
   q: RecordQuote;
   /** Lien en ligne actif du devis, sans son jeton. */
   share?: ActiveShare | null;
@@ -594,6 +597,12 @@ export default function Editor({
     );
   }
   function prepare() {
+    // Fiche du bureau incomplète : on y va directement, puis retour ici
+    // avec le PDF à préparer (Cyril, 03/12/2026).
+    if (firmMissing.length && !embedded) {
+      navigate(`/app/cabinet?retour=/app/quotes/${q.id}`);
+      return;
+    }
     const valid = quoteSchema.safeParse(s);
     if (!valid.success) {
       setError(valid.error.issues.map((i) => i.message).join(" "));
@@ -601,6 +610,15 @@ export default function Editor({
     }
     setModal("pdf");
   }
+  // Retour de « Mon bureau » une fois la fiche remplie : le PDF s'ouvre.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("pdf") !== "1") return;
+    url.searchParams.delete("pdf");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (!firmMissing.length) prepare();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Les blocs du devis, assemblés différemment selon l'écran : colonne
   // de droite dans l'admin Shopify, espace de travail dans l'outil pro.
   const productsSection = (
@@ -1372,7 +1390,7 @@ export default function Editor({
                   Préparer une nouvelle version PDF
                 </button>
               )}
-              {!demo && !locked && (
+              {admin && !demo && !locked && (
                 <button disabled={busy || dirty} onClick={() => send("photos")}>
                   Compléter les photos Shopify
                 </button>
@@ -1427,7 +1445,7 @@ export default function Editor({
           <button
             disabled={busy}
             onClick={ready && !dirty ? () => download(q.version) : prepare}
-            className="primary"
+            className="primary pdf-action"
           >
             {working
               ? "Préparation…"
@@ -1560,9 +1578,11 @@ export default function Editor({
           </div>
         </div>
       )}
-      {sections.length > 1 && (
+      {/* Le total vit avec les pièces, à sa place, et non plus dans une barre
+          flottante qui couvrait les lignes (Cyril, 03/12/2026). */}
+      {!embedded && sections.length > 0 && (
         <nav className="lot-summary" aria-label="Sommaire des pièces">
-          <strong>Vos pièces</strong>
+          <strong>{sections.length > 1 ? "Vos pièces" : "Total"}</strong>
           <div>
             {sections.map((section, index) => (
               <a key={section.id} href={`#lot-${section.id}`}>
@@ -1586,6 +1606,18 @@ export default function Editor({
                 </small>
               </a>
             ))}
+            <a className="lot-total" href="#recapitulatif">
+              <span>Total du devis</span>
+              <strong>{money(fiscal.net)} HTVA</strong>
+              <small>{money(fiscal.gross)} TVAC</small>
+              <ProPrice
+                always
+                cents={publicMerchandise(s)}
+                compute={(d) => proBilling(s, d).merchandisePro}
+                className="lot-total-pro"
+                label="Prix pro"
+              />
+            </a>
           </div>
         </nav>
       )}
@@ -1642,18 +1674,6 @@ export default function Editor({
               {shopifySection}
             </div>
           </div>
-          <a className="total-bar" href="#recapitulatif">
-            <span>Total HTVA</span>
-            <strong>{money(fiscal.net)}</strong>
-            <span className="total-bar-gross">TVAC {money(fiscal.gross)}</span>
-            <ProPrice
-              always
-              cents={publicMerchandise(s)}
-              compute={(d) => proBilling(s, d).merchandisePro}
-              className="total-bar-pro"
-              label="Marchandise au prix pro"
-            />
-          </a>
         </div>
       )}
       {picker && (

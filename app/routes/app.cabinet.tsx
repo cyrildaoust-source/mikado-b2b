@@ -13,15 +13,26 @@ import db from "../db.server";
 import { context, type Context } from "../services/context.server";
 import {
   firmMissing,
+  firmMissingFields,
   getFirm,
+  quoteReturn,
   lockedFields,
   saveFirm,
   saveLogo,
 } from "../services/firm.server";
 import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
+import { OfficeTeamCard } from "../components/account/OfficeTeam";
+import {
+  inviteColleague,
+  officeTeam,
+  OfficeRefused,
+  reinviteColleague,
+  removeColleague,
+} from "../services/office.server";
+import { withFullName } from "../domain/person";
 
-export const meta = () => [{ title: pageTitle("Mon cabinet") }];
+export const meta = () => [{ title: pageTitle("Mon bureau") }];
 
 /**
  * Compte dont on lit la fiche : l'architecte connecté, ou pour Mikado Deco
@@ -46,9 +57,29 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const t = await target(request, c);
   const firm = await getFirm(t.id);
+  const team = await officeTeam(t.id);
   // Figés pour l'architecte une fois remplis ; Mikado Deco garde la main.
+  // Un collègue lit la fiche du bureau sans la modifier.
+  const readOnly = t.own && !team.isOwner;
   const locked = t.own ? lockedFields(firm) : [];
-  return { firm, missing: firmMissing(firm), who: t, locked };
+  // Venu d'un devis dont le PDF attend la fiche : on y revient une fois remplie.
+  const back = t.own ? quoteReturn(new URL(request.url).searchParams.get("retour")) : null;
+  const quote = back
+    ? await db.quote.findFirst({
+        where: { id: Number(back.split("/").pop()), ownerId: t.id },
+        select: { title: true },
+      })
+    : null;
+  return {
+    firm,
+    missing: firmMissing(firm),
+    missingFields: firmMissingFields(firm),
+    who: t,
+    locked,
+    team,
+    readOnly,
+    back: quote ? { to: back!, title: quote.title } : null,
+  };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -57,6 +88,31 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   const intent = String(form.get("intent"));
   try {
+    // Équipe du bureau : la personne qui l'a créé invite et retire.
+    if (intent === "invite") {
+      if (!t.own) return { error: "Invitez depuis le compte de l'architecte." };
+      const r = await inviteColleague(t.id, {
+        firstName: form.get("firstName") ?? "",
+        lastName: form.get("lastName") ?? "",
+        email: form.get("email") ?? "",
+      });
+      return {
+        ok: r.mailed
+          ? `${r.name} a reçu son invitation par e-mail.`
+          : `Invitation créée. L'e-mail n'est pas parti : envoyez ce lien à ${r.name}.`,
+        link: r.link,
+      };
+    }
+    if (intent === "reinvite") {
+      const link = await reinviteColleague(t.id, Number(form.get("colleague")));
+      return { ok: "Nouveau lien créé, valable 7 jours.", link };
+    }
+    if (intent === "remove") {
+      await removeColleague(t.id, Number(form.get("colleague")));
+      return { ok: "Accès retiré. Ses devis restent dans le bureau." };
+    }
+    if (t.own && (await officeTeam(t.id)).isOwner === false)
+      return { error: "Seule la personne qui a créé le bureau modifie sa fiche." };
     if (intent === "logo") {
       const file = form.get("logo");
       if (!(file instanceof File) || !file.size)
@@ -78,20 +134,34 @@ export async function action({ request }: ActionFunctionArgs) {
         email: form.get("email") ?? "",
         website: form.get("website") ?? "",
       },
-      { lockIdentity: t.own },
+      t.own
+        ? { lockIdentity: true }
+        : { vatActive: form.get("vatActive") === "on" },
     );
+    // Fiche complète et venue d'un devis : retour au devis, PDF à préparer.
+    const back = t.own ? quoteReturn(String(form.get("retour") || "")) : null;
+    if (back && !firmMissing(await getFirm(t.id)).length)
+      return redirect(`${back}?pdf=1`);
     return { ok: "Fiche enregistrée." };
   } catch (e) {
     const message =
-      e instanceof Error && !("issues" in e)
+      e instanceof OfficeRefused
         ? e.message
-        : "Vérifiez les champs, l'e-mail notamment.";
+        : e instanceof Error && "issues" in e
+          ? ((e as { issues?: { message?: string }[] }).issues?.[0]?.message ??
+            "Vérifiez les champs, l'e-mail notamment.")
+          : e instanceof Error
+            ? e.message
+            : "Vérifiez les champs, l'e-mail notamment.";
     return { error: message };
   }
 }
 
 export default function Cabinet() {
-  const { firm, missing, who, locked } = useLoaderData<typeof loader>();
+  const { firm, missing, missingFields, who, locked, team, readOnly, back } =
+    useLoaderData<typeof loader>();
+  // Venu d'un devis : le curseur va droit au premier champ qui manque.
+  const focus = back && !readOnly ? (missingFields as string[])[0] : undefined;
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
@@ -111,17 +181,29 @@ export default function Cabinet() {
       {who.own && <AccountTabs current="cabinet" />}
       <header className="list-header">
         <div>
-          <h1>{who.own ? "Mon cabinet" : `Cabinet de ${who.name}`}</h1>
+          <h1>{who.own ? "Mon bureau" : `Bureau de ${who.name}`}</h1>
           <p>
-            Ces informations figurent sur les propositions envoyées à{" "}
-            {who.own ? "vos" : "ses"} clients. Mikado Deco n'y apparaît pas.
+            Ces informations figurent sur les propositions envoyées aux
+            clients du bureau. Mikado Deco n'y apparaît pas.
           </p>
         </div>
       </header>
-      {missing.length > 0 && (
-        <p className="notice" role="status">
-          À compléter pour partager une proposition : {missing.join(", ")}.
-        </p>
+      {back && missing.length > 0 ? (
+        <div className="firm-needed" role="status">
+          <p>
+            <strong>Le PDF de « {back.title} » attend votre fiche.</strong>{" "}
+            {readOnly
+              ? `Il manque ${missing.join(", ")}. Demandez à ${team.members.find((m) => m.owner)?.name} de compléter la fiche du bureau.`
+              : `Il manque ${missing.join(", ")}. Enregistrez, et vous revenez au devis pour préparer le PDF.`}
+          </p>
+          <Link to={back.to}>Revenir au devis</Link>
+        </div>
+      ) : (
+        missing.length > 0 && (
+          <p className="notice" role="status">
+            À compléter pour partager une proposition : {missing.join(", ")}.
+          </p>
+        )
       )}
       <div ref={feedback}>
         {result && "error" in result && (
@@ -134,19 +216,44 @@ export default function Cabinet() {
             {result.ok}
           </p>
         )}
+        {result && "link" in result && result.link && (
+          <div className="office-link">
+            <input
+              readOnly
+              value={result.link}
+              aria-label="Lien d'invitation"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <button
+              type="button"
+              onClick={() => navigator.clipboard?.writeText(result.link!)}
+            >
+              Copier
+            </button>
+          </div>
+        )}
       </div>
+      {readOnly && (
+        <p className="muted office-readonly">
+          Fiche tenue par {team.members.find((m) => m.owner)?.name}. Une
+          modification ? Demandez-lui.
+        </p>
+      )}
       <div className="cabinet-grid">
         <Form
           method="post"
           className="list-card cabinet-form"
           key={firm.version}
         >
+          {back && <input type="hidden" name="retour" value={back.to} />}
+          <fieldset className="unframed" disabled={readOnly}>
           <h2>Identité</h2>
           <label>
-            Nom du cabinet
+            Nom du bureau
             <input
               name="name"
               defaultValue={firm.name}
+              autoFocus={focus === "name"}
               maxLength={150}
               readOnly={isLocked("name")}
               aria-describedby={
@@ -155,16 +262,28 @@ export default function Cabinet() {
             />
           </label>
           <label>
-            Numéro de TVA
+            Numéro d'entreprise
             <input
               name="vat"
               defaultValue={firm.vat}
+              autoFocus={focus === "vat"}
               maxLength={20}
               placeholder="BE0123456789"
               readOnly={isLocked("vat")}
               aria-describedby={isLocked("vat") ? "identity-locked" : undefined}
             />
           </label>
+          {!who.own && (
+            <label className="check">
+              <input
+                type="checkbox"
+                name="vatActive"
+                defaultChecked={firm.vatActive}
+              />
+              TVA active. Décoché pour un indépendant en franchise : le PDF dit
+              « N° d'entreprise ».
+            </label>
+          )}
           {locked.length > 0 ? (
             <p className="cabinet-locked" id="identity-locked">
               <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -180,8 +299,8 @@ export default function Cabinet() {
           ) : (
             who.own && (
               <p className="muted cabinet-locked-hint">
-                Le nom du cabinet et le numéro de TVA ne se modifient plus une
-                fois enregistrés.
+                Le nom du bureau et le numéro d'entreprise ne se modifient plus
+                une fois enregistrés.
               </p>
             )
           )}
@@ -192,6 +311,7 @@ export default function Cabinet() {
               name="address"
               rows={3}
               defaultValue={firm.address}
+              autoFocus={focus === "address"}
               maxLength={500}
             />
           </label>
@@ -227,16 +347,18 @@ export default function Cabinet() {
           >
             Enregistrer
           </button>
+          </fieldset>
         </Form>
         <div className="list-card cabinet-logo">
           <h2>Logo</h2>
           <div className="cabinet-logo-preview">
             {firm.hasLogo ? (
-              <img src={logoSrc} alt={`Logo de ${firm.name || "ce cabinet"}`} />
+              <img src={logoSrc} alt={`Logo de ${firm.name || "ce bureau"}`} />
             ) : (
               <span className="muted">Aucun logo</span>
             )}
           </div>
+          {!readOnly && (
           <Form method="post" encType="multipart/form-data">
             <label>
               Fichier PNG, JPEG ou WebP, 1 Mo au plus
@@ -251,7 +373,8 @@ export default function Cabinet() {
               Envoyer le logo
             </button>
           </Form>
-          {firm.hasLogo && (
+          )}
+          {firm.hasLogo && !readOnly && (
             <Form method="post">
               <button
                 className="text-button"
@@ -265,6 +388,7 @@ export default function Cabinet() {
           )}
         </div>
       </div>
+      <OfficeTeamCard team={team} editable={who.own && team.isOwner} busy={busy} />
     </main>
   );
 }

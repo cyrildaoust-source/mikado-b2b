@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { byOffice } from "../app/services/classes.server";
+import { proDeposit } from "../app/domain/pro-deposit";
+import { sellerVatLabel } from "../app/domain/seller";
+
+test("bureau partagé : chaque collègue reçoit le chiffre de tout le bureau", () => {
+  // 1 a créé le bureau, 2 et 3 l'ont rejoint ; 9 est seul.
+  const history = new Map([
+    [1, [10]],
+    [2, [20]],
+    [3, [30]],
+    [9, [90]],
+  ]);
+  const offices = new Map([
+    [2, 1],
+    [3, 1],
+  ]);
+  const out = byOffice(history, offices, [1, 2, 3, 9]);
+  for (const id of [1, 2, 3])
+    assert.deepEqual([...out.get(id)!].sort((a, b) => a - b), [10, 20, 30]);
+  assert.deepEqual(out.get(9), [90]);
+});
+
+test("acompte demandé à l'architecte : 40 %, 30 % sous le plafond du petit projet", () => {
+  // Plafond pas encore donné par Cyril : tout à 40 %.
+  assert.deepEqual(proDeposit(100_00, null), { percent: 40, small: false, amount: 40_00 });
+  assert.equal(proDeposit(500_000_00, null).percent, 40);
+  // Avec un plafond réglé, un petit projet passe à 30 %.
+  assert.deepEqual(proDeposit(1_000_00, 2_000_00), { percent: 30, small: true, amount: 300_00 });
+  assert.equal(proDeposit(2_000_00, 2_000_00).percent, 30);
+  assert.equal(proDeposit(2_000_01, 2_000_00).percent, 40);
+});
+
+test("PDF : « N° d'entreprise » pour un numéro sans TVA active", () => {
+  assert.equal(sellerVatLabel({ vatActive: false }), "N° d'entreprise");
+  assert.equal(sellerVatLabel({ vatActive: true }), "TVA");
+  // Ancien devis figé sans le drapeau : TVA, comme avant.
+  assert.equal(sellerVatLabel({}), "TVA");
+  assert.equal(sellerVatLabel(null), "TVA");
+});

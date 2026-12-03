@@ -81,6 +81,10 @@ export function DirectOrderPanel({
               <dt>Total TVAC</dt>
               <dd>{money(p.gross)}</dd>
             </div>
+            <div>
+              <dt>Acompte à la commande · {p.deposit.percent} %</dt>
+              <dd>{money(p.deposit.amount)} HTVA</dd>
+            </div>
           </dl>
           <div className="name-pair">
             <label>

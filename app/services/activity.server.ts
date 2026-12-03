@@ -241,6 +241,8 @@ async function architects(where: { id?: number } = {}) {
       createdAt: true,
       lastLoginAt: true,
       firm: { select: { name: true } },
+      // Un collègue porte la fiche du bureau qu'il a rejoint.
+      office: { select: { firm: { select: { name: true } } } },
     },
   });
 }
@@ -285,7 +287,7 @@ export async function activityOverview(shop: string, now = new Date()) {
       id: u.id,
       name: u.name,
       email: u.email,
-      firm: u.firm?.name || "",
+      firm: u.firm?.name || u.office?.firm?.name || "",
       active: u.active,
       lastSeen,
       visits: mine.length,
@@ -358,7 +360,7 @@ export async function activityDetail(shop: string, userId: number, now = new Dat
       id: user.id,
       name: user.name,
       email: user.email,
-      firm: user.firm?.name || "",
+      firm: user.firm?.name || user.office?.firm?.name || "",
       active: user.active,
     },
     lastSeen,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { proDepositFor } from "./pro-deposit.server";
 import db from "../db.server";
 import { fiscalTotals, money } from "../domain/quote";
 import { applyChoices, initialChoices, type Choices } from "../domain/proposal";
@@ -169,7 +170,11 @@ export async function directOrderPreview(
   if (!userId) return null;
   try {
     const b = await directOrderBasis(shop, quoteId, version, userId);
-    return { publishedNumber: b.publishedNumber, ...b.billing };
+    return {
+      publishedNumber: b.publishedNumber,
+      ...b.billing,
+      deposit: proDepositFor(b.billing.net),
+    };
   } catch {
     return null;
   }
@@ -555,7 +560,13 @@ export async function invoiceQueue(shop: string) {
           number: true,
           title: true,
           ownerId: true,
-          owner: { select: { name: true, firm: { select: { name: true } } } },
+          owner: {
+            select: {
+              name: true,
+              firm: { select: { name: true } },
+              office: { select: { firm: { select: { name: true } } } },
+            },
+          },
         },
       },
     },
@@ -581,7 +592,11 @@ export async function invoiceQueue(shop: string) {
     quoteId: d.quote.id,
     number: d.quote.number || `#${d.quote.id}`,
     project: d.quote.title,
-    firm: d.quote.owner?.firm?.name || d.quote.owner?.name || "Mikado Deco",
+    firm:
+      d.quote.owner?.firm?.name ||
+      d.quote.owner?.office?.firm?.name ||
+      d.quote.owner?.name ||
+      "Mikado Deco",
     client: `${d.clientFirstName} ${d.clientLastName}`,
     direct: d.direct,
     status: d.status,
@@ -590,6 +605,11 @@ export async function invoiceQueue(shop: string) {
     deadline: d.deadline.toISOString(),
     architectSignedAt: d.architectSignedAt?.toISOString() ?? null,
     billing: readBilling(d.billing),
+    /** Acompte demandé à l'architecte sur sa commande, 40 % ou 30 %. */
+    deposit: (() => {
+      const b = readBilling(d.billing);
+      return b?.kind === "architect" ? proDepositFor(b.net) : null;
+    })(),
     clientNet: d.net,
     clientGross: d.gross,
     dueDate: d.dueDate?.toISOString() ?? null,
