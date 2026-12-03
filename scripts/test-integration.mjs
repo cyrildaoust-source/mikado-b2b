@@ -38,6 +38,7 @@ try {
       "tests/integration/purge.test.ts",
       "tests/integration/orders.test.ts",
       "tests/integration/activity.test.ts",
+      "tests/integration/admin-owner.test.ts",
     ],
   ]) {
     const status = run(args);

@@ -2,7 +2,7 @@
 // Usage : npm run user:invite -- --email cyril@exemple.be --name "Cyril" --role admin
 import { parseArgs } from "node:util";
 import db from "../app/db.server";
-import { createInvite, normalizeEmail } from "../app/services/auth.server";
+import { adminAllowed, createInvite, normalizeEmail } from "../app/services/auth.server";
 
 const { values } = parseArgs({
   options: {
@@ -16,6 +16,11 @@ if (!values.email || !values.name || !["admin", "architect"].includes(values.rol
   process.exit(1);
 }
 const email = normalizeEmail(values.email);
+// Un seul administrateur, l'adresse de Cyril (ADMIN_EMAIL ou BOOTSTRAP_ADMIN_EMAIL).
+if (values.role === "admin" && !adminAllowed(email)) {
+  console.error("Refusé : seule l'adresse administrateur configurée peut être administrateur.");
+  process.exit(1);
+}
 const user =
   (await db.user.findUnique({ where: { email } })) ??
   (await db.user.create({ data: { email, name: values.name, role: values.role! } }));

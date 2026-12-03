@@ -191,6 +191,15 @@ Premier accès admin, sur le serveur :
 npm run user:invite -- --email cyril@exemple.be --name "Cyril" --role admin
 ```
 
+**Un seul administrateur (Cyril, 03/12/2026).** Seule l'adresse `ADMIN_EMAIL`, à défaut
+`BOOTSTRAP_ADMIN_EMAIL`, ouvre l'interface Mikado Deco. La règle est vérifiée sur le
+serveur, à chaque requête (`currentUser`), à la connexion, sur les liens d'invitation et
+pour les routes `/internal/*` ouvertes par session. Tout autre compte administrateur est
+refusé, désactivé à la connexion de Cyril et à l'ouverture de « Accès », et ne peut être ni
+rouvert ni recevoir de lien. L'écran « Accès » ne crée plus que des architectes et des
+comptes boutique ; le script refuse `--role admin` pour une autre adresse. En production
+sans aucune de ces deux variables, personne n'est administrateur.
+
 ### Mon cabinet
 
 Chaque architecte remplit sa fiche cabinet dans « Mon cabinet » : nom, adresse,

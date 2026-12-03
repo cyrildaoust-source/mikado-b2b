@@ -10,7 +10,12 @@ import {
 import { z } from "zod";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
-import { createInvite, normalizeEmail } from "../services/auth.server";
+import {
+  createInvite,
+  normalizeEmail,
+  refusedAdmin,
+  retireOtherAdmins,
+} from "../services/auth.server";
 import { readForm } from "../services/form.server";
 import { purgeQuotes } from "../services/purge.server";
 import { PURGE_WORD } from "../domain/purge";
@@ -23,6 +28,8 @@ export const meta = () => [{ title: "Accès · Mikado Deco Pro" }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
+  // Un seul compte administrateur : tout autre est désactivé (Cyril, 03/12/2026).
+  await retireOtherAdmins();
   const users = await db.user.findMany({
     orderBy: { createdAt: "asc" },
     select: {
@@ -70,7 +77,7 @@ const newUser = z.object({
   email: z.string().trim().email().max(250),
   // Type d'accès : architecte, compte boutique de Mikado Deco (fait des devis,
   // facturés au client) ou équipe (tableau de bord, règle l'outil).
-  kind: z.enum(["architect", "house", "team"]).default("architect"),
+  kind: z.enum(["architect", "house"]).default("architect"),
 });
 
 // L'adresse de la page ouverte : un lien créé sur une Preview mène à cette Preview.
@@ -166,7 +173,8 @@ export async function action({ request }: ActionFunctionArgs) {
       data: {
         name: parsed.data.name,
         email,
-        role: parsed.data.kind === "team" ? "admin" : "architect",
+        // Jamais de second administrateur depuis cet écran.
+        role: "architect",
         house: parsed.data.kind === "house",
       },
     });
@@ -180,6 +188,8 @@ export async function action({ request }: ActionFunctionArgs) {
     ? await db.user.findUnique({ where: { id } })
     : null;
   if (!user) return { error: "Accès introuvable." };
+  if (intent === "invite" && refusedAdmin(user))
+    return { error: "Aucun lien pour un autre compte administrateur." };
   if (intent === "invite")
     return {
       ok: `Nouveau lien pour ${user.name}.`,
@@ -188,6 +198,11 @@ export async function action({ request }: ActionFunctionArgs) {
   if (intent === "toggle") {
     if (user.id === c.user?.id)
       return { error: "Vous ne pouvez pas retirer votre propre accès." };
+    if (!user.active && refusedAdmin(user))
+      return {
+        error:
+          "Ce compte administrateur ne peut pas être rouvert : seul le compte de Cyril ouvre cette interface.",
+      };
     await db.user.update({
       where: { id },
       data: { active: !user.active },
@@ -359,9 +374,6 @@ export default function Users() {
               <option value="architect">Architecte</option>
               <option value="house">
                 Compte boutique Mikado Deco (fait des devis, facturés au client)
-              </option>
-              <option value="team">
-                Équipe Mikado Deco (tableau de bord, voit tous les devis)
               </option>
             </select>
           </label>
