@@ -267,8 +267,9 @@ model ReferralCreditUse {
 
 model ReferralRequest {
   id         Int       @id @default(autoincrement())
-  referrerId Int
-  referrer   User      @relation("ReferralRequestReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  /// Vide pour une inscription directe, sans parrain.
+  referrerId Int?
+  referrer   User?     @relation("ReferralRequestReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
   name       String
   firm       String    @default("")
   email      String

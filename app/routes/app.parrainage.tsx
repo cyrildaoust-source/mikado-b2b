@@ -252,7 +252,9 @@ function AdminView({ data }: { data: AdminData }) {
                     {r.phone ? ` · ${r.phone}` : ""} · le {date(r.createdAt)}
                   </span>
                   <span className="ref-request-from">
-                    Parrain : {r.referrer.name}
+                    {r.referrer
+                      ? `Parrain : ${r.referrer.name}`
+                      : "Inscription directe"}
                   </span>
                   {r.vat && (
                     <span className="muted">TVA {r.vat}</span>

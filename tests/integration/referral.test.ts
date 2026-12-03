@@ -73,7 +73,7 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
 
     const admin = await referralAdmin(shop);
     const req = admin.requests.find((x) => x.email === email)!;
-    assert.equal(req.referrer.id, p.id);
+    assert.equal(req.referrer?.id, p.id);
     const { user, token } = await inviteFromRequest(req.id);
     assert.ok(token.length > 20);
     assert.equal(user.referredById, p.id);
@@ -162,7 +162,7 @@ test("écarter une demande, relier à la main, pas de boucle", async () => {
     const a = await architect("A");
     const b = await architect("B");
     await createReferralRequest(a, { name: "Zoé", firm: "Studio Z", email: mail(), vat: vat() }, "");
-    const req = (await referralAdmin(shop)).requests.find((r) => r.referrer.id === a.id)!;
+    const req = (await referralAdmin(shop)).requests.find((r) => r.referrer?.id === a.id)!;
     await dismissRequest(req.id);
     await assert.rejects(() => dismissRequest(req.id), /déjà traitée/);
 
@@ -272,6 +272,32 @@ test("TVA refusée : mal formée ou inactive, aucun compte", async () => {
     );
     assert.equal(await db.user.count({ where: { email } }), 0);
     assert.equal(await db.referralRequest.count({ where: { email } }), 0);
+  } finally {
+    setMailTransport(null);
+    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+  }
+});
+
+test("inscription directe : accès ouvert sans parrain", async () => {
+  const sent: Mail[] = [];
+  setMailTransport(async (m) => {
+    sent.push(m);
+    return { sent: true, id: "x" };
+  });
+  setViesLookup(async () => ({ status: "valid", name: "", address: "" }));
+  try {
+    const email = mail();
+    const r = await createReferralRequest(
+      null,
+      { firstName: "Noé", lastName: "Seul", firm: "Studio Seul", email, vat: vat() },
+      "",
+    );
+    assert.equal(r.outcome, "opened");
+    const u = await db.user.findUniqueOrThrow({ where: { email } });
+    assert.equal(u.referredById, null);
+    assert.equal(u.referredAt, null);
+    assert.equal((await db.referralRequest.findFirstOrThrow({ where: { email } })).referrerId, null);
+    assert.match(sent[1].subject, /inscription directe/);
   } finally {
     setMailTransport(null);
     setViesLookup(async () => ({ status: "unavailable", reason: "test" }));

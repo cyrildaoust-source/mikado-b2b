@@ -377,7 +377,7 @@ export type RequestOutcome = "opened" | "pending" | "duplicate";
  * ouverte par e-mail, et rien pour une adresse qui a déjà un accès.
  */
 export async function createReferralRequest(
-  referrer: { id: number; name: string },
+  referrer: { id: number; name: string } | null,
   raw: Record<string, unknown>,
   ip: string,
 ): Promise<{ outcome: RequestOutcome }> {
@@ -403,7 +403,7 @@ export async function createReferralRequest(
   });
   if (open) return { outcome: "duplicate" };
 
-  const hold = await holdReason(referrer.id, vat);
+  const hold = await holdReason(referrer?.id ?? null, vat);
   const registry = hold ? null : await checkVies(input.vat);
   if (registry?.status === "invalid")
     throw new ReferralRefused(
@@ -416,12 +416,13 @@ export async function createReferralRequest(
     phone: input.phone,
     message: input.message,
     vat,
-    referrerId: referrer.id,
+    referrerId: referrer?.id ?? null,
     ip,
   };
+  const origin = referrer ? `parrain ${referrer.name}` : "inscription directe";
   const who = [
     `${input.name}, ${input.firm} (TVA ${vat}).`,
-    `Parrain : ${referrer.name}.`,
+    referrer ? `Parrain : ${referrer.name}.` : "Inscription directe, sans parrain.",
     `E-mail : ${email}${input.phone ? ` · Téléphone : ${input.phone}` : ""}`,
   ];
 
@@ -430,7 +431,7 @@ export async function createReferralRequest(
     const r = await db.referralRequest.create({ data: { ...data, note } });
     await sendMail({
       to: [mikadoAlertEmail()],
-      subject: `Parrainage : ${input.name} attend votre accord (de la part de ${referrer.name})`,
+      subject: `${APP_NAME} : ${input.name} attend votre accord (${origin})`,
       text: [
         ...who,
         input.message ? `\nMessage :\n${input.message}` : "",
@@ -453,8 +454,8 @@ export async function createReferralRequest(
         name: input.name,
         email,
         role: "architect",
-        referredById: referrer.id,
-        referredAt: new Date(),
+        referredById: referrer?.id ?? null,
+        referredAt: referrer ? new Date() : null,
       },
     });
     await tx.firmProfile.create({
@@ -477,7 +478,7 @@ export async function createReferralRequest(
     text: [
       `Bonjour ${firstName(input.name) || input.name},`,
       "",
-      `${referrer.name} vous a invité, et votre accès à ${APP_NAME} est prêt.`,
+      `Votre accès à ${APP_NAME} est prêt.`,
       "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
       link,
       "",
@@ -491,7 +492,7 @@ export async function createReferralRequest(
   });
   await sendMail({
     to: [mikadoAlertEmail()],
-    subject: `Nouveau compte : ${input.name}, ${input.firm} (parrain ${referrer.name})`,
+    subject: `Nouveau compte : ${input.name}, ${input.firm} (${origin})`,
     text: [
       ...who,
       note + ".",
@@ -508,7 +509,7 @@ export async function createReferralRequest(
 }
 
 /** Raison d'attendre Mikado Deco avant tout appel au registre, ou "". */
-async function holdReason(referrerId: number, vat: string) {
+async function holdReason(referrerId: number | null, vat: string) {
   const firms = await db.firmProfile.findMany({
     where: { vat: { not: "" } },
     select: { userId: true, vat: true },
@@ -537,7 +538,7 @@ export async function inviteFromRequest(id: number) {
         email: r.email,
         role: "architect",
         referredById: r.referrerId,
-        referredAt: new Date(),
+        referredAt: r.referrerId ? new Date() : null,
       },
     });
     if (r.firm || r.phone || r.vat)

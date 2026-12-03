@@ -2310,3 +2310,55 @@ dialog::backdrop {
   margin: 14px 20px 0;
   font-size: 13.5px;
 }
+
+/* Inscription (Cyril, 03/12/2026) : trois lignes nettes, bouton bleu du site. */
+.signup-perks {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.signup-perks li {
+  position: relative;
+  padding-left: 28px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.signup-perks li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mikado)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 16px no-repeat;
+}
+button.primary.signup-submit {
+  background: var(--mikado);
+  border-color: var(--mikado);
+  color: #fff;
+}
+button.primary.signup-submit:hover:not(:disabled) {
+  background: var(--mikado-hover);
+  border-color: var(--mikado-hover);
+}
+.signup-login {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+}
+.auth-signup {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 14px;
+}
+.auth-signup a,
+.signup-login a {
+  color: var(--mikado);
+  font-weight: 500;
+}
