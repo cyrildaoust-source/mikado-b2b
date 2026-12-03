@@ -28,6 +28,9 @@ export function SharePanel({
   const [copied, setCopied] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const busy = f.state !== "idle";
+  // Action en cours, lue dans la requête du fetcher : le bouton déclenché dit
+  // ce qui se passe, les autres restent bloqués (pas de double envoi).
+  const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
   const url = f.data?.shareUrl;
   useEffect(() => setCopied(false), [url]);
   const copy = async () => {
@@ -81,12 +84,12 @@ export function SharePanel({
           </button>
         </div>
       )}
-      {f.data?.error && (
+      {!busy && f.data?.error && (
         <p role="alert" className="error">
           {f.data.error}
         </p>
       )}
-      {f.data?.ok && (
+      {!busy && f.data?.ok && (
         <p role="status" className="success">
           {f.data.ok}
         </p>
@@ -97,9 +100,16 @@ export function SharePanel({
           name="intent"
           value="share"
           disabled={disabled || busy}
+          aria-busy={pending === "share" || undefined}
           className={live ? undefined : "primary"}
         >
-          {live ? "Remplacer le lien" : "Créer le lien"}
+          {pending === "share"
+            ? live
+              ? "Remplacement du lien…"
+              : "Création du lien…"
+            : live
+              ? "Remplacer le lien"
+              : "Créer le lien"}
         </button>
         {live && (
           <button
@@ -107,8 +117,9 @@ export function SharePanel({
             value="unshare"
             className="text-button"
             disabled={disabled || busy}
+            aria-busy={pending === "unshare" || undefined}
           >
-            Retirer le lien
+            {pending === "unshare" ? "Retrait du lien…" : "Retirer le lien"}
           </button>
         )}
       </f.Form>

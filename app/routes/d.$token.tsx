@@ -3,10 +3,12 @@ import {
   useActionData,
   useLoaderData,
   type ActionFunctionArgs,
+  type ClientActionFunctionArgs,
   type HeadersFunction,
   type LoaderFunctionArgs,
 } from "react-router";
 import { ClientProposal } from "../components/ClientProposal";
+import { keepFormOnNetworkError } from "../lib/offline";
 import { resolveShare } from "../services/share.server";
 import { acceptProposal, decisionForShare } from "../services/decision.server";
 import { useMemo } from "react";
@@ -67,6 +69,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   );
 }
 
+/** Coupure réseau pendant l'envoi : la proposition et la saisie restent. */
+export const clientAction = (args: ClientActionFunctionArgs) =>
+  keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
+
 export async function action({ request, params }: ActionFunctionArgs) {
   // Acceptation envoyée depuis cette page seulement, pas depuis un autre site.
   const origin = request.headers.get("origin");
@@ -109,9 +115,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
 }
 
+/** Réponse à l'envoi des remarques (et non à l'acceptation). */
+const isFeedback = (r: object) =>
+  "feedback" in r || ("intent" in r && r.intent === "feedback");
+
 export default function SharedQuote() {
   const d = useLoaderData<typeof loader>();
-  const result = useActionData<typeof action>();
+  const result = useActionData<typeof clientAction>();
   const quote = d.status === "open" ? d.quote : null;
   const state = useMemo(() => (quote ? fromClientQuote(quote) : null), [quote]);
   if (d.status !== "open")
@@ -144,8 +154,8 @@ export default function SharedQuote() {
         pdfHref={d.pdfHref}
         decision={d.decision}
         feedback={d.feedback}
-        error={result && !result.ok && !("feedback" in result) ? result.error : undefined}
-        feedbackError={result && !result.ok && "feedback" in result ? result.error : undefined}
+        error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
+        feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />
     </main>
   );

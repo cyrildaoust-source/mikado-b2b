@@ -160,6 +160,14 @@ export function CatalogueBrowser({
       setQuery(p);
     }, delay);
   };
+  // « Tout effacer » : la saisie en attente (frappe de moins de 350 ms) est
+  // abandonnée, sinon elle rappliquerait le mot ou les anciens filtres juste
+  // après l'effacement. La cible (pièce, alternative, option) ne change pas.
+  const clear = () => {
+    clearTimeout(timer.current);
+    form.current?.reset();
+    setQuery(new URLSearchParams());
+  };
   const vendors = query.getAll("marque");
   const types = query.getAll("famille");
   const families = data?.families.length
@@ -243,13 +251,15 @@ export function CatalogueBrowser({
           apply(e.currentTarget);
         }}
       >
-        <input
-          name="q"
-          type="search"
-          aria-label="Rechercher dans le catalogue"
-          placeholder="Produit, designer, référence…"
-          onChange={(e) => apply(e.currentTarget.form!, 350)}
-        />
+        <label className="catalogue-search">
+          <span>Rechercher un produit</span>
+          <input
+            name="q"
+            type="search"
+            placeholder="Produit, designer, référence…"
+            onChange={(e) => apply(e.currentTarget.form!, 350)}
+          />
+        </label>
         <Picker
           key={`m-${vendors.join("|")}`}
           name="marque"
@@ -279,11 +289,7 @@ export function CatalogueBrowser({
           />
         )}
         {filtered && (
-          <button
-            type="reset"
-            className="text-button"
-            onClick={() => setQuery(new URLSearchParams())}
-          >
+          <button type="button" className="text-button" onClick={clear}>
             Tout effacer
           </button>
         )}
@@ -411,10 +417,25 @@ export function CatalogueBrowser({
             })}
           </ul>
         )}
-        {data && !items.length && !data.error && (
-          <div className="empty-state">
+        {busy && !items.length && (
+          <p className="muted catalogue-searching" role="status">
+            Recherche…
+          </p>
+        )}
+        {/* Seulement une fois la recherche terminée : jamais pendant qu'elle tourne. */}
+        {!busy && data && !items.length && !data.error && (
+          <div className="empty-state" role="status">
             <h3>Aucun produit trouvé</h3>
-            <p>Retirez un filtre ou cherchez un autre mot.</p>
+            <p>
+              {filtered
+                ? "Retirez un filtre ou cherchez un autre mot."
+                : "Le catalogue est vide pour le moment."}
+            </p>
+            {filtered && (
+              <button type="button" onClick={clear}>
+                Tout effacer
+              </button>
+            )}
           </div>
         )}
         {cursor && (

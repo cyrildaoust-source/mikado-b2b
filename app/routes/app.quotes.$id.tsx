@@ -8,7 +8,9 @@ import {
   useActionData,
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
+  type ClientActionFunctionArgs,
 } from "react-router";
+import { keepFormOnNetworkError } from "../lib/offline";
 import {
   context,
   isExternal,
@@ -127,6 +129,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         : null,
   }, { headers });
 }
+/** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */
+export const clientAction = (args: ClientActionFunctionArgs) =>
+  keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
+
 /** Qui signe : l'utilisateur connecté, ou l'admin Shopify / la démo (null). */
 const signer = (c: Awaited<ReturnType<typeof context>>) =>
   c.user ? { id: c.user.id, role: c.user.role, name: c.user.name } : null;

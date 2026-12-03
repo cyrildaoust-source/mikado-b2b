@@ -90,7 +90,14 @@ export function ClientProposal({
   const [picked, setChoices] = useState<Choices>(() => initialChoices(state));
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
-  const busy = useNavigation().state !== "idle";
+  const navigation = useNavigation();
+  const busy = navigation.state !== "idle";
+  // Quel envoi est en cours : remarques ou acceptation. Les deux boutons sont
+  // bloqués pendant l'envoi ; en cas d'échec, la saisie reste en place.
+  const sending =
+    navigation.state === "submitting"
+      ? String(navigation.formData?.get("intent") ?? "")
+      : "";
   // Le bouton reste grisé tant que les deux cases ne sont pas cochées.
   const [terms, setTerms] = useState(false);
   const [firm, setFirm] = useState(false);
@@ -344,8 +351,15 @@ export function ClientProposal({
                 {feedbackError}
               </p>
             )}
-            <button name="intent" value="feedback" disabled={busy}>
-              {busy ? "Envoi…" : "Envoyer mes choix et remarques"}
+            <button
+              name="intent"
+              value="feedback"
+              disabled={busy}
+              aria-busy={sending === "feedback" || undefined}
+            >
+              {sending === "feedback"
+                ? "Envoi des remarques…"
+                : "Envoyer mes choix et remarques"}
             </button>
           </Form>
         </section>
@@ -414,8 +428,11 @@ export function ClientProposal({
               name="intent"
               value="accept"
               disabled={busy || !terms || !firm}
+              aria-busy={sending === "accept" || undefined}
             >
-              {busy ? "Envoi…" : "Accepter le devis avec obligation de paiement"}
+              {sending === "accept"
+                ? "Enregistrement de l’acceptation…"
+                : "Accepter le devis avec obligation de paiement"}
             </button>
           </Form>
         </section>
