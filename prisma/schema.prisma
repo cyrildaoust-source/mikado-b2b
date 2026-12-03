@@ -344,10 +344,21 @@ model Invite {
 }
 
 // Réglage par marque du catalogue pro, tenu par Cyril.
+// Réglage d'une marque et sa fiche de la page « Marques » (Cyril, 03/12/2026).
+// Champ vide (null) : la valeur par défaut relevée par l'importateur
+// (app/domain/brand-page.ts) ; chaîne vide : Cyril a retiré la valeur.
 model BrandSetting {
-  vendor    String   @id
-  visible   Boolean  @default(true)
-  updatedAt DateTime @updatedAt
+  vendor           String   @id
+  visible          Boolean  @default(true)
+  /// Catalogues : JSON [{ "label": "…", "url": "https://…" }].
+  catalogues       String?
+  mediabox         String?
+  leadTime         String?
+  library3d        String?
+  library3dAccess  String?
+  library3dFormats String?
+  note             String?
+  updatedAt        DateTime @updatedAt
 }
 
 // Mood board d'un devis : planches par pièce (JSON, voir app/domain/moodboard.ts).

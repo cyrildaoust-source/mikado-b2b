@@ -122,6 +122,15 @@ Les fiches sont lues dans Shopify côté serveur. Rien n'est publié ni modifié
   l'importateur). Sans fichier, elle renvoie vers la bibliothèque 3D de la marque
   (`app/domain/models3d.ts`) ; pour une marque réservée aux revendeurs, elle invite à
   demander le fichier à Mikado Deco. Une marque sans source vérifiée n'affiche rien.
+  Cyril peut remplacer ou ajouter la bibliothèque d'une marque depuis la page Marques,
+  sans déploiement.
+- Page Marques (`/app/marques`, Cyril, 03/12/2026) : une carte par marque visible, avec
+  sa photo, son nombre de pièces, son délai habituel, ses catalogues, sa mediabox, sa
+  bibliothèque 3D et un mot de Mikado. Valeurs par défaut reprises de l'importateur
+  (`app/domain/brand-page.ts` : délais de `config/lead_times.yaml`, banques d'images
+  publiques du registre des marques) ; Cyril les modifie ou les retire carte par carte,
+  et y masque une marque. Champ resté vide en base : valeur par défaut ; champ vidé :
+  rien ne s'affiche.
 - Les prix affichés sont les prix publics HTVA (prix Shopify TVAC divisé par 1,21).
 
 ## Le mood board

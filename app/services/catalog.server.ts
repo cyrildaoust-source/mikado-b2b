@@ -4,14 +4,12 @@ import { cents } from "../domain/quote";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
 import { productSpecs, type RawMetafield, type SpecGroup } from "../domain/specs";
 import { productModels3d, type Models3d } from "../domain/models3d";
+import { brandLibraries, type BrandRow } from "../domain/brand-page";
 
 // Catalogue pro : lecture côté serveur des fiches Shopify, actives et en brouillon
 // (gold ou non), avec les marques que Mikado Deco masque. Rien n'est publié.
 
-export type BrandRule = {
-  vendor: string;
-  visible: boolean;
-};
+export type BrandRule = BrandRow;
 export type CatalogCard = {
   id: string;
   numericId: string;
@@ -363,7 +361,7 @@ export async function getCatalogProduct(
     description: p.description,
     specs: productSpecs(specs.product?.metafields.nodes || []),
     models3d: withSpecs
-      ? productModels3d(specs.product?.metafields.nodes || [], p.vendor)
+      ? productModels3d(specs.product?.metafields.nodes || [], p.vendor, brandLibraries(rules))
       : null,
     images: p.media.nodes
       .filter((m) => m.image?.url)
@@ -497,4 +495,54 @@ function demoList(
     items: all.slice(start, end),
     next: end < all.length ? String(end) : (null as string | null),
   };
+}
+
+export type BrandCover = { image: string; imageAlt: string; count: number };
+
+/** Photo et nombre de fiches visibles de chaque marque, pour la page « Marques ».
+ * Une requête Shopify par groupe de 20 marques, gardée une heure. */
+export async function brandCovers(
+  admin: Admin | null,
+  vendors: string[],
+): Promise<Record<string, BrandCover>> {
+  const rules = await brandRules();
+  if (!admin) {
+    const out: Record<string, BrandCover> = {};
+    for (const v of vendors) {
+      const list = demoProducts.filter((p) => p.vendor === v && isVisible(p, rules));
+      out[v] = { image: list[0]?.image || "", imageAlt: list[0]?.title || v, count: list.length };
+    }
+    return out;
+  }
+  const key = `brand-covers:${vendors.join("|")}:${rules.map((r) => `${r.vendor}=${r.visible}`).join("|")}`;
+  return memo(key, 3600000, async () => {
+    const out: Record<string, BrandCover> = {};
+    for (let i = 0; i < vendors.length; i += 20) {
+      const chunk = vendors.slice(i, i + 20);
+      const parts = chunk.map((v, j) => {
+        const q = JSON.stringify(catalogQuery(rules, { vendors: [v] }));
+        return `p${j}: products(first: 1, query: ${q}, sortKey: UPDATED_AT, reverse: true) {
+            nodes { title featuredMedia { preview { image { url(transform: { maxWidth: 640 }) altText } } } }
+          }
+          c${j}: productsCount(query: ${q}) { count }`;
+      });
+      type Res = Record<
+        string,
+        | { nodes: { title: string; featuredMedia: RawCard["featuredMedia"] }[] }
+        | { count: number }
+      >;
+      const data = await gql<Res>(admin, `query BrandCovers { ${parts.join("\n")} }`);
+      chunk.forEach((v, j) => {
+        const first = (data[`p${j}`] as { nodes?: { title: string; featuredMedia: RawCard["featuredMedia"] }[] })
+          ?.nodes?.[0];
+        const image = first?.featuredMedia?.preview?.image;
+        out[v] = {
+          image: image?.url || "",
+          imageAlt: image?.altText || first?.title || v,
+          count: (data[`c${j}`] as { count?: number })?.count ?? 0,
+        };
+      });
+    }
+    return out;
+  });
 }

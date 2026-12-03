@@ -288,6 +288,12 @@ function ProNav({
           Catalogue
         </NavLink>
         )}
+        {user && user.role !== "admin" && (
+          <NavLink to="/app/marques">
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.6V2.5a.5.5 0 0 1 .5-.5h6.1a1 1 0 0 1 .7.3l4.4 4.4a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1-.3-.7z"/><circle cx="5.2" cy="5.2" r=".9"/></svg>
+            Marques
+          </NavLink>
+        )}
         {user?.role === "admin" && (
           <>
             <NavLink to="/app/marques">

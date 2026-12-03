@@ -15,6 +15,7 @@ import finitionMoodboardCss from "./styles/finition-moodboard.css?url";
 import finitionPagesCss from "./styles/finition-pages.css?url";
 import studioCss from "./styles/studio.css?url";
 import activiteCss from "./styles/activite.css?url";
+import marquesCss from "./styles/marques.css?url";
 import {
   Links,
   Meta,
@@ -55,6 +56,8 @@ const STYLES = {
     studioCss,
     // Page « Activité » : suivi d'usage des architectes.
     activiteCss,
+    // Page « Marques » : catalogues, mediabox, 3D et délais par marque.
+    marquesCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss],
 };
