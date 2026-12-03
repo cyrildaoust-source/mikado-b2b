@@ -221,14 +221,39 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
         </p>
       ) : tier.welcome === "open" ? (
         <p className="dash-welcome">
-          <strong>Bonus de bienvenue : votre premier devis accepté compte double</strong>
+          <b className="dash-welcome-mark" aria-hidden="true">×2</b>
           <span>
-            S'il est accepté dans les 60 jours suivant votre inscription, son
-            montant compte deux fois pour atteindre le palier suivant.
+            <strong>Bonus de bienvenue : votre premier devis accepté compte double</strong>
+            <span>
+              S'il est accepté dans les 60 jours suivant votre inscription, son
+              montant compte deux fois pour atteindre le palier suivant.
+            </span>
           </span>
         </p>
       ) : null}
     </>
+  );
+}
+
+/**
+ * Les classes portent des noms de matières (Cyril, 02/12/2026) : chaque
+ * classe se montre comme un échantillon, comme en boutique. Un nom sans
+ * matière connue garde un échantillon noir à son initiale.
+ */
+const MATERIALS = ["lin", "chene", "travertin", "laiton", "marbre"];
+export function materialOf(name: string) {
+  const n = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return MATERIALS.find((m) => n.includes(m)) ?? null;
+}
+function Swatch({ name, small }: { name: string; small?: boolean }) {
+  const m = materialOf(name);
+  return (
+    <span
+      className={`mat mat-${m ?? "autre"}${small ? " mat-small" : ""}`}
+      aria-hidden="true"
+    >
+      {!m && name.trim().charAt(0).toUpperCase()}
+    </span>
   );
 }
 
@@ -237,18 +262,24 @@ function TierCard({ tier }: { tier: ClassStatus }) {
   return (
     <section className="dash-tier" aria-label="Votre classe et votre remise">
       <div className="dash-tier-now">
-        <span className="dash-tier-label">Votre remise Mikado Deco</span>
-        <strong>{current ? percent(current.discount) : "—"}</strong>
-        <span>
-          {current ? `Classe ${current.name}` : "Pas encore de classe"}
-        </span>
+        {current && <Swatch name={current.name} />}
+        <div className="dash-tier-figures">
+          <span className="dash-tier-label">
+            {current ? `Classe ${current.name}` : "Pas encore de classe"}
+          </span>
+          <strong>{current ? percent(current.discount) : "—"}</strong>
+          <span className="dash-tier-sub">de remise Mikado Deco</span>
+        </div>
       </div>
       <div className="dash-tier-next">
         {next ? (
           <>
-            <p>
-              Prochaine remise : <strong>{percent(next.discount)}</strong>,
-              classe {next.name}
+            <p className="dash-tier-goal">
+              <Swatch name={next.name} small />
+              <span>
+                Prochaine classe : <strong>{next.name}</strong>,{" "}
+                {percent(next.discount)} de remise
+              </span>
             </p>
             <div
               className="dash-tier-bar"
@@ -385,12 +416,11 @@ export function DashboardView({
         <Link to="/app/parrainage" className="ref-teaser">
           <span>
             <strong>Parrainez un confrère</strong>
-            <span className="muted">
-              {" "}· {REFERRAL_RATE} % de ses commandes pendant {REFERRAL_MONTHS}{" "}
-              mois
+            <span className="ref-teaser-sub">
+              {REFERRAL_RATE} % de ses commandes pendant {REFERRAL_MONTHS} mois
             </span>
           </span>
-          <span aria-hidden="true">→</span>
+          <span className="ref-teaser-go" aria-hidden="true">→</span>
         </Link>
       )}
       {data.shopifyError && (
