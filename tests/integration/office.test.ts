@@ -15,7 +15,7 @@ import {
 } from "../../app/services/office.server";
 
 const mail = () => `o-${Date.now()}-${Math.random()}@test.be`;
-const blank = { name: "", address: "", vat: "", phone: "", email: "", website: "" };
+const blank = { name: "", legalForm: "PP", address: "", vat: "", phone: "", email: "", website: "" };
 
 async function founder() {
   const u = await db.user.create({

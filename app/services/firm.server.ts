@@ -1,30 +1,66 @@
 import { z } from "zod";
 import db from "../db.server";
 import { officeOwnerId } from "./office.server";
+import {
+  LEGAL_FORMS,
+  bicValid,
+  ibanProblem,
+  isCompany,
+  normalizeIban,
+} from "../domain/firm-legal";
+
+const text = (max: number) => z.string().trim().max(max).default("");
 
 /** Fiche du bureau : l'identité que verra le client sur la proposition. */
-export const firmSchema = z.object({
-  name: z.string().trim().max(150),
-  address: z.string().trim().max(500),
-  vat: z
-    .string()
-    .trim()
-    .max(20)
-    .transform((v) => v.toUpperCase().replace(/[\s.]/g, "")),
-  phone: z.string().trim().max(40),
-  email: z.union([z.literal(""), z.string().trim().email().max(250)]),
-  website: z.string().trim().max(250),
-});
-export type Firm = z.infer<typeof firmSchema> & {
+export const firmSchema = z
+  .object({
+    name: text(150),
+    address: z.string().trim().max(500),
+    vat: z
+      .string()
+      .trim()
+      .max(20)
+      .transform((v) => v.toUpperCase().replace(/[\s.]/g, "")),
+    legalForm: z
+      .string()
+      .trim()
+      .default("")
+      .refine((v) => !v || LEGAL_FORMS.some(([c]) => c === v), "Forme juridique inconnue."),
+    // « RPM Bruxelles » ou « Bruxelles » : on garde le tribunal seul.
+    rpm: text(60).transform((v) => v.replace(/^RPM\s*/i, "")),
+    iban: z.string().max(42).default("").transform(normalizeIban),
+    bic: z
+      .string()
+      .max(11)
+      .default("")
+      .transform((v) => v.toUpperCase().replace(/\s/g, "")),
+    orderNumber: text(30),
+    phone: z.string().trim().max(40),
+    email: z.union([z.literal(""), z.string().trim().email().max(250)]),
+    website: z.string().trim().max(250),
+  });
+export type FirmInput = z.infer<typeof firmSchema>;
+export type Firm = FirmInput & {
   hasLogo: boolean;
   /** Faux quand le numéro d'entreprise n'a pas de TVA active (indépendant en franchise). */
   vatActive: boolean;
   version: number;
 };
-
 export const LOGO_MAX = 1_000_000;
 
-const empty = { name: "", address: "", vat: "", phone: "", email: "", website: "" };
+const empty = {
+  name: "",
+  address: "",
+  vat: "",
+  legalForm: "",
+  rpm: "",
+  iban: "",
+  bic: "",
+  orderNumber: "",
+  phone: "",
+  email: "",
+  website: "",
+};
 
 /**
  * Fiche du bureau d'un compte : la sienne, ou celle de la personne qui a créé
@@ -37,6 +73,11 @@ export async function getFirm(userId: number): Promise<Firm> {
       name: true,
       address: true,
       vat: true,
+      legalForm: true,
+      rpm: true,
+      iban: true,
+      bic: true,
+      orderNumber: true,
       phone: true,
       email: true,
       website: true,
@@ -50,20 +91,43 @@ export async function getFirm(userId: number): Promise<Firm> {
   return { ...rest, hasLogo: !!logoMime, version: updatedAt.getTime() };
 }
 
-const REQUIRED = [
-  ["name", "le nom du bureau"],
-  ["address", "l'adresse"],
-  ["vat", "le numéro d'entreprise"],
-] as const;
+type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm" | "rpm">;
+
+/**
+ * Champs requis pour qu'une proposition porte le nom du bureau (Cyril,
+ * 02/12/2026) : nom, adresse, numéro d'entreprise, forme juridique et, pour
+ * une société, le tribunal du RPM. L'IBAN et le reste sont facultatifs.
+ */
+function missingChecks(f: Required) {
+  return [
+    ["name", "le nom du bureau", !f.name],
+    ["legalForm", "la forme juridique", !f.legalForm],
+    ["vat", "le numéro d'entreprise", !f.vat],
+    ["rpm", "le tribunal de l'entreprise (RPM)", isCompany(f.legalForm) && !f.rpm],
+    ["address", "l'adresse", !f.address],
+  ] as const;
+}
 
 /** Champs manquants pour qu'une proposition puisse porter le nom du bureau. */
-export function firmMissing(f: Pick<Firm, "name" | "address" | "vat">) {
-  return REQUIRED.filter(([k]) => !f[k]).map(([, label]) => label);
+export function firmMissing(f: Required) {
+  return missingChecks(f)
+    .filter(([, , miss]) => miss)
+    .map(([, label]) => label);
 }
 
 /** Les mêmes, par nom de champ du formulaire « Mon bureau ». */
-export function firmMissingFields(f: Pick<Firm, "name" | "address" | "vat">) {
-  return REQUIRED.filter(([k]) => !f[k]).map(([k]) => k);
+export function firmMissingFields(f: Required) {
+  return missingChecks(f)
+    .filter(([, , miss]) => miss)
+    .map(([k]) => k);
+}
+
+/** Contrôle d'une fiche avant l'enregistrement ; renvoie le premier problème. */
+export function firmProblem(f: FirmInput): string | null {
+  const iban = ibanProblem(f.iban);
+  if (iban) return iban;
+  if (!bicValid(f.bic)) return "BIC : 8 ou 11 caractères, par exemple GEBABEBB.";
+  return null;
 }
 
 /**
@@ -94,8 +158,9 @@ export async function saveFirm(
   }: { lockIdentity?: boolean; vatActive?: boolean } = {},
 ) {
   userId = await officeOwnerId(userId);
-  const data: z.infer<typeof firmSchema> & { vatActive?: boolean } =
-    firmSchema.parse(raw);
+  const data: FirmInput & { vatActive?: boolean } = firmSchema.parse(raw);
+  const problem = firmProblem(data);
+  if (problem) throw Error(problem);
   // Seul Mikado Deco change ce drapeau, depuis la fiche ouverte par « Accès ».
   if (vatActive !== undefined) data.vatActive = vatActive;
   if (lockIdentity) {

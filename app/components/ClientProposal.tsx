@@ -443,6 +443,7 @@ export function ClientProposal({
         {lines.address && <span className="preline">{lines.address}</span>}
         {lines.contact.length > 0 && <span>{lines.contact.join(" · ")}</span>}
         {seller?.vat && <span>{sellerVatLabel(seller)} {seller.vat}</span>}
+        {seller?.legal?.map((l) => <span key={l}>{l}</span>)}
       </footer>
 
       <aside className="cp-total" aria-live="polite">
