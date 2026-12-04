@@ -316,6 +316,21 @@ model FirmProfile {
   /// Faux : numéro d'entreprise sans TVA active (indépendant en franchise,
   /// Cyril, 03/12/2026). Le PDF écrit alors « N° d'entreprise ».
   vatActive Boolean  @default(true)
+  /// Adresse en champs (Cyril, 04/12/2026). `address` en garde la forme
+  /// imprimée, recalculée à chaque enregistrement. Vides sur une fiche
+  /// d'avant (ou venue de l'inscription) : `address` fait foi.
+  street     String  @default("")
+  box        String  @default("")
+  postalCode String  @default("")
+  city       String  @default("")
+  country    String  @default("BE")
+  /// Mentions légales (app/domain/firm-legal.ts) : forme juridique (« PP »
+  /// pour un indépendant), tribunal du RPM, compte et numéro de l'Ordre.
+  legalForm   String @default("")
+  rpm         String @default("")
+  iban        String @default("")
+  bic         String @default("")
+  orderNumber String @default("")
   logoMime  String?
   logo      Bytes?
   updatedAt DateTime @updatedAt

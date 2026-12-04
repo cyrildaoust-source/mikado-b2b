@@ -214,9 +214,33 @@ sans aucune de ces deux variables, personne n'est administrateur.
 « Mon bureau » est un onglet de « Mon compte » (ex « Mon cabinet »). La personne qui
 crée le bureau remplit sa fiche : nom du bureau, adresse, numéro d'entreprise,
 téléphone, e-mail, site et logo (PNG, JPEG ou WebP, 1 Mo au plus ; le type est lu dans
-le fichier, pas dans son nom). Le nom, l'adresse et le numéro sont requis pour partager
-une proposition en ligne au nom du bureau. Mikado Deco ouvre la fiche d'un architecte
+le fichier, pas dans son nom). Mikado Deco ouvre la fiche d'un architecte
 par « Fiche bureau » dans « Accès ».
+
+**Mentions légales** (Cyril, 02/12 et 04/12/2026, `app/domain/firm-legal.ts`). Une
+proposition ne se fige au nom du bureau que si la fiche porte :
+
+| Champ | Requis | Pourquoi |
+| --- | --- | --- |
+| Nom du bureau | oui | dénomination (CSA art. 2:20) |
+| Forme juridique (SRL, SA…, ou « Indépendant, personne physique ») | oui | CSA art. 2:20 ; imprimée après le nom : « Atelier A SRL » |
+| Numéro d'entreprise | oui | CDE art. III.25 |
+| Tribunal de l'entreprise (RPM) | oui pour une société | CSA art. 2:20 ; imprimé « RPM Bruxelles » |
+| Adresse du siège : rue et numéro, boîte, code postal, commune, pays | oui (boîte facultative) | siège ou domicile, CDE art. III.25 |
+| N° à l'Ordre des architectes | non | imprimé s'il est rempli |
+| IBAN, BIC | non | imprimés s'ils sont remplis, contrôlés (ISO 13616) ; Cyril ne veut pas les exiger |
+
+**Adresse en champs** (Cyril, 04/12/2026). L'adresse du bureau et celles du client
+du devis se saisissent en champs : rue et numéro, boîte, code postal, commune, pays
+(Belgique par défaut). Un code postal belge remplit sa commune, ou en propose la liste
+quand il en couvre plusieurs (liste bpost, `app/data/postcodes-be.json`, sans Google) ;
+un code inconnu est signalé, et refusé pour le bureau, comme une rue sans numéro. Une
+fiche d'avant (adresse en un bloc, ou lue à l'inscription) est découpée à l'affichage et
+enregistrée en champs à la sauvegarde ; `address` garde la forme imprimée.
+
+Les mentions (RPM, IBAN et BIC, Ordre) s'impriment sous le numéro d'entreprise, dans le
+pied du PDF et de la proposition en ligne. Une fiche d'avant le 04/12/2026 doit choisir
+sa forme juridique avant le prochain PDF : « Préparer le PDF » ouvre la fiche sur ce champ.
 
 **Équipe.** Un bureau a plusieurs architectes au même numéro d'entreprise. La personne
 qui l'a créé invite ses collègues (prénom, nom, e-mail) depuis « Mon bureau » : le compte
@@ -264,7 +288,7 @@ transmet pas son adresse aux sites tiers. Elle est faite pour le téléphone : l
 client compare les alternatives, coche les options et voit le total suivre
 (livraison recalculée sur la marchandise retenue), puis télécharge le PDF. Sur un
 écran large, la page passe sur deux colonnes, le total restant visible à droite. Le devis d'un architecte ne peut être
-figé que si « Mon bureau » porte le nom, l'adresse et le numéro d'entreprise ; il n'affiche alors
+figé que si « Mon bureau » porte ses mentions requises (voir « Mon bureau ») ; il n'affiche alors
 ni les coordonnées ni les conditions générales de Mikado Deco.
 
 ### Acceptation, contresignature et facturation
@@ -458,6 +482,18 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 - Boutons en pilule, 36 px de haut (44 px au doigt), 30 px pour une commande
   secondaire dans un en-tête de carte ; contour rouge pour une suppression.
 - Champs à 10 px de rayon (`--radius-field`), cartes à 14 px (`--radius-card`).
+- Recherche et filtres d'une liste (catalogue, marques, volet du devis) : la pilule
+  blanche des boutons, pas le champ gris des formulaires (04/12/2026).
+- Une vignette cliquable (photo du mood board) garde le rayon d'un champ, jamais la
+  pilule. Une action qui retire ou supprime prend le contour rouge, aussi dans les
+  tableaux (accès, statuts, équipe du bureau).
+- Un bouton dont le libellé change pendant l'envoi garde sa largeur
+  (`app/lib/steady-buttons.ts`) : ses voisins ne bougent plus au clic.
+- Fiche produit : la photo s'ouvre en grand (flèches, Échap, balayage au doigt) ;
+  les dimensions s'affichent en chiffres, les autres caractéristiques en cartes, les
+  documents en boutons.
+- Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
+  avec ce compte de la base locale ou de préversion.
 
 ## Essai local
 

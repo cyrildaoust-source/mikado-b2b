@@ -50,6 +50,9 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   await assert.rejects(() => publishQuote(shop, q.id, 1, null), /Mon bureau/);
   await saveFirm(u.id, {
     name: "Atelier Test",
+    legalForm: "SRL",
+    rpm: "Bruxelles",
+    iban: "BE68 5390 0754 7034",
     address: "Rue Test 1, 1180 Uccle",
     vat: "BE0123456789",
     phone: "",
@@ -68,7 +71,9 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   const open = await resolveShare(first.token);
   assert.equal(open.status, "open");
   if (open.status !== "open") return;
-  assert.equal(open.seller?.name, "Atelier Test");
+  // Forme juridique après le nom, mentions légales sous le numéro (CSA 2:20).
+  assert.equal(open.seller?.name, "Atelier Test SRL");
+  assert.deepEqual(open.seller?.legal, ["RPM Bruxelles", "IBAN BE68 5390 0754 7034"]);
   assert.equal(open.seller?.kind, "firm");
   assert.equal(open.seller?.email, "", "pas d'e-mail Mikado sur l'offre du cabinet");
   const frozen = open.state.groups[0].items[0].price;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Breadcrumb } from "../components/Breadcrumb";
 import {
   Form,
@@ -29,10 +29,13 @@ import {
 import { readForm } from "../services/form.server";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
+import { PhotoViewer } from "../components/catalog/PhotoViewer";
+import { SpecsBlock } from "../components/catalog/Specs";
 import { FinishPicker } from "../components/catalog/FinishPicker";
 import { Models3dBlock } from "../components/catalog/Models3d";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
+import { readRoom } from "../lib/room-choice";
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -121,6 +124,12 @@ export default function Product() {
     useLoaderData<typeof loader>();
   const [quoteId, setQuoteId] = useState(String(panel?.id ?? quotes[0]?.id ?? "new"));
   const [placement, setPlacement] = useState("end");
+  // Pièce choisie dans la barre du catalogue : la fiche la propose d'abord.
+  useEffect(() => {
+    if (!panel) return;
+    const id = readRoom(panel.id);
+    if (id && panel.sections.some((s) => s.id === id)) setPlacement(`section:${id}`);
+  }, [panel?.id]);
   const inPanel = panel !== null && quoteId === String(panel.id);
   const result = useActionData<typeof action>();
   const nav = useNavigation();
@@ -159,6 +168,7 @@ export default function Product() {
   ];
   const [shown, setShown] = useState<number | null>(null);
   const photo = images[shown ?? 0];
+  const [viewer, setViewer] = useState(false);
 
   // Un seul choix « Ajouter à » : devis, pièce, alternative, option.
   const targets: { group: string; items: Target[] }[] = [];
@@ -263,7 +273,27 @@ export default function Product() {
         <section className="product-gallery" aria-label="Photos">
           <div className="product-photo">
             {photo ? (
-              <img src={sized(photo.url, 1200)} alt={photo.alt} />
+              <button
+                type="button"
+                className="product-photo-open"
+                onClick={() => setViewer(true)}
+                aria-label="Voir la photo en grand"
+              >
+                <img src={sized(photo.url, 1200)} alt={photo.alt} />
+                <span className="product-photo-zoom" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="14" height="14">
+                    <path
+                      d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  Agrandir
+                </span>
+              </button>
             ) : (
               <span className="catalogue-nophoto">
                 {product.vendor}
@@ -386,34 +416,9 @@ export default function Product() {
               ))}
             </div>
           )}
-          {product.specs.length > 0 && (
-            <section className="product-specs" aria-label="Caractéristiques">
-              <h2>Caractéristiques</h2>
-              {product.specs.map((g) => (
-                <div key={g.title} className="spec-group">
-                  <h3>{g.title}</h3>
-                  <dl>
-                    {g.specs.map((s) => (
-                      <div key={`${s.label}-${s.value}`}>
-                        <dt>{s.label}</dt>
-                        <dd>
-                          {s.url ? (
-                            <a href={s.url} target="_blank" rel="noreferrer noopener">
-                              {s.value}
-                            </a>
-                          ) : (
-                            s.value
-                          )}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ))}
-            </section>
-          )}
           {variant?.sku && <p className="product-ref">Référence {variant.sku}</p>}
         </section>
+        {product.specs.length > 0 && <SpecsBlock groups={product.specs} />}
         {panel && (
           <aside className="quote-panel" aria-label="Devis ouvert">
             <header>
@@ -522,6 +527,15 @@ export default function Product() {
           </aside>
         )}
       </div>
+      {viewer && images.length > 0 && (
+        <PhotoViewer
+          images={images}
+          index={shown ?? 0}
+          onIndex={setShown}
+          onClose={() => setViewer(false)}
+          title={product.title}
+        />
+      )}
     </main>
   );
 }

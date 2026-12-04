@@ -2751,7 +2751,3 @@ button.primary.pdf-action:hover:not(:disabled) {
   margin: 4px 0 0;
   font-size: var(--t-small);
 }
-.firm-address {
-  display: grid;
-  gap: 10px;
-}

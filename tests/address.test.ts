@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addressLines, parsePlaceAddress } from "../app/domain/address";
+import { parsePlaceAddress } from "../app/domain/address";
 
 const c = (longText: string, types: string[], shortText = longText) => ({ longText, shortText, types });
 
@@ -22,10 +22,9 @@ test("adresse belge : rue puis numéro, code postal et ville", () => {
     countryCode: "BE",
     country: "Belgique",
   });
-  assert.equal(addressLines(a), "Chaussée d'Alsemberg 999\n1180 Uccle");
 });
 
-test("adresse française : numéro devant, pays imprimé", () => {
+test("adresse française : numéro devant", () => {
   const a = parsePlaceAddress({
     addressComponents: [
       c("12", ["street_number"]),
@@ -36,7 +35,7 @@ test("adresse française : numéro devant, pays imprimé", () => {
     ],
   });
   assert.equal(a.address1, "12 Rue de Rivoli");
-  assert.equal(addressLines(a), "12 Rue de Rivoli\n75001 Paris\nFrance");
+  assert.equal(a.countryCode, "FR");
 });
 
 test("sans rue, la première partie de l'adresse complète", () => {

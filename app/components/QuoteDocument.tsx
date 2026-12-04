@@ -153,13 +153,17 @@ export function QuoteDocument({
         <div>
           <h3>CLIENT</h3>
           {s.client || s.contact || s.email ? (
-            <>
-              {s.client}
-              <br />
-              {s.contact}
-              <br />
-              {s.email}
-            </>
+            // Le nom n'apparaît qu'une fois quand le client est un
+            // particulier (société = nom du contact).
+            [s.client, s.contact, s.email]
+              .map((v) => (v || "").trim())
+              .filter((v, i, all) => v && all.indexOf(v) === i)
+              .map((v, i) => (
+                <span key={v}>
+                  {i > 0 && <br />}
+                  {v}
+                </span>
+              ))
           ) : (
             "À compléter"
           )}
@@ -398,6 +402,7 @@ export function QuoteDocument({
         <div className="preline">{sellerLines(seller).address}</div>
         {sellerLines(seller).contact.join(" · ")}
         {seller?.vat && <div>{sellerVatLabel(seller)} : {seller.vat}</div>}
+        {seller?.legal?.map((l) => <div key={l}>{l}</div>)}
       </footer>
     </article>
   );

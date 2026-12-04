@@ -32,6 +32,7 @@ import { Picker } from "../components/catalog/Picker";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { CataloguePrice, usePriceView } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
+import { readRoom, saveRoom } from "../lib/room-choice";
 
 export const meta = () => [{ title: pageTitle("Catalogue") }];
 
@@ -140,9 +141,26 @@ export default function Catalogue() {
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
   const [added, setAdded] = useState<{ title: string; product: string; where: string } | null>(null);
-  const lastRoom = openQuote?.sections.at(-1)?.title || "";
+  // Pièce où « + » ajoute : celle choisie dans la barre du bas, sinon la
+  // dernière du devis.
+  const [roomId, setRoomId] = useState("");
+  useEffect(() => {
+    setRoomId(openQuote ? readRoom(openQuote.id) : "");
+  }, [openQuote?.id]);
+  const room =
+    openQuote?.sections.find((s) => s.id === roomId) ?? openQuote?.sections.at(-1);
+  const lastRoom = room?.title || "";
+  const chooseRoom = (id: string) => {
+    if (!openQuote) return;
+    setRoomId(id);
+    saveRoom(openQuote.id, id);
+  };
   type Card = { id: string; numericId: string; title: string; variants: number };
-  const quickAdd = async (p: Card, placement = "end", where = lastRoom ? `dans ${lastRoom}` : "") => {
+  const quickAdd = async (
+    p: Card,
+    placement = room ? `section:${room.id}` : "end",
+    where = lastRoom ? `dans ${lastRoom}` : "",
+  ) => {
     if (!openQuote) return;
     // Plusieurs finitions : on choisit avant d'ajouter, comme sur la fiche.
     const variant =
@@ -483,7 +501,40 @@ export default function Catalogue() {
               <strong title={openQuote.title}>{openQuote.title}</strong>
               <span className="dock-quote-total">{money(openQuote.total)} HTVA</span>
             </span>
-          ) : (
+          ) : null}
+          {openQuote && room && openQuote.sections.length > 0 ? (
+            <details className="action-menu dock-menu dock-room">
+              <summary aria-label={`Pièce : ${room.title}. Changer de pièce`}>
+                <span className="dock-room-label">
+                  <small>Ajouter dans</small>
+                  <strong title={room.title}>{room.title}</strong>
+                </span>
+              </summary>
+              <div>
+                {openQuote.sections.map((section) => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    aria-pressed={section.id === room.id}
+                    className={section.id === room.id ? "active" : ""}
+                    onClick={(e) => {
+                      e.currentTarget.closest("details")!.open = false;
+                      chooseRoom(section.id);
+                    }}
+                  >
+                    <span>
+                      {section.title}
+                      <small>
+                        {section.groups.length
+                          ? `${section.groups.length} produit${section.groups.length > 1 ? "s" : ""}`
+                          : "Vide"}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </details>
+          ) : openQuote ? null : (
             <span className="dock-quote">
               <small>Aucun devis ouvert</small>
               <strong>Ajouter des produits à un devis</strong>
@@ -519,8 +570,12 @@ export default function Catalogue() {
               <span className="dock-error">{chooser.data.error}</span>
             ) : openQuote ? (
               <span className="dock-hint">
-                Le bouton <b>+</b> d'une carte l'ajoute {lastRoom ? `dans ${lastRoom}` : "au devis"}.
-                <span className="hint-fine"> Glissez une carte pour choisir la pièce, une alternative ou une option.</span>
+                {room ? (
+                  <>Le bouton <b>+</b> ajoute dans la pièce choisie.</>
+                ) : (
+                  <>Le bouton <b>+</b> d'une carte l'ajoute au devis.</>
+                )}
+                <span className="hint-fine"> Glissez une carte pour une alternative ou une option.</span>
               </span>
             ) : (
               <span className="dock-hint">

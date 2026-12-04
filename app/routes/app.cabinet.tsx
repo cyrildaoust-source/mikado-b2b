@@ -9,8 +9,6 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { useEffect, useRef, useState } from "react";
-import { AddressSearch } from "../components/AddressSearch";
-import { addressLines } from "../domain/address";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
 import {
@@ -34,6 +32,20 @@ import {
   removeColleague,
 } from "../services/office.server";
 import { withFullName } from "../domain/person";
+import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
+import { FirmAddress } from "../components/account/FirmAddress";
+
+/** Mention « facultatif » à côté d'un libellé. */
+function Optional({ children }: { children: string }) {
+  return (
+    <span>
+      {children}{" "}
+      <span className="muted" style={{ display: "inline", fontSize: 11 }}>
+        facultatif
+      </span>
+    </span>
+  );
+}
 
 export const meta = () => [{ title: pageTitle("Mon bureau") }];
 
@@ -141,8 +153,17 @@ export async function action({ request }: ActionFunctionArgs) {
       t.id,
       {
         name: form.get("name") ?? "",
-        address: form.get("address") ?? "",
+        street: form.get("street") ?? "",
+        box: form.get("box") ?? "",
+        postalCode: form.get("postalCode") ?? "",
+        city: form.get("city") ?? "",
+        country: form.get("country") ?? "BE",
         vat: form.get("vat") ?? "",
+        legalForm: form.get("legalForm") ?? "",
+        rpm: form.get("rpm") ?? "",
+        iban: form.get("iban") ?? "",
+        bic: form.get("bic") ?? "",
+        orderNumber: form.get("orderNumber") ?? "",
         phone: form.get("phone") ?? "",
         email: form.get("email") ?? "",
         website: form.get("website") ?? "",
@@ -173,6 +194,8 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function Cabinet() {
   const { firm, missing, missingFields, who, since, locked, team, readOnly, back } =
     useLoaderData<typeof loader>();
+  // Le tribunal du RPM ne concerne qu'une société.
+  const [legalForm, setLegalForm] = useState(firm.legalForm);
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
   const focus = back && !readOnly ? (missingFields as string[])[0] : undefined;
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
@@ -283,6 +306,24 @@ export default function Cabinet() {
             />
           </label>
           <label>
+            Forme juridique
+            <select
+              name="legalForm"
+              value={legalForm}
+              onChange={(e) => setLegalForm(e.target.value)}
+              autoFocus={focus === "legalForm"}
+            >
+              <option value="" disabled>
+                Choisir…
+              </option>
+              {LEGAL_FORMS.map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Numéro d'entreprise
             <input
               name="vat"
@@ -325,8 +366,48 @@ export default function Cabinet() {
               </p>
             )
           )}
+          {legalForm !== INDIVIDUAL && (
+            <label>
+              Tribunal de l'entreprise (RPM)
+              <input
+                name="rpm"
+                defaultValue={firm.rpm}
+                autoFocus={focus === "rpm"}
+                maxLength={60}
+                placeholder="Bruxelles"
+                aria-describedby="rpm-help"
+              />
+              <small className="muted" id="rpm-help">
+                Celui du siège, comme sur vos factures : imprimé « RPM Bruxelles ».
+              </small>
+            </label>
+          )}
+          <label>
+            <Optional>N° à l'Ordre des architectes</Optional>
+            <input
+              name="orderNumber"
+              defaultValue={firm.orderNumber}
+              maxLength={30}
+            />
+          </label>
+          <h2 className="cabinet-sub">Adresse du siège</h2>
+          <FirmAddress
+            initial={{
+              street: firm.street,
+              box: firm.box,
+              postalCode: firm.postalCode,
+              city: firm.city,
+              country: firm.country,
+            }}
+            autoFocus={focus === "street"}
+          />
+          {firm.address && !firm.street && (
+            <p className="muted">
+              Adresse enregistrée : « {firm.address.replace(/\n/g, ", ")} ».
+              Reprenez-la dans les champs ci-dessus puis enregistrez.
+            </p>
+          )}
           <h2 className="cabinet-sub">Coordonnées</h2>
-          <FirmAddress initial={firm.address} autoFocus={focus === "address"} />
           <div className="cabinet-row">
             <label>
               Téléphone
@@ -348,9 +429,37 @@ export default function Cabinet() {
             </label>
           </div>
           <label>
-            Site web
+            <Optional>Site web</Optional>
             <input name="website" defaultValue={firm.website} maxLength={250} />
           </label>
+          <h2 className="cabinet-sub">Compte bancaire</h2>
+          <div className="cabinet-row">
+            <label>
+              <Optional>IBAN</Optional>
+              <input
+                name="iban"
+                defaultValue={firm.iban ? formatIban(firm.iban) : ""}
+                maxLength={42}
+                placeholder="BE00 0000 0000 0000"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            </label>
+            <label>
+              <Optional>BIC</Optional>
+              <input
+                name="bic"
+                defaultValue={firm.bic}
+                maxLength={11}
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            </label>
+          </div>
+          <p className="muted">
+            Imprimé en bas de vos propositions s'il est rempli, pour que le
+            client sache où payer.
+          </p>
           <button
             className="primary"
             name="intent"
@@ -371,73 +480,49 @@ export default function Cabinet() {
             )}
           </div>
           {!readOnly && (
-          <Form method="post" encType="multipart/form-data">
-            <label>
-              Fichier PNG, JPEG ou WebP, 1 Mo au plus
-              <input
-                type="file"
-                name="logo"
-                accept="image/png,image/jpeg,image/webp"
-                required
-              />
-            </label>
-            <button name="intent" value="logo" disabled={busy}>
-              Envoyer le logo
-            </button>
-          </Form>
+            <div className="cabinet-logo-actions">
+              {/* Un seul bouton : le choix du fichier l'envoie tout de suite
+                  (Cyril, 04/12/2026 : plus de « Choose File » natif). */}
+              <Form method="post" encType="multipart/form-data">
+                <input type="hidden" name="intent" value="logo" />
+                <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
+                  {firm.hasLogo ? "Remplacer le logo" : "Choisir un logo"}
+                  <input
+                    className="visually-hidden"
+                    type="file"
+                    name="logo"
+                    accept="image/png,image/jpeg,image/webp"
+                    required
+                    disabled={busy}
+                    onChange={(e) => {
+                      if (e.currentTarget.files?.length)
+                        e.currentTarget.form?.requestSubmit();
+                    }}
+                  />
+                </label>
+              </Form>
+              {firm.hasLogo && (
+                <Form method="post">
+                  <button
+                    className="text-button"
+                    name="intent"
+                    value="logo-remove"
+                    disabled={busy}
+                  >
+                    Retirer le logo
+                  </button>
+                </Form>
+              )}
+            </div>
           )}
-          {firm.hasLogo && !readOnly && (
-            <Form method="post">
-              <button
-                className="text-button"
-                name="intent"
-                value="logo-remove"
-                disabled={busy}
-              >
-                Retirer le logo
-              </button>
-            </Form>
+          {!readOnly && (
+            <p className="muted cabinet-logo-hint">
+              PNG, JPEG ou WebP, 1 Mo au plus.
+            </p>
           )}
         </div>
       </div>
       <OfficeTeamCard team={team} editable={who.own && team.isOwner} busy={busy} />
     </main>
-  );
-}
-
-/**
- * Adresse du bureau : recherche Google, puis le bloc tel qu'il s'imprime sur
- * les devis, modifiable (boîte, étage).
- */
-function FirmAddress({ initial, autoFocus }: { initial: string; autoFocus: boolean }) {
-  const [search, setSearch] = useState("");
-  const [text, setText] = useState(initial);
-  return (
-    <div className="firm-address">
-      <label>
-        Adresse
-        <AddressSearch
-          value={search}
-          onChange={setSearch}
-          autoFocus={autoFocus && !initial}
-          onPick={(a) => {
-            setText(addressLines(a));
-            setSearch("");
-          }}
-          placeholder={initial ? "Chercher une autre adresse" : "Commencez à taper l’adresse"}
-        />
-      </label>
-      <label>
-        <span className="muted">Telle qu’elle s’imprime sur vos devis</span>
-        <textarea
-          name="address"
-          rows={3}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          autoFocus={autoFocus && !!initial}
-          maxLength={500}
-        />
-      </label>
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 /**
  * Adresse choisie dans la recherche Google, découpée comme les champs du devis
- * (rue et numéro, code postal, ville, pays) et en lignes pour Mon bureau.
+ * et de Mon bureau (rue et numéro, code postal, commune, pays).
  */
 export type PlaceAddress = {
   address1: string;
@@ -41,15 +41,4 @@ export function parsePlaceAddress(place: {
     countryCode,
     country: get("country"),
   };
-}
-
-/** Mon bureau : « Rue X 12 », puis « 1180 Uccle », puis le pays hors Belgique. */
-export function addressLines(a: PlaceAddress): string {
-  return [
-    a.address1,
-    [a.zip, a.city].filter(Boolean).join(" "),
-    a.countryCode && a.countryCode !== "BE" ? a.country : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
 }

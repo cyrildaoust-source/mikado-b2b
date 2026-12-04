@@ -1,73 +1,133 @@
+import { useRef } from "react";
 import { type QuoteState } from "../../domain/quote";
+import { COUNTRIES } from "../../domain/postal-address";
+import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
-const countries = [
-  ["BE", "Belgique"],
-  ["FR", "France"],
-  ["LU", "Luxembourg"],
-  ["NL", "Pays-Bas"],
-  ["DE", "Allemagne"],
-];
+
+type QuoteAddress = QuoteState["shipping"];
+
+/**
+ * Adresse de livraison ou de facturation du client, en champs comme celle du
+ * bureau (Cyril, 04/12/2026) : rue et numéro, boîte, code postal, commune et
+ * pays. Un code postal belge remplit sa commune ; un code inconnu est signalé.
+ */
 export function AddressFields({
   value,
   onChange,
 }: {
-  value: QuoteState["shipping"];
-  onChange: (v: QuoteState["shipping"]) => void;
+  value: QuoteAddress;
+  onChange: (v: QuoteAddress) => void;
 }) {
+  // La liste des communes arrive après la frappe : on part du dernier état.
+  const latest = useRef(value);
+  latest.current = value;
+  const typed = useRef(false);
+  const { cities, unknown } = usePostalCities(value.countryCode, value.zip, (list) => {
+    const v = latest.current;
+    if (typed.current && list.length === 1 && v.city !== list[0])
+      onChange({ ...v, city: list[0] });
+    typed.current = false;
+  });
+  const set = (k: keyof QuoteAddress, v: string) => onChange({ ...value, [k]: v });
   return (
-    <div className="fields">
-      {(
-        [
-          ["company", "Entreprise", "organization"],
-          ["address1", "Adresse", "address-line1"],
-          ["address2", "Complément", "address-line2"],
-          ["zip", "Code postal", "postal-code"],
-          ["city", "Ville", "address-level2"],
-        ] as const
-      ).map(([k, label, auto]) => (
-        <label key={k}>
-          {label}
-          {k === "address1" ? (
-            <AddressSearch
-              value={value.address1}
-              onChange={(address1) => onChange({ ...value, address1 })}
-              onPick={(a) =>
-                onChange({
-                  ...value,
-                  address1: a.address1,
-                  zip: a.zip || value.zip,
-                  city: a.city || value.city,
-                  countryCode: a.countryCode || value.countryCode,
-                })
-              }
-            />
-          ) : (
-          <input
-            autoComplete={auto}
-            maxLength={k === "zip" ? 20 : 150}
-            value={value[k]}
-            onChange={(e) => onChange({ ...value, [k]: e.target.value })}
+    <div className="fields postal-address">
+      <label>
+        Entreprise
+        <input
+          autoComplete="organization"
+          maxLength={150}
+          value={value.company}
+          onChange={(e) => set("company", e.target.value)}
+        />
+      </label>
+      <div className="postal-grid">
+        <label className="postal-street">
+          Rue et numéro
+          {/* Suggestions Google quand GOOGLE_MAPS_API_KEY est posée. */}
+          <AddressSearch
+            value={value.address1}
+            onChange={(v) => set("address1", v)}
+            onPick={(a) =>
+              onChange({
+                ...latest.current,
+                address1: a.address1,
+                zip: a.zip || latest.current.zip,
+                city: a.city || latest.current.city,
+                countryCode: a.countryCode || latest.current.countryCode,
+              })
+            }
+            placeholder="Avenue Brugmann 12"
           />
+        </label>
+        <label className="postal-box">
+          Boîte, étage
+          <input
+            autoComplete="address-line2"
+            maxLength={150}
+            placeholder="bte 3"
+            value={value.address2}
+            onChange={(e) => set("address2", e.target.value)}
+          />
+        </label>
+        <label className="postal-code">
+          Code postal
+          <input
+            autoComplete="postal-code"
+            maxLength={20}
+            inputMode={value.countryCode === "BE" ? "numeric" : "text"}
+            aria-invalid={unknown || undefined}
+            value={value.zip}
+            onChange={(e) => {
+              typed.current = true;
+              set("zip", e.target.value);
+            }}
+          />
+        </label>
+        <label className="postal-city">
+          Commune
+          {cities.length > 1 ? (
+            <select value={value.city} onChange={(e) => set("city", e.target.value)}>
+              <option value="" disabled>
+                Choisir la localité…
+              </option>
+              {(value.city && !cities.includes(value.city) ? [value.city, ...cities] : cities).map(
+                (c) => (
+                  <option key={c}>{c}</option>
+                ),
+              )}
+            </select>
+          ) : (
+            <input
+              autoComplete="address-level2"
+              maxLength={150}
+              value={value.city}
+              onChange={(e) => set("city", e.target.value)}
+            />
           )}
         </label>
-      ))}
-      <label>
-        Pays
-        <select
-          autoComplete="country"
-          value={value.countryCode}
-          onChange={(e) => onChange({ ...value, countryCode: e.target.value })}
-        >
-          {!countries.some(([c]) => c === value.countryCode) && (
-            <option value={value.countryCode}>{value.countryCode}</option>
-          )}
-          {countries.map(([c, n]) => (
-            <option key={c} value={c}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
+        <label className="postal-country">
+          Pays
+          <select
+            autoComplete="country"
+            value={value.countryCode}
+            onChange={(e) => set("countryCode", e.target.value)}
+          >
+            {!COUNTRIES.some(([c]) => c === value.countryCode) && (
+              <option value={value.countryCode}>{value.countryCode}</option>
+            )}
+            {COUNTRIES.map(([c, n]) => (
+              <option key={c} value={c}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {unknown && (
+        <p className="postal-check" role="status">
+          Le code postal {value.zip} n'existe pas en Belgique.
+        </p>
+      )}
     </div>
   );
 }

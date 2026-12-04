@@ -336,6 +336,7 @@ export default function Users() {
                           <button
                             name="intent"
                             value="toggle"
+                            className={u.active ? "danger" : undefined}
                             onClick={(e) => {
                               // Retrait immédiat : on demande confirmation.
                               if (
@@ -567,7 +568,7 @@ function Classes({
                     <button
                       name="intent"
                       value="class-delete"
-                      className="text-button"
+                      className="danger"
                       onClick={(e) => {
                         if (
                           !window.confirm(
