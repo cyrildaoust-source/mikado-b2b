@@ -191,7 +191,7 @@ const longDate = (iso: string) =>
     year: "numeric",
   });
 
-/** Garantie de 15 mois et premier devis de bienvenue, en une ou deux phrases. */
+/** Garantie de 12 mois et premier devis de bienvenue, en une ou deux phrases. */
 function TierPromise({ tier }: { tier: ClassStatus }) {
   const { current, guarantee } = tier;
   return (
@@ -206,11 +206,11 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
           {longDate(guarantee.until)}.{" "}
           {guarantee.soon
             ? `Encore ${money(guarantee.keep)} de marchandise au prix pro HTVA d'ici là pour la garder.`
-            : "Un statut atteint reste acquis 15 mois."}
+            : "Un statut atteint reste acquis 12 mois."}
         </p>
       ) : current && tier.earned ? (
         <p className="dash-tier-note">
-          Un statut atteint reste acquis 15 mois, même si votre chiffre
+          Un statut atteint reste acquis 12 mois, même si votre chiffre
           baisse ensuite.
         </p>
       ) : null}
@@ -293,7 +293,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
             </div>
             <small>
               Encore {money(tier.remaining)} de marchandise au prix pro HTVA.
-              Vous en êtes à {money(tier.volume)} sur les 15 derniers mois.
+              Vous en êtes à {money(tier.volume)} sur les 12 derniers mois.
             </small>
             <TierPromise tier={tier} />
           </>

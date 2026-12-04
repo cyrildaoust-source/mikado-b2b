@@ -86,7 +86,7 @@ Grille actuelle (décision de Cyril du 02/12/2026), posée par la migration
 `20261202180000_house_account_classes` à la place de la grille de départ du 26/11/2026
 restée telle quelle (Esquisse, Plan, Projet, Signature, de 10 à 16 %) : Lin 10 % dès
 l'inscription, Chêne 12 % dès 20 000 €, Travertin 14 % dès 45 000 €, Laiton 17 % dès
-90 000 €, Marbre 20 % dès 150 000 € HTVA sur 15 mois. Une grille déjà modifiée dans
+90 000 €, Marbre 20 % dès 150 000 € HTVA sur 12 mois. Une grille déjà modifiée dans
 « Accès » n'est pas touchée. Pas de plafond par marque.
 
 Compte boutique : dans « Accès », le type « Compte boutique Mikado Deco » crée un compte
@@ -96,7 +96,7 @@ l'équipe (rôle admin) est un tableau de bord : ni catalogue, ni création de d
 
 Leviers de fidélité (`loyaltyStatus`, `app/domain/dashboard.ts`) :
 
-- Garantie de 15 mois : une classe atteinte reste acquise 15 mois après le devis accepté
+- Garantie de 12 mois : une classe atteinte reste acquise 12 mois après le devis accepté
   qui l'a ouverte ou confirmée, même si le chiffre glissant baisse. L'accueil donne la date
   de fin et, à 60 jours de cette date, le montant à accepter pour la garder.
 - Bienvenue : le premier devis accepté dans les 60 jours qui suivent l'ouverture du compte
@@ -252,7 +252,7 @@ mot de passe manque ; « Retirer » coupe l'accès, les devis restent. Un collè
 fiche en lecture seule.
 
 Ce que partage le bureau : la fiche et le logo (les devis de chacun portent le nom du
-bureau), et le statut. Le chiffre de tous les collègues sur 15 mois fait le statut de
+bureau), et le statut. Le chiffre de tous les collègues sur 12 mois fait le statut de
 chacun ; la classe choisie par Mikado Deco et l'ancienneté sont celles de la personne
 qui a créé le bureau. Chacun garde ses devis, ses clients et son lien de parrainage.
 

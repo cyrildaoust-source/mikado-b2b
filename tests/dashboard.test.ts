@@ -218,7 +218,7 @@ test("classes d'architectes : remise actuelle et suivante", async () => {
   assert.equal(classStatus([], null, 0).current, null);
 });
 
-test("fidélité : chiffre et garantie sur 15 mois, premier devis double", async () => {
+test("fidélité : chiffre et garantie sur 12 mois, premier devis double", async () => {
   const { loyaltyStatus, rollingVolume } = await import(
     "../app/domain/dashboard"
   );
@@ -236,24 +236,24 @@ test("fidélité : chiffre et garantie sur 15 mois, premier devis double", async
     { at: d("2026-06-01"), amount: 2000000 },
   ];
   assert.equal(rollingVolume(items, d("2026-11-26")), 4000000);
-  // Mi-juin 2027, le devis de mars 2026 est sorti des 15 mois glissants :
-  // 20 000 €, mais Projet reste acquis 15 mois après juin 2026.
-  assert.equal(rollingVolume(items, d("2027-05-15")), 4000000);
-  let s = loyaltyStatus(classes, null, items, old, d("2027-06-15"));
+  // En mars 2027, le devis de mars 2026 est sorti des 12 mois glissants :
+  // 20 000 €, mais Projet reste acquis jusqu'au 1er juin 2027.
+  assert.equal(rollingVolume(items, d("2027-02-15")), 4000000);
+  let s = loyaltyStatus(classes, null, items, old, d("2027-03-15"));
   assert.equal(s.volume, 2000000);
   assert.equal(s.current?.name, "Projet");
   assert.equal(s.next?.name, "Signature");
   assert.equal(s.remaining, 5500000);
   assert.deepEqual(s.guarantee, {
-    until: "2027-08-31",
+    until: "2027-06-01",
     keep: 1500000,
     soon: false,
   });
   // À 60 jours de la fin, l'accueil prévient.
-  s = loyaltyStatus(classes, null, items, old, d("2027-07-10"));
+  s = loyaltyStatus(classes, null, items, old, d("2027-04-10"));
   assert.equal(s.guarantee?.soon, true);
   // Après la fin, retour à la classe du chiffre.
-  s = loyaltyStatus(classes, null, items, old, d("2027-09-01"));
+  s = loyaltyStatus(classes, null, items, old, d("2027-06-02"));
   assert.equal(s.current?.name, "Esquisse");
   assert.equal(s.volume, 0);
   assert.equal(s.guarantee, null);
@@ -263,7 +263,7 @@ test("fidélité : chiffre et garantie sur 15 mois, premier devis double", async
   assert.equal(s.guarantee, null);
   assert.equal(s.welcome, null);
   // Un choix de Mikado Deco plus haut l'emporte, sans garantie à afficher.
-  s = loyaltyStatus(classes, 4, items, old, d("2027-06-15"));
+  s = loyaltyStatus(classes, 4, items, old, d("2027-03-15"));
   assert.equal(s.current?.name, "Signature");
   assert.equal(s.guarantee, null);
 

@@ -13,12 +13,12 @@ import {
 } from "../domain/dashboard";
 
 // Classes d'architectes : remise et palier de chiffre, réglés dans « Accès ».
-// Le chiffre compte les devis acceptés (commande créée) des 15 derniers mois,
+// Le chiffre compte les devis acceptés (commande créée) des 12 derniers mois,
 // d'après la date de la commande, sur ce que Mikado Deco facture à
 // l'architecte : la marchandise au prix pro HTVA, après sa remise de classe,
 // sans la livraison (Cyril, 02/12/2026). Le prix demandé au client final et
-// les remises que l'architecte lui accorde n'entrent pas en compte. La garantie de 15 mois relit les 15 mois
-// d'avant : l'historique remonte donc à 30 mois.
+// les remises que l'architecte lui accorde n'entrent pas en compte. La garantie de 12 mois relit les 12 mois
+// d'avant : l'historique remonte donc à 24 mois.
 
 const HISTORY = (WINDOW_DAYS + GUARANTEE_DAYS) * 86400000;
 
