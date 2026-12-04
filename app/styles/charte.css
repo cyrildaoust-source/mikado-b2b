@@ -73,8 +73,10 @@ button,
   font-weight: 500;
   box-shadow: none;
 }
-button:hover:not(:disabled),
-.button:hover {
+/* Survol : un choix sélectionné (pastille d'option, onglet, filtre) garde son
+   marquage sous la souris, sinon on ne sait plus ce qu'on a choisi. */
+button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
+.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
   border-color: var(--line-hover);
   background: var(--surface);
   color: var(--ink);
