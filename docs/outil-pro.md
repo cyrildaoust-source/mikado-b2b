@@ -356,8 +356,15 @@ commande directe ne se rouvre pas depuis l'outil. Code : `orderDirect` et
 **Acompte demandé à l'architecte.** Mikado Deco demande 40 % d'acompte sur la commande
 de l'architecte, 30 % pour un petit projet ; l'architecte ne le choisit pas. Le montant
 s'affiche dans le détail de la commande directe et sous chaque ligne de « À facturer ».
-Le plafond du petit projet se règle par `PRO_SMALL_PROJECT_MAX_EUR` (euros HTVA). Tant
-qu'il est vide, tout projet est à 40 %. Code : `app/domain/pro-deposit.ts`.
+Un petit projet fait moins de 8 000 € HTVA (Cyril, 04/12/2026) ;
+`PRO_SMALL_PROJECT_MAX_EUR` peut remplacer ce plafond. Code : `app/domain/pro-deposit.ts`.
+
+**Recherche d'adresse.** Les champs d'adresse (client du devis, livraison et facturation,
+Mon bureau) proposent les adresses de Google Places dès trois caractères (Cyril,
+04/12/2026). Choisir une suggestion remplit rue et numéro, code postal, ville et pays ; la
+saisie libre reste possible. La clé `GOOGLE_MAPS_API_KEY` reste sur le serveur
+(`app/routes/app.adresses.tsx`, `app/services/places.server.ts`) ; sans elle, les champs
+restent simples.
 
 ### Retours d'usage du 03/12/2026
 
@@ -435,7 +442,9 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
 - `MAIL_FROM` : expéditeur, par défaut `Mikado Deco Pro <noreply@mikadodeco.be>`
 - `MIKADO_ALERT_EMAIL` : destinataire des alertes, par défaut `shop@mikadodeco.be`
 - `PRO_SMALL_PROJECT_MAX_EUR` : plafond HTVA, en euros, d'un petit projet (acompte de 30 %
-  au lieu de 40 %). Vide tant que Cyril ne l'a pas fixé.
+  au lieu de 40 %). Vide : 8 000 €.
+- `GOOGLE_MAPS_API_KEY` : clé Google Cloud limitée à « Places API (New) », pour la
+  recherche d'adresse. Vide : champs d'adresse simples.
 - `CRON_SECRET` : jeton du rappel quotidien `/internal/decisions` (Vercel Cron)
 - `MAIL_SIMULATE=true` : aucun e-mail ne part, chaque envoi est journalisé (essais, préversions)
 - `SHOPIFY_SHOP` : domaine `*.myshopify.com` de la boutique

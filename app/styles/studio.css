@@ -2692,3 +2692,62 @@ button.primary.pdf-action:hover:not(:disabled) {
   border-color: var(--line-hover);
   background: var(--surface);
 }
+
+/* Recherche d'adresse Google (Cyril, 04/12/2026) : suggestions sous le champ,
+   dans la carte flottante de l'outil. */
+.address-search {
+  position: relative;
+}
+.address-search > input {
+  width: 100%;
+}
+.address-suggestions {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-float);
+}
+.address-suggestions li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: var(--radius-small);
+  font-size: var(--t-body);
+  font-weight: 400;
+  color: var(--ink);
+  cursor: pointer;
+}
+.address-suggestions li strong {
+  font-weight: 500;
+}
+.address-suggestions li span {
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.address-suggestions li[aria-selected="true"],
+.address-suggestions li[role="option"]:hover {
+  background: var(--field);
+}
+.address-suggestions .address-empty {
+  color: var(--ink-2);
+  cursor: default;
+}
+.address-suggestions .address-credit {
+  padding: 4px 10px 2px;
+  font-size: 11px;
+  color: var(--ink-3);
+  text-align: right;
+  cursor: default;
+}
+.address-search .field-hint {
+  margin: 4px 0 0;
+  font-size: var(--t-small);
+}

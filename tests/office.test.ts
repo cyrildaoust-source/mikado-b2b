@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { byOffice } from "../app/services/classes.server";
-import { proDeposit } from "../app/domain/pro-deposit";
+import { PRO_SMALL_PROJECT_MAX, proDeposit } from "../app/domain/pro-deposit";
 import { sellerVatLabel } from "../app/domain/seller";
 
 test("bureau partagé : chaque collègue reçoit le chiffre de tout le bureau", () => {
@@ -28,8 +28,12 @@ test("acompte demandé à l'architecte : 40 %, 30 % sous le plafond du petit pro
   assert.equal(proDeposit(500_000_00, null).percent, 40);
   // Avec un plafond réglé, un petit projet passe à 30 %.
   assert.deepEqual(proDeposit(1_000_00, 2_000_00), { percent: 30, small: true, amount: 300_00 });
-  assert.equal(proDeposit(2_000_00, 2_000_00).percent, 30);
-  assert.equal(proDeposit(2_000_01, 2_000_00).percent, 40);
+  // « Moins de 8 000 € HTVA » (Cyril, 04/12/2026) : le plafond est exclu.
+  assert.equal(proDeposit(1_999_99, 2_000_00).percent, 30);
+  assert.equal(proDeposit(2_000_00, 2_000_00).percent, 40);
+  assert.equal(PRO_SMALL_PROJECT_MAX, 8_000_00);
+  assert.equal(proDeposit(7_999_99, PRO_SMALL_PROJECT_MAX).percent, 30);
+  assert.equal(proDeposit(8_000_00, PRO_SMALL_PROJECT_MAX).percent, 40);
 });
 
 test("PDF : « N° d'entreprise » pour un numéro sans TVA active", () => {

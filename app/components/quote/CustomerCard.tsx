@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { type QuoteState } from "../../domain/quote";
 import { COUNTRIES } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
+import { AddressSearch } from "../AddressSearch";
 
 type QuoteAddress = QuoteState["shipping"];
 
@@ -42,12 +43,20 @@ export function AddressFields({
       <div className="postal-grid">
         <label className="postal-street">
           Rue et numéro
-          <input
-            autoComplete="address-line1"
-            maxLength={150}
-            placeholder="Avenue Brugmann 12"
+          {/* Suggestions Google quand GOOGLE_MAPS_API_KEY est posée. */}
+          <AddressSearch
             value={value.address1}
-            onChange={(e) => set("address1", e.target.value)}
+            onChange={(v) => set("address1", v)}
+            onPick={(a) =>
+              onChange({
+                ...latest.current,
+                address1: a.address1,
+                zip: a.zip || latest.current.zip,
+                city: a.city || latest.current.city,
+                countryCode: a.countryCode || latest.current.countryCode,
+              })
+            }
+            placeholder="Avenue Brugmann 12"
           />
         </label>
         <label className="postal-box">

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { COUNTRIES, type Address } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
+import { AddressSearch } from "../AddressSearch";
 
 /**
  * Adresse du bureau en champs (Cyril, 04/12/2026) : rue et numéro, boîte, code
@@ -33,12 +34,19 @@ export function FirmAddress({
       <div className="postal-grid">
         <label className="postal-street">
           Rue et numéro
-          <input
+          {/* Suggestions Google quand GOOGLE_MAPS_API_KEY est posée. */}
+          <AddressSearch
             name="street"
             value={value.street}
-            onChange={(e) => set({ street: e.target.value })}
-            maxLength={200}
-            autoComplete="address-line1"
+            onChange={(street) => set({ street })}
+            onPick={(a) =>
+              set({
+                street: a.address1,
+                postalCode: a.zip || value.postalCode,
+                city: a.city || value.city,
+                country: a.countryCode || value.country,
+              })
+            }
             autoFocus={autoFocus}
             placeholder="Avenue Brugmann 12"
           />
