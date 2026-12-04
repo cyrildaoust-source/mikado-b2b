@@ -494,6 +494,27 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
   documents en boutons.
 - Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
   avec ce compte de la base locale ou de préversion.
+- Une liste sans cadre (sections de l'accueil, tableaux) n'a pas de coin arrondi :
+  un coin arrondi qui masque ce qui dépasse rogne les lettres posées au bord.
+
+### Contrôle visuel avant mise en ligne
+
+`npm run controle:visuel` ouvre chaque page (vue architecte, vue Mikado Deco, pages
+publiques) sur ordinateur, iPad portrait et paysage, téléphone, ouvre les menus et la
+visionneuse photo, fait défiler chaque page et relève :
+
+- `coin-coupe` : un texte rogné par le coin arrondi d'un cadre ;
+- `texte-coupe` : un texte qui dépasse de son cadre sans points de suspension ;
+- `recouvert` : un bouton, un lien ou un champ caché par un autre élément, que le
+  défilement ne dégage pas ;
+- `debord-page` : une page qui défile de côté ;
+- `hauteurs` : des boutons d'une même rangée de hauteurs différentes.
+
+Il faut deux serveurs de démo : `APP_DEMO_MODE=true APP_MODE=standalone
+APP_DEMO_AS=<compte architecte>` sur le port 3001 et la démo Mikado Deco sur le 3000,
+puis `npm run controle:visuel -- --admin http://localhost:3000 [--partage <jeton>]`.
+Le code de sortie est 1 s'il reste un défaut. Toute PR qui touche une feuille de
+style ou un composant d'écran le lance et le joint à sa description.
 
 ## Essai local
 

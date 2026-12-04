@@ -285,6 +285,32 @@ input[type="file"]::file-selector-button:hover {
 .ref-card {
   border-radius: var(--radius-card);
 }
+/* Une liste « à plat » (section d'accueil, tableau, liste avec barre d'outils)
+   n'a ni cadre ni fond : pas de coin arrondi qui rognerait ses titres et ses
+   textes posés au bord. */
+.list-card:is(.dash-section, :has(> table), :has(> .list-toolbar)) {
+  border-radius: 0;
+  overflow: visible;
+}
+/* Sans cadre, le texte part du même bord que le titre de la section. */
+.dash-section > :is(.dash-empty, .dash-note) {
+  padding-inline: 0;
+}
+
+/* Élément réservé aux lecteurs d'écran : aucune règle de champ ne lui rend
+   de largeur (sinon la page défile de côté). */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+}
 
 /* ------------------------------------------------------------------ */
 /* Onglets et sélection : l'encre dit où l'on est                      */
