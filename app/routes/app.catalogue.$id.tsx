@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Breadcrumb } from "../components/Breadcrumb";
 import {
   Form,
@@ -35,6 +35,7 @@ import { FinishPicker } from "../components/catalog/FinishPicker";
 import { Models3dBlock } from "../components/catalog/Models3d";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
+import { readRoom } from "../lib/room-choice";
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -123,6 +124,12 @@ export default function Product() {
     useLoaderData<typeof loader>();
   const [quoteId, setQuoteId] = useState(String(panel?.id ?? quotes[0]?.id ?? "new"));
   const [placement, setPlacement] = useState("end");
+  // Pièce choisie dans la barre du catalogue : la fiche la propose d'abord.
+  useEffect(() => {
+    if (!panel) return;
+    const id = readRoom(panel.id);
+    if (id && panel.sections.some((s) => s.id === id)) setPlacement(`section:${id}`);
+  }, [panel?.id]);
   const inPanel = panel !== null && quoteId === String(panel.id);
   const result = useActionData<typeof action>();
   const nav = useNavigation();
