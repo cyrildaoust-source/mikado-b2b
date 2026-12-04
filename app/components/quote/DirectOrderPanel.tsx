@@ -4,6 +4,7 @@ import { money } from "../../domain/quote";
 import { splitName } from "../../domain/person";
 import { SALES_TERMS_URL } from "../../domain/legal";
 import type { DirectOrderPreview } from "../../services/decision.server";
+import { Optional } from "../Optional";
 
 /**
  * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
@@ -109,10 +110,7 @@ export function DirectOrderPanel({
             </label>
           </div>
           <label className="direct-order-remark">
-            <span>
-              Remarque pour Mikado Deco{" "}
-              <span className="muted">(facultatif)</span>
-            </span>
+            <Optional>Remarque pour Mikado Deco</Optional>
             <textarea
               name="remark"
               rows={2}

@@ -1,6 +1,7 @@
 import { Form, useActionData, useNavigation } from "react-router";
 import { APP_NAME } from "../../domain/brand";
 import type { SignupResult } from "../../services/signup.server";
+import { Optional } from "../Optional";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -142,7 +143,7 @@ export function SignupPage({
                 />
               </label>
               <label>
-                Téléphone <span className="muted">(facultatif)</span>
+                <Optional>Téléphone</Optional>
                 <input
                   name="phone"
                   type="tel"

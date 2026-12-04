@@ -13,6 +13,7 @@
 //   hauteurs        des boutons alignés sur une même ligne n'ont pas la même hauteur
 //   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
 //   survol-choisi   sous la souris, un choix sélectionné perd son marquage (sur ordinateur)
+//   champ-style     des champs à remplir d'une même page n'ont pas le même fond
 //
 // Le serveur doit tourner en mode démo (APP_DEMO_MODE=true). --base sert la vue
 // architecte (APP_DEMO_AS), --admin la vue Mikado Deco ; l'un ou l'autre peut manquer.
@@ -207,6 +208,31 @@ function inspect() {
       if (canReveal) continue;
     }
     out.push(["recouvert", `${label(e)} est caché par ${label(top)}`]);
+  }
+
+  // 3 bis. un seul style de champ à remplir : même fond (celui du champ ou de
+  // l'enveloppe qui le porte, comme le − 1 + d'une quantité). Les recherches
+  // (pilules), les valeurs figées et les titres modifiables sur place (nom du
+  // projet, d'une pièce) sont à part.
+  const fields = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=search]), select, textarea")]
+    .filter((e) => visible(e) && !e.readOnly && !e.disabled && !e.closest("h1, h2, h3, h4, .lot-heading, .catalogue-filters, .list-toolbar, .catalog-filters, .catalogue-search, .brands-search"));
+  const fill = (e) => {
+    for (let x = e, i = 0; x && i < 3; x = x.parentElement, i++) {
+      const bg = getComputedStyle(x).backgroundColor;
+      if (!/rgba\(.*,\s*0\)$/.test(bg) && bg !== "transparent") return bg;
+    }
+    return "transparent";
+  };
+  const styles = new Map();
+  for (const e of fields) {
+    const k = fill(e);
+    if (!styles.has(k)) styles.set(k, []);
+    styles.get(k).push(e);
+  }
+  if (styles.size > 1) {
+    const [, main] = [...styles].sort((a, b) => b[1].length - a[1].length)[0];
+    for (const [, list] of styles) if (list !== main) for (const e of list.slice(0, 3))
+      out.push(["champ-style", `${label(e)}${e.name ? ` (${e.name})` : ""} n'a pas le fond des autres champs`]);
   }
 
   // 4. défilement horizontal de la page

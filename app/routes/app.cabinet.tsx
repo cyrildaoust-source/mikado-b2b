@@ -32,20 +32,11 @@ import {
   removeColleague,
 } from "../services/office.server";
 import { withFullName } from "../domain/person";
+import { Optional } from "../components/Optional";
 import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
 
 /** Mention « facultatif » à côté d'un libellé. */
-function Optional({ children }: { children: string }) {
-  return (
-    <span>
-      {children}{" "}
-      <span className="muted" style={{ display: "inline", fontSize: 11 }}>
-        facultatif
-      </span>
-    </span>
-  );
-}
 
 export const meta = () => [{ title: pageTitle("Mon bureau") }];
 

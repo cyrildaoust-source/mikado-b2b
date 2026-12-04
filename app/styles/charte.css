@@ -202,6 +202,21 @@ textarea:focus {
   box-shadow: 0 0 0 3px var(--mikado-ring);
   outline: none;
 }
+/* Quantité − 1 + : un champ comme les autres, fond gris sans filet. */
+.stepper {
+  border-color: transparent;
+  border-radius: var(--radius-field);
+  background: var(--field, #f4f4f3);
+}
+.stepper:focus-within {
+  border-color: var(--mikado);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--mikado-ring);
+}
+.stepper input:not([type="checkbox"]):not([type="radio"]):focus {
+  border: 0;
+  box-shadow: none;
+}
 /* Bouton qui ouvre un calendrier : il a l'allure d'un champ. */
 .date-field-trigger {
   border-radius: var(--radius-field);
@@ -220,22 +235,33 @@ label:has(> input:not([type="checkbox"]):not([type="radio"]), > select, > textar
   gap: 6px;
   align-content: start;
 }
-label > input:not([type="checkbox"]):not([type="radio"]),
-label > select,
-label > textarea {
+/* Dans un libellé, l'écart entre le texte et le champ vient du libellé (gap),
+   même quand le champ est enveloppé (recherche d'adresse, par exemple). */
+label input:not([type="checkbox"]):not([type="radio"]),
+label select,
+label textarea {
   margin: 0;
 }
 
-/* Champ figé (identité du bureau) : lisible, sans fond, filet plein. */
+/* Mention « facultatif » sur la même ligne que le nom du champ. */
+.field-optional {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+/* Champ figé (identité du bureau) : la valeur se lit comme un texte, sans
+   cadre, pour ne pas ressembler à un champ à remplir. */
 .cabinet-form input[readonly] {
-  border: 1px solid var(--line-strong);
+  border-color: transparent;
   background: transparent;
-  color: var(--ink-2);
+  padding-inline: 0;
+  color: var(--ink);
   cursor: default;
 }
 .cabinet-form input[readonly]:focus {
   box-shadow: none;
-  border-color: var(--line-strong);
+  border-color: transparent;
 }
 
 /* Cases et boutons radio : bleu Mikado. */
