@@ -194,6 +194,16 @@ Pas d'envoi d'e-mail : Mikado Deco crée l'accès dans « Accès » et transmet 
 lien d'invitation (usage unique, 7 jours). L'architecte y choisit son mot de passe.
 « Retirer l'accès » coupe la connexion et conserve ses devis.
 
+**Mot de passe oublié (Cyril, 04/12/2026).** Le lien « Mot de passe oublié ? » de la page
+de connexion mène à `/mot-de-passe-oublie`. La personne saisit son e-mail ; si un accès
+actif existe à cette adresse, Resend y envoie un lien vers `/nouveau-mot-de-passe/<jeton>`.
+Le lien vaut une heure et sert une seule fois ; seule l'empreinte du jeton est gardée
+(table `PasswordReset`). L'écran répond la même chose que l'adresse ait un compte ou non,
+et met au moins 1,5 seconde à répondre, pour que la durée ne trahisse pas un envoi. Le
+nouveau mot de passe enregistré ouvre la session, ferme les autres liens du compte et lève
+un éventuel verrou de connexion. Trois demandes par adresse et dix par adresse IP en
+15 minutes, puis plus rien ne part pendant 15 minutes.
+
 Premier accès admin, sur le serveur :
 
 ```sh
@@ -462,6 +472,8 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
 
 - Connexion : 5 échecs sur un e-mail ou 20 depuis une même adresse IP en 15 minutes
   bloquent les essais 15 minutes (table `AuthThrottle`).
+- Mot de passe oublié : lien d'une heure, usage unique, même réponse pour une adresse
+  inconnue, 3 demandes par adresse et 10 par IP en 15 minutes (voir « Les accès »).
 - Préversions Vercel : les branches `claude/**` et `codex/**` ne sont pas déployées
   (`vercel.json`), et une préversion n'applique jamais les migrations : elle reçoit la
   base de production.
@@ -541,8 +553,8 @@ La base est Postgres (Neon, ajouté depuis l'onglet « Storage » du projet Verc
 6. Premier accès, sans terminal : définir `BOOTSTRAP_ADMIN_EMAIL` (l'e-mail de Cyril) et
    `BOOTSTRAP_TOKEN` (32 caractères aléatoires ou plus), puis ouvrir
    `https://pro.mikadodeco.be/premier-acces?jeton=<BOOTSTRAP_TOKEN>`. La page mène au choix
-   du mot de passe. Mot de passe oublié : rouvrir la même adresse donne un nouveau lien
-   pour cet accès admin. Retirer `BOOTSTRAP_TOKEN` ferme la page.
+   du mot de passe. Secours si l'e-mail ne passe pas : rouvrir la même adresse donne un
+   nouveau lien pour cet accès admin. Retirer `BOOTSTRAP_TOKEN` ferme la page.
 
 Le PDF utilise `@sparticuz/chromium` sur Vercel (fonction de 60 s et 2 Go) et le Chromium
 de Playwright ailleurs.

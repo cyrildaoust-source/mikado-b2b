@@ -41,6 +41,7 @@ try {
       "tests/integration/office.test.ts",
       "tests/integration/admin-owner.test.ts",
       "tests/integration/firm-lock.test.ts",
+      "tests/integration/password-reset.test.ts",
     ],
   ]) {
     const status = run(args);

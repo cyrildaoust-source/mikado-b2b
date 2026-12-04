@@ -69,6 +69,9 @@ export default function Connexion() {
             required
           />
         </label>
+        <p className="auth-help">
+          <a href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+        </p>
         {result?.error && (
           <p role="alert" className="error">
             {result.error}
@@ -79,9 +82,6 @@ export default function Connexion() {
         </button>
         <p className="auth-signup">
           Pas encore d'accès ? <a href="/inscription">Créer mon accès</a>
-        </p>
-        <p className="muted auth-help">
-          Mot de passe oublié ? Demandez un nouveau lien à Mikado Deco.
         </p>
         <p className="auth-terms">
           <a href="/conditions">Conditions d'utilisation</a> · Mikado Deco suit
