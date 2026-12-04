@@ -8,7 +8,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
 import {
@@ -32,6 +32,19 @@ import {
   removeColleague,
 } from "../services/office.server";
 import { withFullName } from "../domain/person";
+import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
+
+/** Mention « facultatif » à côté d'un libellé. */
+function Optional({ children }: { children: string }) {
+  return (
+    <span>
+      {children}{" "}
+      <span className="muted" style={{ display: "inline", fontSize: 11 }}>
+        facultatif
+      </span>
+    </span>
+  );
+}
 
 export const meta = () => [{ title: pageTitle("Mon bureau") }];
 
@@ -141,6 +154,11 @@ export async function action({ request }: ActionFunctionArgs) {
         name: form.get("name") ?? "",
         address: form.get("address") ?? "",
         vat: form.get("vat") ?? "",
+        legalForm: form.get("legalForm") ?? "",
+        rpm: form.get("rpm") ?? "",
+        iban: form.get("iban") ?? "",
+        bic: form.get("bic") ?? "",
+        orderNumber: form.get("orderNumber") ?? "",
         phone: form.get("phone") ?? "",
         email: form.get("email") ?? "",
         website: form.get("website") ?? "",
@@ -171,6 +189,8 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function Cabinet() {
   const { firm, missing, missingFields, who, since, locked, team, readOnly, back } =
     useLoaderData<typeof loader>();
+  // Le tribunal du RPM ne concerne qu'une société.
+  const [legalForm, setLegalForm] = useState(firm.legalForm);
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
   const focus = back && !readOnly ? (missingFields as string[])[0] : undefined;
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
@@ -281,6 +301,24 @@ export default function Cabinet() {
             />
           </label>
           <label>
+            Forme juridique
+            <select
+              name="legalForm"
+              value={legalForm}
+              onChange={(e) => setLegalForm(e.target.value)}
+              autoFocus={focus === "legalForm"}
+            >
+              <option value="" disabled>
+                Choisir…
+              </option>
+              {LEGAL_FORMS.map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Numéro d'entreprise
             <input
               name="vat"
@@ -323,6 +361,30 @@ export default function Cabinet() {
               </p>
             )
           )}
+          {legalForm !== INDIVIDUAL && (
+            <label>
+              Tribunal de l'entreprise (RPM)
+              <input
+                name="rpm"
+                defaultValue={firm.rpm}
+                autoFocus={focus === "rpm"}
+                maxLength={60}
+                placeholder="Bruxelles"
+                aria-describedby="rpm-help"
+              />
+              <small className="muted" id="rpm-help">
+                Celui du siège, comme sur vos factures : imprimé « RPM Bruxelles ».
+              </small>
+            </label>
+          )}
+          <label>
+            <Optional>N° à l'Ordre des architectes</Optional>
+            <input
+              name="orderNumber"
+              defaultValue={firm.orderNumber}
+              maxLength={30}
+            />
+          </label>
           <h2 className="cabinet-sub">Coordonnées</h2>
           <label>
             Adresse
@@ -355,9 +417,37 @@ export default function Cabinet() {
             </label>
           </div>
           <label>
-            Site web
+            <Optional>Site web</Optional>
             <input name="website" defaultValue={firm.website} maxLength={250} />
           </label>
+          <h2 className="cabinet-sub">Compte bancaire</h2>
+          <div className="cabinet-row">
+            <label>
+              <Optional>IBAN</Optional>
+              <input
+                name="iban"
+                defaultValue={firm.iban ? formatIban(firm.iban) : ""}
+                maxLength={42}
+                placeholder="BE00 0000 0000 0000"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            </label>
+            <label>
+              <Optional>BIC</Optional>
+              <input
+                name="bic"
+                defaultValue={firm.bic}
+                maxLength={11}
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            </label>
+          </div>
+          <p className="muted">
+            Imprimé en bas de vos propositions s'il est rempli, pour que le
+            client sache où payer.
+          </p>
           <button
             className="primary"
             name="intent"

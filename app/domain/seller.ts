@@ -11,6 +11,11 @@ export type Seller = {
    */
   vatActive?: boolean;
   phone?: string;
+  /**
+   * Mentions légales du cabinet sous son numéro : RPM, IBAN et BIC, numéro de
+   * l'Ordre (app/domain/firm-legal.ts), figées avec la révision.
+   */
+  legal?: string[];
   /** Logo du cabinet en data URL (PNG, JPEG ou WebP), figé avec la révision. */
   logo?: string;
   kind?: "mikado" | "firm";

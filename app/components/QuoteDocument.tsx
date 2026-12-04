@@ -398,6 +398,7 @@ export function QuoteDocument({
         <div className="preline">{sellerLines(seller).address}</div>
         {sellerLines(seller).contact.join(" · ")}
         {seller?.vat && <div>{sellerVatLabel(seller)} : {seller.vat}</div>}
+        {seller?.legal?.map((l) => <div key={l}>{l}</div>)}
       </footer>
     </article>
   );
