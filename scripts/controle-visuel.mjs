@@ -11,6 +11,7 @@
 //   recouvert       un bouton, un lien ou un champ est caché par un autre élément
 //   debord-page     la page défile de côté
 //   hauteurs        des boutons alignés sur une même ligne n'ont pas la même hauteur
+//   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
 //
 // Le serveur doit tourner en mode démo (APP_DEMO_MODE=true). --base sert la vue
 // architecte (APP_DEMO_AS), --admin la vue Mikado Deco ; l'un ou l'autre peut manquer.
@@ -51,7 +52,8 @@ const ETATS = [
   ["/app/catalogue", null, ".dock-room > summary"],
   ["/app", null, ".pro-nav-end summary"],
 ];
-const PAGES_ADMIN = ["/app", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
+const ETATS_ADMIN = [["/app/marques", null, ".brand-edit-open"]];
+const PAGES_ADMIN = ["/app", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
 
 const only = args.pages ? args.pages.split(",") : null;
 const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");
@@ -70,7 +72,10 @@ function inspect() {
     const cls = [...e.classList].slice(0, 2).join(".");
     return `${e.tagName.toLowerCase()}${cls ? "." + cls : ""}${t ? ` « ${t.slice(0, 40)} »` : ""}`;
   };
+  // Fenêtre modale ouverte : le reste de la page est inerte, on ne contrôle qu'elle.
+  const modal = [...document.querySelectorAll("dialog[open]")].find((d) => d.matches(":modal"));
   const visible = (e) => {
+    if (modal && !modal.contains(e)) return false;
     const cs = getComputedStyle(e);
     if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
     const r = e.getBoundingClientRect();
@@ -230,6 +235,18 @@ function inspect() {
       out.push(["hauteurs", list.map(([e, h]) => `${label(e)} ${h}px`).join(" / ")]);
     }
   }
+  // 6. libellé décentré en hauteur dans un bouton à cadre ou à fond
+  for (const e of btns) {
+    const r = e.getBoundingClientRect();
+    if (r.height > 64) continue;
+    const lines = textRects(e).filter(({ node }) => !node.closest("svg"));
+    if (!lines.length) continue;
+    const top = Math.min(...lines.map(({ r }) => r.top)), bottom = Math.max(...lines.map(({ r }) => r.bottom));
+    const cs = getComputedStyle(e);
+    const boxTop = r.top + parseFloat(cs.borderTopWidth), boxBottom = r.bottom - parseFloat(cs.borderBottomWidth);
+    const gap = (top - boxTop) - (boxBottom - bottom);
+    if (Math.abs(gap) > 4) out.push(["decentre", `${label(e)} : libellé ${gap > 0 ? "trop bas" : "trop haut"} de ${Math.round(Math.abs(gap) / 2)}px`]);
+  }
   return out;
 }
 
@@ -266,7 +283,7 @@ for (const [role, base, pages] of targets) {
     const visits = [];
     for (const path of pages) {
       visits.push([path, null]);
-      if (role === "archi") for (const [p, fs, click] of ETATS) if (p === path && (!fs || fs.includes(f))) visits.push([path, click]);
+      for (const [p, fs, click] of role === "archi" ? ETATS : role === "admin" ? ETATS_ADMIN : []) if (p === path && (!fs || fs.includes(f))) visits.push([path, click]);
     }
     for (const [path, click] of visits) {
       if (only && !only.includes(path)) continue;

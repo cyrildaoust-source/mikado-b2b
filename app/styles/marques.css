@@ -50,34 +50,43 @@
   flex-direction: column;
   min-width: 0;
 }
-.brand-card.is-hidden .brand-cover {
+.brand-card.is-hidden .brand-cover > * {
   opacity: 0.45;
 }
+/* Vignette de marque : le logo sur fond blanc, ou le nom en capitales espacées
+   (même graphie que MIKADO PRO) tant qu'aucun logo n'est posé. */
 .brand-cover {
   display: grid;
   place-items: center;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 12px;
-  background: #f1efeb;
+  aspect-ratio: 3 / 2;
+  padding: 10% 12%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card, 14px);
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.2s ease;
 }
-.brand-cover img {
-  width: 100%;
-  height: 100%;
+.brand-card:hover .brand-cover {
+  border-color: var(--line-hover, #cfcfcb);
+}
+/* Tous les logos dans la même boîte : aucun ne crie plus fort que les autres. */
+.brand-logo {
+  display: block;
+  width: 80%;
+  height: 48px;
   object-fit: contain;
-  mix-blend-mode: multiply;
-  padding: 10%;
-  transition: transform 0.35s ease;
 }
-.brand-card:hover .brand-cover img {
-  transform: scale(1.03);
-}
-.brand-cover-initial {
-  color: var(--mikado, #1a3f8e);
-  font-size: 44px;
+.brand-wordmark {
+  max-width: 100%;
+  color: var(--ink);
+  font-size: 15px;
   font-weight: 500;
-  letter-spacing: -0.03em;
-  opacity: 0.55;
+  line-height: 1.35;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 .brand-body {
   display: grid;
@@ -195,30 +204,56 @@
 .brand-admin .brand-form {
   margin: 0;
 }
-.brand-edit {
+.brand-edit-open {
   margin-left: auto;
-}
-.brand-edit[open] {
-  flex: 1 1 100%;
-  margin-left: 0;
-}
-.brand-edit > summary {
-  display: inline-flex;
-  cursor: pointer;
-  color: var(--mikado, #1a3f8e);
+  min-height: var(--compact, 30px);
+  padding: 0 14px;
   font-size: 13px;
-  font-weight: 500;
-  list-style: none;
 }
-.brand-edit > summary::-webkit-details-marker {
-  display: none;
+
+/* Fenêtre « Modifier » : logo en tête, puis la fiche sur deux colonnes. */
+.brand-logo-edit {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
-.brand-edit[open] > summary {
-  margin-bottom: 10px;
+.brand-logo-preview {
+  aspect-ratio: 3 / 2;
+}
+.brand-logo-side {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.brand-logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.brand-logo-hint {
+  margin: 0;
+  font-size: var(--t-small);
+}
+.brand-logo-hint.error {
+  color: var(--error);
 }
 .brand-edit-form {
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+  align-items: start;
+}
+.brand-edit-form > fieldset,
+.brand-edit-form > label:has(textarea),
+.brand-edit-form > .brand-edit-help,
+.brand-edit-form > .brand-edit-actions {
+  grid-column: 1 / -1;
 }
 .brand-edit-form label,
 .brand-edit-form fieldset {
@@ -250,18 +285,15 @@
 }
 .brand-edit-pair {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+.brand-edit-pair + .brand-edit-pair {
+  margin-top: 8px;
 }
 .brand-add {
   justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mikado, #1a3f8e);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
+  margin-top: 8px;
 }
 .brand-edit-help {
   margin: 0;
@@ -294,10 +326,23 @@
   }
   .brand-cover {
     aspect-ratio: 1;
-    border-radius: 10px;
+    padding: 10px;
+    border-radius: var(--radius-field, 10px);
   }
-  .brand-cover-initial {
-    font-size: 30px;
+  .brand-logo {
+    width: 100%;
+    height: 32px;
+  }
+  .brand-wordmark {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .brand-logo-edit {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .brand-edit-form {
+    grid-template-columns: 1fr;
   }
   .brand-body {
     padding-top: 2px;
@@ -310,4 +355,7 @@
   .brand-link {
     min-height: 40px;
   }
+}
+.brand-edit-form fieldset > input + .brand-edit-pair {
+  margin-top: 8px;
 }

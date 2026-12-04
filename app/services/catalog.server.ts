@@ -101,7 +101,8 @@ export function netPrice(amount: string, taxesIncluded: boolean) {
 }
 
 export async function brandRules(): Promise<BrandRule[]> {
-  return db.brandSetting.findMany({ orderBy: { vendor: "asc" } });
+  // Sans les octets du logo : servis à part par /app/marques/logo.
+  return db.brandSetting.findMany({ orderBy: { vendor: "asc" }, omit: { logo: true } });
 }
 
 const cardFields = `id title vendor productType status
