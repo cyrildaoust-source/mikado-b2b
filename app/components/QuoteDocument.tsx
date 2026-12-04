@@ -87,14 +87,19 @@ export function QuoteDocument({
       (e) => !s.groups.some((g) => g.id === e.parent),
     );
   const row = (i: Line, rep: string, selected: boolean, caption: string) => (
-    <tr key={i.id} className={selected ? "retained" : "excluded"}>
+    <Fragment key={i.id}>
+    <tr className={`${selected ? "retained" : "excluded"}${i.parts?.length ? " lot-head" : ""}`}>
       <td>{rep}</td>
       <td>
         <div className="doc-product">
           {safeImage(i.image) && <img src={safeImage(i.image)} alt="" />}
           <div>
             <strong>{i.name}</strong>
-            <small>{i.sku}</small>
+            <small>
+              {i.parts?.length
+                ? `Lot de ${i.parts.length} produit${i.parts.length > 1 ? "s" : ""}`
+                : i.sku}
+            </small>
             {!i.variantId && i.detail && (
               <p className="preline line-detail">{i.detail}</p>
             )}
@@ -125,6 +130,17 @@ export function QuoteDocument({
         )}
       </td>
     </tr>
+    {/* Lot : ses produits en sous-lignes grises, sans prix propre. */}
+    {i.parts?.map((p) => (
+      <tr key={p.id} className={`lot-part-row ${selected ? "retained" : "excluded"}`}>
+        <td />
+        <td colSpan={cols - 1}>
+          {p.qty * i.qty} × {p.name}
+          {p.sku && <> · {p.sku}</>}
+        </td>
+      </tr>
+    ))}
+    </Fragment>
   );
   return (
     <article className="paper b2b-paper">

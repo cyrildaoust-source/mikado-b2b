@@ -10,7 +10,8 @@ import { grossUnit, type QuoteState } from "./quote";
 type Line = QuoteState["groups"][number]["items"][number];
 type Extra = QuoteState["extras"][number];
 
-const lineFields = (l: Line) => ({
+type Part = NonNullable<Line["parts"]>[number];
+const partFields = (l: Part) => ({
   id: l.id,
   name: l.name,
   detail: l.detail,
@@ -26,6 +27,11 @@ const lineFields = (l: Line) => ({
   // le total du client tombe alors au centime sur le prix du site.
   gross: grossUnit(l),
   ...(l.deliveryFee ? { deliveryFee: true } : {}),
+});
+// Lot : ses produits suivent, avec leurs seuls champs publics.
+const lineFields = (l: Line) => ({
+  ...partFields(l),
+  ...(l.parts?.length ? { parts: l.parts.map(partFields) } : {}),
 });
 
 export type ClientLine = ReturnType<typeof lineFields>;
@@ -64,7 +70,8 @@ export function clientQuote(s: QuoteState) {
 export type ClientQuote = ReturnType<typeof clientQuote>;
 
 /** Champs internes neutres : les calculs du devis tournent sans eux. */
-const blankLine = ({ gross, ...l }: ClientLine): Line => ({
+type ClientPart = ReturnType<typeof partFields>;
+const blankPart = ({ gross, ...l }: ClientPart): Part => ({
   ...l,
   sku: "",
   variantId: null,
@@ -73,6 +80,10 @@ const blankLine = ({ gross, ...l }: ClientLine): Line => ({
   sourceIncludesTax: gross != null,
   sourceVatRate: gross != null ? l.vatRate : null,
   ...(gross != null ? { exactGross: true } : {}),
+});
+const blankLine = ({ parts, ...l }: ClientLine): Line => ({
+  ...blankPart(l),
+  ...(parts?.length ? { parts: parts.map(blankPart) } : {}),
 });
 const blankAddress = {
   address1: "",

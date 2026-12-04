@@ -263,7 +263,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       const q = await getQuote(c.shop, id);
       if (q.version !== version || q.status !== "draft") throw Error("Rechargez le devis avant de compléter ses photos.");
       const state = quoteSchema.parse(JSON.parse(q.state));
-      const lines = [...state.groups.flatMap(g => g.items), ...state.extras];
+      const lines = [...state.groups.flatMap(g => g.items.flatMap(i => [i, ...(i.parts ?? [])])), ...state.extras];
       const ids = [...new Set(lines.filter(l => !l.image && l.variantId).map(l => l.variantId!))];
       const photos = new Map<string, string>();
       for (let start = 0; start < ids.length; start += 100) {

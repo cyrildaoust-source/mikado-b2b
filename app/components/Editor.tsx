@@ -40,6 +40,8 @@ import {
   withClientNames,
   optionsOf,
   services,
+  makeLot,
+  addToLot,
   type Line,
 } from "../domain/quote";
 import type { getQuote } from "../services/quotes.server";
@@ -57,6 +59,7 @@ import { Modal } from "./quote/Modal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
 import { ProductRow } from "./quote/ProductRow";
+import { LotRow } from "./quote/LotRow";
 import { QuoteSummary } from "./quote/QuoteSummary";
 import { PaymentTerms } from "./quote/PaymentTerms";
 import { CustomerCard, AddressFields } from "./quote/CustomerCard";
@@ -76,6 +79,8 @@ type Target = {
   extra?: boolean;
   /** Option rattachée à ce groupe (produit du devis). */
   parent?: string;
+  /** Produits ajoutés à ce lot. */
+  lot?: string;
 };
 /** Brouillon de la fiche client : noms retrouvés, facturation pré-remplie. */
 function draftFrom(s: QuoteState): QuoteState {
@@ -319,6 +324,18 @@ export default function Editor({
       ...i,
       id: crypto.randomUUID(),
     }));
+    if (target.lot) {
+      const lot = s.groups.flatMap((g) => g.items).find((i) => i.id === target.lot);
+      if (lot?.parts?.some((p) => lines.some((l) => l.variantId && l.variantId === p.variantId))) {
+        setError(
+          `Ce produit est déjà dans le lot « ${lot.name} ». Changez sa quantité dans le lot.`,
+        );
+        return;
+      }
+      change((previous) => addToLot(previous, target.lot!, lines), reversible);
+      setPicker(null);
+      return;
+    }
     // La même variante ne se propose pas deux fois pour un même produit.
     const owner = target.group || target.parent;
     if (owner) {
@@ -403,7 +420,7 @@ export default function Editor({
     let variant = card.id;
     if ((card.variants || 1) > 1) {
       // Plusieurs finitions : on choisit, sans celles déjà proposées pour ce produit.
-      const owner = target.group || target.parent;
+      const owner = target.lot ? undefined : target.group || target.parent;
       const g = owner ? s.groups.find((x) => x.id === owner) : undefined;
       const chosen = await chooseFinish({
         numericId: card.numericId,
@@ -414,7 +431,9 @@ export default function Editor({
               l.variantId ? [l.variantId, l.name] : [l.name],
             )
           : [],
-        action: target.extra
+        action: target.lot
+          ? "Ajouter au lot"
+          : target.extra
           ? "Ajouter en option"
           : target.group
             ? "Proposer en alternative"
@@ -466,6 +485,29 @@ export default function Editor({
       })
       .catch(() => {});
   }
+  // Lot : le catalogue ajoute les produits du lot, un par +, jusqu'à « Terminé ».
+  function aimLot(lot: Line) {
+    if (!onCatalogueTarget) {
+      void pick({ kind: "products", lot: lot.id });
+      return;
+    }
+    onCatalogueTarget({
+      group: lot.id,
+      name: lot.name,
+      mode: "lot",
+      taken: (lot.parts ?? []).flatMap((l) =>
+        l.variantId ? [l.variantId, l.name] : [l.name],
+      ),
+    });
+  }
+  // Fait un lot du produit, puis ouvre le catalogue pour le compléter.
+  function startLot(item: Line) {
+    const id = crypto.randomUUID();
+    const next = makeLot(s, item.id, id);
+    change(next, true);
+    const lot = next.groups.flatMap((g) => g.items).find((i) => i.id === id);
+    if (lot) aimLot(lot);
+  }
   // Outil pro : « Ajouter un produit » ouvre le catalogue du devis sur la pièce,
   // pas une fenêtre de choix (Cyril, 04/12/2026). Sans pièce : la dernière.
   function aimRoom(section?: { id: string; title: string }) {
@@ -486,7 +528,9 @@ export default function Editor({
       const card = (e as CustomEvent<CatalogueCard>).detail;
       addCardRef.current(
         card,
-        card.group && card.mode === "option"
+        card.group && card.mode === "lot"
+          ? { kind: "products", lot: card.group }
+          : card.group && card.mode === "option"
           ? { kind: "products", extra: true, parent: card.group }
           : card.group
             ? { kind: "products", group: card.group }
@@ -777,6 +821,34 @@ export default function Editor({
                               : { kind: "group", groupId: g.id },
                             i.name,
                           )}
+                          {i.parts ? (
+                            <LotRow
+                              priceLocked={!admin}
+                              line={i}
+                              base={n ? g.items[0] : undefined}
+                              selected={g.items.length > 1 && g.selected === i.id}
+                              onSelect={
+                                g.items.length > 1
+                                  ? () =>
+                                      change({
+                                        ...s,
+                                        groups: s.groups.map((x) =>
+                                          x.id === g.id ? { ...x, selected: i.id } : x,
+                                        ),
+                                      })
+                                  : undefined
+                              }
+                              onChange={(p) => patch(i.id, p)}
+                              onRemove={() => remove(i.id)}
+                              onPartQty={(id, qty) => change(setQuantity(s, id, qty))}
+                              onRemovePart={(id) => remove(id)}
+                              onAddPart={() => aimLot(i)}
+                              adding={
+                                catalogueTarget?.mode === "lot" &&
+                                catalogueTarget.group === i.id
+                              }
+                            />
+                          ) : (
                           <ProductRow
                             priceLocked={!admin}
                             line={i}
@@ -798,6 +870,7 @@ export default function Editor({
                             onChange={(p) => patch(i.id, p)}
                             onRemove={() => remove(i.id)}
                           />
+                          )}
                         </div>
                       ))}
                       {optionsOf(s, g.id).map((e) => (
@@ -857,8 +930,10 @@ export default function Editor({
                                   : pick({ kind: "products", group: g.id })
                               }
                             >
-                              <span className="wide-only">Proposer une </span>
-                              alternative
+                              <span>
+                                <span className="wide-only">Proposer une </span>
+                                alternative
+                              </span>
                             </button>
                             <button
                               type="button"
@@ -874,9 +949,25 @@ export default function Editor({
                                     })
                               }
                             >
-                              <span className="wide-only">Ajouter une </span>
-                              option
+                              <span>
+                                <span className="wide-only">Ajouter une </span>
+                                option
+                              </span>
                             </button>
+                            {!g.items[0].parts && (
+                              <button
+                                type="button"
+                                className="add-action"
+                                aria-label="Faire un lot"
+                                title="Vendre ce produit avec d’autres, comme un seul choix"
+                                onClick={() => startLot(g.items[0])}
+                              >
+                                <span>
+                                  <span className="wide-only">Faire un </span>
+                                  lot
+                                </span>
+                              </button>
+                            )}
                           </>
                         )}
                         <details>

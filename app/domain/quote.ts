@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { expandLine } from "./lot";
+export { expandLine, isLot } from "./lot";
 const text = z.string().max(4000);
 const cent = z.number().int().min(0).max(1000000000000);
 export const addressSchema = z.object({
@@ -22,7 +24,7 @@ export function dashed(name: string): string {
   return name.replace(/\s+\/\s+/g, " - ");
 }
 
-export const lineSchema = z.object({
+const baseLine = z.object({
   id: z.string().min(1).max(100),
   name: z.string().min(1, "La désignation est obligatoire.").max(250).transform(dashed),
   sku: z.string().max(150).default(""),
@@ -61,6 +63,12 @@ export const lineSchema = z.object({
   family: z.string().max(150).optional(),
   // Marque (vendor Shopify) : commandes de Mikado Deco par marque.
   vendor: z.string().max(250).optional(),
+});
+/** Produit d'un lot : une ligne ordinaire, sa quantité est celle d'un lot. */
+export const partSchema = baseLine;
+export const lineSchema = baseLine.extend({
+  // Lot : les produits vendus ensemble. Le prix de la ligne est leur somme.
+  parts: z.array(baseLine).min(1).max(20).optional(),
 });
 export const quoteSchema = z
   .object({
@@ -136,7 +144,7 @@ export const quoteSchema = z
   .superRefine((s, ctx) => {
     if (
       s.taxPolicy === "BE21" &&
-      [...s.groups.flatMap((g) => g.items), ...s.extras].some(
+      [...s.groups.flatMap((g) => g.items.flatMap(expandLine)), ...s.extras].some(
         (l) => !l.taxable || l.vatRate !== 21,
       )
     )
@@ -173,7 +181,7 @@ export const quoteSchema = z
           code: "custom",
           message: "Les quantités liées doivent être identiques.",
         });
-      for (const i of g.items) {
+      for (const i of g.items.flatMap((i) => [i, ...(i.parts ?? [])])) {
         if (ids.has(i.id))
           ctx.addIssue({
             code: "custom",
@@ -206,7 +214,8 @@ export const quoteSchema = z
     )
       ctx.addIssue({ code: "custom", message: "Date de validité incorrecte." });
   })
-  .transform((s) => {
+  .transform((raw) => {
+    const s = { ...raw, groups: raw.groups.map((g) => ({ ...g, items: g.items.map(syncLot) })) };
     const base = chargeBase(s);
     return {
       ...s,
@@ -248,13 +257,14 @@ type PricedLine = Pick<
   | "sourceIncludesTax"
   | "sourceVatRate"
   | "exactGross"
->;
+> & { parts?: PricedLine[] };
 /**
  * Prix unitaire TVAC de la boutique quand la ligne en part sans changement :
  * prix Shopify TVAC, même taux de TVA, prix HTVA non modifié. Sinon null.
  */
 export function grossUnit(l: PricedLine): number | null {
   if (
+    l.parts?.length ||
     !l.exactGross ||
     !l.taxable ||
     l.vatRate === null ||
@@ -282,20 +292,51 @@ const includedTax = (gross: number, rate: number) =>
  * Total HTVA d'une ligne. Une ligne au prix TVAC de la boutique part de ce
  * prix : deux chaises à 50 € font 100,00 € TVAC, pas 99,99 €.
  */
-export const lineTotal = (l: PricedLine) => {
+export const lineTotal = (l: PricedLine): number => {
+  if (l.parts?.length)
+    return expandLine(l).reduce((n, p) => n + lineTotal(p), 0);
   const g = lineGross(l);
   if (g !== null) return g - includedTax(g, l.vatRate!);
   return Math.round((l.price * l.qty * (100 - l.discount)) / 100);
 };
-export const lineTax = (l: PricedLine) => {
+export const lineTax = (l: PricedLine): number => {
+  if (l.parts?.length) return expandLine(l).reduce((n, p) => n + lineTax(p), 0);
   if (!l.taxable || l.vatRate === null) return 0;
   const g = lineGross(l);
   if (g !== null) return includedTax(g, l.vatRate);
   return Math.round((lineTotal(l) * l.vatRate) / 100);
 };
+/** Choix retenu d'un produit du devis : une ligne, ou un lot. */
+export const chosen = <G extends { selected: string; items: { id: string }[] }>(g: G) =>
+  (g.items.find((i) => i.id === g.selected) ?? g.items[0]) as G["items"][number];
+/**
+ * Lot recalculé depuis ses produits : prix unitaire (somme pour un lot),
+ * prix confirmé si tous le sont, TVA commune, photo du premier produit.
+ * Un lot n'a pas de variante Shopify : ses produits en ont.
+ */
+export function syncLot<L extends Line>(l: L): L {
+  if (!l.parts?.length) return l;
+  const rates = new Set(l.parts.map((p) => p.vatRate));
+  return {
+    ...l,
+    price: l.parts.reduce((n, p) => n + p.price * p.qty, 0),
+    priceConfirmed: l.parts.every((p) => p.priceConfirmed),
+    taxable: l.parts.every((p) => p.taxable),
+    vatRate: rates.size === 1 ? l.parts[0].vatRate : null,
+    variantId: null,
+    sourcePrice: null,
+    sourceIncludesTax: false,
+    sourceVatRate: null,
+    exactGross: undefined,
+    image: l.image || l.parts.find((p) => p.image)?.image || "",
+    family: l.family || l.parts[0].family,
+  };
+}
+/** Lignes retenues, un lot donnant une ligne par produit (commande Shopify,
+ *  marques, facturation). */
 export function selectedLines(s: QuoteState) {
   return [
-    ...s.groups.map((g) => g.items.find((i) => i.id === g.selected)!),
+    ...s.groups.flatMap((g) => expandLine(chosen(g))),
     ...s.extras.filter((e) => e.selected),
   ];
 }
@@ -383,7 +424,19 @@ export function setQuantity(
   return {
     ...s,
     groups: s.groups.map((g) =>
-      g.items.some((i) => i.id === id)
+      g.items.some((i) => i.parts?.some((p) => p.id === id))
+        ? {
+            ...g,
+            items: g.items.map((i) =>
+              i.parts?.some((p) => p.id === id)
+                ? syncLot({
+                    ...i,
+                    parts: i.parts.map((p) => (p.id === id ? { ...p, qty } : p)),
+                  })
+                : i,
+            ),
+          }
+        : g.items.some((i) => i.id === id)
         ? {
             ...g,
             items: g.items.map((i) =>
@@ -399,7 +452,14 @@ export function setQuantity(
 export function removeLine(s: QuoteState, id: string): QuoteState {
   const sectionOrder = quoteSections(s).map((section) => section.id);
   const remainingGroups = s.groups.flatMap((group) => {
-    const items = group.items.filter((item) => item.id !== id);
+    // Un produit retiré d'un lot ; le lot vidé part avec son dernier produit.
+    const items = group.items
+      .filter((item) => item.id !== id)
+      .flatMap((item) => {
+        if (!item.parts?.some((p) => p.id === id)) return [item];
+        const parts = item.parts.filter((p) => p.id !== id);
+        return parts.length ? [syncLot({ ...item, parts })] : [];
+      });
     if (!items.length) return [];
     return [
       {
@@ -463,9 +523,13 @@ export function withExactGross(s: QuoteState): QuoteState {
       : l;
   return {
     ...s,
-    groups: s.groups.map((g) => ({ ...g, items: g.items.map(mark) })),
+    groups: s.groups.map((g) => ({ ...g, items: g.items.map((i) => eachPart(mark(i), mark)) })),
     extras: s.extras.map(mark),
   };
+}
+/** Applique une transformation de ligne aux produits d'un lot. */
+function eachPart<L extends Line>(l: L, f: (p: Line) => Line): L {
+  return l.parts ? syncLot({ ...l, parts: l.parts.map(f) }) : l;
 }
 export function upgradeQuote(s: QuoteState): QuoteState {
   const convert = (l: Line) => ({
@@ -482,7 +546,7 @@ export function upgradeQuote(s: QuoteState): QuoteState {
     groups: s.groups.map((g) => ({
       ...g,
       syncQty: g.items.every((i) => i.qty === g.items[0].qty),
-      items: g.items.map(convert),
+      items: g.items.map((i) => eachPart(convert(i), convert)),
     })),
     extras: s.extras.map((e) => ({ ...convert(e), selected: e.selected })),
   });
@@ -736,7 +800,10 @@ export function applyMikadoPolicy(s: QuoteState): QuoteState {
       previous.payment === "legacy" && previous.depositPercent !== null
         ? "deposit"
         : previous.payment,
-    groups: previous.groups.map((g) => ({ ...g, items: g.items.map(convert) })),
+    groups: previous.groups.map((g) => ({
+      ...g,
+      items: g.items.map((i) => eachPart(convert(i), convert)),
+    })),
     extras: previous.extras.map((e) => ({
       ...convert(e),
       selected: e.selected,
@@ -821,4 +888,56 @@ export function setDeliveryFee(
       selected: true,
     });
   return repriceExtras({ ...s, extras });
+}
+
+/**
+ * Fait un lot du produit retenu d'une ligne du devis : le produit devient le
+ * premier produit du lot, qui garde sa quantité et sa remise. On y ajoute
+ * ensuite les autres produits.
+ */
+export function makeLot(
+  s: QuoteState,
+  itemId: string,
+  lotId: string = crypto.randomUUID(),
+): QuoteState {
+  return {
+    ...s,
+    groups: s.groups.map((g) => ({
+      ...g,
+      selected: g.selected === itemId ? lotId : g.selected,
+      items: g.items.map((i) =>
+        i.id !== itemId || i.parts
+          ? i
+          : syncLot({
+              ...i,
+              id: lotId,
+              image: "",
+              sku: "",
+              detail: "",
+              parts: [{ ...i, qty: 1, discount: 0 }],
+            }),
+      ),
+    })),
+  };
+}
+
+/** Ajoute des produits à un lot, une unité chacun. */
+export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteState {
+  return {
+    ...s,
+    groups: s.groups.map((g) => ({
+      ...g,
+      items: g.items.map((i) =>
+        i.id === lotId && i.parts
+          ? syncLot({
+              ...i,
+              parts: [
+                ...i.parts,
+                ...lines.map(({ parts: _, ...p }) => ({ ...p, qty: 1, discount: 0 })),
+              ].slice(0, 20),
+            })
+          : i,
+      ),
+    })),
+  };
 }
