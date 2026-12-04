@@ -1,3 +1,4 @@
+import { dashed } from "../domain/quote";
 import { memo } from "./memo.server";
 import db from "../db.server";
 import { cents } from "../domain/quote";
@@ -144,7 +145,7 @@ function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
 
 const numeric = (gid: string) => gid.split("/").pop() || "";
 export const finish = (title: string) =>
-  title === "Default Title" ? "" : title;
+  title === "Default Title" ? "" : dashed(title);
 
 type RawListed = RawCard & { variants: { nodes: { id: string; title: string }[] } };
 

@@ -1081,3 +1081,17 @@ dialog.photo-viewer::backdrop {
     padding-bottom: 80px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Devis : « Ajouter un produit » d'une pièce ouvre le catalogue sur     */
+/* cette pièce (04/12/2026). La pièce visée est soulignée d'un filet.  */
+/* ------------------------------------------------------------------ */
+.room-banner small {
+  display: block;
+  color: var(--ink-2);
+}
+.quote-lot.is-target {
+  border-radius: var(--radius-card);
+  outline: 2px solid var(--mikado);
+  outline-offset: 8px;
+}

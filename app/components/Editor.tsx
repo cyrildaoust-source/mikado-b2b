@@ -26,6 +26,8 @@ import {
   quoteSchema,
   lineSchema,
   quoteSections,
+  addRoom,
+  fillRoom,
   removeLine,
   setChargeMode,
   setQuantity,
@@ -200,7 +202,7 @@ export default function Editor({
       ["creating", "uncertain", "complete"].includes(
         q.conversion?.status || "",
       ),
-    sections = quoteSections(s);
+    sections = quoteSections(s, { empty: true });
   const current = q.revisions.find(
       (r) => r.version === q.version && r.publishedNumber,
     ),
@@ -390,10 +392,7 @@ export default function Editor({
         groups = [...previous.groups];
       if (insertAfter >= 0) groups.splice(insertAfter + 1, 0, ...newGroups);
       else groups.push(...newGroups);
-      return {
-        ...previous,
-        groups,
-      };
+      return fillRoom({ ...previous, groups }, sectionId);
     }, reversible);
     setPicker(null);
   }
@@ -467,6 +466,19 @@ export default function Editor({
       })
       .catch(() => {});
   }
+  // Outil pro : « Ajouter un produit » ouvre le catalogue du devis sur la pièce,
+  // pas une fenêtre de choix (Cyril, 04/12/2026). Sans pièce : la dernière.
+  function aimRoom(section?: { id: string; title: string }) {
+    if (!onCatalogueTarget) return false;
+    onCatalogueTarget({
+      group: "",
+      mode: "room",
+      section: section?.id || "",
+      name: section?.title || "le devis",
+      taken: [],
+    });
+    return true;
+  }
   const addCardRef = useRef(addCard);
   addCardRef.current = addCard;
   useEffect(() => {
@@ -478,7 +490,9 @@ export default function Editor({
           ? { kind: "products", extra: true, parent: card.group }
           : card.group
             ? { kind: "products", group: card.group }
-            : { kind: "products" },
+            : card.section
+              ? { kind: "products", section: card.section }
+              : { kind: "products" },
       );
     };
     window.addEventListener(CATALOGUE_ADD, onAdd);
@@ -552,7 +566,8 @@ export default function Editor({
           e.stopPropagation();
           catalogueDrag.current = null;
           setDropAt(null);
-          if (catalogueTarget) onCatalogueTarget?.(null);
+          // Une pièce visée reste ouverte : on y glisse plusieurs produits.
+          if (catalogueTarget && catalogueTarget.mode !== "room") onCatalogueTarget?.(null);
           void addCard(
             card,
             target.kind === "group"
@@ -633,12 +648,12 @@ export default function Editor({
                   <button onClick={() => setNewLot(true)}>
                     Ajouter une pièce
                   </button>
-                  <button onClick={() => pick({ kind: "products" })}>
+                  <button onClick={() => aimRoom(sections.at(-1)) || pick({ kind: "products" })}>
                     Ajouter des produits
                   </button>
                 </div>
               </div>
-              {!s.groups.length && (
+              {!sections.length && (
                 <div
                   className={`empty-state${dropAt === "vide" ? " drop-over" : ""}`}
                   {...dropProps("vide", {
@@ -655,7 +670,7 @@ export default function Editor({
                   </p>
                   <button
                     className="primary"
-                    onClick={() => pick({ kind: "products" })}
+                    onClick={() => aimRoom() || pick({ kind: "products" })}
                   >
                     Choisir des produits
                   </button>
@@ -663,7 +678,12 @@ export default function Editor({
               )}
               {sections.map((section) => (
                 <div
-                  className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}`}
+                  className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}${
+                    catalogueTarget?.mode === "room" &&
+                    (catalogueTarget.section || sections.at(-1)?.id) === section.id
+                      ? " is-target"
+                      : ""
+                  }`}
                   id={`lot-${section.id}`}
                   key={section.id}
                   {...dropProps(`s:${section.id}`, {
@@ -675,11 +695,18 @@ export default function Editor({
                   <div className="lot-heading">
                     <input
                       aria-label={`Nom de la pièce ${section.title}`}
-                      value={section.groups[0]?.section ?? ""}
+                      value={section.groups[0]?.section ?? section.title}
                       placeholder="Produits"
                       maxLength={150}
                       onChange={(e) =>
-                        change({
+                        section.groups.length === 0
+                          ? change({
+                              ...s,
+                              rooms: s.rooms?.map((r) =>
+                                r.id === section.id ? { ...r, title: e.target.value } : r,
+                              ),
+                            })
+                          : change({
                           ...s,
                           groups: s.groups.map((g) =>
                             section.groups.some((x) => x.id === g.id)
@@ -693,7 +720,18 @@ export default function Editor({
                         })
                       }
                     />
-                    <span>
+                    {section.groups.length === 0 && (
+                      <button
+                        type="button"
+                        className="text-button lot-remove"
+                        onClick={() =>
+                          change({ ...s, rooms: s.rooms?.filter((r) => r.id !== section.id) }, true)
+                        }
+                      >
+                        Retirer la pièce
+                      </button>
+                    )}
+                    {section.groups.length > 0 && <span>
                       {money(
                         section.groups.reduce(
                           (n, g) =>
@@ -705,7 +743,7 @@ export default function Editor({
                         ),
                       )}{" "}
                       HTVA
-                    </span>
+                    </span>}
                   </div>
                   {section.groups.length > 0 && (
                     <div className="line-head" aria-hidden="true">
@@ -920,7 +958,7 @@ export default function Editor({
                     <button
                       className="add-action"
                       onClick={() =>
-                        pick({ kind: "products", section: section.id })
+                        aimRoom(section) || pick({ kind: "products", section: section.id })
                       }
                     >
                       Ajouter un produit
@@ -1913,12 +1951,18 @@ export default function Editor({
                 title = String(data.get("title")),
                 id = crypto.randomUUID();
               setNewLot(false);
-              pick({ kind: "products", section: id, sectionTitle: title });
+              change((current) => addRoom(current, title, id), true);
+              // La nouvelle pièce, vide, vient à l'écran ; on y ajoute des produits quand on veut.
+              requestAnimationFrame(() =>
+                document
+                  .getElementById(`lot-${id}`)
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+              );
             }}
           >
             <p className="muted">
-              Nommez la pièce (salon, cuisine, chambre…), puis choisissez ses
-              produits.
+              Nommez la pièce (salon, cuisine, chambre…). Vous y ajouterez des
+              produits quand vous voudrez.
             </p>
             <label>
               Nom de la pièce
@@ -1933,7 +1977,7 @@ export default function Editor({
               <button type="button" onClick={() => setNewLot(false)}>
                 Annuler
               </button>
-              <button className="primary">Choisir les produits</button>
+              <button className="primary">Créer la pièce</button>
             </footer>
           </form>
         </Modal>
