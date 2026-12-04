@@ -169,14 +169,16 @@ function inspect() {
     const x = Math.min(Math.max(r.left + r.width / 2, 0), vw - 1), y = r.top + r.height / 2;
     if (y < 0 || y > vh || r.right < 0 || r.left > vw) continue;
     if (["checkbox", "radio", "file", "range"].includes(e.type) && cs.opacity !== "1") continue;
-    // hors de la partie visible d'une bande qui défile de côté : on la fait glisser pour l'atteindre
+    // hors de la partie visible d'une zone qui défile (bande de côté, volet en hauteur) :
+    // on la fait défiler pour l'atteindre
     let offStrip = false;
     for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
-      const o = getComputedStyle(sc).overflowX;
-      if ((o === "auto" || o === "scroll") && sc.scrollWidth > sc.clientWidth + 1) {
-        const sr = sc.getBoundingClientRect();
+      const cs2 = getComputedStyle(sc);
+      const sr = sc.getBoundingClientRect();
+      if ((cs2.overflowX === "auto" || cs2.overflowX === "scroll") && sc.scrollWidth > sc.clientWidth + 1)
         if (x < sr.left + 4 || x > sr.right - 4) offStrip = true;
-      }
+      if ((cs2.overflowY === "auto" || cs2.overflowY === "scroll") && sc.scrollHeight > sc.clientHeight + 1)
+        if (y < sr.top + 4 || y > sr.bottom - 4) offStrip = true;
     }
     if (offStrip) continue;
     const top = document.elementFromPoint(x, y);

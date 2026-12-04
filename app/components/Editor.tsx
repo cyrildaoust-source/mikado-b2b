@@ -26,6 +26,8 @@ import {
   quoteSchema,
   lineSchema,
   quoteSections,
+  addRoom,
+  fillRoom,
   removeLine,
   setChargeMode,
   setQuantity,
@@ -200,7 +202,7 @@ export default function Editor({
       ["creating", "uncertain", "complete"].includes(
         q.conversion?.status || "",
       ),
-    sections = quoteSections(s);
+    sections = quoteSections(s, { empty: true });
   const current = q.revisions.find(
       (r) => r.version === q.version && r.publishedNumber,
     ),
@@ -390,10 +392,7 @@ export default function Editor({
         groups = [...previous.groups];
       if (insertAfter >= 0) groups.splice(insertAfter + 1, 0, ...newGroups);
       else groups.push(...newGroups);
-      return {
-        ...previous,
-        groups,
-      };
+      return fillRoom({ ...previous, groups }, sectionId);
     }, reversible);
     setPicker(null);
   }
@@ -638,7 +637,7 @@ export default function Editor({
                   </button>
                 </div>
               </div>
-              {!s.groups.length && (
+              {!sections.length && (
                 <div
                   className={`empty-state${dropAt === "vide" ? " drop-over" : ""}`}
                   {...dropProps("vide", {
@@ -675,11 +674,18 @@ export default function Editor({
                   <div className="lot-heading">
                     <input
                       aria-label={`Nom de la pièce ${section.title}`}
-                      value={section.groups[0]?.section ?? ""}
+                      value={section.groups[0]?.section ?? section.title}
                       placeholder="Produits"
                       maxLength={150}
                       onChange={(e) =>
-                        change({
+                        section.groups.length === 0
+                          ? change({
+                              ...s,
+                              rooms: s.rooms?.map((r) =>
+                                r.id === section.id ? { ...r, title: e.target.value } : r,
+                              ),
+                            })
+                          : change({
                           ...s,
                           groups: s.groups.map((g) =>
                             section.groups.some((x) => x.id === g.id)
@@ -693,7 +699,18 @@ export default function Editor({
                         })
                       }
                     />
-                    <span>
+                    {section.groups.length === 0 && (
+                      <button
+                        type="button"
+                        className="text-button lot-remove"
+                        onClick={() =>
+                          change({ ...s, rooms: s.rooms?.filter((r) => r.id !== section.id) }, true)
+                        }
+                      >
+                        Retirer la pièce
+                      </button>
+                    )}
+                    {section.groups.length > 0 && <span>
                       {money(
                         section.groups.reduce(
                           (n, g) =>
@@ -705,7 +722,7 @@ export default function Editor({
                         ),
                       )}{" "}
                       HTVA
-                    </span>
+                    </span>}
                   </div>
                   {section.groups.length > 0 && (
                     <div className="line-head" aria-hidden="true">
@@ -1913,12 +1930,18 @@ export default function Editor({
                 title = String(data.get("title")),
                 id = crypto.randomUUID();
               setNewLot(false);
-              pick({ kind: "products", section: id, sectionTitle: title });
+              change((current) => addRoom(current, title, id), true);
+              // La nouvelle pièce, vide, vient à l'écran ; on y ajoute des produits quand on veut.
+              requestAnimationFrame(() =>
+                document
+                  .getElementById(`lot-${id}`)
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+              );
             }}
           >
             <p className="muted">
-              Nommez la pièce (salon, cuisine, chambre…), puis choisissez ses
-              produits.
+              Nommez la pièce (salon, cuisine, chambre…). Vous y ajouterez des
+              produits quand vous voudrez.
             </p>
             <label>
               Nom de la pièce
@@ -1933,7 +1956,7 @@ export default function Editor({
               <button type="button" onClick={() => setNewLot(false)}>
                 Annuler
               </button>
-              <button className="primary">Choisir les produits</button>
+              <button className="primary">Créer la pièce</button>
             </footer>
           </form>
         </Modal>

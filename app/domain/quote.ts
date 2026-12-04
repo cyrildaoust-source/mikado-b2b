@@ -106,6 +106,13 @@ export const quoteSchema = z
         }),
       )
       .max(200),
+    // Pièces créées sans produit (Cyril, 04/12/2026) : « Ajouter une pièce »
+    // crée la pièce vide. Elle quitte cette liste dès qu'un produit y entre ;
+    // le PDF et la page client ne montrent pas une pièce vide.
+    rooms: z
+      .array(z.object({ id: z.string().min(1).max(100), title: z.string().max(150) }))
+      .max(50)
+      .optional(),
     // Options et prestations. Une option rattachée (parent = groupe) se
     // présente sous son produit, dans sa pièce ; sans parent, c'est une
     // prestation (menuisier, carreleur, livraison…). Cochée, elle entre au total.
@@ -728,7 +735,9 @@ export function applyMikadoPolicy(s: QuoteState): QuoteState {
     })),
   });
 }
-export function quoteSections(s: QuoteState) {
+/** Pièces du devis dans l'ordre ; `empty` ajoute à la fin les pièces encore vides
+ *  (éditeur, catalogue, mood board), absentes du PDF et de la page client. */
+export function quoteSections(s: QuoteState, { empty = false }: { empty?: boolean } = {}) {
   const map = new Map<
     string,
     { id: string; title: string; groups: QuoteState["groups"] }
@@ -739,7 +748,22 @@ export function quoteSections(s: QuoteState) {
       map.set(id, { id, title: g.section || "Produits", groups: [] });
     map.get(id)!.groups.push(g);
   }
+  if (empty)
+    for (const r of s.rooms ?? [])
+      if (!map.has(r.id)) map.set(r.id, { id: r.id, title: r.title, groups: [] });
   return [...map.values()];
+}
+
+/** Ajoute une pièce vide à la fin du devis. */
+export function addRoom(s: QuoteState, title: string, id: string = crypto.randomUUID()): QuoteState {
+  return { ...s, rooms: [...(s.rooms ?? []), { id, title: title.trim().slice(0, 150) }] };
+}
+
+/** Une pièce qui reçoit un produit n'est plus une pièce vide. */
+export function fillRoom(s: QuoteState, id: string): QuoteState {
+  if (!s.rooms?.some((r) => r.id === id)) return s;
+  const rooms = s.rooms.filter((r) => r.id !== id);
+  return { ...s, rooms: rooms.length ? rooms : undefined };
 }
 
 /**

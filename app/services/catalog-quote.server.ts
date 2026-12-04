@@ -4,6 +4,7 @@ import {
   lineSchema,
   quoteSchema,
   quoteSections,
+  fillRoom,
   removeLine,
   repriceExtras,
   upgradeQuote,
@@ -80,7 +81,7 @@ export function addLineToState(
       }),
     );
   }
-  const sections = quoteSections(s),
+  const sections = quoteSections(s, { empty: true }),
     chosen =
       placement.kind === "section"
         ? sections.find((x) => x.id === placement.id)
@@ -96,7 +97,7 @@ export function addLineToState(
   // repriceExtras : la livraison au pourcentage suit les produits ajoutés.
   return repriceExtras(
     quoteSchema.parse({
-      ...s,
+      ...fillRoom(s, sectionId),
       groups: [
         ...s.groups,
         {

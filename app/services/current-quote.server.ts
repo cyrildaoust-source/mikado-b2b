@@ -92,7 +92,7 @@ export async function quotePanel(
     number: q.number,
     title: q.title,
     total: totals(s).total,
-    sections: quoteSections(s).map((section) => ({
+    sections: quoteSections(s, { empty: true }).map((section) => ({
       id: section.id,
       title: section.title,
       groups: section.groups.map((g) => {
