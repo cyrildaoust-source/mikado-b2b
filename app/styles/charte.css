@@ -881,3 +881,104 @@ dialog.photo-viewer::backdrop {
   background: var(--danger-soft);
   color: var(--danger);
 }
+
+/* ------------------------------------------------------------------ */
+/* Catalogue : choix de la pièce dans la barre du bas (04/12/2026)      */
+/* ------------------------------------------------------------------ */
+.catalogue-dock .dock-room {
+  position: static;
+  flex: none;
+  min-width: 0;
+}
+.catalogue-dock .dock-room > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+  min-height: 44px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  cursor: pointer;
+}
+.catalogue-dock .dock-room > summary:hover {
+  border-color: var(--line-hover);
+}
+.catalogue-dock .dock-room[open] > summary {
+  border-color: var(--ink);
+}
+.dock-room-label {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+  text-align: left;
+}
+.dock-room-label small {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.dock-room-label strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* La pièce retenue est marquée à l'encre, comme un filtre choisi. */
+.dock-room > div button.active {
+  background: var(--ground);
+  font-weight: 500;
+}
+.dock-room > div button.active::after {
+  content: "✓";
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--ink);
+}
+.dock-room > div {
+  left: auto;
+  right: auto;
+}
+
+/* Téléphone : devis, « Changer » et « Ouvrir » sur la première rangée,
+   la pièce sur toute la largeur dessous. */
+@media (max-width: 700px) {
+  .catalogue-dock .dock-room {
+    order: 5;
+    flex: 1 1 100%;
+  }
+  .catalogue-dock .dock-room > summary {
+    max-width: none;
+    justify-content: space-between;
+  }
+  .dock-room-label {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .dock-room-label small {
+    flex: none;
+    font-size: 12px;
+  }
+  .catalogue-dock .dock-room > div {
+    left: 8px;
+    right: 8px;
+    min-width: 0;
+    max-width: none;
+    width: auto;
+  }
+  .pro-app:has(.dock-room) .pro-footer {
+    padding-bottom: 160px;
+  }
+}
+/* iPad : avec le choix de la pièce, l'aide n'a plus la place (un mot par
+   ligne) ; le bouton « Ajouter dans » se suffit. */
+@media (max-width: 1100px) {
+  .catalogue-dock:has(.dock-room) .dock-status:has(.dock-hint) {
+    display: none;
+  }
+  .catalogue-dock:has(.dock-room) .dock-quote {
+    flex: 1 1 auto;
+  }
+}
