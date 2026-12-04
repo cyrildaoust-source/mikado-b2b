@@ -34,7 +34,7 @@ export async function proPricing(
   }
   if (!c.user || c.user.role === "admin") return null;
   const user = c.user;
-  // Le chiffre des 15 mois change peu : une minute de cache par compte.
+  // Le chiffre des 12 mois change peu : une minute de cache par compte.
   const status = await memo(`pro:${c.shop}:${user.id}`, 60_000, () =>
     architectStatus(c.shop, user.id),
   );
