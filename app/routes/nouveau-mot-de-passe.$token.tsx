@@ -1,0 +1,116 @@
+import {
+  Form,
+  redirect,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import { isStandalone } from "../services/mode.server";
+import {
+  assertSameOrigin,
+  completePasswordReset,
+  findPasswordReset,
+  startSession,
+} from "../services/auth.server";
+import { pageTitle, APP_NAME } from "../domain/brand";
+
+export const meta = () => [{ title: pageTitle("Nouveau mot de passe") }];
+
+// Le jeton est dans l'adresse : aucune page suivante ne doit le recevoir.
+export const headers = () => ({ "Referrer-Policy": "no-referrer" });
+
+export async function loader({ params }: LoaderFunctionArgs) {
+  if (!isStandalone()) throw redirect("/app");
+  const reset = await findPasswordReset(String(params.token));
+  return reset
+    ? { valid: true as const, email: reset.user.email }
+    : { valid: false as const };
+}
+
+export async function action({ request, params }: ActionFunctionArgs) {
+  if (!isStandalone()) throw redirect("/app");
+  assertSameOrigin(request);
+  const form = await request.formData(),
+    password = String(form.get("password") || ""),
+    confirm = String(form.get("confirm") || "");
+  if (password !== confirm)
+    return { error: "Les deux mots de passe ne sont pas identiques." };
+  try {
+    const userId = await completePasswordReset(String(params.token), password);
+    return startSession(request, userId, "/app");
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Lien invalide." };
+  }
+}
+
+export default function NouveauMotDePasse() {
+  const data = useLoaderData<typeof loader>();
+  const result = useActionData<typeof action>();
+  const busy = useNavigation().state !== "idle";
+  return (
+    <main className="auth-page">
+      <div className="auth-card">
+        <p className="auth-brand">{APP_NAME}</p>
+        {data.valid ? (
+          <Form method="post">
+            <h1>Nouveau mot de passe</h1>
+            <p className="muted">Pour l'accès {data.email}.</p>
+            <input
+              type="email"
+              name="username"
+              autoComplete="username"
+              value={data.email}
+              readOnly
+              style={{ display: "none" }}
+            />
+            <label>
+              Nouveau mot de passe (10 caractères au moins)
+              <input
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                minLength={10}
+                required
+                autoFocus
+              />
+            </label>
+            <label>
+              Confirmer le mot de passe
+              <input
+                name="confirm"
+                type="password"
+                autoComplete="new-password"
+                minLength={10}
+                required
+              />
+            </label>
+            {result?.error && (
+              <p role="alert" className="error">
+                {result.error}
+              </p>
+            )}
+            <button className="primary" disabled={busy}>
+              {busy ? "Enregistrement…" : "Enregistrer et me connecter"}
+            </button>
+          </Form>
+        ) : (
+          <>
+            <h1>Lien expiré</h1>
+            <p className="muted">
+              Ce lien a déjà servi ou a dépassé une heure. Demandez-en un
+              nouveau, il arrive en quelques secondes.
+            </p>
+            <a className="button primary" href="/mot-de-passe-oublie">
+              Recevoir un nouveau lien
+            </a>
+            <p className="auth-signup">
+              <a href="/connexion">Retour à la connexion</a>
+            </p>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

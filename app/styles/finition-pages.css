@@ -616,3 +616,18 @@
     margin-top: 0;
   }
 }
+
+/* Mot de passe oublié (Cyril, 04/12/2026) : un lien sous les champs, comme
+   « Créer mon accès ». */
+.auth-help {
+  margin: 0;
+  text-align: right;
+}
+.auth-help a,
+.auth-card > .auth-signup a {
+  color: var(--mikado);
+  font-weight: 500;
+}
+.auth-card strong {
+  overflow-wrap: anywhere;
+}

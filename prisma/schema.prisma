@@ -149,6 +149,7 @@ model User {
   lastLoginAt  DateTime?
   quotes       Quote[]
   invites      Invite[]
+  passwordResets PasswordReset[]
   // Classe choisie par Mikado Deco : un minimum, le chiffre peut la dépasser.
   classId      Int?
   class        ArchitectClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
@@ -356,6 +357,20 @@ model Invite {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+}
+
+/// Lien « Mot de passe oublié » (Cyril, 04/12/2026) : envoyé à l'adresse du
+/// compte, valable une heure, une seule fois. Seule l'empreinte du jeton est gardée.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 // Réglage par marque du catalogue pro, tenu par Cyril.

@@ -1,0 +1,91 @@
+import {
+  Form,
+  redirect,
+  useActionData,
+  useNavigation,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import { isStandalone } from "../services/mode.server";
+import {
+  assertSameOrigin,
+  currentUser,
+  requestPasswordReset,
+} from "../services/auth.server";
+import { pageTitle, APP_NAME } from "../domain/brand";
+
+export const meta = () => [{ title: pageTitle("Mot de passe oublié") }];
+
+export async function loader({ request }: LoaderFunctionArgs) {
+  if (!isStandalone()) throw redirect("/app");
+  if (await currentUser(request)) throw redirect("/app");
+  return null;
+}
+
+export async function action({ request }: ActionFunctionArgs) {
+  if (!isStandalone()) throw redirect("/app");
+  assertSameOrigin(request);
+  const email = String((await request.formData()).get("email") || "").slice(
+    0,
+    250,
+  );
+  await requestPasswordReset(request, email);
+  // Même réponse que l'adresse ait un compte ou non.
+  return { sent: true as const, email: email.trim() };
+}
+
+export default function MotDePasseOublie() {
+  const result = useActionData<typeof action>();
+  const busy = useNavigation().state !== "idle";
+  return (
+    <main className="auth-page">
+      <div className="auth-card">
+        <p className="auth-brand">{APP_NAME}</p>
+        {result?.sent ? (
+          <>
+            <h1>Vérifiez vos e-mails</h1>
+            <p className="muted" role="status">
+              Si un accès pro existe pour <strong>{result.email}</strong>, un
+              e-mail vient de partir avec un lien pour choisir un nouveau mot de
+              passe. Le lien vaut une heure.
+            </p>
+            <p className="muted">
+              Rien reçu après quelques minutes ? Regardez dans les indésirables,
+              ou vérifiez l'adresse et recommencez.
+            </p>
+            <a className="button primary" href="/connexion">
+              Retour à la connexion
+            </a>
+            <p className="auth-signup">
+              <a href="/mot-de-passe-oublie">Essayer une autre adresse</a>
+            </p>
+          </>
+        ) : (
+          <Form method="post">
+            <h1>Mot de passe oublié</h1>
+            <p className="muted">
+              Indiquez l'e-mail de votre accès. Nous vous envoyons un lien pour
+              choisir un nouveau mot de passe.
+            </p>
+            <label>
+              E-mail
+              <input
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                autoFocus
+              />
+            </label>
+            <button className="primary" disabled={busy}>
+              {busy ? "Envoi…" : "Recevoir le lien"}
+            </button>
+            <p className="auth-signup">
+              <a href="/connexion">Retour à la connexion</a>
+            </p>
+          </Form>
+        )}
+      </div>
+    </main>
+  );
+}

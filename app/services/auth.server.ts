@@ -2,6 +2,7 @@ import { createCookieSessionStorage, redirect } from "react-router";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
+import { appUrl, sendMail } from "./mail.server";
 
 function scryptAsync(password: string, salt: Buffer, keylen: number) {
   return new Promise<Buffer>((resolve, reject) =>
@@ -230,7 +231,7 @@ export async function login(
   const address = normalizeEmail(email);
   if (await lockedOut(request, address))
     throw new TooManyAttempts(
-      "Trop d'essais. Réessayez dans un quart d'heure, ou demandez un nouveau lien à Mikado Deco.",
+      "Trop d'essais. Réessayez dans un quart d'heure, ou cliquez sur « Mot de passe oublié ? ».",
     );
   const user = await db.user.findUnique({ where: { email: address } });
   const ok = await verifyPassword(password, user?.passwordHash || DUMMY_HASH);
@@ -318,4 +319,140 @@ export async function acceptInvite(token: string, password: string) {
   ]);
   await recordAccount(invite.userId, "invite").catch(() => null);
   return invite.userId;
+}
+
+/**
+ * Mot de passe oublié (Cyril, 04/12/2026). Le lien part à l'adresse du compte,
+ * vaut une heure et sert une seule fois. La réponse à l'écran est la même que
+ * l'adresse ait un compte ou non.
+ */
+export const RESET = {
+  validMs: 60 * 60_000,
+  /** Demandes par adresse, puis par adresse IP, sur la fenêtre de THROTTLE. */
+  perEmail: 3,
+  perIp: 10,
+  /** Durée minimale de la réponse : envoyer un e-mail ne se voit pas au chrono. */
+  minResponseMs: 1500,
+};
+
+function resetKeys(request: Request, email: string) {
+  const ip = clientIp(request);
+  return [
+    { key: `reset:${email}`, limit: RESET.perEmail },
+    ...(ip ? [{ key: `reset-ip:${ip}`, limit: RESET.perIp }] : []),
+  ];
+}
+
+/** Compte une demande ; vrai si l'adresse ou l'IP a dépassé son quota. */
+async function resetLimited(request: Request, email: string) {
+  let limited = false;
+  for (const { key, limit } of resetKeys(request, email)) {
+    const t = await db.authThrottle.findUnique({ where: { key } });
+    if (isLocked(t)) {
+      limited = true;
+      continue;
+    }
+    const n = nextThrottle(t, limit);
+    // Le seuil compte la demande qui l'atteint : la 3e part, la 4e non.
+    await db.authThrottle.upsert({
+      where: { key },
+      create: { key, ...n },
+      update: n,
+    });
+  }
+  return limited;
+}
+
+export function resetMail(name: string, link: string) {
+  return {
+    subject: "Choisir un nouveau mot de passe",
+    text: [
+      `Bonjour ${name},`,
+      "",
+      "Vous avez demandé à changer le mot de passe de votre accès pro Mikado Deco.",
+      "Ouvrez ce lien pour en choisir un nouveau :",
+      "",
+      link,
+      "",
+      "Le lien vaut une heure et ne sert qu'une fois.",
+      "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
+      "",
+      "Mikado Deco",
+    ].join("\n"),
+  };
+}
+
+/** Crée le lien et l'envoie si l'adresse a un compte actif. Ne dit jamais lequel. */
+export async function requestPasswordReset(request: Request, email: string) {
+  const started = Date.now();
+  const address = normalizeEmail(email).slice(0, 250);
+  try {
+    if (!address.includes("@")) return;
+    if (await resetLimited(request, address)) return;
+    const user = await db.user.findUnique({ where: { email: address } });
+    if (!user || !user.active || refusedAdmin(user)) return;
+    const token = randomBytes(32).toString("base64url");
+    const reset = await db.passwordReset.create({
+      data: {
+        userId: user.id,
+        tokenHash: tokenHash(token),
+        expiresAt: new Date(Date.now() + RESET.validMs),
+      },
+    });
+    const mail = resetMail(user.name, `${appUrl()}/nouveau-mot-de-passe/${token}`);
+    await sendMail({ to: [user.email], ...mail, idempotencyKey: `reset-${reset.id}` });
+  } finally {
+    const wait = RESET.minResponseMs - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
+export async function findPasswordReset(token: string) {
+  const reset = await db.passwordReset.findUnique({
+    where: { tokenHash: tokenHash(token) },
+    include: { user: true },
+  });
+  if (
+    !reset ||
+    reset.usedAt ||
+    reset.expiresAt < new Date() ||
+    !reset.user.active ||
+    refusedAdmin(reset.user)
+  )
+    return null;
+  return reset;
+}
+
+const EXPIRED = "Ce lien n'est plus valable. Demandez-en un nouveau depuis « Mot de passe oublié ? ».";
+
+/** Pose le nouveau mot de passe et ferme tous les liens en cours du compte. */
+export async function completePasswordReset(token: string, password: string) {
+  const reset = await findPasswordReset(token);
+  if (!reset) throw Error(EXPIRED);
+  const problem = passwordProblem(password);
+  if (problem) throw Error(problem);
+  const passwordHash = await hashPassword(password);
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    // Usage unique même si le lien est ouvert deux fois en même temps.
+    const claimed = await tx.passwordReset.updateMany({
+      where: { id: reset.id, usedAt: null },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) throw Error(EXPIRED);
+    await tx.passwordReset.updateMany({
+      where: { userId: reset.userId, usedAt: null },
+      data: { usedAt: now },
+    });
+    await tx.user.update({
+      where: { id: reset.userId },
+      data: { passwordHash, lastLoginAt: now },
+    });
+    // Le compte prouvé par l'e-mail n'a plus à attendre la fin d'un verrou.
+    await tx.authThrottle.deleteMany({
+      where: { key: `email:${reset.user.email}` },
+    });
+  });
+  await recordAccount(reset.userId, "login").catch(() => null);
+  return reset.userId;
 }

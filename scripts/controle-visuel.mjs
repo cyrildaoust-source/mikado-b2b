@@ -43,8 +43,8 @@ const PAGES_ARCHI = [
   "/app/cabinet",
   "/app/compte",
 ];
-// Pages publiques : connexion, inscription, page client d'un devis partagé (--partage <jeton>).
-const PAGES_PUBLIQUES = ["/connexion", "/inscription", "/conditions", ...(args.partage ? [`/d/${args.partage}`] : [])];
+// Pages publiques : connexion, mot de passe oublié (et lien expiré), inscription, page client d'un devis partagé (--partage <jeton>).
+const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-passe/lien-expire", "/inscription", "/conditions", ...(args.partage ? [`/d/${args.partage}`] : [])];
 // États à ouvrir en plus de la page telle qu'elle arrive : [page, formats, clic].
 const ETATS = [
   ["/app", ["tel", "ipad"], ".pro-nav-toggle"],
