@@ -42,6 +42,7 @@ import {
 } from "../domain/quote";
 import type { getQuote } from "../services/quotes.server";
 import { QuoteDocument } from "./QuoteDocument";
+import type { Seller } from "../domain/seller";
 import { dropOnQuote, type DragSource, type DropTarget } from "../domain/move";
 import {
   CATALOGUE_ADD,
@@ -120,7 +121,10 @@ export default function Editor({
   feedbacks = [],
   orders = null,
   ordersEditable = false,
+  previewSeller = null,
 }: {
+  /** En-tête de l'aperçu du PDF : l'émetteur du devis, sans le logo en base64. */
+  previewSeller?: { seller: Omit<Seller, "logo">; logoSrc: string | null } | null;
   decision?: CurrentDecision | null;
   feedbacks?: QuoteFeedbackView[];
   orders?: ProjectOrders | null;
@@ -1951,6 +1955,8 @@ export default function Editor({
               number={q.number || String(q.id)}
               version={(current?.publishedNumber || 0) + 1}
               demo={demo}
+              seller={previewSeller?.seller}
+              logoSrc={previewSeller?.logoSrc ?? undefined}
             />
           </div>
           <footer className="modal-actions">

@@ -449,6 +449,18 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 - Boutons en pilule, 36 px de haut (44 px au doigt), 30 px pour une commande
   secondaire dans un en-tête de carte ; contour rouge pour une suppression.
 - Champs à 10 px de rayon (`--radius-field`), cartes à 14 px (`--radius-card`).
+- Recherche et filtres d'une liste (catalogue, marques, volet du devis) : la pilule
+  blanche des boutons, pas le champ gris des formulaires (04/12/2026).
+- Une vignette cliquable (photo du mood board) garde le rayon d'un champ, jamais la
+  pilule. Une action qui retire ou supprime prend le contour rouge, aussi dans les
+  tableaux (accès, statuts, équipe du bureau).
+- Un bouton dont le libellé change pendant l'envoi garde sa largeur
+  (`app/lib/steady-buttons.ts`) : ses voisins ne bougent plus au clic.
+- Fiche produit : la photo s'ouvre en grand (flèches, Échap, balayage au doigt) ;
+  les dimensions s'affichent en chiffres, les autres caractéristiques en cartes, les
+  documents en boutons.
+- Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
+  avec ce compte de la base locale ou de préversion.
 
 ## Essai local
 

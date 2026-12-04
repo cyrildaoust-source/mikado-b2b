@@ -378,32 +378,45 @@ export default function Cabinet() {
             )}
           </div>
           {!readOnly && (
-          <Form method="post" encType="multipart/form-data">
-            <label>
-              Fichier PNG, JPEG ou WebP, 1 Mo au plus
-              <input
-                type="file"
-                name="logo"
-                accept="image/png,image/jpeg,image/webp"
-                required
-              />
-            </label>
-            <button name="intent" value="logo" disabled={busy}>
-              Envoyer le logo
-            </button>
-          </Form>
+            <div className="cabinet-logo-actions">
+              {/* Un seul bouton : le choix du fichier l'envoie tout de suite
+                  (Cyril, 04/12/2026 : plus de « Choose File » natif). */}
+              <Form method="post" encType="multipart/form-data">
+                <input type="hidden" name="intent" value="logo" />
+                <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
+                  {firm.hasLogo ? "Remplacer le logo" : "Choisir un logo"}
+                  <input
+                    className="visually-hidden"
+                    type="file"
+                    name="logo"
+                    accept="image/png,image/jpeg,image/webp"
+                    required
+                    disabled={busy}
+                    onChange={(e) => {
+                      if (e.currentTarget.files?.length)
+                        e.currentTarget.form?.requestSubmit();
+                    }}
+                  />
+                </label>
+              </Form>
+              {firm.hasLogo && (
+                <Form method="post">
+                  <button
+                    className="text-button"
+                    name="intent"
+                    value="logo-remove"
+                    disabled={busy}
+                  >
+                    Retirer le logo
+                  </button>
+                </Form>
+              )}
+            </div>
           )}
-          {firm.hasLogo && !readOnly && (
-            <Form method="post">
-              <button
-                className="text-button"
-                name="intent"
-                value="logo-remove"
-                disabled={busy}
-              >
-                Retirer le logo
-              </button>
-            </Form>
+          {!readOnly && (
+            <p className="muted cabinet-logo-hint">
+              PNG, JPEG ou WebP, 1 Mo au plus.
+            </p>
           )}
         </div>
       </div>

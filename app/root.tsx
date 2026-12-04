@@ -30,6 +30,7 @@ import {
 import { isDemo } from "./services/context.server";
 import { isStandalone } from "./services/mode.server";
 import { pageTitle, APP_NAME } from "./domain/brand";
+import { installSteadyButtons } from "./lib/steady-buttons";
 
 export const meta = () => [
   { title: pageTitle() },
@@ -85,6 +86,7 @@ export default function App() {
     script.src = "https://cdn.shopify.com/shopifycloud/polaris.js";
     document.head.appendChild(script);
   }, [pro]);
+  useEffect(() => (pro ? installSteadyButtons() : undefined), [pro]);
   return (
     <html lang="fr">
       <head>

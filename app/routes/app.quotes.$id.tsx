@@ -1,3 +1,4 @@
+import { documentSeller } from "../services/seller.server";
 import db from "../db.server";
 import { firmMissing, getFirm } from "../services/firm.server";
 import { lockPrices } from "../domain/pro";
@@ -80,6 +81,18 @@ import { pageTitle } from "../domain/brand";
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
 ];
+async function previewSeller(ownerId: number | null) {
+  const seller = await documentSeller(ownerId).catch(() => null);
+  if (!seller) return null;
+  const { logo, ...rest } = seller;
+  if (!logo || !ownerId) return { seller: rest, logoSrc: null };
+  const firm = await getFirm(ownerId);
+  return {
+    seller: rest,
+    logoSrc: `/app/cabinet/logo?v=${firm.version}&compte=${ownerId}`,
+  };
+}
+
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   await assertQuoteAccess(c.shop, Number(params.id), ownerScope(c));
@@ -122,6 +135,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       c.user?.role === "architect" && q.ownerId
         ? firmMissing(await getFirm(q.ownerId))
         : [],
+    // Aperçu du PDF : le même en-tête que le PDF (le bureau de
+    // l'architecte), et non « Mikado Deco » (Cyril, 04/12/2026).
+    previewSeller: await previewSeller(q.ownerId),
     // Commande directe : l'architecte, sur la version figée en cours.
     directOrder:
       q.status === "draft" && c.user?.role === "architect"
