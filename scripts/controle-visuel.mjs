@@ -1,0 +1,311 @@
+// Contrôle visuel de l'outil pro : ouvre chaque page sur ordinateur, iPad et
+// téléphone et relève les défauts de mise en page qu'un œil voit tout de suite.
+//
+//   npm run controle:visuel -- [--base http://localhost:3001] [--admin http://localhost:3000]
+//                              [--pages /app,/app/devis] [--formats ordi,ipad,tel]
+//                              [--devis <id>] [--partage <jeton de page client>]
+//
+// Défauts relevés (une ligne par défaut, code de sortie 1 s'il y en a) :
+//   coin-coupe      un texte touche le coin arrondi d'un cadre qui masque ce qui dépasse
+//   texte-coupe     un texte dépasse de son cadre masqué sans points de suspension
+//   recouvert       un bouton, un lien ou un champ est caché par un autre élément
+//   debord-page     la page défile de côté
+//   hauteurs        des boutons alignés sur une même ligne n'ont pas la même hauteur
+//
+// Le serveur doit tourner en mode démo (APP_DEMO_MODE=true). --base sert la vue
+// architecte (APP_DEMO_AS), --admin la vue Mikado Deco ; l'un ou l'autre peut manquer.
+import { chromium, devices } from "playwright";
+
+const args = Object.fromEntries(
+  process.argv.slice(2).reduce((acc, a, i, all) => {
+    if (a.startsWith("--")) acc.push([a.slice(2), all[i + 1]]);
+    return acc;
+  }, []),
+);
+
+const FORMATS = {
+  ordi: { viewport: { width: 1440, height: 900 } },
+  ipad: { ...devices["iPad Mini"], viewport: { width: 820, height: 1180 } },
+  "ipad-paysage": { ...devices["iPad Mini landscape"], viewport: { width: 1180, height: 820 } },
+  tel: devices["iPhone 13"],
+};
+
+const PAGES_ARCHI = [
+  "/app",
+  "/app/devis",
+  "/app/catalogue",
+  "/app/catalogue/101",
+  "/app/quotes/:devis",
+  "/app/quotes/:devis/moodboard",
+  "/app/marques",
+  "/app/parrainage",
+  "/app/cabinet",
+  "/app/compte",
+];
+// Pages publiques : connexion, inscription, page client d'un devis partagé (--partage <jeton>).
+const PAGES_PUBLIQUES = ["/connexion", "/inscription", "/conditions", ...(args.partage ? [`/d/${args.partage}`] : [])];
+// États à ouvrir en plus de la page telle qu'elle arrive : [page, formats, clic].
+const ETATS = [
+  ["/app", ["tel", "ipad"], ".pro-nav-toggle"],
+  ["/app/catalogue/101", null, ".product-photo-open"],
+  ["/app/catalogue", null, ".dock-room > summary"],
+  ["/app", null, ".pro-nav-end summary"],
+];
+const PAGES_ADMIN = ["/app", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
+
+const only = args.pages ? args.pages.split(",") : null;
+const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");
+const targets = [];
+if (args.base !== "-") targets.push(["archi", args.base ?? "http://localhost:3001", PAGES_ARCHI]);
+if (args.admin && args.admin !== "-") targets.push(["admin", args.admin, PAGES_ADMIN]);
+targets.push(["public", args.public ?? targets[0]?.[1] ?? "http://localhost:3001", PAGES_PUBLIQUES]);
+
+// Tout ce qui suit tourne dans la page.
+function inspect() {
+  const out = [];
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const label = (e) => {
+    const t = (e.innerText || e.value || e.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ");
+    const cls = [...e.classList].slice(0, 2).join(".");
+    return `${e.tagName.toLowerCase()}${cls ? "." + cls : ""}${t ? ` « ${t.slice(0, 40)} »` : ""}`;
+  };
+  const visible = (e) => {
+    const cs = getComputedStyle(e);
+    if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
+    const r = e.getBoundingClientRect();
+    if (r.width < 3 || r.height < 3) return false;
+    if (e.closest("dialog:not([open]), details:not([open]) > :not(summary), [hidden], .visually-hidden, .sr-only")) return false;
+    return true;
+  };
+  const textRects = (root) => {
+    const rects = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent.trim() || !n.parentElement || !visible(n.parentElement)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) rects.push({ r, node: n.parentElement });
+    }
+    return rects;
+  };
+
+  // 1. coins arrondis qui coupent, textes qui dépassent d'un cadre masqué
+  for (const e of document.querySelectorAll("body *")) {
+    if (!visible(e)) continue;
+    const cs = getComputedStyle(e);
+    const clips = [cs.overflowX, cs.overflowY].some((v) => v === "hidden" || v === "clip");
+    if (!clips) continue;
+    if (cs.textOverflow === "ellipsis" || cs.webkitLineClamp !== "none") continue;
+    const b = e.getBoundingClientRect();
+    const bl = parseFloat(cs.borderLeftWidth), bt = parseFloat(cs.borderTopWidth);
+    const br = parseFloat(cs.borderRightWidth), bb = parseFloat(cs.borderBottomWidth);
+    const box = { l: b.left + bl, t: b.top + bt, r: b.right - br, b: b.bottom - bb };
+    const radius = {
+      tl: parseFloat(cs.borderTopLeftRadius), tr: parseFloat(cs.borderTopRightRadius),
+      bl: parseFloat(cs.borderBottomLeftRadius), br: parseFloat(cs.borderBottomRightRadius),
+    };
+    let reported = false;
+    for (const { r, node } of textRects(e)) {
+      if (reported) break;
+      if (node !== e && node.closest("[style*='overflow'], .ellipsis")) continue;
+      // ignorer ce qui est sous un autre cadre masquant plus proche (il est contrôlé à son tour)
+      let p = node, inner = false;
+      while (p && p !== e) { const pc = getComputedStyle(p); if (p !== node && [pc.overflowX, pc.overflowY].some((v) => v === "hidden" || v === "clip")) { inner = true; break; } if (pc.textOverflow === "ellipsis") { inner = true; break; } p = p.parentElement; }
+      if (inner) continue;
+      // texte hors du cadre (horizontalement : c'est une coupure)
+      const tol = 1.5;
+      if ((cs.overflowX === "hidden" || cs.overflowX === "clip") && (r.left < box.l - tol || r.right > box.r + tol) && r.right > box.l && r.left < box.r) {
+        out.push(["texte-coupe", `${label(node)} dépasse de ${label(e)}`]);
+        reported = true; continue;
+      }
+      // coin arrondi : le coin du texte tombe hors de l'arc
+      const corners = [
+        ["tl", box.l, box.t, r.left, r.top, 1, 1],
+        ["tr", box.r, box.t, r.right, r.top, -1, 1],
+        ["bl", box.l, box.b, r.left, r.bottom, 1, -1],
+        ["br", box.r, box.b, r.right, r.bottom, -1, -1],
+      ];
+      for (const [k, cx, cy, tx, ty, sx, sy] of corners) {
+        const rad = radius[k];
+        if (!rad || rad < 3) continue;
+        // centre de l'arc
+        const ox = cx + sx * rad, oy = cy + sy * rad;
+        const inSquare = (tx - cx) * sx < rad && (ty - cy) * sy < rad && (tx - cx) * sx > -tol && (ty - cy) * sy > -tol;
+        if (!inSquare) continue;
+        // point du texte le plus engagé dans le coin, resserré de la marge interne des glyphes
+        const px = tx + sx * 1, py = ty + sy * Math.min(3, r.height * 0.2);
+        if ((px - ox) * sx >= 0 || (py - oy) * sy >= 0) continue;
+        if (Math.hypot(px - ox, py - oy) > rad + 0.5) {
+          out.push(["coin-coupe", `${label(node)} est rogné par le coin arrondi (${rad}px) de ${label(e)}`]);
+          reported = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // 2. textes coupés dans un bouton, une étiquette, une cellule
+  for (const e of document.querySelectorAll("button, a, label, summary, th, td, h1, h2, h3, h4, .pill, .badge, [class*='status']")) {
+    if (!visible(e)) continue;
+    const cs = getComputedStyle(e);
+    if (cs.textOverflow === "ellipsis") continue;
+    if (![cs.overflowX].some((v) => v === "hidden" || v === "clip")) continue;
+    if (e.scrollWidth > e.clientWidth + 2) out.push(["texte-coupe", `${label(e)} : ${e.scrollWidth - e.clientWidth}px de texte masqué`]);
+  }
+
+  // 3. commandes recouvertes (testé au centre, dans la zone visible)
+  for (const e of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, summary")) {
+    if (!visible(e)) continue;
+    const cs = getComputedStyle(e);
+    if (cs.pointerEvents === "none") continue;
+    const r = e.getBoundingClientRect();
+    const x = Math.min(Math.max(r.left + r.width / 2, 0), vw - 1), y = r.top + r.height / 2;
+    if (y < 0 || y > vh || r.right < 0 || r.left > vw) continue;
+    if (["checkbox", "radio", "file", "range"].includes(e.type) && cs.opacity !== "1") continue;
+    // hors de la partie visible d'une bande qui défile de côté : on la fait glisser pour l'atteindre
+    let offStrip = false;
+    for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
+      const o = getComputedStyle(sc).overflowX;
+      if ((o === "auto" || o === "scroll") && sc.scrollWidth > sc.clientWidth + 1) {
+        const sr = sc.getBoundingClientRect();
+        if (x < sr.left + 4 || x > sr.right - 4) offStrip = true;
+      }
+    }
+    if (offStrip) continue;
+    const top = document.elementFromPoint(x, y);
+    if (!top || e.contains(top) || top.contains(e)) continue;
+    if (top.tagName === "LABEL" && (top.control === e || top.contains(e))) continue;
+    if (e.labels && [...e.labels].some((l) => l.contains(top))) continue;
+    // Un bandeau collant (menu, barre du bas) passe au-dessus du contenu qui défile :
+    // ce n'est un défaut que si le défilement ne peut plus dégager la commande.
+    const pinned = (() => { for (let p = top; p; p = p.parentElement) { const pos = getComputedStyle(p).position; if (pos === "fixed" || pos === "sticky") return p; } return null; })();
+    if (pinned && !pinned.contains(e)) {
+      // tout conteneur qui défile entre la commande et la page peut la dégager
+      const scrollers = [];
+      for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
+        const o = getComputedStyle(sc).overflowY;
+        if ((o === "auto" || o === "scroll") && sc.scrollHeight > sc.clientHeight + 1) scrollers.push(sc);
+      }
+      scrollers.push(document.scrollingElement);
+      const pr = pinned.getBoundingClientRect();
+      const coversTop = pr.top + pr.height / 2 < vh / 2;
+      const canReveal = scrollers.some((sc) => coversTop ? sc.scrollTop > 1 : sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1);
+      if (canReveal) continue;
+    }
+    out.push(["recouvert", `${label(e)} est caché par ${label(top)}`]);
+  }
+
+  // 4. défilement horizontal de la page
+  const sw = document.documentElement.scrollWidth;
+  if (sw > vw + 1) {
+    const wide = [...document.querySelectorAll("body *")].filter((e) => visible(e) && e.getBoundingClientRect().right > vw + 1)
+      .filter((e) => { let p = e.parentElement; while (p) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return false; p = p.parentElement; } return true; })
+      .slice(-1);
+    out.push(["debord-page", `la page défile de ${sw - vw}px de côté${wide.length ? ` (${label(wide[0])})` : ""}`]);
+  }
+
+  // 5. boutons d'une même rangée de hauteurs différentes
+  const btns = [...document.querySelectorAll("button, a.button, label.button, summary")].filter((e) => {
+    if (!visible(e)) return false;
+    const cs = getComputedStyle(e);
+    const boxed = cs.borderTopWidth !== "0px" || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor);
+    return boxed && !e.closest(".text-button, nav [role=tablist]") && !e.classList.contains("text-button");
+  });
+  const rows = new Map();
+  for (const e of btns) {
+    const r = e.getBoundingClientRect();
+    let parent = e.parentElement;
+    for (let i = 0; i < 2 && parent && getComputedStyle(parent).display.includes("contents"); i++) parent = parent.parentElement;
+    const key = `${Math.round((r.top + r.bottom) / 2 / 3)}`;
+    const k = parent;
+    if (!rows.has(k)) rows.set(k, new Map());
+    const m = rows.get(k);
+    if (!m.has(key)) m.set(key, []);
+    m.get(key).push([e, Math.round(r.height)]);
+  }
+  for (const m of rows.values()) for (const list of m.values()) {
+    const hs = [...new Set(list.map(([, h]) => h))];
+    if (list.length > 1 && Math.max(...hs) - Math.min(...hs) > 2) {
+      out.push(["hauteurs", list.map(([e, h]) => `${label(e)} ${h}px`).join(" / ")]);
+    }
+  }
+  return out;
+}
+
+async function scrollSteps(page) {
+  return page.evaluate(() => {
+    const h = document.documentElement.scrollHeight, vh = window.innerHeight;
+    const steps = [];
+    for (let y = 0; y < h; y += Math.max(200, vh - 120)) steps.push(y);
+    const out = steps.slice(0, 12);
+    out.push(h - vh);
+    return out;
+  });
+}
+
+const browser = await chromium.launch();
+
+// Premier devis de la liste, sauf --devis <id> ; sans devis, ses pages sont sautées.
+let devis = args.devis;
+if (!devis && targets[0]?.[0] === "archi") {
+  const p = await browser.newPage();
+  await p.goto(targets[0][1] + "/app/devis", { waitUntil: "networkidle" }).catch(() => null);
+  const href = await p.locator('a[href^="/app/quotes/"]').first().getAttribute("href").catch(() => null);
+  devis = href?.match(/\/app\/quotes\/(\d+)/)?.[1];
+  await p.close();
+  if (!devis) console.log("! aucun devis dans la base de démo : pages de devis et de planche non contrôlées");
+}
+for (const t of targets) t[2] = t[2].filter((x) => devis || !x.includes(":devis")).map((x) => x.replace(":devis", devis));
+const found = new Map();
+let pagesSeen = 0;
+for (const [role, base, pages] of targets) {
+  for (const f of formats) {
+    const ctx = await browser.newContext({ ...FORMATS[f], deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const visits = [];
+    for (const path of pages) {
+      visits.push([path, null]);
+      if (role === "archi") for (const [p, fs, click] of ETATS) if (p === path && (!fs || fs.includes(f))) visits.push([path, click]);
+    }
+    for (const [path, click] of visits) {
+      if (only && !only.includes(path)) continue;
+      const res = await page.goto(base + path, { waitUntil: "networkidle" }).catch(() => null);
+      if (!res || res.status() >= 400) { console.log(`! ${role} ${path} [${f}] : page en erreur (${res?.status() ?? "injoignable"})`); continue; }
+      await page.waitForTimeout(300);
+      if (click) {
+        const target = page.locator(click).first();
+        if (!(await target.isVisible().catch(() => false))) continue;
+        await target.click();
+        await page.waitForTimeout(400);
+      }
+      pagesSeen++;
+      const seen = new Set();
+      const label = click ? `${path} (${click} ouvert)` : path;
+      for (const y of click ? [null] : await scrollSteps(page)) {
+        if (y !== null) await page.evaluate((y) => window.scrollTo(0, y), y);
+        await page.waitForTimeout(120);
+        for (const [kind, msg] of await page.evaluate(inspect)) {
+          const k = `${kind}|${msg}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          const where = `${role} ${label}`;
+          if (!found.has(k)) found.set(k, { kind, msg, where: new Map() });
+          const w = found.get(k).where;
+          if (!w.has(where)) w.set(where, []);
+          w.get(where).push(f);
+        }
+      }
+    }
+    await ctx.close();
+  }
+}
+await browser.close();
+
+const sorted = [...found.values()].sort((a, b) => a.kind.localeCompare(b.kind));
+for (const d of sorted) {
+  const where = [...d.where].map(([w, fs]) => `${w} [${fs.join(", ")}]`).join(" ; ");
+  console.log(`${d.kind.padEnd(12)} ${d.msg}\n${" ".repeat(13)}${where}`);
+}
+console.log(`\n${pagesSeen} vues contrôlées, ${sorted.length} défaut${sorted.length > 1 ? "s" : ""}.`);
+process.exit(sorted.length ? 1 : 0);
