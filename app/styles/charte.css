@@ -573,14 +573,6 @@ button.mood-photo {
 
 /* Catalogue : la barre du devis en cours ne cache plus le pied de page
    (liens « Conditions » sous la barre). */
-.pro-app:has(.catalogue-dock) .pro-footer {
-  padding-bottom: 112px;
-}
-@media (max-width: 700px) {
-  .pro-app:has(.catalogue-dock) .pro-footer {
-    padding-bottom: 104px;
-  }
-}
 
 /* Mon bureau : un seul bouton pour le logo, en pilule. */
 .cabinet-logo-actions {
@@ -912,102 +904,180 @@ dialog.photo-viewer::backdrop {
 }
 
 /* ------------------------------------------------------------------ */
-/* Catalogue : choix de la pièce dans la barre du bas (04/12/2026)      */
+/* Catalogue : barre du devis, une rangée fine (04/12/2026)             */
+/* Devis et pièce en deux pilules à menu, le total, « Ouvrir ».          */
 /* ------------------------------------------------------------------ */
-.catalogue-dock .dock-room {
+.catalogue-dock {
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--pill);
+}
+.catalogue-dock .dock-pick {
   position: static;
-  flex: none;
+  flex: 0 1 auto;
   min-width: 0;
 }
-.catalogue-dock .dock-room > summary {
+.catalogue-dock .dock-pick > summary {
   display: flex;
   align-items: center;
-  gap: 10px;
-  max-width: 240px;
-  min-height: 44px;
-  padding: 0 14px 0 16px;
+  gap: 6px;
+  max-width: 260px;
+  height: var(--control);
+  min-height: 0;
+  padding: 0 12px 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--pill);
   background: var(--surface);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
 }
-.catalogue-dock .dock-room > summary:hover {
+.catalogue-dock .dock-pick > summary:hover {
   border-color: var(--line-hover);
 }
-.catalogue-dock .dock-room[open] > summary {
+.catalogue-dock .dock-pick[open] > summary {
   border-color: var(--ink);
 }
-.dock-room-label {
-  display: grid;
-  min-width: 0;
-  line-height: 1.2;
-  text-align: left;
-}
-.dock-room-label small {
+.dock-pick > summary small {
+  flex: none;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
 }
-.dock-room-label strong {
+.dock-pick > summary strong {
+  min-width: 0;
   overflow: hidden;
-  font-size: 13px;
   font-weight: 500;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-/* La pièce retenue est marquée à l'encre, comme un filtre choisi. */
-.dock-room > div button.active {
+/* Le devis et la pièce retenus sont marqués à l'encre, comme un filtre choisi. */
+.dock-pick > div button.active {
   background: var(--ground);
   font-weight: 500;
 }
-.dock-room > div button.active::after {
+.dock-pick > div button.active::after {
   content: "✓";
   margin-left: auto;
   padding-left: 12px;
   color: var(--ink);
 }
-.dock-room > div {
+.dock-pick > div .dock-pick-leave {
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.catalogue-dock .dock-pick-quote > div {
+  left: 8px;
+  right: auto;
+}
+.catalogue-dock .dock-pick-room > div {
   left: auto;
   right: auto;
 }
-
-/* Téléphone : devis, « Changer » et « Ouvrir » sur la première rangée,
-   la pièce sur toute la largeur dessous. */
-@media (max-width: 700px) {
-  .catalogue-dock .dock-room {
-    order: 5;
-    flex: 1 1 100%;
-  }
-  .catalogue-dock .dock-room > summary {
-    max-width: none;
-    justify-content: space-between;
-  }
-  .dock-room-label {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-  .dock-room-label small {
-    flex: none;
-    font-size: 12px;
-  }
-  .catalogue-dock .dock-room > div {
-    left: 8px;
-    right: 8px;
-    min-width: 0;
-    max-width: none;
-    width: auto;
-  }
-  .pro-app:has(.dock-room) .pro-footer {
-    padding-bottom: 160px;
-  }
+/* Le message (produit ajouté, glisser, erreur) prend la place libre ;
+   sans message, la zone reste vide et la barre ne grandit pas. */
+.catalogue-dock .dock-status {
+  flex: 1 1 0;
+  flex-wrap: nowrap;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 0;
+  font-size: 13px;
 }
-/* iPad : avec le choix de la pièce, l'aide n'a plus la place (un mot par
-   ligne) ; le bouton « Ajouter dans » se suffit. */
+.catalogue-dock .dock-status:empty {
+  padding: 0;
+}
+.catalogue-dock .dock-status > .dock-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.catalogue-dock .dock-total {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 4px 0 0;
+  border-left: 0;
+  white-space: nowrap;
+}
+.catalogue-dock .dock-total small {
+  font-size: 12px;
+}
+.catalogue-dock .dock-open {
+  flex: none;
+  gap: 0;
+  height: var(--control);
+  min-height: 0;
+}
+.catalogue:has(.catalogue-dock) {
+  padding-bottom: 88px;
+}
+.pro-app:has(.catalogue-dock) .pro-footer {
+  padding-bottom: 88px;
+}
+
+/* iPad : le message d'ajout passe avant le total. */
 @media (max-width: 1100px) {
-  .catalogue-dock:has(.dock-room) .dock-status:has(.dock-hint) {
+  .catalogue-dock .dock-pick > summary {
+    max-width: 200px;
+  }
+  .catalogue-dock:has(.dock-added) .dock-total {
     display: none;
   }
-  .catalogue-dock:has(.dock-room) .dock-quote {
-    flex: 1 1 auto;
+}
+/* Téléphone : toujours une seule rangée ; le total reste dans le menu du devis,
+   le message d'ajout s'affiche au-dessus de la barre. */
+@media (max-width: 700px) {
+  .catalogue-dock {
+    gap: 6px;
+    padding: 6px;
+  }
+  .catalogue-dock .dock-pick {
+    flex: 1 1 0;
+  }
+  .catalogue-dock .dock-pick > summary {
+    max-width: none;
+    justify-content: space-between;
+    padding: 0 10px 0 12px;
+  }
+  .catalogue-dock .dock-pick > summary small {
+    display: none;
+  }
+  .catalogue-dock .dock-total {
+    display: none;
+  }
+  .catalogue-dock .dock-status {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: calc(100% + 6px);
+    order: 0;
+    flex-basis: auto;
+    padding: 0;
+    border: 0;
+    pointer-events: none;
+  }
+  .catalogue-dock .dock-status:not(:empty) {
+    padding: 8px 12px;
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+    pointer-events: auto;
+  }
+  .catalogue-dock .dock-status > .dock-hint:only-child {
+    display: none;
+  }
+  .catalogue-dock .dock-pick > div,
+  .catalogue-dock .dock-pick-quote > div,
+  .catalogue-dock .dock-pick-room > div {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+  .catalogue:has(.catalogue-dock),
+  .pro-app:has(.catalogue-dock) .pro-footer {
+    padding-bottom: 80px;
   }
 }

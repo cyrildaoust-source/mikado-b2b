@@ -509,6 +509,9 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 - Page Marques : chaque carte montre le logo de la marque sur fond blanc, jamais une
   photo produit. Sans logo, le nom de la marque en capitales espacées. Mikado Deco
   pose le logo dans « Modifier » (SVG, PNG, JPEG ou WebP, 1 Mo au plus).
+- Catalogue, barre du bas : une rangée fine (48 px sur ordinateur, 56 au doigt) avec
+  deux pilules à menu, « Devis » (choisir ou quitter le devis) et « Pièce », le total
+  et « Ouvrir le devis ». Sur téléphone, le message d'ajout s'affiche au-dessus.
 - Une liste sans cadre (sections de l'accueil, tableaux) n'a pas de coin arrondi :
   un coin arrondi qui masque ce qui dépasse rogne les lettres posées au bord.
 
