@@ -10,6 +10,8 @@ import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
 import { allVendors, brandCovers, brandRules, catalogFacets } from "../services/catalog.server";
 import { readForm } from "../services/form.server";
+import { saveBrandLogo } from "../services/brand-logo.server";
+import { Modal } from "../components/quote/Modal";
 import { pageTitle } from "../domain/brand";
 import {
   ACCESS_LABEL,
@@ -31,7 +33,7 @@ export const meta = () => [{ title: pageTitle("Marques") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const admin = !c.user || c.user.role === "admin";
-  const rows = (await brandRules()) as BrandRow[];
+  const rows = (await brandRules()) as (BrandRow & { logoMime?: string | null; updatedAt?: Date })[];
   const vendors = admin
     ? [
         ...new Set([
@@ -53,7 +55,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
       const row = rows.find((r) => r.vendor === vendor);
       return {
         ...brandPage(vendor, row),
-        cover: covers[vendor] || null,
+        count: covers[vendor]?.count ?? 0,
+        // Logo posé par Mikado Deco ; sans logo, la carte montre le nom en capitales.
+        logo: row?.logoMime
+          ? `/app/marques/logo?marque=${encodeURIComponent(vendor)}&v=${row.updatedAt?.getTime() ?? 0}`
+          : null,
         // Formulaire de Cyril : valeurs actuelles et valeurs relevées par défaut.
         edit: admin
           ? {
@@ -76,7 +82,19 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await readForm(request),
     vendor = String(form.get("vendor") || "").slice(0, 255);
   if (!vendor) return { error: "Marque manquante." };
-  if (form.get("intent") === "edit") {
+  const intent = form.get("intent");
+  if (intent === "logo" || intent === "logo-remove") {
+    const file = form.get("logo");
+    if (intent === "logo" && (!(file instanceof File) || !file.size))
+      return { error: "Choisissez un fichier." };
+    try {
+      await saveBrandLogo(vendor, intent === "logo" ? (file as File) : null);
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Logo refusé." };
+    }
+    return { ok: intent === "logo" ? `${vendor} : logo enregistré.` : `${vendor} : logo retiré.` };
+  }
+  if (intent === "edit") {
     const read = readBrandForm(
       vendor,
       (n) => String(form.get(n) || ""),
@@ -158,15 +176,11 @@ const ext = { target: "_blank", rel: "noreferrer noopener" } as const;
 
 function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const catalogueHref = `/app/catalogue?marque=${encodeURIComponent(b.vendor)}`;
-  const count = b.cover?.count ?? 0;
+  const count = b.count;
   return (
     <li className={`brand-card${b.visible ? "" : " is-hidden"}`}>
       <Link to={catalogueHref} className="brand-cover" tabIndex={-1} aria-hidden="true">
-        {b.cover?.image ? (
-          <img src={b.cover.image} alt="" loading="lazy" />
-        ) : (
-          <span className="brand-cover-initial">{b.vendor.replace(/^&/, "").charAt(0)}</span>
-        )}
+        <BrandMark vendor={b.vendor} logo={b.logo} />
       </Link>
       <div className="brand-body">
         <div className="brand-title">
@@ -264,15 +278,28 @@ function Icon({ name }: { name: "book" | "photo" | "cube" }) {
   );
 }
 
-/** Réglages de Cyril : visibilité en un clic, fiche de la marque dans un volet. */
+/** Logo de la marque, ou son nom en capitales espacées tant qu'aucun logo n'est posé. */
+function BrandMark({ vendor, logo }: { vendor: string; logo: string | null }) {
+  return logo ? (
+    <img className="brand-logo" src={logo} alt="" loading="lazy" />
+  ) : (
+    <span className="brand-wordmark">{vendor}</span>
+  );
+}
+
+/** Réglages de Cyril : visibilité en un clic, fiche de la marque dans une fenêtre. */
 function BrandAdmin({ brand: b }: { brand: Brand }) {
   const toggle = useFetcher<typeof action>();
   const edit = useFetcher<typeof action>();
+  const logo = useFetcher<typeof action>();
+  const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(Math.max(1, b.catalogues.length));
   const pending = toggle.formData ? toggle.formData.get("visible") === "on" : undefined;
   const on = pending ?? b.visible;
   const e = b.edit!;
   const editResult = edit.data;
+  const logoResult = logo.data;
+  const logoBusy = logo.state !== "idle";
   return (
     <div className="brand-admin">
       <toggle.Form method="post" className="brand-form">
@@ -289,14 +316,64 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           <span>{on ? "Visible" : "Masquée"}</span>
         </label>
       </toggle.Form>
-      <details className="brand-edit">
-        <summary>Modifier</summary>
+      <button type="button" className="brand-edit-open" onClick={() => setOpen(true)}>
+        Modifier
+      </button>
+      {open && (
+      <Modal title={b.vendor} onClose={() => setOpen(false)} wide>
+        <section className="brand-logo-edit" aria-label="Logo">
+          <div className="brand-cover brand-logo-preview">
+            <BrandMark vendor={b.vendor} logo={b.logo} />
+          </div>
+          <div className="brand-logo-side">
+            <logo.Form method="post" encType="multipart/form-data" className="brand-logo-actions">
+              <input type="hidden" name="vendor" value={b.vendor} />
+              <label className={`button brand-logo-pick${logoBusy ? " is-busy" : ""}`}>
+                {logoBusy ? "Envoi…" : b.logo ? "Remplacer le logo" : "Choisir un logo"}
+                <input
+                  type="file"
+                  name="logo"
+                  className="visually-hidden"
+                  accept="image/svg+xml,image/png,image/jpeg,image/webp"
+                  disabled={logoBusy}
+                  onChange={(ev) => {
+                    const form = ev.currentTarget.form;
+                    if (!form || !ev.currentTarget.files?.length) return;
+                    const data = new FormData(form);
+                    data.set("intent", "logo");
+                    logo.submit(data, { method: "post", encType: "multipart/form-data" });
+                  }}
+                />
+              </label>
+              {b.logo && (
+                <button
+                  type="submit"
+                  name="intent"
+                  value="logo-remove"
+                  className="text-button"
+                  disabled={logoBusy}
+                >
+                  Retirer le logo
+                </button>
+              )}
+            </logo.Form>
+            <p className={logoResult && "error" in logoResult ? "error brand-logo-hint" : "muted brand-logo-hint"} role="status">
+              {logoResult && "error" in logoResult
+                ? logoResult.error
+                : "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte montre le nom de la marque."}
+            </p>
+          </div>
+        </section>
         <edit.Form method="post" className="brand-edit-form">
           <input type="hidden" name="vendor" value={b.vendor} />
           <input type="hidden" name="intent" value="edit" />
           <label>
             Délai habituel
             <input name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3-4 semaines" maxLength={60} />
+          </label>
+          <label>
+            Mediabox (photos, fiches techniques)
+            <input name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
           </label>
           <fieldset>
             <legend>Catalogues</legend>
@@ -324,10 +401,6 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
               </button>
             )}
           </fieldset>
-          <label>
-            Mediabox (photos, fiches techniques)
-            <input name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
-          </label>
           <fieldset>
             <legend>Bibliothèque 3D de la marque</legend>
             <input
@@ -377,7 +450,8 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             </span>
           </div>
         </edit.Form>
-      </details>
+      </Modal>
+      )}
     </div>
   );
 }

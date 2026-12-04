@@ -506,6 +506,9 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
   documents en boutons.
 - Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
   avec ce compte de la base locale ou de préversion.
+- Page Marques : chaque carte montre le logo de la marque sur fond blanc, jamais une
+  photo produit. Sans logo, le nom de la marque en capitales espacées. Mikado Deco
+  pose le logo dans « Modifier » (SVG, PNG, JPEG ou WebP, 1 Mo au plus).
 - Une liste sans cadre (sections de l'accueil, tableaux) n'a pas de coin arrondi :
   un coin arrondi qui masque ce qui dépasse rogne les lettres posées au bord.
 
@@ -520,7 +523,8 @@ visionneuse photo, fait défiler chaque page et relève :
 - `recouvert` : un bouton, un lien ou un champ caché par un autre élément, que le
   défilement ne dégage pas ;
 - `debord-page` : une page qui défile de côté ;
-- `hauteurs` : des boutons d'une même rangée de hauteurs différentes.
+- `hauteurs` : des boutons d'une même rangée de hauteurs différentes ;
+- `decentre` : un libellé de bouton qui n'est pas centré en hauteur.
 
 Il faut deux serveurs de démo : `APP_DEMO_MODE=true APP_MODE=standalone
 APP_DEMO_AS=<compte architecte>` sur le port 3001 et la démo Mikado Deco sur le 3000,

@@ -388,6 +388,9 @@ model BrandSetting {
   library3dAccess  String?
   library3dFormats String?
   note             String?
+  /// Logo de la marque (PNG, JPEG, WebP ou SVG), à la place d'une photo produit.
+  logoMime         String?
+  logo             Bytes?
   updatedAt        DateTime @updatedAt
 }
 

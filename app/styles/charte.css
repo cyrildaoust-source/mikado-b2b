@@ -593,7 +593,10 @@ button.mood-photo {
 .cabinet-logo-actions form {
   margin: 0;
 }
-.cabinet-logo-actions label.cabinet-logo-pick:has(> input[type="file"]) {
+/* Bouton qui ouvre le choix d'un fichier (logo du bureau, logo d'une marque) :
+   un bouton comme les autres, libellé centré, pas une étiquette de champ. */
+.cabinet-logo-actions label.cabinet-logo-pick:has(> input[type="file"]),
+label.button.button:has(> input[type="file"]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -604,11 +607,11 @@ button.mood-photo {
   font-weight: 500;
   cursor: pointer;
 }
-label.cabinet-logo-pick:has(input:focus-visible) {
+label.button:has(> input[type="file"]:focus-visible) {
   outline: 2px solid var(--mikado);
   outline-offset: 2px;
 }
-label.cabinet-logo-pick.is-busy {
+label.button.is-busy:has(> input[type="file"]) {
   opacity: 0.45;
   cursor: progress;
 }
