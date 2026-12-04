@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { firmProblem, firmSchema } from "../app/services/firm.server";
+import { formatAddress, parseLegacyAddress } from "../app/domain/postal-address";
+import { citiesFor } from "../app/services/postcodes.server";
+
+const base = {
+  name: "Atelier A",
+  street: "Avenue Brugmann 12",
+  box: "3",
+  postalCode: "1180",
+  city: "Uccle",
+  vat: "BE0403170701",
+  phone: "",
+  email: "",
+  website: "",
+};
+
+test("adresse du bureau : champs, Belgique par défaut, forme imprimée", () => {
+  const f = firmSchema.parse({ ...base, address: "ancienne adresse" });
+  assert.equal(f.country, "BE");
+  assert.equal(f.address, "Avenue Brugmann 12, bte 3\n1180 Uccle");
+  // Sans champs (inscription, ancienne fiche) : l'adresse libre est gardée.
+  assert.equal(
+    firmSchema.parse({ ...base, street: "", box: "", postalCode: "", city: "", address: "Rue 1" }).address,
+    "Rue 1",
+  );
+  assert.equal(
+    formatAddress({ street: "Rue de Rivoli 10", box: "", postalCode: "75001", city: "Paris", country: "FR" }),
+    "Rue de Rivoli 10\n75001 Paris\nFrance",
+  );
+});
+
+test("adresse du bureau : contrôles avant l'enregistrement", () => {
+  const p = (patch: object) => firmProblem(firmSchema.parse({ ...base, ...patch }));
+  assert.equal(p({}), null);
+  assert.match(p({ street: "Avenue Brugmann" })!, /numéro/);
+  assert.match(p({ postalCode: "118" })!, /quatre chiffres/);
+  assert.match(p({ postalCode: "1001" })!, /n'existe pas en Belgique/);
+  assert.match(p({ city: "" })!, /commune/);
+  assert.equal(p({ country: "FR", postalCode: "75011", city: "Paris" }), null);
+  assert.equal(firmSchema.parse({ ...base, country: "NL", postalCode: "1017ab" }).postalCode, "1017 AB");
+  assert.throws(() => firmSchema.parse({ ...base, country: "XX" }));
+});
+
+test("ancienne adresse libre : découpée seulement si elle se lit", () => {
+  assert.deepEqual(parseLegacyAddress("Avenue Brugmann 12 bte 3\n1180 Uccle"), {
+    street: "Avenue Brugmann 12",
+    box: "3",
+    postalCode: "1180",
+    city: "Uccle",
+    country: "BE",
+  });
+  assert.equal(parseLegacyAddress("RUE NEUVE 1\n1000 BRUXELLES")?.city, "BRUXELLES");
+  assert.equal(parseLegacyAddress("Rue X 1, B-1050 Ixelles, Belgique")?.city, "Ixelles");
+  assert.equal(parseLegacyAddress("Uccle"), null);
+});
+
+test("code postal belge : communes proposées", () => {
+  assert.deepEqual(citiesFor("1180"), ["Uccle"]);
+  assert.ok(citiesFor("4000").length > 1);
+  assert.deepEqual(citiesFor("0000"), []);
+});

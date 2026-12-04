@@ -1,0 +1,57 @@
+/*
+ * Adresse en champs (Cyril, 04/12/2026) : « Mon bureau » et adresses du
+ * client du devis. Rue et boîte, code postal et commune, puis pays.
+ */
+.postal-address {
+  display: grid;
+  gap: 14px;
+}
+.postal-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.postal-grid label {
+  margin: 0;
+  min-width: 0;
+}
+.postal-street {
+  grid-column: span 4;
+}
+.postal-box {
+  grid-column: span 2;
+}
+.postal-code {
+  grid-column: span 2;
+}
+.postal-city {
+  grid-column: span 4;
+}
+.postal-country {
+  grid-column: 1 / -1;
+}
+.postal-address [aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--error, #c0123c);
+}
+.postal-check {
+  margin: 0;
+  font-size: var(--t-small, 12px);
+  color: var(--error, #c0123c);
+}
+@media (max-width: 600px) {
+  .postal-street,
+  .postal-city {
+    grid-column: 1 / -1;
+  }
+  .postal-box,
+  .postal-code {
+    grid-column: span 3;
+  }
+}
+/* Dans la fenêtre du client, la grille des champs prend toute la largeur. */
+.fields.postal-address {
+  grid-template-columns: minmax(0, 1fr);
+}
+.postal-address > * {
+  grid-column: 1 / -1;
+}

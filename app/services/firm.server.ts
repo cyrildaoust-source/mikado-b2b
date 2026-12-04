@@ -8,6 +8,14 @@ import {
   isCompany,
   normalizeIban,
 } from "../domain/firm-legal";
+import {
+  COUNTRIES,
+  formatAddress,
+  normalizePostalCode,
+  parseLegacyAddress,
+  postalCodeValid,
+} from "../domain/postal-address";
+import { citiesFor } from "./postcodes.server";
 
 const text = (max: number) => z.string().trim().max(max).default("");
 
@@ -15,7 +23,21 @@ const text = (max: number) => z.string().trim().max(max).default("");
 export const firmSchema = z
   .object({
     name: text(150),
-    address: z.string().trim().max(500),
+    /**
+     * Adresse imprimée. Recalculée depuis les champs ci-dessous dès qu'ils sont
+     * remplis ; seule l'inscription (ou une ancienne fiche) l'envoie telle quelle.
+     */
+    address: text(500),
+    street: text(200),
+    box: text(20),
+    postalCode: text(12),
+    city: text(100),
+    country: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .default("BE")
+      .refine((c) => COUNTRIES.some(([code]) => code === c), "Pays inconnu."),
     vat: z
       .string()
       .trim()
@@ -38,6 +60,14 @@ export const firmSchema = z
     phone: z.string().trim().max(40),
     email: z.union([z.literal(""), z.string().trim().email().max(250)]),
     website: z.string().trim().max(250),
+  })
+  .transform((f) => {
+    const postalCode = normalizePostalCode(f.country, f.postalCode);
+    const fields = { ...f, postalCode };
+    return {
+      ...fields,
+      address: f.street || postalCode || f.city ? formatAddress(fields) : f.address,
+    };
   });
 export type FirmInput = z.infer<typeof firmSchema>;
 export type Firm = FirmInput & {
@@ -51,6 +81,11 @@ export const LOGO_MAX = 1_000_000;
 const empty = {
   name: "",
   address: "",
+  street: "",
+  box: "",
+  postalCode: "",
+  city: "",
+  country: "BE",
   vat: "",
   legalForm: "",
   rpm: "",
@@ -72,6 +107,11 @@ export async function getFirm(userId: number): Promise<Firm> {
     select: {
       name: true,
       address: true,
+      street: true,
+      box: true,
+      postalCode: true,
+      city: true,
+      country: true,
       vat: true,
       legalForm: true,
       rpm: true,
@@ -88,7 +128,15 @@ export async function getFirm(userId: number): Promise<Firm> {
   });
   if (!f) return { ...empty, hasLogo: false, vatActive: true, version: 0 };
   const { logoMime, updatedAt, ...rest } = f;
-  return { ...rest, hasLogo: !!logoMime, version: updatedAt.getTime() };
+  // Fiche d'avant les champs (ou venue de l'inscription) : l'adresse libre est
+  // découpée pour l'affichage, et enregistrée en champs à la sauvegarde.
+  const parsed = !rest.street && rest.address ? parseLegacyAddress(rest.address) : null;
+  return {
+    ...rest,
+    ...(parsed ?? {}),
+    hasLogo: !!logoMime,
+    version: updatedAt.getTime(),
+  };
 }
 
 type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm" | "rpm">;
@@ -119,7 +167,7 @@ export function firmMissing(f: Required) {
 export function firmMissingFields(f: Required) {
   return missingChecks(f)
     .filter(([, , miss]) => miss)
-    .map(([k]) => k);
+    .map(([k]) => (k === "address" ? "street" : k));
 }
 
 /** Contrôle d'une fiche avant l'enregistrement ; renvoie le premier problème. */
@@ -127,6 +175,17 @@ export function firmProblem(f: FirmInput): string | null {
   const iban = ibanProblem(f.iban);
   if (iban) return iban;
   if (!bicValid(f.bic)) return "BIC : 8 ou 11 caractères, par exemple GEBABEBB.";
+  if (f.street || f.postalCode || f.city) {
+    if (!f.street) return "Indiquez la rue et le numéro.";
+    if (!/\d/.test(f.street)) return "Ajoutez le numéro dans la rue.";
+    if (!postalCodeValid(f.country, f.postalCode))
+      return f.country === "BE"
+        ? "Le code postal belge a quatre chiffres."
+        : "Vérifiez le code postal.";
+    if (f.country === "BE" && !citiesFor(f.postalCode).length)
+      return `Le code postal ${f.postalCode} n'existe pas en Belgique.`;
+    if (!f.city) return "Indiquez la commune.";
+  }
   return null;
 }
 
