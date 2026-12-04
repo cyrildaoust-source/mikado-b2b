@@ -495,20 +495,72 @@ export default function Catalogue() {
           role="region"
           aria-label="Devis en cours"
         >
-          {openQuote ? (
-            <span className="dock-quote">
-              <small>Devis en cours</small>
-              <strong title={openQuote.title}>{openQuote.title}</strong>
-              <span className="dock-quote-total">{money(openQuote.total)} HTVA</span>
-            </span>
-          ) : null}
-          {openQuote && room && openQuote.sections.length > 0 ? (
-            <details className="action-menu dock-menu dock-room">
+          {/* Un seul sélecteur de devis, la pièce juste à côté (Cyril, 04/12/2026). */}
+          <details className="action-menu dock-menu dock-pick dock-pick-quote">
+            <summary
+              aria-label={
+                openQuote ? `Devis en cours : ${openQuote.title}. Changer de devis` : "Choisir un devis"
+              }
+            >
+              <small>Devis</small>
+              <strong title={openQuote?.title}>{openQuote ? openQuote.title : "Choisir…"}</strong>
+            </summary>
+            <div>
+              {openQuote && (
+                <button type="button" className="active" aria-pressed="true" onClick={(e) => {
+                  e.currentTarget.closest("details")!.open = false;
+                }}>
+                  <span>
+                    {openQuote.title}
+                    <small>
+                      {[
+                        ...(() => {
+                          const q = quotes.find((x) => x.id === openQuote.id);
+                          return q ? [q.customer, q.number] : [];
+                        })(),
+                        `${money(openQuote.total)} HTVA`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  </span>
+                </button>
+              )}
+              {otherQuotes.map((q) => (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.closest("details")!.open = false;
+                    chooseQuote(q.id);
+                  }}
+                >
+                  <span>
+                    {q.title}
+                    {/* Le numéro distingue deux devis du même nom. */}
+                    <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
+                  </span>
+                </button>
+              ))}
+              {openQuote && (
+                <button
+                  type="button"
+                  className="dock-pick-leave"
+                  onClick={(e) => {
+                    e.currentTarget.closest("details")!.open = false;
+                    chooseQuote(null);
+                  }}
+                >
+                  Ne plus ajouter à ce devis
+                </button>
+              )}
+            </div>
+          </details>
+          {openQuote && room && openQuote.sections.length > 0 && (
+            <details className="action-menu dock-menu dock-pick dock-pick-room">
               <summary aria-label={`Pièce : ${room.title}. Changer de pièce`}>
-                <span className="dock-room-label">
-                  <small>Ajouter dans</small>
-                  <strong title={room.title}>{room.title}</strong>
-                </span>
+                <small>Pièce</small>
+                <strong title={room.title}>{room.title}</strong>
               </summary>
               <div>
                 {openQuote.sections.map((section) => (
@@ -534,11 +586,6 @@ export default function Catalogue() {
                 ))}
               </div>
             </details>
-          ) : openQuote ? null : (
-            <span className="dock-quote">
-              <small>Aucun devis ouvert</small>
-              <strong>Ajouter des produits à un devis</strong>
-            </span>
           )}
           <span className="dock-status" role="status">
             {dragCard && openQuote ? (
@@ -568,16 +615,7 @@ export default function Catalogue() {
               )
             ) : chooser.data?.error ? (
               <span className="dock-error">{chooser.data.error}</span>
-            ) : openQuote ? (
-              <span className="dock-hint">
-                {room ? (
-                  <>Le bouton <b>+</b> ajoute dans la pièce choisie.</>
-                ) : (
-                  <>Le bouton <b>+</b> d'une carte l'ajoute au devis.</>
-                )}
-                <span className="hint-fine"> Glissez une carte pour une alternative ou une option.</span>
-              </span>
-            ) : (
+            ) : openQuote ? null : (
               <span className="dock-hint">
                 Choisissez le devis sur lequel vous travaillez pour y ajouter des produits en un geste.
               </span>
@@ -585,53 +623,15 @@ export default function Catalogue() {
           </span>
           {openQuote && (
             <span className="dock-total">
-              <small>Total HTVA</small>
               <strong>{money(openQuote.total)}</strong>
+              <small>HTVA</small>
             </span>
           )}
-          <span className="dock-actions">
-            {(otherQuotes.length > 0 || openQuote) && (
-              <details className="action-menu dock-menu">
-                <summary>
-                  {openQuote ? "Changer" : "Choisir un devis"}
-                </summary>
-                <div>
-                  {otherQuotes.map((q) => (
-                    <button
-                      key={q.id}
-                      type="button"
-                      onClick={(e) => {
-                        e.currentTarget.closest("details")!.open = false;
-                        chooseQuote(q.id);
-                      }}
-                    >
-                      <span>
-                        {q.title}
-                        {/* Le numéro distingue deux devis du même nom. */}
-                        <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
-                      </span>
-                    </button>
-                  ))}
-                  {openQuote && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.currentTarget.closest("details")!.open = false;
-                        chooseQuote(null);
-                      }}
-                    >
-                      Ne plus ajouter à ce devis
-                    </button>
-                  )}
-                </div>
-              </details>
-            )}
-            {openQuote && (
-              <Link to={`/app/quotes/${openQuote.id}`} className="button primary">
-                Ouvrir<span className="dock-suffix"> le devis</span>
-              </Link>
-            )}
-          </span>
+          {openQuote && (
+            <Link to={`/app/quotes/${openQuote.id}`} className="button primary dock-open">
+              Ouvrir<span className="dock-suffix">{"\u00a0"}le devis</span>
+            </Link>
+          )}
         </div>
       )}
       {cursor && (

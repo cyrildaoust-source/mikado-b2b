@@ -49,7 +49,8 @@ const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-
 const ETATS = [
   ["/app", ["tel", "ipad"], ".pro-nav-toggle"],
   ["/app/catalogue/101", null, ".product-photo-open"],
-  ["/app/catalogue", null, ".dock-room > summary"],
+  ["/app/catalogue", null, ".dock-pick-quote > summary"],
+  ["/app/catalogue", null, ".dock-pick-room > summary"],
   ["/app", null, ".pro-nav-end summary"],
 ];
 const ETATS_ADMIN = [["/app/marques", null, ".brand-edit-open"]];
