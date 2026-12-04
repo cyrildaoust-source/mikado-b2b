@@ -226,9 +226,17 @@ proposition ne se fige au nom du bureau que si la fiche porte :
 | Forme juridique (SRL, SA…, ou « Indépendant, personne physique ») | oui | CSA art. 2:20 ; imprimée après le nom : « Atelier A SRL » |
 | Numéro d'entreprise | oui | CDE art. III.25 |
 | Tribunal de l'entreprise (RPM) | oui pour une société | CSA art. 2:20 ; imprimé « RPM Bruxelles » |
-| Adresse | oui | siège ou domicile, CDE art. III.25 |
+| Adresse du siège : rue et numéro, boîte, code postal, commune, pays | oui (boîte facultative) | siège ou domicile, CDE art. III.25 |
 | N° à l'Ordre des architectes | non | imprimé s'il est rempli |
 | IBAN, BIC | non | imprimés s'ils sont remplis, contrôlés (ISO 13616) ; Cyril ne veut pas les exiger |
+
+**Adresse en champs** (Cyril, 04/12/2026). L'adresse du bureau et celles du client
+du devis se saisissent en champs : rue et numéro, boîte, code postal, commune, pays
+(Belgique par défaut). Un code postal belge remplit sa commune, ou en propose la liste
+quand il en couvre plusieurs (liste bpost, `app/data/postcodes-be.json`, sans Google) ;
+un code inconnu est signalé, et refusé pour le bureau, comme une rue sans numéro. Une
+fiche d'avant (adresse en un bloc, ou lue à l'inscription) est découpée à l'affichage et
+enregistrée en champs à la sauvegarde ; `address` garde la forme imprimée.
 
 Les mentions (RPM, IBAN et BIC, Ordre) s'impriment sous le numéro d'entreprise, dans le
 pied du PDF et de la proposition en ligne. Une fiche d'avant le 04/12/2026 doit choisir

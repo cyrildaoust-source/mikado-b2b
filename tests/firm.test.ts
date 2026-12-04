@@ -74,6 +74,6 @@ test("retour vers le devis après « Mon bureau » : seulement un chemin de devi
     assert.equal(quoteReturn(bad), null);
   assert.deepEqual(
     firmMissingFields({ name: "A", address: "", vat: "", legalForm: "SRL", rpm: "Bruxelles" }),
-    ["vat", "address"],
+    ["vat", "street"],
   );
 });

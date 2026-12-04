@@ -17,6 +17,7 @@ import studioCss from "./styles/studio.css?url";
 import activiteCss from "./styles/activite.css?url";
 import marquesCss from "./styles/marques.css?url";
 import charteCss from "./styles/charte.css?url";
+import adresseCss from "./styles/adresse.css?url";
 import {
   Links,
   Meta,
@@ -62,8 +63,10 @@ const STYLES = {
     marquesCss,
     // Charte graphique (03/12/2026) : jetons et composants uniques, en dernier.
     charteCss,
+    // Adresse en champs (04/12/2026).
+    adresseCss,
   ],
-  admin: [appCss, documentCss, refonteCss, proCss],
+  admin: [appCss, documentCss, refonteCss, proCss, adresseCss],
 };
 
 export async function loader(_: LoaderFunctionArgs) {

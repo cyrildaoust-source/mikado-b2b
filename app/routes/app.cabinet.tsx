@@ -33,6 +33,7 @@ import {
 } from "../services/office.server";
 import { withFullName } from "../domain/person";
 import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
+import { FirmAddress } from "../components/account/FirmAddress";
 
 /** Mention « facultatif » à côté d'un libellé. */
 function Optional({ children }: { children: string }) {
@@ -152,7 +153,11 @@ export async function action({ request }: ActionFunctionArgs) {
       t.id,
       {
         name: form.get("name") ?? "",
-        address: form.get("address") ?? "",
+        street: form.get("street") ?? "",
+        box: form.get("box") ?? "",
+        postalCode: form.get("postalCode") ?? "",
+        city: form.get("city") ?? "",
+        country: form.get("country") ?? "BE",
         vat: form.get("vat") ?? "",
         legalForm: form.get("legalForm") ?? "",
         rpm: form.get("rpm") ?? "",
@@ -385,17 +390,24 @@ export default function Cabinet() {
               maxLength={30}
             />
           </label>
+          <h2 className="cabinet-sub">Adresse du siège</h2>
+          <FirmAddress
+            initial={{
+              street: firm.street,
+              box: firm.box,
+              postalCode: firm.postalCode,
+              city: firm.city,
+              country: firm.country,
+            }}
+            autoFocus={focus === "street"}
+          />
+          {firm.address && !firm.street && (
+            <p className="muted">
+              Adresse enregistrée : « {firm.address.replace(/\n/g, ", ")} ».
+              Reprenez-la dans les champs ci-dessus puis enregistrez.
+            </p>
+          )}
           <h2 className="cabinet-sub">Coordonnées</h2>
-          <label>
-            Adresse
-            <textarea
-              name="address"
-              rows={3}
-              defaultValue={firm.address}
-              autoFocus={focus === "address"}
-              maxLength={500}
-            />
-          </label>
           <div className="cabinet-row">
             <label>
               Téléphone
