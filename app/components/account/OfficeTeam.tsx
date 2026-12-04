@@ -62,12 +62,12 @@ export function OfficeTeamCard({
               <Form method="post" className="office-actions">
                 <input type="hidden" name="colleague" value={m.id} />
                 {!m.ready && (
-                  <button className="text-button" name="intent" value="reinvite" disabled={busy}>
+                  <button name="intent" value="reinvite" disabled={busy}>
                     Nouveau lien
                   </button>
                 )}
                 <button
-                  className="text-button"
+                  className="danger"
                   name="intent"
                   value="remove"
                   disabled={busy}
@@ -76,7 +76,7 @@ export function OfficeTeamCard({
                       e.preventDefault();
                   }}
                 >
-                  Retirer
+                  Retirer l’accès
                 </button>
               </Form>
             )}

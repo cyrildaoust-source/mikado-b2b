@@ -30,6 +30,24 @@ const demoUser: SessionUser = {
   role: "admin",
 };
 
+/**
+ * Démo vue par un compte de la base (APP_DEMO_AS = adresse) : sert aux
+ * captures d'écran côté architecte, en local ou en préversion.
+ */
+async function demoAs(): Promise<SessionUser | null> {
+  const email = process.env.APP_DEMO_AS;
+  if (!email) return null;
+  const { default: db } = await import("../db.server");
+  const u = await db.user.findUnique({ where: { email } });
+  if (!u) return null;
+  return {
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    role: u.role === "admin" ? "admin" : "architect",
+  };
+}
+
 export async function context(request: Request): Promise<Context> {
   if (isDemo()) {
     const u = new URL(request.url);
@@ -50,7 +68,7 @@ export async function context(request: Request): Promise<Context> {
       demo: true,
       actor: "demo",
       embedded: false,
-      user: demoUser,
+      user: (await demoAs()) ?? demoUser,
     };
   }
   if (isStandalone()) {
