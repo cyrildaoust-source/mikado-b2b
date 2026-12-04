@@ -1,4 +1,5 @@
 import { type QuoteState } from "../../domain/quote";
+import { AddressSearch } from "../AddressSearch";
 const countries = [
   ["BE", "Belgique"],
   ["FR", "France"],
@@ -26,12 +27,28 @@ export function AddressFields({
       ).map(([k, label, auto]) => (
         <label key={k}>
           {label}
+          {k === "address1" ? (
+            <AddressSearch
+              value={value.address1}
+              onChange={(address1) => onChange({ ...value, address1 })}
+              onPick={(a) =>
+                onChange({
+                  ...value,
+                  address1: a.address1,
+                  zip: a.zip || value.zip,
+                  city: a.city || value.city,
+                  countryCode: a.countryCode || value.countryCode,
+                })
+              }
+            />
+          ) : (
           <input
             autoComplete={auto}
             maxLength={k === "zip" ? 20 : 150}
             value={value[k]}
             onChange={(e) => onChange({ ...value, [k]: e.target.value })}
           />
+          )}
         </label>
       ))}
       <label>

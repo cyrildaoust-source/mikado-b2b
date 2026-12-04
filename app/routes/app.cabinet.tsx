@@ -8,7 +8,9 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AddressSearch } from "../components/AddressSearch";
+import { addressLines } from "../domain/address";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
 import {
@@ -324,16 +326,7 @@ export default function Cabinet() {
             )
           )}
           <h2 className="cabinet-sub">Coordonnées</h2>
-          <label>
-            Adresse
-            <textarea
-              name="address"
-              rows={3}
-              defaultValue={firm.address}
-              autoFocus={focus === "address"}
-              maxLength={500}
-            />
-          </label>
+          <FirmAddress initial={firm.address} autoFocus={focus === "address"} />
           <div className="cabinet-row">
             <label>
               Téléphone
@@ -409,5 +402,42 @@ export default function Cabinet() {
       </div>
       <OfficeTeamCard team={team} editable={who.own && team.isOwner} busy={busy} />
     </main>
+  );
+}
+
+/**
+ * Adresse du bureau : recherche Google, puis le bloc tel qu'il s'imprime sur
+ * les devis, modifiable (boîte, étage).
+ */
+function FirmAddress({ initial, autoFocus }: { initial: string; autoFocus: boolean }) {
+  const [search, setSearch] = useState("");
+  const [text, setText] = useState(initial);
+  return (
+    <div className="firm-address">
+      <label>
+        Adresse
+        <AddressSearch
+          value={search}
+          onChange={setSearch}
+          autoFocus={autoFocus && !initial}
+          onPick={(a) => {
+            setText(addressLines(a));
+            setSearch("");
+          }}
+          placeholder={initial ? "Chercher une autre adresse" : "Commencez à taper l’adresse"}
+        />
+      </label>
+      <label>
+        <span className="muted">Telle qu’elle s’imprime sur vos devis</span>
+        <textarea
+          name="address"
+          rows={3}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          autoFocus={autoFocus && !!initial}
+          maxLength={500}
+        />
+      </label>
+    </div>
   );
 }
