@@ -10,6 +10,7 @@ import {
 import { resolveShare } from "./share.server";
 import { saveQuote } from "./quotes.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { renderMail } from "./mail-layout.server";
 import { withFullName } from "../domain/person";
 
 // Retour du client sans acceptation (Cyril, 02/12/2026) : il compose sa
@@ -96,22 +97,37 @@ async function notifyFeedback(id: number) {
     : [];
   const q = fb.quote;
   const to = q.owner?.role === "architect" ? q.owner.email : mikadoAlertEmail();
+  const mail = renderMail({
+    preheader: changes.length
+      ? `${fb.name} propose ${changes.length} changement${changes.length > 1 ? "s" : ""} et vous laisse un message.`
+      : `${fb.name} vous laisse un message sur « ${q.title} ».`,
+    meta: [q.number],
+    title: `${fb.name} demande une révision.`,
+    lead: `Pas encore d'acceptation pour « ${q.title} » : votre client vous laisse ce message.`,
+    blocks: [
+      { kind: "quote", text: fb.message },
+      changes.length
+        ? { kind: "list", items: changes }
+        : { kind: "text", text: "Il garde la composition proposée." },
+      ...(fb.gross
+        ? [
+            {
+              kind: "rows" as const,
+              rows: [{ label: "Total selon ses choix", value: `${money(fb.gross)} TVAC`, strong: true }],
+            },
+          ]
+        : []),
+      { kind: "button", label: "Préparer la nouvelle version", href: `${appUrl()}/app/quotes/${q.id}` },
+      {
+        kind: "note",
+        text: "Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé.",
+      },
+    ],
+  });
   await sendMail({
     to: [to],
-    subject: `${q.number || q.title} : ${fb.name} vous envoie ses choix et remarques`,
-    text: [
-      `${fb.name} n'a pas encore accepté la proposition « ${q.title} » et vous écrit :`,
-      ``,
-      fb.message,
-      ``,
-      changes.length
-        ? `Ses choix :\n${changes.map((c) => `- ${c}`).join("\n")}`
-        : "Il garde la composition proposée.",
-      fb.gross ? `Total selon ses choix : ${money(fb.gross)} TVAC.` : "",
-      ``,
-      `Ouvrez le devis pour reprendre ses choix et préparer une nouvelle version :`,
-      `${appUrl()}/app/quotes/${q.id}`,
-    ].join("\n"),
+    subject: `${fb.name} demande une révision de « ${q.title} »${q.number ? ` (${q.number})` : ""}`,
+    ...mail,
     idempotencyKey: `feedback-${fb.id}`,
   });
 }

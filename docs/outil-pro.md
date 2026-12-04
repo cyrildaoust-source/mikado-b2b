@@ -443,6 +443,17 @@ contact) ; l'invitation et la connexion y renvoient. Texte à faire relire par C
 Code : `app/domain/activity.ts`, `app/services/activity.server.ts`,
 `app/routes/app.activite.tsx`, `app/routes/app.activite_.$id.tsx`, `app/routes/suivi.tsx`.
 
+## E-mails
+
+Gabarit commun, direction « maison » choisie par Cyril le 04/12/2026 (inspiration Really
+Good Emails) : une colonne de 600 px, le mot « MIKADO PRO » en tête, la référence du devis à
+droite, un grand titre, des lignes fines, un seul bouton bleu Mikado et un pied Mikado
+Deco. Tableaux et styles en ligne pour Gmail, Outlook et Apple Mail ; chaque e-mail part
+aussi en texte brut, construit des mêmes blocs. Les quatre e-mails de devis l'utilisent :
+révision demandée par le client, proposition acceptée, rappel de contresignature et
+commande directe. Un nouvel e-mail décrit son contenu en blocs (texte, message, lignes,
+liste, bouton, note) et appelle `renderMail`. Code : `app/services/mail-layout.server.ts`.
+
 ## Configuration
 
 Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :

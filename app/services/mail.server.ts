@@ -9,6 +9,8 @@ export type Mail = {
   to: string[];
   subject: string;
   text: string;
+  /** Version mise en page (gabarit commun, mail-layout.server.ts). */
+  html?: string;
   replyTo?: string;
   /** Clé d'idempotence Resend : un même envoi retenté ne part qu'une fois. */
   idempotencyKey?: string;
@@ -59,6 +61,7 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
         to,
         subject: mail.subject,
         text: mail.text,
+        ...(mail.html ? { html: mail.html } : {}),
         ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
