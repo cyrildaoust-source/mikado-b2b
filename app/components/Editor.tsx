@@ -850,17 +850,20 @@ export default function Editor({
                             <button
                               type="button"
                               className="add-action"
+                              aria-label="Proposer une alternative"
                               onClick={() =>
                                 onCatalogueTarget
                                   ? aim(g, "alternative")
                                   : pick({ kind: "products", group: g.id })
                               }
                             >
-                              Proposer une alternative
+                              <span className="wide-only">Proposer une </span>
+                              alternative
                             </button>
                             <button
                               type="button"
                               className="add-action"
+                              aria-label="Ajouter une option"
                               onClick={() =>
                                 onCatalogueTarget
                                   ? aim(g, "option")
@@ -871,7 +874,8 @@ export default function Editor({
                                     })
                               }
                             >
-                              Ajouter une option
+                              <span className="wide-only">Ajouter une </span>
+                              option
                             </button>
                           </>
                         )}
