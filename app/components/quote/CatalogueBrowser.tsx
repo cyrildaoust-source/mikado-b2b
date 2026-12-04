@@ -1,3 +1,4 @@
+import { dashed } from "../../domain/quote";
 import { useEffect, useRef, useState } from "react";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
@@ -14,13 +15,18 @@ export type CatalogueCard = {
   /** Ajout en alternative ou en option de ce produit du devis. */
   group?: string;
   mode?: CatalogueTarget["mode"];
+  /** Ajout dans cette pièce du devis (« Ajouter un produit » d'une pièce). */
+  section?: string;
 };
 
-/** Produit du devis pour lequel on choisit une alternative ou une option. */
+/** Produit du devis pour lequel on choisit une alternative ou une option,
+ *  ou pièce dans laquelle on ajoute des produits (mode « room »). */
 export type CatalogueTarget = {
   group: string;
   name: string;
-  mode: "alternative" | "option";
+  mode: "alternative" | "option" | "room";
+  /** Pièce visée en mode « room » ; vide : la dernière pièce du devis. */
+  section?: string;
   /** Famille du produit d'origine : le catalogue s'ouvre filtré sur elle. */
   family?: string;
   /** Variantes déjà proposées pour ce produit (identifiant ou désignation). */
@@ -101,6 +107,9 @@ export function CatalogueBrowser({
     }
   }, [family, alternative?.group, alternative?.mode]);
   const taken = new Set(alternative?.taken || []);
+  // Pièce visée, ou produit dont on choisit une alternative ou une option.
+  const room = alternative?.mode === "room" ? alternative : null;
+  const pair = alternative && alternative.mode !== "room" ? alternative : null;
   const sentinel = useRef<HTMLDivElement>(null);
 
   const url = (q: URLSearchParams, after?: string) => {
@@ -193,7 +202,18 @@ export function CatalogueBrowser({
           Fermer
         </button>
       </header>
-      {alternative && (
+      {alternative?.mode === "room" && (
+        <div className="alternative-banner room-banner" role="status">
+          <p>
+            Ajouter dans <strong>{alternative.name}</strong>
+            <small>Choisissez des produits avec +, ou glissez-les dans la pièce.</small>
+          </p>
+          <button type="button" className="text-button" onClick={onCancelAlternative}>
+            Terminé
+          </button>
+        </div>
+      )}
+      {alternative && alternative.mode !== "room" && (
         <div className="alternative-banner" role="status">
           <p>
             {alternative.mode === "option" ? "Option pour" : "Alternative à"}{" "}
@@ -306,10 +326,10 @@ export function CatalogueBrowser({
               // Même variante que le produit visé : on ne la propose pas deux fois.
               // Plusieurs finitions : celles déjà proposées se grisent au choix.
               const already =
-                !!alternative &&
+                !!pair &&
                 p.variants <= 1 &&
                 (taken.has(p.id) ||
-                  taken.has(`${p.title} - ${p.variantTitle}`));
+                  taken.has(dashed(`${p.title} - ${p.variantTitle}`)));
               return (
                 <li
                   key={p.id}
@@ -337,16 +357,20 @@ export function CatalogueBrowser({
                   ) : (
                     <button
                       type="button"
-                      className={`catalogue-add${alternative ? " as-alternative" : ""}`}
+                      className={`catalogue-add${pair ? " as-alternative" : ""}`}
                       aria-label={
-                        alternative?.mode === "option"
+                        room
+                          ? `Ajouter ${p.title} dans ${room.name}`
+                          : alternative?.mode === "option"
                           ? `Ajouter ${p.title} en option de ${alternative.name}`
                           : alternative
                             ? `Proposer ${p.title} en alternative à ${alternative.name}`
                             : `Ajouter ${p.title} au devis`
                       }
                       title={
-                        alternative?.mode === "option"
+                        room
+                          ? "Ajouter dans la pièce"
+                          : alternative?.mode === "option"
                           ? "Ajouter en option"
                           : alternative
                             ? "Proposer en alternative"
@@ -360,18 +384,20 @@ export function CatalogueBrowser({
                               numericId: p.numericId,
                               title: p.title,
                               variants: p.variants,
-                              group: alternative?.group,
-                              mode: alternative?.mode,
+                              group: pair?.group,
+                              mode: pair?.mode,
+                              section: room ? room.section || "" : undefined,
                             },
                           }),
                         );
-                        if (alternative) onCancelAlternative?.();
+                        // Une pièce reçoit plusieurs produits : la cible reste jusqu'à « Terminé ».
+                        if (pair) onCancelAlternative?.();
                       }}
                     >
                       <span aria-hidden="true">+</span>
-                      {alternative && (
+                      {pair && (
                         <span className="add-label">
-                          {alternative.mode === "option"
+                          {pair.mode === "option"
                             ? "Option"
                             : "Alternative"}
                         </span>

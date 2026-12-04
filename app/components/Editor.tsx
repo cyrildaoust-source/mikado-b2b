@@ -466,6 +466,19 @@ export default function Editor({
       })
       .catch(() => {});
   }
+  // Outil pro : « Ajouter un produit » ouvre le catalogue du devis sur la pièce,
+  // pas une fenêtre de choix (Cyril, 04/12/2026). Sans pièce : la dernière.
+  function aimRoom(section?: { id: string; title: string }) {
+    if (!onCatalogueTarget) return false;
+    onCatalogueTarget({
+      group: "",
+      mode: "room",
+      section: section?.id || "",
+      name: section?.title || "le devis",
+      taken: [],
+    });
+    return true;
+  }
   const addCardRef = useRef(addCard);
   addCardRef.current = addCard;
   useEffect(() => {
@@ -477,7 +490,9 @@ export default function Editor({
           ? { kind: "products", extra: true, parent: card.group }
           : card.group
             ? { kind: "products", group: card.group }
-            : { kind: "products" },
+            : card.section
+              ? { kind: "products", section: card.section }
+              : { kind: "products" },
       );
     };
     window.addEventListener(CATALOGUE_ADD, onAdd);
@@ -551,7 +566,8 @@ export default function Editor({
           e.stopPropagation();
           catalogueDrag.current = null;
           setDropAt(null);
-          if (catalogueTarget) onCatalogueTarget?.(null);
+          // Une pièce visée reste ouverte : on y glisse plusieurs produits.
+          if (catalogueTarget && catalogueTarget.mode !== "room") onCatalogueTarget?.(null);
           void addCard(
             card,
             target.kind === "group"
@@ -632,7 +648,7 @@ export default function Editor({
                   <button onClick={() => setNewLot(true)}>
                     Ajouter une pièce
                   </button>
-                  <button onClick={() => pick({ kind: "products" })}>
+                  <button onClick={() => aimRoom(sections.at(-1)) || pick({ kind: "products" })}>
                     Ajouter des produits
                   </button>
                 </div>
@@ -654,7 +670,7 @@ export default function Editor({
                   </p>
                   <button
                     className="primary"
-                    onClick={() => pick({ kind: "products" })}
+                    onClick={() => aimRoom() || pick({ kind: "products" })}
                   >
                     Choisir des produits
                   </button>
@@ -662,7 +678,12 @@ export default function Editor({
               )}
               {sections.map((section) => (
                 <div
-                  className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}`}
+                  className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}${
+                    catalogueTarget?.mode === "room" &&
+                    (catalogueTarget.section || sections.at(-1)?.id) === section.id
+                      ? " is-target"
+                      : ""
+                  }`}
                   id={`lot-${section.id}`}
                   key={section.id}
                   {...dropProps(`s:${section.id}`, {
@@ -937,7 +958,7 @@ export default function Editor({
                     <button
                       className="add-action"
                       onClick={() =>
-                        pick({ kind: "products", section: section.id })
+                        aimRoom(section) || pick({ kind: "products", section: section.id })
                       }
                     >
                       Ajouter un produit

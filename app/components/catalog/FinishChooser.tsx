@@ -1,3 +1,4 @@
+import { dashed } from "../../domain/quote";
 import { useEffect, useRef, useState } from "react";
 import { sized } from "./image";
 import { FinishPicker } from "./FinishPicker";
@@ -198,4 +199,4 @@ const isTaken = (
   v: { id: string; title: string },
   title: string,
   taken: Set<string>,
-) => taken.has(v.id) || taken.has(`${title} - ${v.title}`);
+) => taken.has(v.id) || taken.has(dashed(`${title} - ${v.title}`));

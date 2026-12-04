@@ -14,9 +14,17 @@ export const addressSchema = z.object({
   firstName: text.default(""),
   lastName: text.default(""),
 });
+/** Désignation d'un produit : le tiret sépare le produit et sa finition, partout
+ *  (Cyril, 04/12/2026). Shopify écrit « Chaise - Chêne / Noir » pour une variante
+ *  à deux options ; on garde « Chaise - Chêne - Noir ». Une barre sans espaces
+ *  (« 80/120 cm ») ne change pas. */
+export function dashed(name: string): string {
+  return name.replace(/\s+\/\s+/g, " - ");
+}
+
 export const lineSchema = z.object({
   id: z.string().min(1).max(100),
-  name: z.string().min(1, "La désignation est obligatoire.").max(250),
+  name: z.string().min(1, "La désignation est obligatoire.").max(250).transform(dashed),
   sku: z.string().max(150).default(""),
   detail: z.string().max(100000).default(""),
   variantId: z
