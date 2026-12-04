@@ -8,6 +8,7 @@ import { proBilling } from "../domain/pro";
 import { architectStatus } from "./classes.server";
 import { resolveShare } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { renderMail, type MailRow } from "./mail-layout.server";
 import { adjustCredit, applyCredit, creditPreview, lockReferral } from "./referral.server";
 import { withFullName } from "../domain/person";
 
@@ -658,17 +659,30 @@ async function notifyAccepted(decisionId: number) {
     dateStyle: "full",
     timeStyle: "short",
   });
+  const rows: MailRow[] = [
+    { label: "Client", value: who },
+    { label: "Projet", value: q.title },
+    { label: "À contresigner avant", value: until },
+    { label: "Total", value: `${money(d.gross)} TVAC`, strong: true },
+  ];
   await sendMail({
     to: [architect?.email || mikadoAlertEmail()],
-    subject: `${q.number || q.title} : ${who} a accepté la proposition`,
-    text: [
-      `${who} a accepté la proposition « ${q.title} » (${money(d.gross)} TVAC).`,
-      d.remark ? `\nSa remarque : ${d.remark}\n` : "",
-      `Vous avez jusqu'au ${until} pour contresigner, ou rouvrir le devis si une révision est nécessaire.`,
-      `Sans contresignature, rien n'est facturé.`,
-      ``,
-      link,
-    ].join("\n"),
+    subject: `${who} a accepté « ${q.title} »${q.number ? ` (${q.number})` : ""}`,
+    ...renderMail({
+      preheader: `Il ne manque que votre contresignature, avant le ${until}.`,
+      meta: [q.number],
+      title: "Votre proposition est acceptée.",
+      lead: `${who} a dit oui à « ${q.title} ». Il ne manque que votre contresignature.`,
+      blocks: [
+        ...(d.remark ? [{ kind: "quote" as const, text: d.remark, by: who }] : []),
+        { kind: "rows", rows },
+        { kind: "button", label: "Contresigner le devis", href: link },
+        {
+          kind: "note",
+          text: "Une révision ? Rouvrez le devis depuis Mikado Pro. Sans contresignature, rien n'est facturé.",
+        },
+      ],
+    }),
   });
 }
 
@@ -679,17 +693,25 @@ async function notifyDirectOrder(decisionId: number) {
   const b = readBilling(d.billing);
   await sendMail({
     to: [mikadoAlertEmail()],
-    subject: `[Mikado Pro] ${q.number || q.title} : commande directe de ${d.architectName}`,
-    text: [
-      `${d.architectName} commande « ${q.title} » directement, sans signature de son client.`,
-      b ? `À facturer : ${money(b.net)} HTVA au prix pro.` : "",
-      d.remark ? `\nSa remarque : ${d.remark}\n` : "",
-      `Architecte : ${architect?.name || "?"}`,
-      ``,
-      `${appUrl()}/app/a-facturer`,
-    ]
-      .filter((l) => l !== "")
-      .join("\n"),
+    subject: `[Mikado Pro] Commande directe de ${d.architectName} : « ${q.title} »`,
+    ...renderMail({
+      preheader: b ? `À facturer : ${money(b.net)} HTVA au prix pro.` : "Une commande attend sa facture.",
+      meta: [q.number],
+      title: "Commande directe à facturer.",
+      lead: `${d.architectName} commande « ${q.title} » directement, sans signature de son client.`,
+      blocks: [
+        ...(d.remark ? [{ kind: "quote" as const, text: d.remark, by: d.architectName }] : []),
+        {
+          kind: "rows",
+          rows: [
+            { label: "Architecte", value: architect?.name || d.architectName || "?" },
+            { label: "Projet", value: q.title },
+            ...(b ? [{ label: "À facturer, prix pro", value: `${money(b.net)} HTVA`, strong: true }] : []),
+          ],
+        },
+        { kind: "button", label: "Ouvrir « À facturer »", href: `${appUrl()}/app/a-facturer` },
+      ],
+    }),
   });
 }
 
@@ -722,19 +744,34 @@ export async function remindOverdue(now = new Date()) {
   for (const d of late) {
     const { q, architect, link } = await contacts(d.quoteId);
     const who = `${d.clientFirstName} ${d.clientLastName}`;
-    const subject = `${q.number || q.title} : contresignature en attente depuis 48 h`;
-    const text = [
-      `${who} a accepté la proposition « ${q.title} » il y a plus de 48 heures.`,
-      `Elle n'est pas encore contresignée : rien n'est facturé.`,
-      ``,
-      link,
-    ].join("\n");
+    const subject = `Contresignature en attente : « ${q.title} »${q.number ? ` (${q.number})` : ""}`;
+    const content = (forMikado: boolean) =>
+      renderMail({
+        preheader: `${who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.`,
+        meta: [q.number],
+        title: "La contresignature attend depuis 48 heures.",
+        lead: `${who} a accepté « ${q.title} » il y a plus de 48 heures. Elle n'est pas encore contresignée : rien n'est facturé.`,
+        blocks: [
+          {
+            kind: "rows",
+            rows: [
+              { label: "Client", value: who },
+              { label: "Projet", value: q.title },
+              ...(forMikado ? [{ label: "Architecte", value: architect?.name || "Mikado Deco" }] : []),
+            ],
+          },
+          { kind: "button", label: forMikado ? "Ouvrir le devis" : "Contresigner le devis", href: link },
+          ...(forMikado
+            ? []
+            : [{ kind: "note" as const, text: "La contresignature reste possible ; la facturation l'attend." }]),
+        ],
+      });
     const mails = [
       ...(architect
         ? [
             {
               kind: "architect",
-              mail: { to: [architect.email], subject, text },
+              mail: { to: [architect.email], subject, ...content(false) },
             },
           ]
         : []),
@@ -743,7 +780,7 @@ export async function remindOverdue(now = new Date()) {
         mail: {
           to: [mikadoAlertEmail()],
           subject: `[Mikado Pro] ${subject}`,
-          text: `${text}\nArchitecte : ${architect?.name || "Mikado Deco"}`,
+          ...content(true),
         },
       },
     ];
