@@ -12,6 +12,7 @@
 //   debord-page     la page défile de côté
 //   hauteurs        des boutons alignés sur une même ligne n'ont pas la même hauteur
 //   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
+//   survol-choisi   sous la souris, un choix sélectionné perd son marquage (sur ordinateur)
 //
 // Le serveur doit tourner en mode démo (APP_DEMO_MODE=true). --base sert la vue
 // architecte (APP_DEMO_AS), --admin la vue Mikado Deco ; l'un ou l'autre peut manquer.
@@ -185,6 +186,10 @@ function inspect() {
     if (!top || e.contains(top) || top.contains(e)) continue;
     if (top.tagName === "LABEL" && (top.control === e || top.contains(e))) continue;
     if (e.labels && [...e.labels].some((l) => l.contains(top))) continue;
+    // Un menu déroulant ouvert passe par-dessus la page : c'est son rôle.
+    const menu = top.closest("details[open]");
+    if (menu && !menu.contains(e) && getComputedStyle(top).position !== "static") continue;
+    if (menu && !menu.contains(e) && [...menu.querySelectorAll(":scope > :not(summary)")].some((p) => p.contains(top) && ["absolute", "fixed"].includes(getComputedStyle(p).position))) continue;
     // Un bandeau collant (menu, barre du bas) passe au-dessus du contenu qui défile :
     // ce n'est un défaut que si le défilement ne peut plus dégager la commande.
     const pinned = (() => { for (let p = top; p; p = p.parentElement) { const pos = getComputedStyle(p).position; if (pos === "fixed" || pos === "sticky") return p; } return null; })();
@@ -253,6 +258,52 @@ function inspect() {
   return out;
 }
 
+// Choix sélectionnés : pastille d'option, onglet, filtre, lien de la page en cours.
+const CHOISIS = '[aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"], button.active, a.active, .is-active, label:has(> input:checked)';
+
+// Sous la souris, un choix sélectionné doit rester lisible comme sélectionné :
+// son fond et son texte ne virent pas (noir qui passe au blanc, par exemple).
+async function survolChoisis(page) {
+  const out = [];
+  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
+  const marks = await page.evaluate((sel) => {
+    const list = [];
+    for (const e of document.querySelectorAll(sel)) {
+      const r = e.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === "hidden") continue;
+      const id = `choisi-${list.length}`;
+      e.setAttribute("data-controle", id);
+      list.push(id);
+    }
+    return list;
+  }, CHOISIS);
+  const look = (id) => page.evaluate((id) => {
+    const e = document.querySelector(`[data-controle="${id}"]`);
+    const s = getComputedStyle(e);
+    const lum = (c) => {
+      const m = c.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0];
+      const a = m.length > 3 ? m[3] : 1;
+      // Un fond transparent compte comme le blanc de la page.
+      const [r, g, b] = m.slice(0, 3).map((v) => (v * a + 255 * (1 - a)) / 255);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const name = (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
+    return { bg: lum(s.backgroundColor), fg: lum(s.color), name };
+  }, id);
+  for (const id of marks) {
+    const loc = page.locator(`[data-controle="${id}"]`);
+    if (!(await loc.isVisible().catch(() => false))) continue;
+    await page.mouse.move(0, 0);
+    const before = await look(id);
+    await loc.hover({ timeout: 1500 }).catch(() => null);
+    const after = await look(id);
+    if (Math.abs(before.bg - after.bg) > 0.3 || Math.abs(before.fg - after.fg) > 0.3)
+      out.push(["survol-choisi", `« ${before.name} » : sélectionné, il change d'aspect sous la souris`]);
+  }
+  await page.mouse.move(0, 0);
+  return out;
+}
+
 async function scrollSteps(page) {
   return page.evaluate(() => {
     const h = document.documentElement.scrollHeight, vh = window.innerHeight;
@@ -314,6 +365,17 @@ for (const [role, base, pages] of targets) {
           const w = found.get(k).where;
           if (!w.has(where)) w.set(where, []);
           w.get(where).push(f);
+        }
+      }
+      if (f === "ordi" && !click) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        for (const [kind, msg] of await survolChoisis(page)) {
+          const k = `${kind}|${msg}`;
+          const where = `${role} ${label}`;
+          if (!found.has(k)) found.set(k, { kind, msg, where: new Map() });
+          const w = found.get(k).where;
+          if (!w.has(where)) w.set(where, []);
+          if (!w.get(where).includes(f)) w.get(where).push(f);
         }
       }
     }

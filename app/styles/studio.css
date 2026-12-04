@@ -99,8 +99,8 @@ button,
   font-size: 13px;
   font-weight: 500;
 }
-button:hover:not(:disabled),
-.button:hover {
+button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
+.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
   border-color: var(--line-hover);
   background: var(--surface);
 }

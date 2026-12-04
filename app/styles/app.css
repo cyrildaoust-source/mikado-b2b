@@ -37,7 +37,7 @@ button {
   cursor: pointer;
   font-weight: 550;
 }
-button:hover {
+button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
   background: #f6f6f6;
 }
 button:disabled {
