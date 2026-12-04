@@ -202,6 +202,21 @@ textarea:focus {
   box-shadow: 0 0 0 3px var(--mikado-ring);
   outline: none;
 }
+/* Quantité − 1 + : un champ comme les autres, fond gris sans filet. */
+.stepper {
+  border-color: transparent;
+  border-radius: var(--radius-field);
+  background: var(--field, #f4f4f3);
+}
+.stepper:focus-within {
+  border-color: var(--mikado);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--mikado-ring);
+}
+.stepper input:not([type="checkbox"]):not([type="radio"]):focus {
+  border: 0;
+  box-shadow: none;
+}
 /* Bouton qui ouvre un calendrier : il a l'allure d'un champ. */
 .date-field-trigger {
   border-radius: var(--radius-field);
@@ -220,22 +235,33 @@ label:has(> input:not([type="checkbox"]):not([type="radio"]), > select, > textar
   gap: 6px;
   align-content: start;
 }
-label > input:not([type="checkbox"]):not([type="radio"]),
-label > select,
-label > textarea {
+/* Dans un libellé, l'écart entre le texte et le champ vient du libellé (gap),
+   même quand le champ est enveloppé (recherche d'adresse, par exemple). */
+label input:not([type="checkbox"]):not([type="radio"]),
+label select,
+label textarea {
   margin: 0;
 }
 
-/* Champ figé (identité du bureau) : lisible, sans fond, filet plein. */
+/* Mention « facultatif » sur la même ligne que le nom du champ. */
+.field-optional {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+/* Champ figé (identité du bureau) : la valeur se lit comme un texte, sans
+   cadre, pour ne pas ressembler à un champ à remplir. */
 .cabinet-form input[readonly] {
-  border: 1px solid var(--line-strong);
+  border-color: transparent;
   background: transparent;
-  color: var(--ink-2);
+  padding-inline: 0;
+  color: var(--ink);
   cursor: default;
 }
 .cabinet-form input[readonly]:focus {
   box-shadow: none;
-  border-color: var(--line-strong);
+  border-color: transparent;
 }
 
 /* Cases et boutons radio : bleu Mikado. */
@@ -1096,4 +1122,81 @@ dialog.photo-viewer::backdrop {
   border-radius: var(--radius-card);
   outline: 2px solid var(--mikado);
   outline-offset: 8px;
+}
+
+/* Lignes du devis sur une rangée : chaque chiffre est calé à droite, sous son
+   titre de colonne (le prix partait à gauche), et la colonne de remise est
+   assez large pour « Remise client % » sur une ligne. */
+@container devis (min-width: 761px) {
+  .quote-lot .line-head,
+  .quote-lot .product-row {
+    grid-template-columns: minmax(0, 1fr) 64px 104px 96px 104px 36px;
+  }
+  .quote-lot .line-head > span {
+    white-space: nowrap;
+  }
+  .product-row > .line-fixed-price > span:not(.field-label) {
+    justify-content: flex-end;
+  }
+}
+
+/* Sommaire des pièces : le total du devis est une ligne à part, sous les
+   pièces, et non une case de plus parmi elles. */
+.lot-summary > div > .lot-total {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+.lot-summary > div > .lot-total > span {
+  margin-right: auto;
+}
+
+/* Devis sur téléphone : une ligne de produit tient en peu de hauteur.
+   Le prix se centre sur les champs voisins, le total suit sans grand blanc,
+   et les actions tiennent sur une rangée (« + alternative », « + option »,
+   « Organiser »), comme dans le volet du catalogue. */
+.wide-only {
+  white-space: pre;
+}
+@container devis (max-width: 520px) {
+  .wide-only {
+    display: none;
+  }
+  .quote-lot .product-row .field-label {
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .product-row > .line-fixed-price > span:not(.field-label) {
+    min-height: var(--control);
+  }
+  .quote-lot .product-row > .line-amount {
+    min-height: 0;
+    align-items: baseline;
+  }
+  .quote-lot .product-row > .line-amount > strong {
+    height: auto;
+    min-height: 0;
+    line-height: 1.3;
+  }
+  .quote-lot .group-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 20px;
+    row-gap: 0;
+  }
+  .quote-lot .group-footer > details {
+    margin-left: auto;
+  }
+  .quote-lot .product-row .product-details summary,
+  .quote-lot .group-footer button.add-action {
+    min-height: 36px;
+  }
+  .quote-lot .group-footer button.add-action {
+    padding-left: 0;
+  }
 }
