@@ -1200,3 +1200,160 @@ dialog.photo-viewer::backdrop {
     padding-left: 0;
   }
 }
+
+/* Lots (Cyril, 04/12/2026) : la ligne du lot, puis ses produits en
+   retrait, filet à gauche, prix unitaire en gris, sans total par produit. */
+.lot-row input.lot-name.lot-name {
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+}
+.lot-row input.lot-name.lot-name:hover {
+  border-color: var(--line);
+}
+.lot-row input.lot-name.lot-name:focus {
+  border-color: var(--mikado);
+  background: #fff;
+  outline: none;
+}
+.lot-badge {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e8edf7;
+  color: var(--mikado);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lot-parts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 4px 18px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+.lot-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 104px 36px;
+  column-gap: 12px;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.lot-part-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lot-part-name > span:first-child {
+  overflow-wrap: anywhere;
+}
+.lot-part-name > .muted {
+  font-size: 12px;
+}
+.lot-part > label {
+  margin: 0;
+}
+.lot-part > label > .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.lot-part > label input {
+  width: 100%;
+  margin: 0;
+  text-align: right;
+}
+.lot-part-price {
+  color: var(--ink-3);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lot-part > .icon-button {
+  justify-self: center;
+}
+.quote-lot .lot-parts > button.lot-add {
+  align-self: flex-start;
+  min-height: 36px;
+  padding-left: 0;
+  color: var(--ink-3);
+}
+.quote-lot .lot-parts > button.lot-add:hover:not(:disabled) {
+  color: var(--ink);
+}
+.quote-lot .lot-parts > button.lot-add[aria-pressed="true"] {
+  color: var(--mikado);
+}
+@container devis (min-width: 761px) {
+  /* Sur une rangée : quantité et prix sous les colonnes du devis.
+     Le retrait (18 + 2 + 14 px) se reprend sur la première colonne. */
+  .lot-part {
+    grid-template-columns: minmax(0, 1fr) 64px 104px 96px 104px 36px;
+  }
+  .lot-part > .icon-button {
+    grid-column: 6;
+  }
+}
+@container devis (max-width: 520px) {
+  .lot-parts {
+    margin-left: 0;
+  }
+  .lot-part {
+    grid-template-columns: minmax(0, 1fr) 56px 84px 36px;
+    column-gap: 8px;
+  }
+}
+.lot-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.lot-tags > .lot-badge {
+  margin-top: 0;
+}
+.quote-lot .lot-tags > button.lot-rename {
+  min-height: 24px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.quote-lot .lot-tags > button.lot-rename:hover:not(:disabled) {
+  color: var(--ink);
+}
+@container devis (max-width: 520px) {
+  .lot-part {
+    grid-template-columns: minmax(0, 1fr) 52px 76px 32px;
+  }
+}
+
+/* Page du client : un lot nomme ses produits sous son nom. */
+.cp-name > .cp-lot {
+  color: var(--ink-2, var(--ink-3));
+}
+.cp-parts {
+  display: grid;
+  gap: 1px;
+  margin-top: 2px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 400;
+}

@@ -1,0 +1,197 @@
+import { useState } from "react";
+import { NumberField } from "./NumberField";
+import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
+import { safeImage } from "../QuoteDocument";
+import { ProPrice } from "../ProPrice";
+import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
+
+/**
+ * Lot du devis (Cyril, 04/12/2026) : une ligne avec son nom, sa quantité, sa
+ * remise et son total, puis ses produits en retrait. Le lot se choisit comme
+ * un produit : face à une alternative, il a son bouton radio.
+ */
+export function LotRow({
+  line: lot,
+  base,
+  selected,
+  onSelect,
+  onChange,
+  onRemove,
+  onPartQty,
+  onRemovePart,
+  onAddPart,
+  adding = false,
+  priceLocked = false,
+}: {
+  line: Line;
+  /** Produit de référence quand le lot est une alternative. */
+  base?: Line;
+  selected: boolean;
+  onSelect?: () => void;
+  onChange: (patch: Partial<Line>) => void;
+  onRemove: () => void;
+  onPartQty: (id: string, qty: number) => void;
+  onRemovePart: (id: string) => void;
+  onAddPart: () => void;
+  /** Le catalogue est ouvert sur ce lot. */
+  adding?: boolean;
+  priceLocked?: boolean;
+}) {
+  const parts = lot.parts ?? [];
+  // Le nom s'affiche comme celui d'un produit ; « Renommer » ouvre le champ.
+  const [renaming, setRenaming] = useState(false);
+  const catalogue = parts.filter(isCataloguePrice);
+  const publicTotal = catalogue.reduce((n, p) => n + publicUnitPrice(p) * p.qty, 0) * lot.qty;
+  return (
+    <div
+      className={`product-row lot-row${base ? " alternative-row" : ""}${
+        selected ? " selected-row" : ""
+      }`}
+    >
+      <div className="product-heading">
+        {onSelect && (
+          <input
+            type="radio"
+            aria-label={`Retenir ${lot.name}`}
+            checked={selected}
+            onChange={onSelect}
+          />
+        )}
+        {safeImage(lot.image) ? (
+          <img className="product-thumb" src={safeImage(lot.image)} alt="" />
+        ) : (
+          <span className="product-placeholder" aria-hidden="true">
+            ◇
+          </span>
+        )}
+        <div className="product-name">
+          {renaming ? (
+            <input
+              className="lot-name"
+              aria-label="Nom du lot"
+              value={lot.name}
+              maxLength={250}
+              autoFocus
+              onChange={(e) => onChange({ name: e.target.value })}
+              onBlur={() => setRenaming(false)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === "Escape") setRenaming(false);
+              }}
+            />
+          ) : (
+            <strong>{lot.name}</strong>
+          )}
+          <span className="lot-tags">
+            <span className="lot-badge">
+              Lot · {parts.length} produit{parts.length > 1 ? "s" : ""}
+            </span>
+            {!renaming && (
+              <button
+                type="button"
+                className="text-button lot-rename"
+                onClick={() => setRenaming(true)}
+              >
+                Renommer
+              </button>
+            )}
+          </span>
+          {base && (
+            <span className="alternative-caption">
+              {lot.qty === base.qty
+                ? `${signedMoney(lineTotal(lot) - lineTotal(base))} HTVA pour ${lot.qty} lot${lot.qty > 1 ? "s" : ""}`
+                : `${lot.qty} lot${lot.qty > 1 ? "s" : ""} · ${money(lineTotal(lot))} HTVA`}
+            </span>
+          )}
+          {onSelect && (
+            <small className={selected ? "selection-label" : "muted"}>
+              {selected ? "Retenu dans le devis" : "Alternative non retenue"}
+            </small>
+          )}
+        </div>
+      </div>
+      <label>
+        <span className="field-label">Quantité</span>
+        <NumberField
+          aria-label={`Quantité ${lot.name}`}
+          type="number"
+          min={1}
+          max={1000}
+          value={lot.qty}
+          onChange={(e) => onChange({ qty: Number(e.target.value) })}
+        />
+      </label>
+      <div className="line-fixed-price">
+        <span className="field-label">Prix HTVA</span>
+        <span>{money(lot.price)}</span>
+      </div>
+      <label>
+        <span className="field-label">{priceLocked ? "Remise client %" : "Remise %"}</span>
+        <NumberField
+          aria-label={`Remise ${lot.name}`}
+          type="number"
+          min={0}
+          max={100}
+          step={1}
+          value={lot.discount}
+          onChange={(e) => onChange({ discount: Number(e.target.value) })}
+        />
+      </label>
+      <div className="line-amount">
+        <span>Total HTVA</span>
+        <strong>{money(lineTotal(lot))}</strong>
+        {/* Prix pro : seulement si tout le lot vient du catalogue. */}
+        {catalogue.length > 0 && catalogue.length === parts.length && (
+          <ProPrice always cents={publicTotal} />
+        )}
+      </div>
+      <button
+        className="icon-button"
+        aria-label={`Retirer le lot ${lot.name}`}
+        title="Retirer le lot"
+        onClick={onRemove}
+        type="button"
+      >
+        ×
+      </button>
+      <div className="lot-parts">
+        {parts.map((p) => (
+          <div className="lot-part" key={p.id}>
+            <div className="lot-part-name">
+              <span>{p.name}</span>
+              <span className="muted">{p.sku || "Ligne personnalisée"}</span>
+            </div>
+            <label>
+              <span className="field-label">Qté par lot</span>
+              <NumberField
+                aria-label={`Quantité ${p.name} dans le lot`}
+                type="number"
+                min={1}
+                max={100}
+                value={p.qty}
+                onChange={(e) => onPartQty(p.id, Number(e.target.value))}
+              />
+            </label>
+            <span className="lot-part-price">{money(p.price)}</span>
+            <button
+              className="icon-button"
+              aria-label={`Retirer ${p.name} du lot`}
+              title="Retirer du lot"
+              onClick={() => onRemovePart(p.id)}
+              type="button"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="add-action lot-add"
+          aria-pressed={adding}
+          onClick={onAddPart}
+        >
+          Ajouter un produit au lot
+        </button>
+      </div>
+    </div>
+  );
+}

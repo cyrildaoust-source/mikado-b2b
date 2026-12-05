@@ -24,7 +24,8 @@ export type CatalogueCard = {
 export type CatalogueTarget = {
   group: string;
   name: string;
-  mode: "alternative" | "option" | "room";
+  /** « lot » : produits ajoutés au lot dont `group` est l'identifiant. */
+  mode: "alternative" | "option" | "room" | "lot";
   /** Pièce visée en mode « room » ; vide : la dernière pièce du devis. */
   section?: string;
   /** Famille du produit d'origine : le catalogue s'ouvre filtré sur elle. */
@@ -109,7 +110,10 @@ export function CatalogueBrowser({
   const taken = new Set(alternative?.taken || []);
   // Pièce visée, ou produit dont on choisit une alternative ou une option.
   const room = alternative?.mode === "room" ? alternative : null;
-  const pair = alternative && alternative.mode !== "room" ? alternative : null;
+  // Lot : on y ajoute plusieurs produits, la cible reste ouverte comme une pièce.
+  const lot = alternative?.mode === "lot" ? alternative : null;
+  const pair =
+    alternative && alternative.mode !== "room" && !lot ? alternative : null;
   const sentinel = useRef<HTMLDivElement>(null);
 
   const url = (q: URLSearchParams, after?: string) => {
@@ -213,13 +217,24 @@ export function CatalogueBrowser({
           </button>
         </div>
       )}
-      {alternative && alternative.mode !== "room" && (
+      {lot && (
+        <div className="alternative-banner room-banner" role="status">
+          <p>
+            Lot <strong>{lot.name}</strong>
+            <small>Ajoutez les produits du lot avec +.</small>
+          </p>
+          <button type="button" className="text-button" onClick={onCancelAlternative}>
+            Terminé
+          </button>
+        </div>
+      )}
+      {pair && (
         <div className="alternative-banner" role="status">
           <p>
-            {alternative.mode === "option" ? "Option pour" : "Alternative à"}{" "}
-            <strong>{alternative.name}</strong>
+            {pair.mode === "option" ? "Option pour" : "Alternative à"}{" "}
+            <strong>{pair.name}</strong>
             <small>
-              {alternative.mode === "option"
+              {pair.mode === "option"
                 ? "Choisissez un produit avec +. Il reste hors total tant qu’il n’est pas coché."
                 : "Choisissez un produit avec +, ou glissez-le sur la ligne."}
             </small>
@@ -359,7 +374,9 @@ export function CatalogueBrowser({
                       type="button"
                       className={`catalogue-add${pair ? " as-alternative" : ""}`}
                       aria-label={
-                        room
+                        lot
+                          ? `Ajouter ${p.title} au lot ${lot.name}`
+                          : room
                           ? `Ajouter ${p.title} dans ${room.name}`
                           : alternative?.mode === "option"
                           ? `Ajouter ${p.title} en option de ${alternative.name}`
@@ -368,7 +385,9 @@ export function CatalogueBrowser({
                             : `Ajouter ${p.title} au devis`
                       }
                       title={
-                        room
+                        lot
+                          ? "Ajouter au lot"
+                          : room
                           ? "Ajouter dans la pièce"
                           : alternative?.mode === "option"
                           ? "Ajouter en option"
@@ -384,8 +403,8 @@ export function CatalogueBrowser({
                               numericId: p.numericId,
                               title: p.title,
                               variants: p.variants,
-                              group: pair?.group,
-                              mode: pair?.mode,
+                              group: (pair || lot)?.group,
+                              mode: (pair || lot)?.mode,
                               section: room ? room.section || "" : undefined,
                             },
                           }),

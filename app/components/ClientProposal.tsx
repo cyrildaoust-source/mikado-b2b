@@ -46,6 +46,25 @@ function Price({ l }: { l: Line }) {
   );
 }
 
+/** Lot : le nombre de produits, puis chacun avec sa quantité. */
+function LotParts({ l }: { l: Line }) {
+  if (!l.parts?.length) return null;
+  return (
+    <>
+      <small className="cp-lot">
+        Lot de {l.parts.length} produit{l.parts.length > 1 ? "s" : ""}
+      </small>
+      <span className="cp-parts">
+        {l.parts.map((p) => (
+          <span key={p.id}>
+            {p.qty * l.qty} × {p.name}
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
 function Photo({ l }: { l: Line }) {
   const src = safeImage(l.image);
   return src ? <img className="cp-photo" src={src} alt="" loading="lazy" /> : null;
@@ -194,6 +213,7 @@ export function ClientProposal({
                           <span className="cp-body">
                             <span className="cp-name">
                               {item.name}
+                              <LotParts l={item} />
                               {item.id !== g.selected && diff !== 0 && (
                                 <small>
                                   {diff > 0 ? "+" : "−"}
@@ -211,7 +231,10 @@ export function ClientProposal({
                   <div className="cp-line">
                     <Photo l={chosen} />
                     <span className="cp-body">
-                      <span className="cp-name">{chosen.name}</span>
+                      <span className="cp-name">
+                        {chosen.name}
+                        <LotParts l={chosen} />
+                      </span>
                       <Price l={chosen} />
                     </span>
                   </div>

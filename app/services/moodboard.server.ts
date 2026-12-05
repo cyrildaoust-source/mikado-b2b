@@ -187,7 +187,7 @@ export async function boardSections(
   const variantIds = [
     ...new Set(
       state.groups
-        .flatMap((g) => g.items)
+        .flatMap((g) => g.items.flatMap((i) => (i.parts?.length ? i.parts : [i])))
         .concat(state.extras)
         .map((l) => l.variantId)
         .filter((id): id is string => !!id),
@@ -201,7 +201,13 @@ export async function boardSections(
     };
     const groupIds = new Set(section.groups.map((g) => g.id));
     const lines = section.groups.flatMap((g) =>
-      g.items.map((i) => ({ line: i, tag: (i.id === g.selected ? "produit" : "alternative") as PaletteItem["tag"] })),
+      // Un lot montre les photos de ses produits.
+      g.items.flatMap((i) =>
+        (i.parts?.length ? i.parts : [i]).map((line) => ({
+          line,
+          tag: (i.id === g.selected ? "produit" : "alternative") as PaletteItem["tag"],
+        })),
+      ),
     );
     for (const e of state.extras)
       if (e.parent && groupIds.has(e.parent)) lines.push({ line: e, tag: "option" });

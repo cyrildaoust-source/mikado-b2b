@@ -1,3 +1,4 @@
+import { expandLine } from "./lot";
 /**
  * Prix pro de l'architecte : le prix public moins la remise de sa classe
  * (palier). C'est la seule réduction du portail pro, sans promotion ni autre
@@ -105,7 +106,10 @@ export function publicUnitPrice(l: {
 type MerchLine = Parameters<typeof publicUnitPrice>[0] & {
   id: string;
   qty: number;
+  discount?: number;
   chargePercent?: number | null;
+  /** Lot : ses produits, comptés chacun à son prix du catalogue. */
+  parts?: MerchLine[];
 };
 
 /**
@@ -124,7 +128,7 @@ export function publicMerchandise(s: {
   return (
     s.groups.reduce((n, g) => {
       const l = g.items.find((i) => i.id === g.selected);
-      return n + (l ? unit(l) : 0);
+      return n + (l ? expandLine(l).reduce((m, p) => m + unit(p), 0) : 0);
     }, 0) +
     s.extras
       .filter(
@@ -163,10 +167,18 @@ export function lockPrices<
 >(s: S): S {
   const lock = (l: L): L => {
     const catalogue = isCataloguePrice(l);
+    const parts = (l as L & { parts?: (L & { qty: number })[] }).parts;
     return {
       ...l,
       ...(catalogue
         ? { price: publicUnitPrice(l), priceConfirmed: true }
+        : {}),
+      // Lot : chaque produit garde son prix du catalogue, le lot en fait la somme.
+      ...(parts?.length
+        ? {
+            parts: parts.map(lock),
+            price: parts.reduce((n, p) => n + lock(p).price * p.qty, 0),
+          }
         : {}),
     };
   };
@@ -203,7 +215,7 @@ export function proBilling(
   const lines: Taxed[] = [
     ...s.groups.flatMap((g) => {
       const l = g.items.find((i) => i.id === g.selected);
-      return l ? [l as Taxed] : [];
+      return l ? (expandLine(l) as Taxed[]) : [];
     }),
     ...s.extras.filter(
       (e) =>

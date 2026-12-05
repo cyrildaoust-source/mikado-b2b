@@ -113,7 +113,10 @@ export function isExternal(c: Context) {
  * création pour qu'on puisse essayer l'outil.
  */
 export function canCreateQuotes(c: Context) {
-  return c.demo || c.user?.role !== "admin";
+  // La démo anonyme montre tout ; une démo vue par un compte (APP_DEMO_AS)
+  // montre ce que ce compte voit en ligne, admin compris.
+  if (c.demo && !process.env.APP_DEMO_AS) return true;
+  return c.user?.role !== "admin";
 }
 
 export function requireCanCreateQuotes(c: Context) {
