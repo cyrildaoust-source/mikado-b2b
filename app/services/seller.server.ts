@@ -37,14 +37,14 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
     );
   const logo = firm.hasLogo ? await getLogo(ownerId) : null;
   return {
-    name: displayName(firm),
+    name: displayName(firm, firm.person),
     address: firm.address,
     email: firm.email,
     website: firm.website,
     vat: firm.vat,
     vatActive: firm.vatActive,
     phone: firm.phone,
-    legal: legalLines(firm),
+    legal: legalLines(firm, firm.person),
     logo: logo
       ? `data:${logo.mime};base64,${Buffer.from(logo.data).toString("base64")}`
       : undefined,

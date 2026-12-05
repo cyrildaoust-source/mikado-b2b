@@ -232,7 +232,7 @@ proposition ne se fige au nom du bureau que si la fiche porte :
 
 | Champ | Requis | Pourquoi |
 | --- | --- | --- |
-| Nom du bureau | oui | dénomination (CSA art. 2:20) |
+| Nom du bureau | oui pour une société ; facultatif pour un indépendant, qui signe alors de son prénom et de son nom (Cyril, 05/12/2026) | dénomination (CSA art. 2:20) ; un indépendant avec un nom commercial ajoute « Titulaire : Prénom Nom » |
 | Forme juridique (SRL, SA…, ou « Indépendant, personne physique ») | oui | CSA art. 2:20 ; imprimée après le nom : « Atelier A SRL » |
 | Numéro d'entreprise | oui | CDE art. III.25 |
 | Tribunal de l'entreprise (RPM) | non, champ retiré (Cyril, 05/12/2026) | CSA art. 2:20 ; une valeur saisie avant reste imprimée « RPM Bruxelles » |

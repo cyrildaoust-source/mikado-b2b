@@ -58,17 +58,36 @@ export type LegalInput = {
   orderNumber: string;
 };
 
-/** Nom imprimé : la dénomination suivie de la forme juridique (« Atelier A SRL »). */
-export function displayName(f: Pick<LegalInput, "name" | "legalForm">) {
+/**
+ * Nom imprimé : la dénomination suivie de la forme juridique (« Atelier A SRL »).
+ * Un indépendant sans nom commercial signe de son nom, prénom et nom (Cyril,
+ * 05/12/2026).
+ */
+export function displayName(
+  f: Pick<LegalInput, "name" | "legalForm">,
+  person = "",
+) {
   const name = f.name.trim();
+  if (f.legalForm === INDIVIDUAL) return name || person.trim();
   if (!isCompany(f.legalForm) || !name) return name;
   return new RegExp(`\\b${f.legalForm}$`, "i").test(name)
     ? name
     : `${name} ${f.legalForm}`;
 }
 
-/** Mentions sous le numéro d'entreprise : RPM, compte, Ordre. */
-export function legalLines(f: LegalInput): string[] {
+/**
+ * Mentions sous le numéro d'entreprise : RPM, compte, Ordre. Un indépendant qui
+ * signe d'un nom commercial y ajoute son propre nom.
+ */
+export function legalLines(f: LegalInput, person = ""): string[] {
+  const who = person.trim();
+  const own =
+    f.legalForm === INDIVIDUAL &&
+    who &&
+    f.name.trim() &&
+    f.name.trim().toLowerCase() !== who.toLowerCase()
+      ? `Titulaire : ${who}`
+      : "";
   const rpm = isCompany(f.legalForm) && f.rpm.trim() ? `RPM ${f.rpm.trim()}` : "";
   const bank = f.iban
     ? `IBAN ${formatIban(f.iban)}${f.bic ? ` · BIC ${f.bic}` : ""}`
@@ -76,5 +95,5 @@ export function legalLines(f: LegalInput): string[] {
   const order = f.orderNumber.trim()
     ? `Ordre des architectes n° ${f.orderNumber.trim()}`
     : "";
-  return [rpm, bank, order].filter(Boolean);
+  return [own, rpm, bank, order].filter(Boolean);
 }

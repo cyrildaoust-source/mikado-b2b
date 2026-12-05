@@ -2297,7 +2297,8 @@ dialog::backdrop {
 }
 
 /* Indication sous un champ (TVA de la demande d'accès). */
-.ref-form .field-hint {
+.ref-form .field-hint,
+.cabinet-form .field-hint {
   display: block;
   margin-top: 4px;
   font-size: 12.5px;

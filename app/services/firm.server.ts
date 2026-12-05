@@ -2,6 +2,7 @@ import { z } from "zod";
 import db from "../db.server";
 import { officeOwnerId } from "./office.server";
 import {
+  INDIVIDUAL,
   LEGAL_FORMS,
   bicValid,
   ibanProblem,
@@ -74,6 +75,8 @@ export type Firm = FirmInput & {
   /** Faux quand le numéro d'entreprise n'a pas de TVA active (indépendant en franchise). */
   vatActive: boolean;
   version: number;
+  /** Prénom et nom de la personne qui a créé le bureau : le nom d'un indépendant. */
+  person: string;
 };
 export const LOGO_MAX = 1_000_000;
 
@@ -101,8 +104,12 @@ const empty = {
  * le bureau qu'il a rejoint (Cyril, 03/12/2026).
  */
 export async function getFirm(userId: number): Promise<Firm> {
+  const ownerId = await officeOwnerId(userId);
+  const person =
+    (await db.user.findUnique({ where: { id: ownerId }, select: { name: true } }))
+      ?.name ?? "";
   const f = await db.firmProfile.findUnique({
-    where: { userId: await officeOwnerId(userId) },
+    where: { userId: ownerId },
     select: {
       name: true,
       address: true,
@@ -125,7 +132,7 @@ export async function getFirm(userId: number): Promise<Firm> {
       updatedAt: true,
     },
   });
-  if (!f) return { ...empty, hasLogo: false, vatActive: true, version: 0 };
+  if (!f) return { ...empty, hasLogo: false, vatActive: true, version: 0, person };
   const { logoMime, updatedAt, ...rest } = f;
   // Fiche d'avant les champs (ou venue de l'inscription) : l'adresse libre est
   // découpée pour l'affichage, et enregistrée en champs à la sauvegarde.
@@ -135,20 +142,27 @@ export async function getFirm(userId: number): Promise<Firm> {
     ...(parsed ?? {}),
     hasLogo: !!logoMime,
     version: updatedAt.getTime(),
+    person,
   };
 }
 
-type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm"> & { rpm?: string };
+type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm"> & {
+  rpm?: string;
+  person?: string;
+};
 
 /**
  * Champs requis pour qu'une proposition porte le nom du bureau (Cyril,
  * 02/12/2026) : nom, adresse, numéro d'entreprise et forme juridique. Le
  * tribunal du RPM n'est plus demandé (Cyril, 05/12/2026) ; une valeur déjà
- * saisie reste imprimée. L'IBAN et le reste sont facultatifs.
+ * saisie reste imprimée. L'IBAN et le reste sont facultatifs. Un indépendant
+ * n'a pas besoin d'un nom de bureau : son propre nom en tient lieu (Cyril,
+ * 05/12/2026).
  */
 function missingChecks(f: Required) {
+  const ownName = f.legalForm === INDIVIDUAL && Boolean(f.person?.trim());
   return [
-    ["name", "le nom du bureau", !f.name],
+    ["name", "le nom du bureau", !f.name && !ownName],
     ["legalForm", "la forme juridique", !f.legalForm],
     ["vat", "le numéro d'entreprise", !f.vat],
     ["address", "l'adresse", !f.address],
