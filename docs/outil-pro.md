@@ -531,6 +531,13 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 - Fiche produit : la photo s'ouvre en grand (flèches, Échap, balayage au doigt) ;
   les dimensions s'affichent en chiffres, les autres caractéristiques en cartes, les
   documents en boutons.
+- Délai de la marque (Cyril, 05/12/2026) : seulement le délai que la marque publie
+  elle-même, posé par l'importateur sur la fiche Shopify (`custom.lead_time`), affiché
+  « Délai marque : 4-5 semaines » sur la carte du catalogue, sous le prix de la fiche et
+  sous chaque produit du devis. Marques concernées : `BRAND_SOURCED_LEAD_TIMES`
+  (`app/domain/lead-time.ts`), HKliving et Fermob au 05/12/2026. Les estimations
+  générales par marque ne s'affichent pas. Pas d'« En stock » ; sinon, rien.
+  « Livraison souhaitée » reste la date du client.
 - Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
   avec ce compte de la base locale ou de préversion.
 - Page Marques : chaque carte montre le logo de la marque sur fond blanc, jamais une

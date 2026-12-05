@@ -127,6 +127,8 @@ const HIDDEN = new Set([
   "mikado.split_media",
   "mikado.split_media_chain",
   "mikado.lead_time",
+  // Délai de la marque : affiché sous le prix (domain/lead-time.ts).
+  "custom.lead_time",
   "mikado.purchase_mode",
   "mikado.hover_image",
 ]);

@@ -17,6 +17,8 @@ import {
   type Stage,
 } from "../domain/dashboard";
 import { gql, type Admin } from "./shopify-api.server";
+import { leadTimeLabel } from "../domain/lead-time";
+import { demoProducts } from "./catalog.server";
 import { loadOrders, type ProjectOrders } from "./orders.server";
 
 // Tableau de bord : les devis du compte (tous pour Mikado Deco), classés par
@@ -73,7 +75,9 @@ export type Dashboard = {
 const leadTimeQuery = `query LeadTimes($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id product { id leadTime: metafield(namespace: "custom", key: "lead_time") { value } } } } }`;
 const ordersQuery = `query DashboardOrders($ids: [ID!]!) { nodes(ids: $ids) { ... on Order { id name displayFulfillmentStatus cancelledAt processedAt } } }`;
 
-export const dashboardOperations = { leadTimeQuery, ordersQuery };
+const quoteLeadTimeQuery = `query QuoteLeadTimes($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id product { id vendor leadTime: metafield(namespace: "custom", key: "lead_time") { value } } } } }`;
+
+export const dashboardOperations = { leadTimeQuery, ordersQuery, quoteLeadTimeQuery };
 
 type OrderInfo = {
   id: string;
@@ -114,6 +118,64 @@ async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
       if (n?.id) map.set(n.id, n.product?.leadTime?.value ?? null);
   }
   return map;
+}
+
+/**
+ * Délais de la marque des produits d'un devis, pour l'éditeur (Cyril,
+ * 05/12/2026) : variante → « Délai marque : 4-5 semaines », seulement pour
+ * une marque qui publie ses délais (domain/lead-time.ts). Sinon, rien. Shopify indisponible : rien, le devis s'ouvre.
+ * Clé : la variante Shopify, ou la référence en démonstration.
+ */
+export async function quoteLeadTimes(
+  admin: Admin | null,
+  demo: boolean,
+  stateJson: string,
+): Promise<Record<string, string>> {
+  let state;
+  try {
+    state = quoteSchema.parse(JSON.parse(stateJson));
+  } catch {
+    return {};
+  }
+  const lines = [
+    ...state.groups.flatMap((g) => g.items.flatMap((i) => [i, ...(i.parts ?? [])])),
+    ...state.extras,
+  ];
+  const out: Record<string, string> = {};
+  // Démonstration : les lignes du catalogue fictif n'ont pas de variante
+  // Shopify, seulement leur référence (DEMO-102-1).
+  if (!admin) {
+    if (!demo) return out;
+    for (const l of lines) {
+      const p = demoProducts.find((d) => d.productVariants.some((v) => v.sku === l.sku));
+      if (l.sku && p?.leadTime) out[l.sku] = p.leadTime;
+    }
+    return out;
+  }
+  const ids = [
+    ...new Set(
+      lines
+        .map((l) => l.variantId)
+        .filter((v): v is string => !!v),
+    ),
+  ];
+  try {
+    for (const part of chunks(ids, 100)) {
+      const data = await gql<{
+        nodes: ({
+          id: string;
+          product: { vendor: string; leadTime: { value: string } | null } | null;
+        } | null)[];
+      }>(admin, quoteLeadTimeQuery, { ids: part });
+      for (const n of data.nodes) {
+        const label = n?.id ? leadTimeLabel(n.product?.leadTime?.value, n.product?.vendor) : null;
+        if (n?.id && label) out[n.id] = label;
+      }
+    }
+  } catch {
+    return {};
+  }
+  return out;
 }
 
 async function orders(admin: Admin | null, ids: string[]) {

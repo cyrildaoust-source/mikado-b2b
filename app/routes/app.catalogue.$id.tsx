@@ -331,6 +331,9 @@ export default function Product() {
               <CataloguePrice cents={variant.price} className="inline" />
             </p>
           )}
+          {product.leadTime && (
+            <p className="product-lead">{product.leadTime}</p>
+          )}
           <FinishPicker
             options={product.options}
             variants={product.productVariants}
