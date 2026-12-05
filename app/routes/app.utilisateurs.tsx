@@ -206,6 +206,27 @@ export async function action({ request }: ActionFunctionArgs) {
       ok: `Nouveau lien pour ${user.name}.`,
       link: inviteUrl(request, await createInvite(user.id)),
     };
+  // Type d'accès corrigé après coup (Cyril, 05/12/2026) : un compte créé en
+  // architecte pour la boutique passe en compte boutique, et inversement. Les
+  // devis déjà contresignés gardent leur facturation.
+  if (intent === "kind") {
+    if (user.role !== "architect")
+      return { error: "Seul un accès architecte ou boutique change de type." };
+    const toHouse = !user.house;
+    if (
+      toHouse &&
+      (user.officeId || (await db.user.count({ where: { officeId: user.id } })))
+    )
+      return {
+        error: `${user.name} fait partie d'un bureau avec des collègues : un compte boutique n'en a pas.`,
+      };
+    await db.user.update({ where: { id }, data: { house: toHouse } });
+    return {
+      ok: toHouse
+        ? `${user.name} est maintenant un compte boutique : sans remise pro, ses devis sont facturés au client.`
+        : `${user.name} est maintenant un accès architecte.`,
+    };
+  }
   if (intent === "toggle") {
     if (user.id === c.user?.id)
       return { error: "Vous ne pouvez pas retirer votre propre accès." };
@@ -330,6 +351,24 @@ export default function Users() {
                         {u.active && (
                           <button name="intent" value="invite">
                             Nouveau lien
+                          </button>
+                        )}
+                        {u.role !== "admin" && u.active && (
+                          <button
+                            name="intent"
+                            value="kind"
+                            onClick={(e) => {
+                              if (
+                                !window.confirm(
+                                  u.house
+                                    ? `Passer ${u.name} en accès architecte ? Ses prochains devis seront facturés au bureau, avec sa remise pro.`
+                                    : `Passer ${u.name} en compte boutique ? Plus de remise pro : ses prochains devis seront facturés directement au client.`,
+                                )
+                              )
+                                e.preventDefault();
+                            }}
+                          >
+                            {u.house ? "Passer en architecte" : "Passer en compte boutique"}
                           </button>
                         )}
                         {u.id !== me && (
