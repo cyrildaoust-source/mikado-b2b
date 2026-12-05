@@ -4833,19 +4833,18 @@ label.cp-line {
 /* Grand écran : la proposition à gauche, le récapitulatif en colonne à droite */
 @media (min-width: 1024px) {
   .cp {
+    max-width: 1120px;
+    padding: 40px 32px 64px;
+  }
+  /* Le récapitulatif reste à côté de la proposition et s'arrête avant la fin
+     de page : remarque, acceptation et pied prennent toute la largeur. */
+  .cp-top {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
     column-gap: 40px;
     align-items: start;
-    max-width: 1120px;
-    padding: 40px 32px 64px;
   }
-  .cp > * {
-    grid-column: 1;
-  }
-  .cp > .cp-total {
-    grid-column: 2;
-    grid-row: 1 / span 40;
+  .cp-top > .cp-total {
     position: sticky;
     top: 24px;
     border: 1px solid var(--line);
