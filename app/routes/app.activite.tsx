@@ -4,17 +4,24 @@ import { activityOverview } from "../services/activity.server";
 import { WINDOW_DAYS, duration } from "../domain/activity";
 import { Steps, StepHalt, SignalBadges, seen } from "../components/activity/Activity";
 import { pageTitle } from "../domain/brand";
+import { adminJournal } from "../services/journal.server";
+import { JOURNAL_DAYS } from "../domain/journal";
+import { Journal } from "../components/activity/Journal";
 
 export const meta = () => [{ title: pageTitle("Activité") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  return activityOverview(c.shop);
+  const [overview, journal] = await Promise.all([
+    activityOverview(c.shop),
+    adminJournal(c.shop),
+  ]);
+  return { ...overview, journal: journal.entries };
 }
 
 export default function Activity() {
-  const { rows, funnel: steps, totals } = useLoaderData<typeof loader>();
+  const { rows, funnel: steps, totals, journal } = useLoaderData<typeof loader>();
   const active = rows.filter((r) => r.active);
   const retired = rows.filter((r) => !r.active);
   return (
@@ -59,6 +66,21 @@ export default function Activity() {
           <small>créés par les architectes</small>
         </div>
       </div>
+
+      <section className="list-card dash-section" aria-labelledby="act-journal">
+        <div className="dash-section-head">
+          <h2 id="act-journal">Fil d'activité</h2>
+          <p className="muted">
+            Tout ce qui s'est passé ces {JOURNAL_DAYS} derniers jours, pour tous
+            les comptes : devis, liens client, ouvertures, retours,
+            acceptations, signatures, facturation. Un clic ouvre le devis.
+          </p>
+        </div>
+        <Journal
+          entries={journal}
+          empty={`Rien ces ${JOURNAL_DAYS} derniers jours.`}
+        />
+      </section>
 
       <section className="list-card dash-section" aria-labelledby="act-funnel">
         <div className="dash-section-head">

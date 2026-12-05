@@ -13,6 +13,7 @@ import {
 } from "react-router";
 import { canCreateQuotes, context, ownerScope } from "../services/context.server";
 import { listQuotes, createQuote } from "../services/quotes.server";
+import db from "../db.server";
 import {
   newQuote,
   quoteSchema,
@@ -23,6 +24,8 @@ import {
 import { shopInfo } from "../services/shopify-api.server";
 import { FOLLOW_UP_DAYS } from "../domain/dashboard";
 import { pageTitle } from "../domain/brand";
+import { linkState } from "../domain/journal";
+import { LinkLine } from "../components/activity/Journal";
 
 export const meta = () => [{ title: pageTitle("Devis") }];
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -31,17 +34,32 @@ export async function loader({ request }: LoaderFunctionArgs) {
     search = (u.searchParams.get("q") || "").slice(0, 150),
     filter = u.searchParams.get("status") || "all",
     page = Math.max(1, parseInt(u.searchParams.get("page") || "1") || 1);
-  const result = await listQuotes(c.shop, search, filter, page, ownerScope(c));
+  const admin = c.user?.role === "admin";
+  // Mikado Deco filtre par architecte ; un architecte ne voit que les siens.
+  const picked = Number(u.searchParams.get("archi")) || null;
+  const scope = ownerScope(c) ?? (admin ? picked : null);
+  const result = await listQuotes(c.shop, search, filter, page, scope);
+  const architects = admin
+    ? await db.user.findMany({
+        where: { role: "architect", quotes: { some: { shop: c.shop } } },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      })
+    : [];
   return {
     ...result,
     quotes: result.quotes.map((q) => ({
       ...q,
       owner: q.owner?.name ?? null,
       state: undefined,
+      shares: undefined,
+      link: linkState(q.shares),
       total: totals(quoteSchema.parse(JSON.parse(q.state))).total,
     })),
     search,
     filter,
+    archi: admin ? picked : null,
+    architects,
     demo: c.demo,
     // Compte Mikado Deco : l'architecte sous le client, pas de création.
     showOwner: c.user?.role === "admin",
@@ -73,7 +91,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function Quotes() {
-  const { quotes, total, page, pages, search, filter, demo, showOwner, canQuote } =
+  const { quotes, total, page, pages, search, filter, archi, architects, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   // Recherche et filtre s'appliquent seuls, sans bouton Rechercher.
@@ -94,7 +112,13 @@ export default function Quotes() {
   }
   function href(p: number) {
     return (
-      "?" + new URLSearchParams({ q: search, status: filter, page: String(p) })
+      "?" +
+      new URLSearchParams({
+        q: search,
+        status: filter,
+        ...(archi ? { archi: String(archi) } : {}),
+        page: String(p),
+      })
     );
   }
   return (
@@ -132,12 +156,29 @@ export default function Quotes() {
             <option value="draft">Brouillons et modifications</option>
             <option value="ready">Prêts à envoyer · non envoyés</option>
             <option value="sent">Envoyés</option>
+            {showOwner && <option value="unopened">Lien jamais ouvert par le client</option>}
+            {showOwner && <option value="viewed">Lien ouvert · pas encore accepté</option>}
             <option value="relance">À relancer · {FOLLOW_UP_DAYS} jours sans réponse</option>
             <option value="accepted">Acceptés ou commandés</option>
             <option value="ordered">Commandes créées</option>
             <option value="archived">Archives</option>
             <option value="deleted">Corbeille</option>
           </select>
+          {showOwner && architects.length > 0 && (
+            <select
+              name="archi"
+              aria-label="Architecte"
+              defaultValue={archi ?? ""}
+              onChange={(e) => apply(e.currentTarget.form)}
+            >
+              <option value="">Tous les architectes</option>
+              {architects.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          )}
           <noscript>
             <button>Rechercher</button>
           </noscript>
@@ -148,7 +189,7 @@ export default function Quotes() {
               <tr>
                 <th>Projet</th>
                 <th>{showOwner ? "Client · architecte" : "Client"}</th>
-                <th>Statut</th>
+                <th>{showOwner ? "Statut · lien client" : "Statut"}</th>
                 <th>Total HTVA</th>
                 <th>Dernière activité</th>
               </tr>
@@ -174,6 +215,8 @@ export default function Quotes() {
                     >
                       {commercialStatus(q)}
                     </s-badge>
+                    {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
+                    {showOwner && <LinkLine link={q.link} />}
                   </td>
                   <td>{money(q.total)}</td>
                   <td>{new Date(q.updatedAt).toLocaleDateString("fr-BE")}</td>
@@ -231,6 +274,8 @@ const EMPTY: Record<string, [string, string]> = {
   draft: ["Aucun brouillon", "Les devis en cours de rédaction apparaîtront ici."],
   ready: ["Aucun devis prêt à envoyer", "Un devis complet, pas encore envoyé, apparaîtra ici."],
   sent: ["Aucun devis envoyé", "Les devis envoyés au client apparaîtront ici."],
+  unopened: ["Aucun lien en attente", "Un lien client que le client n'a pas encore ouvert apparaîtra ici."],
+  viewed: ["Aucun lien ouvert en attente", "Un lien ouvert par le client, pas encore accepté, apparaîtra ici."],
   ordered: ["Aucune commande", "Les devis transformés en commande apparaîtront ici."],
   archived: ["Aucun devis archivé", "Les devis que vous archivez sont rangés ici."],
   deleted: ["La corbeille est vide", "Les devis supprimés restent ici, prêts à être restaurés."],
