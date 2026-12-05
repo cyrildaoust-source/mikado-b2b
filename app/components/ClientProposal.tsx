@@ -10,6 +10,7 @@ import {
   services,
   type Line,
   type QuoteState,
+  DELIVERY_WISH_NOTE,
 } from "../domain/quote";
 import {
   applyChoices,
@@ -305,7 +306,10 @@ export function ClientProposal({
           <dt>Paiement</dt>
           <dd>{s.terms}</dd>
           <dt>Livraison souhaitée</dt>
-          <dd>{s.delivery}</dd>
+          <dd>
+            {s.delivery}
+            <small className="cp-delivery-note">{DELIVERY_WISH_NOTE}</small>
+          </dd>
           {s.note.trim() && (
             <>
               <dt>Remarques</dt>

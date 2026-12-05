@@ -5,6 +5,7 @@ import {
   DELIVERY_OPTIONS,
   money,
   lineTotal,
+  DELIVERY_WISH_NOTE,
 } from "../../domain/quote";
 const longDay = (iso: string) => {
   const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
@@ -181,6 +182,7 @@ export function PaymentTerms({
           maxLength={4000}
           onChange={(e) => onChange({ ...s, delivery: e.target.value })}
         />
+        <small className="muted">{DELIVERY_WISH_NOTE}</small>
       </label>
       {/* Un mois, fixe : les prix peuvent changer (Cyril, 05/12/2026). */}
       <div className="validity-fixed">

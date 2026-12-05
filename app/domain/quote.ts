@@ -564,6 +564,10 @@ export const money = (c: number) =>
 export const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
 export const reference = (id: number, date: string | Date) =>
   `DEV-${new Date(date).getFullYear()}-${String(id).padStart(4, "0")}`;
+/** Livraison souhaitée : la date de l'architecte ou de son client, pas un
+ *  engagement de Mikado Deco (Cyril, 05/12/2026). */
+export const DELIVERY_WISH_NOTE =
+  "Date souhaitée, sans engagement sur les délais des fabricants.";
 /**
  * Validité d'un devis : un mois, fixe (Cyril, 05/12/2026). Les prix des marques
  * changent ; au-delà, on prépare une nouvelle version. Le serveur la recalcule
