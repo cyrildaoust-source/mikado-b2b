@@ -75,7 +75,9 @@ export type Dashboard = {
 const leadTimeQuery = `query LeadTimes($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id product { id leadTime: metafield(namespace: "custom", key: "lead_time") { value } } } } }`;
 const ordersQuery = `query DashboardOrders($ids: [ID!]!) { nodes(ids: $ids) { ... on Order { id name displayFulfillmentStatus cancelledAt processedAt } } }`;
 
-export const dashboardOperations = { leadTimeQuery, ordersQuery };
+const quoteLeadTimeQuery = `query QuoteLeadTimes($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id product { id vendor leadTime: metafield(namespace: "custom", key: "lead_time") { value } } } } }`;
+
+export const dashboardOperations = { leadTimeQuery, ordersQuery, quoteLeadTimeQuery };
 
 type OrderInfo = {
   id: string;
@@ -98,8 +100,7 @@ function demoLead(id: string) {
   return DEMO_LEAD[n % DEMO_LEAD.length];
 }
 
-/** Délai `custom.lead_time` du produit de chaque variante, par lots de 100. */
-export async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
+async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
   const map = new Map<string, string | null>();
   if (!ids.length) return map;
   if (!admin) {
@@ -121,8 +122,8 @@ export async function leadTimes(admin: Admin | null, demo: boolean, ids: string[
 
 /**
  * Délais de la marque des produits d'un devis, pour l'éditeur (Cyril,
- * 05/12/2026) : variante → « Délai marque : 4-5 semaines ». Une fiche sans
- * délai lisible n'apparaît pas. Shopify indisponible : rien, le devis s'ouvre.
+ * 05/12/2026) : variante → « Délai marque : 4-5 semaines », seulement pour
+ * une marque qui publie ses délais (domain/lead-time.ts). Sinon, rien. Shopify indisponible : rien, le devis s'ouvre.
  * Clé : la variante Shopify, ou la référence en démonstration.
  */
 export async function quoteLeadTimes(
@@ -159,9 +160,17 @@ export async function quoteLeadTimes(
     ),
   ];
   try {
-    for (const [id, raw] of await leadTimes(admin, demo, ids)) {
-      const label = leadTimeLabel(raw);
-      if (label) out[id] = label;
+    for (const part of chunks(ids, 100)) {
+      const data = await gql<{
+        nodes: ({
+          id: string;
+          product: { vendor: string; leadTime: { value: string } | null } | null;
+        } | null)[];
+      }>(admin, quoteLeadTimeQuery, { ids: part });
+      for (const n of data.nodes) {
+        const label = n?.id ? leadTimeLabel(n.product?.leadTime?.value, n.product?.vendor) : null;
+        if (n?.id && label) out[n.id] = label;
+      }
     }
   } catch {
     return {};

@@ -145,7 +145,7 @@ function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
     minPrice: netPrice(p.priceRangeV2.minVariantPrice.amount, taxesIncluded),
     maxPrice: netPrice(p.priceRangeV2.maxVariantPrice.amount, taxesIncluded),
     variants: p.variantsCount?.count ?? 1,
-    leadTime: leadTimeLabel(p.leadTime?.value),
+    leadTime: leadTimeLabel(p.leadTime?.value, p.vendor),
   };
 }
 
@@ -395,8 +395,10 @@ const swatch = (color: string, label: string) =>
   );
 
 
-/** Délais fictifs : une fiche sur trois n'en a pas, comme dans Shopify. */
+/** Délais fictifs : une fiche sur trois n'en a pas, comme dans Shopify.
+ * « Atelier Nord » joue une marque sans délai publié : rien ne s'affiche. */
 const DEMO_LEAD = ["3-4 semaines", "7-10 jours ouvrés", null];
+const DEMO_SOURCED = new Set(["Maison Exemple", "Lumière Douce", "Objets Calmes"]);
 
 function demo(
   n: number,
@@ -428,7 +430,7 @@ function demo(
     minPrice: Math.min(...prices),
     maxPrice: Math.max(...prices),
     variants: productVariants.length,
-    leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length]),
+    leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
     description: `${title} de ${vendor}. Fiche fictive pour la démonstration : dimensions, matières et finitions viennent de Shopify en réel.`,
     specs: productSpecs(demoSpecs(n)),
     models3d: productModels3d(demoSpecs(n), vendor),

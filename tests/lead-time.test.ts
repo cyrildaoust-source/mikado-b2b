@@ -4,17 +4,23 @@ import { leadTimeLabel } from "../app/domain/lead-time";
 import { productSpecs } from "../app/domain/specs";
 import { demoProducts } from "../app/services/catalog.server";
 
-test("le délai de la fiche s'affiche tel quel, préfixé de « Délai marque »", () => {
-  assert.equal(leadTimeLabel("4-5 semaines"), "Délai marque : 4-5 semaines");
-  assert.equal(leadTimeLabel("7-10 jours ouvrés"), "Délai marque : 7-10 jours ouvrés");
-  assert.equal(leadTimeLabel("Sur demande"), "Délai marque : sur demande");
+test("marque qui publie ses délais : le délai de la fiche s'affiche tel quel", () => {
+  assert.equal(leadTimeLabel("4-5 semaines", "Fermob"), "Délai marque : 4-5 semaines");
+  assert.equal(leadTimeLabel("7-10 jours ouvrés", "HKliving"), "Délai marque : 7-10 jours ouvrés");
+  assert.equal(leadTimeLabel("Sur demande", "Fermob"), "Délai marque : sur demande");
+});
+
+test("estimation générale d'une marque (liste du 11/10) : rien ne s'affiche", () => {
+  assert.equal(leadTimeLabel("7-10 jours ouvrés", "HAY"), null);
+  assert.equal(leadTimeLabel("2-3 semaines", "Vitra"), null);
+  assert.equal(leadTimeLabel("4-5 semaines", null), null);
 });
 
 test("sans délai lisible sur la fiche, rien ne s'affiche", () => {
-  assert.equal(leadTimeLabel(null), null);
-  assert.equal(leadTimeLabel(""), null);
-  assert.equal(leadTimeLabel("En stock"), null);
-  assert.equal(leadTimeLabel("10-5 semaines"), null);
+  assert.equal(leadTimeLabel(null, "HKliving"), null);
+  assert.equal(leadTimeLabel("", "HKliving"), null);
+  assert.equal(leadTimeLabel("En stock", "HKliving"), null);
+  assert.equal(leadTimeLabel("10-5 semaines", "Fermob"), null);
 });
 
 test("le délai quitte les caractéristiques : il est sous le prix", () => {
@@ -30,6 +36,8 @@ test("le délai quitte les caractéristiques : il est sous le prix", () => {
 test("en démonstration, certaines fiches ont un délai et d'autres non", () => {
   assert.ok(demoProducts.some((p) => p.leadTime?.startsWith("Délai marque : ")));
   assert.ok(demoProducts.some((p) => p.leadTime === null));
+  // La marque fictive sans délai publié n'affiche jamais rien.
+  assert.ok(demoProducts.filter((p) => p.vendor === "Atelier Nord").every((p) => p.leadTime === null));
 });
 
 test("devis de démonstration : le délai suit la référence, une fiche sans délai ne montre rien", async () => {
