@@ -18,6 +18,7 @@ import activiteCss from "./styles/activite.css?url";
 import marquesCss from "./styles/marques.css?url";
 import charteCss from "./styles/charte.css?url";
 import adresseCss from "./styles/adresse.css?url";
+import delaisCss from "./styles/delais.css?url";
 import {
   Links,
   Meta,
@@ -65,6 +66,8 @@ const STYLES = {
     charteCss,
     // Adresse en champs (04/12/2026).
     adresseCss,
+    // Délai de la marque sous le prix (05/12/2026).
+    delaisCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss],
 };

@@ -6,6 +6,7 @@ import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
 import { productSpecs, type RawMetafield, type SpecGroup } from "../domain/specs";
 import { productModels3d, type Models3d } from "../domain/models3d";
 import { brandLibraries, type BrandRow } from "../domain/brand-page";
+import { leadTimeLabel } from "../domain/lead-time";
 
 // Catalogue pro : lecture côté serveur des fiches Shopify, actives et en brouillon
 // (gold ou non), avec les marques que Mikado Deco masque. Rien n'est publié.
@@ -23,6 +24,8 @@ export type CatalogCard = {
   minPrice: number;
   maxPrice: number;
   variants: number;
+  /** Délai de la marque posé sur la fiche (« Délai marque : 4-5 semaines »), ou null. */
+  leadTime: string | null;
   /** Fiche du catalogue = une variante : identifiant numérique et nom de finition. */
   variantNumericId?: string;
   variantTitle?: string;
@@ -109,7 +112,8 @@ export async function brandRules(): Promise<BrandRule[]> {
 const cardFields = `id title vendor productType status
   featuredMedia { preview { image { url altText } } }
   priceRangeV2 { minVariantPrice { amount } maxVariantPrice { amount } }
-  variantsCount { count }`;
+  variantsCount { count }
+  leadTime: metafield(namespace: "custom", key: "lead_time") { value }`;
 
 type RawCard = {
   id: string;
@@ -125,6 +129,7 @@ type RawCard = {
     maxVariantPrice: { amount: string };
   };
   variantsCount: { count: number } | null;
+  leadTime?: { value: string } | null;
 };
 
 function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
@@ -140,6 +145,7 @@ function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
     minPrice: netPrice(p.priceRangeV2.minVariantPrice.amount, taxesIncluded),
     maxPrice: netPrice(p.priceRangeV2.maxVariantPrice.amount, taxesIncluded),
     variants: p.variantsCount?.count ?? 1,
+    leadTime: leadTimeLabel(p.leadTime?.value, p.vendor),
   };
 }
 
@@ -389,6 +395,11 @@ const swatch = (color: string, label: string) =>
   );
 
 
+/** Délais fictifs : une fiche sur trois n'en a pas, comme dans Shopify.
+ * « Atelier Nord » joue une marque sans délai publié : rien ne s'affiche. */
+const DEMO_LEAD = ["3-4 semaines", "7-10 jours ouvrés", null];
+const DEMO_SOURCED = new Set(["Maison Exemple", "Lumière Douce", "Objets Calmes"]);
+
 function demo(
   n: number,
   title: string,
@@ -419,6 +430,7 @@ function demo(
     minPrice: Math.min(...prices),
     maxPrice: Math.max(...prices),
     variants: productVariants.length,
+    leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
     description: `${title} de ${vendor}. Fiche fictive pour la démonstration : dimensions, matières et finitions viennent de Shopify en réel.`,
     specs: productSpecs(demoSpecs(n)),
     models3d: productModels3d(demoSpecs(n), vendor),

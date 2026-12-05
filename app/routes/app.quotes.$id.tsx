@@ -1,5 +1,6 @@
 import { documentSeller } from "../services/seller.server";
 import db from "../db.server";
+import { quoteLeadTimes } from "../services/dashboard.server";
 import { firmMissing, getFirm } from "../services/firm.server";
 import { lockPrices } from "../domain/pro";
 import {
@@ -138,6 +139,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     // Aperçu du PDF : le même en-tête que le PDF (le bureau de
     // l'architecte), et non « Mikado Deco » (Cyril, 04/12/2026).
     previewSeller: await previewSeller(q.ownerId),
+    // Délai de la marque sous chaque produit du catalogue (05/12/2026).
+    leadTimes: await quoteLeadTimes(c.admin, c.demo, q.state),
     // Commande directe : l'architecte, sur la version figée en cours.
     directOrder:
       q.status === "draft" && c.user?.role === "architect"
