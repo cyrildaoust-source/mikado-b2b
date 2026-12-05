@@ -333,3 +333,92 @@
     white-space: normal;
   }
 }
+
+/* Fil d'activité (Cyril, 05/12/2026) : un fait par ligne, la date à droite */
+.journal {
+  list-style: none;
+  margin: 0;
+  padding: 0 20px 12px;
+  max-height: 560px;
+  overflow-y: auto;
+}
+.journal li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.journal li:first-child {
+  border-top: 0;
+}
+.journal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  transform: translateY(-1px);
+}
+.journal li.is-client .journal-dot {
+  background: var(--warn);
+}
+.journal li.is-done .journal-dot {
+  background: var(--ok);
+}
+.journal-text a {
+  color: inherit;
+  text-decoration: none;
+}
+.journal-text a:hover {
+  text-decoration: underline;
+}
+.journal-at {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .journal li {
+    grid-template-columns: 10px minmax(0, 1fr);
+  }
+  .journal-at {
+    grid-column: 2;
+    white-space: normal;
+  }
+}
+
+/* État du lien client, dans « Devis » et sur la fiche d'une architecte */
+.link-cell {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.link-cell small {
+  color: var(--ink-3);
+}
+.activity-projects td small {
+  display: block;
+  color: var(--ink-3);
+}
+@media (max-width: 700px) {
+  /* Ses devis : le lien client prend la largeur, sa date ne se coupe pas. */
+  .activity-projects td[data-label="Lien client"] {
+    grid-column: 1 / -1;
+  }
+}
+.link-line {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-3);
+}
+.link-line.is-waiting {
+  color: var(--warn);
+}
+@media (max-width: 560px) {
+  /* Téléphone : la ligne du lien passe sur deux lignes, le client garde sa place. */
+  .link-line {
+    max-width: 12em;
+    white-space: normal;
+  }
+}
