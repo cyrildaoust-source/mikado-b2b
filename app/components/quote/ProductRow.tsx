@@ -12,7 +12,10 @@ export function ProductRow({
   onRemove,
   option,
   priceLocked = false,
+  onInfo,
 }: {
+  /** Ouvre la fiche résumée du produit (photo, marque, dimensions, lien). */
+  onInfo?: () => void;
   /** Compte architecte : prix du catalogue, sans remise ni saisie libre. */
   priceLocked?: boolean;
   /** Option rattachée à un produit : case « inclure », hors total sinon. */
@@ -24,6 +27,9 @@ export function ProductRow({
   onChange: (patch: Partial<Line>) => void;
   onRemove: () => void;
 }) {
+  // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
+  const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
+  const info = fromCatalogue ? onInfo : undefined;
   return (
     <div
       className={`product-row ${base ? "alternative-row" : ""}${
@@ -51,7 +57,23 @@ export function ProductRow({
             onChange={onSelect}
           />
         )}
-        {safeImage(i.image) ? (
+        {info ? (
+          <button
+            type="button"
+            className="product-thumb-button"
+            onClick={info}
+            aria-label={`Voir la fiche de ${i.name}`}
+            tabIndex={-1}
+          >
+            {safeImage(i.image) ? (
+              <img className="product-thumb" src={safeImage(i.image)} alt="" />
+            ) : (
+              <span className="product-placeholder" aria-hidden="true">
+                ◇
+              </span>
+            )}
+          </button>
+        ) : safeImage(i.image) ? (
           <img className="product-thumb" src={safeImage(i.image)} alt="" />
         ) : (
           <span className="product-placeholder" aria-hidden="true">
@@ -59,7 +81,18 @@ export function ProductRow({
           </span>
         )}
         <div className="product-name">
-          <strong>{i.name}</strong>
+          {info ? (
+            <button
+              type="button"
+              className="product-name-button"
+              onClick={info}
+              title="Voir la fiche du produit"
+            >
+              {i.name}
+            </button>
+          ) : (
+            <strong>{i.name}</strong>
+          )}
           <span className="muted">
             {i.sku || (i.variantId ? "Produit Shopify" : "Ligne personnalisée")}
           </span>
@@ -194,13 +227,14 @@ export function ProductRow({
         ×
       </button>
       <div className="product-details">
-        <details>
-          <summary>Détails du produit</summary>
-          {i.variantId ? (
-            <p className="preline">
-              {i.detail || "Aucune description dans la fiche Shopify."}
-            </p>
-          ) : (
+        {/* Produit du catalogue : sa fiche résumée. Ligne libre : sa description. */}
+        {info ? (
+          <button type="button" className="text-button product-info-open" onClick={info}>
+            Voir la fiche
+          </button>
+        ) : fromCatalogue ? null : (
+          <details>
+            <summary>Description</summary>
             <label>
               Description
               <textarea
@@ -210,8 +244,8 @@ export function ProductRow({
                 onChange={(e) => onChange({ detail: e.target.value })}
               />
             </label>
-          )}
-        </details>
+          </details>
+        )}
       </div>
     </div>
   );

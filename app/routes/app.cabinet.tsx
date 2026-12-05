@@ -151,7 +151,8 @@ export async function action({ request }: ActionFunctionArgs) {
         country: form.get("country") ?? "BE",
         vat: form.get("vat") ?? "",
         legalForm: form.get("legalForm") ?? "",
-        rpm: form.get("rpm") ?? "",
+        // Champ retiré de la fiche (Cyril, 05/12/2026) : on garde la valeur saisie avant.
+        rpm: form.get("rpm") ?? (await getFirm(t.id)).rpm,
         iban: form.get("iban") ?? "",
         bic: form.get("bic") ?? "",
         orderNumber: form.get("orderNumber") ?? "",
@@ -185,8 +186,9 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function Cabinet() {
   const { firm, missing, missingFields, who, since, locked, team, readOnly, back } =
     useLoaderData<typeof loader>();
-  // Le tribunal du RPM ne concerne qu'une société.
   const [legalForm, setLegalForm] = useState(firm.legalForm);
+  // Un indépendant signe de son nom : le nom commercial est facultatif.
+  const individual = legalForm === INDIVIDUAL;
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
   const focus = back && !readOnly ? (missingFields as string[])[0] : undefined;
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
@@ -284,19 +286,6 @@ export default function Cabinet() {
           <fieldset className="unframed" disabled={readOnly}>
           <h2>Identité</h2>
           <label>
-            Nom du bureau
-            <input
-              name="name"
-              defaultValue={firm.name}
-              autoFocus={focus === "name"}
-              maxLength={150}
-              readOnly={isLocked("name")}
-              aria-describedby={
-                isLocked("name") ? "identity-locked" : undefined
-              }
-            />
-          </label>
-          <label>
             Forme juridique
             <select
               name="legalForm"
@@ -314,6 +303,41 @@ export default function Cabinet() {
               ))}
             </select>
           </label>
+          {individual ? (
+            <label>
+              <Optional>Nom commercial</Optional>
+              <input
+                name="name"
+                defaultValue={firm.name}
+                autoFocus={focus === "name"}
+                maxLength={150}
+                readOnly={isLocked("name")}
+                aria-describedby={
+                  isLocked("name") ? "identity-locked" : "own-name-hint"
+                }
+              />
+              {!isLocked("name") && (
+                <span className="muted field-hint" id="own-name-hint">
+                  Sans nom commercial, vos propositions sont à votre nom
+                  {firm.person ? ` : ${firm.person}` : ""}.
+                </span>
+              )}
+            </label>
+          ) : (
+            <label>
+              Nom du bureau
+              <input
+                name="name"
+                defaultValue={firm.name}
+                autoFocus={focus === "name"}
+                maxLength={150}
+                readOnly={isLocked("name")}
+                aria-describedby={
+                  isLocked("name") ? "identity-locked" : undefined
+                }
+              />
+            </label>
+          )}
           <label>
             Numéro d'entreprise
             <input
@@ -352,26 +376,10 @@ export default function Cabinet() {
           ) : (
             who.own && (
               <p className="muted cabinet-locked-hint">
-                Le nom du bureau et le numéro d'entreprise ne se modifient plus
-                une fois enregistrés.
+                {individual ? "Le nom commercial" : "Le nom du bureau"} et le
+                numéro d'entreprise ne se modifient plus une fois enregistrés.
               </p>
             )
-          )}
-          {legalForm !== INDIVIDUAL && (
-            <label>
-              Tribunal de l'entreprise (RPM)
-              <input
-                name="rpm"
-                defaultValue={firm.rpm}
-                autoFocus={focus === "rpm"}
-                maxLength={60}
-                placeholder="Bruxelles"
-                aria-describedby="rpm-help"
-              />
-              <small className="muted" id="rpm-help">
-                Celui du siège, comme sur vos factures : imprimé « RPM Bruxelles ».
-              </small>
-            </label>
           )}
           <label>
             <Optional>N° à l'Ordre des architectes</Optional>

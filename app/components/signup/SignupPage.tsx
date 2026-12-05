@@ -121,7 +121,12 @@ export function SignupPage({
                   autoComplete="organization"
                   required
                   maxLength={150}
+                  aria-describedby="firm-hint"
                 />
+                <span className="muted field-hint" id="firm-hint">
+                  Indépendant sans nom de bureau ? Indiquez votre prénom et
+                  votre nom.
+                </span>
               </label>
               <label>
                 Numéro de TVA

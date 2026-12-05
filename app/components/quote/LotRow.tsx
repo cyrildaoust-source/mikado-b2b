@@ -20,6 +20,7 @@ export function LotRow({
   onPartQty,
   onRemovePart,
   onAddPart,
+  onPartInfo,
   adding = false,
   priceLocked = false,
 }: {
@@ -33,6 +34,8 @@ export function LotRow({
   onPartQty: (id: string, qty: number) => void;
   onRemovePart: (id: string) => void;
   onAddPart: () => void;
+  /** Fiche résumée d'un produit du lot. */
+  onPartInfo?: (part: NonNullable<Line["parts"]>[number]) => void;
   /** Le catalogue est ouvert sur ce lot. */
   adding?: boolean;
   priceLocked?: boolean;
@@ -157,7 +160,18 @@ export function LotRow({
         {parts.map((p) => (
           <div className="lot-part" key={p.id}>
             <div className="lot-part-name">
-              <span>{p.name}</span>
+              {onPartInfo && (p.variantId || p.sku) ? (
+                <button
+                  type="button"
+                  className="product-name-button"
+                  onClick={() => onPartInfo(p)}
+                  title="Voir la fiche du produit"
+                >
+                  {p.name}
+                </button>
+              ) : (
+                <span>{p.name}</span>
+              )}
               <span className="muted">{p.sku || "Ligne personnalisée"}</span>
             </div>
             <label>
