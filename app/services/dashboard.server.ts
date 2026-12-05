@@ -17,6 +17,8 @@ import {
   type Stage,
 } from "../domain/dashboard";
 import { gql, type Admin } from "./shopify-api.server";
+import { leadTimeLabel } from "../domain/lead-time";
+import { demoProducts } from "./catalog.server";
 import { loadOrders, type ProjectOrders } from "./orders.server";
 
 // Tableau de bord : les devis du compte (tous pour Mikado Deco), classés par
@@ -96,7 +98,8 @@ function demoLead(id: string) {
   return DEMO_LEAD[n % DEMO_LEAD.length];
 }
 
-async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
+/** Délai `custom.lead_time` du produit de chaque variante, par lots de 100. */
+export async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
   const map = new Map<string, string | null>();
   if (!ids.length) return map;
   if (!admin) {
@@ -114,6 +117,56 @@ async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
       if (n?.id) map.set(n.id, n.product?.leadTime?.value ?? null);
   }
   return map;
+}
+
+/**
+ * Délais de la marque des produits d'un devis, pour l'éditeur (Cyril,
+ * 05/12/2026) : variante → « Délai marque : 4-5 semaines ». Une fiche sans
+ * délai lisible n'apparaît pas. Shopify indisponible : rien, le devis s'ouvre.
+ * Clé : la variante Shopify, ou la référence en démonstration.
+ */
+export async function quoteLeadTimes(
+  admin: Admin | null,
+  demo: boolean,
+  stateJson: string,
+): Promise<Record<string, string>> {
+  let state;
+  try {
+    state = quoteSchema.parse(JSON.parse(stateJson));
+  } catch {
+    return {};
+  }
+  const lines = [
+    ...state.groups.flatMap((g) => g.items.flatMap((i) => [i, ...(i.parts ?? [])])),
+    ...state.extras,
+  ];
+  const out: Record<string, string> = {};
+  // Démonstration : les lignes du catalogue fictif n'ont pas de variante
+  // Shopify, seulement leur référence (DEMO-102-1).
+  if (!admin) {
+    if (!demo) return out;
+    for (const l of lines) {
+      const p = demoProducts.find((d) => d.productVariants.some((v) => v.sku === l.sku));
+      if (l.sku && p?.leadTime) out[l.sku] = p.leadTime;
+    }
+    return out;
+  }
+  const ids = [
+    ...new Set(
+      lines
+        .map((l) => l.variantId)
+        .filter((v): v is string => !!v),
+    ),
+  ];
+  try {
+    for (const [id, raw] of await leadTimes(admin, demo, ids)) {
+      const label = leadTimeLabel(raw);
+      if (label) out[id] = label;
+    }
+  } catch {
+    return {};
+  }
+  return out;
 }
 
 async function orders(admin: Admin | null, ids: string[]) {

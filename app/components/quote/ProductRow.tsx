@@ -13,7 +13,10 @@ export function ProductRow({
   option,
   priceLocked = false,
   onInfo,
+  lead = null,
 }: {
+  /** Délai de la marque posé sur la fiche (« Délai marque : 4-5 semaines »). */
+  lead?: string | null;
   /** Ouvre la fiche résumée du produit (photo, marque, dimensions, lien). */
   onInfo?: () => void;
   /** Compte architecte : prix du catalogue, sans remise ni saisie libre. */
@@ -96,6 +99,7 @@ export function ProductRow({
           <span className="muted">
             {i.sku || (i.variantId ? "Produit Shopify" : "Ligne personnalisée")}
           </span>
+          {lead && <span className="line-lead">{lead}</span>}
           {base && (
             <span className="alternative-caption">
               {i.qty === base.qty

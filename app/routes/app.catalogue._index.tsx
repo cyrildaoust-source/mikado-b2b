@@ -421,6 +421,9 @@ export default function Catalogue() {
                       <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} />
                     </span>
                   </span>
+                  {p.leadTime && (
+                    <small className="catalogue-lead">{p.leadTime}</small>
+                  )}
                 </div>
               </Link>
             </li>

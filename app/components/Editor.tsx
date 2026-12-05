@@ -130,7 +130,10 @@ export default function Editor({
   orders = null,
   ordersEditable = false,
   previewSeller = null,
+  leadTimes = {},
 }: {
+  /** Délai de la marque par variante Shopify (référence en démo), mis en forme. */
+  leadTimes?: Record<string, string>;
   /** En-tête de l'aperçu du PDF : l'émetteur du devis, sans le logo en base64. */
   previewSeller?: { seller: Omit<Seller, "logo">; logoSrc: string | null } | null;
   decision?: CurrentDecision | null;
@@ -874,6 +877,7 @@ export default function Editor({
                             onChange={(p) => patch(i.id, p)}
                             onRemove={() => remove(i.id)}
                             onInfo={() => setInfoLine(i)}
+                            lead={leadTimes[i.variantId || i.sku] ?? null}
                           />
                           )}
                         </div>
@@ -891,6 +895,7 @@ export default function Editor({
                             onChange={(p) => patch(e.id, p)}
                             onRemove={() => remove(e.id)}
                             onInfo={() => setInfoLine(e)}
+                            lead={leadTimes[e.variantId || e.sku] ?? null}
                           />
                         </div>
                       ))}

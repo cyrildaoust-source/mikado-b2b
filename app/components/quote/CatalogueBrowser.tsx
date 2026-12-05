@@ -54,6 +54,7 @@ type Page = {
     minPrice: number;
     maxPrice: number;
     variants: number;
+    leadTime?: string | null;
     image: string | null;
     imageAlt: string;
   })[];
@@ -455,6 +456,9 @@ export function CatalogueBrowser({
                           />
                         </span>
                       </span>
+                      {p.leadTime && (
+                        <small className="catalogue-lead">{p.leadTime}</small>
+                      )}
                     </div>
                   </div>
                 </li>
