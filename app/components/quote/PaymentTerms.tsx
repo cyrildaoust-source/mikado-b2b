@@ -166,7 +166,7 @@ export function PaymentTerms({
         )}
       </fieldset>
       <label>
-        Livraison estimée
+        Livraison souhaitée
         <input
           value={s.delivery}
           maxLength={4000}

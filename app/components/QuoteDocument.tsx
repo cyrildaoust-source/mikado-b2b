@@ -322,7 +322,7 @@ export function QuoteDocument({
         <div>
           <h3>CONDITIONS DE PAIEMENT</h3>
           <p>{s.terms}</p>
-          <h3>LIVRAISON ESTIMÉE</h3>
+          <h3>LIVRAISON SOUHAITÉE</h3>
           <p>{s.delivery}</p>
           <h3>REMARQUES</h3>
           <p className="preline">{s.note}</p>

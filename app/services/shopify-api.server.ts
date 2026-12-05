@@ -302,7 +302,7 @@ export function draftInput(
     email: s.email || undefined,
     shippingAddress: s.shipping,
     billingAddress: s.billingSame ? s.shipping : s.billing,
-    note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison : ${s.delivery}\nTVA client : ${s.customerVat}\n${s.note}`,
+    note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison souhaitée : ${s.delivery}\nTVA client : ${s.customerVat}\n${s.note}`,
     tags: ["mikado-devis", tag],
     acceptAutomaticDiscounts: false,
     allowDiscountCodesInCheckout: false,

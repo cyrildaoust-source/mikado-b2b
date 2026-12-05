@@ -304,7 +304,7 @@ export function ClientProposal({
         <dl>
           <dt>Paiement</dt>
           <dd>{s.terms}</dd>
-          <dt>Livraison estimée</dt>
+          <dt>Livraison souhaitée</dt>
           <dd>{s.delivery}</dd>
           {s.note.trim() && (
             <>

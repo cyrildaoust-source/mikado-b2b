@@ -389,6 +389,13 @@ restent simples.
 - Modalités de paiement : pour un architecte, elles valent entre lui et son client.
   Mikado Deco lui facture selon ses propres conditions.
 
+### Livraison souhaitée (Cyril, 05/12/2026)
+
+Le champ de date du devis s'appelle « Livraison souhaitée » (éditeur, page client, PDF,
+note de la commande Shopify) : les délais des marques ne permettent pas encore d'estimer
+une date. **Plus tard**, quand chaque produit aura son délai, l'outil affichera une vraie
+« Livraison estimée », calculée sur le délai le plus long des produits retenus du devis.
+
 ## Parrainage
 
 Page « Parrainage » (`/app/parrainage`), pour chaque compte. Une architecte y trouve son
