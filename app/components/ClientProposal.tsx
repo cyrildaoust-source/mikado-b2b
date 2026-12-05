@@ -66,9 +66,62 @@ function LotParts({ l }: { l: Line }) {
   );
 }
 
-function Photo({ l }: { l: Line }) {
+/**
+ * Vignette d'un produit ; un clic l'agrandit (Cyril, 05/12/2026). Dans une
+ * alternative, la vignette est dans le libellé du choix : le clic agrandit
+ * sans changer le choix.
+ */
+function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
   const src = safeImage(l.image);
-  return src ? <img className="cp-photo" src={src} alt="" loading="lazy" /> : null;
+  if (!src) return null;
+  return (
+    <button
+      type="button"
+      className="cp-photo-button"
+      aria-label={`Agrandir la photo : ${l.name}`}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onZoom({ src, name: l.name });
+      }}
+    >
+      <img className="cp-photo" src={src} alt="" loading="lazy" />
+    </button>
+  );
+}
+
+type Zoom = { src: string; name: string };
+
+/** Photo en grand, par-dessus la page ; Échap, la croix ou un clic à côté ferme. */
+function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (zoom && !d.open) d.showModal();
+    if (!zoom && d.open) d.close();
+  }, [zoom]);
+  return (
+    <dialog
+      ref={ref}
+      className="cp-zoom"
+      aria-label={zoom?.name}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {zoom && (
+        <figure>
+          <img src={zoom.src} alt={zoom.name} />
+          <figcaption>{zoom.name}</figcaption>
+        </figure>
+      )}
+      <button type="button" className="cp-zoom-close" onClick={onClose}>
+        Fermer
+      </button>
+    </dialog>
+  );
 }
 
 /**
@@ -121,6 +174,24 @@ export function ClientProposal({
   // Le bouton reste grisé tant que les deux cases ne sont pas cochées.
   const [terms, setTerms] = useState(false);
   const [firm, setFirm] = useState(false);
+  const [zoom, setZoom] = useState<Zoom | null>(null);
+  // « Pas encore prêt à valider ? » : replié, sauf après un envoi ou une erreur.
+  const [feedbackOpen, setFeedbackOpen] = useState(Boolean(feedbackError));
+  useEffect(() => {
+    if (feedbackError) setFeedbackOpen(true);
+  }, [feedbackError]);
+  // Le lien « Accepter la proposition » du récapitulatif ne sert qu'à
+  // descendre au formulaire : il disparaît une fois le formulaire à l'écran.
+  const [atAccept, setAtAccept] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("accepter");
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setAtAccept(e.isIntersecting), {
+      threshold: 0.15,
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [locked]);
   // Sur grand écran, le récapitulatif est une colonne ouverte à droite.
   const summary = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -210,7 +281,7 @@ export function ClientProposal({
                               }))
                             }
                           />
-                          <Photo l={item} />
+                          <Photo l={item} onZoom={setZoom} />
                           <span className="cp-body">
                             <span className="cp-name">
                               {item.name}
@@ -230,7 +301,7 @@ export function ClientProposal({
                   </fieldset>
                 ) : (
                   <div className="cp-line">
-                    <Photo l={chosen} />
+                    <Photo l={chosen} onZoom={setZoom} />
                     <span className="cp-body">
                       <span className="cp-name">
                         {chosen.name}
@@ -323,12 +394,27 @@ export function ClientProposal({
       </section>
 
       {!locked && (
-        <section className="cp-section cp-feedback" id="remarques">
-          <h2>Pas encore prêt à valider ?</h2>
+        <details
+          className="cp-section cp-feedback"
+          id="remarques"
+          open={feedbackOpen}
+          onToggle={(e) => setFeedbackOpen(e.currentTarget.open)}
+        >
+          <summary>
+            <h2>Pas encore prêt à valider ?</h2>
+            <span className="cp-feedback-hint">
+              {feedback
+                ? `Envoyé le ${new Date(feedback.at).toLocaleString("fr-BE", {
+                    dateStyle: "long",
+                    timeStyle: "short",
+                    timeZone: "Europe/Brussels",
+                  })}. Vous pouvez en envoyer un autre.`
+                : "Envoyez vos choix ou une question, sans engagement."}
+            </span>
+          </summary>
           <p className="cp-note">
-            Envoyez vos choix et vos questions à {from}, sans engagement. Vos
-            choix ci-dessus partent avec votre message ; une proposition
-            ajustée vous revient.
+            Vos choix ci-dessus partent vers {from}, avec un mot si vous le
+            souhaitez. Une proposition ajustée vous revient.
           </p>
           {feedback && (
             <p className="cp-sent" role="status">
@@ -370,8 +456,11 @@ export function ClientProposal({
               </label>
             </div>
             <label>
-              Vos remarques ou questions
-              <textarea name="message" rows={4} required maxLength={2000} />
+              <span className="field-label">
+                Un mot pour {from}{" "}
+                <span className="field-optional">facultatif</span>
+              </span>
+              <textarea name="message" rows={4} maxLength={2000} />
             </label>
             {feedbackError && (
               <p role="alert" className="error">
@@ -386,10 +475,10 @@ export function ClientProposal({
             >
               {sending === "feedback"
                 ? "Envoi des remarques…"
-                : "Envoyer mes choix et remarques"}
+                : "Envoyer sans accepter"}
             </button>
           </Form>
-        </section>
+        </details>
       )}
 
       {!locked && (
@@ -473,6 +562,7 @@ export function ClientProposal({
         {seller?.legal?.map((l) => <span key={l}>{l}</span>)}
       </footer>
 
+      <PhotoZoom zoom={zoom} onClose={() => setZoom(null)} />
       <aside className="cp-total" aria-live="polite">
         <details ref={summary}>
           <summary>
@@ -504,6 +594,7 @@ export function ClientProposal({
                 className="cp-to-feedback"
                 href="#remarques"
                 onClick={() => {
+                  setFeedbackOpen(true);
                   if (
                     summary.current &&
                     !window.matchMedia("(min-width: 1024px)").matches
@@ -514,7 +605,7 @@ export function ClientProposal({
                 Envoyer une remarque sans accepter
               </a>
             )}
-            {!locked && (
+            {!locked && !atAccept && (
               <a
                 className="cp-to-accept"
                 href="#accepter"

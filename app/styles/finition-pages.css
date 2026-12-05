@@ -631,3 +631,106 @@
 .auth-card strong {
   overflow-wrap: anywhere;
 }
+
+/* « Pas encore prêt à valider ? » : un accordéon, fermé par défaut (Cyril, 05/12/2026) */
+.cp-feedback {
+  padding: 0 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.cp-feedback:not([open]) {
+  padding-bottom: 0;
+}
+.cp-feedback > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-height: var(--touch);
+  margin: 0 -16px;
+  padding: 14px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.cp-feedback > summary::-webkit-details-marker {
+  display: none;
+}
+.cp-feedback > summary h2 {
+  grid-column: 1;
+  margin: 0;
+}
+.cp-feedback > summary::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.cp-feedback[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.cp-feedback-hint {
+  grid-column: 1;
+  color: var(--ink-2);
+  font-size: var(--t-small, 0.8125rem);
+}
+.cp-feedback .cp-note {
+  margin-top: 0;
+}
+/* Le formulaire est déjà dans le cadre de l'accordéon : pas de second cadre. */
+.cp-feedback .cp-form {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Vignette produit : un clic l'agrandit */
+.cp-photo-button {
+  flex: none;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  cursor: zoom-in;
+  min-height: 0;
+}
+.cp-photo-button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.cp-zoom {
+  width: min(92vw, 900px);
+  max-height: 92vh;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.cp-zoom::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.cp-zoom figure {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.cp-zoom img {
+  width: 100%;
+  max-height: calc(92vh - 120px);
+  object-fit: contain;
+  border-radius: var(--radius-small);
+  background: var(--ground);
+}
+.cp-zoom figcaption {
+  font-weight: 500;
+}
+.cp-zoom-close {
+  margin-top: 12px;
+  width: 100%;
+}

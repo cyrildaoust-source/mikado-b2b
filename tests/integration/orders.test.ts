@@ -63,7 +63,7 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
   const { u, q, token } = await setup();
   await assert.rejects(
     () => sendFeedback(token, { name: "Anne", message: " ", choices: "{}" }),
-    /remarque/,
+    /Changez un choix/,
   );
   await sendFeedback(token, {
     name: "Anne",
@@ -77,6 +77,17 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
   assert.match(mails[0].text, /Le tissu existe-t-il en vert/);
   assert.match(mails[0].text, /Préfère b à a/);
   assert.match(mails[0].text, /Ajoute l'option opt/);
+
+  // Le mot est facultatif quand le client change ses choix (Cyril, 05/12/2026).
+  await sendFeedback(token, {
+    name: "Anne",
+    message: "",
+    choices: JSON.stringify({ groups: { g: "b" } }),
+  });
+  assert.equal(mails.length, 2);
+  assert.match(mails[1].text, /propose ces changements/);
+  await db.quoteFeedback.deleteMany({ where: { quoteId: q.id, message: "" } });
+  mails.pop();
 
   const [fb] = await quoteFeedbacks(q.id);
   assert.equal(fb.current, true);
