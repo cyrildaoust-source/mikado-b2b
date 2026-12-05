@@ -57,3 +57,11 @@ test("un nouveau devis propose 40 % d'acompte au client", async () => {
   assert.equal(s.depositPercent, 40);
   assert.match(s.terms, /40 % à la commande, solde de 60 % avant livraison/);
 });
+
+test("un devis vaut un mois, même jour le mois suivant", async () => {
+  const { validityFrom } = await import("../app/domain/quote");
+  assert.equal(validityFrom(new Date("2026-12-05T10:00:00Z")), "2027-01-05");
+  assert.equal(validityFrom(new Date("2027-01-31T10:00:00Z")), "2027-02-28");
+  // 23 h 30 UTC le 31 décembre : déjà le 1er janvier à Bruxelles.
+  assert.equal(validityFrom(new Date("2026-12-31T23:30:00Z")), "2027-02-01");
+});

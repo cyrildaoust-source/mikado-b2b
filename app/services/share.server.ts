@@ -29,7 +29,7 @@ export function shareExpiry(validity: string, issuedAt: Date, now = new Date()) 
   const end = Number.isFinite(asked.getTime()) && asked < cap ? asked : cap;
   if (!Number.isFinite(end.getTime()) || end <= now)
     throw Error(
-      "La date de validité du devis est passée. Changez-la, puis préparez une nouvelle version PDF.",
+      "La validité de ce devis est passée. Préparez une nouvelle version PDF : elle vaut un mois.",
     );
   return end;
 }

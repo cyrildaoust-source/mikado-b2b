@@ -9,6 +9,7 @@ import {
   signedMoney,
   type QuoteState,
   type Line,
+  DELIVERY_WISH_NOTE,
 } from "../domain/quote";
 import { billingMilestones } from "../domain/billing";
 import { LegacyQuoteDocument } from "./LegacyQuoteDocument";
@@ -322,8 +323,11 @@ export function QuoteDocument({
         <div>
           <h3>CONDITIONS DE PAIEMENT</h3>
           <p>{s.terms}</p>
-          <h3>LIVRAISON ESTIMÉE</h3>
-          <p>{s.delivery}</p>
+          <h3>LIVRAISON SOUHAITÉE</h3>
+          <p>
+            {s.delivery}
+            <small className="doc-delivery-note">{DELIVERY_WISH_NOTE}</small>
+          </p>
           <h3>REMARQUES</h3>
           <p className="preline">{s.note}</p>
           {/* Les conditions de Mikado Deco ne valent pas pour l'offre d'un cabinet. */}

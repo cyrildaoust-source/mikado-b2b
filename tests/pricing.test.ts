@@ -416,7 +416,7 @@ test("conversion dans un catalogue taxes incluses conserve le HTVA convenu", () 
   assert.ok("originalUnitPriceWithCurrency" in line);
   assert.equal(line.originalUnitPriceWithCurrency.amount, "145.20");
   assert.ok(input.note.includes("Paiement :"));
-  assert.ok(input.note.includes("Livraison :"));
+  assert.ok(input.note.includes("Livraison souhaitée :"));
 });
 
 test("frais proportionnels : produits retenus après remise, sans cumul des options", () => {

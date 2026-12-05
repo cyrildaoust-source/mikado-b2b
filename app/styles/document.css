@@ -464,3 +464,8 @@
 .b2b-paper tr.lot-part-row + tr:not(.lot-part-row) td {
   border-top: 1px solid #ddd;
 }
+.b2b-paper .doc-delivery-note {
+  display: block;
+  color: #666;
+  font-size: 8px;
+}
