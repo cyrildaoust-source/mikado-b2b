@@ -1357,3 +1357,15 @@ dialog.photo-viewer::backdrop {
   font-size: var(--t-small);
   font-weight: 400;
 }
+
+/* Conditions de Mikado Deco envers l'architecte : une note au-dessus des
+   modalités de son client, pas une légende sous le menu. */
+p.payment-between {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-field);
+  background: #e8edf7;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}

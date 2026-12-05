@@ -363,11 +363,13 @@ commande directe ne se rouvre pas depuis l'outil. Code : `orderDirect` et
 `directOrderPreview` (`app/services/decision.server.ts`),
 `app/components/quote/DirectOrderPanel.tsx`, migration `20261203170000_direct_order`.
 
-**Acompte demandé à l'architecte.** Mikado Deco demande 40 % d'acompte sur la commande
-de l'architecte, 30 % pour un petit projet ; l'architecte ne le choisit pas. Le montant
-s'affiche dans le détail de la commande directe et sous chaque ligne de « À facturer ».
-Un petit projet fait moins de 8 000 € HTVA (Cyril, 04/12/2026) ;
-`PRO_SMALL_PROJECT_MAX_EUR` peut remplacer ce plafond. Code : `app/domain/pro-deposit.ts`.
+**Acompte demandé à l'architecte.** Mikado Deco facture toujours 40 % à la commande de
+l'architecte et 60 % avant livraison (Cyril, 05/12/2026) ; l'architecte ne le choisit pas.
+La section « Paiement et livraison » du devis le dit, et un nouveau devis propose par défaut
+le même acompte de 40 % au client de l'architecte, qu'il peut changer. Le montant s'affiche
+dans le détail de la commande directe et sous chaque ligne de « À facturer ».
+`PRO_SMALL_PROJECT_MAX_EUR` rétablit l'acompte de 30 % sous ce plafond HTVA (règle du
+04/12/2026, retirée le 05/12/2026). Code : `app/domain/pro-deposit.ts`.
 
 **Recherche d'adresse.** Les champs d'adresse (client du devis, livraison et facturation,
 Mon bureau) proposent les adresses de Google Places dès trois caractères (Cyril,
@@ -463,7 +465,7 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
 - `MAIL_FROM` : expéditeur, par défaut `Mikado Deco Pro <noreply@mikadodeco.be>`
 - `MIKADO_ALERT_EMAIL` : destinataire des alertes, par défaut `shop@mikadodeco.be`
 - `PRO_SMALL_PROJECT_MAX_EUR` : plafond HTVA, en euros, d'un petit projet (acompte de 30 %
-  au lieu de 40 %). Vide : 8 000 €.
+  au lieu de 40 %). Vide : pas de petit projet, toujours 40 %.
 - `GOOGLE_MAPS_API_KEY` : clé Google Cloud limitée à « Places API (New) », pour la
   recherche d'adresse. Vide : champs d'adresse simples.
 - `CRON_SECRET` : jeton du rappel quotidien `/internal/decisions` (Vercel Cron)

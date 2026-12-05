@@ -43,3 +43,17 @@ test("PDF : « N° d'entreprise » pour un numéro sans TVA active", () => {
   assert.equal(sellerVatLabel({}), "TVA");
   assert.equal(sellerVatLabel(null), "TVA");
 });
+
+test("Mikado Deco facture toujours 40 % sans plafond de petit projet", async () => {
+  const { proDepositFor } = await import("../app/services/pro-deposit.server");
+  delete process.env.PRO_SMALL_PROJECT_MAX_EUR;
+  assert.equal(proDepositFor(1_000_00).percent, 40);
+});
+
+test("un nouveau devis propose 40 % d'acompte au client", async () => {
+  const { newQuote } = await import("../app/domain/quote");
+  const s = newQuote();
+  assert.equal(s.payment, "deposit");
+  assert.equal(s.depositPercent, 40);
+  assert.match(s.terms, /40 % à la commande, solde de 60 % avant livraison/);
+});

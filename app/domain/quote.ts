@@ -631,10 +631,24 @@ export function withClientNames<T extends ClientFields>(s: T): T {
   };
 }
 
-/** Nouveau devis : livraison + installation déjà ajoutée au taux par défaut, à retirer au besoin. */
+/** Nouveau devis : acompte de 40 % et livraison + installation au taux par défaut, à changer au besoin. */
 export function newQuote(taxesIncluded = false): QuoteState {
-  return setDeliveryFee(emptyQuote(taxesIncluded), true, crypto.randomUUID());
+  // Acompte de 40 % proposé d'office, comme Mikado Deco le facture (Cyril,
+  // 05/12/2026) ; l'architecte choisit autre chose s'il le veut.
+  const base = emptyQuote(taxesIncluded);
+  return setDeliveryFee(
+    {
+      ...base,
+      payment: "deposit",
+      depositPercent: DEFAULT_DEPOSIT_PERCENT,
+      terms: paymentText("deposit", DEFAULT_DEPOSIT_PERCENT),
+    },
+    true,
+    crypto.randomUUID(),
+  );
 }
+/** Acompte proposé d'office au client d'un nouveau devis. */
+export const DEFAULT_DEPOSIT_PERCENT = 40;
 
 /**
  * Base des frais au pourcentage (livraison + montage) : produits retenus et

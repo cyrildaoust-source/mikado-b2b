@@ -21,7 +21,7 @@ export function PaymentTerms({
   // Un ancien devis à un autre taux (4 %) ne coche aucune formule tant qu'on n'en choisit pas une.
   const deliveryChoice = fee ? String(fee.chargePercent) : "none";
   const value =
-    s.payment === "deposit" && [30, 50].includes(s.depositPercent || 0)
+    s.payment === "deposit" && [30, 40, 50].includes(s.depositPercent || 0)
       ? `deposit${s.depositPercent}`
       : s.payment;
   function choose(value: string) {
@@ -31,6 +31,8 @@ export function PaymentTerms({
     const depositPercent =
       value === "deposit30"
         ? 30
+        : value === "deposit40"
+          ? 40
         : value === "deposit50"
           ? 50
           : payment === "full"
@@ -51,11 +53,15 @@ export function PaymentTerms({
   }
   return (
     <div className="fields">
+      {hint && <p className="full-width payment-between">{hint}</p>}
       <label>
         Modalités de paiement
         <select value={value} onChange={(e) => choose(e.target.value)}>
           <option value="unspecified">À convenir</option>
           <option value="cash">Paiement comptant</option>
+          <option value="deposit40">
+            Acompte de 40 %, solde avant livraison
+          </option>
           <option value="deposit30">
             Acompte de 30 %, solde avant livraison
           </option>
@@ -74,7 +80,6 @@ export function PaymentTerms({
             <option value="deposit">Acompte personnalisé</option>
           )}
         </select>
-        {hint && <small className="muted payment-between">{hint}</small>}
       </label>
       {s.payment === "deposit" && (
         <label>
