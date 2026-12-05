@@ -1792,11 +1792,15 @@ export default function Editor({
               <summary>
                 <span className="coords-title">Client et conditions</span>
                 <span className="coords-line">
+                  {/* Replié : le client et son adresse, rien d'autre (Cyril, 05/12/2026). */}
                   {[
                     s.client || "Client à compléter",
-                    s.terms,
-                    s.validity &&
-                      `valable jusqu’au ${new Date(s.validity).toLocaleDateString("fr-BE")}`,
+                    [
+                      s.shipping.address1,
+                      [s.shipping.zip, s.shipping.city].filter(Boolean).join(" "),
+                    ]
+                      .filter(Boolean)
+                      .join(", "),
                   ]
                     .filter(Boolean)
                     .join(" · ")}

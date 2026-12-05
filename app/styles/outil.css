@@ -3409,6 +3409,21 @@ html:has(.quote-workspace) {
   .coords-body {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Téléphone : le client et son adresse passent sous le titre, en entier. */
+  .coords-band > summary {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-block: 10px;
+  }
+  .coords-band:not([open]) .coords-line {
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 17px;
+    white-space: normal;
+  }
+  .coords-band[open] .coords-line {
+    display: none;
+  }
 }
 @media (pointer: coarse) {
   .catalogue-pane button.catalogue-add {

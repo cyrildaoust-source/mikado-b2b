@@ -37,7 +37,9 @@ export function FeedbackPanel({
           {fb.gross > 0 && ` · ${money(fb.gross)} TVAC selon ses choix`}
         </span>
       </div>
-      <blockquote className="decision-remark">{fb.message}</blockquote>
+      {fb.message && (
+        <blockquote className="decision-remark">{fb.message}</blockquote>
+      )}
       {fb.changes.length ? (
         <ul className="feedback-changes">
           {fb.changes.map((c) => (

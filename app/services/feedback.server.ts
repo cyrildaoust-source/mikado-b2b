@@ -27,11 +27,8 @@ const choicesSchema = z.object({
 
 export const feedbackSchema = z.object({
   name: z.string().trim().min(1, "Indiquez votre prénom et votre nom.").max(120),
-  message: z
-    .string()
-    .trim()
-    .min(1, "Écrivez votre remarque ou votre question.")
-    .max(2000),
+  // Facultatif (Cyril, 05/12/2026) : des choix modifiés suffisent.
+  message: z.string().trim().max(2000).default(""),
   choices: z
     .string()
     .max(20000)
@@ -55,6 +52,8 @@ export async function sendFeedback(token: string, raw: Record<string, unknown>) 
   const sent = await db.quoteFeedback.count({ where: { shareId: share.shareId } });
   if (sent >= FEEDBACK_LIMIT)
     throw Error("Vos messages sont bien arrivés. Attendez la nouvelle proposition.");
+  if (!input.message && !choiceChanges(share.state, input.choices).length)
+    throw Error("Changez un choix ci-dessus ou écrivez un mot à votre architecte.");
   const chosen = applyChoices(share.state, input.choices);
   const f = fiscalTotals(chosen);
   const fb = await db.quoteFeedback.create({
@@ -103,9 +102,11 @@ async function notifyFeedback(id: number) {
       : `${fb.name} vous laisse un message sur « ${q.title} ».`,
     meta: [q.number],
     title: `${fb.name} demande une révision.`,
-    lead: `Pas encore d'acceptation pour « ${q.title} » : votre client vous laisse ce message.`,
+    lead: fb.message
+      ? `Pas encore d'acceptation pour « ${q.title} » : votre client vous laisse ce message.`
+      : `Pas encore d'acceptation pour « ${q.title} » : votre client propose ces changements.`,
     blocks: [
-      { kind: "quote", text: fb.message },
+      ...(fb.message ? [{ kind: "quote" as const, text: fb.message }] : []),
       changes.length
         ? { kind: "list", items: changes }
         : { kind: "text", text: "Il garde la composition proposée." },
