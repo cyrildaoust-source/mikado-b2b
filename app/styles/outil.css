@@ -4843,6 +4843,8 @@ label.cp-line {
     grid-template-columns: minmax(0, 1fr) 320px;
     column-gap: 40px;
     align-items: start;
+    /* Le récapitulatif collé en bas ne touche pas l'accordéon qui suit. */
+    margin-bottom: 24px;
   }
   .cp-top > .cp-total {
     position: sticky;

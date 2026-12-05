@@ -91,7 +91,7 @@ l'inscription, Chêne 12 % dès 20 000 €, Travertin 14 % dès 45 000 €, Lait
 
 Compte boutique : dans « Accès », le type « Compte boutique Mikado Deco » crée un compte
 de rôle architecte qui fait ses devis comme un architecte, sans classe ni remise pro ; ses
-devis contresignés passent dans « À facturer » au montant du client. Le compte de
+devis contresignés passent dans « À facturer » au montant du client. Un accès créé du mauvais type se corrige dans « Accès » (« Passer en compte boutique » ou « Passer en architecte ») ; un membre d'un bureau avec collègues ne devient pas compte boutique, et les devis déjà contresignés gardent leur facturation (Cyril, 05/12/2026). Le compte de
 l'équipe (rôle admin) est un tableau de bord : ni catalogue, ni création de devis.
 
 Leviers de fidélité (`loyaltyStatus`, `app/domain/dashboard.ts`) :
