@@ -4,6 +4,7 @@ import {
   products,
   customers,
   productsByIds,
+  gql,
 } from "../services/shopify-api.server";
 import {
   brandRules,
@@ -39,6 +40,59 @@ export async function loader({ request }: LoaderFunctionArgs) {
       family = "";
     }
     return Response.json({ family }, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (u.searchParams.get("kind") === "info") {
+    // Fiche résumée d'un produit du devis (Cyril, 05/12/2026) : photo, marque,
+    // finition, prix, caractéristiques et lien vers la fiche complète.
+    const variant = u.searchParams.get("variante") || "",
+      sku = (u.searchParams.get("sku") || "").slice(0, 150);
+    try {
+      let numericId = "";
+      if (c.admin && /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variant)) {
+        const r = await gql<{ productVariant: { product: { legacyResourceId: string } } | null }>(
+          c.admin,
+          `query VariantProduct($id: ID!) { productVariant(id: $id) { product { legacyResourceId } } }`,
+          { id: variant },
+        );
+        numericId = r.productVariant?.product.legacyResourceId || "";
+      } else if (!c.admin)
+        numericId =
+          demoProducts.find((p) =>
+            p.productVariants.some((v) => v.id === variant || (sku && v.sku === sku)),
+          )?.numericId || "";
+      const product = numericId ? await getCatalogProduct(c.admin, numericId) : null;
+      if (!product)
+        return Response.json({ product: null }, { headers: { "Cache-Control": "no-store" } });
+      const v =
+        product.productVariants.find((x) => x.id === variant || (sku && x.sku === sku)) ||
+        product.productVariants[0];
+      return Response.json(
+        {
+          product: {
+            numericId: product.numericId,
+            variantNumericId: v?.id.split("/").pop() || "",
+            title: product.title,
+            vendor: product.vendor,
+            family: product.productType,
+            image: v?.image || product.image,
+            finish: v?.title && v.title !== "Default Title" ? v.title : "",
+            sku: v?.sku || "",
+            description: product.description,
+            specs: product.specs,
+            // Lien Shopify pour Mikado Deco, qui n'a pas la fiche du catalogue pro.
+            adminUrl: c.admin
+              ? `https://admin.shopify.com/store/${c.shop.replace(/\.myshopify\.com$/, "")}/products/${product.numericId}`
+              : "",
+          },
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    } catch {
+      return Response.json(
+        { error: "Shopify n'a pas répondu. Réessayez dans un instant." },
+        { status: 502, headers: { "Cache-Control": "no-store" } },
+      );
+    }
   }
   if (u.searchParams.get("kind") === "product") {
     // Finitions d'un produit, pour les choisir au moment de l'ajout.

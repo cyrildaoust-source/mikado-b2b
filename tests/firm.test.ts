@@ -29,7 +29,8 @@ test("fiche cabinet : champs requis pour une proposition", () => {
   assert.deepEqual(firmMissing({ ...full, legalForm: "", rpm: "" }), [
     "la forme juridique",
   ]);
-  assert.deepEqual(firmMissing({ ...full, rpm: "" }), ["le tribunal de l'entreprise (RPM)"]);
+  // Le tribunal du RPM n'est plus demandé (Cyril, 05/12/2026).
+  assert.deepEqual(firmMissing({ ...full, rpm: "" }), []);
   // Un indépendant n'a pas de RPM ; l'IBAN n'est jamais requis.
   assert.deepEqual(firmMissing({ ...full, legalForm: "PP", rpm: "" }), []);
 });

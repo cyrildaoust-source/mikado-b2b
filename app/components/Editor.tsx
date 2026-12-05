@@ -60,6 +60,7 @@ import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
 import { ProductRow } from "./quote/ProductRow";
 import { LotRow } from "./quote/LotRow";
+import { ProductInfo } from "./quote/ProductInfo";
 import { QuoteSummary } from "./quote/QuoteSummary";
 import { PaymentTerms } from "./quote/PaymentTerms";
 import { CustomerCard, AddressFields } from "./quote/CustomerCard";
@@ -163,6 +164,8 @@ export default function Editor({
       q.version,
     ),
     { state: s, dirty, change } = draft;
+  // Fiche résumée d'un produit du devis, ouverte d'un clic sur le produit.
+  const [infoLine, setInfoLine] = useState<Line | null>(null);
   const revalidator = useRevalidator();
   useEffect(() => {
     if (billingMode !== "live" || dirty || !q.billingRequests.length) return;
@@ -843,6 +846,7 @@ export default function Editor({
                               onPartQty={(id, qty) => change(setQuantity(s, id, qty))}
                               onRemovePart={(id) => remove(id)}
                               onAddPart={() => aimLot(i)}
+                              onPartInfo={(p) => setInfoLine(p)}
                               adding={
                                 catalogueTarget?.mode === "lot" &&
                                 catalogueTarget.group === i.id
@@ -869,6 +873,7 @@ export default function Editor({
                             }
                             onChange={(p) => patch(i.id, p)}
                             onRemove={() => remove(i.id)}
+                            onInfo={() => setInfoLine(i)}
                           />
                           )}
                         </div>
@@ -885,6 +890,7 @@ export default function Editor({
                             }}
                             onChange={(p) => patch(e.id, p)}
                             onRemove={() => remove(e.id)}
+                            onInfo={() => setInfoLine(e)}
                           />
                         </div>
                       ))}
@@ -1819,6 +1825,9 @@ export default function Editor({
           onClose={() => setPicker(null)}
           onSelect={(items) => add(items, picker)}
         />
+      )}
+      {infoLine && (
+        <ProductInfo line={infoLine} admin={admin} onClose={() => setInfoLine(null)} />
       )}
       {modal === "client" && (
         <Modal

@@ -33,7 +33,7 @@ import {
 } from "../services/office.server";
 import { withFullName } from "../domain/person";
 import { Optional } from "../components/Optional";
-import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
+import { LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
 
 /** Mention « facultatif » à côté d'un libellé. */
@@ -151,7 +151,8 @@ export async function action({ request }: ActionFunctionArgs) {
         country: form.get("country") ?? "BE",
         vat: form.get("vat") ?? "",
         legalForm: form.get("legalForm") ?? "",
-        rpm: form.get("rpm") ?? "",
+        // Champ retiré de la fiche (Cyril, 05/12/2026) : on garde la valeur saisie avant.
+        rpm: form.get("rpm") ?? (await getFirm(t.id)).rpm,
         iban: form.get("iban") ?? "",
         bic: form.get("bic") ?? "",
         orderNumber: form.get("orderNumber") ?? "",
@@ -185,7 +186,6 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function Cabinet() {
   const { firm, missing, missingFields, who, since, locked, team, readOnly, back } =
     useLoaderData<typeof loader>();
-  // Le tribunal du RPM ne concerne qu'une société.
   const [legalForm, setLegalForm] = useState(firm.legalForm);
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
   const focus = back && !readOnly ? (missingFields as string[])[0] : undefined;
@@ -356,22 +356,6 @@ export default function Cabinet() {
                 une fois enregistrés.
               </p>
             )
-          )}
-          {legalForm !== INDIVIDUAL && (
-            <label>
-              Tribunal de l'entreprise (RPM)
-              <input
-                name="rpm"
-                defaultValue={firm.rpm}
-                autoFocus={focus === "rpm"}
-                maxLength={60}
-                placeholder="Bruxelles"
-                aria-describedby="rpm-help"
-              />
-              <small className="muted" id="rpm-help">
-                Celui du siège, comme sur vos factures : imprimé « RPM Bruxelles ».
-              </small>
-            </label>
           )}
           <label>
             <Optional>N° à l'Ordre des architectes</Optional>

@@ -5,7 +5,6 @@ import {
   LEGAL_FORMS,
   bicValid,
   ibanProblem,
-  isCompany,
   normalizeIban,
 } from "../domain/firm-legal";
 import {
@@ -139,19 +138,19 @@ export async function getFirm(userId: number): Promise<Firm> {
   };
 }
 
-type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm" | "rpm">;
+type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm"> & { rpm?: string };
 
 /**
  * Champs requis pour qu'une proposition porte le nom du bureau (Cyril,
- * 02/12/2026) : nom, adresse, numéro d'entreprise, forme juridique et, pour
- * une société, le tribunal du RPM. L'IBAN et le reste sont facultatifs.
+ * 02/12/2026) : nom, adresse, numéro d'entreprise et forme juridique. Le
+ * tribunal du RPM n'est plus demandé (Cyril, 05/12/2026) ; une valeur déjà
+ * saisie reste imprimée. L'IBAN et le reste sont facultatifs.
  */
 function missingChecks(f: Required) {
   return [
     ["name", "le nom du bureau", !f.name],
     ["legalForm", "la forme juridique", !f.legalForm],
     ["vat", "le numéro d'entreprise", !f.vat],
-    ["rpm", "le tribunal de l'entreprise (RPM)", isCompany(f.legalForm) && !f.rpm],
     ["address", "l'adresse", !f.address],
   ] as const;
 }
