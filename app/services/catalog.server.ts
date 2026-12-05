@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { dashed } from "../domain/quote";
 import { memo } from "./memo.server";
 import db from "../db.server";
@@ -23,6 +24,8 @@ export type CatalogCard = {
   minPrice: number;
   maxPrice: number;
   variants: number;
+  /** Designer (métachamp custom.designer), quand la lecture l'a demandé. */
+  designer?: string;
   /** Fiche du catalogue = une variante : identifiant numérique et nom de finition. */
   variantNumericId?: string;
   variantTitle?: string;
@@ -106,12 +109,12 @@ export async function brandRules(): Promise<BrandRule[]> {
   return db.brandSetting.findMany({ orderBy: { vendor: "asc" }, omit: { logo: true } });
 }
 
-const cardFields = `id title vendor productType status
+export const cardFields = `id title vendor productType status
   featuredMedia { preview { image { url altText } } }
   priceRangeV2 { minVariantPrice { amount } maxVariantPrice { amount } }
   variantsCount { count }`;
 
-type RawCard = {
+export type RawCard = {
   id: string;
   title: string;
   vendor: string;
@@ -127,7 +130,7 @@ type RawCard = {
   variantsCount: { count: number } | null;
 };
 
-function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
+export function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
   return {
     id: p.id,
     numericId: p.id.split("/").pop() || "",
@@ -147,7 +150,7 @@ const numeric = (gid: string) => gid.split("/").pop() || "";
 export const finish = (title: string) =>
   title === "Default Title" ? "" : dashed(title);
 
-type RawListed = RawCard & { variants: { nodes: { id: string; title: string }[] } };
+export type RawListed = RawCard & { variants: { nodes: { id: string; title: string }[] } };
 
 /** Catalogue pro : une carte par produit, sa photo principale (le packshot),
  * et ses finitions à choisir au moment de l'ajout. Rien ne change dans Shopify. */
@@ -196,7 +199,7 @@ export async function listCatalog(
 
 /** Carte du catalogue : l'identifiant est celui de la première variante, ajoutée
  * telle quelle quand le produit n'a qu'une finition. */
-function listedCard(
+export function listedCard(
   c: CatalogCard,
   first: { id: string; title: string },
 ): CatalogVariantCard {
@@ -466,7 +469,7 @@ function demoSpecs(n: number): RawMetafield[] {
   ];
 }
 
-export const demoProducts: CatalogProduct[] = [
+const baseDemo: CatalogProduct[] = [
   demo(101, "Chaise Noma", "Maison Exemple", "Chaises", "ACTIVE", "#6b5b4b", [["Chêne naturel", 24000], ["Noyer", 27500]]),
   demo(102, "Table Épure", "Maison Exemple", "Tables", "ACTIVE", "#4b5b6b", [["Ø 80 cm", 89000], ["Ø 120 cm", 129000]]),
   demo(103, "Suspension Halo", "Lumière Douce", "Luminaires", "ACTIVE", "#b08a3e", [["Laiton", 42000]]),
@@ -475,6 +478,29 @@ export const demoProducts: CatalogProduct[] = [
   demo(106, "Canapé Basse", "Atelier Nord", "Canapés", "DRAFT", "#5a6e7d", [["3 places", 420000]]),
   demo(107, "Vase Galet", "Objets Calmes", "Décoration", "ACTIVE", "#9aa39a", [["Grès", 6500]]),
   demo(108, "Étagère Ligne", "Maison Exemple", "Rangement", "ACTIVE", "#3e4a3e", [["Frêne", 74000]]),
+];
+
+/**
+ * Catalogue de démonstration plus fourni pour les aperçus : APP_DEMO_EXTRA_CATALOG
+ * désigne un fichier JSON local (titre, famille, designer, couleur, prix), jamais versionné.
+ */
+function extraDemo(): CatalogProduct[] {
+  const path = process.env.APP_DEMO_EXTRA_CATALOG;
+  if (!path) return [];
+  try {
+    const rows: { title: string; vendor?: string; productType: string; designer?: string; color?: string; price?: number }[] =
+      JSON.parse(readFileSync(path, "utf8"));
+    return rows.map((r, i) => ({
+      ...demo(1000 + i, r.title, r.vendor || "Vitra", r.productType, "DRAFT", r.color || "#8a8577", [["Standard", r.price || 100000]]),
+      designer: r.designer || "",
+    }));
+  } catch {
+    return [];
+  }
+}
+export const demoProducts: CatalogProduct[] = [
+  ...baseDemo.map((p) => ({ ...p, designer: "Studio fictif" })),
+  ...extraDemo(),
 ];
 
 function demoList(

@@ -330,3 +330,148 @@
     display: none;
   }
 }
+
+/* ---------- Raccourcis d'une marque : familles et designers (05/12) ---------- */
+
+/* Sous la recherche, sur toute la largeur : une rangée par sorte de raccourci,
+   qui défile de côté au doigt plutôt que de pousser la grille vers le bas. */
+.catalogue .catalogue-filters .catalogue-shortcuts {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.catalogue .shortcut-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.catalogue .shortcut-row > legend {
+  float: left;
+  padding: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.catalogue .shortcut-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.catalogue .shortcut {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--compact);
+  padding: 0 var(--compact-pad);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  font-size: var(--control-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.catalogue .shortcut:hover {
+  border-color: var(--line-hover);
+}
+.catalogue .shortcut input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.catalogue .shortcut small {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.catalogue .shortcut:has(input:checked),
+.catalogue .shortcut:has(input:checked):hover {
+  border-color: var(--mikado);
+  background: var(--mikado-soft);
+  color: var(--mikado);
+}
+.catalogue .shortcut:has(input:focus-visible) {
+  outline: 2px solid var(--mikado-ring);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .catalogue .shortcut {
+    min-height: var(--touch);
+  }
+}
+@media (max-width: 700px) {
+  .catalogue .shortcut-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .catalogue .shortcut-row > legend {
+    padding: 0;
+  }
+  .catalogue .shortcut-row > div {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px 2px;
+  }
+}
+
+/* Nombre de modèles, suggestion de correction, en-tête d'un modèle. */
+.catalogue .catalogue-count,
+.catalogue .catalogue-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.catalogue .catalogue-hint a {
+  color: var(--mikado);
+  font-weight: 600;
+}
+.catalogue .catalogue-model {
+  margin: 0 0 16px;
+}
+.catalogue .catalogue-model h2 {
+  margin: 6px 0 2px;
+}
+.catalogue .catalogue-model p {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* Carte d'un modèle à plusieurs versions : leur nombre posé sur la photo. */
+.catalogue .catalogue-photo {
+  position: relative;
+}
+.catalogue .catalogue-versions {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 3px 10px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.catalogue .catalogue-card.is-group .catalogue-finish {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.catalogue .shortcut.more {
+  color: var(--mikado);
+  font-weight: 500;
+}
+.catalogue .shortcut[hidden] {
+  display: none;
+}
