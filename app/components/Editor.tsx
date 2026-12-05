@@ -1246,7 +1246,7 @@ export default function Editor({
                 hint={
                   admin
                     ? undefined
-                    : "Entre vous et votre client. Mikado Deco vous facture selon ses propres conditions, quelles que soient celles choisies ici."
+                    : "Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez."
                 }
               />
               <details className="notes-details">
