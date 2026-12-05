@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import db from "../db.server";
-import { quoteSchema, emptyQuote, withExactGross, type QuoteState } from "../domain/quote";
+import { quoteSchema, emptyQuote, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 export async function listQuotes(
   shop: string,
@@ -109,7 +109,8 @@ export async function createQuote(
   state: QuoteState = emptyQuote(),
   ownerId: number | null = null,
 ) {
-  const s = quoteSchema.parse(state);
+  // Validité fixe d'un mois, comptée à partir d'aujourd'hui (copie comprise).
+  const s = quoteSchema.parse({ ...state, validity: validityFrom() });
   return db.$transaction(async (tx) => {
     const year = new Date().getFullYear();
     const priorCounter = await tx.quoteCounter.aggregate({
@@ -143,7 +144,11 @@ export async function saveQuote(
   forceRevision = false,
 ) {
   // Deuxième lecture : la livraison en % se recalcule sur les montants marqués.
-  const s = quoteSchema.parse(withExactGross(quoteSchema.parse(raw)));
+  // Validité fixe d'un mois à partir de ce jour : le PDF préparé vaut un mois.
+  const s = quoteSchema.parse({
+    ...withExactGross(quoteSchema.parse(raw)),
+    validity: validityFrom(),
+  });
   return db.$transaction(async (tx) => {
     const q = await tx.quote.findFirst({
       where: { id, shop, version, status: "draft" },

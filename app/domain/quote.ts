@@ -564,6 +564,23 @@ export const money = (c: number) =>
 export const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
 export const reference = (id: number, date: string | Date) =>
   `DEV-${new Date(date).getFullYear()}-${String(id).padStart(4, "0")}`;
+/**
+ * Validité d'un devis : un mois, fixe (Cyril, 05/12/2026). Les prix des marques
+ * changent ; au-delà, on prépare une nouvelle version. Le serveur la recalcule
+ * à chaque enregistrement, donc à la préparation du PDF.
+ */
+export const VALIDITY_MONTHS = 1;
+export function validityFrom(from: Date = new Date()): string {
+  // Jour de Bruxelles, puis même jour le mois suivant (31 janvier → 28 février).
+  const [y, m, d] = from
+    .toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" })
+    .split("-")
+    .map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + VALIDITY_MONTHS + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + VALIDITY_MONTHS, Math.min(d, last)))
+    .toISOString()
+    .slice(0, 10);
+}
 export function emptyQuote(_taxesIncluded = false): QuoteState {
   return quoteSchema.parse({
     schemaVersion: 2,
@@ -577,7 +594,7 @@ export function emptyQuote(_taxesIncluded = false): QuoteState {
     shipping: addressSchema.parse({}),
     billing: addressSchema.parse({}),
     billingSame: true,
-    validity: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+    validity: validityFrom(),
     terms: "À convenir à la commande",
     depositPercent: null,
     delivery: "À confirmer",

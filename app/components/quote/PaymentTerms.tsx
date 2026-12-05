@@ -1,4 +1,3 @@
-import { DateField, isoDay } from "../DateField";
 import {
   type QuoteState,
   paymentText,
@@ -7,6 +6,16 @@ import {
   money,
   lineTotal,
 } from "../../domain/quote";
+const longDay = (iso: string) => {
+  const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Brussels",
+  });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 export function PaymentTerms({
   state: s,
   onChange,
@@ -173,12 +182,16 @@ export function PaymentTerms({
           onChange={(e) => onChange({ ...s, delivery: e.target.value })}
         />
       </label>
-      <DateField
-        label="Valable jusqu’au"
-        value={s.validity}
-        min={isoDay(new Date())}
-        onChange={(validity) => onChange({ ...s, validity })}
-      />
+      {/* Un mois, fixe : les prix peuvent changer (Cyril, 05/12/2026). */}
+      <div className="validity-fixed">
+        <span className="field-label">Valable jusqu’au</span>
+        <span className="validity-date">
+          {longDay(s.validity)}
+        </span>
+        <small className="muted">
+          Un mois, recompté à chaque version PDF : les prix des marques peuvent changer.
+        </small>
+      </div>
     </div>
   );
 }

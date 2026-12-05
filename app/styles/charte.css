@@ -1369,3 +1369,27 @@ p.payment-between {
   font-size: 13px;
   line-height: 1.45;
 }
+
+/* Validité du devis : un mois, affichée sans champ à modifier. */
+.validity-fixed {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+/* Même libellé que les champs voisins (« Livraison souhaitée »). */
+.validity-fixed > .field-label {
+  color: rgb(111, 111, 108);
+  font-size: 12px;
+  line-height: 1.43;
+}
+.validity-fixed > .validity-date {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+  font-weight: 500;
+}
+.validity-fixed > small {
+  font-size: 12px;
+  line-height: 1.4;
+}

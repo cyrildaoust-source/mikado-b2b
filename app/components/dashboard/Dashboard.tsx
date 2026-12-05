@@ -73,7 +73,7 @@ function todos(quotes: DashboardQuote[]): Todo[] {
         q,
         rank: 1,
         tone: "critical",
-        text: `Validité dépassée depuis le ${day(q.validity + "T12:00:00Z")} : prolongez-la ou faites une nouvelle version`,
+        text: `Validité dépassée depuis le ${day(q.validity + "T12:00:00Z")}  : préparez une nouvelle version PDF, valable un mois`,
       });
     else if (
       q.stage === "sent" &&
