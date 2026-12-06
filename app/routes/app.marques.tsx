@@ -24,6 +24,7 @@ import {
   type BrandRow,
 } from "../domain/brand-page";
 import { ACCESS_NOTE } from "../domain/models3d";
+import { closest, matches } from "../domain/search-fold";
 
 export const meta = () => [{ title: pageTitle("Marques") }];
 
@@ -119,16 +120,15 @@ export async function action({ request }: ActionFunctionArgs) {
 
 type Brand = ReturnType<typeof useLoaderData<typeof loader>>["brands"][number];
 
-const fold = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export default function Brands() {
   const { brands, admin } = useLoaderData<typeof loader>();
   const [q, setQ] = useState("");
   const shown = useMemo(
-    () => brands.filter((b) => !q.trim() || fold(b.vendor).includes(fold(q.trim()))),
+    () => brands.filter((b) => matches(b.vendor, q)),
     [brands, q],
   );
+  const suggestion = shown.length ? null : closest(brands.map((b) => b.vendor), q);
   return (
     <main className="workspace brands-page">
       <header className="brands-head">
@@ -156,7 +156,19 @@ export default function Brands() {
         </p>
       )}
       {shown.length === 0 ? (
-        <p className="muted">Aucune marque ne correspond à « {q} ».</p>
+        <p className="muted">
+          Aucune marque ne correspond à « {q} ».
+          {suggestion && (
+            <>
+              {" "}
+              Vouliez-vous dire{" "}
+              <button type="button" className="text-button" onClick={() => setQ(suggestion)}>
+                {suggestion}
+              </button>{" "}
+              ?
+            </>
+          )}
+        </p>
       ) : (
         <ul className="brands-grid">
           {shown.map((b) => (
