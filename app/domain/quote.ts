@@ -384,6 +384,16 @@ export function selectedLines(s: QuoteState) {
     ...s.extras.filter((e) => e.selected),
   ];
 }
+/** Constat 70 : état d'un devis lu sans jamais lever d'erreur ; null s'il est illisible. */
+export function readState(text: string | null | undefined): QuoteState | null {
+  try {
+    const r = quoteSchema.safeParse(JSON.parse(text ?? ""));
+    return r.success ? r.data : null;
+  } catch {
+    return null;
+  }
+}
+
 export function totals(s: QuoteState) {
   const base = s.groups.reduce((n, g) => n + lineTotal(g.items[0]), 0),
     selected = s.groups.reduce(

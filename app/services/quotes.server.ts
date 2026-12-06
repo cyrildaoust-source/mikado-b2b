@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import db from "../db.server";
-import { quoteSchema, emptyQuote, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
+import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 export async function listQuotes(
   shop: string,
@@ -295,4 +295,41 @@ export async function restoreTrashedQuote(
     });
     if (!result.count) throw Error("Ce devis a changé. Rechargez la page.");
   });
+}
+
+/**
+ * Constat 70 : devis dont l'état enregistré est illisible. La réparation
+ * reprend la dernière version lisible, comme « Reprendre cette version » :
+ * une nouvelle version est ajoutée, l'état illisible reste dans l'historique.
+ */
+export async function unreadableQuote(shop: string, id: number) {
+  const q = await getQuote(shop, id);
+  if (readState(q.state)) return null;
+  const versions = await db.revision.findMany({
+    where: { quoteId: id },
+    orderBy: { version: "desc" },
+    select: { version: true, createdAt: true, publishedNumber: true, state: true },
+  });
+  const source = versions.find((r) => readState(r.state));
+  return {
+    id: q.id,
+    number: q.number,
+    title: q.title,
+    version: q.version,
+    status: q.status,
+    source: source
+      ? { version: source.version, createdAt: source.createdAt.toISOString(), publishedNumber: source.publishedNumber }
+      : null,
+  };
+}
+
+export async function repairQuote(shop: string, id: number, version: number) {
+  const broken = await unreadableQuote(shop, id);
+  if (!broken) throw Error("Ce devis est lisible : rien à réparer.");
+  if (!broken.source) throw Error("Aucune version lisible : Mikado Deco doit reprendre ce devis.");
+  if (broken.status !== "draft")
+    throw Error("Ce devis n'est plus un brouillon : Mikado Deco le reprend avec vous.");
+  if (broken.version !== version) throw Error("Ce devis a changé. Rechargez la page.");
+  await restoreRevision(shop, id, version, broken.source.version);
+  return broken.source;
 }

@@ -16,7 +16,7 @@ import { listQuotes, createQuote } from "../services/quotes.server";
 import db from "../db.server";
 import {
   newQuote,
-  quoteSchema,
+  readState,
   totals,
   money,
   commercialStatus,
@@ -58,15 +58,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
   );
   return {
     ...result,
-    quotes: result.quotes.map((q) => ({
-      ...q,
-      owner: q.owner?.name ?? null,
-      state: undefined,
-      shares: undefined,
-      link: linkState(q.shares),
-      total: finals.get(q.id) ?? totals(quoteSchema.parse(JSON.parse(q.state))).total,
-      final: finals.has(q.id),
-    })),
+    // Constat 70 : un devis illisible reste dans la liste, marqué, sans
+    // montant inventé ; les autres s'affichent normalement.
+    quotes: result.quotes.map((q) => {
+      const state = finals.has(q.id) ? null : readState(q.state);
+      const unreadable = !finals.has(q.id) && !state;
+      return {
+        ...q,
+        owner: q.owner?.name ?? null,
+        state: undefined,
+        shares: undefined,
+        link: linkState(q.shares),
+        total: finals.get(q.id) ?? (state ? totals(state).total : null),
+        final: finals.has(q.id),
+        unreadable,
+      };
+    }),
     search,
     filter,
     archi: admin ? picked : null,
@@ -230,7 +237,11 @@ export default function Quotes() {
                     {showOwner && <LinkLine link={q.link} />}
                   </td>
                   <td>
-                    {money(q.total)}
+                    {q.total === null ? (
+                      <small className="danger-text">Données illisibles, à réparer</small>
+                    ) : (
+                      money(q.total)
+                    )}
                     {q.final && <small>Vente finale acceptée</small>}
                   </td>
                   <td>{new Date(q.updatedAt).toLocaleDateString("fr-BE")}</td>

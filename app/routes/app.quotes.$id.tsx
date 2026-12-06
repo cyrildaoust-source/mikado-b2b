@@ -40,7 +40,7 @@ import {
   reconcile,
   publishQuote,
 } from "../services/conversion.server";
-import { quoteSchema, upgradeQuote } from "../domain/quote";
+import { quoteSchema, readState, upgradeQuote } from "../domain/quote";
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
 import { quotePdf } from "../services/pdf.server";
@@ -102,6 +102,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   await assertQuoteAccess(c.shop, Number(params.id), ownerScope(c));
   const full = await getQuote(c.shop, Number(params.id));
+  // Constat 70 : données illisibles, l'éditeur ne s'ouvre pas sur un devis vide.
+  if (!readState(full.state)) throw redirect(`/app/quotes/${full.id}/reparer`);
   // Chaque enregistrement automatique ajoute une version : la page ne reçoit
   // que les 20 dernières et celles qui portent un PDF ou une révision, pour
   // que le rechargement après chaque enregistrement reste léger.
