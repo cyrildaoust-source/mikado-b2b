@@ -26,6 +26,9 @@ const line = (id: string, price: number, extra: object = {}) =>
 function state(): QuoteState {
   let s = emptyQuote();
   s.client = "Anne Dupont";
+  // Conditions essentielles fixées : l'offre peut être acceptée ferme (constat 29).
+  s = { ...s, payment: "full", terms: "Comptant à la commande", delivery: "Livraison sous 6 semaines",
+    shipping: { ...s.shipping, address1: "Rue Haute 1", city: "Bruxelles", zip: "1000" } };
   s.groups = [
     { id: "g", section: "Salon", sectionId: "s", selected: "a", syncQty: true,
       // Remise client de l'architecte sur la ligne a : sans effet sur la facture Mikado.
@@ -380,4 +383,22 @@ test("contresignature et réouverture simultanées : une seule transition", asyn
     if (all[0].status === "signed") assert.equal(quote.status, "accepted", "signé : jamais remis en brouillon");
     else assert.equal(all[0].status, "reopened");
   }
+});
+
+// Audit, constat 29 : sans paiement, livraison ni adresse, seul un accord de
+// principe est possible, même par requête directe.
+test("conditions essentielles manquantes : pas d'acceptation ferme", async () => {
+  const { u, q } = await setup();
+  const raw = JSON.parse((await db.revision.findFirstOrThrow({ where: { quoteId: q.id } })).state);
+  const bare = { ...raw, payment: "unspecified", delivery: "À confirmer", shipping: { ...raw.shipping, address1: "", city: "", zip: "" } };
+  const q2 = await createQuote(shop, bare, u.id);
+  await publishQuote(shop, q2.id, 1, null);
+  await db.revision.update({ where: { quoteId_version: { quoteId: q2.id, version: 1 } }, data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") } });
+  const { token } = await createShare(shop, q2.id, 1, u.id);
+  await assert.rejects(() => acceptProposal(token, form({})), /modalités de paiement, la livraison, l'adresse de livraison/);
+  assert.equal(await db.quoteDecision.count({ where: { quoteId: q2.id } }), 0);
+  // L'accord de principe passe par une remarque, sans engagement.
+  const { sendFeedback } = await import("../../app/services/feedback.server");
+  await sendFeedback(token, { name: "Anne Dupont", message: "D'accord sur le principe.", choices: "{}" });
+  assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q2.id } })).status, "draft");
 });

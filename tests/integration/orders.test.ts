@@ -28,6 +28,9 @@ function state(): QuoteState {
   const s = emptyQuote();
   s.project = "Maison test";
   s.client = "Anne Dupont";
+  // Conditions essentielles fixées : l'offre peut être acceptée ferme (constat 29).
+  Object.assign(s, { payment: "full", terms: "Comptant à la commande", delivery: "Livraison sous 6 semaines",
+    shipping: { ...s.shipping, address1: "Rue Haute 1", city: "Bruxelles", zip: "1000" } });
   s.groups = [
     { id: "g", section: "Salon", sectionId: "s", selected: "a", syncQty: true,
       items: [line("a", 100000, { vendor: "Vitra" }), line("b", 80000, { vendor: "Hay" })] },
@@ -42,9 +45,9 @@ function state(): QuoteState {
   return s;
 }
 
-async function setup() {
+async function setup(house = false) {
   const u = await db.user.create({
-    data: { email: `o-${Date.now()}-${Math.random()}@test.be`, name: "Archi Test", role: "architect" },
+    data: { email: `o-${Date.now()}-${Math.random()}@test.be`, name: "Archi Test", role: "architect", house },
   });
   await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "" });
   const q = await createQuote(shop, state(), u.id);
@@ -163,8 +166,9 @@ test("compte boutique : devis facturé au client, sans classe ; grille des mati�
     (await listClasses()).map((k) => `${k.name} ${k.discount}`),
     ["Lin 10", "Chêne 12", "Travertin 14", "Laiton 17", "Marbre 20"],
   );
-  const { u, q, token } = await setup();
-  await db.user.update({ where: { id: u.id }, data: { house: true } });
+  // Compte boutique dès la publication : le débiteur est figé à ce moment-là
+  // (constat 68 ; avant, le type était lu à la contresignature).
+  const { u, q, token } = await setup(true);
   assert.equal(await architectStatus(shop, u.id), null);
   await acceptProposal(token, {
     firstName: "Anne", lastName: "Dupont", terms: "on", firm: "on", remark: "",

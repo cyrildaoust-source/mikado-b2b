@@ -6,7 +6,7 @@ import { quoteRecipient } from "./recipient.server";
 import { requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import db from "../db.server";
-import { fiscalTotals, money } from "../domain/quote";
+import { fiscalTotals, missingEssentials, money } from "../domain/quote";
 import { applyChoices, initialChoices, type Choices } from "../domain/proposal";
 import { quoteSchema } from "../domain/quote";
 import { proBilling } from "../domain/pro";
@@ -65,6 +65,13 @@ export async function acceptProposal(
   const share = await resolveShare(token, false);
   if (share.status !== "open")
     throw Error("Ce lien n'est plus valable : la proposition ne peut plus être acceptée.");
+  // Constat 29 : sans conditions essentielles, pas d'accord ferme, même par
+  // requête directe. Le client peut répondre par une remarque (accord de principe).
+  const missing = missingEssentials(share.state);
+  if (missing.length)
+    throw Error(
+      `Cette proposition ne peut pas encore être acceptée ferme : ${missing.join(", ")} reste${missing.length > 1 ? "nt" : ""} à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.`,
+    );
   const input = acceptSchema.parse(raw);
   const chosen = applyChoices(share.state, input.choices);
   const f = fiscalTotals(chosen);

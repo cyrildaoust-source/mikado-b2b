@@ -20,7 +20,7 @@ import {
   useRevalidator,
 } from "react-router";
 import { SaveBar } from "@shopify/app-bridge-react";
-import {
+import { missingEssentials,
   applyMikadoPolicy,
   commercialStatus,
   quoteSchema,
@@ -1627,6 +1627,7 @@ export default function Editor({
           publishedNumber={current?.publishedNumber ?? null}
           share={share}
           disabled={busy}
+          missing={missingEssentials(s)}
         />
       )}
       {/* L'architecte peut aussi commander lui-même, sans signature du

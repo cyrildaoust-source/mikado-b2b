@@ -18,7 +18,10 @@ export function SharePanel({
   publishedNumber,
   share,
   disabled,
+  missing = [],
 }: {
+  /** Conditions essentielles manquantes : le client ne pourra donner qu'un accord de principe. */
+  missing?: string[];
   version: number;
   publishedNumber: number | null;
   share: ActiveShare | null;
@@ -64,6 +67,12 @@ export function SharePanel({
           </span>
         )}
       </div>
+      {missing.length > 0 && (
+        <p className="notice">
+          Votre client ne pourra donner qu'un accord de principe : précisez{" "}
+          {missing.join(", ")} pour qu'il puisse accepter ferme.
+        </p>
+      )}
       {older && (
         <p className="notice">
           Le lien montre encore R{share.publishedNumber}. Créez un nouveau lien

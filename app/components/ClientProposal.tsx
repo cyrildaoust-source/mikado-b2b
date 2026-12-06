@@ -141,7 +141,10 @@ export function ClientProposal({
   error,
   feedback = null,
   feedbackError,
+  missing = [],
 }: {
+  /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
+  missing?: string[];
   /** Dernier envoi de choix et remarques sans acceptation. */
   feedback?: { name: string; at: string } | null;
   feedbackError?: string;
@@ -163,6 +166,7 @@ export function ClientProposal({
   const [picked, setChoices] = useState<Choices>(() => initialChoices(state));
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
+  const principleOnly = !locked && missing.length > 0;
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
   // Quel envoi est en cours : remarques ou acceptation. Les deux boutons sont
@@ -429,7 +433,7 @@ export function ClientProposal({
                 Envoyer une remarque sans accepter
               </a>
             )}
-            {!locked && (
+            {!locked && !principleOnly && (
               <a
                 className="cp-to-accept"
                 href="#accepter"
@@ -538,7 +542,20 @@ export function ClientProposal({
         </details>
       )}
 
-      {!locked && (
+      {principleOnly && (
+        <section className="cp-section cp-accept" id="accepter">
+          <h2>Accord de principe</h2>
+          <p className="cp-note">
+            Cette proposition n'est pas encore une offre ferme :{" "}
+            {missing.join(", ")} {missing.length > 1 ? "restent" : "reste"} à
+            confirmer. Si elle vous convient, dites-le avec « Envoyer une
+            remarque sans accepter » ci-dessus. {from} vous enverra ensuite la
+            version complète, que vous pourrez accepter.
+          </p>
+        </section>
+      )}
+
+      {!locked && !principleOnly && (
         <section className="cp-section cp-accept" id="accepter">
           <h2>Accepter la proposition</h2>
           <p className="cp-note">

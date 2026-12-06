@@ -976,3 +976,25 @@ export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteStat
     })),
   };
 }
+
+/**
+ * Conditions essentielles d'une commande ferme (audit, constat 29) : tant
+ * qu'elles manquent, le client ne peut donner qu'un accord de principe (une
+ * remarque), jamais une acceptation avec obligation de paiement. Rend ce qui
+ * manque, en mots, vide si tout est fixé.
+ */
+export function missingEssentials(s: {
+  payment: string;
+  delivery: string;
+  shipping: { address1: string; city: string; zip: string };
+  groups: { items: { requiresShipping?: boolean }[] }[];
+}) {
+  const out: string[] = [];
+  if (s.payment === "unspecified" || s.payment === "legacy") out.push("les modalités de paiement");
+  const d = s.delivery.trim().toLowerCase();
+  if (!d || d.startsWith("à confirmer") || d.startsWith("a confirmer")) out.push("la livraison");
+  const ships = s.groups.some((g) => g.items.some((i) => i.requiresShipping !== false));
+  if (ships && !(s.shipping.address1.trim() && s.shipping.city.trim() && s.shipping.zip.trim()))
+    out.push("l'adresse de livraison");
+  return out;
+}

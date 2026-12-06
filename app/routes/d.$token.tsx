@@ -153,6 +153,7 @@ export default function SharedQuote() {
         expiresAt={d.expiresAt}
         pdfHref={d.pdfHref}
         decision={d.decision}
+        missing={d.quote.missing}
         feedback={d.feedback}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
