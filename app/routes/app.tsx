@@ -1,4 +1,5 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { SALES_TERMS_URL } from "../domain/legal";
 import {
   Form,
   NavLink,
@@ -67,7 +68,7 @@ function ProFooter({ vat }: { vat: string }) {
       <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
       <a href="/conditions">Conditions d'utilisation</a>
       <a
-        href="https://www.mikadodeco.be/conditions-generales-de-vente"
+        href={SALES_TERMS_URL}
         target="_blank"
         rel="noreferrer"
       >
