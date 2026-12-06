@@ -18,7 +18,8 @@ export async function listQuotes(
     viewed: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
     deleted: Prisma.sql`q.status = 'deleted'`,
     ordered: Prisma.sql`q.status = 'converted'`,
-    accepted: Prisma.sql`q.status = 'accepted'`,
+    // « Acceptés ou commandés » (constat 34) : même périmètre que la carte « Acceptés ».
+    accepted: Prisma.sql`q.status IN ('accepted', 'converted')`,
     draft: Prisma.sql`q.status = 'draft' AND NOT EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL)`,
     ready: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" IS NULL)`,
     sent: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" IS NOT NULL)`,
@@ -49,8 +50,8 @@ export async function listQuotes(
       owner: { select: { name: true } },
       conversion: { select: { status: true } },
       shares: { select: { createdAt: true, views: true, lastViewedAt: true, revokedAt: true } },
-      // Commande directe de l'architecte : libellé « Commandé directement ».
-      decisions: { where: { direct: true, status: { not: "reopened" } }, select: { direct: true } },
+      // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
+      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -73,8 +74,8 @@ export async function getQuote(shop: string, id: number) {
     include: {
       conversion: true,
       billingRequests: { orderBy: { createdAt: "asc" } },
-      // Commande directe de l'architecte : libellé « Commandé directement ».
-      decisions: { where: { direct: true, status: { not: "reopened" } }, select: { direct: true } },
+      // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
+      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         select: {
           version: true,

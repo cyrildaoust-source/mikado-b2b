@@ -37,6 +37,8 @@ export type DashboardQuote = {
   stage: Stage;
   /** Statut affiché dans la liste des devis (« Brouillon », « Envoyé · R2 »…). */
   label: string;
+  /** Décision en cours (constat 34) : accepté, contresigné, facturé ; commande directe. */
+  decision: { status: string; direct: boolean; deadline: string } | null;
   /** Nouvelle version en cours après la dernière révision prête. */
   editing: boolean;
   total: number;
@@ -228,8 +230,8 @@ export async function loadDashboard(
         take: 1,
         select: { createdAt: true, revisionId: true },
       },
-      // Commande directe de l'architecte : libellé « Commandé directement ».
-      decisions: { where: { direct: true, status: { not: "reopened" } }, select: { direct: true } },
+      // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
+      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -296,6 +298,7 @@ export async function loadDashboard(
     draft: 0,
     ready: 0,
     sent: 0,
+    accepted: 0,
     ordered: 0,
     check: 0,
   };
@@ -324,7 +327,7 @@ export async function loadDashboard(
           order?.processedAt || c?.acceptedAt || c?.updatedAt || q.updatedAt,
         )
       : null;
-    if (st === "ordered") orderedTotal += total;
+    if (st === "ordered" || st === "accepted") orderedTotal += total;
     const lt =
       shopifyError && !lead.size ? null : quoteLeadTime(variants, lead);
     const win = orderedAt && lt ? arrivalWindow(orderedAt, lt.longest) : null;
@@ -336,6 +339,13 @@ export async function loadDashboard(
       owner: q.owner?.name || null,
       stage: st,
       label: commercialStatus(q),
+      decision: q.decisions[0]
+        ? {
+            status: q.decisions[0].status,
+            direct: q.decisions[0].direct,
+            deadline: q.decisions[0].deadline.toISOString(),
+          }
+        : null,
       editing: editingAfterRelease(q),
       total,
       updatedAt: q.updatedAt.toISOString(),

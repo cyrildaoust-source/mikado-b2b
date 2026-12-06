@@ -219,7 +219,7 @@ export default function Quotes() {
                   <td>
                     <s-badge
                       tone={
-                        /^(Prêt|Accepté|Commandé)/.test(commercialStatus(q))
+                        /^(Prêt|Accepté|Commandé|Contresigné|Facturé)/.test(commercialStatus(q))
                           ? "success"
                           : "info"
                       }
