@@ -1,5 +1,6 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
-import { money } from "./quote";
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { lineTotal, money, type QuoteState } from "./quote";
+import { applyChoices, type Choices } from "./proposal";
 import { SALES_TERMS_URL } from "./legal";
 
 /**
@@ -27,6 +28,12 @@ export type AcceptanceRecord = {
   direct?: boolean;
   /** Montant facturé par Mikado Deco, figé à la commande (JSON). */
   billing?: string | null;
+  /** Sélection acceptée, calculée depuis les choix figés (constat 31). */
+  lines?: AcceptedLine[];
+  /** Date d'émission de la proposition initiale, annexée après le bon. */
+  issuedAt?: Date | null;
+  /** Copie diffusée par le lien : sans IP (constat 24). */
+  shared?: boolean;
 };
 
 /** Montants au prix pro d'une commande directe, s'ils sont lisibles. */
@@ -82,7 +89,10 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   const pdf = await PDFDocument.load(bytes);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const page = pdf.addPage([595.28, 841.89]);
+  const annexPages = pdf.getPageCount();
+  // Constat 31 : le bon accepté vient en tête ; la proposition initiale suit,
+  // en annexe datée. Les pages ajoutées sont ensuite déplacées devant.
+  let page = pdf.addPage([595.28, 841.89]);
   const left = 56;
   const width = page.getWidth() - left * 2;
   let y = page.getHeight() - 70;
@@ -162,6 +172,25 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     y -= 6;
   };
 
+  const selection = (title: string) => {
+    if (!r.lines?.length) return;
+    text(title, { font: bold, size: 11, gap: 4 });
+    ({ page, y } = drawAcceptedLines(pdf, page, y, r.lines, { regular, bold }));
+    y -= 8;
+  };
+  const annex = () =>
+    text(
+      `Annexe : la proposition initiale R${r.version}${r.issuedAt ? ` émise le ${when(r.issuedAt)}` : ""} suit, pour mémoire. Seule la sélection ci-dessus est acceptée.`,
+      { size: 9, color: muted, gap: 10 },
+    );
+  const finish = async () => {
+    // Bon accepté en tête, proposition initiale ensuite.
+    const added = pdf.getPages().slice(annexPages);
+    for (let i = added.length - 1; i >= 0; i--) pdf.removePage(annexPages + i);
+    added.forEach((p, i) => pdf.insertPage(i, p));
+    return pdf.save();
+  };
+
   if (r.direct) {
     text("Commande directe", { font: bold, size: 18, gap: 4 });
     text(`${r.number} · révision R${r.version}`, { color: muted, gap: 18 });
@@ -185,14 +214,16 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     row("TVA", money(m.tax));
     row("Total TVAC", money(m.gross));
     y -= 10;
+    selection("Sélection commandée (prix public du devis, HTVA)");
     if (r.remark) {
       text("Remarque pour Mikado Deco", { font: bold, size: 11, gap: 2 });
       text(r.remark, { gap: 14 });
     }
+    annex();
     y = Math.min(y, 90);
     text(`Heure de la commande : ${r.acceptedAt.toISOString()} (UTC)`, { size: 8.5, color: muted });
-    if (r.acceptedIp) text(`Adresse IP : ${r.acceptedIp}`, { size: 8.5, color: muted });
-    return pdf.save();
+    if (r.acceptedIp && !r.shared) text(`Adresse IP : ${r.acceptedIp}`, { size: 8.5, color: muted });
+    return finish();
   }
 
   text("Acceptation du devis", { font: bold, size: 18, gap: 4 });
@@ -220,6 +251,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     gap: 16,
   });
 
+  selection("Sélection acceptée");
   text("Montants acceptés", { font: bold, size: 11, gap: 4 });
   row("Total HTVA", money(r.net));
   row("TVA", money(r.tax));
@@ -238,12 +270,101 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
       },
     );
 
+  annex();
+  // Constat 24 : la copie diffusée par le lien ne porte pas l'IP ; la preuve
+  // technique reste en base, à l'accès de Mikado Deco et de l'architecte.
   const trace = [
     `Heure de l'accord : ${r.acceptedAt.toISOString()} (UTC)`,
-    r.acceptedIp ? `Adresse IP : ${r.acceptedIp}` : "",
+    r.acceptedIp && !r.shared ? `Adresse IP : ${r.acceptedIp}` : "",
   ].filter(Boolean);
   y = Math.min(y, 90);
   for (const t of trace) text(t, { size: 8.5, color: muted });
 
-  return pdf.save();
+  return finish();
+}
+
+/**
+ * Lignes de la sélection acceptée (audit, constat 31), calculées depuis la
+ * révision figée et les choix enregistrés : alternative retenue, options
+ * cochées, prestations et livraison, avec SKU, quantité et TVA. C'est elle,
+ * et non la composition initiale, qui fait le bon accepté.
+ */
+export type AcceptedLine = {
+  section: string;
+  name: string;
+  sku: string;
+  qty: number;
+  net: number;
+  vatRate: number | null;
+  kind: "product" | "option" | "delivery";
+};
+export function acceptedLines(state: QuoteState, choices: Partial<Choices>): AcceptedLine[] {
+  const s = applyChoices(state, choices);
+  const product = s.groups.flatMap((g) => {
+    const l = g.items.find((i) => i.id === g.selected);
+    return l
+      ? [{ section: g.section, name: l.name, sku: l.sku ?? "", qty: l.qty, net: lineTotal(l), vatRate: l.taxable ? l.vatRate : 0, kind: "product" as const }]
+      : [];
+  });
+  const extras = s.extras
+    .filter((e) => e.selected)
+    .map((e) => ({
+      section: e.deliveryFee ? "Livraison" : (s.groups.find((g) => g.id === e.parent)?.section ?? "Options"),
+      name: e.name,
+      sku: e.sku ?? "",
+      qty: e.qty,
+      net: lineTotal(e),
+      vatRate: e.taxable ? e.vatRate : 0,
+      kind: e.deliveryFee ? ("delivery" as const) : ("option" as const),
+    }));
+  return [...product, ...extras];
+}
+
+/** Dessine la sélection acceptée sur une ou plusieurs pages. */
+export function drawAcceptedLines(
+  pdf: PDFDocument,
+  page: PDFPage,
+  y: number,
+  lines: AcceptedLine[],
+  fonts: { regular: PDFFont; bold: PDFFont },
+) {
+  const left = 56;
+  const right = page.getWidth() - 56;
+  const ink = rgb(0.1, 0.1, 0.1);
+  const muted = rgb(0.42, 0.42, 0.42);
+  let p = page;
+  const head = () => {
+    for (const [label, x, align] of [["Article", left, "l"], ["Qté", right - 150, "r"], ["TVA", right - 90, "r"], ["HTVA", right, "r"]] as const) {
+      const w = fonts.bold.widthOfTextAtSize(label, 9);
+      p.drawText(label, { x: align === "r" ? x - w : x, y, size: 9, font: fonts.bold, color: muted });
+    }
+    y -= 14;
+  };
+  head();
+  for (const l of lines) {
+    if (y < 80) {
+      p = pdf.addPage([595.28, 841.89]);
+      y = p.getHeight() - 70;
+      head();
+    }
+    const label = encodable(fonts.regular, `${l.section} · ${l.name}`);
+    const wrapped = wrap(fonts.regular, 9.5, label, right - left - 170);
+    wrapped.forEach((t, i) => p.drawText(t, { x: left, y: y - i * 12, size: 9.5, font: fonts.regular, color: ink }));
+    const cells: [string, number][] = [
+      [String(l.qty), right - 150],
+      [l.vatRate === null ? "?" : `${l.vatRate} %`, right - 90],
+      [money(l.net), right],
+    ];
+    for (const [v, x] of cells) {
+      const t = encodable(fonts.regular, v);
+      p.drawText(t, { x: x - fonts.regular.widthOfTextAtSize(t, 9.5), y, size: 9.5, font: fonts.regular, color: ink });
+    }
+    y -= 12 * wrapped.length;
+    if (l.sku) {
+      p.drawText(encodable(fonts.regular, `Réf. ${l.sku}`), { x: left, y, size: 8, font: fonts.regular, color: muted });
+      y -= 11;
+    }
+    y -= 4;
+  }
+  return { page: p, y };
 }

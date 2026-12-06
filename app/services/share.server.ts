@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import db from "../db.server";
-import { withAcceptance } from "../domain/acceptance-pdf";
+import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
 import { quoteSchema, reference } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 import { requireVerifiedIdentity } from "./identity.server";
@@ -187,7 +187,7 @@ export async function sharePdf(token: string) {
   if (accepted)
     return {
       bytes: Buffer.from(
-        await withAcceptance(s.revision.pdf, { ...accepted, number, version }),
+        await withAcceptance(s.revision.pdf, { ...accepted, number, version, shared: true }),
       ),
       name: `${number}-R${version}-signe.pdf`,
     };
@@ -212,13 +212,25 @@ const acceptanceSelect = {
   gross: true,
   architectName: true,
   architectSignedAt: true,
+  choices: true,
+  revision: { select: { state: true, issuedAt: true } },
 } as const;
 
 /** Décision en cours (non rouverte) sur cette révision, s'il y en a une. */
 export async function acceptanceForRevision(quoteId: number, revisionId: number) {
-  return db.quoteDecision.findFirst({
+  const d = await db.quoteDecision.findFirst({
     where: { quoteId, revisionId, status: { not: "reopened" } },
     orderBy: { acceptedAt: "desc" },
     select: acceptanceSelect,
   });
+  if (!d) return null;
+  const { choices, revision, ...rest } = d;
+  // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
+  let lines: AcceptedLine[] = [];
+  try {
+    lines = acceptedLines(quoteSchema.parse(JSON.parse(revision.state)), JSON.parse(choices));
+  } catch {
+    lines = [];
+  }
+  return { ...rest, lines, issuedAt: revision.issuedAt };
 }

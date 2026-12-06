@@ -402,3 +402,39 @@ test("conditions essentielles manquantes : pas d'acceptation ferme", async () =>
   await sendFeedback(token, { name: "Anne Dupont", message: "D'accord sur le principe.", choices: "{}" });
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q2.id } })).status, "draft");
 });
+
+// Audit, constats 31 et 24 : scénario de référence. Le client retient le
+// noyer et la lampe (1 050 € HTVA, 220,50 € de TVA, 1 270,50 € TVAC). Le PDF
+// signé commence par cette sélection ; la proposition initiale suit en
+// annexe ; la copie du lien n'a pas l'IP.
+test("PDF signé : sélection acceptée en tête, annexe datée, sans IP dans la copie du lien", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { writeFileSync, mkdtempSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const { sharePdf } = await import("../../app/services/share.server");
+  const { PDFDocument } = await import("pdf-lib");
+  const { u, q, token } = await setup();
+  const base = await PDFDocument.create();
+  base.addPage().drawText("PROPOSITION INITIALE", { x: 50, y: 700 });
+  await db.revision.update({ where: { quoteId_version: { quoteId: q.id, version: 1 } }, data: { pdf: Buffer.from(await base.save()) } });
+  const d = await acceptProposal(token, form({ groups: { g: "b" }, options: { opt: true } }), { ip: "203.0.113.9" });
+  assert.equal(d.net, 105000);
+  assert.equal(d.tax, 22050);
+  assert.equal(d.gross, 127050);
+  const out = await sharePdf(token);
+  assert.ok(out);
+  const dir = mkdtempSync(join(tmpdir(), "pdf-"));
+  writeFileSync(join(dir, "s.pdf"), out!.bytes);
+  const page = (n: number) => execFileSync("pdftotext", ["-f", String(n), "-l", String(n), "-layout", join(dir, "s.pdf"), "-"]).toString();
+  const p1 = page(1);
+  assert.match(p1, /Sélection acceptée/);
+  assert.match(p1, /Salon · b/);
+  assert.match(p1, /Salon · opt/);
+  assert.doesNotMatch(p1, /Salon · a\b/);
+  assert.match(p1, /1 270,50|1270,50/);
+  assert.match(p1, /Annexe : la proposition initiale R1/);
+  assert.doesNotMatch(p1, /203\.0\.113\.9/);
+  assert.match(page(2), /PROPOSITION INITIALE/);
+  void u;
+});
