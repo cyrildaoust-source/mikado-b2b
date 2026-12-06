@@ -112,16 +112,15 @@ export async function action({ request }: ActionFunctionArgs) {
         lastName: form.get("lastName") ?? "",
         email: form.get("email") ?? "",
       });
-      return {
-        ok: r.mailed
-          ? `${r.name} a reçu son invitation par e-mail.`
-          : `Invitation créée. L'e-mail n'est pas parti : envoyez ce lien à ${r.name}.`,
-        link: r.link,
-      };
+      return r.mailed
+        ? { ok: `${r.name} a reçu son invitation par e-mail.` }
+        : { error: `Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».` };
     }
     if (intent === "reinvite") {
-      const link = await reinviteColleague(t.id, Number(form.get("colleague")));
-      return { ok: "Nouveau lien créé, valable 7 jours.", link };
+      const r = await reinviteColleague(t.id, Number(form.get("colleague")));
+      return r.mailed
+        ? { ok: "Nouvelle invitation envoyée, valable 7 jours. L'ancien lien ne fonctionne plus." }
+        : { error: "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco." };
     }
     if (intent === "remove") {
       await removeColleague(t.id, Number(form.get("colleague")));
@@ -252,22 +251,6 @@ export default function Cabinet() {
           <p role="status" className="success">
             {result.ok}
           </p>
-        )}
-        {result && "link" in result && result.link && (
-          <div className="office-link">
-            <input
-              readOnly
-              value={result.link}
-              aria-label="Lien d'invitation"
-              onFocus={(e) => e.currentTarget.select()}
-            />
-            <button
-              type="button"
-              onClick={() => navigator.clipboard?.writeText(result.link!)}
-            >
-              Copier
-            </button>
-          </div>
         )}
       </div>
       {readOnly && (

@@ -118,7 +118,8 @@ async function ownerOnly(userId: number) {
 /**
  * Invite un collègue dans le bureau : son compte est créé tout de suite, relié
  * au bureau, et il reçoit un lien pour choisir son mot de passe (7 jours). Le
- * lien est aussi rendu, pour le cas où l'e-mail ne partirait pas.
+ * lien n'est envoyé qu'à son adresse (constat 63) : si l'e-mail ne part pas,
+ * l'invitant renvoie l'invitation.
  */
 export async function inviteColleague(userId: number, raw: Record<string, unknown>) {
   const owner = await ownerOnly(userId);
@@ -141,12 +142,32 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
   const colleague = await db.user.create({
     data: { name, email, role: "architect", officeId: owner.id },
   });
+  const mail = await sendColleagueInvite(owner, { id: colleague.id, email, firstName: input.firstName });
+  await sendMail({
+    to: [mikadoAlertEmail()],
+    subject: `[${APP_NAME}] ${owner.name} invite ${name} dans ${owner.firm.name}`,
+    text: [
+      `${owner.name} a invité ${name} (${email}) dans son bureau ${owner.firm.name} (${owner.firm.vat}).`,
+      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${colleague.id}`,
+    ].join("\n"),
+    idempotencyKey: `office-invite-alert-${colleague.id}`,
+  }).catch((e) => console.error("[bureau] alerte", e));
+  // Constat 63 : le lien ne part qu'au collègue, jamais à l'écran de l'invitant.
+  return { mailed: mail.sent, name };
+}
+
+type Owner = Awaited<ReturnType<typeof ownerOnly>>;
+/** L'invitation, envoyée à l'adresse du collègue seulement. */
+async function sendColleagueInvite(
+  owner: Owner,
+  colleague: { id: number; email: string; firstName: string },
+) {
   const link = `${appUrl()}/invitation/${await createInvite(colleague.id)}`;
-  const mail = await sendMail({
-    to: [email],
+  return sendMail({
+    to: [colleague.email],
     subject: `${firstName(owner.name) || owner.name} vous invite sur ${APP_NAME}`,
     text: [
-      `Bonjour ${input.firstName},`,
+      `Bonjour ${colleague.firstName},`,
       "",
       `${owner.name} vous invite à rejoindre ${owner.firm.name} sur ${APP_NAME}, l'outil pro de Mikado Deco.`,
       "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
@@ -157,18 +178,7 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
       "Mikado Deco",
     ].join("\n"),
     replyTo: mikadoAlertEmail(),
-    idempotencyKey: `office-invite-${colleague.id}`,
   });
-  await sendMail({
-    to: [mikadoAlertEmail()],
-    subject: `[${APP_NAME}] ${owner.name} invite ${name} dans ${owner.firm.name}`,
-    text: [
-      `${owner.name} a invité ${name} (${email}) dans son bureau ${owner.firm.name} (${owner.firm.vat}).`,
-      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${colleague.id}`,
-    ].join("\n"),
-    idempotencyKey: `office-invite-alert-${colleague.id}`,
-  }).catch((e) => console.error("[bureau] alerte", e));
-  return { link, mailed: mail.sent, name };
 }
 
 /** Nouveau lien pour un collègue qui n'a pas encore choisi son mot de passe. */
@@ -176,10 +186,12 @@ export async function reinviteColleague(userId: number, colleagueId: number) {
   const owner = await ownerOnly(userId);
   const c = await db.user.findFirst({
     where: { id: colleagueId, officeId: owner.id, active: true, passwordHash: null },
-    select: { id: true },
+    select: { id: true, email: true, name: true },
   });
   if (!c) throw new OfficeRefused("Ce collègue a déjà ouvert son accès.");
-  return `${appUrl()}/invitation/${await createInvite(c.id)}`;
+  // Nouveau lien envoyé au collègue ; l'ancien est fermé par createInvite.
+  const mail = await sendColleagueInvite(owner, { id: c.id, email: c.email, firstName: firstName(c.name) });
+  return { mailed: mail.sent };
 }
 
 /**

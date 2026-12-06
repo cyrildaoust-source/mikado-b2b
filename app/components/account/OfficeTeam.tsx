@@ -63,7 +63,7 @@ export function OfficeTeamCard({
                 <input type="hidden" name="colleague" value={m.id} />
                 {!m.ready && (
                   <button name="intent" value="reinvite" disabled={busy}>
-                    Nouveau lien
+                    Renvoyer l’invitation
                   </button>
                 )}
                 <button
