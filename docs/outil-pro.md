@@ -89,9 +89,9 @@ l'inscription, Chêne 12 % dès 20 000 €, Travertin 14 % dès 45 000 €, Lait
 90 000 €, Marbre 20 % dès 150 000 € HTVA sur 12 mois. Une grille déjà modifiée dans
 « Accès » n'est pas touchée. Pas de plafond par marque.
 
-Compte boutique : dans « Accès », le type « Compte boutique Mikado Deco » crée un compte
+Compte Mikado Studio (ex « compte boutique », renommé par Cyril le 06/12/2026) : dans « Accès », le type « Compte Mikado Studio » crée un compte
 de rôle architecte qui fait ses devis comme un architecte, sans classe ni remise pro ; ses
-devis contresignés passent dans « À facturer » au montant du client. Un accès créé du mauvais type se corrige dans « Accès » (« Passer en compte boutique » ou « Passer en architecte ») ; un membre d'un bureau avec collègues ne devient pas compte boutique, et les devis déjà contresignés gardent leur facturation (Cyril, 05/12/2026). Le compte de
+devis contresignés passent dans « À facturer » au montant du client. Les comptes Mikado Studio forment l'équipe de Mikado Deco : chacun voit, ouvre et contresigne les devis de tous les comptes Mikado Studio, anciens membres compris ; un architecte ne voit toujours que les siens (Cyril, 06/12/2026). Mikado Studio est un nom commercial de Mikado Deco : la fiche « Mon bureau » de chaque compte porte « Mikado Studio, nom commercial de Mikado Deco » et les mentions de Mikado Deco. Un accès créé du mauvais type se corrige dans « Accès » (« Passer en compte Mikado Studio » ou « Passer en architecte ») ; un membre d'un bureau avec collègues ne devient pas compte Mikado Studio, et les devis déjà contresignés gardent leur facturation (Cyril, 05/12/2026). Le compte de
 l'équipe (rôle admin) est un tableau de bord : ni catalogue, ni création de devis.
 
 Leviers de fidélité (`loyaltyStatus`, `app/domain/dashboard.ts`) :
@@ -216,7 +216,7 @@ serveur, à chaque requête (`currentUser`), à la connexion, sur les liens d'in
 pour les routes `/internal/*` ouvertes par session. Tout autre compte administrateur est
 refusé, désactivé à la connexion de Cyril et à l'ouverture de « Accès », et ne peut être ni
 rouvert ni recevoir de lien. L'écran « Accès » ne crée plus que des architectes et des
-comptes boutique ; le script refuse `--role admin` pour une autre adresse. En production
+comptes Mikado Studio ; le script refuse `--role admin` pour une autre adresse. En production
 sans aucune de ces deux variables, personne n'est administrateur.
 
 ### Mon bureau (Cyril, 03/12/2026)
@@ -356,7 +356,7 @@ conditions générales de vente, commande ferme. « Confirmer la commande » :
   directe de … ») ; parrainage, crédit et statut suivent la même règle qu'un devis
   contresigné.
 
-Réservé à l'architecte propriétaire du devis : ni Mikado Deco ni le compte boutique. Le
+Réservé à l'architecte propriétaire du devis : ni Mikado Deco ni un compte Mikado Studio. Le
 devis affiche « Commandé directement » ; le PDF téléchargé porte une page « Commande
 directe » (montant au prix pro, cases cochées, heure) et finit par `-commande.pdf`. Une
 commande directe ne se rouvre pas depuis l'outil. Code : `orderDirect` et
@@ -617,7 +617,7 @@ TEST_DATABASE_URL=postgresql://… npm run test:integration   # Postgres, schém
 - La commission n'est **acquise** que quand le filleul a payé la facture de Mikado Deco : « Noter payé » dans « À facturer ». Avant, elle est « à venir ».
 - Un **avoir** (marchandise HTVA au prix pro) réduit la base ; les avoirs cumulés ne dépassent pas la marchandise facturée. Un avoir total annule la commission.
 - **Relevés** (Parrainage, vue Mikado Deco) : « Établir les relevés » fige, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie (PAR-AAAA-NNN). Une décision n'entre que pour la différence avec ce qui est déjà relevé : rien deux fois, et un avoir arrivé après coup revient en négatif au relevé suivant. La base refuse toute modification d'un relevé ou de ses lignes.
-- Pas de commission entre deux comptes au même numéro de TVA, ni pour un compte boutique ; un compte n'a qu'un parrain, et il ne change plus une fois une commission relevée.
+- Pas de commission entre deux comptes au même numéro de TVA, ni pour un compte Mikado Studio ; un compte n'a qu'un parrain, et il ne change plus une fois une commission relevée.
 - **Crédit sur facture** (Cyril, 03/12/2026) : un relevé ajoute ses commissions au crédit du parrain. Quand Mikado Deco marque comme facturé un devis du parrain adressé à lui (« À facturer »), l'outil établit son relevé et déduit le crédit dans la même transaction : « Crédit parrainage −X · à facturer Y HTVA ». Le crédit est plafonné à la facture ; le reste attend la suivante. Le montant affiché doit être celui que l'outil recalcule à l'enregistrement, sinon la facturation est refusée et la page se recharge.
 - Une facture n'utilise le crédit qu'une fois (index unique sur les utilisations actives, verrou commun à tous les mouvements du parrainage). Une utilisation ne se modifie ni ne se supprime ; seule son annulation est permise, une fois.
 - Un avoir sur une facture qui a utilisé du crédit ramène le crédit à ce qui reste facturé (au prorata, livraison comprise) ; le surplus revient au solde. Un avoir total rend tout le crédit. Un avoir chez un filleul revient en négatif au relevé suivant et réduit le crédit suivant.
