@@ -188,7 +188,9 @@ test("commande directe : l'architecte commande sans son client, au prix pro", as
   // Une version sans PDF prêt ne se commande pas.
   await assert.rejects(() => orderDirect(shop, q.id, 2, me, order), /changé/);
 
-  const d = await orderDirect(shop, q.id, 1, me, order);
+  const { directOrderPreview } = await import("../../app/services/decision.server");
+  const seal = (await directOrderPreview(shop, q.id, 1, u.id))!.seal;
+  const d = await orderDirect(shop, q.id, 1, me, { ...order, seal });
   assert.equal(d.status, "signed");
   assert.equal(d.direct, true);
   assert.equal(d.architectName, "Archi Test");
@@ -339,4 +341,24 @@ test("débiteur figé : changer le type du compte après publication ou accord n
     () => orderDirect(shop, q2.id, 1, { id: b.u.id, role: "architect", name: "A" }, { firstName: "A", lastName: "T", terms: "on", firm: "on" }),
     /facturée au client/,
   );
+});
+
+// Audit, constat 75 : la remise change entre l'aperçu et le clic, y compris
+// par appel direct. Aucun engagement sur un autre montant que celui affiché.
+test("commande directe : remise modifiée entre aperçu et clic, nouvel accord exigé", async () => {
+  const { directOrderPreview } = await import("../../app/services/decision.server");
+  const { u, q } = await setup();
+  const me = { id: u.id, role: "architect", name: "Archi Test" };
+  const order = { firstName: "Archi", lastName: "Test", terms: "on", firm: "on" };
+  const before = (await directOrderPreview(shop, q.id, 1, u.id))!;
+  const cls = await db.architectClass.create({ data: { name: `Test ${Date.now()}`, discount: 25, threshold: 999999999 } });
+  await db.user.update({ where: { id: u.id }, data: { classId: cls.id } });
+  await assert.rejects(() => orderDirect(shop, q.id, 1, me, { ...order, seal: before.seal }), /a changé/);
+  await assert.rejects(() => orderDirect(shop, q.id, 1, me, order), /a changé/, "sans empreinte : refus");
+  assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
+  const after = (await directOrderPreview(shop, q.id, 1, u.id))!;
+  assert.notEqual(after.net, before.net);
+  const d = await orderDirect(shop, q.id, 1, me, { ...order, seal: after.seal });
+  assert.equal(JSON.parse(d.billing!).net, after.net);
+  await db.architectClass.delete({ where: { id: cls.id } });
 });

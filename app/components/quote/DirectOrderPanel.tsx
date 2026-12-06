@@ -49,6 +49,7 @@ export function DirectOrderPanel({
       {open && (
         <f.Form method="post" className="direct-order-form">
           <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="seal" value={p.seal} />
           <p className="muted direct-order-lead">
             Mikado Deco reçoit la commande de la révision R{p.publishedNumber}{" "}
             telle qu’elle est composée et vous la facture au prix pro. Le lien

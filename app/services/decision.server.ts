@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createHash } from "node:crypto";
 import { assertFrozenPricesTrusted } from "./price-source.server";
 import type { Admin } from "./shopify-api.server";
 import { quoteRecipient } from "./recipient.server";
@@ -182,6 +183,17 @@ async function directOrderBasis(
 }
 
 /**
+ * Empreinte de l'offre chiffrée montrée à l'architecte (constat 75) : montants
+ * pro, livraison, TVA, acompte et statut. Le formulaire la renvoie ; si le
+ * serveur recalcule autre chose au clic, rien n'est engagé.
+ */
+export function offerSeal(x: Record<string, unknown>) {
+  const keys = ["net", "tax", "gross", "merchandisePro", "delivery", "discount", "className", "deposit"];
+  const pick = Object.fromEntries(keys.map((k) => [k, x[k] ?? null]));
+  return createHash("sha256").update(JSON.stringify(pick)).digest("hex").slice(0, 32);
+}
+
+/**
  * Ce que l'architecte verra avant de commander : montant facturé par Mikado
  * Deco au prix pro. Null quand la commande directe n'est pas ouverte.
  */
@@ -195,11 +207,8 @@ export async function directOrderPreview(
   if (!userId) return null;
   try {
     const b = await directOrderBasis(shop, quoteId, version, userId, admin);
-    return {
-      publishedNumber: b.publishedNumber,
-      ...b.billing,
-      deposit: proDepositFor(b.billing.net),
-    };
+    const shown = { ...b.billing, deposit: proDepositFor(b.billing.net) };
+    return { publishedNumber: b.publishedNumber, ...shown, seal: offerSeal(shown) };
   } catch {
     return null;
   }
@@ -226,6 +235,12 @@ export async function orderDirect(
   const input = directOrderSchema.parse(raw);
   const b = await directOrderBasis(shop, quoteId, version, actor.id, meta.admin ?? null);
   await requireVerifiedIdentity(actor.id);
+  // Constat 75 : l'engagement porte sur le montant affiché, rien d'autre.
+  const shown = { ...b.billing, deposit: proDepositFor(b.billing.net) };
+  if (String(raw.seal ?? "") !== offerSeal(shown))
+    throw Error(
+      `Le montant a changé depuis l'affichage : ${money(b.billing.net)} HTVA au prix pro, acompte ${money(shown.deposit.amount)}. Rechargez la page, vérifiez le récapitulatif et confirmez à nouveau.`,
+    );
   const now = new Date();
   const name = `${input.firstName} ${input.lastName}`;
   const decision = await db.$transaction(async (tx) => {
@@ -504,7 +519,11 @@ export async function markPaid(
   paidOn: string,
 ) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) throw Error("Choisissez la date du paiement.");
-  const paidAt = new Date(`${paidOn}T12:00:00Z`);
+  // Midi UTC pour un jour passé ; un paiement du jour compte dès maintenant,
+  // pas seulement à partir de 13 h à Bruxelles (crédit de parrainage).
+  const noon = new Date(`${paidOn}T12:00:00Z`);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" });
+  const paidAt = paidOn === today && noon.getTime() > Date.now() ? new Date() : noon;
   if (paidAt.getTime() > Date.now() + 86400_000)
     throw Error("La date du paiement ne peut pas être dans le futur.");
   const d = await db.quoteDecision.findFirst({
