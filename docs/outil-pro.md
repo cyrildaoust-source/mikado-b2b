@@ -562,6 +562,12 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 
 ### Contrôle visuel avant mise en ligne
 
+Lancer le serveur de démo avec `APP_DEMO_CATALOGUE=reel` : le catalogue fictif de huit
+fiches cède la place à 34 fiches relevées sur la boutique (titres longs, « Default
+Title », sept finitions, familles nombreuses). Les défauts de mise en page liés aux vrais
+noms n'apparaissent qu'avec lui (06/12/2026). Le contrôle prend la première fiche du
+catalogue servi, quel qu'il soit.
+
 `npm run controle:visuel` ouvre chaque page (vue architecte, vue Mikado Deco, pages
 publiques) sur ordinateur (1440), portable 13 pouces (1280), petit écran (1024), iPad
 portrait et paysage, téléphone, ouvre les menus et la

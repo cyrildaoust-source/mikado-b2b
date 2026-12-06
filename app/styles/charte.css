@@ -1428,6 +1428,9 @@ p.payment-between {
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  /* Les boutons ne passent pas à la ligne d'office : un nom long passait
+     sous la quantité et le prix (06/12/2026). */
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 .lot-part button.product-name-button {

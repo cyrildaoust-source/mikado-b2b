@@ -171,9 +171,9 @@ export const quoteSchema = z
         }),
       )
       .max(200),
-    // Pièces créées sans produit (Cyril, 04/12/2026) : « Ajouter une pièce »
-    // crée la pièce vide. Elle quitte cette liste dès qu'un produit y entre ;
-    // le PDF et la page client ne montrent pas une pièce vide.
+    // Pièces créées par « Ajouter une pièce » (Cyril, 04/12/2026), dans leur
+    // ordre de création. Une pièce y reste quand un produit y entre (06/12/2026),
+    // pour garder cet ordre ; le PDF et la page client ne montrent pas une pièce vide.
     rooms: z
       .array(z.object({ id: z.string().min(1).max(100), title: z.string().max(150) }))
       .max(50)
@@ -956,7 +956,14 @@ export function quoteSections(s: QuoteState, { empty = false }: { empty?: boolea
   if (empty)
     for (const r of s.rooms ?? [])
       if (!map.has(r.id)) map.set(r.id, { id: r.id, title: r.title, groups: [] });
-  return [...map.values()];
+  // Les pièces gardent l'ordre de leur création (Cyril, 06/12/2026) : une
+  // pièce qui reçoit son premier produit ne remonte plus avant les autres.
+  // Pièces d'avant cette règle (absentes de la liste) : en tête, telles quelles.
+  const order = new Map((s.rooms ?? []).map((r, i) => [r.id, i]));
+  return [...map.values()]
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => (order.get(a.x.id) ?? -1) - (order.get(b.x.id) ?? -1) || a.i - b.i)
+    .map(({ x }) => x);
 }
 
 /** Ajoute une pièce vide à la fin du devis. */
@@ -964,11 +971,10 @@ export function addRoom(s: QuoteState, title: string, id: string = crypto.random
   return { ...s, rooms: [...(s.rooms ?? []), { id, title: title.trim().slice(0, 150) }] };
 }
 
-/** Une pièce qui reçoit un produit n'est plus une pièce vide. */
-export function fillRoom(s: QuoteState, id: string): QuoteState {
-  if (!s.rooms?.some((r) => r.id === id)) return s;
-  const rooms = s.rooms.filter((r) => r.id !== id);
-  return { ...s, rooms: rooms.length ? rooms : undefined };
+/** Une pièce qui reçoit un produit garde sa place dans la liste des pièces
+ *  (Cyril, 06/12/2026) : l'ordre de création ne change plus. */
+export function fillRoom(s: QuoteState, _id: string): QuoteState {
+  return s;
 }
 
 /**
@@ -1051,23 +1057,40 @@ export function makeLot(
   };
 }
 
-/** Ajoute des produits à un lot, une unité chacun. */
+/**
+ * Nom proposé pour un lot (Cyril, 06/12/2026) : le nom du produit tant qu'il
+ * est seul, puis les mots communs à ses produits, sans finition (« Élément de
+ * canapé Develius Mellow »), sinon « Lot de 3 produits ». Le nom du premier
+ * produit seul faisait croire au client que le lot n'en contenait qu'un.
+ */
+export function lotName(parts: { name: string }[]): string {
+  if (parts.length < 2) return parts[0]?.name || "Lot";
+  const words = parts.map((p) => p.name.split(" - ")[0].trim().split(/\s+/));
+  const common: string[] = [];
+  for (let i = 0; i < words[0].length && words.every((w) => w[i] === words[0][i]); i++)
+    common.push(words[0][i]);
+  return common.length >= 2 ? common.join(" ") : `Lot de ${parts.length} produits`;
+}
+
+/** Ajoute des produits à un lot, une unité chacun. Un nom resté celui proposé
+ *  suit ses produits ; un nom choisi par l'architecte ne change plus. */
 export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteState {
   return {
     ...s,
     groups: s.groups.map((g) => ({
       ...g,
-      items: g.items.map((i) =>
-        i.id === lotId && i.parts
-          ? syncLot({
-              ...i,
-              parts: [
-                ...i.parts,
-                ...lines.map(({ parts: _, ...p }) => ({ ...p, qty: 1, discount: 0 })),
-              ].slice(0, 20),
-            })
-          : i,
-      ),
+      items: g.items.map((i) => {
+        if (i.id !== lotId || !i.parts) return i;
+        const parts = [
+          ...i.parts,
+          ...lines.map(({ parts: _, ...p }) => ({ ...p, qty: 1, discount: 0 })),
+        ].slice(0, 20);
+        return syncLot({
+          ...i,
+          name: i.name === lotName(i.parts) ? lotName(parts) : i.name,
+          parts,
+        });
+      }),
     })),
   };
 }
@@ -1087,7 +1110,7 @@ export function missingEssentials(s: {
   const out: string[] = [];
   if (s.payment === "unspecified" || s.payment === "legacy") out.push("les modalités de paiement");
   const d = s.delivery.trim().toLowerCase();
-  if (!d || d.startsWith("à confirmer") || d.startsWith("a confirmer")) out.push("la livraison");
+  if (!d || d.startsWith("à confirmer") || d.startsWith("a confirmer")) out.push("la date de livraison souhaitée");
   const ships = s.groups.some((g) => g.items.some((i) => i.requiresShipping !== false));
   if (ships && !(s.shipping.address1.trim() && s.shipping.city.trim() && s.shipping.zip.trim()))
     out.push("l'adresse de livraison");

@@ -19,7 +19,10 @@ export function SharePanel({
   share,
   disabled,
   missing = [],
+  onComplete,
 }: {
+  /** Ouvre les conditions du devis sur ce qui manque. */
+  onComplete?: () => void;
   /** Conditions essentielles manquantes : le client ne pourra donner qu'un accord de principe. */
   missing?: string[];
   version: number;
@@ -80,7 +83,12 @@ export function SharePanel({
       {missing.length > 0 && (
         <p className="notice">
           Votre client ne pourra donner qu'un accord de principe : précisez{" "}
-          {missing.join(", ")} pour qu'il puisse accepter ferme.
+          {missing.join(", ")} pour qu'il puisse accepter ferme.{" "}
+          {onComplete && (
+            <button type="button" className="text-button" onClick={onComplete}>
+              Compléter
+            </button>
+          )}
         </p>
       )}
       {older && (

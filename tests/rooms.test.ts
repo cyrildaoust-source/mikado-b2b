@@ -30,7 +30,8 @@ test("« Ajouter une pièce » crée une pièce vide, sans produit", () => {
 test("Une pièce vide qui reçoit un produit devient une pièce ordinaire", () => {
   const s = addRoom(emptyQuote(), "Terrasse", "t1");
   const filled = addLineToState(s, line, 1, { kind: "section", id: "t1" });
-  assert.equal(filled.rooms, undefined);
+  // La pièce garde sa place dans la liste (ordre de création).
+  assert.deepEqual(filled.rooms, [{ id: "t1", title: "Terrasse" }]);
   const [room] = quoteSections(filled, { empty: true });
   assert.equal(room.id, "t1");
   assert.equal(room.title, "Terrasse");
@@ -50,4 +51,29 @@ test("Désignation : le tiret sépare le produit et ses options, une mesure gard
   assert.equal(dashed("Default Title"), "Default Title");
   const l = lineSchema.parse({ id: "x", name: "Lampe - Laiton / Grand", qty: 1, price: 100, discount: 0, vatRate: 21 });
   assert.equal(l.name, "Lampe - Laiton - Grand");
+});
+
+test("Les pièces gardent l'ordre de leur création, même remplies dans le désordre", () => {
+  let s = addRoom(addRoom(addRoom(emptyQuote(), "Salon", "s"), "Cuisine", "c"), "Chambre", "ch");
+  s = addLineToState(s, line, 1, { kind: "section", id: "ch" });
+  s = addLineToState(s, { ...line, id: "gid://shopify/ProductVariant/2", sku: "V-2" }, 1, { kind: "section", id: "c" });
+  assert.deepEqual(
+    quoteSections(s, { empty: true }).map((x) => x.title),
+    ["Salon", "Cuisine", "Chambre"],
+  );
+  // Le PDF ne montre que les pièces remplies, dans le même ordre.
+  assert.deepEqual(quoteSections(s).map((x) => x.title), ["Cuisine", "Chambre"]);
+});
+
+test("Nom proposé d'un lot : les mots communs de ses produits, jamais le seul premier", async () => {
+  const { lotName } = await import("../app/domain/quote");
+  assert.equal(lotName([{ name: "Suspension Vertigo Ø 200 cm - Bronze" }]), "Suspension Vertigo Ø 200 cm - Bronze");
+  assert.equal(
+    lotName([
+      { name: "Élément de canapé Develius Mellow EV8H méridienne gauche 119 × 150 cm - Tissu catégorie 3" },
+      { name: "Élément de canapé Develius Mellow EV8G extrémité ouverte droite 119 × 97 cm - Tissu catégorie 3" },
+    ]),
+    "Élément de canapé Develius Mellow",
+  );
+  assert.equal(lotName([{ name: "Table Ø 80 cm - Chêne" }, { name: "Chaise Noma - Chêne" }]), "Lot de 2 produits");
 });
