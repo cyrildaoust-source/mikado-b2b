@@ -54,7 +54,7 @@ export function SharePanel({
         {live ? (
           <span className="muted">
             Lien actif · R{share.publishedNumber} · valable jusqu’au{" "}
-            {day(share.expiresAt)} ·{" "}
+            {day(share.expiresAt)} à 23 h 59 ·{" "}
             {share.views
               ? `ouvert ${share.views} fois, la dernière le ${day(share.lastViewedAt!)}`
               : "pas encore ouvert"}

@@ -240,7 +240,7 @@ export function ClientProposal({
             {issuedAt && <> · {longDate(issuedAt)}</>}
           </p>
           <p className="cp-validity">
-            Prix garantis jusqu'au {longDate(expiresAt)}.
+            Prix garantis jusqu'au {longDate(expiresAt)} à 23 h 59 (heure de Bruxelles).
           </p>
         </header>
 

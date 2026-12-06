@@ -206,7 +206,7 @@ export function QuoteDocument({
       <div className="doc-project">
         <strong>{s.project}</strong>
         <span>
-          Valable jusqu’au {s.validity.split("-").reverse().join("/")}
+          Valable jusqu’au {s.validity.split("-").reverse().join("/")} à 23 h 59 (heure de Bruxelles)
         </span>
       </div>
       <p className="doc-tax-note">

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import db from "../db.server";
 import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
-import { quoteSchema, reference } from "../domain/quote";
+import { endOfBrusselsDay, quoteSchema, reference, validityFrom } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 
@@ -20,14 +20,14 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 export const SHARE_MAX_DAYS = 31;
 
 /**
- * Fin du jour de validité, heure de Bruxelles, jamais plus d'un mois après
- * l'émission de la révision.
+ * Fin du jour de validité imprimé, 23 h 59 heure de Bruxelles, jamais au-delà
+ * du même jour le mois suivant l'émission (constat 30 : une seule échéance,
+ * la même pour le PDF, le lien et le serveur).
  */
 export function shareExpiry(validity: string, issuedAt: Date, now = new Date()) {
-  // 22 h 59 UTC : avant minuit à Bruxelles, en hiver comme en été.
-  const cap = new Date(issuedAt.getTime() + SHARE_MAX_DAYS * 86400000);
-  const asked = new Date(`${validity}T22:59:59Z`);
-  const end = Number.isFinite(asked.getTime()) && asked < cap ? asked : cap;
+  const capDay = validityFrom(issuedAt);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(validity) && validity < capDay ? validity : capDay;
+  const end = endOfBrusselsDay(day);
   if (!Number.isFinite(end.getTime()) || end <= now)
     throw Error(
       "La validité de ce devis est passée. Préparez une nouvelle version PDF : elle vaut un mois.",

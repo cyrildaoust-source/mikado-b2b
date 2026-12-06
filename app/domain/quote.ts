@@ -585,6 +585,36 @@ export function validityFrom(from: Date = new Date()): string {
     .toISOString()
     .slice(0, 10);
 }
+/**
+ * Dernier instant d'un jour à Bruxelles (23:59:59.999, heure d'été ou
+ * d'hiver), pour une date AAAA-MM-JJ (audit, constat 30). Seule échéance de
+ * validité : PDF, lien et serveur s'y réfèrent.
+ */
+export function endOfBrusselsDay(ymd: string): Date {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const guess = Date.UTC(y, m - 1, d, 23, 59, 59, 999);
+  const offset = (at: number) => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Brussels",
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(new Date(at))
+        .map((x) => [x.type, x.value]),
+    );
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(at / 1000) * 1000;
+  };
+  // Deux passes : le décalage du jour visé, même un jour de changement d'heure.
+  let t = guess - offset(guess);
+  t = guess - offset(t);
+  return new Date(t);
+}
 export function emptyQuote(_taxesIncluded = false): QuoteState {
   return quoteSchema.parse({
     schemaVersion: 2,
