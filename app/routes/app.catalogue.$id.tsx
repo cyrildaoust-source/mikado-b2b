@@ -371,7 +371,7 @@ export default function Product() {
                 type="button"
                 className="product-photo-open"
                 onClick={() => setViewer(true)}
-                aria-label="Voir la photo en grand"
+                aria-label={`Agrandir la photo de ${product.title}`}
               >
                 <img src={sized(photo.url, 1200)} alt={photo.alt} />
                 <span className="product-photo-zoom" aria-hidden="true">
@@ -640,7 +640,7 @@ export default function Product() {
                     type="button"
                     className="text-button"
                     disabled={busy || !variant}
-                    aria-label={`Ajouter ce produit dans ${section.title}`}
+                    aria-label={`Ajouter ici, dans ${section.title}`}
                     onClick={() =>
                       addHere(
                         `section:${section.id}`,
