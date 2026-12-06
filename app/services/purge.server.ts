@@ -1,19 +1,56 @@
 import db from "../db.server";
+import { isDemo } from "./context.server";
+import { audit } from "./audit-log.server";
+
+/**
+ * Les actions qui effacent des devis en masse ne servent qu'avant le
+ * lancement et sur des données de démonstration (audit Mikado Pro, constat
+ * 46). En production elles sont refusées côté serveur, même pour un
+ * administrateur, sauf si un opérateur pose volontairement
+ * MIKADO_PURGE_ALLOWED=true dans l'environnement (opération tracée, à retirer
+ * aussitôt après).
+ */
+export function purgeAllowed() {
+  if (process.env.MIKADO_PURGE_ALLOWED === "true") return true;
+  if (isDemo()) return true;
+  return process.env.NODE_ENV !== "production";
+}
+
+export class PurgeRefused extends Error {
+  constructor() {
+    super("Effacement désactivé en production. Rien n'a été supprimé.");
+  }
+}
 
 /**
  * Supprime tous les devis de la boutique et ce qui en dépend : versions,
  * liens client, acceptations, mood boards, demandes de facturation. Demandé
  * par Cyril le 02/12/2026 avant le lancement. Les commandes déjà créées dans
  * Shopify et les factures Odoo ne sont pas touchées. Sans devis restant, la
- * numérotation repart à MD-année-0001.
+ * numérotation repart à MD-année-0001. Refusé en production (purgeAllowed).
  */
-export async function purgeQuotes(shop: string) {
+export async function purgeQuotes(shop: string, actor: string | null = null) {
+  if (!purgeAllowed()) {
+    await audit({ kind: "purge.refused", shop, actor });
+    throw new PurgeRefused();
+  }
   return db.$transaction(async (tx) => {
     const where = { quote: { shop } };
+    const decisions = await tx.quoteDecision.count({ where });
+    const conversions = await tx.conversion.count({ where });
     await tx.billingRequest.deleteMany({ where });
     await tx.quoteDecision.deleteMany({ where });
     const { count } = await tx.quote.deleteMany({ where: { shop } });
     if ((await tx.quote.count()) === 0) await tx.quoteCounter.deleteMany({});
+    await audit(
+      {
+        kind: "purge.quotes",
+        shop,
+        actor,
+        detail: { quotes: count, decisions, conversions, demo: isDemo() },
+      },
+      tx,
+    );
     return count;
   });
 }
@@ -25,7 +62,12 @@ export async function purgeQuotes(shop: string) {
  * Les relevés et crédits de parrainage sont figés par la base : s'il en existe,
  * rien n'est supprimé.
  */
-export async function resetPro(shop: string) {
+export async function resetPro(shop: string, actor: string | null = null) {
+  // Même règle que purgeQuotes (Cyril, 06/12/2026 : « Bloqué sauf interrupteur »).
+  if (!purgeAllowed()) {
+    await audit({ kind: "reset.refused", shop, actor });
+    throw new PurgeRefused();
+  }
   return db.$transaction(async (tx) => {
     const frozen =
       (await tx.referralStatement.count()) + (await tx.referralCreditUse.count());
@@ -45,6 +87,10 @@ export async function resetPro(shop: string) {
     await tx.user.updateMany({ where: gone, data: { referredById: null, officeId: null } });
     const firms = await tx.firmProfile.count({ where: { user: gone } });
     const users = (await tx.user.deleteMany({ where: gone })).count;
+    await audit(
+      { kind: "reset.pro", shop, actor, detail: { quotes, shopify, users, firms, requests, demo: isDemo() } },
+      tx,
+    );
     return { quotes, shopify, users, firms, requests };
   });
 }

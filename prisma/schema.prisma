@@ -569,3 +569,20 @@ model QuoteFeedback {
   @@index([quoteId, createdAt])
   @@index([shareId])
 }
+
+/// Journal d'audit indépendant des devis (audit Mikado Pro, 06/12/2026) : une
+/// ligne par opération sensible (purge, changement de débiteur, alerte de
+/// secours, accès aux relevés). Jamais supprimé avec les devis ; aucune donnée
+/// personnelle en clair dans `detail`, seulement des identifiants et des
+/// compteurs.
+model AuditLog {
+  id     Int      @id @default(autoincrement())
+  at     DateTime @default(now())
+  shop   String?
+  actor  String?
+  kind   String
+  ref    String?
+  detail String   @default("{}")
+
+  @@index([kind, at])
+}
