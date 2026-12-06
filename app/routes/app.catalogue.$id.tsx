@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Breadcrumb } from "../components/Breadcrumb";
 import {
   Form,
@@ -233,6 +233,17 @@ export default function Product() {
     ...own,
     ...base.filter((i) => !own.some((o) => sameImage(o.url, i.url))),
   ];
+  // Constat 18 : sur téléphone, un bandeau compact (finition, prix, cible,
+  // quantité, ajout) reste en bas tant que le formulaire d'ajout est hors de vue.
+  const addForm = useRef<HTMLFormElement>(null);
+  const [addVisible, setAddVisible] = useState(true);
+  useEffect(() => {
+    const el = addForm.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setAddVisible(e.isIntersecting), { threshold: 0.2 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [addForm.current]);
   const [shown, setShown] = useState<number | null>(null);
   const photo = images[shown ?? 0];
   const [viewer, setViewer] = useState(false);
@@ -465,6 +476,8 @@ export default function Product() {
           {chosen && (
             <Form
               method="post"
+              id="product-add"
+              ref={addForm}
               className="product-add"
               onSubmit={() => setHere("")}
             >
@@ -548,6 +561,36 @@ export default function Product() {
                 </p>
               )}
             </Form>
+          )}
+          {chosen && variant && !addVisible && (
+            <div className="product-sticky" role="region" aria-label="Ajout rapide">
+              <div className="product-sticky-what">
+                <strong>
+                  {variant.title === "Default Title" ? product.title : variant.title}
+                </strong>
+                {result?.ok && !here && !busy ? (
+                  <span role="status" className="success-text">
+                    {result.ok}
+                  </span>
+                ) : (
+                  <span>
+                    <CataloguePrice cents={variant.price} className="inline" /> · {chosen.label}
+                  </span>
+                )}
+              </div>
+              <div className="stepper" role="group" aria-label="Quantité">
+                <button type="button" aria-label="Moins" onClick={() => setQty(Math.max(1, qty - 1))}>
+                  −
+                </button>
+                <output aria-live="polite">{qty}</output>
+                <button type="button" aria-label="Plus" onClick={() => setQty(Math.min(10000, qty + 1))}>
+                  +
+                </button>
+              </div>
+              <button className="primary" form="product-add" disabled={busy}>
+                Ajouter
+              </button>
+            </div>
           )}
           {product.models3d && (
             <Models3dBlock models={product.models3d} title={product.title} />
