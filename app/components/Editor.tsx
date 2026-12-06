@@ -233,8 +233,10 @@ export default function Editor({
     // Glisser-déposer : produit (avec ses alternatives) ou alternative seule.
     [dragging, setDragging] = useState<DragSource | null>(null),
     [dropAt, setDropAt] = useState<string | null>(null),
-    // Outil pro : coordonnées en bandeau repliable, ouvert tant que le client manque.
-    [coordsOpen, setCoordsOpen] = useState(!s.client);
+    // Outil pro : coordonnées en bandeau repliable. Ouvert seulement sur un
+    // devis vide sans client : dès qu'il a des produits, ils passent en premier
+    // et le bandeau dit « Client à compléter » (Cyril, 06/12/2026).
+    [coordsOpen, setCoordsOpen] = useState(!s.client && !s.groups.length);
   const busy = navigation.state !== "idle" || working,
     legacy = s.schemaVersion === 1,
     locked =

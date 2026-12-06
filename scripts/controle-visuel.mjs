@@ -255,7 +255,7 @@ function inspect() {
   // (pilules), les valeurs figées et les titres modifiables sur place (nom du
   // projet, d'une pièce) sont à part.
   const fields = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=search]), select, textarea")]
-    .filter((e) => visible(e) && !e.readOnly && !e.disabled && !e.closest("h1, h2, h3, h4, .lot-heading, .catalogue-filters, .list-toolbar, .catalog-filters, .catalogue-search, .brands-search"));
+    .filter((e) => visible(e) && !e.readOnly && !e.disabled && !e.closest("h1, h2, h3, h4, .lot-heading, .lot-row .product-name, .catalogue-filters, .list-toolbar, .catalog-filters, .catalogue-search, .brands-search"));
   const fill = (e) => {
     for (let x = e, i = 0; x && i < 3; x = x.parentElement, i++) {
       const bg = getComputedStyle(x).backgroundColor;

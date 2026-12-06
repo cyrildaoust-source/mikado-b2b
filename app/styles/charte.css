@@ -1204,11 +1204,16 @@ dialog.photo-viewer::backdrop {
 
 /* Lots (Cyril, 04/12/2026) : la ligne du lot, puis ses produits en
    retrait, filet à gauche, prix unitaire en gris, sans total par produit. */
-.lot-row input.lot-name.lot-name {
+.lot-row textarea.lot-name.lot-name {
+  display: block;
   min-width: 0;
   width: 100%;
   min-height: 0;
   height: auto;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 2px 6px;
   margin-left: -6px;
@@ -1219,10 +1224,17 @@ dialog.photo-viewer::backdrop {
   font-weight: 600;
   color: var(--ink);
 }
-.lot-row input.lot-name.lot-name:hover {
+.lot-row textarea.lot-name.lot-name:hover {
   border-color: var(--line);
 }
-.lot-row input.lot-name.lot-name:focus {
+/* Écran tactile : pas de survol, un filet discret dit que le nom se modifie. */
+@media (hover: none) {
+  .lot-row textarea.lot-name.lot-name:not(:focus) {
+    border-bottom: 1px dashed var(--line);
+    border-radius: 6px 6px 0 0;
+  }
+}
+.lot-row textarea.lot-name.lot-name:focus {
   border-color: var(--mikado);
   background: #fff;
   outline: none;

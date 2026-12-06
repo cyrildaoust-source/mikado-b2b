@@ -220,3 +220,56 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Accès au lieu de livraison replié sous les modalités (06/12/2026). */
+.delivery-access-band {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.delivery-access-band > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-height: 40px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.delivery-access-band > summary > small {
+  font-weight: 400;
+}
+.delivery-access-band[open] > summary {
+  margin-bottom: 10px;
+}
+
+/* Téléphone : alternative, option, lot et « Organiser » sur une seule ligne
+   sous le produit, au lieu de deux (06/12/2026). */
+@container devis (max-width: 520px) {
+  .quote-lot .group-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 0;
+  }
+  .quote-lot .group-footer > button.add-action {
+    justify-content: flex-start;
+    padding-inline: 0;
+  }
+  .quote-lot .group-footer > details {
+    margin-left: auto;
+  }
+  .quote-lot .group-footer > details[open] {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+/* Téléphone : les pièces sont déjà dans l'index « Aller à » ; le sommaire
+   ne garde que le total du devis (06/12/2026). */
+@media (max-width: 700px) {
+  .lot-summary > strong,
+  .lot-summary > div > a:not(.lot-total) {
+    display: none;
+  }
+}

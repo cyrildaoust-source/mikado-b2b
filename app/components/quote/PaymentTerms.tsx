@@ -224,8 +224,16 @@ function AccessFields({
     onChange({ ...s, access: { ...a, ...patch } });
   const missing = accessMissing(s);
   return (
-    <fieldset className="full-width delivery-access">
-      <legend>Accès au lieu de livraison</legend>
+    // Replié par défaut : ces détails se précisent plus tard, ils ne doivent
+    // pas allonger le devis sur téléphone (Cyril, 06/12/2026).
+    <details className="full-width delivery-access-band">
+      <summary>
+        <span>Accès au lieu de livraison</span>
+        <small className="muted">
+          {missing.length ? `À préciser : ${missing.join(" et ")}` : "Renseigné"}
+        </small>
+      </summary>
+    <fieldset className="delivery-access">
       <label>
         Étage
         <input
@@ -298,5 +306,6 @@ function AccessFields({
           : "Mikado Deco relit ces informations avant de fixer la date."}
       </p>
     </fieldset>
+    </details>
   );
 }

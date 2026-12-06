@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { safeImage } from "../QuoteDocument";
@@ -41,8 +41,16 @@ export function LotRow({
   priceLocked?: boolean;
 }) {
   const parts = lot.parts ?? [];
-  // Le nom s'affiche comme celui d'un produit ; « Renommer » ouvre le champ.
-  const [renaming, setRenaming] = useState(false);
+  const nameRef = useRef<HTMLTextAreaElement>(null);
+  // Nom vidé puis abandonné : on reprend celui du premier produit.
+  const fallbackName = parts[0]?.name || "Lot";
+  // Hauteur du champ ajustée au texte : le nom long passe à la ligne.
+  useLayoutEffect(() => {
+    const el = nameRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [lot.name]);
   const catalogue = parts.filter(isCataloguePrice);
   const publicTotal = catalogue.reduce((n, p) => n + publicUnitPrice(p) * p.qty, 0) * lot.qty;
   return (
@@ -68,35 +76,45 @@ export function LotRow({
           </span>
         )}
         <div className="product-name">
-          {renaming ? (
-            <input
-              className="lot-name"
-              aria-label="Nom du lot"
-              value={lot.name}
-              maxLength={250}
-              autoFocus
-              onChange={(e) => onChange({ name: e.target.value })}
-              onBlur={() => setRenaming(false)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === "Escape") setRenaming(false);
-              }}
-            />
-          ) : (
-            <strong>{lot.name}</strong>
-          )}
+          {/* Le nom se modifie en place, comme le nom d'une pièce : un toucher
+              suffit, sans mode « renommer » qui pouvait se refermer pendant la
+              saisie (Cyril, 06/12/2026). Il passe à la ligne sur téléphone. */}
+          <textarea
+            ref={nameRef}
+            className="lot-name"
+            aria-label="Nom du lot"
+            rows={1}
+            value={lot.name}
+            maxLength={250}
+            spellCheck={false}
+            enterKeyHint="done"
+            onChange={(e) => onChange({ name: e.target.value.replace(/\s*\n\s*/g, " ") })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === "Escape") {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
+            onBlur={() => {
+              if (!lot.name.trim()) onChange({ name: fallbackName });
+            }}
+          />
           <span className="lot-tags">
             <span className="lot-badge">
               Lot · {parts.length} produit{parts.length > 1 ? "s" : ""}
             </span>
-            {!renaming && (
-              <button
-                type="button"
-                className="text-button lot-rename"
-                onClick={() => setRenaming(true)}
-              >
-                Renommer
-              </button>
-            )}
+            <button
+              type="button"
+              className="text-button lot-rename"
+              onClick={() => {
+                const el = nameRef.current;
+                if (!el) return;
+                el.focus();
+                el.select();
+              }}
+            >
+              Renommer
+            </button>
           </span>
           {base && (
             <span className="alternative-caption">
