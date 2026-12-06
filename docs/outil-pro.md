@@ -606,6 +606,13 @@ La base est Postgres (Neon, ajouté depuis l'onglet « Storage » du projet Verc
 Le PDF utilise `@sparticuz/chromium` sur Vercel (fonction de 60 s et 2 Go) et le Chromium
 de Playwright ailleurs.
 
+Une seule instance rend le PDF d'une révision : un bail en base (`Revision.pdfRenderStartedAt`,
+75 s) le réserve. Une autre demande pour la même révision reçoit 202 et l'état du rendu
+(`GET /app/quotes/<id>/pdf?version=<v>`), et l'éditeur redemande toutes les 3 s jusqu'au document
+figé. Dans une instance, une demande qui attend plus de 8 s dans la file rend la main de la même
+façon. Un échec est noté (`pdfRenderError`, `pdfRenderAttempts`) et la demande suivante relance
+le rendu ; « Préparer le PDF » garde la version figée même si le rendu échoue.
+
 **Facturation Odoo : non disponible sur Vercel pour l'instant.** Le pont Odoo est un
 script Python et le worker tourne en continu ; ni l'un ni l'autre n'existe dans une
 fonction Vercel. L'automatisation était déjà désactivée. La porter en TypeScript, avec une

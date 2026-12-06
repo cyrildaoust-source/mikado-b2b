@@ -43,7 +43,7 @@ import {
 import { quoteSchema, readState, upgradeQuote } from "../domain/quote";
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
-import { quotePdf } from "../services/pdf.server";
+import { PdfPending, quotePdf } from "../services/pdf.server";
 import { odooPublicUrl } from "../services/odoo.server";
 import { acceptOrder } from "../services/order.server";
 import {
@@ -278,7 +278,19 @@ export async function action({ request, params }: ActionFunctionArgs) {
         throw Error("Choisissez un client avant de préparer le PDF.");
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
       await publishQuote(c.shop, id, v, c.admin);
-      await quotePdf(c.shop, id, v);
+      // Constat 80 : la version est figée quoi qu'il arrive au rendu ; un PDF
+      // en préparation ou en échec se reprend depuis « Télécharger ».
+      try {
+        await quotePdf(c.shop, id, v);
+      } catch (e) {
+        return {
+          ok:
+            e instanceof PdfPending && e.status.state !== "failed"
+              ? "Votre PDF est en préparation. La version est figée et conservée dans l’historique ; il se télécharge dans un instant."
+              : "Votre PDF n’a pas pu être produit pour l’instant. La version est figée et conservée dans l’historique : réessayez avec « Télécharger le PDF ».",
+          pdfPending: v,
+        };
+      }
       return {
         ok: "Votre PDF est prêt. La version est conservée dans l’historique.",
       };

@@ -84,6 +84,11 @@ model Revision {
   calculation String?
   documentMeta String?
   pdfGeneratedAt DateTime?
+  /// Constat 80 : rendu en cours (bail partagé entre instances), dernière
+  /// erreur et nombre d'essais.
+  pdfRenderStartedAt DateTime?
+  pdfRenderError     String?
+  pdfRenderAttempts  Int       @default(0)
   shares QuoteShare[]
   decisions QuoteDecision[]
   @@unique([quoteId, version])

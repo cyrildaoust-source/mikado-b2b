@@ -209,6 +209,7 @@ export default function Editor({
     navigation = useNavigation(),
     navigate = useNavigate();
   const [error, setError] = useState(""),
+    [pdfWait, setPdfWait] = useState(""),
     [working, setWorking] = useState(false),
     [picker, setPicker] = useState<Target | null>(null),
     [custom, setCustom] = useState<Target | null>(null),
@@ -607,11 +608,30 @@ export default function Editor({
     setWorking(true);
     setError("");
     try {
-      const r = await fetch(`/app/quotes/${q.id}/pdf`, {
-        method: "POST",
-        body: new URLSearchParams({ version: String(version) }),
-      });
-      if (!r.ok) throw Error(await r.text());
+      const ask = () =>
+        fetch(`/app/quotes/${q.id}/pdf`, {
+          method: "POST",
+          body: new URLSearchParams({ version: String(version) }),
+        });
+      let r = await ask();
+      // Constat 80 : rendu en cours (ici ou sur une autre instance) : on
+      // attend son état, puis on redemande le document figé.
+      for (let tries = 0; r.status === 202 && tries < 30; tries++) {
+        setPdfWait("Le PDF est en préparation…");
+        await new Promise((ok) => setTimeout(ok, 3000));
+        const st = await fetch(`/app/quotes/${q.id}/pdf?version=${version}`).then((x) => x.json()).catch(() => null);
+        if (st?.state === "rendering") continue;
+        r = await ask();
+      }
+      if (r.status === 202) throw Error("Le PDF est toujours en préparation. Réessayez dans une minute.");
+      if (!r.ok) {
+        const text = await r.text();
+        let message = text;
+        try {
+          message = JSON.parse(text).message ?? text;
+        } catch {}
+        throw Error(message);
+      }
       const blob = await r.blob(),
         url = URL.createObjectURL(blob),
         a = document.createElement("a");
@@ -623,6 +643,7 @@ export default function Editor({
       setError(e instanceof Error ? e.message : "PDF indisponible");
     } finally {
       setWorking(false);
+      setPdfWait("");
     }
   }
   function move(groupId: string, direction: number) {
@@ -1719,6 +1740,11 @@ export default function Editor({
       {result?.ok && !dirty && (
         <p role="status" className="success">
           {result.ok}
+        </p>
+      )}
+      {pdfWait && (
+        <p role="status" className="notice">
+          {pdfWait}
         </p>
       )}
       {draft.recovery && (

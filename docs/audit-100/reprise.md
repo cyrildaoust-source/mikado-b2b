@@ -22,6 +22,7 @@ Toutes sont additives. Aucune ne supprime ni ne réécrit de données.
 | `20261206104000_order_tracking` | `BrandOrder.received` (`{}` par défaut), `expectedAt`, `revisedAt`, `delayCause` ; index `Quote(shop, deliveredAt)` (constats 36, 72, 76) | colonnes et index ignorés par l'ancien code ; les réceptions partielles notées restent en base |
 | `20261206105000_invoice_ledger` | `QuoteDecision.invoiceNumber` (index unique partiel quand il est posé), `accountingCheckedAt`, `accountingIssue` (constats 38, 84) | colonnes ignorées par l'ancien code ; l'index unique reste sans effet sur les lignes sans numéro |
 | `20261206106000_margin_alert` | `FirmProfile.marginAlert` (seuil privé d'alerte de marge, constat 14) | colonne nullable ignorée par l'ancien code |
+| `20261206107000_pdf_lease` | `Revision.pdfRenderStartedAt`, `pdfRenderError`, `pdfRenderAttempts` (bail de rendu du PDF par révision, constat 80) | colonnes ignorées par l'ancien code ; un bail resté posé expire seul après 75 s |
 
 ### Contrôle avant la dernière migration
 
