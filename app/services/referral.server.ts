@@ -1250,12 +1250,29 @@ export async function creditOf(referrerId: number) {
         where: {
           id: { in: uses.flatMap((u) => (u.decisionId ? [u.decisionId] : [])) },
         },
-        select: { id: true, quote: { select: { number: true, title: true } } },
+        select: {
+          id: true,
+          invoiceNumber: true,
+          status: true,
+          quote: { select: { number: true, title: true } },
+        },
       })
-    ).map((d) => [d.id, `${d.quote.number ?? ""} · ${d.quote.title}`]),
+    ).map((d) => [
+      d.id,
+      // Constat 44 : chaque mouvement relié à sa facture (ou « réservé »).
+      `${d.invoiceNumber ? `${d.invoiceNumber} · ` : d.status === "signed" ? "à émettre · " : ""}devis ${d.quote.number ?? ""} · ${d.quote.title}`,
+    ]),
   );
+  const active = uses.filter((u) => !u.cancelledAt);
   return {
     balance,
+    /** Constat 44 : déjà déduit de factures, et versé. */
+    deducted: active
+      .filter((u) => u.kind !== "payout")
+      .reduce((n, u) => n + u.amount, 0),
+    paidOut: active
+      .filter((u) => u.kind === "payout")
+      .reduce((n, u) => n + u.amount, 0),
     uses: uses.map((u) => ({
       id: u.id,
       kind: u.kind,

@@ -302,15 +302,18 @@ export default function Account() {
                 <h2>Parrainage</h2>
                 <p>
                   {d.referral.count
-                    ? `${d.referral.count} confrère${d.referral.count > 1 ? "s" : ""} parrainé${d.referral.count > 1 ? "s" : ""} · ${money(d.referral.earned)} gagnés`
+                    ? `${d.referral.count} confrère${d.referral.count > 1 ? "s" : ""} parrainé${d.referral.count > 1 ? "s" : ""}`
                     : "Aucun confrère parrainé pour l'instant."}
                 </p>
-                {d.referral.credit > 0 && (
-                  <p>
-                    Crédit de {money(d.referral.credit)} HTVA, déduit de votre
-                    prochaine facture Mikado Deco.
-                  </p>
-                )}
+                {/* Constat 44 : le disponible d'abord, jamais le cumul historique seul. */}
+                <p>
+                  Crédit disponible : {money(d.referral.credit)} HTVA
+                  {d.referral.pending > 0 &&
+                    ` · à venir : ${money(d.referral.pending)}`}
+                  .
+                  {d.referral.credit > 0 &&
+                    " Déduit de votre prochaine facture Mikado Deco."}
+                </p>
                 <Link to="/app/compte?onglet=parrainage">
                   Voir le parrainage
                 </Link>

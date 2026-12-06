@@ -120,7 +120,14 @@ test("crédit : une seule proposition, réservation, libération, versement sans
     }),
     1,
   );
-  assert.equal((await creditOf(p.id)).balance, 0);
+  const credit = await creditOf(p.id);
+  assert.equal(credit.balance, 0);
+  // Constat 44 : déduit et versé séparés, chaque mouvement relié à sa facture.
+  assert.deepEqual([credit.deducted, credit.paidOut], [10000, 0]);
+  assert.match(
+    credit.uses.find((u) => !u.cancelledAt)!.label,
+    /^Facture F-T-0001 · devis MD-T-/,
+  );
   await assert.rejects(() => releaseCredit(shop, a.id), /avoir/);
 });
 

@@ -2,6 +2,8 @@ import { Form, useActionData, useNavigation } from "react-router";
 import { APP_NAME } from "../../domain/brand";
 import type { SignupResult } from "../../services/signup.server";
 import { Optional } from "../Optional";
+import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
+import { MIKADO_CONTACT } from "../../domain/seller";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -19,6 +21,38 @@ function perks(discount: Discount) {
     price,
     "Des devis à votre nom, acceptés en ligne par votre client",
   ];
+}
+
+/**
+ * Constat 42 : avant de créer l'accès, ce que le lien de parrainage implique.
+ * Les faits viennent du calcul (taux, durée, base) et de ce que la page du
+ * parrain affiche réellement (agrégats, jamais les devis).
+ */
+function ReferralNotice({ host }: { host: string }) {
+  return (
+    <aside className="ref-notice" aria-labelledby="ref-notice-title">
+      <h2 id="ref-notice-title">Ce que ce lien implique</h2>
+      <ul>
+        <li>
+          {host} reçoit de Mikado Deco {REFERRAL_RATE} % de la marchandise HTVA
+          que Mikado Deco vous facture au prix pro, hors livraison et
+          prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de
+          votre accès. Cette commission ne change pas vos prix.
+        </li>
+        <li>
+          {host} voit votre nom, celui de votre bureau, l'étape de votre accès,
+          les dates de la période et le montant de sa commission, à venir ou
+          acquise. Ni vos devis, ni vos clients, ni vos prix.
+        </li>
+        <li>
+          Vous préférez un accès sans parrain ?{" "}
+          <a href="/inscription">Inscrivez-vous ici</a>. Une question ou une
+          contestation : écrivez à{" "}
+          <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a>.
+        </li>
+      </ul>
+    </aside>
+  );
 }
 
 /**
@@ -54,14 +88,15 @@ export function SignupPage({
               : `${APP_NAME}, l'outil des architectes`}
           </h1>
           <p className="ref-landing-lead">
-            Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons
-            la commande et la livraison.
+            Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la
+            commande et la livraison.
           </p>
           <ul className="signup-perks">
             {perks(discount).map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
+          {inviter && <ReferralNotice host={inviter.host} />}
         </section>
         <section className="ref-landing-card" aria-labelledby="ref-form-title">
           {result && "done" in result ? (
@@ -78,17 +113,17 @@ export function SignupPage({
                 Pensez aux indésirables.
               </p>
               <p>
-                Vous avez déjà un accès, ou rien n'arrive dans quelques
-                minutes ? <a href="/mot-de-passe-oublie">Mot de passe oublié</a>,
-                avec la même adresse.
+                Vous avez déjà un accès, ou rien n'arrive dans quelques minutes
+                ? <a href="/mot-de-passe-oublie">Mot de passe oublié</a>, avec
+                la même adresse.
               </p>
             </div>
           ) : (
             <Form method="post" className="ref-form">
               <h2 id="ref-form-title">Créer mon accès</h2>
               <p className="muted">
-                Gratuit, sans engagement. Avec votre numéro de TVA, trois
-                issues possibles.
+                Gratuit, sans engagement. Avec votre numéro de TVA, trois issues
+                possibles.
               </p>
               <div className="name-pair">
                 <label>
@@ -137,18 +172,18 @@ export function SignupPage({
               {/* Constat 01 : ce qui se passe après l'envoi, dit avant. */}
               <ul id="signup-outcomes" className="muted signup-outcomes">
                 <li>
-                  Numéro actif au registre européen et nouveau chez nous :
-                  accès ouvert tout de suite, lien par e-mail. Mikado Deco
-                  confirme ensuite le bureau ; d'ici là, vous préparez vos
-                  devis sans les envoyer.
+                  Numéro actif au registre européen et nouveau chez nous : accès
+                  ouvert tout de suite, lien par e-mail. Mikado Deco confirme
+                  ensuite le bureau ; d'ici là, vous préparez vos devis sans les
+                  envoyer.
                 </li>
                 <li>
-                  Registre muet ou numéro sans TVA active : Mikado Deco
-                  vérifie et vous répond par e-mail.
+                  Registre muet ou numéro sans TVA active : Mikado Deco vérifie
+                  et vous répond par e-mail.
                 </li>
                 <li>
-                  Votre bureau a déjà un accès : demandez à la personne qui
-                  l'a créé de vous inviter depuis « Mon bureau ».
+                  Votre bureau a déjà un accès : demandez à la personne qui l'a
+                  créé de vous inviter depuis « Mon bureau ».
                 </li>
               </ul>
               <label>
