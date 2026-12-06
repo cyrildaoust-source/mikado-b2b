@@ -223,8 +223,12 @@ export async function action({ request }: ActionFunctionArgs) {
     return { error: "Aucun lien pour un autre compte administrateur." };
   if (intent === "invite")
     return {
-      ok: `Nouveau lien pour ${user.name}.`,
-      link: inviteUrl(request, await createInvite(user.id)),
+      ok: `Nouveau lien pour ${user.name}. Les liens précédents ne fonctionnent plus.`,
+      // Compte déjà activé : lien de secours, qui remplace le mot de passe.
+      link: inviteUrl(
+        request,
+        await createInvite(user.id, user.passwordHash ? "recovery" : "activation"),
+      ),
     };
   // Type d'accès corrigé après coup (Cyril, 05/12/2026) : un compte créé en
   // architecte pour la boutique passe en compte boutique, et inversement. Les

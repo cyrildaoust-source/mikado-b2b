@@ -277,16 +277,30 @@ export function safeNext(next: string) {
 
 const tokenHash = (t: string) => createHash("sha256").update(t).digest("hex");
 
-/** Invitation à usage unique, valable 7 jours. Le lien n'est montré qu'une fois. */
-export async function createInvite(userId: number) {
+/**
+ * Invitation à usage unique, valable 7 jours. Le lien n'est montré qu'une fois.
+ * Émettre un lien révoque tous les liens encore ouverts du même compte
+ * (audit, constat 62) : seul le dernier fonctionne. Une activation ne pose
+ * qu'un premier mot de passe ; seul un lien « recovery », émis volontairement,
+ * remplace un mot de passe existant.
+ */
+export async function createInvite(
+  userId: number,
+  purpose: "activation" | "recovery" = "activation",
+) {
   const token = randomBytes(32).toString("base64url");
-  await db.invite.create({
-    data: {
-      userId,
-      tokenHash: tokenHash(token),
-      expiresAt: new Date(Date.now() + 7 * 86400000),
-    },
-  });
+  const now = new Date();
+  await db.$transaction([
+    db.invite.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } }),
+    db.invite.create({
+      data: {
+        userId,
+        purpose,
+        tokenHash: tokenHash(token),
+        expiresAt: new Date(now.getTime() + 7 * 86400000),
+      },
+    }),
+  ]);
   return token;
 }
 
@@ -300,23 +314,50 @@ export async function findInvite(token: string) {
     invite.usedAt ||
     invite.expiresAt < new Date() ||
     !invite.user.active ||
-    refusedAdmin(invite.user)
+    refusedAdmin(invite.user) ||
+    // Compte déjà activé : une invitation d'activation ne sert plus.
+    (invite.purpose !== "recovery" && invite.user.passwordHash)
   )
     return null;
   return invite;
 }
 
+const INVITE_EXPIRED = "Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Deco.";
+
 export async function acceptInvite(token: string, password: string) {
   const invite = await findInvite(token);
-  if (!invite)
-    throw Error("Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Deco.");
+  if (!invite) throw Error(INVITE_EXPIRED);
   const problem = passwordProblem(password);
   if (problem) throw Error(problem);
   const passwordHash = await hashPassword(password);
-  await db.$transaction([
-    db.invite.update({ where: { id: invite.id }, data: { usedAt: new Date() } }),
-    db.user.update({ where: { id: invite.userId }, data: { passwordHash } }),
-  ]);
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    // Usage unique, même avec deux envois simultanés : seule la requête qui
+    // marque le lien encore libre et valable continue.
+    const claimed = await tx.invite.updateMany({
+      where: { id: invite.id, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) throw Error(INVITE_EXPIRED);
+    // Tous les autres liens du compte se ferment.
+    await tx.invite.updateMany({
+      where: { userId: invite.userId, usedAt: null },
+      data: { usedAt: now },
+    });
+    await tx.passwordReset.updateMany({
+      where: { userId: invite.userId, usedAt: null },
+      data: { usedAt: now },
+    });
+    const done = await tx.user.updateMany({
+      // Activation : seulement si aucun mot de passe n'a été posé entre-temps.
+      where:
+        invite.purpose === "recovery"
+          ? { id: invite.userId, active: true }
+          : { id: invite.userId, active: true, passwordHash: null },
+      data: { passwordHash },
+    });
+    if (done.count !== 1) throw Error(INVITE_EXPIRED);
+  });
   await recordAccount(invite.userId, "invite").catch(() => null);
   return invite.userId;
 }

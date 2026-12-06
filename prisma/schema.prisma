@@ -357,6 +357,12 @@ model Invite {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+  /// « activation » : premier mot de passe seulement. « recovery » : lien de
+  /// secours émis volontairement (admin, premier accès), qui peut remplacer un
+  /// mot de passe existant (audit, constat 62).
+  purpose   String    @default("activation")
+
+  @@index([userId])
 }
 
 /// Lien « Mot de passe oublié » (Cyril, 04/12/2026) : envoyé à l'adresse du

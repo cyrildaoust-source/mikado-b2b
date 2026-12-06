@@ -24,7 +24,7 @@ if (values.role === "admin" && !adminAllowed(email)) {
 const user =
   (await db.user.findUnique({ where: { email } })) ??
   (await db.user.create({ data: { email, name: values.name, role: values.role! } }));
-const token = await createInvite(user.id);
+const token = await createInvite(user.id, user.passwordHash ? "recovery" : "activation");
 const base = (process.env.SHOPIFY_APP_URL || "http://localhost:3000").replace(/\/$/, "");
 console.log(`Lien pour ${user.name} (${user.email}) : ${base}/invitation/${token}`);
 await db.$disconnect();
