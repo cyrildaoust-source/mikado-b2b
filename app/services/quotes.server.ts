@@ -2,6 +2,15 @@ import { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
+/** Motif POSIX qui trouve le terme dans « sku », « name » ou « vendor » d'une ligne. */
+export function lineSearchPattern(search: string) {
+  const t = search.trim();
+  if (t.length < 2) return null;
+  // Texte tel que JSON.stringify l'écrit, puis échappé pour l'expression régulière.
+  const json = JSON.stringify(t).slice(1, -1);
+  const re = json.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  return `"(sku|name|vendor)":"([^"\\\\]|\\\\.)*${re}`;
+}
 export async function listQuotes(
   shop: string,
   search = "",
@@ -32,7 +41,14 @@ export async function listQuotes(
   };
   const ownerSql =
     owner === null ? Prisma.sql`1=1` : Prisma.sql`q."ownerId"=${owner}`;
-  const where = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\') AND ${states[filter] || Prisma.sql`q.status NOT IN ('archived', 'deleted')`}`;
+  // Constat 58 : référence, marque ou désignation d'une ligne, dans le
+  // brouillon ou une révision envoyée. Lu dans le texte JSON, sans le
+  // décoder : un devis illisible ne fait pas échouer la recherche.
+  const linePattern = lineSearchPattern(search);
+  const lineSql = linePattern
+    ? Prisma.sql` OR q.state ~* ${linePattern} OR EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r."publishedNumber" IS NOT NULL AND r.state ~* ${linePattern})`
+    : Prisma.empty;
+  const where = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql}) AND ${states[filter] || Prisma.sql`q.status NOT IN ('archived', 'deleted')`}`;
   const count = await db.$queryRaw<{ n: bigint }[]>(
     Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
   );
