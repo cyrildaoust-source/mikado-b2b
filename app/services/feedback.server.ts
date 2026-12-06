@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { quoteRecipient } from "./recipient.server";
 import db from "../db.server";
 import { fiscalTotals, money, quoteSchema } from "../domain/quote";
 import {
@@ -95,7 +96,8 @@ async function notifyFeedback(id: number) {
     ? choiceChanges(quoteSchema.parse(JSON.parse(rev.state)), JSON.parse(fb.choices))
     : [];
   const q = fb.quote;
-  const to = q.owner?.role === "architect" ? q.owner.email : mikadoAlertEmail();
+  // Constat 87 : jamais un compte retiré, relu au moment de l'envoi.
+  const to = (await quoteRecipient(q.id)).email;
   const mail = renderMail({
     preheader: changes.length
       ? `${fb.name} propose ${changes.length} changement${changes.length > 1 ? "s" : ""} et vous laisse un message.`

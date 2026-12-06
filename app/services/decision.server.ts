@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { quoteRecipient } from "./recipient.server";
 import { requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import db from "../db.server";
@@ -640,14 +641,11 @@ export type BillingSnapshot = {
 async function contacts(quoteId: number) {
   const q = await db.quote.findUniqueOrThrow({
     where: { id: quoteId },
-    select: {
-      id: true,
-      number: true,
-      title: true,
-      owner: { select: { email: true, name: true, role: true } },
-    },
+    select: { id: true, number: true, title: true },
   });
-  const architect = q.owner?.role === "architect" ? q.owner : null;
+  // Constat 87 : destinataire relu à chaque envoi ; jamais un compte retiré.
+  const to = await quoteRecipient(quoteId);
+  const architect = to.via === "mikado" ? null : { email: to.email, name: to.name };
   return { q, architect, link: `${appUrl()}/app/quotes/${q.id}` };
 }
 

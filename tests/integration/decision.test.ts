@@ -241,3 +241,50 @@ test("bureau non vérifié : ni commande directe ni contresignature", async () =
   await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" });
   assert.equal((await currentDecision(q.id))!.status, "signed");
 });
+
+// Audit, constat 87 : un compte retiré ne reçoit plus aucun avis, ni à
+// l'acceptation, ni pour un retour client, ni au rappel, ni à la reprise.
+test("titulaire retiré : avis au responsable du bureau, sinon à Mikado Deco", async () => {
+  const { sendFeedback } = await import("../../app/services/feedback.server");
+  const outbox: Mail[] = [];
+  let fail = false;
+  setMailTransport(async (m) => {
+    if (fail) return { sent: false, reason: "http-503" };
+    outbox.push(m);
+    return { sent: true, id: `sim-${outbox.length}` };
+  });
+  try {
+    // Sans bureau : repli sur Mikado Deco.
+    const a = await setup();
+    await db.user.update({ where: { id: a.u.id }, data: { active: false } });
+    await sendFeedback(a.token, { name: "Anne Dupont", message: "Plus clair ?", choices: "{}" });
+    await acceptProposal(a.token, form({}));
+    assert.ok(outbox.length >= 2);
+    assert.ok(outbox.every((m) => !m.to.includes(a.u.email)), "rien pour l'ancien compte");
+    assert.ok(outbox.every((m) => m.to.includes(process.env.MIKADO_ALERT_EMAIL || "shop@mikadodeco.be")));
+    assert.ok(await db.auditLog.findFirst({ where: { kind: "notify.fallback", ref: String(a.q.id) } }));
+
+    // Collègue d'un bureau, retiré pendant la reprise d'un rappel en échec.
+    outbox.length = 0;
+    const b = await setup();
+    const head = await db.user.create({
+      data: { email: `head-${Date.now()}@test.be`, name: "Responsable", role: "architect" },
+    });
+    await db.user.update({ where: { id: b.u.id }, data: { officeId: head.id } });
+    const d = await acceptProposal(b.token, form({}));
+    assert.deepEqual(outbox.at(-1)!.to, [b.u.email], "titulaire actif : il reçoit");
+    await db.quoteDecision.update({ where: { id: d.id }, data: { deadline: new Date(Date.now() - 1000) } });
+    fail = true;
+    await remindOverdue();
+    fail = false;
+    await db.user.update({ where: { id: b.u.id }, data: { active: false } });
+    outbox.length = 0;
+    await remindOverdue();
+    const mine = outbox.filter((m) => m.idempotencyKey?.startsWith(`decision-${d.id}-`));
+    assert.ok(mine.length >= 1);
+    assert.ok(mine.every((m) => !m.to.includes(b.u.email)));
+    assert.ok(mine.some((m) => m.to.includes(head.email)), "le responsable actif reçoit le rappel");
+  } finally {
+    setMailTransport(null);
+  }
+});
