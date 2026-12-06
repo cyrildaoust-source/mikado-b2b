@@ -23,7 +23,8 @@ import {
 import { APP_NAME } from "../domain/brand";
 import { withFullName } from "../domain/person";
 import { parseVat } from "../domain/vat";
-import { firstName } from "../domain/dashboard";
+import { firstName, percent } from "../domain/dashboard";
+import { architectStatus } from "./classes.server";
 
 // Parrainage : le lien personnel, les demandes d'accès laissées sur ce lien,
 // les filleuls et la commission (voir app/domain/referral.ts).
@@ -537,7 +538,7 @@ export async function createReferralRequest(
       "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
       link,
       "",
-      "Vos prix pro s'affichent dès votre première connexion.",
+      ...(await startingRate(user.id)),
       "Une question ? Répondez simplement à cet e-mail.",
       "",
       "Mikado Deco",
@@ -989,4 +990,24 @@ async function nextStatementIn(
     }))
       stated.set(r.decisionId, r._sum.commission ?? 0);
   return statementLines(lines, stated, until);
+}
+
+/**
+ * Constat 86 : le courriel de bienvenue dit la classe et le taux de départ,
+ * et où choisir « Votre prix pro HTVA » : l'écran affiche d'abord le prix
+ * public HTVA.
+ */
+export async function startingRate(userId: number) {
+  const status = await architectStatus(process.env.SHOPIFY_SHOP || "", userId).catch(() => null);
+  const c = status?.current;
+  return [
+    c
+      ? `Votre statut de départ : ${c.name}, ${percent(c.discount)} de remise sur le prix public HTVA.`
+      : "Votre statut pro sera confirmé par Mikado Deco ; d'ici là, les prix affichés sont les prix publics.",
+    "À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :",
+    "- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;",
+    "- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix.",
+    "Ce choix est gardé sur l'appareil.",
+    "",
+  ];
 }

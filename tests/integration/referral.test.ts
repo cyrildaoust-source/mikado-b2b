@@ -246,6 +246,11 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     assert.equal(sent.length, 2);
     assert.deepEqual(sent[0].to, [email]);
     assert.match(sent[0].text, /\/invitation\//);
+    // Constat 86 : classe et taux de départ, et où choisir le prix pro.
+    assert.match(sent[0].text, /Votre statut de départ : \S+, [\d,]+ % de remise/);
+    assert.match(sent[0].text, /« Votre prix pro HTVA »/);
+    assert.match(sent[0].text, /sur téléphone, ouvrez le menu/);
+    assert.doesNotMatch(sent[0].text, /s'affichent dès votre première connexion/);
     assert.match(sent[1].subject, /Nouveau compte/);
     assert.match(sent[1].text, new RegExp(`compte-${u.id}`));
     // Constat 61 : le numéro est au registre, pas le mandat. Ni lien client,
