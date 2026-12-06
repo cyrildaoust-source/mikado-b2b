@@ -72,3 +72,22 @@ test("vider les devis : refusé en production, tracé, rien ne disparaît", asyn
   const done = await db.auditLog.findFirst({ where: { kind: "purge.quotes", shop: s } });
   assert.equal(JSON.parse(done!.detail).quotes, 1);
 });
+
+// Repartir de zéro suit la même règle (Cyril, 06/12/2026 : bloqué sauf interrupteur).
+test("repartir de zéro : refusé en production, aucun accès supprimé", async () => {
+  const { resetPro, PurgeRefused } = await import("../../app/services/purge.server");
+  const u = await db.user.create({ data: { email: `keep-${Date.now()}@local`, name: "Garde", role: "architect" } });
+  const saved = { node: process.env.NODE_ENV, demo: process.env.APP_DEMO_MODE, allow: process.env.MIKADO_PURGE_ALLOWED };
+  process.env.NODE_ENV = "production";
+  delete process.env.APP_DEMO_MODE;
+  delete process.env.MIKADO_PURGE_ALLOWED;
+  try {
+    await assert.rejects(() => resetPro("reset-prod.myshopify.com", "user:1"), PurgeRefused);
+  } finally {
+    process.env.NODE_ENV = saved.node;
+    if (saved.demo !== undefined) process.env.APP_DEMO_MODE = saved.demo;
+    if (saved.allow !== undefined) process.env.MIKADO_PURGE_ALLOWED = saved.allow;
+  }
+  assert.equal(await db.user.count({ where: { id: u.id } }), 1);
+  assert.ok(await db.auditLog.findFirst({ where: { kind: "reset.refused" } }));
+});
