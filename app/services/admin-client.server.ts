@@ -1,4 +1,4 @@
-import type { Admin } from "./shopify-api.server";
+import { shopifyTimeout, type Admin } from "./shopify-api.server";
 
 // Accès serveur à l'API Admin pour une app du Dev Dashboard installée sur la
 // boutique de la même organisation (client credentials grant, jeton de 24 h).
@@ -27,6 +27,7 @@ async function fetchToken(): Promise<string> {
       client_id: id,
       client_secret: secret,
     }),
+    signal: AbortSignal.timeout(shopifyTimeout(false)),
   });
   if (!r.ok) throw Error(`Jeton Shopify refusé (${r.status}).`);
   const body = (await r.json()) as { access_token: string; expires_in: number };
@@ -48,20 +49,21 @@ export function standaloneAdmin(): Admin {
   return {
     async graphql(query, options) {
       const send = async (t: string) =>
-        fetch(
-          `https://${shopDomain()}/admin/api/${API_VERSION}/graphql.json`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Shopify-Access-Token": t,
-            },
-            body: JSON.stringify({
-              query,
-              variables: options?.variables || {},
-            }),
+        fetch(`https://${shopDomain()}/admin/api/${API_VERSION}/graphql.json`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Shopify-Access-Token": t,
           },
-        );
+          body: JSON.stringify({
+            query,
+            variables: options?.variables || {},
+          }),
+          // Constat 79 : la connexion est coupée au-delà du délai maximal.
+          signal: AbortSignal.timeout(
+            shopifyTimeout(/^\s*mutation\b/.test(query)) + 1000,
+          ),
+        });
       let response = await send(await token());
       if (response.status === 401) {
         cached = null;
