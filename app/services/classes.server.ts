@@ -13,8 +13,9 @@ import {
 } from "../domain/dashboard";
 
 // Classes d'architectes : remise et palier de chiffre, réglés dans « Accès ».
-// Le chiffre compte les devis acceptés (commande créée) des 12 derniers mois,
-// d'après la date de la commande, sur ce que Mikado Deco facture à
+// Le chiffre compte les devis acceptés (commande créée, ou facture de Mikado
+// Deco sans commande Shopify, constat 74) des 12 derniers mois, d'après la
+// date de la commande ou de la facture, avoirs déduits, sur ce que Mikado Deco facture à
 // l'architecte : la marchandise au prix pro HTVA, après sa remise de classe,
 // sans la livraison (Cyril, 02/12/2026). Le prix demandé au client final et
 // les remises que l'architecte lui accorde n'entrent pas en compte. La garantie de 12 mois relit les 12 mois
@@ -35,22 +36,39 @@ export async function listClasses(): Promise<ArchitectClass[]> {
  * devis tel qu'il est, au prix catalogue HTVA des produits Mikado Deco.
  */
 export function billedMerchandise(
-  decision: { billing: string | null; choices: string; revision: { state: string } } | null,
+  decision: {
+    billing: string | null;
+    choices: string;
+    revision: { state: string };
+  } | null,
   state: string,
 ) {
   if (decision?.billing) {
-    const b = JSON.parse(decision.billing) as { kind?: string; merchandisePro?: unknown };
+    const b = JSON.parse(decision.billing) as {
+      kind?: string;
+      merchandisePro?: unknown;
+    };
     if (b.kind === "architect" && typeof b.merchandisePro === "number")
       return b.merchandisePro;
   }
   const base = quoteSchema.parse(
     JSON.parse(decision ? decision.revision.state : state),
   );
-  const chosen = decision ? applyChoices(base, JSON.parse(decision.choices)) : base;
+  const chosen = decision
+    ? applyChoices(base, JSON.parse(decision.choices))
+    : base;
   return proBilling(chosen, 0).merchandisePro;
 }
 
-/** Devis acceptés par architecte sur deux ans : date et montant HTVA en centimes. */
+/**
+ * Commandes par architecte sur deux ans : date et montant HTVA en centimes.
+ *
+ * Constat 74 : le chiffre part des événements commerciaux datés, pas du
+ * rangement du dossier. Compte une commande créée (date de la commande) ou,
+ * sans commande Shopify, une facture de Mikado Deco (date de facture), par
+ * exemple une commande directe. Un dossier archivé garde son chiffre ; un
+ * avoir sur la marchandise se déduit à sa propre date.
+ */
 export async function acceptedHistory(
   shop: string,
   owner: number | number[] | null = null,
@@ -62,7 +80,6 @@ export async function acceptedHistory(
   const rows = await db.quote.findMany({
     where: {
       shop,
-      status: "converted",
       ...(unowned
         ? {}
         : {
@@ -73,33 +90,62 @@ export async function acceptedHistory(
                   ? { in: owner }
                   : owner,
           }),
-      conversion: {
-        OR: [
-          { acceptedAt: { gte: since } },
-          { acceptedAt: null, updatedAt: { gte: since } },
-        ],
-      },
+      OR: [
+        {
+          conversion: {
+            status: "complete",
+            OR: [
+              { acceptedAt: { gte: since } },
+              { acceptedAt: null, updatedAt: { gte: since } },
+            ],
+          },
+        },
+        {
+          decisions: {
+            some: { status: "invoiced", invoicedAt: { gte: since } },
+          },
+        },
+      ],
     },
     select: {
       ownerId: true,
       state: true,
-      conversion: { select: { acceptedAt: true, updatedAt: true } },
+      conversion: {
+        select: { status: true, acceptedAt: true, updatedAt: true },
+      },
       decisions: {
         where: { status: { in: ["signed", "invoiced"] } },
         orderBy: { acceptedAt: "desc" },
         take: 1,
-        select: { billing: true, choices: true, revision: { select: { state: true } } },
+        select: {
+          billing: true,
+          choices: true,
+          invoicedAt: true,
+          creditedMerchandise: true,
+          creditedAt: true,
+          revision: { select: { state: true } },
+        },
       },
     },
   });
   const history = new Map<number, Accepted[]>();
   for (const r of rows) {
     const key = r.ownerId ?? (unowned ? 0 : null);
-    const at = r.conversion?.acceptedAt || r.conversion?.updatedAt;
-    if (key === null || !at) continue;
+    const d = r.decisions[0] ?? null;
+    const at =
+      r.conversion?.status === "complete"
+        ? r.conversion.acceptedAt || r.conversion.updatedAt
+        : (d?.invoicedAt ?? null);
+    if (key === null || !at || at < since) continue;
     try {
-      const amount = billedMerchandise(r.decisions[0] ?? null, r.state);
-      history.set(key, [...(history.get(key) || []), { at, amount }]);
+      const amount = billedMerchandise(d, r.state);
+      const items: Accepted[] = [{ at, amount }];
+      // L'avoir compte à sa date, en négatif : le palier déjà atteint et sa
+      // garantie ne changent pas après coup.
+      const credited = Math.min(d?.creditedMerchandise ?? 0, amount);
+      if (credited > 0)
+        items.push({ at: d?.creditedAt ?? at, amount: -credited });
+      history.set(key, [...(history.get(key) || []), ...items]);
     } catch {
       // Un devis illisible ne compte pas : il reste visible dans la liste.
     }
@@ -142,9 +188,14 @@ export async function architectStatus(
 }
 
 /** Historiques regroupés par bureau : chaque compte reçoit celui de son bureau. */
-export function byOffice<T>(history: Map<number, T[]>, offices: Map<number, number>, ids: number[]) {
+export function byOffice<T>(
+  history: Map<number, T[]>,
+  offices: Map<number, number>,
+  ids: number[],
+) {
   const owner = (id: number) => offices.get(id) ?? id;
   const sums = new Map<number, T[]>();
-  for (const [id, rows] of history) sums.set(owner(id), [...(sums.get(owner(id)) || []), ...rows]);
+  for (const [id, rows] of history)
+    sums.set(owner(id), [...(sums.get(owner(id)) || []), ...rows]);
   return new Map(ids.map((id) => [id, sums.get(owner(id)) || []]));
 }
