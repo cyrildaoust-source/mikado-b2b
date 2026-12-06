@@ -22,7 +22,12 @@ export async function signupDiscount() {
   return { from: start.length ? Math.max(...start) : null, max: Math.max(...rates) };
 }
 
-export type SignupResult = { done: "opened" | "pending" } | { error: string };
+/**
+ * Constat 64 : la même réponse, quelle que soit l'issue (accès ouvert, e-mail
+ * non parti, vérification par Mikado Deco, adresse déjà connue). La suite
+ * arrive par e-mail à l'adresse indiquée.
+ */
+export type SignupResult = { done: "received" } | { error: string };
 
 export async function handleSignup(
   request: Request,
@@ -31,10 +36,10 @@ export async function handleSignup(
   assertSameOrigin(request);
   const form = Object.fromEntries(await request.formData());
   // Champ piège : invisible pour une personne, rempli par un robot.
-  if (form.website) return { done: "pending" };
+  if (form.website) return { done: "received" };
   try {
-    const { outcome } = await createReferralRequest(referrer, form, clientIp(request));
-    return { done: outcome === "opened" ? "opened" : "pending" };
+    await createReferralRequest(referrer, form, clientIp(request));
+    return { done: "received" };
   } catch (e) {
     if (e instanceof ZodError) return { error: e.issues[0]?.message || "Vérifiez le formulaire." };
     if (e instanceof ReferralRefused) return { error: e.message };

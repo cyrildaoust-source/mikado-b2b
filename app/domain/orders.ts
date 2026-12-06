@@ -12,7 +12,8 @@ export const NO_BRAND = "Sans marque";
 export type BrandStep = "todo" | "ordered" | "arrived";
 export type ProjectStep = "todo" | "partial" | "ordered" | "arrived" | "delivered";
 
-export type OrderLine = { name: string; sku: string; qty: number };
+/** Ligne commandée ; `key` la retrouve d'un chargement à l'autre, `received` compte l'arrivé (constat 36). */
+export type OrderLine = { key: string; name: string; sku: string; qty: number; received: number };
 
 export type BrandOrderView = {
   vendor: string;
@@ -20,7 +21,32 @@ export type BrandOrderView = {
   orderedAt: string | null;
   reference: string;
   arrivedAt: string | null;
+  /** Arrivée annoncée par la marque, date révisée et cause du retard (constat 36). */
+  expectedAt: string | null;
+  revisedAt: string | null;
+  delayCause: string;
 };
+
+/** Quantités reçues lues dans le JSON enregistré, bornées à la quantité commandée. */
+export function withReceived(lines: Omit<OrderLine, "received">[], raw: string): OrderLine[] {
+  let saved: Record<string, unknown> = {};
+  try {
+    saved = JSON.parse(raw || "{}") ?? {};
+  } catch {
+    saved = {};
+  }
+  return lines.map((l) => {
+    const n = Number(saved[l.key]);
+    return { ...l, received: Number.isFinite(n) ? Math.max(0, Math.min(l.qty, Math.floor(n))) : 0 };
+  });
+}
+
+/** Reçu et attendu pour une marque : « 4 sur 6 ». */
+export function receivedOf(b: { lines: OrderLine[] }) {
+  const total = b.lines.reduce((s, l) => s + l.qty, 0);
+  const received = b.lines.reduce((s, l) => s + l.received, 0);
+  return { received, total, partial: received > 0 && received < total };
+}
 
 /** Marchandise retenue : produits choisis et leurs options, sans prestations ni livraison. */
 export function goods(s: QuoteState): Line[] {
@@ -33,11 +59,13 @@ export function linesByBrand(
   lines: Line[],
   vendorOf: (l: Line) => string | undefined,
 ) {
-  const out = new Map<string, OrderLine[]>();
+  const out = new Map<string, Omit<OrderLine, "received">[]>();
   for (const l of lines) {
     const v = (vendorOf(l) || "").trim() || NO_BRAND;
     const list = out.get(v) ?? [];
-    list.push({ name: l.name, sku: l.sku, qty: l.qty });
+    const base = l.sku || l.name;
+    const twins = list.filter((x) => x.key.split("#")[0] === base).length;
+    list.push({ key: `${base}#${twins}`, name: l.name, sku: l.sku, qty: l.qty });
     out.set(v, list);
   }
   return out;

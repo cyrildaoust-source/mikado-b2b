@@ -1,8 +1,10 @@
 import { createCookieSessionStorage, redirect } from "react-router";
+import { audit } from "./audit-log.server";
+import { pseudonym } from "./pseudonym.server";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
-import { appUrl, sendMail } from "./mail.server";
+import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 
 function scryptAsync(password: string, salt: Buffer, keylen: number) {
   return new Promise<Buffer>((resolve, reject) =>
@@ -44,7 +46,7 @@ function secret() {
   return s;
 }
 
-type SessionData = { userId: number };
+type SessionData = { userId: number; v: number };
 let storage: ReturnType<typeof createCookieSessionStorage<SessionData>> | null =
   null;
 function sessions() {
@@ -138,6 +140,9 @@ export async function currentUser(
   const user = await db.user.findUnique({ where: { id } });
   if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
     return null;
+  // Constat 45 : une session ouverte avant un changement de mot de passe ou une
+  // déconnexion globale ne vaut plus. Cookie sans version : version 0.
+  if ((session.get("v") ?? 0) !== user.sessionVersion) return null;
   const team = await houseTeam(user);
   return {
     id: user.id,
@@ -215,8 +220,8 @@ export function clientIp(request: Request) {
 function throttleKeys(request: Request, email: string) {
   const ip = clientIp(request);
   return [
-    { key: `email:${email}`, limit: THROTTLE.perEmail },
-    ...(ip ? [{ key: `ip:${ip}`, limit: THROTTLE.perIp }] : []),
+    { key: pseudonym("email", email), limit: THROTTLE.perEmail },
+    ...(ip ? [{ key: pseudonym("ip", ip), limit: THROTTLE.perIp }] : []),
   ];
 }
 
@@ -261,7 +266,7 @@ export async function login(
       await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
   }
-  await db.authThrottle.deleteMany({ where: { key: `email:${address}` } });
+  await db.authThrottle.deleteMany({ where: { key: pseudonym("email", address) } });
   await db.user.update({
     where: { id: user.id },
     data: { lastLoginAt: new Date() },
@@ -277,7 +282,9 @@ export async function startSession(
   next: string,
 ) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionVersion: true } });
   session.set("userId", userId);
+  session.set("v", user.sessionVersion);
   return redirect(safeNext(next), {
     headers: { "Set-Cookie": await sessions().commitSession(session) },
   });
@@ -290,22 +297,46 @@ export async function logout(request: Request) {
   });
 }
 
+/**
+ * « Déconnecter tous les appareils » (constat 45) : toutes les sessions du
+ * compte tombent, y compris celle-ci.
+ */
+export async function logoutEverywhere(request: Request, userId: number) {
+  await db.user.update({ where: { id: userId }, data: { sessionVersion: { increment: 1 } } });
+  await audit({ kind: "session.logout-all", ref: userId });
+  return logout(request);
+}
+
 export function safeNext(next: string) {
   return /^\/app(\/|\?|$)/.test(next) ? next : "/app";
 }
 
 const tokenHash = (t: string) => createHash("sha256").update(t).digest("hex");
 
-/** Invitation à usage unique, valable 7 jours. Le lien n'est montré qu'une fois. */
-export async function createInvite(userId: number) {
+/**
+ * Invitation à usage unique, valable 7 jours. Le lien n'est montré qu'une fois.
+ * Émettre un lien révoque tous les liens encore ouverts du même compte
+ * (audit, constat 62) : seul le dernier fonctionne. Une activation ne pose
+ * qu'un premier mot de passe ; seul un lien « recovery », émis volontairement,
+ * remplace un mot de passe existant.
+ */
+export async function createInvite(
+  userId: number,
+  purpose: "activation" | "recovery" = "activation",
+) {
   const token = randomBytes(32).toString("base64url");
-  await db.invite.create({
-    data: {
-      userId,
-      tokenHash: tokenHash(token),
-      expiresAt: new Date(Date.now() + 7 * 86400000),
-    },
-  });
+  const now = new Date();
+  await db.$transaction([
+    db.invite.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } }),
+    db.invite.create({
+      data: {
+        userId,
+        purpose,
+        tokenHash: tokenHash(token),
+        expiresAt: new Date(now.getTime() + 7 * 86400000),
+      },
+    }),
+  ]);
   return token;
 }
 
@@ -319,23 +350,51 @@ export async function findInvite(token: string) {
     invite.usedAt ||
     invite.expiresAt < new Date() ||
     !invite.user.active ||
-    refusedAdmin(invite.user)
+    refusedAdmin(invite.user) ||
+    // Compte déjà activé : une invitation d'activation ne sert plus.
+    (invite.purpose !== "recovery" && invite.user.passwordHash)
   )
     return null;
   return invite;
 }
 
+const INVITE_EXPIRED = "Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Deco.";
+
 export async function acceptInvite(token: string, password: string) {
   const invite = await findInvite(token);
-  if (!invite)
-    throw Error("Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Deco.");
+  if (!invite) throw Error(INVITE_EXPIRED);
   const problem = passwordProblem(password);
   if (problem) throw Error(problem);
   const passwordHash = await hashPassword(password);
-  await db.$transaction([
-    db.invite.update({ where: { id: invite.id }, data: { usedAt: new Date() } }),
-    db.user.update({ where: { id: invite.userId }, data: { passwordHash } }),
-  ]);
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    // Usage unique, même avec deux envois simultanés : seule la requête qui
+    // marque le lien encore libre et valable continue.
+    const claimed = await tx.invite.updateMany({
+      where: { id: invite.id, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) throw Error(INVITE_EXPIRED);
+    // Tous les autres liens du compte se ferment.
+    await tx.invite.updateMany({
+      where: { userId: invite.userId, usedAt: null },
+      data: { usedAt: now },
+    });
+    await tx.passwordReset.updateMany({
+      where: { userId: invite.userId, usedAt: null },
+      data: { usedAt: now },
+    });
+    const done = await tx.user.updateMany({
+      // Activation : seulement si aucun mot de passe n'a été posé entre-temps.
+      where:
+        invite.purpose === "recovery"
+          ? { id: invite.userId, active: true }
+          : { id: invite.userId, active: true, passwordHash: null },
+      // Nouveau mot de passe : les autres sessions du compte tombent (constat 45).
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    if (done.count !== 1) throw Error(INVITE_EXPIRED);
+  });
   await recordAccount(invite.userId, "invite").catch(() => null);
   return invite.userId;
 }
@@ -357,8 +416,8 @@ export const RESET = {
 function resetKeys(request: Request, email: string) {
   const ip = clientIp(request);
   return [
-    { key: `reset:${email}`, limit: RESET.perEmail },
-    ...(ip ? [{ key: `reset-ip:${ip}`, limit: RESET.perIp }] : []),
+    { key: pseudonym("reset", email), limit: RESET.perEmail },
+    ...(ip ? [{ key: pseudonym("reset-ip", ip), limit: RESET.perIp }] : []),
   ];
 }
 
@@ -426,6 +485,53 @@ export async function requestPasswordReset(request: Request, email: string) {
   }
 }
 
+/**
+ * Constat 05 : invitation expirée. Réponse neutre, même délai que la
+ * récupération du mot de passe, même quota. Aucun lien n'est envoyé à
+ * l'adresse saisie : la personne qui gère le bureau (ou Mikado Deco) est
+ * prévenue et renvoie l'invitation si elle le veut.
+ */
+export async function requestNewInvite(request: Request, email: string) {
+  const started = Date.now();
+  const address = normalizeEmail(email).slice(0, 250);
+  try {
+    if (!address.includes("@")) return;
+    if (await resetLimited(request, address)) return;
+    const user = await db.user.findUnique({ where: { email: address } });
+    // Seulement un compte jamais activé : un compte actif passe par le mot de passe oublié.
+    if (!user || !user.active || user.passwordHash || refusedAdmin(user)) return;
+    const owner = user.officeId
+      ? await db.user.findFirst({
+          where: { id: user.officeId, active: true },
+          select: { id: true, email: true, name: true },
+        })
+      : null;
+    const where = owner
+      ? `${appUrl()}/app/cabinet`
+      : `${appUrl()}/app/utilisateurs#compte-${user.id}`;
+    await sendMail({
+      to: [owner?.email ?? mikadoAlertEmail()],
+      subject: `${user.name} demande une nouvelle invitation`,
+      text: [
+        owner ? `Bonjour ${owner.name},` : "Bonjour,",
+        "",
+        `${user.name} (${user.email}) n'a pas pu ouvrir son accès : son invitation n'est plus valable.`,
+        owner
+          ? "Pour lui en envoyer une nouvelle, ouvrez « Mon bureau » puis « Renvoyer l'invitation » :"
+          : "Pour lui en envoyer une nouvelle, ouvrez sa fiche dans « Accès » :",
+        where,
+        "",
+        "Si vous n'attendez pas cette personne, ignorez ce message.",
+      ].join("\n"),
+      idempotencyKey: `reinvite-ask-${user.id}-${new Date().toISOString().slice(0, 10)}`,
+    });
+    await audit({ kind: "invite.reask", ref: user.id, detail: { office: owner ? owner.id : null } });
+  } finally {
+    const wait = RESET.minResponseMs - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
 export async function findPasswordReset(token: string) {
   const reset = await db.passwordReset.findUnique({
     where: { tokenHash: tokenHash(token) },
@@ -465,11 +571,11 @@ export async function completePasswordReset(token: string, password: string) {
     });
     await tx.user.update({
       where: { id: reset.userId },
-      data: { passwordHash, lastLoginAt: now },
+      data: { passwordHash, lastLoginAt: now, sessionVersion: { increment: 1 } },
     });
     // Le compte prouvé par l'e-mail n'a plus à attendre la fin d'un verrou.
     await tx.authThrottle.deleteMany({
-      where: { key: `email:${reset.user.email}` },
+      where: { key: pseudonym("email", reset.user.email) },
     });
   });
   await recordAccount(reset.userId, "login").catch(() => null);

@@ -86,7 +86,7 @@ export const STEPS = [
   { key: "product", label: "Produit ajouté" },
   { key: "pdf", label: "PDF figé" },
   { key: "link", label: "Lien envoyé au client" },
-  { key: "viewed", label: "Lien ouvert par le client" },
+  { key: "viewed", label: "Lien ouvert (lecteur non vérifié)" },
   { key: "accepted", label: "Accepté par le client" },
   { key: "signed", label: "Contresigné" },
 ] as const;

@@ -15,6 +15,12 @@ import {
 } from "../../app/services/referral.server";
 import { addCredit, markPaid } from "../../app/services/decision.server";
 import { setViesLookup } from "../../app/services/vies.server";
+import { createShare } from "../../app/services/share.server";
+import {
+  confirmIdentity,
+  identityVerified,
+  IdentityPending,
+} from "../../app/services/identity.server";
 
 const shop = `referral-${Date.now()}.local`;
 const mail = () => `r-${Date.now()}-${Math.random()}@test.be`;
@@ -56,8 +62,15 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
       "10.0.0.1",
     );
     assert.equal(r.outcome, "pending");
-    assert.equal(sent.length, 1);
-    assert.match(sent[0].subject, /Marc Filleul/);
+    // Alerte à Mikado Deco et, constat 89, accusé de réception au demandeur.
+    assert.equal(sent.length, 2);
+    assert.deepEqual(sent[1].to, [email]);
+    assert.match(sent[1].subject, /Demande d’accès reçue · n° \d+/);
+    assert.match(sent[1].text, /référence n° \d+/);
+    // Constat 93 : l'objet ne nomme personne ; le texte garde la demande.
+    assert.match(sent[0].subject, /Demande d’accès à vérifier · n° \d+/);
+    assert.doesNotMatch(sent[0].subject, /Marc Filleul/);
+    assert.match(sent[0].text, /Marc Filleul/);
     // Même e-mail : pas de seconde demande ni de second e-mail.
     const again = await createReferralRequest(
       p,
@@ -65,7 +78,7 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
       "10.0.0.1",
     );
     assert.equal(again.outcome, "duplicate");
-    assert.equal(sent.length, 1);
+    assert.equal(sent.length, 2);
 
     let view = await referralOverview(shop, p.id);
     assert.equal(view.filleuls.length, 1);
@@ -74,13 +87,22 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
     const admin = await referralAdmin(shop);
     const req = admin.requests.find((x) => x.email === email)!;
     assert.equal(req.referrer?.id, p.id);
-    const { user, token } = await inviteFromRequest(req.id);
+    const { user, token, mailed } = await inviteFromRequest(req.id);
     assert.ok(token.length > 20);
+    // Constat 89 : le lien part au demandeur, avec la référence de sa demande.
+    assert.equal(mailed, true);
+    const invited = sent.at(-1)!;
+    assert.deepEqual(invited.to, [email]);
+    assert.match(invited.subject, new RegExp(`demande n° ${req.id}`));
+    assert.ok(invited.text.includes(`/invitation/${token}`));
     assert.equal(user.referredById, p.id);
     assert.equal((await db.firmProfile.findUnique({ where: { userId: user.id } }))?.name, "Atelier M");
     await assert.rejects(() => inviteFromRequest(req.id), /déjà traitée/);
-    // Un compte existant ne redemande pas d'accès.
-    await assert.rejects(() => createReferralRequest(p, { name: "Marc", firm: "Atelier M", email, vat: vat() }, "10.0.0.2"), /déjà un accès/);
+    // Un compte existant ne redemande pas d'accès : réponse neutre (constat 64),
+    // aucune demande créée.
+    const before = await db.referralRequest.count({ where: { email } });
+    assert.equal((await createReferralRequest(p, { name: "Marc", firm: "Atelier M", email, vat: vat() }, "10.0.0.2")).outcome, "known");
+    assert.equal(await db.referralRequest.count({ where: { email } }), before);
 
     // Deux devis du filleul : un contresigné, un facturé.
     for (const [status, merchandisePro] of [["signed", 100000], ["invoiced", 50000]] as const) {
@@ -157,14 +179,25 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
 });
 
 test("écarter une demande, relier à la main, pas de boucle", async () => {
-  setMailTransport(async () => ({ sent: true, id: "x" }));
+  const sent: Mail[] = [];
+  setMailTransport(async (m) => (sent.push(m), { sent: true, id: "x" }));
   try {
     const a = await architect("A");
     const b = await architect("B");
-    await createReferralRequest(a, { name: "Zoé", firm: "Studio Z", email: mail(), vat: vat() }, "");
+    const zoe = mail();
+    await createReferralRequest(a, { name: "Zoé", firm: "Studio Z", email: zoe, vat: vat() }, "");
     const req = (await referralAdmin(shop)).requests.find((r) => r.referrer?.id === a.id)!;
-    await dismissRequest(req.id);
+    // Constat 89 : le refus est annoncé au demandeur, avec sa référence.
+    assert.deepEqual(await dismissRequest(req.id), { mailed: true });
+    assert.deepEqual(sent.at(-1)!.to, [zoe]);
+    assert.match(sent.at(-1)!.subject, new RegExp(`n° ${req.id}`));
     await assert.rejects(() => dismissRequest(req.id), /déjà traitée/);
+    // Demande abusive : écartée sans message.
+    await createReferralRequest(a, { name: "Spam", firm: "Spam", email: mail(), vat: vat() }, "");
+    const spam = (await referralAdmin(shop)).requests.find((r) => r.name === "Spam")!;
+    const before = sent.length;
+    assert.deepEqual(await dismissRequest(spam.id, false), { mailed: false });
+    assert.equal(sent.length, before);
 
     assert.equal(await setReferrer(b.id, a.id), "changed");
     // Le même lien une seconde fois : rien ne change, et la page le dit.
@@ -234,8 +267,22 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     assert.equal(sent.length, 2);
     assert.deepEqual(sent[0].to, [email]);
     assert.match(sent[0].text, /\/invitation\//);
+    // Constat 86 : classe et taux de départ, et où choisir le prix pro.
+    assert.match(sent[0].text, /Votre statut de départ : \S+, [\d,]+ % de remise/);
+    assert.match(sent[0].text, /« Votre prix pro HTVA »/);
+    assert.match(sent[0].text, /sur téléphone, ouvrez le menu/);
+    assert.doesNotMatch(sent[0].text, /s'affichent dès votre première connexion/);
     assert.match(sent[1].subject, /Nouveau compte/);
     assert.match(sent[1].text, new RegExp(`compte-${u.id}`));
+    // Constat 61 : le numéro est au registre, pas le mandat. Ni lien client,
+    // ni commande, ni contresignature avant la confirmation de Mikado Deco.
+    assert.equal(u.identityVerifiedAt, null);
+    await assert.rejects(() => createShare(shop, 1, 1, u.id), IdentityPending);
+    const colleague = await db.user.create({ data: { email: mail(), name: "Tom", role: "architect", officeId: u.id } });
+    assert.equal(await identityVerified(colleague.id), false, "le collègue suit son bureau");
+    assert.equal(await confirmIdentity(u.id, "user:admin"), true);
+    assert.equal(await identityVerified(colleague.id), true);
+    assert.ok(await db.auditLog.findFirst({ where: { kind: "identity.verified", ref: String(u.id) } }));
 
     // Même TVA une seconde fois : la demande attend, sans appel au registre.
     let called = false;
@@ -334,7 +381,47 @@ test("inscription directe : accès ouvert sans parrain", async () => {
     assert.equal(u.referredById, null);
     assert.equal(u.referredAt, null);
     assert.equal((await db.referralRequest.findFirstOrThrow({ where: { email } })).referrerId, null);
-    assert.match(sent[1].subject, /inscription directe/);
+    assert.match(sent[1].text, /Inscription directe/);
+  } finally {
+    setMailTransport(null);
+    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+  }
+});
+
+// Audit, constat 88 : deux 503 (lien et alerte) ne donnent plus « opened ».
+test("bienvenue en échec : compte créé, envoi échoué signalé, reprise sans doublon", async () => {
+  const { requestPasswordReset, RESET } = await import("../../app/services/auth.server");
+  setMailTransport(async () => ({ sent: false, reason: "http-503" }));
+  setViesLookup(async () => ({ status: "valid", name: "SRL", address: "Rue 1, 1000 Bruxelles" }));
+  try {
+    const email = mail();
+    const form = { firstName: "Mia", lastName: "Sud", firm: "Atelier Sud", email, vat: vat().slice(2) };
+    const r = await createReferralRequest(null, form, "");
+    assert.equal(r.outcome, "opened-unsent");
+    const u = await db.user.findUniqueOrThrow({ where: { email } });
+    const log = await db.auditLog.findFirst({ where: { kind: "welcome.failed", ref: String(u.id) } });
+    assert.ok(log, "file visible indépendante des e-mails");
+    assert.equal(JSON.parse(log!.detail).alert, false);
+    // Réinscription avec la même adresse : aucun second compte, réponse neutre.
+    assert.equal((await createReferralRequest(null, form, "")).outcome, "known");
+    assert.equal(await db.user.count({ where: { email } }), 1);
+    // Reprise contrôlée : « Mot de passe oublié » envoie le lien au titulaire.
+    const out: Mail[] = [];
+    setMailTransport(async (m) => {
+      out.push(m);
+      return { sent: true, id: "ok" };
+    });
+    RESET.minResponseMs = 0;
+    process.env.SESSION_SECRET ||= "s".repeat(40);
+    await requestPasswordReset(
+      new Request("https://pro.example/mot-de-passe-oublie", {
+        method: "POST",
+        headers: { "x-real-ip": "10.0.0.88", origin: "https://pro.example" },
+      }),
+      email,
+    );
+    assert.equal(out.length, 1);
+    assert.deepEqual(out[0].to, [email]);
   } finally {
     setMailTransport(null);
     setViesLookup(async () => ({ status: "unavailable", reason: "test" }));

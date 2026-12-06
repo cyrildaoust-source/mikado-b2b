@@ -14,6 +14,15 @@
 //   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
 //   survol-choisi   sous la souris, un choix sélectionné perd son marquage (sur ordinateur)
 //   champ-style     des champs à remplir d'une même page n'ont pas le même fond
+//   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
+//   redirection     la page renvoie ailleurs (rôle erroné, session absente)
+//   attendu         un contenu attendu manque (titre, message du lien expiré)
+//   action-absente  le bouton d'un état à ouvrir est introuvable
+//   devis-absent    aucun devis : les pages de devis n'ont pas été contrôlées
+//
+// Un contrôle qui saute une vue échoue (audit, constat 85). Pour vérifier le
+// contrôle lui-même : --ajouter <page,…> ajoute des pages, --etat <page,sélecteur>
+// ajoute un état à ouvrir ; une page en erreur ou un bouton absent le fait échouer.
 //
 // Le serveur doit tourner en mode démo (APP_DEMO_MODE=true). --base sert la vue
 // architecte (APP_DEMO_AS), --admin la vue Mikado Deco ; l'un ou l'autre peut manquer.
@@ -55,6 +64,12 @@ const ETATS = [
   ["/app/catalogue", null, ".dock-pick-room > summary"],
   ["/app", null, ".pro-nav-end summary"],
 ];
+// Vues dont le contenu est vérifié : la page attendue, pas une autre.
+const ATTENDUS = {
+  "/nouveau-mot-de-passe/lien-expire": /expir/i,
+  "/connexion": /connexion|mot de passe/i,
+};
+if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
 const ETATS_ADMIN = [["/app/marques", null, ".brand-edit-open"]];
 const PAGES_ADMIN = ["/app", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
 
@@ -63,7 +78,10 @@ const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");
 const targets = [];
 if (args.base !== "-") targets.push(["archi", args.base ?? "http://localhost:3001", PAGES_ARCHI]);
 if (args.admin && args.admin !== "-") targets.push(["admin", args.admin, PAGES_ADMIN]);
-targets.push(["public", args.public ?? targets[0]?.[1] ?? "http://localhost:3001", PAGES_PUBLIQUES]);
+// Pages publiques : un serveur de démo renvoie vers /app, ce qui est signalé.
+// « --public - » les exclut explicitement ; --public <url> vise un serveur sans démo.
+if (args.public !== "-") targets.push(["public", args.public ?? targets[0]?.[1] ?? "http://localhost:3001", PAGES_PUBLIQUES]);
+if (args.ajouter) targets[0][2] = [...targets[0][2], ...args.ajouter.split(",")];
 
 // Tout ce qui suit tourne dans la page.
 function inspect() {
@@ -351,10 +369,18 @@ if (!devis && targets[0]?.[0] === "archi") {
   const href = await p.locator('a[href^="/app/quotes/"]').first().getAttribute("href").catch(() => null);
   devis = href?.match(/\/app\/quotes\/(\d+)/)?.[1];
   await p.close();
-  if (!devis) console.log("! aucun devis dans la base de démo : pages de devis et de planche non contrôlées");
 }
 for (const t of targets) t[2] = t[2].filter((x) => devis || !x.includes(":devis")).map((x) => x.replace(":devis", devis));
 const found = new Map();
+const defaut = (kind, msg, where, f) => {
+  const k = `${kind}|${msg}`;
+  if (!found.has(k)) found.set(k, { kind, msg, where: new Map() });
+  const w = found.get(k).where;
+  if (!w.has(where)) w.set(where, []);
+  if (!w.get(where).includes(f)) w.get(where).push(f);
+};
+if (!devis && targets[0]?.[0] === "archi")
+  defaut("devis-absent", "aucun devis dans la base de démo : pages de devis et de planche non contrôlées", "archi /app/devis", "tous");
 let pagesSeen = 0;
 for (const [role, base, pages] of targets) {
   for (const f of formats) {
@@ -368,11 +394,17 @@ for (const [role, base, pages] of targets) {
     for (const [path, click] of visits) {
       if (only && !only.includes(path)) continue;
       const res = await page.goto(base + path, { waitUntil: "networkidle" }).catch(() => null);
-      if (!res || res.status() >= 400) { console.log(`! ${role} ${path} [${f}] : page en erreur (${res?.status() ?? "injoignable"})`); continue; }
+      if (!res || res.status() >= 400) { defaut("page-erreur", `réponse ${res?.status() ?? "injoignable"}`, `${role} ${path}`, f); continue; }
       await page.waitForTimeout(300);
+      if (await page.locator(".error-page").count()) { defaut("page-erreur", "page d'erreur de l'outil affichée", `${role} ${path}`, f); continue; }
+      const arrived = new URL(page.url()).pathname;
+      if (arrived !== path.split("?")[0]) { defaut("redirection", `renvoyé vers ${arrived}`, `${role} ${path}`, f); continue; }
+      const text = await page.locator("body").innerText().catch(() => "");
+      if (ATTENDUS[path] && !ATTENDUS[path].test(text)) defaut("attendu", `contenu attendu absent (${ATTENDUS[path]})`, `${role} ${path}`, f);
+      if (!(await page.locator("h1, h2").first().isVisible().catch(() => false))) defaut("attendu", "aucun titre visible", `${role} ${path}`, f);
       if (click) {
         const target = page.locator(click).first();
-        if (!(await target.isVisible().catch(() => false))) continue;
+        if (!(await target.isVisible().catch(() => false))) { defaut("action-absente", `${click} introuvable`, `${role} ${path}`, f); continue; }
         await target.click();
         await page.waitForTimeout(400);
       }
@@ -416,4 +448,4 @@ for (const d of sorted) {
   console.log(`${d.kind.padEnd(12)} ${d.msg}\n${" ".repeat(13)}${where}`);
 }
 console.log(`\n${pagesSeen} vues contrôlées, ${sorted.length} défaut${sorted.length > 1 ? "s" : ""}.`);
-process.exit(sorted.length ? 1 : 0);
+process.exit(sorted.length || !pagesSeen ? 1 : 0);

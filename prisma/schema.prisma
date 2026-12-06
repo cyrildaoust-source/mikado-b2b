@@ -9,170 +9,194 @@ generator client {
 // enough when changing adapters.
 // See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   // Neon : connexion directe pour les migrations (nom fourni par l'intégration Vercel).
   directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model Session {
-  id            String    @id
-  shop          String
-  state         String
-  isOnline      Boolean   @default(false)
-  scope         String?
-  expires       DateTime?
-  accessToken   String
-  userId        BigInt?
-  firstName     String?
-  lastName      String?
-  email         String?
-  accountOwner  Boolean   @default(false)
-  locale        String?
-  collaborator  Boolean?  @default(false)
-  emailVerified Boolean?  @default(false)
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
 }
 
 model Quote {
-  id          Int       @id @default(autoincrement())
-  shop        String
-  number      String?   @unique
-  title       String
-  customer    String
-  state       String
-  version     Int       @default(1)
-  status      String    @default("draft")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  revisions   Revision[]
-  conversion  Conversion?
+  id              Int              @id @default(autoincrement())
+  shop            String
+  number          String?          @unique
+  title           String
+  customer        String
+  state           String
+  version         Int              @default(1)
+  status          String           @default("draft")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  revisions       Revision[]
+  conversion      Conversion?
   billingRequests BillingRequest[]
-  ownerId     Int?
-  owner       User?     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  moodBoard   MoodBoard?
-  moodImages  MoodImage[]
-  shares      QuoteShare[]
-  decisions   QuoteDecision[]
-  brandOrders BrandOrder[]
-  feedbacks   QuoteFeedback[]
+  ownerId         Int?
+  owner           User?            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  moodBoard       MoodBoard?
+  moodImages      MoodImage[]
+  shares          QuoteShare[]
+  decisions       QuoteDecision[]
+  brandOrders     BrandOrder[]
+  feedbacks       QuoteFeedback[]
   /// Livré au client, coché par Mikado Deco (Cyril, 02/12/2026).
-  deliveredAt DateTime?
+  deliveredAt     DateTime?
+
   @@index([shop, updatedAt])
+  @@index([shop, deliveredAt])
   @@index([ownerId])
 }
 
 model Revision {
-  id        Int      @id @default(autoincrement())
-  quoteId   Int
-  quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  version   Int
-  state     String
-  createdAt DateTime @default(now())
-  pdf       Bytes?
-  publishedNumber Int?
-  issuedAt DateTime?
-  sentAt DateTime?
-  calculation String?
-  documentMeta String?
-  pdfGeneratedAt DateTime?
-  shares QuoteShare[]
-  decisions QuoteDecision[]
+  id                 Int             @id @default(autoincrement())
+  quoteId            Int
+  quote              Quote           @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  version            Int
+  state              String
+  createdAt          DateTime        @default(now())
+  pdf                Bytes?
+  /// Prix du catalogue relus par le serveur au moment de figer (constat 66).
+  pricesVerifiedAt   DateTime?
+  /// Débiteur figé à la publication (constat 68) : « architect » (Mikado
+  /// facture le bureau au prix pro) ou « direct » (facturé au client). Null :
+  /// version figée avant ce champ, lue d'après le compte au moment de signer.
+  debtor             String?
+  publishedNumber    Int?
+  issuedAt           DateTime?
+  sentAt             DateTime?
+  calculation        String?
+  documentMeta       String?
+  pdfGeneratedAt     DateTime?
+  /// Constat 80 : rendu en cours (bail partagé entre instances), dernière
+  /// erreur et nombre d'essais.
+  pdfRenderStartedAt DateTime?
+  pdfRenderError     String?
+  pdfRenderAttempts  Int             @default(0)
+  shares             QuoteShare[]
+  decisions          QuoteDecision[]
+
   @@unique([quoteId, version])
   @@unique([quoteId, publishedNumber])
 }
 
 model Conversion {
-  id          String   @id @default(cuid())
-  quoteId     Int      @unique
-  quote       Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  id          String    @id @default(cuid())
+  quoteId     Int       @unique
+  quote       Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   version     Int
-  status      String   @default("preview")
+  status      String    @default("preview")
   preview     String
   draftId     String?
   draftName   String?
-  orderId String?
-  orderName String?
+  orderId     String?
+  orderName   String?
   orderStatus String?
-  acceptedAt DateTime?
+  acceptedAt  DateTime?
   error       String?
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime  @updatedAt
 }
 
 model QuoteCounter {
- shop String
- year Int
- value Int @default(0)
- @@id([shop, year])
+  shop  String
+  year  Int
+  value Int    @default(0)
+
+  @@id([shop, year])
 }
 
 model BillingRequest {
-  id String @id @default(cuid())
-  quoteId Int
-  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Restrict)
-  kind String
-  amount Int
-  netAmount Int?
-  taxAmount Int?
-  currency String @default("EUR")
-  status String @default("queued")
-  invoiceId Int?
-  invoiceNumber String?
-  invoiceState String?
-  paymentState String?
-  residual Int?
-  partnerId Int?
-  authorizedBy String?
-  authorizedAt DateTime @default(now())
+  id                   String    @id @default(cuid())
+  quoteId              Int
+  quote                Quote     @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  kind                 String
+  amount               Int
+  netAmount            Int?
+  taxAmount            Int?
+  currency             String    @default("EUR")
+  status               String    @default("queued")
+  invoiceId            Int?
+  invoiceNumber        String?
+  invoiceState         String?
+  paymentState         String?
+  residual             Int?
+  partnerId            Int?
+  authorizedBy         String?
+  authorizedAt         DateTime  @default(now())
   milestoneConfirmedAt DateTime?
-  error String?
-  syncedAt DateTime?
-  updatedAt DateTime @updatedAt
-  createdAt DateTime @default(now())
+  error                String?
+  syncedAt             DateTime?
+  updatedAt            DateTime  @updatedAt
+  createdAt            DateTime  @default(now())
+
   @@unique([quoteId, kind])
   @@index([status, updatedAt])
 }
 
 // Accès autonome (outil pro hors admin Shopify).
 model User {
-  id           Int       @id @default(autoincrement())
-  email        String    @unique
-  name         String
-  role         String    @default("architect")
+  id                 Int                 @id @default(autoincrement())
+  email              String              @unique
+  /// Augmente à chaque changement de mot de passe ou déconnexion globale : les anciennes sessions tombent.
+  sessionVersion     Int                 @default(0)
+  /// Faux : le collègue prépare et modifie, sans envoyer au client, commander ni contresigner (constat 03).
+  canCommit          Boolean             @default(true)
+  name               String
+  role               String              @default("architect")
   /// Compte boutique de Mikado Deco (rôle architect) : fait des devis comme un
   /// architecte, mais facturés au client, sans classe ni remise pro.
-  house        Boolean   @default(false)
-  passwordHash String?
-  active       Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  lastLoginAt  DateTime?
-  quotes       Quote[]
-  invites      Invite[]
-  passwordResets PasswordReset[]
+  house              Boolean             @default(false)
+  passwordHash       String?
+  active             Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  lastLoginAt        DateTime?
+  /// Rattachement au bureau confirmé par Mikado Deco par un contact
+  /// indépendant (audit, constat 61). Null : le compte prépare ses devis mais
+  /// ne publie ni ne commande ni ne contresigne. Un collègue suit son bureau.
+  identityVerifiedAt DateTime?           @default(now())
+  quotes             Quote[]
+  invites            Invite[]
+  passwordResets     PasswordReset[]
   // Classe choisie par Mikado Deco : un minimum, le chiffre peut la dépasser.
-  classId      Int?
-  class        ArchitectClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
-  firm         FirmProfile?
+  classId            Int?
+  class              ArchitectClass?     @relation(fields: [classId], references: [id], onDelete: SetNull)
+  firm               FirmProfile?
   // Parrainage : code du lien personnel, créé à la première visite de la page.
-  referralCode String?   @unique
+  referralCode       String?             @unique
   // Parrain qui a fait venir ce compte, et depuis quand.
-  referredById Int?
-  referredBy   User?     @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
-  referredAt   DateTime?
-  referrals    User[]    @relation("Referral")
+  referredById       Int?
+  referredBy         User?               @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
+  referredAt         DateTime?
+  referrals          User[]              @relation("Referral")
   /// Bureau partagé (Cyril, 03/12/2026) : un collègue invité pointe vers la
   /// personne qui a créé le bureau. Il en partage l'identité (nom, numéro,
   /// logo), et le chiffre du bureau fait le statut de tous. Null : c'est son
   /// propre bureau.
-  officeId     Int?
-  office       User?     @relation("Office", fields: [officeId], references: [id], onDelete: SetNull)
-  colleagues   User[]    @relation("Office")
-  referralRequests ReferralRequest[] @relation("ReferralRequestReferrer")
+  officeId           Int?
+  office             User?               @relation("Office", fields: [officeId], references: [id], onDelete: SetNull)
+  colleagues         User[]              @relation("Office")
+  referralRequests   ReferralRequest[]   @relation("ReferralRequestReferrer")
   referralStatements ReferralStatement[]
   referralCreditUses ReferralCreditUse[]
-  visits       ProVisit[]
-  events       ProEvent[]
+  visits             ProVisit[]
+  events             ProEvent[]
 
   @@index([officeId])
 }
@@ -194,6 +218,7 @@ model ProVisit {
   /// Dernière page ouverte : là où l'architecte a quitté l'outil.
   exitPath   String     @default("")
   events     ProEvent[]
+
   @@index([userId, lastSeenAt])
 }
 
@@ -209,6 +234,7 @@ model ProEvent {
   path    String    @default("")
   detail  String    @default("")
   at      DateTime  @default(now())
+
   @@index([userId, at])
   @@index([at])
 }
@@ -222,33 +248,35 @@ model ProEvent {
 /// avoir arrivé après donne une ligne négative au relevé suivant). Réglé une
 /// seule fois, par crédit ou par versement.
 model ReferralStatement {
-  id          Int       @id @default(autoincrement())
-  number      String    @unique
+  id          Int                     @id @default(autoincrement())
+  number      String                  @unique
   referrerId  Int
-  referrer    User      @relation(fields: [referrerId], references: [id], onDelete: Restrict)
+  referrer    User                    @relation(fields: [referrerId], references: [id], onDelete: Restrict)
   until       DateTime
   total       Int
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime                @default(now())
   createdById Int?
   settledAt   DateTime?
   settledById Int?
   /// Comment il a été réglé : « Crédit sur facture F2027-0012 », « Virement »…
-  settlement  String    @default("")
+  settlement  String                  @default("")
   lines       ReferralStatementLine[]
+
   @@index([referrerId])
 }
 
 model ReferralStatementLine {
-  id           Int               @id @default(autoincrement())
-  statementId  Int
-  statement    ReferralStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
-  decisionId   Int
-  quoteId      Int
-  filleulId    Int
+  id          Int               @id @default(autoincrement())
+  statementId Int
+  statement   ReferralStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  decisionId  Int
+  quoteId     Int
+  filleulId   Int
   /// Base retenue (marchandise HTVA au prix pro moins les avoirs), en centimes.
-  merchandise  Int
+  merchandise Int
   /// Commission de cette ligne : la différence avec ce qui était déjà relevé.
-  commission   Int
+  commission  Int
+
   @@unique([statementId, decisionId])
   @@index([decisionId])
 }
@@ -271,6 +299,7 @@ model ReferralCreditUse {
   createdAt   DateTime  @default(now())
   createdById Int?
   cancelledAt DateTime?
+
   @@index([referrerId])
   @@index([decisionId])
 }
@@ -300,41 +329,45 @@ model ReferralRequest {
   ip         String    @default("")
   createdAt  DateTime  @default(now())
   handledAt  DateTime?
+
   @@index([status])
   @@index([referrerId])
 }
 
 // Fiche du cabinet de l'architecte : l'identité de ses propositions client.
 model FirmProfile {
-  userId    Int      @id
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String   @default("")
-  address   String   @default("")
-  vat       String   @default("")
-  phone     String   @default("")
-  email     String   @default("")
-  website   String   @default("")
+  userId      Int      @id
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String   @default("")
+  address     String   @default("")
+  vat         String   @default("")
+  phone       String   @default("")
+  email       String   @default("")
+  website     String   @default("")
   /// Faux : numéro d'entreprise sans TVA active (indépendant en franchise,
   /// Cyril, 03/12/2026). Le PDF écrit alors « N° d'entreprise ».
-  vatActive Boolean  @default(true)
+  vatActive   Boolean  @default(true)
   /// Adresse en champs (Cyril, 04/12/2026). `address` en garde la forme
   /// imprimée, recalculée à chaque enregistrement. Vides sur une fiche
   /// d'avant (ou venue de l'inscription) : `address` fait foi.
-  street     String  @default("")
-  box        String  @default("")
-  postalCode String  @default("")
-  city       String  @default("")
-  country    String  @default("BE")
+  street      String   @default("")
+  box         String   @default("")
+  postalCode  String   @default("")
+  city        String   @default("")
+  country     String   @default("BE")
   /// Mentions légales (app/domain/firm-legal.ts) : forme juridique (« PP »
   /// pour un indépendant), tribunal du RPM, compte et numéro de l'Ordre.
-  legalForm   String @default("")
-  rpm         String @default("")
-  iban        String @default("")
-  bic         String @default("")
-  orderNumber String @default("")
-  logoMime  String?
-  logo      Bytes?
-  updatedAt DateTime @updatedAt
+  legalForm   String   @default("")
+  rpm         String   @default("")
+  iban        String   @default("")
+  bic         String   @default("")
+  orderNumber String   @default("")
+  /// Constat 14 : seuil d'alerte de marge du bureau (%), privé ; vide :
+  /// l'alerte ne vient que pour une marge nulle ou négative.
+  marginAlert Int?
+  logoMime    String?
+  logo        Bytes?
+  updatedAt   DateTime @updatedAt
 }
 
 // Classe d'architecte : une remise et le chiffre annuel qui l'ouvre.
@@ -357,6 +390,12 @@ model Invite {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+  /// « activation » : premier mot de passe seulement. « recovery » : lien de
+  /// secours émis volontairement (admin, premier accès), qui peut remplacer un
+  /// mot de passe existant (audit, constat 62).
+  purpose   String    @default("activation")
+
+  @@index([userId])
 }
 
 /// Lien « Mot de passe oublié » (Cyril, 04/12/2026) : envoyé à l'adresse du
@@ -415,6 +454,7 @@ model MoodImage {
   height    Int
   name      String   @default("")
   createdAt DateTime @default(now())
+
   @@index([quoteId])
 }
 
@@ -432,26 +472,54 @@ model LibraryMaterial {
   width      Int
   height     Int
   createdAt  DateTime @default(now())
+
   @@index([maker, collection])
 }
 
 /// Lien secret vers une révision figée d'un devis. Seule l'empreinte SHA-256
 /// du jeton est conservée : le lien complet n'est montré qu'à sa création.
 model QuoteShare {
-  id            Int       @id @default(autoincrement())
-  quoteId       Int
-  quote         Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  revisionId    Int
-  revision      Revision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
-  tokenHash     String    @unique
-  createdAt     DateTime  @default(now())
-  createdById   Int?
-  expiresAt     DateTime
-  revokedAt     DateTime?
-  firstViewedAt DateTime?
-  lastViewedAt  DateTime?
-  views         Int       @default(0)
+  id                 Int                 @id @default(autoincrement())
+  quoteId            Int
+  quote              Quote               @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  revisionId         Int
+  revision           Revision            @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  tokenHash          String              @unique
+  createdAt          DateTime            @default(now())
+  createdById        Int?
+  expiresAt          DateTime
+  revokedAt          DateTime?
+  /// Premier clic sur « Copier le lien » (constat 21).
+  copiedAt           DateTime?
+  firstViewedAt      DateTime?
+  lastViewedAt       DateTime?
+  views              Int                 @default(0)
+  acceptanceRequests AcceptanceRequest[]
+
   @@index([quoteId])
+}
+
+/// Constat 23 : accord ferme confirmé par un lien envoyé à l'adresse du client
+/// inscrite sur la révision (choix de Cyril, 06/12/2026). La demande ne bloque
+/// rien : tant que le lien n'est pas suivi, le devis reste ouvert. Seule
+/// l'empreinte du secret est gardée.
+model AcceptanceRequest {
+  id         Int        @id @default(autoincrement())
+  shareId    Int
+  share      QuoteShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  quoteId    Int
+  revisionId Int
+  tokenHash  String     @unique
+  email      String
+  /// Saisie du client (noms, choix, remarque), rejouée à la confirmation.
+  payload    String
+  ip         String     @default("")
+  agent      String     @default("")
+  createdAt  DateTime   @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+
+  @@index([shareId, createdAt])
 }
 
 /// Acceptation du client sur la proposition en ligne, puis contresignature de
@@ -459,82 +527,120 @@ model QuoteShare {
 /// l'emporte : elle fait passer le devis de draft à accepted en une écriture
 /// conditionnelle. Une décision rouverte reste en historique.
 model QuoteDecision {
-  id                Int       @id @default(autoincrement())
-  quoteId           Int
-  quote             Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  revisionId        Int
-  revision          Revision  @relation(fields: [revisionId], references: [id], onDelete: Restrict)
-  shareId           Int?
+  id                  Int                @id @default(autoincrement())
+  quoteId             Int
+  quote               Quote              @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  revisionId          Int
+  revision            Revision           @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  shareId             Int?
   /// accepted : le client a signé ; signed : l'architecte a contresigné, à
   /// facturer ; invoiced : facturé par Mikado ; reopened : l'architecte révise.
-  status            String    @default("accepted")
+  status              String             @default("accepted")
   /// Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même,
   /// sans signature du client. Prénom et nom sont alors les siens, la
   /// décision naît contresignée (status signed).
-  direct            Boolean   @default(false)
-  choices           String
-  remark            String    @default("")
-  clientFirstName   String
-  clientLastName    String
-  acceptedAt        DateTime  @default(now())
-  acceptedIp        String    @default("")
-  acceptedAgent     String    @default("")
+  direct              Boolean            @default(false)
+  choices             String
+  remark              String             @default("")
+  clientFirstName     String
+  clientLastName      String
+  acceptedAt          DateTime           @default(now())
+  acceptedIp          String             @default("")
+  acceptedAgent       String             @default("")
   /// Cases cochées par le client avant d'accepter (Cyril, 01/12/2026) :
   /// conditions générales de vente, commande ferme ni annulable ni modifiable.
   /// L'heure de l'accord est acceptedAt.
-  termsAccepted     Boolean   @default(false)
-  firmOrder         Boolean   @default(false)
+  termsAccepted       Boolean            @default(false)
+  firmOrder           Boolean            @default(false)
+  /// Constat 23 : adresse dont le lien de confirmation a été suivi, et heure
+  /// de la demande. Null pour les accords antérieurs et la commande directe.
+  confirmedEmail      String?
+  requestedAt         DateTime?
   /// Montants du client, recalculés côté serveur sur la révision figée (centimes).
-  net               Int
-  tax               Int
-  gross             Int
-  deadline          DateTime
-  architectName     String?
-  architectUserId   Int?
-  architectSignedAt DateTime?
+  net                 Int
+  tax                 Int
+  gross               Int
+  deadline            DateTime
+  architectName       String?
+  architectUserId     Int?
+  architectSignedAt   DateTime?
   /// Montant facturé par Mikado à l'architecte, figé à la contresignature (JSON).
-  billing           String?
-  remindedAt        DateTime?
-  dueDate           DateTime?
-  invoicedAt        DateTime?
-  invoicedById      Int?
+  billing             String?
+  remindedAt          DateTime?
+  dueDate             DateTime?
+  invoicedAt          DateTime?
+  invoicedById        Int?
+  /// Numéro de la facture dans la comptabilité (constats 38 et 84). Unique
+  /// quand il est posé : index partiel posé en SQL par la migration
+  /// 20261206105000.
+  invoiceNumber       String?
+  /// Dernier rapprochement avec l'export comptable (constat 84) et l'écart
+  /// trouvé, vide si tout concorde.
+  accountingCheckedAt DateTime?
+  accountingIssue     String             @default("")
   /// Facture de l'architecte payée, notée par Mikado Deco (Cyril, 03/12/2026) :
   /// la commission de parrainage n'est acquise qu'à partir de là.
-  paidAt            DateTime?
-  paidById          Int?
+  paidAt              DateTime?
+  paidById            Int?
   /// Avoir sur la marchandise HTVA au prix pro (centimes), cumulé : il réduit
   /// la base de la commission de parrainage.
-  creditedMerchandise Int     @default(0)
-  creditedAt        DateTime?
-  reopenedAt        DateTime?
+  creditedMerchandise Int                @default(0)
+  creditedAt          DateTime?
+  reopenedAt          DateTime?
+  reminders           DecisionReminder[]
+
   @@index([quoteId])
   @@index([status])
-  reminders         DecisionReminder[]
 }
 
 /// Rappel de contresignature : une ligne par destinataire (architecte, Mikado
 /// Deco). Envoyé seulement quand Resend l'a accepté ; un échec se retente sans
 /// renvoyer l'autre.
 model DecisionReminder {
-  id         Int           @id @default(autoincrement())
-  decisionId Int
-  decision   QuoteDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
-  kind       String
-  claimedAt  DateTime?
-  sentAt     DateTime?
-  providerId String?
-  attempts   Int           @default(0)
-  lastError  String?
-  createdAt  DateTime      @default(now())
+  id          Int           @id @default(autoincrement())
+  decisionId  Int
+  decision    QuoteDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  kind        String
+  claimedAt   DateTime?
+  sentAt      DateTime?
+  providerId  String?
+  attempts    Int           @default(0)
+  lastError   String?
+  createdAt   DateTime      @default(now())
+  /// Événements du fournisseur (constat 91).
+  deliveredAt DateTime?
+  bouncedAt   DateTime?
 
   @@unique([decisionId, kind])
+  @@index([providerId])
+}
+
+/// File d'envoi des avis liés à un événement (constats 90 et 91,
+/// app/services/outbox.server.ts). Une ligne par message et destinataire.
+model MailOutbox {
+  id          Int       @id @default(autoincrement())
+  key         String    @unique
+  kind        String
+  refId       Int
+  createdAt   DateTime  @default(now())
+  claimedAt   DateTime?
+  sentAt      DateTime?
+  providerId  String?
+  attempts    Int       @default(0)
+  lastError   String?
+  alertedAt   DateTime?
+  deliveredAt DateTime?
+  bouncedAt   DateTime?
+
+  @@index([sentAt])
+  @@index([providerId])
 }
 
 /// Échecs de connexion récents, par e-mail et par adresse IP (limitation des essais).
 model AuthThrottle {
-  key         String   @id
-  failures    Int      @default(0)
-  windowStart DateTime @default(now())
+  key         String    @id
+  failures    Int       @default(0)
+  windowStart DateTime  @default(now())
   lockedUntil DateTime?
 }
 
@@ -542,14 +648,21 @@ model AuthThrottle {
 /// 02/12/2026) : Shopify confirme la commande du client et tient le stock, ce
 /// tableau dit ce qui est commandé chez chaque marque et ce qui est arrivé.
 model BrandOrder {
-  id        Int       @id @default(autoincrement())
-  quoteId   Int
-  quote     Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  vendor    String
-  orderedAt DateTime?
-  reference String    @default("")
-  arrivedAt DateTime?
-  updatedAt DateTime  @updatedAt
+  id         Int       @id @default(autoincrement())
+  quoteId    Int
+  quote      Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  vendor     String
+  orderedAt  DateTime?
+  reference  String    @default("")
+  arrivedAt  DateTime?
+  /// Constat 36 : quantités reçues par ligne (JSON clé de ligne → quantité).
+  received   String    @default("{}")
+  /// Arrivée annoncée par la marque, puis date révisée et sa cause.
+  expectedAt DateTime?
+  revisedAt  DateTime?
+  delayCause String    @default("")
+  updatedAt  DateTime  @updatedAt
+
   @@unique([quoteId, vendor])
 }
 
@@ -566,6 +679,24 @@ model QuoteFeedback {
   choices    String
   gross      Int
   createdAt  DateTime @default(now())
+
   @@index([quoteId, createdAt])
   @@index([shareId])
+}
+
+/// Journal d'audit indépendant des devis (audit Mikado Pro, 06/12/2026) : une
+/// ligne par opération sensible (purge, changement de débiteur, alerte de
+/// secours, accès aux relevés). Jamais supprimé avec les devis ; aucune donnée
+/// personnelle en clair dans `detail`, seulement des identifiants et des
+/// compteurs.
+model AuditLog {
+  id     Int      @id @default(autoincrement())
+  at     DateTime @default(now())
+  shop   String?
+  actor  String?
+  kind   String
+  ref    String?
+  detail String   @default("{}")
+
+  @@index([kind, at])
 }

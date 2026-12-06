@@ -19,6 +19,8 @@ import {
   lockedFields,
   saveFirm,
   saveLogo,
+  getMarginAlert,
+  saveMarginAlert,
 } from "../services/firm.server";
 import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
@@ -29,6 +31,8 @@ import {
   officeTeam,
   OfficeRefused,
   reinviteColleague,
+  setColleagueCommit,
+  transferQuotes,
   removeColleague,
 } from "../services/office.server";
 import { withFullName } from "../domain/person";
@@ -85,8 +89,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
         select: { title: true },
       })
     : null;
+  // Constat 14 : seuil privé de l'architecte ; Mikado Deco ne le lit pas.
+  const marginAlert = t.own ? await getMarginAlert(t.id) : null;
   return {
     firm,
+    marginAlert,
     missing: firmMissing(firm),
     missingFields: firmMissingFields(firm),
     who: t,
@@ -112,16 +119,23 @@ export async function action({ request }: ActionFunctionArgs) {
         lastName: form.get("lastName") ?? "",
         email: form.get("email") ?? "",
       });
-      return {
-        ok: r.mailed
-          ? `${r.name} a reçu son invitation par e-mail.`
-          : `Invitation créée. L'e-mail n'est pas parti : envoyez ce lien à ${r.name}.`,
-        link: r.link,
-      };
+      return r.mailed
+        ? { ok: `${r.name} a reçu son invitation par e-mail.` }
+        : { error: `Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».` };
     }
     if (intent === "reinvite") {
-      const link = await reinviteColleague(t.id, Number(form.get("colleague")));
-      return { ok: "Nouveau lien créé, valable 7 jours.", link };
+      const r = await reinviteColleague(t.id, Number(form.get("colleague")));
+      return r.mailed
+        ? { ok: "Nouvelle invitation envoyée, valable 7 jours. L'ancien lien ne fonctionne plus." }
+        : { error: "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco." };
+    }
+    if (intent === "commit-on" || intent === "commit-off") {
+      await setColleagueCommit(t.id, Number(form.get("colleague")), intent === "commit-on");
+      return { ok: intent === "commit-on" ? "Ce collègue peut à nouveau engager le bureau." : "Ce collègue prépare ; il n'envoie plus, ne commande plus et ne contresigne plus." };
+    }
+    if (intent === "transfer") {
+      const n = await transferQuotes(t.id, Number(form.get("colleague")), Number(form.get("to")));
+      return { ok: `${n} devis transféré${n > 1 ? "s" : ""}.` };
     }
     if (intent === "remove") {
       await removeColleague(t.id, Number(form.get("colleague")));
@@ -129,6 +143,11 @@ export async function action({ request }: ActionFunctionArgs) {
     }
     if (t.own && (await officeTeam(t.id)).isOwner === false)
       return { error: "Seule la personne qui a créé le bureau modifie sa fiche." };
+    if (intent === "margin-alert") {
+      if (!t.own) return { error: "Ce réglage appartient au bureau." };
+      const v = await saveMarginAlert(t.id, form.get("marginAlert"));
+      return { ok: v === null ? "Alerte de marge retirée." : `Alerte sous ${v} % de marge enregistrée.` };
+    }
     if (intent === "logo") {
       const file = form.get("logo");
       if (!(file instanceof File) || !file.size)
@@ -184,7 +203,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Cabinet() {
-  const { firm, missing, missingFields, who, since, locked, team, readOnly, back } =
+  const { firm, marginAlert, missing, missingFields, who, since, locked, team, readOnly, back } =
     useLoaderData<typeof loader>();
   const [legalForm, setLegalForm] = useState(firm.legalForm);
   // Un indépendant signe de son nom : le nom commercial est facultatif.
@@ -252,22 +271,6 @@ export default function Cabinet() {
           <p role="status" className="success">
             {result.ok}
           </p>
-        )}
-        {result && "link" in result && result.link && (
-          <div className="office-link">
-            <input
-              readOnly
-              value={result.link}
-              aria-label="Lien d'invitation"
-              onFocus={(e) => e.currentTarget.select()}
-            />
-            <button
-              type="button"
-              onClick={() => navigator.clipboard?.writeText(result.link!)}
-            >
-              Copier
-            </button>
-          </div>
         )}
       </div>
       {readOnly && (
@@ -521,6 +524,35 @@ export default function Cabinet() {
           )}
         </div>
       </div>
+      {who.own && (
+        <div className="list-card cabinet-margin">
+          <h2>Alerte de marge</h2>
+          <p className="muted">
+            Privé : visible dans vos devis seulement, jamais dans le PDF, chez le
+            client ni en mode présentation. La marge compare votre prix au client
+            et votre prix pro Mikado Deco, livraison comprise.
+          </p>
+          {readOnly ? (
+            <p>{marginAlert === null ? "Aucun seuil." : `Alerte sous ${marginAlert} %.`}</p>
+          ) : (
+            <Form method="post" className="cabinet-margin-form">
+              <label>
+                <Optional>Alerter sous cette marge (%)</Optional>
+                <input
+                  name="marginAlert"
+                  inputMode="numeric"
+                  defaultValue={marginAlert ?? ""}
+                  placeholder="Ex. 15"
+                  size={4}
+                />
+              </label>
+              <button name="intent" value="margin-alert" disabled={busy}>
+                Enregistrer
+              </button>
+            </Form>
+          )}
+        </div>
+      )}
       <OfficeTeamCard team={team} editable={who.own && team.isOwner} busy={busy} />
     </main>
   );

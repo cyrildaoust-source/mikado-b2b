@@ -76,15 +76,21 @@ export async function action({ request }: ActionFunctionArgs) {
   const id = Number(form.get("id"));
   try {
     if (intent === "invite") {
-      const { user, token } = await inviteFromRequest(id);
-      return {
-        ok: `Accès créé pour ${user.name}, relié à son parrain.`,
-        link: `${origin(request)}/invitation/${token}`,
-      };
+      const { user, token, mailed } = await inviteFromRequest(id);
+      // Constat 89 : le lien part au demandeur ; il ne s'affiche ici que si
+      // l'e-mail n'a pas pu partir.
+      return mailed
+        ? { ok: `Accès créé pour ${user.name}. Le lien du mot de passe lui est parti par e-mail.` }
+        : {
+            ok: `Accès créé pour ${user.name}, mais l'e-mail n'est pas parti.`,
+            link: `${origin(request)}/invitation/${token}`,
+          };
     }
     if (intent === "dismiss") {
-      await dismissRequest(id);
-      return { ok: "Demande écartée." };
+      const { mailed } = await dismissRequest(id, form.get("notify") !== "0");
+      return {
+        ok: mailed ? "Demande écartée. Le demandeur en est prévenu par e-mail." : "Demande écartée, sans message au demandeur.",
+      };
     }
     if (intent === "statements") {
       const until = String(form.get("until") || "");
@@ -389,7 +395,20 @@ function AdminView({ data }: { data: AdminData }) {
                       className="text-button"
                       disabled={busy}
                     >
-                      Écarter
+                      Écarter et prévenir
+                    </button>
+                    <input type="hidden" name="notify" value="1" />
+                  </Form>
+                  <Form method="post">
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="notify" value="0" />
+                    <button
+                      name="intent"
+                      value="dismiss"
+                      className="text-button"
+                      disabled={busy}
+                    >
+                      Écarter sans message
                     </button>
                   </Form>
                 </div>

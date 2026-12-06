@@ -1,4 +1,5 @@
 // Authenticated encryption; key file stays outside the source tree and backup destination.
+// OBSOLÈTE : SQLite seulement. La base active est PostgreSQL : utiliser scripts/backup-pg.mjs (docs/exploitation.md).
 import {
   readFileSync,
   writeFileSync,

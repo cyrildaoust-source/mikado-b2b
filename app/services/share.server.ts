@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import db from "../db.server";
-import { withAcceptance } from "../domain/acceptance-pdf";
-import { quoteSchema, reference } from "../domain/quote";
+import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
+import { endOfBrusselsDay, quoteSchema, reference, validityFrom } from "../domain/quote";
 import type { Seller } from "../domain/seller";
+import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 
 /**
  * Lien en ligne d'un devis. Le jeton (32 octets aléatoires) n'est jamais
@@ -19,14 +20,14 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 export const SHARE_MAX_DAYS = 31;
 
 /**
- * Fin du jour de validité, heure de Bruxelles, jamais plus d'un mois après
- * l'émission de la révision.
+ * Fin du jour de validité imprimé, 23 h 59 heure de Bruxelles, jamais au-delà
+ * du même jour le mois suivant l'émission (constat 30 : une seule échéance,
+ * la même pour le PDF, le lien et le serveur).
  */
 export function shareExpiry(validity: string, issuedAt: Date, now = new Date()) {
-  // 22 h 59 UTC : avant minuit à Bruxelles, en hiver comme en été.
-  const cap = new Date(issuedAt.getTime() + SHARE_MAX_DAYS * 86400000);
-  const asked = new Date(`${validity}T22:59:59Z`);
-  const end = Number.isFinite(asked.getTime()) && asked < cap ? asked : cap;
+  const capDay = validityFrom(issuedAt);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(validity) && validity < capDay ? validity : capDay;
+  const end = endOfBrusselsDay(day);
   if (!Number.isFinite(end.getTime()) || end <= now)
     throw Error(
       "La validité de ce devis est passée. Préparez une nouvelle version PDF : elle vaut un mois.",
@@ -39,7 +40,14 @@ export async function createShare(
   quoteId: number,
   version: number,
   userId: number | null,
+  /**
+   * false : refuser si un lien encore valable existe (l'écran demande d'abord
+   * de confirmer le remplacement, constat 21). Omis : remplacer sans question.
+   */
+  replace?: boolean,
 ) {
+  await requireVerifiedIdentity(userId);
+  await requireCommitRight(userId);
   const token = randomBytes(32).toString("base64url");
   const share = await db.$transaction(async (tx) => {
     const q = await tx.quote.findFirst({
@@ -59,6 +67,16 @@ export async function createShare(
     });
     if (!r?.publishedNumber || !r.pdfGeneratedAt)
       throw Error("Préparez le PDF de cette version avant de la partager.");
+    if (replace === false) {
+      const live = await tx.quoteShare.findFirst({
+        where: { quoteId, revokedAt: null, expiresAt: { gt: new Date() } },
+        select: { id: true },
+      });
+      if (live)
+        throw Error(
+          "Un lien est déjà actif. Confirmez son remplacement : l’ancien cessera de fonctionner pour votre client.",
+        );
+    }
     const state = quoteSchema.parse(JSON.parse(r.state));
     const expiresAt = shareExpiry(state.validity, r.issuedAt ?? new Date());
     await tx.quoteShare.updateMany({
@@ -81,9 +99,23 @@ export async function createShare(
 export async function revokeShares(shop: string, quoteId: number) {
   const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
   if (!q) throw Error("Devis introuvable.");
+  // Constat 69 : même verrou que l'accord du client.
+  await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${quoteId} FOR UPDATE`;
+    await tx.quoteShare.updateMany({
+      where: { quoteId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  });
+}
+
+/** Note le premier « Copier le lien » du lien actif (constat 21). */
+export async function markShareCopied(shop: string, quoteId: number) {
+  const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
+  if (!q) throw Error("Devis introuvable.");
   await db.quoteShare.updateMany({
-    where: { quoteId, revokedAt: null },
-    data: { revokedAt: new Date() },
+    where: { quoteId, revokedAt: null, copiedAt: null },
+    data: { copiedAt: new Date() },
   });
 }
 
@@ -99,6 +131,7 @@ export async function activeShare(quoteId: number) {
     createdAt: s.createdAt.toISOString(),
     expiresAt: s.expiresAt.toISOString(),
     expired: s.expiresAt <= new Date(),
+    copiedAt: s.copiedAt?.toISOString() ?? null,
     views: s.views,
     lastViewedAt: s.lastViewedAt?.toISOString() ?? null,
     version: s.revision.version,
@@ -134,7 +167,7 @@ export async function resolveShare(token: string, count = true) {
   const seller: Seller | null = s.revision.documentMeta
     ? JSON.parse(s.revision.documentMeta)
     : null;
-  if (s.revokedAt || s.quote.status === "deleted")
+  if (s.revokedAt || s.quote.status === "deleted" || s.quote.status === "archived")
     return { status: "closed" as const, seller };
   if (s.expiresAt <= new Date()) return { status: "expired" as const, seller };
   if (count) {
@@ -175,23 +208,39 @@ export async function sharePdf(token: string) {
       revision: { select: { id: true, pdf: true, publishedNumber: true } },
     },
   });
-  if (!s || s.revokedAt || s.expiresAt <= new Date() || s.quote.status === "deleted")
+  if (!s || s.revokedAt || s.expiresAt <= new Date() || ["deleted", "archived"].includes(s.quote.status))
     return null;
   if (!s.revision.pdf) return null;
-  const number = s.quote.number || reference(s.quote.id, s.quote.createdAt);
-  const version = s.revision.publishedNumber || 1;
   // Après l'acceptation, le client télécharge le PDF signé.
-  const accepted = await acceptanceForRevision(s.quote.id, s.revision.id);
-  if (accepted)
-    return {
-      bytes: Buffer.from(
-        await withAcceptance(s.revision.pdf, { ...accepted, number, version }),
-      ),
-      name: `${number}-R${version}-signe.pdf`,
-    };
+  return (
+    (await clientSignedPdf(s.quote, s.revision)) ?? {
+      bytes: Buffer.from(s.revision.pdf),
+      name: `${number(s.quote)}-R${s.revision.publishedNumber}.pdf`,
+    }
+  );
+}
+
+const number = (q: { id: number; number: string | null; createdAt: Date }) =>
+  q.number || reference(q.id, q.createdAt);
+
+/**
+ * Exemplaire signé remis au client (lien et reçu par e-mail) : sans IP ni
+ * agent (constat 24). Null sans accord en cours sur cette révision.
+ */
+export async function clientSignedPdf(
+  quote: { id: number; number: string | null; createdAt: Date },
+  revision: { id: number; pdf: Uint8Array | null; publishedNumber: number | null },
+) {
+  if (!revision.pdf) return null;
+  const accepted = await acceptanceForRevision(quote.id, revision.id);
+  if (!accepted) return null;
+  const n = number(quote);
+  const version = revision.publishedNumber || 1;
   return {
-    bytes: Buffer.from(s.revision.pdf),
-    name: `${number}-R${s.revision.publishedNumber}.pdf`,
+    bytes: Buffer.from(
+      await withAcceptance(revision.pdf, { ...accepted, number: n, version, shared: true }),
+    ),
+    name: `${n}-R${version}-signe.pdf`,
   };
 }
 
@@ -210,13 +259,25 @@ const acceptanceSelect = {
   gross: true,
   architectName: true,
   architectSignedAt: true,
+  choices: true,
+  revision: { select: { state: true, issuedAt: true } },
 } as const;
 
 /** Décision en cours (non rouverte) sur cette révision, s'il y en a une. */
 export async function acceptanceForRevision(quoteId: number, revisionId: number) {
-  return db.quoteDecision.findFirst({
+  const d = await db.quoteDecision.findFirst({
     where: { quoteId, revisionId, status: { not: "reopened" } },
     orderBy: { acceptedAt: "desc" },
     select: acceptanceSelect,
   });
+  if (!d) return null;
+  const { choices, revision, ...rest } = d;
+  // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
+  let lines: AcceptedLine[] = [];
+  try {
+    lines = acceptedLines(quoteSchema.parse(JSON.parse(revision.state)), JSON.parse(choices));
+  } catch {
+    lines = [];
+  }
+  return { ...rest, lines, issuedAt: revision.issuedAt };
 }

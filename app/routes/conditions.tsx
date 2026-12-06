@@ -1,4 +1,5 @@
 import { redirect } from "react-router";
+import { SALES_TERMS_URL } from "../domain/legal";
 import { isStandalone } from "../services/mode.server";
 import { isDemo } from "../services/context.server";
 import { RETENTION_MONTHS } from "../domain/activity";
@@ -76,7 +77,7 @@ export default function Conditions() {
           Les coordonnées que vous saisissez pour vos clients servent à leurs
           devis et à leurs commandes. Vous les saisissez avec leur accord.
           Les ventes restent soumises aux{" "}
-          <a href="https://www.mikadodeco.be/conditions-generales-de-vente">
+          <a href={SALES_TERMS_URL}>
             conditions générales de vente de Mikado Deco
           </a>
           .
@@ -85,7 +86,8 @@ export default function Conditions() {
         <h2>Contact</h2>
         <p>
           Mikado Deco, rue du Doyenné 75, 1180 Uccle ·{" "}
-          <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
+          <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a> ·{" "}
+          <a href="/mentions-legales">Mentions légales</a>
         </p>
         <a className="button" href="/connexion">
           Aller à la connexion

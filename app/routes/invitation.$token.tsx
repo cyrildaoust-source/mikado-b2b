@@ -12,8 +12,10 @@ import {
   acceptInvite,
   assertSameOrigin,
   findInvite,
+  requestNewInvite,
   startSession,
 } from "../services/auth.server";
+import { MIKADO_CONTACT } from "../domain/seller";
 import { pageTitle, APP_NAME } from "../domain/brand";
 
 export const meta = () => [{ title: pageTitle("Invitation") }];
@@ -29,8 +31,12 @@ export async function loader({ params }: LoaderFunctionArgs) {
 export async function action({ request, params }: ActionFunctionArgs) {
   if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
-  const form = await request.formData(),
-    password = String(form.get("password") || ""),
+  const form = await request.formData();
+  if (form.get("intent") === "reask") {
+    await requestNewInvite(request, String(form.get("email") || ""));
+    return { asked: true as const };
+  }
+  const password = String(form.get("password") || ""),
     confirm = String(form.get("confirm") || "");
   if (password !== confirm)
     return { error: "Les deux mots de passe ne sont pas identiques." };
@@ -96,13 +102,32 @@ export default function Invitation() {
           <>
             <h1>Lien expiré</h1>
             <p className="muted">
-              Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau
-              à Mikado Deco. Si vous avez déjà choisi votre mot de passe,
-              connectez-vous.
+              Ce lien a déjà servi ou n'est plus valable.
             </p>
-            <a className="button primary" href="/connexion">
-              Aller à la connexion
-            </a>
+            {result && "asked" in result ? (
+              <p role="status" className="success">
+                Demande transmise. Si cette adresse attend une invitation, la
+                personne qui gère votre bureau, ou Mikado Deco, est prévenue et
+                pourra vous en renvoyer une. Vous pouvez aussi écrire à{" "}
+                <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a>.
+              </p>
+            ) : (
+              <Form method="post">
+                <input type="hidden" name="intent" value="reask" />
+                <label>
+                  Votre adresse e-mail
+                  <input name="email" type="email" autoComplete="email" required />
+                </label>
+                <button className="primary" disabled={busy}>
+                  Demander une nouvelle invitation
+                </button>
+              </Form>
+            )}
+            <p className="muted">
+              Vous avez déjà choisi votre mot de passe ?{" "}
+              <a href="/connexion">Connectez-vous</a> ou utilisez{" "}
+              <a href="/mot-de-passe-oublie">Mot de passe oublié</a>.
+            </p>
           </>
         )}
       </div>

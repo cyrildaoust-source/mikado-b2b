@@ -2,7 +2,7 @@ import { ownerWhere, type OwnerScope } from "./context.server";
 import { createCookie } from "react-router";
 import db from "../db.server";
 import {
-  quoteSchema,
+  readState,
   quoteSections,
   totals,
   upgradeQuote,
@@ -84,10 +84,10 @@ export async function quotePanel(
     select: { id: true, number: true, title: true, state: true },
   });
   if (!q) return null;
-  const parsed = quoteSchema.safeParse(JSON.parse(q.state));
-  if (!parsed.success) return null;
-  const s =
-    parsed.data.schemaVersion === 1 ? upgradeQuote(parsed.data) : parsed.data;
+  // Constat 70 : un devis illisible n'est plus le « devis ouvert ».
+  const parsed = readState(q.state);
+  if (!parsed) return null;
+  const s = parsed.schemaVersion === 1 ? upgradeQuote(parsed) : parsed;
   return {
     id: q.id,
     number: q.number,

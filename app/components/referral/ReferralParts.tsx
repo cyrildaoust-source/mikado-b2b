@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, useNavigation } from "react-router";
 import type {
   Credit,
-  Filleul,
+  FilleulSummary,
   Statement,
 } from "../../services/referral.server";
 import {
@@ -33,7 +33,7 @@ export type ReferralData = {
   earned: number;
   pending: number;
   open: number;
-  filleuls: Filleul[];
+  filleuls: FilleulSummary[];
   statements: Statement[];
   credit: Credit;
 };
@@ -52,15 +52,26 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           </p>
           <ShareLink link={data.link} first={data.first} />
         </div>
+        {/* Constat 44 : d'abord ce qui est disponible, puis à venir, déduit et versé. */}
         <dl className="ref-hero-stats">
           <div className="ref-stat ref-stat-main">
-            <dt>Commission acquise</dt>
-            <dd>{money(data.earned)}</dd>
+            <dt>Crédit disponible</dt>
+            <dd>{money(data.credit.balance + data.open)}</dd>
           </div>
           <div className="ref-stat">
             <dt>À venir</dt>
             <dd>{money(data.pending)}</dd>
           </div>
+          <div className="ref-stat">
+            <dt>Déjà déduit</dt>
+            <dd>{money(data.credit.deducted)}</dd>
+          </div>
+          {data.credit.paidOut > 0 && (
+            <div className="ref-stat">
+              <dt>Versé</dt>
+              <dd>{money(data.credit.paidOut)}</dd>
+            </div>
+          )}
           <div className="ref-stat">
             <dt>{count > 1 ? "Filleuls" : "Filleul"}</dt>
             <dd>{count}</dd>
@@ -310,7 +321,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
   );
 }
 
-export function FilleulRow({ f }: { f: Filleul }) {
+export function FilleulRow({ f }: { f: FilleulSummary }) {
   const at = stageIndex(f.stage);
   const total = f.earned + f.pending;
   return (
@@ -324,6 +335,7 @@ export function FilleulRow({ f }: { f: Filleul }) {
           <span className="muted">
             {f.firm ? `${f.name} · ` : ""}
             {f.stage === "request" ? "demande du" : "depuis le"} {date(f.since)}
+            {f.until && ` · commission jusqu'au ${date(f.until)}`}
           </span>
         </div>
       </div>
@@ -383,6 +395,7 @@ function Simulator() {
   return (
     <section className="ref-sim" aria-labelledby="ref-sim-title">
       <div className="ref-sim-controls">
+        <p className="ref-sim-tag">Exemple, pas un relevé</p>
         <h2 id="ref-sim-title">Et si vous parrainiez…</h2>
         <label className="ref-sim-range">
           <span>
@@ -423,7 +436,9 @@ function Simulator() {
             <span key={i} className={i < n ? "on" : ""} />
           ))}
         </div>
-        <p className="ref-sim-amount">{euros(gain)}</p>
+        <p className="ref-sim-amount" aria-label={`Exemple : ${euros(gain)}`}>
+          {euros(gain)}
+        </p>
         <p className="muted">
           de commission sur un an, sans rien changer à votre façon de
           travailler. Exemple indicatif : {REFERRAL_RATE} % de{" "}

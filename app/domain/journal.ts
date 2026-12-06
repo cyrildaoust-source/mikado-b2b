@@ -126,7 +126,7 @@ export function buildJournal(
           ...base,
           at: s.firstViewedAt,
           kind: "viewed",
-          text: `${client} a ouvert le lien de ${of}${rev}`,
+          text: `Lien de ${of}${rev} ouvert (lecteur non vérifié)`,
         });
       // La dernière ouverture, si elle n'est pas la première.
       if (
@@ -139,7 +139,7 @@ export function buildJournal(
           ...base,
           at: s.lastViewedAt,
           kind: "reviewed",
-          text: `${client} a rouvert le lien de ${of} (${times(s.views)})`,
+          text: `Lien de ${of} rouvert (${times(s.views)}, lecteur non vérifié)`,
         });
     }
     for (const f of q.feedbacks)

@@ -1,3 +1,4 @@
+import { presentation } from "../services/pro-price.server";
 import type { LoaderFunctionArgs } from "react-router";
 import { context, isExternal } from "../services/context.server";
 import {
@@ -18,10 +19,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
     u = new URL(request.url),
     q = (u.searchParams.get("q") || "").slice(0, 150),
     after = u.searchParams.get("after") || undefined;
+  // Constat 13 : en mode présentation, aucune suggestion d'autres clients.
+  if (u.searchParams.get("kind") === "customers" && presentation(request))
+    return Response.json({ items: [], next: null });
   if (u.searchParams.get("kind") === "customers" && isExternal(c))
     // Les clients de la boutique restent privés : l'architecte saisit les siens.
     return Response.json(
-      { items: [], next: null, error: "Saisissez les coordonnées de votre client dans le devis." },
+      {
+        items: [],
+        next: null,
+        error: "Saisissez les coordonnées de votre client dans le devis.",
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   if (u.searchParams.get("kind") === "family") {
@@ -31,7 +39,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     let family = "";
     try {
       if (c.admin && /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variant))
-        family = (await productsByIds(c.admin, [variant])).items[0]?.family || "";
+        family =
+          (await productsByIds(c.admin, [variant])).items[0]?.family || "";
       else if (!c.admin && sku)
         family =
           demoProducts.find((p) => p.productVariants.some((v) => v.sku === sku))
@@ -39,7 +48,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     } catch {
       family = "";
     }
-    return Response.json({ family }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(
+      { family },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
   if (u.searchParams.get("kind") === "info") {
     // Fiche résumée d'un produit du devis (Cyril, 05/12/2026) : photo, marque,
@@ -49,7 +61,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     try {
       let numericId = "";
       if (c.admin && /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variant)) {
-        const r = await gql<{ productVariant: { product: { legacyResourceId: string } } | null }>(
+        const r = await gql<{
+          productVariant: { product: { legacyResourceId: string } } | null;
+        }>(
           c.admin,
           `query VariantProduct($id: ID!) { productVariant(id: $id) { product { legacyResourceId } } }`,
           { id: variant },
@@ -58,14 +72,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
       } else if (!c.admin)
         numericId =
           demoProducts.find((p) =>
-            p.productVariants.some((v) => v.id === variant || (sku && v.sku === sku)),
+            p.productVariants.some(
+              (v) => v.id === variant || (sku && v.sku === sku),
+            ),
           )?.numericId || "";
-      const product = numericId ? await getCatalogProduct(c.admin, numericId) : null;
+      const product = numericId
+        ? await getCatalogProduct(c.admin, numericId)
+        : null;
       if (!product)
-        return Response.json({ product: null }, { headers: { "Cache-Control": "no-store" } });
+        return Response.json(
+          { product: null },
+          { headers: { "Cache-Control": "no-store" } },
+        );
       const v =
-        product.productVariants.find((x) => x.id === variant || (sku && x.sku === sku)) ||
-        product.productVariants[0];
+        product.productVariants.find(
+          (x) => x.id === variant || (sku && x.sku === sku),
+        ) || product.productVariants[0];
       return Response.json(
         {
           product: {
@@ -98,9 +120,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // Finitions d'un produit, pour les choisir au moment de l'ajout.
     let product;
     try {
-      product = await getCatalogProduct(c.admin, u.searchParams.get("produit") || "", {
-        specs: false,
-      });
+      product = await getCatalogProduct(
+        c.admin,
+        u.searchParams.get("produit") || "",
+        {
+          specs: false,
+        },
+      );
     } catch {
       return Response.json(
         { error: "Shopify n'a pas répondu. Réessayez dans un instant." },
@@ -112,7 +138,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
         { error: "Ce produit n'est plus au catalogue." },
         { status: 404, headers: { "Cache-Control": "no-store" } },
       );
-    const { title, vendor, image, imageAlt, options, productVariants } = product;
+    const { title, vendor, image, imageAlt, options, productVariants } =
+      product;
     return Response.json(
       { title, vendor, image, imageAlt, options, variants: productVariants },
       { headers: { "Cache-Control": "no-store" } },
@@ -157,7 +184,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
               q,
               after,
               // Hors admin Shopify : mêmes fiches que le catalogue pro.
-              c.embedded ? undefined : visibilityQuery(await brandRules(), "product_status"),
+              c.embedded
+                ? undefined
+                : visibilityQuery(await brandRules(), "product_status"),
             )),
       { headers: { "Cache-Control": "no-store" } },
     );

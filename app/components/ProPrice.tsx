@@ -7,7 +7,15 @@ import {
   type ProPricing,
 } from "../domain/pro";
 
-type AppData = { pro?: ProPricing | null; view?: PriceView } | undefined;
+type AppData =
+  | { pro?: ProPricing | null; view?: PriceView; presentation?: boolean }
+  | undefined;
+
+/** Constat 13 : mode présentation actif sur cet appareil. */
+export function usePresentation(): boolean {
+  const data = useRouteLoaderData("routes/app") as AppData;
+  return !!data?.presentation;
+}
 
 /** Remise pro du compte, lue dans la barre du haut (routes/app). */
 export function useProPricing(): ProPricing | null {
@@ -75,14 +83,19 @@ export function ProPrice({
   // Option coupée : la place reste réservée, la page ne bouge pas à la bascule.
   if (!pro.show)
     return (
-      <small className={`pro-price placeholder ${className}`} aria-hidden="true">
+      <small
+        className={`pro-price placeholder ${className}`}
+        aria-hidden="true"
+      >
         {label} {from ? "dès " : ""}
         {money(cents)}
       </small>
     );
   if (pro.discount === null)
     return (
-      <small className={`pro-price pending ${className}`}>Prix pro à confirmer</small>
+      <small className={`pro-price pending ${className}`}>
+        Prix pro à confirmer
+      </small>
     );
   return (
     <small className={`pro-price ${className}`}>

@@ -16,6 +16,47 @@ export const addressSchema = z.object({
   firstName: text.default(""),
   lastName: text.default(""),
 });
+const knows = z.enum(["unknown", "yes", "no"]).default("unknown");
+export const accessSchema = z.object({
+  floor: z.string().max(40).default(""),
+  lift: knows,
+  hoist: knows,
+  parking: z.string().max(300).default(""),
+  hours: z.string().max(300).default(""),
+  notes: z.string().max(1000).default(""),
+});
+export type DeliveryAccess = z.infer<typeof accessSchema>;
+/**
+ * Accès au lieu de livraison, en lignes lisibles pour le client, le PDF et le
+ * poseur. Vide si rien n'est renseigné.
+ */
+export function accessLines(a: DeliveryAccess | undefined): string[] {
+  if (!a) return [];
+  const yn = (v: string, yes: string, no: string) => (v === "yes" ? yes : v === "no" ? no : "");
+  return [
+    a.floor.trim() && `Étage : ${a.floor.trim()}`,
+    yn(a.lift, "Ascenseur : oui", "Ascenseur : non"),
+    yn(a.hoist, "Monte-meubles : nécessaire", "Monte-meubles : non nécessaire"),
+    a.parking.trim() && `Stationnement : ${a.parking.trim()}`,
+    a.hours.trim() && `Horaires : ${a.hours.trim()}`,
+    a.notes.trim(),
+  ].filter((l): l is string => Boolean(l));
+}
+/**
+ * Ce qui manque pour juger la faisabilité d'une livraison avec Mikado Deco :
+ * l'étage et l'ascenseur. Vide sans ligne de livraison.
+ */
+export function accessMissing(s: {
+  access?: DeliveryAccess;
+  extras: { selected: boolean; deliveryFee?: boolean }[];
+}): string[] {
+  if (!s.extras.some((e) => e.selected && e.deliveryFee)) return [];
+  const a = s.access;
+  const out: string[] = [];
+  if (!a?.floor.trim()) out.push("l'étage");
+  if (!a || a.lift === "unknown") out.push("l'ascenseur");
+  return out;
+}
 /** Désignation d'un produit : le tiret sépare le produit et sa finition, partout
  *  (Cyril, 04/12/2026). Shopify écrit « Chaise - Chêne / Noir » pour une variante
  *  à deux options ; on garde « Chaise - Chêne - Noir ». Une barre sans espaces
@@ -107,6 +148,9 @@ export const quoteSchema = z
     terms: text,
     depositPercent: z.number().min(0).max(100).nullable().default(null),
     delivery: text,
+    // Constat 37 : accès au lieu de livraison (étage, ascenseur, monte-meubles,
+    // stationnement, horaires). Absent des anciennes révisions : vide.
+    access: accessSchema.default({}),
     note: text,
     currency: z.literal("EUR"),
     taxesIncluded: z.boolean(),
@@ -340,6 +384,16 @@ export function selectedLines(s: QuoteState) {
     ...s.extras.filter((e) => e.selected),
   ];
 }
+/** Constat 70 : état d'un devis lu sans jamais lever d'erreur ; null s'il est illisible. */
+export function readState(text: string | null | undefined): QuoteState | null {
+  try {
+    const r = quoteSchema.safeParse(JSON.parse(text ?? ""));
+    return r.success ? r.data : null;
+  } catch {
+    return null;
+  }
+}
+
 export function totals(s: QuoteState) {
   const base = s.groups.reduce((n, g) => n + lineTotal(g.items[0]), 0),
     selected = s.groups.reduce(
@@ -585,6 +639,36 @@ export function validityFrom(from: Date = new Date()): string {
     .toISOString()
     .slice(0, 10);
 }
+/**
+ * Dernier instant d'un jour à Bruxelles (23:59:59.999, heure d'été ou
+ * d'hiver), pour une date AAAA-MM-JJ (audit, constat 30). Seule échéance de
+ * validité : PDF, lien et serveur s'y réfèrent.
+ */
+export function endOfBrusselsDay(ymd: string): Date {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const guess = Date.UTC(y, m - 1, d, 23, 59, 59, 999);
+  const offset = (at: number) => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Brussels",
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(new Date(at))
+        .map((x) => [x.type, x.value]),
+    );
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(at / 1000) * 1000;
+  };
+  // Deux passes : le décalage du jour visé, même un jour de changement d'heure.
+  let t = guess - offset(guess);
+  t = guess - offset(t);
+  return new Date(t);
+}
 export function emptyQuote(_taxesIncluded = false): QuoteState {
   return quoteSchema.parse({
     schemaVersion: 2,
@@ -602,6 +686,7 @@ export function emptyQuote(_taxesIncluded = false): QuoteState {
     terms: "À convenir à la commande",
     depositPercent: null,
     delivery: "À confirmer",
+    access: accessSchema.parse({}),
     note: "Les alternatives non retenues sont exclues du total. Les options sont présentées séparément.",
     currency: "EUR",
     taxesIncluded: false,
@@ -797,8 +882,8 @@ export function commercialStatus(q: {
   status: string;
   version: number;
   conversion?: { status: string } | null;
-  /** Décisions en cours ; une commande directe change le libellé. */
-  decisions?: { direct: boolean }[];
+  /** Décisions en cours : commande directe, contresignature, facture (constat 34). */
+  decisions?: { direct: boolean; status?: string }[];
   revisions?: {
     version: number;
     publishedNumber: number | null;
@@ -811,8 +896,13 @@ export function commercialStatus(q: {
   if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
     return "À vérifier";
   if (q.status === "converted") return "Commande créée";
-  if (q.status === "accepted")
-    return q.decisions?.some((d) => d.direct) ? "Commandé directement" : "Accepté par le client";
+  if (q.status === "accepted") {
+    if (q.decisions?.some((d) => d.direct)) return "Commandé directement";
+    const d = q.decisions?.[0];
+    if (d?.status === "signed") return "Contresigné · à facturer";
+    if (d?.status === "invoiced") return "Facturé · commande à créer";
+    return "Accepté par le client";
+  }
   const ready = q.revisions?.find((r) => r.publishedNumber && r.pdfGeneratedAt);
   if (!ready)
     return q.revisions?.some((r) => r.publishedNumber)
@@ -975,4 +1065,26 @@ export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteStat
       ),
     })),
   };
+}
+
+/**
+ * Conditions essentielles d'une commande ferme (audit, constat 29) : tant
+ * qu'elles manquent, le client ne peut donner qu'un accord de principe (une
+ * remarque), jamais une acceptation avec obligation de paiement. Rend ce qui
+ * manque, en mots, vide si tout est fixé.
+ */
+export function missingEssentials(s: {
+  payment: string;
+  delivery: string;
+  shipping: { address1: string; city: string; zip: string };
+  groups: { items: { requiresShipping?: boolean }[] }[];
+}) {
+  const out: string[] = [];
+  if (s.payment === "unspecified" || s.payment === "legacy") out.push("les modalités de paiement");
+  const d = s.delivery.trim().toLowerCase();
+  if (!d || d.startsWith("à confirmer") || d.startsWith("a confirmer")) out.push("la livraison");
+  const ships = s.groups.some((g) => g.items.some((i) => i.requiresShipping !== false));
+  if (ships && !(s.shipping.address1.trim() && s.shipping.city.trim() && s.shipping.zip.trim()))
+    out.push("l'adresse de livraison");
+  return out;
 }

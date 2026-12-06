@@ -9,6 +9,7 @@ import { brandStep, type BrandOrderView } from "../domain/orders";
 import {
   BrandControls,
   BrandLines,
+  BrandSchedule,
   DeliveredControl,
   orderDay,
 } from "../components/orders/OrderControls";
@@ -36,10 +37,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const project = Number(url.searchParams.get("projet")) || null;
   const view = (VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ??
     "a-commander") as View;
-  const { projects, shopifyError } = await loadOrders(c.shop, c.admin, {
+  const { projects, shopifyError, deliveredTotal, deliveredShown } = await loadOrders(c.shop, c.admin, {
     quoteId: project ?? undefined,
   });
-  return { projects, shopifyError, view, project };
+  return { projects, shopifyError, view, project, deliveredTotal, deliveredShown };
 }
 
 type Row = { p: ProjectOrders; b: BrandOrderView };
@@ -69,17 +70,20 @@ function ProjectName({ p }: { p: ProjectOrders }) {
           .filter(Boolean)
           .join(" · ")}
       </small>
+      {p.access.length > 0 && <small className="orders-access">Accès : {p.access.join(" · ")}</small>}
     </div>
   );
 }
 
 export default function Orders() {
-  const { projects, shopifyError, view, project } = useLoaderData<typeof loader>();
+  const { projects, shopifyError, view, project, deliveredTotal, deliveredShown } =
+    useLoaderData<typeof loader>();
   const counts: Record<View, number> = {
     "a-commander": rowsFor(projects, "a-commander").length,
     "en-route": rowsFor(projects, "en-route").length,
     "a-livrer": projects.filter((p) => !p.deliveredAt && p.progress.step === "arrived").length,
-    livres: projects.filter((p) => p.deliveredAt).length,
+    // Constat 76 : compté sur l'ensemble, même si seuls les plus récents s'affichent.
+    livres: deliveredTotal,
   };
   const base = project ? `?projet=${project}&` : "?";
   const brands = byBrand(rowsFor(projects, view));
@@ -134,7 +138,8 @@ export default function Orders() {
                 {rows.map(({ p, b }) => (
                   <li key={p.quoteId}>
                     <ProjectName p={p} />
-                    <BrandLines brand={b} />
+                    <BrandLines brand={b} quoteId={p.quoteId} editable />
+                    <BrandSchedule brand={b} />
                     <BrandControls quoteId={p.quoteId} brand={b} />
                   </li>
                 ))}
@@ -148,6 +153,12 @@ export default function Orders() {
               : "Aucune commande en route."}
           </p>
         ))}
+      {view === "livres" && deliveredTotal > deliveredShown && (
+        <p className="notice">
+          Les {deliveredShown} livraisons les plus récentes sur {deliveredTotal}. Les
+          projets non livrés sont tous affichés dans les autres onglets.
+        </p>
+      )}
       {(view === "a-livrer" || view === "livres") &&
         (toDeliver.length ? (
           <section className="list-card orders-group">

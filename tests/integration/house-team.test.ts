@@ -7,7 +7,7 @@ import { publishQuote } from "../../app/services/conversion.server";
 import { saveFirm } from "../../app/services/firm.server";
 import { createShare } from "../../app/services/share.server";
 import { setMailTransport } from "../../app/services/mail.server";
-import { acceptProposal, signDecision } from "../../app/services/decision.server";
+import { acceptProposal, signDecision, signPreview } from "../../app/services/decision.server";
 import { houseTeam } from "../../app/services/auth.server";
 import { ownerScope, type Context } from "../../app/services/context.server";
 import { openQuotes } from "../../app/services/catalog-quote.server";
@@ -21,7 +21,10 @@ const line = (id: string, price: number) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price });
 function state(title: string): QuoteState {
   const s = emptyQuote();
-  return { ...s, project: title, client: "Client Fictif", groups: [
+  // Conditions essentielles fixées : l'offre peut être acceptée ferme (constat 29).
+  return { ...s, project: title, client: "Client Fictif", payment: "full", terms: "Comptant à la commande",
+    delivery: "Livraison sous 6 semaines",
+    shipping: { ...s.shipping, address1: "Rue Haute 1", city: "Bruxelles", zip: "1000" }, groups: [
     { id: "g", section: "Salon", sectionId: "s", selected: "a", syncQty: true, items: [line("a", 100000)] },
   ] };
 }
@@ -83,7 +86,10 @@ test("comptes boutique : un collègue contresigne, un architecte externe non", a
       () => signDecision(shop, q.id, { id: archi.id, role: "architect", name: archi.name }, { name: "Archi Externe", confirm: "on" }),
       /Seul l'architecte/,
     );
-    await signDecision(shop, q.id, { id: b.id, role: "architect", name: b.name }, { name: "Boutique B2", confirm: "on" });
+    const me = { id: b.id, role: "architect", name: b.name };
+    const seal = (await signPreview(shop, q.id, me))?.seal ?? "";
+    assert.ok(seal, "le collègue voit le montant à contresigner");
+    await signDecision(shop, q.id, me, { name: "Boutique B2", confirm: "on", seal });
     const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id } });
     assert.equal(d.architectUserId, b.id);
     assert.equal(JSON.parse(d.billing!).kind, "direct");

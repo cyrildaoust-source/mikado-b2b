@@ -10,6 +10,7 @@ import {
   type QuoteState,
   type Line,
   DELIVERY_WISH_NOTE,
+  accessLines,
 } from "../domain/quote";
 import { billingMilestones } from "../domain/billing";
 import { LegacyQuoteDocument } from "./LegacyQuoteDocument";
@@ -58,6 +59,7 @@ export function QuoteDocument({
     tax = f.tax,
     net = f.net,
     breakdown = costBreakdown(s),
+    access = accessLines(s.access),
     roundingAdjustment = net - breakdown.total,
     taxLines = f.taxLines,
     schedule = f.complete ? billingMilestones(s) : [];
@@ -206,7 +208,7 @@ export function QuoteDocument({
       <div className="doc-project">
         <strong>{s.project}</strong>
         <span>
-          Valable jusqu’au {s.validity.split("-").reverse().join("/")}
+          Valable jusqu’au {s.validity.split("-").reverse().join("/")} à 23 h 59 (heure de Bruxelles)
         </span>
       </div>
       <p className="doc-tax-note">
@@ -328,6 +330,12 @@ export function QuoteDocument({
             {s.delivery}
             <small className="doc-delivery-note">{DELIVERY_WISH_NOTE}</small>
           </p>
+          {access.length > 0 && (
+            <>
+              <h3>ACCÈS</h3>
+              <p>{access.join(" · ")}</p>
+            </>
+          )}
           <h3>REMARQUES</h3>
           <p className="preline">{s.note}</p>
           {/* Les conditions de Mikado Deco ne valent pas pour l'offre d'un cabinet. */}

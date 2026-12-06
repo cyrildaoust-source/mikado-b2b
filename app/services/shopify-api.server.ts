@@ -10,6 +10,7 @@ import {
   fiscalTotals,
   assertPriced,
   grossUnit,
+  accessLines,
   type QuoteState,
   type Line,
 } from "../domain/quote";
@@ -23,6 +24,45 @@ export class ShopifyRejected extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ShopifyRejected";
+  }
+}
+/**
+ * Constat 79 : Shopify n'a pas répondu à temps. Pour une lecture, la page
+ * montre ce qu'elle a ; pour une écriture, le résultat est incertain et se
+ * vérifie avant toute nouvelle tentative (jamais une rejection définitive).
+ */
+export class ShopifyTimeout extends Error {
+  constructor(public readonly write: boolean) {
+    super(
+      write
+        ? "Shopify n'a pas confirmé à temps. Vérifiez le résultat avant de relancer."
+        : "Shopify répond lentement. Réessayez dans un instant.",
+    );
+    this.name = "ShopifyTimeout";
+  }
+}
+/** Délais maximaux, en millisecondes : lecture 8 s, écriture 20 s. */
+export function shopifyTimeout(write: boolean) {
+  const raw = Number(
+    process.env[write ? "SHOPIFY_WRITE_TIMEOUT_MS" : "SHOPIFY_READ_TIMEOUT_MS"],
+  );
+  return Number.isFinite(raw) && raw > 0 ? raw : write ? 20_000 : 8_000;
+}
+const isWrite = (query: string) => /^\s*(#[^\n]*\n\s*)*mutation\b/.test(query);
+async function bounded<T>(work: Promise<T>, write: boolean): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new ShopifyTimeout(write)),
+          shopifyTimeout(write),
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 export function definiteRejection(error: unknown) {
@@ -70,13 +110,23 @@ export async function gql<T>(
 ): Promise<T> {
   // Seau de points Shopify vide : il se remplit en une ou deux secondes.
   let response: Response | null = null,
-    body: { errors?: { extensions?: { code?: string } }[]; data?: unknown } = {};
+    body: { errors?: { extensions?: { code?: string } }[]; data?: unknown } =
+      {};
+  const write = isWrite(query);
   for (let wait = 0; wait <= 2000; wait += 1000) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     try {
-      response = await admin.graphql(query, { variables });
-      body = await response.json();
+      // Constat 79 : chaque appel a un délai maximal, corps compris.
+      const r = await bounded(
+        admin
+          .graphql(query, { variables })
+          .then(async (res) => ({ res, json: await res.json() })),
+        write,
+      );
+      response = r.res;
+      body = r.json;
     } catch (e) {
+      if (e instanceof ShopifyTimeout) throw e;
       if (wait < 2000 && /throttl/i.test(String(e))) continue;
       throw e;
     }
@@ -115,12 +165,15 @@ export async function shopInfo(admin: Admin | null) {
       taxesIncluded: false,
     };
   // Nom, devise et TVA incluse : lus une fois toutes les 10 minutes, pas avant chaque recherche.
-  return memo("shop", 600000, async () =>
-    (
-      await gql<{
-        shop: { name: string; currencyCode: string; taxesIncluded: boolean };
-      }>(admin, operations.shop)
-    ).shop,
+  return memo(
+    "shop",
+    600000,
+    async () =>
+      (
+        await gql<{
+          shop: { name: string; currencyCode: string; taxesIncluded: boolean };
+        }>(admin, operations.shop)
+      ).shop,
   );
 }
 export const demoLines: Line[] = [
@@ -212,8 +265,9 @@ export async function products(
   }>(admin, operations.products, {
     // scope : limite de l'outil pro (fiches actives ou brouillons, marques visibles).
     query:
-      [scope, search ? `(${searchPrefix(search)})` : ""].filter(Boolean).join(" AND ") ||
-      undefined,
+      [scope, search ? `(${searchPrefix(search)})` : ""]
+        .filter(Boolean)
+        .join(" AND ") || undefined,
     after,
   });
   return {
@@ -291,8 +345,9 @@ export function draftInput(
   if (!s.shipping.address1 || !s.shipping.city || !s.shipping.zip)
     throw Error("Complétez l’adresse de livraison pour calculer les taxes.");
   const adjustmentLine = roundingAdjustment
-    ? lines.find((line) => line.deliveryFee && line.taxable && line.qty === 1) ||
-      lines.find((line) => line.taxable && line.qty === 1)
+    ? lines.find(
+        (line) => line.deliveryFee && line.taxable && line.qty === 1,
+      ) || lines.find((line) => line.taxable && line.qty === 1)
     : null;
   if (roundingAdjustment && !adjustmentLine)
     throw Error("Aucune ligne ne permet de corriger l’arrondi Shopify.");
@@ -302,7 +357,7 @@ export function draftInput(
     email: s.email || undefined,
     shippingAddress: s.shipping,
     billingAddress: s.billingSame ? s.shipping : s.billing,
-    note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison souhaitée : ${s.delivery}\nTVA client : ${s.customerVat}\n${s.note}`,
+    note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison souhaitée : ${s.delivery}\n${accessLines(s.access).length ? `Accès : ${accessLines(s.access).join(" · ")}\n` : ""}TVA client : ${s.customerVat}\n${s.note}`,
     tags: ["mikado-devis", tag],
     acceptAutomaticDiscounts: false,
     allowDiscountCodesInCheckout: false,
@@ -318,7 +373,8 @@ export function draftInput(
         l.id === adjustmentLine?.id
           ? basePrice + roundingAdjustment
           : basePrice;
-      if (price < 0) throw Error("L’ajustement d’arrondi rend un prix invalide.");
+      if (price < 0)
+        throw Error("L’ajustement d’arrondi rend un prix invalide.");
       return {
         quantity: l.qty,
         uuid: l.id,
@@ -427,7 +483,10 @@ export async function calculate(
   const taxLines = [...bins]
     .sort(([a], [b]) => a - b)
     .map(([rate, amount]) => ({ rate, amount }));
-  const totalQuantity = input.lineItems.reduce((sum, item) => sum + item.quantity, 0),
+  const totalQuantity = input.lineItems.reduce(
+      (sum, item) => sum + item.quantity,
+      0,
+    ),
     roundingTolerance = Math.max(1, totalQuantity),
     lineMatch =
       d.lineItems.length === input.lineItems.length &&
@@ -440,8 +499,7 @@ export async function calculate(
             : i.originalUnitPriceWithCurrency.amount,
         );
         const expected = Math.round(
-          (price * i.quantity * (100 - (i.appliedDiscount?.value || 0))) /
-            100,
+          (price * i.quantity * (100 - (i.appliedDiscount?.value || 0))) / 100,
         );
         return (
           Math.abs(
@@ -488,11 +546,7 @@ export async function prepareCalculation(
     calculation = await calculate(admin, s, input),
     fiscal = fiscalTotals(s),
     adjustment = fiscal.gross - calculation.total;
-  if (
-    shop.taxesIncluded &&
-    adjustment !== 0 &&
-    Math.abs(adjustment) <= 100
-  ) {
+  if (shop.taxesIncluded && adjustment !== 0 && Math.abs(adjustment) <= 100) {
     try {
       const adjustedInput = draftInput(
           s,
@@ -696,8 +750,7 @@ export async function verifyCreatedDraft(
           : i.originalUnitPriceWithCurrency.amount,
       );
       const expectedTotal = Math.round(
-        (price * i.quantity * (100 - (i.appliedDiscount?.value || 0))) /
-          100,
+        (price * i.quantity * (100 - (i.appliedDiscount?.value || 0))) / 100,
       );
       return (
         l.discountedTotalSet.presentmentMoney.currencyCode === "EUR" &&

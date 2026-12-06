@@ -24,8 +24,8 @@
   --line-hover: #cfcfcc;
   --ink: #111111;
   --ink-hover: #2b2b2b;
-  --ink-2: #6f6f6c;
-  --ink-3: #9a9a96;
+  --ink-2: #5d5d5a;
+  --ink-3: #686865; /* constat 51 : 4,5 pour 1 au moins sur les fonds clairs (était #9a9a96, 2,82) */
   --brass: #8a6a3d;
   --brass-bg: #f6f2ec;
   --t-title: 22px;
@@ -887,6 +887,18 @@ dialog::backdrop {
 }
 .share-panel:not(:has(.share-url)) .share-actions {
   justify-content: flex-end;
+}
+/* Notes, erreurs et confirmation passent sous la ligne, sur toute la largeur
+   (une note tombait dans la colonne du bouton et poussait celui-ci sous le
+   catalogue). */
+.share-panel:not(:has(.share-url)) > .share-head {
+  grid-area: 1 / 1;
+}
+.share-panel:not(:has(.share-url)) > .share-actions {
+  grid-area: 1 / 2;
+}
+.share-panel:not(:has(.share-url)) > :not(.share-head, .share-actions) {
+  grid-column: 1 / -1;
 }
 
 /* Prix pro : gris discret, il reste lisible sans tirer l'œil */
@@ -1799,6 +1811,10 @@ dialog::backdrop {
 .pro-footer a {
   color: var(--ink-3);
   text-decoration: none;
+  /* Constat 53 : cible de 24 px au moins, 44 px au doigt. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 .pro-footer a:hover {
   color: var(--ink);
@@ -1809,6 +1825,13 @@ dialog::backdrop {
 @media (max-width: 700px) {
   .pro-footer {
     flex-direction: column;
+    gap: 0;
+  }
+  .pro-footer span {
+    margin-bottom: 6px;
+  }
+  .pro-footer a {
+    min-height: 44px;
   }
 }
 
@@ -2751,4 +2774,17 @@ button.primary.pdf-action:hover:not(:disabled) {
 .address-search .field-hint {
   margin: 4px 0 0;
   font-size: var(--t-small);
+}
+/* Constat 56 : à 320 px, les trois onglets tiennent sur la largeur. */
+@media (max-width: 420px) {
+  .account-tabs {
+    width: 100%;
+  }
+  .account-tabs a {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 6px;
+    font-size: 13px;
+    text-align: center;
+  }
 }

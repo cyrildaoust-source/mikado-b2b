@@ -116,3 +116,12 @@ test("prix TVAC affiché : le prix de la boutique, pas 54,99 € pour 55 €", (
   // Un HTVA saisi tel quel reste proche du calcul exact (moins d'un centime).
   assert.ok(Math.abs(displayGross(12345) - 12345 * 1.21) < 1.5);
 });
+
+// Audit, constat 28 : barème en vigueur (Cyril, 05/12/2026 : 40 % toujours,
+// sans plafond « petit projet »). Les CGV publiées disent 50 % au-dessus de
+// 5 000 € : écart à trancher, ce test fige la règle actuelle aux bornes.
+test("acompte pro : 40 % à 4 999,99 €, 5 000 €, 5 000,01 € et 10 000 €", async () => {
+  const { proDeposit } = await import("../app/domain/pro-deposit");
+  for (const net of [499999, 500000, 500001, 1000000])
+    assert.deepEqual(proDeposit(net, null), { percent: 40, small: false, amount: Math.round(net * 0.4) });
+});

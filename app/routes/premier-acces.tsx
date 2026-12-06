@@ -25,7 +25,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (existing) {
     if (!existing.active || existing.role !== "admin")
       throw redirect("/connexion");
-    return redirect(`/invitation/${await createInvite(existing.id)}`);
+    return redirect(`/invitation/${await createInvite(existing.id, "recovery")}`);
   }
   if ((await db.user.count()) > 0) throw redirect("/connexion");
   const user = await db.user.create({

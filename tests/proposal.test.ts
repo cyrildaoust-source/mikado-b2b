@@ -45,3 +45,15 @@ test("choix du client : rien d'autre ne bouge", () => {
   assert.equal(r.extras.find((e) => e.id === "opt")!.selected, true);
   assert.deepEqual(initialChoices(s), { groups: { g: "a" }, options: { opt: false } });
 });
+
+test("constat 29 : conditions essentielles d'une commande ferme", async () => {
+  const { emptyQuote, missingEssentials } = await import("../app/domain/quote");
+  const s = emptyQuote();
+  s.groups = [{ id: "g", section: "S", sectionId: "s", selected: "a", syncQty: true, items: [{ requiresShipping: true } as never] }];
+  assert.deepEqual(missingEssentials(s), ["les modalités de paiement", "la livraison", "l'adresse de livraison"]);
+  const ok = { ...s, payment: "full", delivery: "Sous 6 semaines", shipping: { ...s.shipping, address1: "Rue 1", city: "Bruxelles", zip: "1000" } };
+  assert.deepEqual(missingEssentials(ok), []);
+  // Retrait au showroom (rien à livrer) : pas d'adresse exigée.
+  const pickup = { ...ok, shipping: s.shipping, groups: [{ ...s.groups[0], items: [{ requiresShipping: false } as never] }] };
+  assert.deepEqual(missingEssentials(pickup), []);
+});

@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { money } from "../../domain/quote";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
 import {
   FOLLOW_UP_DAYS,
+  afterOrder,
   percent,
   type ClassStatus,
 } from "../../domain/dashboard";
@@ -46,9 +48,6 @@ type Todo = {
   tone: "warning" | "critical" | "info" | "success";
   rank: number;
 };
-
-// Libellé de la liste des devis quand le client a accepté en ligne.
-const ACCEPTED = "Accepté par le client";
 
 /** Ce qu'il y a à faire, du plus urgent au moins urgent. */
 function todos(quotes: DashboardQuote[]): Todo[] {
@@ -96,13 +95,14 @@ function todos(quotes: DashboardQuote[]): Todo[] {
         tone: "warning",
         text: `Relancer le client : devis envoyé ${ago(q.sentDays)}`,
       });
-    // Accepté en ligne : il reste à contresigner, plus rien à envoyer.
-    if (q.stage === "ready" && q.label === ACCEPTED)
+    // Constat 34 : la tâche vient de la décision, pas du libellé ni du marquage
+    // d'envoi. Contresigné ou facturé : plus rien à signer.
+    if (q.stage === "accepted" && q.decision?.status === "accepted" && !q.decision.direct)
       out.push({
         q,
         rank: 0,
         tone: "success",
-        text: "Accepté par le client : à contresigner dans les 48 h",
+        text: `Accepté par le client : à contresigner, objectif le ${day(q.decision.deadline)}`,
       });
     else if (q.stage === "ready")
       out.push({
@@ -225,8 +225,9 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
           <span>
             <strong>Bonus de bienvenue : votre premier devis accepté compte double</strong>
             <span>
-              S'il est accepté dans les 60 jours suivant votre inscription, son
-              montant compte deux fois pour atteindre le palier suivant.
+              {tier.welcomeUntil
+                ? `S'il est accepté au plus tard le ${longDate(tier.welcomeUntil)}, son montant compte deux fois pour atteindre le palier suivant. Il compte à la commande confirmée, ou à la facture de Mikado Deco pour une commande sans boutique.`
+                : "S'il est accepté dans les 60 jours suivant votre inscription, son montant compte deux fois pour atteindre le palier suivant."}
             </span>
           </span>
         </p>
@@ -254,6 +255,39 @@ export function Swatch({ name, small }: { name: string; small?: boolean }) {
     >
       {!m && name.trim().charAt(0).toUpperCase()}
     </span>
+  );
+}
+
+/** Constat 15 : nouveau cumul après une commande, bonus compris. */
+function OrderSimulation({ tier }: { tier: ClassStatus }) {
+  const [euros, setEuros] = useState("");
+  const cents = Math.round(Number(euros.replace(",", ".")) * 100) || 0;
+  const r = cents > 0 ? afterOrder(tier, cents) : null;
+  return (
+    <div className="dash-simulation">
+      <label>
+        Simuler une commande au prix pro HTVA (€)
+        <input
+          inputMode="decimal"
+          value={euros}
+          placeholder="Ex. 5000"
+          onChange={(e) => setEuros(e.currentTarget.value)}
+        />
+      </label>
+      {r && (
+        <p role="status">
+          Elle compterait pour {money(r.counted)}
+          {tier.welcome === "open" ? " (bonus de bienvenue)" : ""} : cumul de{" "}
+          {money(r.volume)} sur 12 mois.{" "}
+          {r.reaches
+            ? `Statut ${r.reaches.name} atteint, ${percent(r.reaches.discount)} de remise.`
+            : tier.next
+              ? `Encore ${money(r.remaining)} pour le statut ${tier.next.name}.`
+              : ""}{" "}
+          Exemple, pas un engagement.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -296,6 +330,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
               Vous en êtes à {money(tier.volume)} sur les 12 derniers mois.
             </small>
             <TierPromise tier={tier} />
+            <OrderSimulation tier={tier} />
           </>
         ) : (
           <>
@@ -340,12 +375,15 @@ export function DashboardView({
     .filter((q) => q.stage === "sent")
     .sort((a, b) => (a.sentAt || "").localeCompare(b.sentAt || ""));
   const ordered = quotes
-    .filter((q) => q.stage === "ordered" || q.progress)
+    .filter((q) => q.stage === "ordered" || q.stage === "accepted" || q.progress)
     .slice(0, 12);
   const preparing = quotes
     .filter((q) => q.stage === "draft" || q.stage === "ready")
     .slice(0, 5);
   const todo = todos(quotes);
+  const toSign = quotes.filter(
+    (q) => q.stage === "accepted" && q.decision?.status === "accepted" && !q.decision.direct,
+  ).length;
   const todayIso = new Date().toISOString().slice(0, 10);
   const today = new Date().toLocaleDateString("fr-BE", {
     weekday: "long",
@@ -358,6 +396,7 @@ export function DashboardView({
       `${plural(counts.sent, "devis attend", "devis attendent")} la réponse ${counts.sent > 1 ? "des clients" : "du client"}`,
     data.followUps &&
       `${plural(data.followUps, "est à relancer", "sont à relancer")}`,
+    toSign && `${plural(toSign, "accord attend", "accords attendent")} votre contresignature`,
     counts.ordered &&
       `${plural(counts.ordered, "commande", "commandes")} en cours`,
   ].filter(Boolean);
@@ -470,13 +509,15 @@ export function DashboardView({
                   : "aucun devis envoyé"}
               </small>
             </Link>
-            <Link to="/app/devis?status=ordered" className="dash-stat">
+            <Link to="/app/devis?status=accepted" className="dash-stat">
               <span>Acceptés</span>
-              <strong>{counts.ordered}</strong>
+              <strong>{counts.accepted + counts.ordered}</strong>
               <small>
-                {counts.ordered
-                  ? `${money(data.orderedTotal)} HTVA`
-                  : "aucune commande"}
+                {toSign
+                  ? `dont ${plural(toSign, "à contresigner", "à contresigner")}`
+                  : counts.accepted + counts.ordered
+                    ? `${money(data.orderedTotal)} HTVA`
+                    : "aucun accord"}
               </small>
             </Link>
             <Link
@@ -594,8 +635,8 @@ export function DashboardView({
           >
             <div className="dash-section-head">
               <h2 id="dash-orders">Devis acceptés et commandes</h2>
-              {counts.ordered > 0 && (
-                <Link to="/app/devis?status=ordered">Voir tout</Link>
+              {counts.accepted + counts.ordered > 0 && (
+                <Link to="/app/devis?status=accepted">Voir tout</Link>
               )}
             </div>
             {ordered.length ? (
@@ -635,7 +676,13 @@ export function DashboardView({
                               ? q.delivery || "Confirmée"
                               : q.stage === "ordered"
                                 ? "Provisoire"
-                                : "Contresigné"}
+                                : q.decision?.direct
+                                  ? "Commandé directement"
+                                  : q.decision?.status === "accepted"
+                                    ? "À contresigner"
+                                    : q.decision?.status === "invoiced"
+                                      ? "Facturé"
+                                      : "Contresigné"}
                           </s-badge>
                           <small>
                             {q.orderName}

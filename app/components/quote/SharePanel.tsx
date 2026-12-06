@@ -18,21 +18,32 @@ export function SharePanel({
   publishedNumber,
   share,
   disabled,
+  missing = [],
 }: {
+  /** Conditions essentielles manquantes : le client ne pourra donner qu'un accord de principe. */
+  missing?: string[];
   version: number;
   publishedNumber: number | null;
   share: ActiveShare | null;
   disabled?: boolean;
 }) {
   const f = useFetcher<{ ok?: string; error?: string; shareUrl?: string }>();
+  const mark = useFetcher();
   const [copied, setCopied] = useState(false);
+  // Constat 21 : remplacer un lien vivant se confirme d'abord.
+  const [confirming, setConfirming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const busy = f.state !== "idle";
   // Action en cours, lue dans la requête du fetcher : le bouton déclenché dit
   // ce qui se passe, les autres restent bloqués (pas de double envoi).
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
   const url = f.data?.shareUrl;
-  useEffect(() => setCopied(false), [url]);
+  useEffect(() => {
+    setCopied(false);
+    setConfirming(false);
+  }, [url]);
+  const noteCopied = () =>
+    mark.submit({ intent: "share-copied", version }, { method: "post" });
   const copy = async () => {
     if (!url) return;
     try {
@@ -41,6 +52,7 @@ export function SharePanel({
     } catch {
       input.current?.select();
     }
+    noteCopied();
   };
   const live = share && !share.expired;
   const older = live && share.version !== version;
@@ -51,9 +63,10 @@ export function SharePanel({
         {live ? (
           <span className="muted">
             Lien actif · R{share.publishedNumber} · valable jusqu’au{" "}
-            {day(share.expiresAt)} ·{" "}
+            {day(share.expiresAt)} à 23 h 59 ·{" "}
+            {share.copiedAt ? `copié le ${day(share.copiedAt)}` : "pas encore copié"} ·{" "}
             {share.views
-              ? `ouvert ${share.views} fois, la dernière le ${day(share.lastViewedAt!)}`
+              ? `lien ouvert ${share.views} fois, la dernière le ${day(share.lastViewedAt!)} (lecteur non vérifié)`
               : "pas encore ouvert"}
           </span>
         ) : share?.expired ? (
@@ -64,10 +77,22 @@ export function SharePanel({
           </span>
         )}
       </div>
+      {missing.length > 0 && (
+        <p className="notice">
+          Votre client ne pourra donner qu'un accord de principe : précisez{" "}
+          {missing.join(", ")} pour qu'il puisse accepter ferme.
+        </p>
+      )}
       {older && (
         <p className="notice">
           Le lien montre encore R{share.publishedNumber}. Créez un nouveau lien
           pour partager R{publishedNumber} ; l’ancien cessera de fonctionner.
+        </p>
+      )}
+      {live && !url && !share.copiedAt && !share.views && (
+        <p className="notice">
+          Ce lien n’a été ni copié ni ouvert. Il ne peut plus être affiché :
+          si vous ne l’avez pas envoyé, remplacez-le, votre client n’a rien reçu.
         </p>
       )}
       {url && (
@@ -78,6 +103,7 @@ export function SharePanel({
             value={url}
             aria-label="Lien de la proposition"
             onFocus={(e) => e.currentTarget.select()}
+            onCopy={noteCopied}
           />
           <button type="button" className="primary" onClick={copy}>
             {copied ? "Copié" : "Copier le lien"}
@@ -94,35 +120,74 @@ export function SharePanel({
           {f.data.ok}
         </p>
       )}
-      <f.Form method="post" className="share-actions">
-        <input type="hidden" name="version" value={version} />
-        <button
-          name="intent"
-          value="share"
-          disabled={disabled || busy}
-          aria-busy={pending === "share" || undefined}
-          className={live ? undefined : "primary"}
-        >
-          {pending === "share"
-            ? live
-              ? "Remplacement du lien…"
-              : "Création du lien…"
-            : live
-              ? "Remplacer le lien"
-              : "Créer le lien"}
-        </button>
-        {live && (
-          <button
-            name="intent"
-            value="unshare"
-            className="text-button"
-            disabled={disabled || busy}
-            aria-busy={pending === "unshare" || undefined}
-          >
-            {pending === "unshare" ? "Retrait du lien…" : "Retirer le lien"}
-          </button>
-        )}
-      </f.Form>
+      {confirming && live ? (
+        <f.Form method="post" className="share-confirm" role="group" aria-label="Remplacer le lien">
+          <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="replace" value="1" />
+          <p className="notice">
+            {share.views
+              ? `Votre client a déjà ouvert ce lien ${share.views} fois. `
+              : share.copiedAt
+                ? "Ce lien a été copié, il a peut-être été envoyé. "
+                : ""}
+            Le remplacer l’arrête aussitôt : il faudra envoyer le nouveau lien
+            à votre client.
+          </p>
+          <div className="share-actions">
+            <button
+              name="intent"
+              value="share"
+              className="primary"
+              disabled={disabled || busy}
+              aria-busy={pending === "share" || undefined}
+            >
+              {pending === "share" ? "Remplacement du lien…" : "Confirmer le remplacement"}
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy}
+              onClick={() => setConfirming(false)}
+            >
+              Garder le lien actuel
+            </button>
+          </div>
+        </f.Form>
+      ) : (
+        <f.Form method="post" className="share-actions">
+          <input type="hidden" name="version" value={version} />
+          {live ? (
+            <button
+              type="button"
+              disabled={disabled || busy}
+              onClick={() => setConfirming(true)}
+            >
+              Remplacer le lien
+            </button>
+          ) : (
+            <button
+              name="intent"
+              value="share"
+              disabled={disabled || busy}
+              aria-busy={pending === "share" || undefined}
+              className="primary"
+            >
+              {pending === "share" ? "Création du lien…" : "Créer le lien"}
+            </button>
+          )}
+          {live && (
+            <button
+              name="intent"
+              value="unshare"
+              className="text-button"
+              disabled={disabled || busy}
+              aria-busy={pending === "unshare" || undefined}
+            >
+              {pending === "unshare" ? "Retrait du lien…" : "Retirer le lien"}
+            </button>
+          )}
+        </f.Form>
+      )}
     </section>
   );
 }

@@ -1,13 +1,17 @@
 import { SharePanel } from "./quote/SharePanel";
-import { DecisionPanel } from "./quote/DecisionPanel";
+import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
-import type { CurrentDecision, DirectOrderPreview } from "../services/decision.server";
+import type {
+  CurrentDecision,
+  DirectOrderPreview,
+  SignPreview,
+} from "../services/decision.server";
 import type { QuoteFeedbackView } from "../services/feedback.server";
 import type { ProjectOrders } from "../services/orders.server";
 import { FeedbackPanel } from "./quote/FeedbackPanel";
 import { ProjectOrdersPanel } from "./orders/OrderControls";
 import type { ActiveShare } from "../services/share.server";
-import { ProPrice } from "./ProPrice";
+import { ProPrice, usePresentation } from "./ProPrice";
 import { proBilling, publicMerchandise } from "../domain/pro";
 import { NumberField } from "./quote/NumberField";
 import { useEffect, useRef, useState } from "react";
@@ -21,6 +25,7 @@ import {
 } from "react-router";
 import { SaveBar } from "@shopify/app-bridge-react";
 import {
+  missingEssentials,
   applyMikadoPolicy,
   commercialStatus,
   quoteSchema,
@@ -58,6 +63,9 @@ import { chooseFinish } from "./catalog/FinishChooser";
 import { Modal } from "./quote/Modal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
+import { fetchPdf } from "../lib/pdf-download";
+import { DraftConflict, SyncLine } from "./quote/DraftConflict";
+import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
 import { LotRow } from "./quote/LotRow";
 import { ProductInfo } from "./quote/ProductInfo";
@@ -122,6 +130,8 @@ export default function Editor({
   odooUrl,
   share = null,
   decision = null,
+  signPreview = null,
+  supplier = null,
   signerName = "",
   canSign = false,
   directOrder = null,
@@ -135,8 +145,15 @@ export default function Editor({
   /** Délai de la marque par variante Shopify (référence en démo), mis en forme. */
   leadTimes?: Record<string, string>;
   /** En-tête de l'aperçu du PDF : l'émetteur du devis, sans le logo en base64. */
-  previewSeller?: { seller: Omit<Seller, "logo">; logoSrc: string | null } | null;
+  previewSeller?: {
+    seller: Omit<Seller, "logo">;
+    logoSrc: string | null;
+  } | null;
   decision?: CurrentDecision | null;
+  /** Coût pro de la sélection finale, montré avant la contresignature. */
+  signPreview?: SignPreview | null;
+  /** Fournisseur des achats au prix pro : dénomination et numéro. */
+  supplier?: Supplier | null;
   feedbacks?: QuoteFeedbackView[];
   orders?: ProjectOrders | null;
   ordersEditable?: boolean;
@@ -161,12 +178,24 @@ export default function Editor({
   actor: string | null;
   result?: { ok?: string; error?: string };
 }) {
+  // Constat 13 : en mode présentation, ni commande directe ni prix pro.
+  const presenting = usePresentation();
   const draft = useDraft(
       q.state,
       actor ? `mikado-draft:${shop}:${actor}:${q.id}` : null,
       q.version,
+      String(q.updatedAt),
     ),
     { state: s, dirty, change } = draft;
+  // Constat 59 : saisie récupérée dans ce nouveau devis, la copie locale de
+  // l'ancien n'a plus lieu d'être.
+  useEffect(() => {
+    const from = new URLSearchParams(window.location.search).get("recupere");
+    if (!from || !actor || !/^\d+$/.test(from)) return;
+    for (const { key } of entriesFor(window.localStorage, `mikado-draft:${shop}:${actor}:${from}`))
+      removeEntry(window.localStorage, key);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   // Fiche résumée d'un produit du devis, ouverte d'un clic sur le produit.
   const [infoLine, setInfoLine] = useState<Line | null>(null);
   const revalidator = useRevalidator();
@@ -181,6 +210,7 @@ export default function Editor({
     navigation = useNavigation(),
     navigate = useNavigate();
   const [error, setError] = useState(""),
+    [pdfWait, setPdfWait] = useState(""),
     [working, setWorking] = useState(false),
     [picker, setPicker] = useState<Target | null>(null),
     [custom, setCustom] = useState<Target | null>(null),
@@ -230,7 +260,7 @@ export default function Editor({
     }
   }, [result]);
   // Hors Shopify, chaque modification s'enregistre seule, sans bouton.
-  const autosave = useFetcher<{ ok?: string; error?: string }>(),
+  const autosave = useFetcher<{ ok?: string; error?: string; version?: number }>(),
     autoSaving = autosave.state !== "idle",
     autoSent = useRef<QuoteState | null>(null),
     autoFailed = useRef<QuoteState | null>(null),
@@ -249,14 +279,14 @@ export default function Editor({
       autosave.submit(
         {
           intent: "save",
-          version: q.version,
+          version: draft.baseVersion,
           state: JSON.stringify(parsed.data),
         },
         { method: "post" },
       );
     }, 700);
     return () => clearTimeout(t);
-  }, [auto, dirty, autoSaving, busy, s, q.version]);
+  }, [auto, dirty, autoSaving, busy, s, draft.baseVersion]);
   useEffect(() => {
     if (autosave.state !== "idle" || !autosave.data) return;
     if (autosave.data.error) {
@@ -264,6 +294,10 @@ export default function Editor({
       setError(autosave.data.error);
     } else if (autoSent.current === s) {
       draft.saved();
+      setError("");
+    } else if (typeof autosave.data.version === "number") {
+      // La saisie a continué pendant l'envoi : la suite part de la version enregistrée.
+      draft.rebase(autosave.data.version);
       setError("");
     }
   }, [autosave.state, autosave.data]);
@@ -303,7 +337,7 @@ export default function Editor({
       submit(
         {
           intent,
-          version: q.version,
+          version: draft.baseVersion,
           state: JSON.stringify(parsed.data),
           ...extra,
         },
@@ -314,11 +348,7 @@ export default function Editor({
   function remove(id: string) {
     change((current) => removeLine(current, id), true);
   }
-  function add(
-    items: (Line | Customer)[],
-    target: Target,
-    reversible = false,
-  ) {
+  function add(items: (Line | Customer)[], target: Target, reversible = false) {
     if (target.kind === "customers") {
       const c = items[0] as Customer;
       setClientDraft(fromCustomer(draftFrom(s), c));
@@ -331,8 +361,14 @@ export default function Editor({
       id: crypto.randomUUID(),
     }));
     if (target.lot) {
-      const lot = s.groups.flatMap((g) => g.items).find((i) => i.id === target.lot);
-      if (lot?.parts?.some((p) => lines.some((l) => l.variantId && l.variantId === p.variantId))) {
+      const lot = s.groups
+        .flatMap((g) => g.items)
+        .find((i) => i.id === target.lot);
+      if (
+        lot?.parts?.some((p) =>
+          lines.some((l) => l.variantId && l.variantId === p.variantId),
+        )
+      ) {
         setError(
           `Ce produit est déjà dans le lot « ${lot.name} ». Changez sa quantité dans le lot.`,
         );
@@ -351,7 +387,11 @@ export default function Editor({
           l.variantId ? [l.variantId, l.name] : [l.name],
         ),
       );
-      if (lines.some((l) => (l.variantId && taken.has(l.variantId)) || taken.has(l.name))) {
+      if (
+        lines.some(
+          (l) => (l.variantId && taken.has(l.variantId)) || taken.has(l.name),
+        )
+      ) {
         setError(
           `Cette variante est déjà proposée pour « ${g?.items[0].name || "ce produit"} ». Choisissez une autre finition ou un autre produit.`,
         );
@@ -440,10 +480,10 @@ export default function Editor({
         action: target.lot
           ? "Ajouter au lot"
           : target.extra
-          ? "Ajouter en option"
-          : target.group
-            ? "Proposer en alternative"
-            : "Ajouter au devis",
+            ? "Ajouter en option"
+            : target.group
+              ? "Proposer en alternative"
+              : "Ajouter au devis",
       });
       if (!chosen) return;
       variant = chosen;
@@ -487,7 +527,8 @@ export default function Editor({
     fetch(url)
       .then((r) => r.json())
       .then((d: { family?: string }) => {
-        if (d.family) onCatalogueTarget({ ...target, family: d.family, refine: true });
+        if (d.family)
+          onCatalogueTarget({ ...target, family: d.family, refine: true });
       })
       .catch(() => {});
   }
@@ -537,12 +578,12 @@ export default function Editor({
         card.group && card.mode === "lot"
           ? { kind: "products", lot: card.group }
           : card.group && card.mode === "option"
-          ? { kind: "products", extra: true, parent: card.group }
-          : card.group
-            ? { kind: "products", group: card.group }
-            : card.section
-              ? { kind: "products", section: card.section }
-              : { kind: "products" },
+            ? { kind: "products", extra: true, parent: card.group }
+            : card.group
+              ? { kind: "products", group: card.group }
+              : card.section
+                ? { kind: "products", section: card.section }
+                : { kind: "products" },
       );
     };
     window.addEventListener(CATALOGUE_ADD, onAdd);
@@ -568,12 +609,11 @@ export default function Editor({
     setWorking(true);
     setError("");
     try {
-      const r = await fetch(`/app/quotes/${q.id}/pdf`, {
-        method: "POST",
-        body: new URLSearchParams({ version: String(version) }),
-      });
-      if (!r.ok) throw Error(await r.text());
-      const blob = await r.blob(),
+      const blob = await fetchPdf(q.id, version, {
+          fetch,
+          wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+          onWait: setPdfWait,
+        }),
         url = URL.createObjectURL(blob),
         a = document.createElement("a");
       a.href = url;
@@ -584,6 +624,7 @@ export default function Editor({
       setError(e instanceof Error ? e.message : "PDF indisponible");
     } finally {
       setWorking(false);
+      setPdfWait("");
     }
   }
   function move(groupId: string, direction: number) {
@@ -617,7 +658,8 @@ export default function Editor({
           catalogueDrag.current = null;
           setDropAt(null);
           // Une pièce visée reste ouverte : on y glisse plusieurs produits.
-          if (catalogueTarget && catalogueTarget.mode !== "room") onCatalogueTarget?.(null);
+          if (catalogueTarget && catalogueTarget.mode !== "room")
+            onCatalogueTarget?.(null);
           void addCard(
             card,
             target.kind === "group"
@@ -684,741 +726,750 @@ export default function Editor({
     const url = new URL(window.location.href);
     if (url.searchParams.get("pdf") !== "1") return;
     url.searchParams.delete("pdf");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      url.pathname + url.search + url.hash,
+    );
     if (!firmMissing.length) prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Les blocs du devis, assemblés différemment selon l'écran : colonne
   // de droite dans l'admin Shopify, espace de travail dans l'outil pro.
   const productsSection = (
-            <s-section>
-              <div className="section-toolbar">
-                <span className="muted">Prix unitaires HTVA</span>
-                <div>
-                  <button onClick={() => setNewLot(true)}>
-                    Ajouter une pièce
-                  </button>
-                  <button onClick={() => aimRoom(sections.at(-1)) || pick({ kind: "products" })}>
-                    Ajouter des produits
-                  </button>
-                </div>
-              </div>
-              {!sections.length && (
-                <div
-                  className={`empty-state${dropAt === "vide" ? " drop-over" : ""}`}
-                  {...dropProps("vide", {
-                    kind: "section",
-                    sectionId: "",
-                    title: "",
-                  })}
-                >
-                  <span className="empty-symbol">◇</span>
-                  <h3>Composez votre proposition</h3>
-                  <p>
-                    Créez une pièce par espace du projet, ajoutez-y vos
-                    produits, puis proposez des alternatives si nécessaire.
-                  </p>
-                  <button
-                    className="primary"
-                    onClick={() => aimRoom() || pick({ kind: "products" })}
-                  >
-                    Choisir des produits
-                  </button>
-                </div>
-              )}
-              {sections.map((section) => (
-                <div
-                  className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}${
-                    catalogueTarget?.mode === "room" &&
-                    (catalogueTarget.section || sections.at(-1)?.id) === section.id
-                      ? " is-target"
-                      : ""
-                  }`}
-                  id={`lot-${section.id}`}
-                  key={section.id}
-                  {...dropProps(`s:${section.id}`, {
-                    kind: "section",
-                    sectionId: section.id,
-                    title: section.title,
-                  })}
-                >
-                  <div className="lot-heading">
-                    <input
-                      aria-label={`Nom de la pièce ${section.title}`}
-                      value={section.groups[0]?.section ?? section.title}
-                      placeholder="Produits"
-                      maxLength={150}
-                      onChange={(e) =>
-                        section.groups.length === 0
-                          ? change({
-                              ...s,
-                              rooms: s.rooms?.map((r) =>
-                                r.id === section.id ? { ...r, title: e.target.value } : r,
-                              ),
-                            })
-                          : change({
-                          ...s,
-                          groups: s.groups.map((g) =>
-                            section.groups.some((x) => x.id === g.id)
-                              ? {
-                                  ...g,
-                                  sectionId: section.id,
-                                  section: e.target.value,
-                                }
-                              : g,
-                          ),
-                        })
+    <s-section>
+      <div className="section-toolbar">
+        <span className="muted">Prix unitaires HTVA</span>
+        <div>
+          <button onClick={() => setNewLot(true)}>Ajouter une pièce</button>
+          <button
+            onClick={() =>
+              aimRoom(sections.at(-1)) || pick({ kind: "products" })
+            }
+          >
+            Ajouter des produits
+          </button>
+        </div>
+      </div>
+      {!sections.length && (
+        <div
+          className={`empty-state${dropAt === "vide" ? " drop-over" : ""}`}
+          {...dropProps("vide", {
+            kind: "section",
+            sectionId: "",
+            title: "",
+          })}
+        >
+          <span className="empty-symbol">◇</span>
+          <h3>Composez votre proposition</h3>
+          <p>
+            Créez une pièce par espace du projet, ajoutez-y vos produits, puis
+            proposez des alternatives si nécessaire.
+          </p>
+          <button
+            className="primary"
+            onClick={() => aimRoom() || pick({ kind: "products" })}
+          >
+            Choisir des produits
+          </button>
+        </div>
+      )}
+      {sections.map((section) => (
+        <div
+          className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}${
+            catalogueTarget?.mode === "room" &&
+            (catalogueTarget.section || sections.at(-1)?.id) === section.id
+              ? " is-target"
+              : ""
+          }`}
+          id={`lot-${section.id}`}
+          key={section.id}
+          {...dropProps(`s:${section.id}`, {
+            kind: "section",
+            sectionId: section.id,
+            title: section.title,
+          })}
+        >
+          <div className="lot-heading">
+            <input
+              aria-label={`Nom de la pièce ${section.title}`}
+              value={section.groups[0]?.section ?? section.title}
+              placeholder="Produits"
+              maxLength={150}
+              onChange={(e) =>
+                section.groups.length === 0
+                  ? change({
+                      ...s,
+                      rooms: s.rooms?.map((r) =>
+                        r.id === section.id
+                          ? { ...r, title: e.target.value }
+                          : r,
+                      ),
+                    })
+                  : change({
+                      ...s,
+                      groups: s.groups.map((g) =>
+                        section.groups.some((x) => x.id === g.id)
+                          ? {
+                              ...g,
+                              sectionId: section.id,
+                              section: e.target.value,
+                            }
+                          : g,
+                      ),
+                    })
+              }
+            />
+            {section.groups.length === 0 && (
+              <button
+                type="button"
+                className="text-button lot-remove"
+                onClick={() =>
+                  change(
+                    {
+                      ...s,
+                      rooms: s.rooms?.filter((r) => r.id !== section.id),
+                    },
+                    true,
+                  )
+                }
+              >
+                Retirer la pièce
+              </button>
+            )}
+            {section.groups.length > 0 && (
+              <span>
+                {money(
+                  section.groups.reduce(
+                    (n, g) =>
+                      n + lineTotal(g.items.find((i) => i.id === g.selected)!),
+                    0,
+                  ),
+                )}{" "}
+                HTVA
+              </span>
+            )}
+          </div>
+          {section.groups.length > 0 && (
+            <div className="line-head" aria-hidden="true">
+              <span>Produit</span>
+              <span>Qté</span>
+              <span>{admin ? "Prix HTVA" : "Prix public HTVA"}</span>
+              <span>{admin ? "Remise %" : "Remise client %"}</span>
+              <span>Total HTVA</span>
+            </div>
+          )}
+          {section.groups.map((g) => (
+            <div
+              className={`alternative-group${dropAt === `g:${g.id}` ? " drop-over" : ""}${
+                catalogueTarget?.group === g.id ? " is-target" : ""
+              }${
+                dragging?.kind === "group" && dragging.groupId === g.id
+                  ? " is-dragging"
+                  : ""
+              }`}
+              key={g.id}
+              {...dropProps(`g:${g.id}`, {
+                kind: "group",
+                groupId: g.id,
+              })}
+            >
+              {g.items.map((i, n) => (
+                <div className="drag-row" key={i.id}>
+                  {dragHandle(
+                    n
+                      ? { kind: "line", lineId: i.id }
+                      : { kind: "group", groupId: g.id },
+                    i.name,
+                  )}
+                  {i.parts ? (
+                    <LotRow
+                      priceLocked={!admin}
+                      line={i}
+                      base={n ? g.items[0] : undefined}
+                      selected={g.items.length > 1 && g.selected === i.id}
+                      onSelect={
+                        g.items.length > 1
+                          ? () =>
+                              change({
+                                ...s,
+                                groups: s.groups.map((x) =>
+                                  x.id === g.id ? { ...x, selected: i.id } : x,
+                                ),
+                              })
+                          : undefined
+                      }
+                      onChange={(p) => patch(i.id, p)}
+                      onRemove={() => remove(i.id)}
+                      onPartQty={(id, qty) => change(setQuantity(s, id, qty))}
+                      onRemovePart={(id) => remove(id)}
+                      onAddPart={() => aimLot(i)}
+                      onPartInfo={(p) => setInfoLine(p)}
+                      adding={
+                        catalogueTarget?.mode === "lot" &&
+                        catalogueTarget.group === i.id
                       }
                     />
-                    {section.groups.length === 0 && (
-                      <button
-                        type="button"
-                        className="text-button lot-remove"
-                        onClick={() =>
-                          change({ ...s, rooms: s.rooms?.filter((r) => r.id !== section.id) }, true)
-                        }
-                      >
-                        Retirer la pièce
-                      </button>
-                    )}
-                    {section.groups.length > 0 && <span>
-                      {money(
-                        section.groups.reduce(
-                          (n, g) =>
-                            n +
-                            lineTotal(
-                              g.items.find((i) => i.id === g.selected)!,
-                            ),
-                          0,
-                        ),
-                      )}{" "}
-                      HTVA
-                    </span>}
-                  </div>
-                  {section.groups.length > 0 && (
-                    <div className="line-head" aria-hidden="true">
-                      <span>Produit</span>
-                      <span>Qté</span>
-                      <span>{admin ? "Prix HTVA" : "Prix public HTVA"}</span>
-                      <span>{admin ? "Remise %" : "Remise client %"}</span>
-                      <span>Total HTVA</span>
-                    </div>
-                  )}
-                  {section.groups.map((g) => (
-                    <div
-                      className={`alternative-group${dropAt === `g:${g.id}` ? " drop-over" : ""}${
-                        catalogueTarget?.group === g.id ? " is-target" : ""
-                      }${
-                        dragging?.kind === "group" && dragging.groupId === g.id
-                          ? " is-dragging"
-                          : ""
-                      }`}
-                      key={g.id}
-                      {...dropProps(`g:${g.id}`, {
-                        kind: "group",
-                        groupId: g.id,
-                      })}
-                    >
-                      {g.items.map((i, n) => (
-                        <div className="drag-row" key={i.id}>
-                          {dragHandle(
-                            n
-                              ? { kind: "line", lineId: i.id }
-                              : { kind: "group", groupId: g.id },
-                            i.name,
-                          )}
-                          {i.parts ? (
-                            <LotRow
-                              priceLocked={!admin}
-                              line={i}
-                              base={n ? g.items[0] : undefined}
-                              selected={g.items.length > 1 && g.selected === i.id}
-                              onSelect={
-                                g.items.length > 1
-                                  ? () =>
-                                      change({
-                                        ...s,
-                                        groups: s.groups.map((x) =>
-                                          x.id === g.id ? { ...x, selected: i.id } : x,
-                                        ),
-                                      })
-                                  : undefined
-                              }
-                              onChange={(p) => patch(i.id, p)}
-                              onRemove={() => remove(i.id)}
-                              onPartQty={(id, qty) => change(setQuantity(s, id, qty))}
-                              onRemovePart={(id) => remove(id)}
-                              onAddPart={() => aimLot(i)}
-                              onPartInfo={(p) => setInfoLine(p)}
-                              adding={
-                                catalogueTarget?.mode === "lot" &&
-                                catalogueTarget.group === i.id
-                              }
-                            />
-                          ) : (
-                          <ProductRow
-                            priceLocked={!admin}
-                            line={i}
-                            base={n ? g.items[0] : undefined}
-                            selected={g.items.length > 1 && g.selected === i.id}
-                            onSelect={
-                              g.items.length > 1
-                                ? () =>
-                                    change({
-                                      ...s,
-                                      groups: s.groups.map((x) =>
-                                        x.id === g.id
-                                          ? { ...x, selected: i.id }
-                                          : x,
-                                      ),
-                                    })
-                                : undefined
-                            }
-                            onChange={(p) => patch(i.id, p)}
-                            onRemove={() => remove(i.id)}
-                            onInfo={() => setInfoLine(i)}
-                            lead={leadTimes[i.variantId || i.sku] ?? null}
-                          />
-                          )}
-                        </div>
-                      ))}
-                      {optionsOf(s, g.id).map((e) => (
-                        <div className="drag-row option-line" key={e.id}>
-                          <ProductRow
-                            priceLocked={!admin}
-                            line={e}
-                            selected={e.selected}
-                            option={{
-                              of: g.items[0].name,
-                              onToggle: (selected) => patch(e.id, { selected }),
-                            }}
-                            onChange={(p) => patch(e.id, p)}
-                            onRemove={() => remove(e.id)}
-                            onInfo={() => setInfoLine(e)}
-                            lead={leadTimes[e.variantId || e.sku] ?? null}
-                          />
-                        </div>
-                      ))}
-                      <div className="group-footer">
-                        {catalogueTarget?.group === g.id ? (
-                          <p className="alternative-hint" role="status">
-                            {catalogueTarget.mode === "option"
-                              ? "Choisissez l’option dans le catalogue"
-                              : "Choisissez l’alternative dans le catalogue"}
-                            {catalogueTarget.mode === "option" && (
-                              <button
-                                type="button"
-                                className="text-button"
-                                onClick={() => {
-                                  onCatalogueTarget?.(null);
-                                  setCustom({
-                                    kind: "products",
-                                    extra: true,
-                                    parent: g.id,
-                                  });
-                                }}
-                              >
-                                Saisir une option libre
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="text-button"
-                              onClick={() => onCatalogueTarget?.(null)}
-                            >
-                              Annuler
-                            </button>
-                          </p>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="add-action"
-                              aria-label="Proposer une alternative"
-                              onClick={() =>
-                                onCatalogueTarget
-                                  ? aim(g, "alternative")
-                                  : pick({ kind: "products", group: g.id })
-                              }
-                            >
-                              <span>
-                                <span className="wide-only">Proposer une </span>
-                                alternative
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              className="add-action"
-                              aria-label="Ajouter une option"
-                              onClick={() =>
-                                onCatalogueTarget
-                                  ? aim(g, "option")
-                                  : pick({
-                                      kind: "products",
-                                      extra: true,
-                                      parent: g.id,
-                                    })
-                              }
-                            >
-                              <span>
-                                <span className="wide-only">Ajouter une </span>
-                                option
-                              </span>
-                            </button>
-                            {!g.items[0].parts && (
-                              <button
-                                type="button"
-                                className="add-action"
-                                aria-label="Faire un lot"
-                                title="Vendre ce produit avec d’autres, comme un seul choix"
-                                onClick={() => startLot(g.items[0])}
-                              >
-                                <span>
-                                  <span className="wide-only">Faire un </span>
-                                  lot
-                                </span>
-                              </button>
-                            )}
-                          </>
-                        )}
-                        <details>
-                          <summary>Organiser</summary>
-                          <div className="group-settings">
-                            {g.items.length > 1 && (
-                              <label className="check">
-                                <input
-                                  type="checkbox"
-                                  checked={!g.syncQty}
-                                  onChange={(e) =>
-                                    change({
-                                      ...s,
-                                      groups: s.groups.map((x) =>
-                                        x.id === g.id
-                                          ? {
-                                              ...x,
-                                              syncQty: !e.target.checked,
-                                              items: e.target.checked
-                                                ? x.items
-                                                : x.items.map((i) => ({
-                                                    ...i,
-                                                    qty: x.items[0].qty,
-                                                  })),
-                                            }
-                                          : x,
-                                      ),
-                                    })
-                                  }
-                                />
-                                Utiliser des quantités différentes
-                              </label>
-                            )}
-                            <label>
-                              Déplacer vers la pièce
-                              <select
-                                value={section.id}
-                                onChange={(e) => {
-                                  const target = sections.find(
-                                    (x) => x.id === e.target.value,
-                                  )!;
-                                  change({
-                                    ...s,
-                                    groups: s.groups.map((x) =>
-                                      x.id === g.id
-                                        ? {
-                                            ...x,
-                                            sectionId: target.id,
-                                            section: target.title,
-                                          }
-                                        : x,
-                                    ),
-                                  });
-                                }}
-                              >
-                                {sections.map((x) => (
-                                  <option key={x.id} value={x.id}>
-                                    {x.title}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <div className="button-row">
-                              <button
-                                disabled={s.groups[0].id === g.id}
-                                onClick={() => move(g.id, -1)}
-                              >
-                                Monter
-                              </button>
-                              <button
-                                disabled={s.groups.at(-1)!.id === g.id}
-                                onClick={() => move(g.id, 1)}
-                              >
-                                Descendre
-                              </button>
-                            </div>
-                          </div>
-                        </details>
-                      </div>
-                    </div>
-                  ))}
-                  <div className="lot-footer">
-                    <button
-                      className="add-action"
-                      onClick={() =>
-                        aimRoom(section) || pick({ kind: "products", section: section.id })
+                  ) : (
+                    <ProductRow
+                      priceLocked={!admin}
+                      line={i}
+                      base={n ? g.items[0] : undefined}
+                      selected={g.items.length > 1 && g.selected === i.id}
+                      onSelect={
+                        g.items.length > 1
+                          ? () =>
+                              change({
+                                ...s,
+                                groups: s.groups.map((x) =>
+                                  x.id === g.id ? { ...x, selected: i.id } : x,
+                                ),
+                              })
+                          : undefined
                       }
-                    >
-                      Ajouter un produit
-                    </button>
-                  </div>
+                      onChange={(p) => patch(i.id, p)}
+                      onRemove={() => remove(i.id)}
+                      onInfo={() => setInfoLine(i)}
+                      lead={leadTimes[i.variantId || i.sku] ?? null}
+                    />
+                  )}
                 </div>
               ))}
-              <button
-                className="add-action"
-                onClick={() => setCustom({ kind: "products" })}
-              >
-                Ajouter une ligne personnalisée
-              </button>
-            </s-section>
-  );
-  const optionsSection = (
-            <s-section heading="Prestations">
-              <div className="section-toolbar">
-                <p className="muted">
-                  Vos prestations, à vos prix : pose, menuiserie, peinture…
-                  Seules les prestations cochées entrent dans le total.
-                </p>
-                {/* Prestations saisies librement, à vos prix : plus de
-                    catalogue ici (Cyril, 03/12/2026). */}
-                <div>
-                  <button
-                    onClick={() => setCustom({ kind: "products", extra: true })}
-                  >
-                    Ajouter une prestation
-                  </button>
+              {optionsOf(s, g.id).map((e) => (
+                <div className="drag-row option-line" key={e.id}>
+                  <ProductRow
+                    priceLocked={!admin}
+                    line={e}
+                    selected={e.selected}
+                    option={{
+                      of: g.items[0].name,
+                      onToggle: (selected) => patch(e.id, { selected }),
+                    }}
+                    onChange={(p) => patch(e.id, p)}
+                    onRemove={() => remove(e.id)}
+                    onInfo={() => setInfoLine(e)}
+                    lead={leadTimes[e.variantId || e.sku] ?? null}
+                  />
                 </div>
-              </div>
-              {services(s).map((e) => (
-                  <div
-                    className={`optional-row ${e.selected ? "" : "not-included"}`}
-                    key={e.id}
-                  >
-                    <div className="card-title">
+              ))}
+              <div className="group-footer">
+                {catalogueTarget?.group === g.id ? (
+                  <p className="alternative-hint" role="status">
+                    {catalogueTarget.mode === "option"
+                      ? "Choisissez l’option dans le catalogue"
+                      : "Choisissez l’alternative dans le catalogue"}
+                    {catalogueTarget.mode === "option" && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          onCatalogueTarget?.(null);
+                          setCustom({
+                            kind: "products",
+                            extra: true,
+                            parent: g.id,
+                          });
+                        }}
+                      >
+                        Saisir une option libre
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => onCatalogueTarget?.(null)}
+                    >
+                      Annuler
+                    </button>
+                  </p>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="add-action"
+                      aria-label="Proposer une alternative"
+                      onClick={() =>
+                        onCatalogueTarget
+                          ? aim(g, "alternative")
+                          : pick({ kind: "products", group: g.id })
+                      }
+                    >
+                      <span>
+                        <span className="wide-only">Proposer une </span>
+                        alternative
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="add-action"
+                      aria-label="Ajouter une option"
+                      onClick={() =>
+                        onCatalogueTarget
+                          ? aim(g, "option")
+                          : pick({
+                              kind: "products",
+                              extra: true,
+                              parent: g.id,
+                            })
+                      }
+                    >
+                      <span>
+                        <span className="wide-only">Ajouter une </span>
+                        option
+                      </span>
+                    </button>
+                    {!g.items[0].parts && (
+                      <button
+                        type="button"
+                        className="add-action"
+                        aria-label="Faire un lot"
+                        title="Vendre ce produit avec d’autres, comme un seul choix"
+                        onClick={() => startLot(g.items[0])}
+                      >
+                        <span>
+                          <span className="wide-only">Faire un </span>
+                          lot
+                        </span>
+                      </button>
+                    )}
+                  </>
+                )}
+                <details>
+                  <summary>Organiser</summary>
+                  <div className="group-settings">
+                    {g.items.length > 1 && (
                       <label className="check">
                         <input
                           type="checkbox"
-                          aria-label={`Inclure ${e.name}`}
-                          checked={e.selected}
-                          onChange={(ev) =>
+                          checked={!g.syncQty}
+                          onChange={(e) =>
                             change({
                               ...s,
-                              extras: s.extras.map((x) =>
-                                x.id === e.id
-                                  ? { ...x, selected: ev.target.checked }
+                              groups: s.groups.map((x) =>
+                                x.id === g.id
+                                  ? {
+                                      ...x,
+                                      syncQty: !e.target.checked,
+                                      items: e.target.checked
+                                        ? x.items
+                                        : x.items.map((i) => ({
+                                            ...i,
+                                            qty: x.items[0].qty,
+                                          })),
+                                    }
                                   : x,
                               ),
                             })
                           }
                         />
-                        <strong>{e.name}</strong>
+                        Utiliser des quantités différentes
                       </label>
-                      <span>{e.selected ? "Incluse" : "Non comprise"}</span>
-                      <button
-                        className="icon-button"
-                        aria-label={`Retirer ${e.name}`}
-                        onClick={() => remove(e.id)}
+                    )}
+                    <label>
+                      Déplacer vers la pièce
+                      <select
+                        value={section.id}
+                        onChange={(e) => {
+                          const target = sections.find(
+                            (x) => x.id === e.target.value,
+                          )!;
+                          change({
+                            ...s,
+                            groups: s.groups.map((x) =>
+                              x.id === g.id
+                                ? {
+                                    ...x,
+                                    sectionId: target.id,
+                                    section: target.title,
+                                  }
+                                : x,
+                            ),
+                          });
+                        }}
                       >
-                        ×
+                        {sections.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="button-row">
+                      <button
+                        disabled={s.groups[0].id === g.id}
+                        onClick={() => move(g.id, -1)}
+                      >
+                        Monter
+                      </button>
+                      <button
+                        disabled={s.groups.at(-1)!.id === g.id}
+                        onClick={() => move(g.id, 1)}
+                      >
+                        Descendre
                       </button>
                     </div>
-                    <div className="option-fields">
-                      {!e.variantId && (
-                        <label>
-                          Mode de calcul
-                          <select
-                            value={
-                              e.chargePercent === null ? "fixed" : "percent"
-                            }
-                            onChange={(ev) =>
-                              change(
-                                setChargeMode(
-                                  s,
-                                  e.id,
-                                  ev.target.value === "percent"
-                                    ? "percent"
-                                    : "fixed",
-                                ),
-                              )
-                            }
-                          >
-                            <option value="fixed">Montant fixe</option>
-                            <option value="percent">
-                              Pourcentage des produits
-                            </option>
-                          </select>
-                        </label>
-                      )}
-                      {e.chargePercent === null ? (
-                        <>
-                          <label>
-                            Quantité
-                            <NumberField
-                              aria-label={`Quantité ${e.name}`}
-                              type="number"
-                              min={1}
-                              max={10000}
-                              value={e.qty}
-                              onChange={(ev) =>
-                                patch(e.id, { qty: Number(ev.target.value) })
-                              }
-                            />
-                          </label>
-                          <label>
-                            Prix HTVA
-                            <NumberField
-                              aria-label={`Prix ${e.name}`}
-                              type="number"
-                              min={0}
-                              step=".01"
-                              value={e.price / 100}
-                              onChange={(ev) =>
-                                patch(e.id, {
-                                  price: Math.round(
-                                    Number(ev.target.value) * 100,
-                                  ),
-                                  priceConfirmed: true,
-                                })
-                              }
-                            />
-                          </label>
-                        </>
-                      ) : (
-                        <label>
-                          Pourcentage
-                          <NumberField
-                            type="number"
-                            min={0}
-                            max={100}
-                            step={1}
-                            value={e.chargePercent}
-                            onChange={(ev) =>
-                              patch(e.id, {
-                                chargePercent: Number(ev.target.value),
-                              })
-                            }
-                          />
-                        </label>
-                      )}
-                      {e.chargePercent === null && (
-                        <label>
-                          Remise %
-                          <NumberField
-                            aria-label={`Remise ${e.name}`}
-                            type="number"
-                            min={0}
-                            max={100}
-                            step={1}
-                            value={e.discount}
-                            onChange={(ev) =>
-                              patch(e.id, { discount: Number(ev.target.value) })
-                            }
-                          />
-                        </label>
-                      )}
-                      <strong>{money(lineTotal(e))} HTVA</strong>
-                    </div>
-                    <details>
-                      <summary>Description</summary>
-                      {e.variantId ? (
-                        <p className="preline">
-                          {e.detail || "Aucune description dans Shopify."}
-                        </p>
-                      ) : (
-                        <label>
-                          Description
-                          <textarea
-                            value={e.detail}
-                            maxLength={4000}
-                            onChange={(ev) =>
-                              patch(e.id, { detail: ev.target.value })
-                            }
-                          />
-                        </label>
-                      )}
-                    </details>
                   </div>
-                ))}
-            </s-section>
-  );
-  const paymentSection = (
-            <s-section heading="Paiement et livraison">
-              <PaymentTerms
-                state={s}
-                onChange={change}
-                hint={
-                  admin
-                    ? undefined
-                    : "Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez."
-                }
-              />
-              <details className="notes-details">
-                <summary>Note visible sur le devis</summary>
-                <textarea
-                  aria-label="Note visible sur le devis"
-                  value={s.note}
-                  maxLength={4000}
-                  onChange={(e) => field("note", e.target.value)}
-                />
-              </details>
-            </s-section>
-  );
-  const historySection = showHistory && (
-            <s-section heading="Historique" id="historique">
-              <div className="timeline">
-                {q.revisions
-                  .filter((r) => r.publishedNumber)
-                  .map((r) => (
-                    <div className="timeline-row" key={r.version}>
-                      <div>
-                        <strong>Révision {r.publishedNumber}</strong>
-                        <small>
-                          {r.issuedAt
-                            ? new Date(r.issuedAt).toLocaleDateString("fr-BE")
-                            : ""}
-                          {r.sentAt ? " · Envoi déclaré" : ""}
-                        </small>
-                      </div>
-                      {r.pdfGeneratedAt ? (
-                        <button
-                          disabled={busy}
-                          onClick={() => download(r.version)}
-                        >
-                          PDF R{r.publishedNumber}
-                        </button>
-                      ) : (
-                        <button
-                          disabled={busy}
-                          onClick={() => download(r.version)}
-                        >
-                          Préparer le fichier
-                        </button>
-                      )}
-                      {!r.sentAt && r.pdfGeneratedAt && (
-                        <button
-                          disabled={busy || dirty}
-                          onClick={() =>
-                            send("sent", { version: String(r.version) })
-                          }
-                        >
-                          Marquer comme envoyé
-                        </button>
-                      )}
-                      {!locked && (
-                        <button
-                          disabled={busy || dirty}
-                          onClick={() =>
-                            send("restore", {
-                              sourceVersion: String(r.version),
-                            })
-                          }
-                        >
-                          Reprendre cette version
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                {!q.revisions.some((r) => r.publishedNumber) && (
-                  <p className="muted">Les versions PDF apparaîtront ici.</p>
-                )}
-                <details>
-                  <summary>Sauvegardes de travail</summary>
-                  {q.revisions.slice(0, 20).map((r) => (
-                    <button
-                      key={r.version}
-                      disabled={busy || dirty || locked}
-                      onClick={() =>
-                        send("restore", { sourceVersion: String(r.version) })
-                      }
-                    >
-                      Reprendre la sauvegarde du{" "}
-                      {new Date(r.createdAt).toLocaleString("fr-BE")}
-                    </button>
-                  ))}
                 </details>
               </div>
-            </s-section>
+            </div>
+          ))}
+          <div className="lot-footer">
+            <button
+              className="add-action"
+              onClick={() =>
+                aimRoom(section) ||
+                pick({ kind: "products", section: section.id })
+              }
+            >
+              Ajouter un produit
+            </button>
+          </div>
+        </div>
+      ))}
+      <button
+        className="add-action"
+        onClick={() => setCustom({ kind: "products" })}
+      >
+        Ajouter une ligne personnalisée
+      </button>
+    </s-section>
   );
-  const clientSection = (
-          <s-section>
-            <CustomerCard
-              state={s}
-              disabled={locked || busy}
-              onEdit={() => {
-                setClientDraft(draftFrom(s));
-                setModal("client");
-              }}
-              onSearch={() => {
-                if (!locked) pick({ kind: "customers" });
-              }}
-            />
-          </s-section>
+  const optionsSection = (
+    <s-section heading="Prestations">
+      <div className="section-toolbar">
+        <p className="muted">
+          Vos prestations, à vos prix : pose, menuiserie, peinture… Seules les
+          prestations cochées entrent dans le total.
+        </p>
+        {/* Prestations saisies librement, à vos prix : plus de
+                    catalogue ici (Cyril, 03/12/2026). */}
+        <div>
+          <button onClick={() => setCustom({ kind: "products", extra: true })}>
+            Ajouter une prestation
+          </button>
+        </div>
+      </div>
+      {services(s).map((e) => (
+        <div
+          className={`optional-row ${e.selected ? "" : "not-included"}`}
+          key={e.id}
+        >
+          <div className="card-title">
+            <label className="check">
+              <input
+                type="checkbox"
+                aria-label={`Inclure ${e.name}`}
+                checked={e.selected}
+                onChange={(ev) =>
+                  change({
+                    ...s,
+                    extras: s.extras.map((x) =>
+                      x.id === e.id ? { ...x, selected: ev.target.checked } : x,
+                    ),
+                  })
+                }
+              />
+              <strong>{e.name}</strong>
+            </label>
+            <span>{e.selected ? "Incluse" : "Non comprise"}</span>
+            <button
+              className="icon-button"
+              aria-label={`Retirer ${e.name}`}
+              onClick={() => remove(e.id)}
+            >
+              ×
+            </button>
+          </div>
+          <div className="option-fields">
+            {!e.variantId && (
+              <label>
+                Mode de calcul
+                <select
+                  value={e.chargePercent === null ? "fixed" : "percent"}
+                  onChange={(ev) =>
+                    change(
+                      setChargeMode(
+                        s,
+                        e.id,
+                        ev.target.value === "percent" ? "percent" : "fixed",
+                      ),
+                    )
+                  }
+                >
+                  <option value="fixed">Montant fixe</option>
+                  <option value="percent">Pourcentage des produits</option>
+                </select>
+              </label>
+            )}
+            {e.chargePercent === null ? (
+              <>
+                <label>
+                  Quantité
+                  <NumberField
+                    aria-label={`Quantité ${e.name}`}
+                    type="number"
+                    min={1}
+                    max={10000}
+                    value={e.qty}
+                    onChange={(ev) =>
+                      patch(e.id, { qty: Number(ev.target.value) })
+                    }
+                  />
+                </label>
+                <label>
+                  Prix HTVA
+                  <NumberField
+                    aria-label={`Prix ${e.name}`}
+                    type="number"
+                    min={0}
+                    step=".01"
+                    value={e.price / 100}
+                    onChange={(ev) =>
+                      patch(e.id, {
+                        price: Math.round(Number(ev.target.value) * 100),
+                        priceConfirmed: true,
+                      })
+                    }
+                  />
+                </label>
+              </>
+            ) : (
+              <label>
+                Pourcentage
+                <NumberField
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={e.chargePercent}
+                  onChange={(ev) =>
+                    patch(e.id, {
+                      chargePercent: Number(ev.target.value),
+                    })
+                  }
+                />
+              </label>
+            )}
+            {e.chargePercent === null && (
+              <label>
+                Remise %
+                <NumberField
+                  aria-label={`Remise ${e.name}`}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={e.discount}
+                  onChange={(ev) =>
+                    patch(e.id, { discount: Number(ev.target.value) })
+                  }
+                />
+              </label>
+            )}
+            <strong>{money(lineTotal(e))} HTVA</strong>
+          </div>
+          <details>
+            <summary>Description</summary>
+            {e.variantId ? (
+              <p className="preline">
+                {e.detail || "Aucune description dans Shopify."}
+              </p>
+            ) : (
+              <label>
+                Description
+                <textarea
+                  value={e.detail}
+                  maxLength={4000}
+                  onChange={(ev) => patch(e.id, { detail: ev.target.value })}
+                />
+              </label>
+            )}
+          </details>
+        </div>
+      ))}
+    </s-section>
   );
-  const summarySection = (
-          <s-section heading="Récapitulatif">
-            <QuoteSummary state={s} />
-            <p className="muted summary-footnote">
-              {ready && !dirty
-                ? "Version conservée dans l’historique."
-                : "Vérifiez l’aperçu avant de créer la version à transmettre."}
-            </p>
-          </s-section>
+  const paymentSection = (
+    <s-section heading="Paiement et livraison">
+      <PaymentTerms
+        state={s}
+        onChange={change}
+        hint={
+          admin
+            ? undefined
+            : "Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez."
+        }
+      />
+      <details className="notes-details">
+        <summary>Note visible sur le devis</summary>
+        <textarea
+          aria-label="Note visible sur le devis"
+          value={s.note}
+          maxLength={4000}
+          onChange={(e) => field("note", e.target.value)}
+        />
+      </details>
+    </s-section>
   );
-  const shopifySection = admin && (
-            <s-section heading="Shopify">
-              {q.conversion?.status === "uncertain" && (
-                <p role="alert" className="error">
-                  {q.conversion.error ||
-                    "Vérification requise avant toute nouvelle action."}
-                </p>
-              )}
-              {q.conversion?.draftId ? (
-                <>
-                  <p>Commande {q.conversion.draftName}</p>
-                  <a
-                    href={`https://${shop}/admin/draft_orders/${q.conversion.draftId.split("/").at(-1)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Ouvrir dans Shopify
-                  </a>
-                </>
-              ) : (
-                <p className="muted">
-                  Quand votre client a choisi, créez la commande provisoire avec
-                  les produits retenus.
-                </p>
-              )}
-              {["creating", "uncertain"].includes(
-                q.conversion?.status || "",
-              ) ? (
-                <button disabled={busy} onClick={() => send("reconcile")}>
-                  Vérifier dans Shopify
+  const historySection = showHistory && (
+    <s-section heading="Historique" id="historique">
+      <div className="timeline">
+        {q.revisions
+          .filter((r) => r.publishedNumber)
+          .map((r) => (
+            <div className="timeline-row" key={r.version}>
+              <div>
+                <strong>Révision {r.publishedNumber}</strong>
+                <small>
+                  {r.issuedAt
+                    ? new Date(r.issuedAt).toLocaleDateString("fr-BE")
+                    : ""}
+                  {r.sentAt ? " · Envoi déclaré" : ""}
+                </small>
+              </div>
+              {r.pdfGeneratedAt ? (
+                <button disabled={busy} onClick={() => download(r.version)}>
+                  PDF R{r.publishedNumber}
                 </button>
               ) : (
-                !q.conversion?.draftId && (
-                  <button
-                    disabled={demo || busy || dirty || !ready || locked}
-                    onClick={() => setModal("convert")}
-                  >
-                    Créer la commande provisoire
-                  </button>
-                )
+                <button disabled={busy} onClick={() => download(r.version)}>
+                  Préparer le fichier
+                </button>
               )}
-              {demo && (
-                <small className="muted">
-                  Disponible après connexion à la boutique.
-                </small>
+              {!r.sentAt && r.pdfGeneratedAt && (
+                <button
+                  disabled={busy || dirty}
+                  onClick={() => send("sent", { version: String(r.version) })}
+                >
+                  Marquer comme envoyé
+                </button>
               )}
-            </s-section>
+              {!locked && (
+                <button
+                  disabled={busy || dirty}
+                  onClick={() =>
+                    send("restore", {
+                      sourceVersion: String(r.version),
+                    })
+                  }
+                >
+                  Reprendre cette version
+                </button>
+              )}
+            </div>
+          ))}
+        {!q.revisions.some((r) => r.publishedNumber) && (
+          <p className="muted">Les versions PDF apparaîtront ici.</p>
+        )}
+        {/* Constat 04 : tout le projet en un fichier (PDF, accords, facturation). */}
+        {q.revisions.some((r) => r.publishedNumber) && (
+          <form method="post" action={`/app/quotes/${q.id}/export`}>
+            <button className="text-button" type="submit">
+              Exporter le projet (ZIP)
+            </button>
+          </form>
+        )}
+        {/* Constat 50 : les choix retenus en tableau, pour le poseur ou le bureau. */}
+        {!presenting && (
+          <p className="sheet-links">
+            Bordereau des choix retenus (CSV) :{" "}
+            <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
+              chantier, sans prix
+            </a>
+            {" · "}
+            <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
+              interne, avec coût
+            </a>
+          </p>
+        )}
+        <details>
+          <summary>Sauvegardes de travail</summary>
+          {q.revisions.slice(0, 20).map((r) => (
+            <button
+              key={r.version}
+              disabled={busy || dirty || locked}
+              onClick={() =>
+                send("restore", { sourceVersion: String(r.version) })
+              }
+            >
+              Reprendre la sauvegarde du{" "}
+              {new Date(r.createdAt).toLocaleString("fr-BE")}
+            </button>
+          ))}
+        </details>
+      </div>
+    </s-section>
+  );
+  const clientSection = (
+    <s-section>
+      <CustomerCard
+        state={s}
+        disabled={locked || busy}
+        onEdit={() => {
+          setClientDraft(draftFrom(s));
+          setModal("client");
+        }}
+        onSearch={() => {
+          if (!locked) pick({ kind: "customers" });
+        }}
+      />
+    </s-section>
+  );
+  const summarySection = (
+    <s-section heading="Récapitulatif">
+      <QuoteSummary state={s} />
+      <p className="muted summary-footnote">
+        {ready && !dirty
+          ? "Version conservée dans l’historique."
+          : "Vérifiez l’aperçu avant de créer la version à transmettre."}
+      </p>
+    </s-section>
+  );
+  const shopifySection = admin && (
+    <s-section heading="Shopify">
+      {q.conversion?.status === "uncertain" && (
+        <p role="alert" className="error">
+          {q.conversion.error ||
+            "Vérification requise avant toute nouvelle action."}
+        </p>
+      )}
+      {q.conversion?.draftId ? (
+        <>
+          <p>Commande {q.conversion.draftName}</p>
+          <a
+            href={`https://${shop}/admin/draft_orders/${q.conversion.draftId.split("/").at(-1)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Ouvrir dans Shopify
+          </a>
+        </>
+      ) : (
+        <p className="muted">
+          Quand votre client a choisi, créez la commande provisoire avec les
+          produits retenus.
+        </p>
+      )}
+      {["creating", "uncertain"].includes(q.conversion?.status || "") ? (
+        <button disabled={busy} onClick={() => send("reconcile")}>
+          Vérifier dans Shopify
+        </button>
+      ) : (
+        !q.conversion?.draftId && (
+          <button
+            disabled={demo || busy || dirty || !ready || locked}
+            onClick={() => setModal("convert")}
+          >
+            Créer la commande provisoire
+          </button>
+        )
+      )}
+      {demo && (
+        <small className="muted">
+          Disponible après connexion à la boutique.
+        </small>
+      )}
+    </s-section>
   );
   const coordinates = (
     <>
@@ -1482,6 +1533,7 @@ export default function Editor({
                   : "Modifications non enregistrées"
                 : commercialStatus(q)}
             </s-badge>
+            <SyncLine at={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
             {lastReady && lastReady.version !== q.version && (
               <button
                 className="text-button"
@@ -1550,7 +1602,10 @@ export default function Editor({
                     requestAnimationFrame(() =>
                       document
                         .getElementById("historique")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                        ?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        }),
                     );
                 }}
               >
@@ -1611,13 +1666,21 @@ export default function Editor({
       {decision && (
         <DecisionPanel
           decision={decision}
+          signPreview={signPreview}
+          supplier={supplier}
           signerName={signerName}
           canSign={canSign}
         />
       )}
-      {orders && <ProjectOrdersPanel project={orders} editable={ordersEditable} />}
+      {orders && (
+        <ProjectOrdersPanel project={orders} editable={ordersEditable} />
+      )}
       {q.status === "draft" && feedbacks.length > 0 && (
-        <FeedbackPanel feedbacks={feedbacks} version={q.version} disabled={busy || dirty} />
+        <FeedbackPanel
+          feedbacks={feedbacks}
+          version={q.version}
+          disabled={busy || dirty}
+        />
       )}
       {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
           à faire ici, donc rien à l'écran (Cyril, 02/12/2026). */}
@@ -1627,18 +1690,24 @@ export default function Editor({
           publishedNumber={current?.publishedNumber ?? null}
           share={share}
           disabled={busy}
+          missing={missingEssentials(s)}
         />
       )}
       {/* L'architecte peut aussi commander lui-même, sans signature du
           client (Cyril, 03/12/2026). */}
-      {q.status === "draft" && ready && !dirty && directOrder && (
-        <DirectOrderPanel
-          version={q.version}
-          preview={directOrder}
-          signerName={signerName}
-          disabled={busy}
-        />
-      )}
+      {q.status === "draft" &&
+        ready &&
+        !dirty &&
+        directOrder &&
+        !presenting && (
+          <DirectOrderPanel
+            version={q.version}
+            preview={directOrder}
+            supplier={supplier}
+            signerName={signerName}
+            disabled={busy}
+          />
+        )}
       {demo && (
         <div className="demo-ribbon">
           Démonstration · catalogue fictif · aucune commande réelle
@@ -1654,12 +1723,38 @@ export default function Editor({
           {result.ok}
         </p>
       )}
+      {pdfWait && (
+        <p role="status" className="notice">
+          {pdfWait}
+        </p>
+      )}
       {draft.recovery && (
         <div className="notice">
           Une saisie non enregistrée est disponible.
           <button onClick={draft.restore}>Restaurer la saisie</button>
           <button onClick={draft.ignore}>Ignorer</button>
         </div>
+      )}
+      {/* Constat 59 : saisie locale partie d'une version que le devis a dépassée. */}
+      {draft.conflict && (
+        <DraftConflict
+          entry={draft.conflict}
+          saved={s}
+          busy={busy}
+          onCopy={() =>
+            submit(
+              { intent: "draft-copy", version: q.version, state: JSON.stringify(draft.conflict!.state) },
+              { method: "post" },
+            )
+          }
+          onIgnore={draft.ignore}
+        />
+      )}
+      {draft.storageError && (
+        <p className="notice" role="alert">
+          Cet appareil refuse la copie de secours (stockage plein ou navigation
+          privée). Rien n'est perdu tant que l'enregistrement en ligne réussit.
+        </p>
       )}
       {draft.undo && (
         <div role="status" className="undo-notice">
@@ -1789,6 +1884,26 @@ export default function Editor({
       ) : (
         <div className="editor-grid">
           <div className="editor-main">
+            {/* Constat 19 : sur téléphone, un index pour aller au client, à
+                une pièce ou au total sans tout faire défiler. */}
+            <nav className="room-index" aria-label="Aller à">
+              <button
+                type="button"
+                disabled={locked || busy}
+                onClick={() => {
+                  setClientDraft(draftFrom(s));
+                  setModal("client");
+                }}
+              >
+                {s.client ? "Client" : "Ajouter le client"}
+              </button>
+              {sections.map((section) => (
+                <a key={section.id} href={`#lot-${section.id}`}>
+                  {section.title}
+                </a>
+              ))}
+              <a href="#recapitulatif">Total</a>
+            </nav>
             <details
               className="coords-band"
               open={coordsOpen}
@@ -1802,7 +1917,9 @@ export default function Editor({
                     s.client || "Client à compléter",
                     [
                       s.shipping.address1,
-                      [s.shipping.zip, s.shipping.city].filter(Boolean).join(" "),
+                      [s.shipping.zip, s.shipping.city]
+                        .filter(Boolean)
+                        .join(" "),
                     ]
                       .filter(Boolean)
                       .join(", "),
@@ -1836,7 +1953,11 @@ export default function Editor({
         />
       )}
       {infoLine && (
-        <ProductInfo line={infoLine} admin={admin} onClose={() => setInfoLine(null)} />
+        <ProductInfo
+          line={infoLine}
+          admin={admin}
+          onClose={() => setInfoLine(null)}
+        />
       )}
       {modal === "client" && (
         <Modal

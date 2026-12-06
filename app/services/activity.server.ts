@@ -116,6 +116,31 @@ export async function purgeActivity(now = new Date()) {
   return events.count + visits.count;
 }
 
+/**
+ * Traces anti-abus (audit, constat 65). Les compteurs de connexion et de
+ * récupération ne servent que quelques heures : effacés après 7 jours sans
+ * verrou en cours. L'empreinte d'IP d'une demande d'accès ne sert qu'au quota
+ * d'une heure : vidée après 30 jours. Les demandes elles-mêmes restent (preuve
+ * de l'ouverture d'un compte ou d'un refus) : leur durée est à fixer.
+ */
+export const SECURITY_RETENTION = { throttleDays: 7, requestIpDays: 30 };
+export async function purgeSecurityTraces(now = new Date()) {
+  const days = (n: number) => new Date(now.getTime() - n * 86400_000);
+  const [throttles, ips] = await db.$transaction([
+    db.authThrottle.deleteMany({
+      where: {
+        windowStart: { lt: days(SECURITY_RETENTION.throttleDays) },
+        OR: [{ lockedUntil: null }, { lockedUntil: { lt: now } }],
+      },
+    }),
+    db.referralRequest.updateMany({
+      where: { createdAt: { lt: days(SECURITY_RETENTION.requestIpDays) }, ip: { not: "" } },
+      data: { ip: "" },
+    }),
+  ]);
+  return throttles.count + ips.count;
+}
+
 // --------------------------------------------------------------------------
 // Lecture pour Mikado Deco
 // --------------------------------------------------------------------------

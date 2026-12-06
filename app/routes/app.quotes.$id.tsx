@@ -1,4 +1,5 @@
 import { documentSeller } from "../services/seller.server";
+import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
 import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
 import { firmMissing, getFirm } from "../services/firm.server";
@@ -12,7 +13,7 @@ import {
   type ActionFunctionArgs,
   type ClientActionFunctionArgs,
 } from "react-router";
-import { keepFormOnNetworkError } from "../lib/offline";
+import { keepFormOnNetworkError, skipRevalidateWhenOffline } from "../lib/offline";
 import {
   context,
   isExternal,
@@ -39,10 +40,10 @@ import {
   reconcile,
   publishQuote,
 } from "../services/conversion.server";
-import { quoteSchema, upgradeQuote } from "../domain/quote";
+import { quoteSchema, readState, upgradeQuote } from "../domain/quote";
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
-import { quotePdf } from "../services/pdf.server";
+import { PdfPending, quotePdf } from "../services/pdf.server";
 import { odooPublicUrl } from "../services/odoo.server";
 import { acceptOrder } from "../services/order.server";
 import {
@@ -68,11 +69,14 @@ import {
   orderDirect,
   reopenDecision,
   signDecision,
+  signPreview,
 } from "../services/decision.server";
 import { clientIp } from "../services/auth.server";
+import { companyIdentity } from "../services/company.server";
 import {
   activeShare,
   createShare,
+  markShareCopied,
   revokeShares,
 } from "../services/share.server";
 import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
@@ -98,6 +102,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   await assertQuoteAccess(c.shop, Number(params.id), ownerScope(c));
   const full = await getQuote(c.shop, Number(params.id));
+  // Constat 70 : données illisibles, l'éditeur ne s'ouvre pas sur un devis vide.
+  if (!readState(full.state)) throw redirect(`/app/quotes/${full.id}/reparer`);
   // Chaque enregistrement automatique ajoute une version : la page ne reçoit
   // que les 20 dernières et celles qui portent un PDF ou une révision, pour
   // que le rechargement après chaque enregistrement reste léger.
@@ -121,6 +127,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     odooUrl: c.demo ? null : odooPublicUrl(),
     share: await activeShare(q.id),
     decision: await currentDecision(q.id),
+    // Constat 33 : le coût pro de la sélection finale, vu avant de contresigner.
+    signPreview: await signPreview(c.shop, q.id, signer(c)),
+    // Constat 02 : le fournisseur nommé dans les récapitulatifs d'achat.
+    supplier: (({ legalName, companyNumber, vat }) => ({ legalName, companyNumber, vat }))(companyIdentity()),
     feedbacks: await quoteFeedbacks(q.id),
     // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
     orders:
@@ -144,13 +154,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     // Commande directe : l'architecte, sur la version figée en cours.
     directOrder:
       q.status === "draft" && c.user?.role === "architect"
-        ? await directOrderPreview(c.shop, q.id, q.version, c.user.id)
+        ? await directOrderPreview(c.shop, q.id, q.version, c.user.id, c.admin)
         : null,
   }, { headers });
 }
 /** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */
 export const clientAction = (args: ClientActionFunctionArgs) =>
   keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
+export const shouldRevalidate = skipRevalidateWhenOffline;
 
 /** Qui signe : l'utilisateur connecté, ou l'admin Shopify / la démo (null). */
 const signer = (c: Awaited<ReturnType<typeof context>>) =>
@@ -254,12 +265,34 @@ export async function action({ request, params }: ActionFunctionArgs) {
         ...quoteSchema.parse(JSON.parse(raw)),
         hideDiscounts: false,
       };
-      const state = isExternal(c) ? externalState(parsed) : parsed;
+      // Constat 66 : prix du catalogue relus côté serveur avant de figer. Si la
+      // source ne répond pas, le brouillon est gardé et rien n'est publié.
+      let checked: typeof parsed;
+      try {
+        checked = await verifyCataloguePrices(c.admin, parsed);
+      } catch (e) {
+        if (!(e instanceof PriceUnverified) || intent === "refresh-pdf") throw e;
+        await saveQuote(c.shop, id, version, isExternal(c) ? externalState(parsed) : parsed);
+        return { error: e.message };
+      }
+      const state = isExternal(c) ? externalState(checked) : checked;
       if (!state.client.trim())
         throw Error("Choisissez un client avant de préparer le PDF.");
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
       await publishQuote(c.shop, id, v, c.admin);
-      await quotePdf(c.shop, id, v);
+      // Constat 80 : la version est figée quoi qu'il arrive au rendu ; un PDF
+      // en préparation ou en échec se reprend depuis « Télécharger ».
+      try {
+        await quotePdf(c.shop, id, v);
+      } catch (e) {
+        return {
+          ok:
+            e instanceof PdfPending && e.status.state !== "failed"
+              ? "Votre PDF est en préparation. La version est figée et conservée dans l’historique ; il se télécharge dans un instant."
+              : "Votre PDF n’a pas pu être produit pour l’instant. La version est figée et conservée dans l’historique : réessayez avec « Télécharger le PDF ».",
+          pdfPending: v,
+        };
+      }
       return {
         ok: "Votre PDF est prêt. La version est conservée dans l’historique.",
       };
@@ -290,17 +323,33 @@ export async function action({ request, params }: ActionFunctionArgs) {
         ...quoteSchema.parse(JSON.parse(raw)),
         hideDiscounts: false,
       };
-      await saveQuote(
+      const saved = await saveQuote(
         c.shop,
         id,
         version,
         isExternal(c) ? externalState(parsed) : parsed,
       );
-      return { ok: "Devis enregistré." };
+      return { ok: "Devis enregistré.", version: saved };
     }
     if (intent === "apply-feedback") {
       await applyFeedback(c.shop, id, version, Number(form.get("feedback")));
       return { ok: "Choix du client repris. Vérifiez le devis, puis préparez le PDF de la nouvelle version." };
+    }
+    // Constat 59 : saisie locale partie d'une version dépassée, gardée dans
+    // un nouveau devis au lieu d'écraser celui-ci.
+    if (intent === "draft-copy") {
+      requireCanCreateQuotes(c);
+      const raw = String(form.get("state"));
+      if (raw.length > 1000000) throw Error("Devis trop volumineux.");
+      const parsed = { ...quoteSchema.parse(JSON.parse(raw)), hideDiscounts: false };
+      const s = isExternal(c) ? externalState(parsed) : parsed;
+      const q2 = await createQuote(
+        c.shop,
+        { ...s, project: `${s.project} (saisie récupérée)`.slice(0, 150) },
+        c.user?.id || null,
+      );
+      // La page du nouveau devis retire la copie locale de l'ancien.
+      return redirect(`/app/quotes/${q2.id}?recupere=${id}`);
     }
     if (intent === "duplicate") {
       requireCanCreateQuotes(c);
@@ -314,7 +363,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
       return redirect(`/app/quotes/${q2.id}`);
     }
     if (intent === "share") {
-      const { token } = await createShare(c.shop, id, version, c.user?.id ?? null);
+      const { token } = await createShare(
+        c.shop,
+        id,
+        version,
+        c.user?.id ?? null,
+        form.get("replace") === "1",
+      );
       return {
         ok: "Lien créé. Copiez-le maintenant : il ne sera plus affiché.",
         shareUrl: `${new URL(request.url).origin}/d/${token}`,
@@ -325,19 +380,25 @@ export async function action({ request, params }: ActionFunctionArgs) {
         firstName: form.get("firstName") ?? "",
         lastName: form.get("lastName") ?? "",
         confirm: form.get("confirm") ?? "",
-      });
+        seal: form.get("seal") ?? "",
+      }, c.admin);
       return { ok: "Contresigné. Mikado Deco a reçu la commande pour facturation." };
     }
     if (intent === "order-direct") {
       await orderDirect(c.shop, id, version, signer(c), Object.fromEntries(form), {
         ip: clientIp(request),
         agent: request.headers.get("user-agent") || "",
+        admin: c.admin,
       });
       return { ok: "Commande transmise à Mikado Deco pour facturation." };
     }
     if (intent === "reopen") {
       await reopenDecision(c.shop, id, signer(c));
       return { ok: "Devis rouvert. Le lien est retiré ; préparez une nouvelle version." };
+    }
+    if (intent === "share-copied") {
+      await markShareCopied(c.shop, id);
+      return { copied: true };
     }
     if (intent === "unshare") {
       await revokeShares(c.shop, id);

@@ -1,4 +1,4 @@
-import { grossUnit, type QuoteState } from "./quote";
+import { accessSchema, grossUnit, missingEssentials, type QuoteState } from "./quote";
 
 /**
  * Ce que la page du client reçoit d'une révision figée : une liste blanche de
@@ -49,7 +49,11 @@ export function clientQuote(s: QuoteState) {
     validity: s.validity,
     terms: s.terms,
     delivery: s.delivery,
+    // Constat 37 : l'accès du client à son propre lieu de livraison.
+    access: s.access ?? accessSchema.parse({}),
     note: s.note,
+    // Constat 29 : ce qui manque pour une commande ferme (rien de privé).
+    missing: missingEssentials(s),
     hideDiscounts: s.hideDiscounts,
     taxesIncluded: s.taxesIncluded,
     groups: s.groups.map((g) => ({

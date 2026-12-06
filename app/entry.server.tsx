@@ -1,4 +1,7 @@
 import { PassThrough } from "stream";
+import { randomBytes } from "node:crypto";
+import { NonceContext } from "./lib/nonce";
+import { cspReportOnly } from "./lib/csp";
 import { renderToPipeableStream } from "react-dom/server";
 import { ServerRouter } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
@@ -15,18 +18,24 @@ export default async function handleRequest(
   responseHeaders: Headers,
   reactRouterContext: EntryContext,
 ) {
+  const nonce = randomBytes(16).toString("base64");
   if (isStandalone()) {
     // Outil pro autonome : aucune page ne s'affiche dans le cadre d'un autre site.
     responseHeaders.set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
     responseHeaders.set("X-Frame-Options", "DENY");
+    // Constat 98 : politique de scripts en observation, jeton par réponse.
+    responseHeaders.set("Content-Security-Policy-Report-Only", cspReportOnly(nonce));
   } else addDocumentResponseHeaders(request, responseHeaders);
   const userAgent = request.headers.get("user-agent");
   const callbackName = isbot(userAgent ?? "") ? "onAllReady" : "onShellReady";
 
   return new Promise((resolve, reject) => {
     const { pipe, abort } = renderToPipeableStream(
-      <ServerRouter context={reactRouterContext} url={request.url} />,
+      <NonceContext.Provider value={nonce}>
+        <ServerRouter context={reactRouterContext} url={request.url} nonce={nonce} />
+      </NonceContext.Provider>,
       {
+        nonce,
         [callbackName]: () => {
           const body = new PassThrough();
           const stream = createReadableStreamFromReadable(body);

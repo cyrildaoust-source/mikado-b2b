@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { supplierLine, type Supplier } from "./DecisionPanel";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
 import { splitName } from "../../domain/person";
@@ -17,9 +18,11 @@ export function DirectOrderPanel({
   preview: p,
   signerName,
   disabled,
+  supplier = null,
 }: {
   version: number;
   preview: DirectOrderPreview;
+  supplier?: Supplier | null;
   signerName: string;
   disabled?: boolean;
 }) {
@@ -27,6 +30,8 @@ export function DirectOrderPanel({
   const [open, setOpen] = useState(false);
   const busy = f.state !== "idle";
   const name = splitName(signerName);
+  // Constat 28 : montant réellement payable, TVA comprise, au prorata du total.
+  const depositGross = p.net ? Math.round((p.deposit.amount * p.gross) / p.net) : 0;
   return (
     <section
       className={`direct-order${open ? " is-open" : ""}`}
@@ -49,11 +54,13 @@ export function DirectOrderPanel({
       {open && (
         <f.Form method="post" className="direct-order-form">
           <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="seal" value={p.seal} />
           <p className="muted direct-order-lead">
             Mikado Deco reçoit la commande de la révision R{p.publishedNumber}{" "}
             telle qu’elle est composée et vous la facture au prix pro. Le lien
             client est retiré.
           </p>
+          <p className="muted">{`Fournisseur : ${supplierLine(supplier)}`}</p>
           <dl className="direct-order-sum">
             <div>
               <dt>
@@ -84,7 +91,17 @@ export function DirectOrderPanel({
             </div>
             <div>
               <dt>Acompte à la commande · {p.deposit.percent} %</dt>
-              <dd>{money(p.deposit.amount)} HTVA</dd>
+              <dd>
+                {money(p.deposit.amount)} HTVA ·{" "}
+                <strong>{money(depositGross)} TVAC à payer</strong>
+              </dd>
+            </div>
+            <div className="muted">
+              <dt>Solde · {100 - p.deposit.percent} %</dt>
+              <dd>
+                {money(p.net - p.deposit.amount)} HTVA ·{" "}
+                {money(p.gross - depositGross)} TVAC
+              </dd>
             </div>
           </dl>
           <div className="name-pair">

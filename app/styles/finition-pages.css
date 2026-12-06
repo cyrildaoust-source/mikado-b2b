@@ -734,3 +734,246 @@
   margin-top: 12px;
   width: 100%;
 }
+/* Reçu sur la page du lien (constat 35) */
+.cp-accepted p {
+  margin: 0;
+}
+.cp-accepted p + p {
+  margin-top: 6px;
+  font-weight: 400;
+}
+.cp-accepted a {
+  color: inherit;
+  text-decoration: underline;
+}
+/* Suivi des commandes : réception partielle, délais, motif (constats 36 et 72) */
+.orders-received {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.orders-received input[type="number"] {
+  width: 3.6em;
+  min-height: 0;
+  padding: 2px 4px;
+}
+.orders-partial {
+  color: var(--warn, #9a5b00);
+}
+.orders-schedule {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.orders-schedule-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+.orders-schedule-form label,
+.orders-reason {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.orders-reason {
+  flex: 1 1 260px;
+}
+/* Constat 60 : période du journal et pages. */
+.feed-scope {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.feed-pager {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.feed-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.feed-filter a {
+  padding: 4px 12px;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 999px;
+  font-size: 13px;
+  color: inherit;
+  text-decoration: none;
+}
+.feed-filter a[aria-current="true"] {
+  background: var(--ink, #111);
+  border-color: var(--ink, #111);
+  color: #fff;
+}
+/* Constats 38 et 40 : ordre d'imputation d'une facture. */
+.invoice-steps {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.invoice-steps > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.invoice-steps dt {
+  color: var(--ink-3, #6b6e74);
+}
+.invoice-steps dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.invoice-steps > div:last-child {
+  font-weight: 600;
+  border-top: 1px solid var(--line, #ddd);
+  padding-top: 2px;
+}
+.invoice-tools {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.invoice-reserve {
+  margin-top: 4px;
+}
+/* Constat 42 : ce que le lien de parrainage implique, avant l'inscription. */
+.ref-notice {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.ref-notice h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.ref-notice ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+/* Constat 44 : le simulateur est un exemple, distinct du relevé. */
+.ref-sim-tag {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  justify-self: start;
+  width: max-content;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  color: inherit;
+}
+/* Constat 49 : sélection à comparer. */
+.selection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.selection-card {
+  border: 1px solid var(--line, #ddd);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.selection-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--paper-2, #f4f4f2);
+}
+.selection-body {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  font-size: 14px;
+}
+.selection-body dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.selection-body dt {
+  color: var(--ink-3, #6b6e74);
+}
+.selection-body dd {
+  margin: 0;
+}
+.selection-row-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.selection-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.selection-samples {
+  padding: 16px;
+}
+@media print {
+  .selection-actions,
+  .selection-row-actions,
+  .selection-samples {
+    display: none;
+  }
+}
+/* Constat 13 : mode présentation, visible tant qu'il est actif. */
+.presentation-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 12px 32px;
+  background: #11161f;
+  color: #fff;
+}
+.presentation-bar .muted {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+}
+.presentation-mark {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+}
+.presentation-bar nav {
+  display: flex;
+  gap: 14px;
+}
+.presentation-bar nav a {
+  color: #fff;
+}
+.presentation-bar nav a[aria-current="page"] {
+  text-decoration: underline;
+}
+.presentation-exit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font-size: 13px;
+}
+.presentation-exit label {
+  color: rgba(255, 255, 255, 0.85);
+}

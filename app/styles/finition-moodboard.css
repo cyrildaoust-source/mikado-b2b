@@ -897,3 +897,34 @@ button.mood-material:focus-visible {
     display: none;
   }
 }
+
+/* Constat 55 : sur téléphone, une ligne pour le titre, une pour les actions ;
+   la barre d'outils passe à la ligne au lieu de cacher « Disposer ». */
+@media (max-width: 700px) {
+  .quote-header.mood-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .quote-header.mood-header > div:first-child {
+    min-width: 0;
+    width: 100%;
+  }
+  .quote-header.mood-header .header-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .mood-toolbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .mood-tools {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    overflow-x: visible;
+  }
+  .mood-tools.has-more {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

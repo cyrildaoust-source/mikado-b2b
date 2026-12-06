@@ -288,3 +288,26 @@ export async function getLogo(userId: number) {
   });
   return f?.logo && f.logoMime ? { data: f.logo, mime: f.logoMime } : null;
 }
+
+/** Constat 14 : seuil d'alerte de marge du bureau, privé, en %. null : aucun. */
+export async function saveMarginAlert(userId: number, raw: unknown) {
+  userId = await officeOwnerId(userId);
+  const text = String(raw ?? "").trim().replace(",", ".");
+  const value = text === "" ? null : Number(text);
+  if (value !== null && (!Number.isInteger(value) || value < 0 || value > 90))
+    throw Error("Seuil en pour cent entier, de 0 à 90, ou vide.");
+  await db.firmProfile.upsert({
+    where: { userId },
+    create: { userId, marginAlert: value },
+    update: { marginAlert: value },
+  });
+  return value;
+}
+
+export async function getMarginAlert(userId: number) {
+  const f = await db.firmProfile.findUnique({
+    where: { userId: await officeOwnerId(userId) },
+    select: { marginAlert: true },
+  });
+  return f?.marginAlert ?? null;
+}

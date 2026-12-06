@@ -11,7 +11,8 @@ export type Stage =
   | "draft" // en préparation : brouillon, modifications, PDF à préparer
   | "ready" // PDF prêt, pas encore envoyé
   | "sent" // envoyé, en attente de la réponse du client
-  | "ordered" // accepté : commande créée par Mikado Deco
+  | "accepted" // accord du client ou commande directe, commande pas encore créée
+  | "ordered" // commande créée par Mikado Deco
   | "check"; // commande à vérifier par Mikado Deco
 
 export type StageInput = {
@@ -36,6 +37,8 @@ export function stage(q: StageInput): Stage | null {
   )
     return "check";
   if (q.status === "converted") return "ordered";
+  // Constat 34 : un devis accepté n'est plus « envoyé » ni « prêt ».
+  if (q.status === "accepted") return "accepted";
   // Même règle que la liste des devis : la version en cours a son PDF. Une
   // modification après l'envoi ramène le devis en préparation (« Modifications
   // en cours ») ; la révision envoyée reste signalée par editingAfterRelease.
@@ -262,6 +265,8 @@ export type ClassStatus = {
    * accepté (le premier comptera double), « counted » quand il a compté double.
    */
   welcome: "open" | "counted" | null;
+  /** Constat 15 : dernier jour (AAAA-MM-JJ) pour que le premier devis compte double. */
+  welcomeUntil?: string | null;
 };
 
 /** Classes de la plus basse à la plus haute : palier, puis remise. */
@@ -403,6 +408,23 @@ export function loyaltyStatus(
     ...status,
     guarantee,
     welcome: welcome ? "counted" : open ? "open" : null,
+    welcomeUntil: open && createdAt ? days(createdAt, WELCOME_DAYS).toISOString().slice(0, 10) : null,
+  };
+}
+
+/**
+ * Constat 15 : cumul après une commande de `amount` centimes HTVA au prix
+ * pro, bonus de bienvenue compris, et ce qu'il ouvre.
+ */
+export function afterOrder(tier: ClassStatus, amount: number) {
+  const counted = tier.welcome === "open" ? amount * 2 : amount;
+  const volume = tier.volume + counted;
+  const reaches = tier.next && volume >= tier.next.threshold ? tier.next : null;
+  return {
+    counted,
+    volume,
+    reaches,
+    remaining: tier.next && !reaches ? tier.next.threshold - volume : 0,
   };
 }
 

@@ -116,3 +116,65 @@ test("devis de Mikado Deco : émis au nom de Mikado Deco, sans fiche cabinet", a
   const open = await resolveShare(token, false);
   assert.equal(open.status === "open" && open.seller?.kind, "mikado");
 });
+
+// Audit, constat 25 : archiver ou supprimer retire le lien ; restaurer ne le
+// rouvre jamais. Page, PDF et accord restent fermés ; un nouveau partage est
+// volontaire.
+async function sharedQuote() {
+  const u = await db.user.create({ data: { email: `arch-${Date.now()}-${Math.random()}@test.be`, name: "Archi", role: "architect" } });
+  await saveFirm(u.id, { name: "Atelier Lien", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "" });
+  const q = await createQuote(shop, state(), u.id);
+  await ready(q.id, 1);
+  const { token } = await createShare(shop, q.id, 1, u.id);
+  return { q, token, u };
+}
+
+test("archives et corbeille : le lien client se ferme et ne se rouvre pas", async () => {
+  const { archiveQuote, unarchiveQuote, trashQuote, restoreTrashedQuote } = await import("../../app/services/quotes.server");
+  const { resolveShare: resolve, sharePdf: pdfOf, createShare: share } = await import("../../app/services/share.server");
+  const { acceptProposal } = await import("../../app/services/decision.server");
+  for (const [put, back] of [[archiveQuote, unarchiveQuote], [trashQuote, restoreTrashedQuote]] as const) {
+    const { q, token, u } = await sharedQuote();
+    assert.equal((await resolve(token, false)).status, "open");
+    const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
+    await put(shop, q.id, v);
+    assert.equal((await resolve(token, false)).status, "closed");
+    assert.equal(await pdfOf(token), null);
+    await back(shop, q.id, v);
+    assert.equal((await resolve(token, false)).status, "closed", "restaurer ne rouvre pas l'ancien lien");
+    assert.equal(await pdfOf(token), null);
+    await assert.rejects(() => acceptProposal(token, { firstName: "A", lastName: "B", terms: "on", firm: "on", remark: "", choices: "{}" }), /plus valable/);
+    const fresh = await share(shop, q.id, 1, u.id);
+    assert.equal((await resolve(fresh.token, false)).status, "open", "nouveau partage volontaire");
+  }
+});
+
+// Audit, constat 21 : l'écran ne casse pas un lien vivant sans confirmation,
+// et sait si le lien a été copié depuis sa création.
+test("remplacer un lien vivant se confirme ; la copie est notée une fois", async () => {
+  const { markShareCopied } = await import("../../app/services/share.server");
+  const { q, token, u } = await sharedQuote();
+  assert.equal((await activeShare(q.id))?.copiedAt, null);
+  await markShareCopied(shop, q.id);
+  const first = (await activeShare(q.id))?.copiedAt;
+  assert.ok(first);
+  await new Promise((r) => setTimeout(r, 5));
+  await markShareCopied(shop, q.id);
+  assert.equal((await activeShare(q.id))?.copiedAt, first, "première copie gardée");
+  await assert.rejects(() => markShareCopied("autre.local", q.id), /introuvable/);
+
+  await assert.rejects(() => createShare(shop, q.id, 1, u.id, false), /Confirmez son remplacement/);
+  assert.equal((await resolveShare(token, false)).status, "open", "refus : l'ancien lien vit toujours");
+  const next = await createShare(shop, q.id, 1, u.id, true);
+  assert.equal((await resolveShare(token, false)).status, "closed");
+  assert.equal((await resolveShare(next.token, false)).status, "open");
+  assert.equal((await activeShare(q.id))?.copiedAt, null, "nouveau lien : pas encore copié");
+
+  // Lien expiré : un nouveau lien ne demande pas de confirmation.
+  await db.quoteShare.updateMany({
+    where: { quoteId: q.id, revokedAt: null },
+    data: { expiresAt: new Date(Date.now() - 1000) },
+  });
+  const fresh = await createShare(shop, q.id, 1, u.id, false);
+  assert.equal((await resolveShare(fresh.token, false)).status, "open");
+});

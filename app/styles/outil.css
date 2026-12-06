@@ -4749,6 +4749,27 @@ label.cp-line {
 .decision-panel p {
   margin: 0;
 }
+/* Constats 32 et 33 : vente finale du client et coût pro, séparés. */
+.decision-lines table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+.decision-lines td {
+  padding: 3px 6px 3px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.decision-lines td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.decision-cost {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--line-strong);
+}
 .decision-sign {
   display: grid;
   gap: 10px;
@@ -4961,4 +4982,206 @@ label.cp-line {
     ) {
     font-size: 16px;
   }
+}
+/* Constat 14 : marge privée de l'architecte. */
+.line-margin {
+  display: block;
+  color: var(--muted, #6b6b6b);
+  font-size: 0.8rem;
+}
+.line-margin.is-low,
+.project-margin.is-low .sumrow strong {
+  color: #a3361f;
+}
+.project-margin {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.15);
+  display: grid;
+  gap: 4px;
+}
+.project-margin .margin-warning {
+  margin: 0;
+  color: #a3361f;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.cabinet-margin-form {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+/* Constat 70 : devis aux données illisibles, isolé dans la liste. */
+.danger-text {
+  color: #a3361f;
+  font-weight: 600;
+}
+.repair-card {
+  padding: 20px 24px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.repair-card h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+/* Constat 58 : lignes trouvées par la recherche, pièce et version. */
+.line-hits {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: #55554f;
+}
+/* Constat 59 : enregistrement confirmé et saisie locale dépassée. */
+.sync-line {
+  color: #55554f;
+  font-size: 0.8rem;
+}
+.sync-line.is-failed {
+  color: #a3361f;
+  font-weight: 600;
+}
+.draft-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.draft-diff {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+/* Constat 18 : bandeau d'ajout compact en bas de la fiche, sur téléphone. */
+.product-sticky {
+  display: none;
+}
+@media (max-width: 700px) {
+  .product-sticky {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--paper, #fff);
+    border-top: 1px solid var(--line-strong, #e4e4e2);
+    box-shadow: 0 -6px 18px rgba(17, 17, 17, 0.08);
+  }
+  .product-sticky-what {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+  .product-sticky-what strong,
+  .product-sticky-what span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .product-sticky .stepper output {
+    min-width: 2ch;
+    text-align: center;
+  }
+  .product-sticky .primary {
+    min-height: 44px;
+  }
+}
+.product-sticky .success-text {
+  color: #2f6b2a;
+  font-weight: 600;
+}
+/* Constat 19 : index du devis sur téléphone (client, pièces, total). */
+.room-index {
+  display: none;
+}
+@media (max-width: 700px) {
+  .room-index {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    gap: 6px;
+    margin: 0 calc(-1 * var(--gutter, 16px)) 12px;
+    padding: 8px var(--gutter, 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--paper, #fff);
+    border-bottom: 1px solid var(--line, #efefee);
+  }
+  .room-index::-webkit-scrollbar {
+    display: none;
+  }
+  .room-index > a,
+  .room-index > button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong, #e4e4e2);
+    border-radius: 999px;
+    background: var(--paper, #fff);
+    color: var(--ink, #111);
+    font-size: 0.85rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  [id^="lot-"],
+  #recapitulatif {
+    scroll-margin-top: 64px;
+  }
+}
+/* Constat 15 : simulation du cumul après une commande. */
+.dash-simulation {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+}
+.dash-simulation input {
+  max-width: 160px;
+}
+.dash-simulation p {
+  margin: 0;
+}
+
+/* Constat 23 : lien de confirmation envoyé, l'accord attend le clic du client. */
+.cp-accept .cp-pending {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--ink, #1d1d1b);
+  background: #f4f4f1;
+  line-height: 1.55;
+}
+.cp-accept .cp-pending:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.confirm-page {
+  max-width: 560px;
+  margin: 48px auto;
+  padding: 0 20px;
+}
+.confirm-page dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 20px 0;
+}
+.confirm-page dt {
+  color: var(--ink-3, #686865);
+}
+.confirm-page dd {
+  margin: 0;
+}
+.confirm-page button {
+  min-height: 44px;
 }

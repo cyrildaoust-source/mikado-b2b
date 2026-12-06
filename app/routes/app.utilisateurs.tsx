@@ -17,7 +17,9 @@ import {
   retireOtherAdmins,
 } from "../services/auth.server";
 import { readForm } from "../services/form.server";
-import { purgeQuotes, resetPro } from "../services/purge.server";
+import { confirmIdentity } from "../services/identity.server";
+import { audit } from "../services/audit-log.server";
+import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/purge.server";
 import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
 import { officeMap } from "../services/office.server";
@@ -44,22 +46,27 @@ export async function loader({ request }: LoaderFunctionArgs) {
       active: true,
       lastLoginAt: true,
       passwordHash: true,
+      identityVerifiedAt: true,
+      officeId: true,
       classId: true,
       createdAt: true,
     },
   });
   const now = new Date();
-  const [classes, raw, offices] = await Promise.all([
+  const [classes, raw, offices, unsent] = await Promise.all([
     listClasses(),
     acceptedHistory(c.shop, null, now),
     officeMap(),
+    // Constat 88 : liens de bienvenue qui ne sont pas partis.
+    db.auditLog.findMany({ where: { kind: "welcome.failed" }, select: { ref: true } }),
   ]);
+  const failed = new Set(unsent.map((l) => Number(l.ref)));
   // Statut par bureau : un collègue a le statut et le chiffre de son bureau.
   const history = byOffice(raw, offices, users.map((u) => u.id));
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
   return {
-    users: users.map(({ passwordHash, createdAt, ...u }) => {
+    users: users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, ...u }) => {
       const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
         classes,
@@ -73,6 +80,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
         /** Bureau rejoint : le nom de la personne qui l'a créé. */
         officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
+        welcomeFailed: !passwordHash && failed.has(u.id),
+        // Constat 61 : un collègue suit la vérification de son bureau.
+        toVerify:
+          u.role !== "admin" &&
+          !(officeId ? byId.get(officeId)?.identityVerifiedAt : identityVerifiedAt),
         volume: status.volume,
         current: status.current,
         guarantee: status.guarantee,
@@ -80,6 +92,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
     classes,
     me: c.user?.id ?? null,
+    // Constat 46 : les effacements n'existent pas en production.
+    purge: purgeAllowed(),
   };
 }
 
@@ -152,7 +166,13 @@ export async function action({ request }: ActionFunctionArgs) {
   if (intent === "purge-quotes") {
     if (String(form.get("confirm") || "").trim().toUpperCase() !== PURGE_WORD)
       return { error: `Recopiez ${PURGE_WORD} pour confirmer.` };
-    const n = await purgeQuotes(c.shop);
+    let n: number;
+    try {
+      n = await purgeQuotes(c.shop, c.actor);
+    } catch (e) {
+      if (e instanceof PurgeRefused) return { error: e.message };
+      throw e;
+    }
     return {
       ok: n
         ? `${n} devis supprimé${n > 1 ? "s" : ""}. La numérotation repart à zéro.`
@@ -163,7 +183,7 @@ export async function action({ request }: ActionFunctionArgs) {
     if (String(form.get("confirm") || "").trim().toUpperCase() !== RESET_WORD)
       return { error: `Recopiez ${RESET_WORD} pour confirmer.` };
     try {
-      const r = await resetPro(c.shop);
+      const r = await resetPro(c.shop, c.actor);
       return {
         ok: `Effacé : ${r.quotes} devis${r.shopify ? ` (dont ${r.shopify} déjà passés en commande Shopify, qui restent dans Shopify)` : ""}, ${r.users} accès, ${r.firms} fiches bureau, ${r.requests} demandes d'accès. Il ne reste que le compte de l'équipe.`,
       };
@@ -199,6 +219,8 @@ export async function action({ request }: ActionFunctionArgs) {
         // Jamais de second administrateur depuis cet écran.
         role: "architect",
         house: parsed.data.kind === "house",
+        // Créé par Mikado Deco : rattachement vérifié (constat 61).
+        identityVerifiedAt: new Date(),
       },
     });
     return {
@@ -215,8 +237,12 @@ export async function action({ request }: ActionFunctionArgs) {
     return { error: "Aucun lien pour un autre compte administrateur." };
   if (intent === "invite")
     return {
-      ok: `Nouveau lien pour ${user.name}.`,
-      link: inviteUrl(request, await createInvite(user.id)),
+      ok: `Nouveau lien pour ${user.name}. Les liens précédents ne fonctionnent plus.`,
+      // Compte déjà activé : lien de secours, qui remplace le mot de passe.
+      link: inviteUrl(
+        request,
+        await createInvite(user.id, user.passwordHash ? "recovery" : "activation"),
+      ),
     };
   // Type d'accès corrigé après coup (Cyril, 05/12/2026) : un compte créé en
   // architecte pour la boutique passe en compte boutique, et inversement. Les
@@ -232,12 +258,32 @@ export async function action({ request }: ActionFunctionArgs) {
       return {
         error: `${user.name} fait partie d'un bureau avec des collègues : un compte Mikado Studio n'en a pas.`,
       };
+    // Constat 68 : les versions déjà publiées gardent leur débiteur figé.
+    // Une acceptation qui attend la contresignature avec un débiteur lu sur
+    // le compte (version ancienne) bloque le changement.
+    const pending = await db.quoteDecision.count({
+      where: { status: "accepted", quote: { ownerId: user.id }, revision: { debtor: null } },
+    });
+    if (pending)
+      return {
+        error: `${user.name} a ${pending} acceptation${pending > 1 ? "s" : ""} en attente de contresignature émise${pending > 1 ? "s" : ""} avant le figement du débiteur : faites-la${pending > 1 ? "s" : ""} contresigner ou rouvrir avant de changer le type.`,
+      };
     await db.user.update({ where: { id }, data: { house: toHouse } });
+    await audit({ kind: "account.kind", actor: c.actor, ref: user.id, detail: { house: toHouse } });
     return {
-      ok: toHouse
-        ? `${user.name} est maintenant un compte Mikado Studio : sans remise pro, ses devis sont facturés au client et partagés avec l'équipe Mikado Studio.`
-        : `${user.name} est maintenant un accès architecte.`,
+      ok: `${
+        toHouse
+          ? `${user.name} est maintenant un compte Mikado Studio : sans remise pro, ses prochains devis sont facturés au client et partagés avec l'équipe Mikado Studio.`
+          : `${user.name} est maintenant un accès architecte.`
+      } Les versions déjà émises gardent leur facturation.`,
     };
+  }
+  if (intent === "verify") {
+    if (user.role === "admin") return { error: "Rien à vérifier pour l'équipe." };
+    const done = await confirmIdentity(user.officeId ?? user.id, c.actor);
+    return done
+      ? { ok: `Bureau de ${user.name} confirmé : envoi au client et commande ouverts.` }
+      : { error: "Ce bureau était déjà confirmé." };
   }
   if (intent === "toggle") {
     if (user.id === c.user?.id)
@@ -261,7 +307,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Users() {
-  const { users, me, classes } = useLoaderData<typeof loader>();
+  const { users, me, classes, purge } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
@@ -355,11 +401,33 @@ export default function Users() {
                   </td>
                   <td>
                     <UserState user={u} />
+                    {u.toVerify && (
+                      <s-badge tone="warning">Bureau à vérifier</s-badge>
+                    )}
+                    {u.welcomeFailed && (
+                      <s-badge tone="critical">E-mail du lien non parti</s-badge>
+                    )}
                   </td>
                   <td className="row-actions">
                     {(u.active || u.id !== me) && (
                       <Form method="post">
                         <input type="hidden" name="id" value={u.id} />
+                        {u.toVerify && u.active && (
+                          <button
+                            name="intent"
+                            value="verify"
+                            onClick={(e) => {
+                              if (
+                                !window.confirm(
+                                  `Confirmer que ${u.name} agit pour ce bureau ? Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).`,
+                                )
+                              )
+                                e.preventDefault();
+                            }}
+                          >
+                            Confirmer le bureau
+                          </button>
+                        )}
                         {u.active && (
                           <button name="intent" value="invite">
                             Nouveau lien
@@ -464,47 +532,51 @@ export default function Users() {
         classes={classes}
         architects={users.filter((u) => u.role !== "admin" && !u.house && u.active)}
       />
-      <section className="list-card danger-card" aria-labelledby="purge-title">
-        <h2 id="purge-title">Vider tous les devis</h2>
-        <p className="muted">
-          Supprime définitivement tous les devis, de tous les architectes, avec
-          leurs versions, liens client, acceptations et mood boards. Les
-          commandes déjà créées dans Shopify ne sont pas touchées. À faire une
-          seule fois, avant le lancement.
-        </p>
-        <Form method="post" className="danger-form" ref={purgeForm}>
-          <label>
-            Recopiez {PURGE_WORD} pour confirmer
-            <input name="confirm" autoComplete="off" required />
-          </label>
-          <button className="danger" name="intent" value="purge-quotes">
-            Supprimer tous les devis
-          </button>
-        </Form>
-      </section>
-      <section className="list-card danger-card" aria-labelledby="reset-title">
-        <h2 id="reset-title">Repartir de zéro</h2>
-        <p className="muted">
-          Supprime définitivement tous les devis et tous les accès, sauf le
-          compte de l'équipe Mikado Deco : architectes, comptes Mikado Studio,
-          collègues, fiches bureau, invitations et demandes d'accès. Shopify
-          n'est pas touché. Téléchargez d'abord la sauvegarde.
-        </p>
-        <p>
-          <a className="button" href="/app/utilisateurs/sauvegarde" download>
-            Télécharger la sauvegarde
-          </a>
-        </p>
-        <Form method="post" className="danger-form">
-          <label>
-            Recopiez {RESET_WORD} pour confirmer
-            <input name="confirm" autoComplete="off" required />
-          </label>
-          <button className="danger" name="intent" value="reset">
-            Tout effacer sauf l'équipe
-          </button>
-        </Form>
-      </section>
+      {purge && (
+        <>
+          <section className="list-card danger-card" aria-labelledby="purge-title">
+            <h2 id="purge-title">Vider tous les devis</h2>
+            <p className="muted">
+              Supprime définitivement tous les devis, de tous les architectes, avec
+              leurs versions, liens client, acceptations et mood boards. Les
+              commandes déjà créées dans Shopify ne sont pas touchées. À faire une
+              seule fois, avant le lancement.
+            </p>
+            <Form method="post" className="danger-form" ref={purgeForm}>
+              <label>
+                Recopiez {PURGE_WORD} pour confirmer
+                <input name="confirm" autoComplete="off" required />
+              </label>
+              <button className="danger" name="intent" value="purge-quotes">
+                Supprimer tous les devis
+              </button>
+            </Form>
+          </section>
+          <section className="list-card danger-card" aria-labelledby="reset-title">
+            <h2 id="reset-title">Repartir de zéro</h2>
+            <p className="muted">
+              Supprime définitivement tous les devis et tous les accès, sauf le
+              compte de l'équipe Mikado Deco : architectes, comptes Mikado Studio,
+              collègues, fiches bureau, invitations et demandes d'accès. Shopify
+              n'est pas touché. Téléchargez d'abord la sauvegarde.
+            </p>
+            <p>
+              <a className="button" href="/app/utilisateurs/sauvegarde" download>
+                Télécharger la sauvegarde
+              </a>
+            </p>
+            <Form method="post" className="danger-form">
+              <label>
+                Recopiez {RESET_WORD} pour confirmer
+                <input name="confirm" autoComplete="off" required />
+              </label>
+              <button className="danger" name="intent" value="reset">
+                Tout effacer sauf l'équipe
+              </button>
+            </Form>
+          </section>
+        </>
+      )}
     </main>
   );
 }

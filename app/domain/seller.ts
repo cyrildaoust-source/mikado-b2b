@@ -22,7 +22,7 @@ export type Seller = {
   template?: string;
 };
 
-const MIKADO = {
+export const MIKADO_CONTACT = {
   address: "Rue du Doyenné 75",
   email: "shop@mikadodeco.be",
   website: "www.mikadodeco.be",
@@ -35,16 +35,19 @@ const MIKADO = {
  */
 export function sellerLines(seller?: Seller | null) {
   if (!seller)
-    return { address: MIKADO.address, contact: [MIKADO.email, MIKADO.website] };
+    return {
+      address: MIKADO_CONTACT.address,
+      contact: [MIKADO_CONTACT.email, MIKADO_CONTACT.website],
+    };
   const firm = seller.kind === "firm";
   const pick = (v: string | undefined, fallback: string) =>
     firm ? (v || "").trim() : v || fallback;
   return {
-    address: pick(seller.address, MIKADO.address),
+    address: pick(seller.address, MIKADO_CONTACT.address),
     contact: [
       firm ? (seller.phone || "").trim() : "",
-      pick(seller.email, MIKADO.email),
-      pick(seller.website, MIKADO.website),
+      pick(seller.email, MIKADO_CONTACT.email),
+      pick(seller.website, MIKADO_CONTACT.website),
     ].filter(Boolean),
   };
 }

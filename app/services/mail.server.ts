@@ -14,6 +14,13 @@ export type Mail = {
   replyTo?: string;
   /** Clé d'idempotence Resend : un même envoi retenté ne part qu'une fois. */
   idempotencyKey?: string;
+  /**
+   * Étiquette opaque pour les journaux (genre et numéro, constat 93) : jamais
+   * l'objet ni l'adresse.
+   */
+  tag?: string;
+  /** Pièces jointes (reçu PDF du client, constat 35). */
+  attachments?: { filename: string; content: Buffer }[];
 };
 
 export type MailResult =
@@ -30,7 +37,9 @@ export function setMailTransport(t: Transport | null) {
   transport = t;
 }
 const simulated: Transport = async (mail) => {
-  console.info(`[mail] simulé → ${mail.to.join(", ")} : ${mail.subject}`);
+  console.info(
+    `[mail] simulé : ${label(mail)}, ${mail.to.length} destinataire(s)${mail.attachments?.length ? `, ${mail.attachments.length} pièce(s) jointe(s)` : ""}`,
+  );
   return { sent: true, id: `simulated-${mail.idempotencyKey || Date.now()}` };
 };
 
@@ -39,13 +48,16 @@ export const mailEnabled = () =>
   process.env.MAIL_SIMULATE === "true" ||
   Boolean(process.env.RESEND_API_KEY);
 
+/** Ce que les journaux disent d'un message : son étiquette, jamais son objet. */
+const label = (mail: Mail) => mail.tag || mail.idempotencyKey || "message sans étiquette";
+
 export async function sendMail(mail: Mail): Promise<MailResult> {
   const to = mail.to.map((t) => t.trim()).filter(Boolean);
   if (!to.length) return { sent: false as const, reason: "no-recipient" };
   if (transport) return transport({ ...mail, to });
   if (process.env.MAIL_SIMULATE === "true") return simulated({ ...mail, to });
   if (!mailEnabled()) {
-    console.info(`[mail] non envoyé (Resend non configuré) : ${mail.subject}`);
+    console.info(`[mail] non envoyé (Resend non configuré) : ${label(mail)}`);
     return { sent: false as const, reason: "disabled" };
   }
   try {
@@ -63,18 +75,32 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
         text: mail.text,
         ...(mail.html ? { html: mail.html } : {}),
         ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+        ...(mail.attachments?.length
+          ? {
+              attachments: mail.attachments.map((a) => ({
+                filename: a.filename,
+                content: a.content.toString("base64"),
+              })),
+            }
+          : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) {
-      console.error(`[mail] Resend ${r.status} : ${mail.subject}`);
+      console.error(`[mail] Resend ${r.status} : ${label(mail)}`);
       return { sent: false as const, reason: `http-${r.status}` };
     }
-    // Envoyé seulement quand Resend l'a accepté et a rendu son identifiant.
-    const body = (await r.json().catch(() => null)) as { id?: string } | null;
-    return { sent: true as const, id: body?.id ?? null };
+    // Constat 91 : envoyé seulement quand Resend l'a accepté ET a rendu son
+    // identifiant. Une réponse 200 sans identifiant n'est pas une preuve : le
+    // message est retenté, la clé d'idempotence évite un doublon.
+    const body = (await r.json().catch(() => null)) as { id?: unknown } | null;
+    if (typeof body?.id !== "string" || !body.id) {
+      console.error(`[mail] Resend sans identifiant : ${label(mail)}`);
+      return { sent: false as const, reason: "no-id" };
+    }
+    return { sent: true as const, id: body.id };
   } catch (e) {
-    console.error(`[mail] échec : ${mail.subject}`, e);
+    console.error(`[mail] échec : ${label(mail)} (${e instanceof Error ? e.name : "erreur"})`);
     return { sent: false as const, reason: "network" };
   }
 }

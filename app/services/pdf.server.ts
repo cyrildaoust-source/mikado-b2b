@@ -1,5 +1,4 @@
 import { sellerLines, type Seller } from "../domain/seller";
-import { chromium } from "playwright";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
 import inter700 from "../../public/fonts/inter-700.woff2?inline";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,22 +14,10 @@ const embeddedCss = css
   .replaceAll("/fonts/inter-400.woff2", inter400)
   .replaceAll("/fonts/inter-700.woff2", inter700);
 
-/** Chromium local (Playwright) ou, sur Vercel, la version prévue pour les fonctions. */
-export async function launchBrowser() {
-  if (process.env.VERCEL) {
-    const { default: serverless } = await import("@sparticuz/chromium");
-    return chromium.launch({
-      headless: true,
-      executablePath: await serverless.executablePath(),
-      args: serverless.args,
-    });
-  }
-  return chromium.launch({
-    headless: true,
-    executablePath:
-      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
-  });
-}
+export { launchBrowser } from "./browser.server";
+import { MAX_WAIT, PdfPending, claimRender, pdfStatus, releaseRender } from "./pdf-lease.server";
+export { PdfPending, pdfStatus } from "./pdf-lease.server";
+import { launchBrowser } from "./browser.server";
 const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -38,7 +25,12 @@ const escapeHtml = (value: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-async function generatePdf(shop: string, id: number, version: number) {
+async function generatePdf(
+  shop: string,
+  id: number,
+  version: number,
+  opts: { queuedAt?: number } = {},
+) {
   const q = await getQuote(shop, id);
   const r = await db.revision.findUnique({
     where: { quoteId_version: { quoteId: id, version } },
@@ -66,7 +58,20 @@ async function generatePdf(shop: string, id: number, version: number) {
       demo: shop === "demo.local",
     }),
   );
-  const browser = await launchBrowser();
+  // Constat 80 : une seule instance rend une révision donnée. Les autres
+  // répondent « en préparation » et le navigateur redemande.
+  if (!(await claimRender(r.id))) throw new PdfPending(await pdfStatus(r.id));
+  if (opts.queuedAt && Date.now() - opts.queuedAt > MAX_WAIT) {
+    await releaseRender(r.id, null);
+    throw new PdfPending({ state: "queued", startedAt: null, error: null, attempts: r.pdfRenderAttempts });
+  }
+  let browser: Awaited<ReturnType<typeof launchBrowser>>;
+  try {
+    browser = await launchBrowser();
+  } catch (e) {
+    await releaseRender(r.id, e);
+    throw e;
+  }
   const deadline = setTimeout(() => {
     void browser.close().catch(() => {});
   }, 45000);
@@ -104,10 +109,18 @@ async function generatePdf(shop: string, id: number, version: number) {
     });
     await db.revision.updateMany({
       where: { id: r.id, pdf: null },
-      data: { pdf: new Uint8Array(bytes), pdfGeneratedAt: new Date() },
+      data: {
+        pdf: new Uint8Array(bytes),
+        pdfGeneratedAt: new Date(),
+        pdfRenderStartedAt: null,
+        pdfRenderError: null,
+      },
     });
     const frozen = await db.revision.findUniqueOrThrow({ where: { id: r.id } });
     return { bytes: Buffer.from(frozen.pdf!), number, fileVersion };
+  } catch (e) {
+    await releaseRender(r.id, e);
+    throw e;
   } finally {
     clearTimeout(deadline);
     await browser.close();
@@ -125,9 +138,12 @@ export async function quotePdf(shop: string, id: number, version: number) {
   if (pending.size >= 6)
     throw new Response(
       "Plusieurs PDF sont en cours. Réessayez dans quelques instants.",
-      { status: 503 },
+      { status: 503, headers: { "Retry-After": "5" } },
     );
-  const job = tail.catch(() => {}).then(() => generatePdf(shop, id, version));
+  const queuedAt = Date.now();
+  const job = tail
+    .catch(() => {})
+    .then(() => generatePdf(shop, id, version, { queuedAt }));
   tail = job;
   pending.set(key, job);
   try {

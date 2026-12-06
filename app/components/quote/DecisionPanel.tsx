@@ -1,7 +1,22 @@
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
-import type { CurrentDecision } from "../../services/decision.server";
+import { usePresentation } from "../ProPrice";
+import type {
+  CurrentDecision,
+  SignPreview,
+} from "../../services/decision.server";
 import { splitName } from "../../domain/person";
+
+export type Supplier = {
+  legalName: string;
+  companyNumber: string;
+  vat: string;
+};
+/** « MIKADO M-O-A SRL (Mikado Deco), BCE … » : qui facture l'achat au prix pro. */
+export const supplierLine = (s: Supplier | null) =>
+  s
+    ? `${s.legalName} (Mikado Deco) · ${s.vat ? `TVA ${s.vat}` : `BCE ${s.companyNumber}`}`
+    : "Mikado Deco";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("fr-BE", {
@@ -16,15 +31,21 @@ const when = (iso: string) =>
  */
 export function DecisionPanel({
   decision: d,
+  signPreview = null,
+  supplier = null,
   signerName,
   canSign,
 }: {
   decision: CurrentDecision;
+  signPreview?: SignPreview | null;
+  supplier?: Supplier | null;
   signerName: string;
   canSign: boolean;
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const busy = f.state !== "idle";
+  // Constat 13 : devant le client, aucun montant au prix pro.
+  const presenting = usePresentation();
   // Le bouton déclenché dit ce qui se passe ; prénom, nom et case restent
   // remplis si la requête échoue, pour réessayer tel quel.
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
@@ -36,7 +57,7 @@ export function DecisionPanel({
       <div className="decision-head">
         <strong>
           {d.direct
-            ? `Commandé par ${d.clientName}${d.billedNet !== null ? ` · ${money(d.billedNet)} HTVA au prix pro` : ""}`
+            ? `Commandé par ${d.clientName}${d.billedNet !== null && !presenting ? ` · ${money(d.billedNet)} HTVA au prix pro` : ""}`
             : `Accepté par ${d.clientName} · ${money(d.gross)} TVAC`}
         </strong>
         <span className="muted">
@@ -57,15 +78,72 @@ export function DecisionPanel({
       {d.remark && (
         <blockquote className="decision-remark">{d.remark}</blockquote>
       )}
+      {/* Constat 32 : la vente finale, distincte de l'offre initiale. */}
+      {d.lines.length > 0 && (
+        <details className="decision-lines" open={d.status === "accepted"}>
+          <summary>
+            {d.direct
+              ? "Sélection commandée"
+              : "Vente finale acceptée par le client"}
+            {` · ${money(d.net)} HTVA`}
+          </summary>
+          <table>
+            <tbody>
+              {d.lines.map((l, i) => (
+                <tr key={i}>
+                  <td>{l.section}</td>
+                  <td>
+                    {l.qty > 1 ? `${l.qty} × ` : ""}
+                    {l.name}
+                    {l.sku && <span className="muted">{` · ${l.sku}`}</span>}
+                  </td>
+                  <td className="num">{money(l.net)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">
+            Ce sont les lignes retenues par le client. L’offre initiale du
+            devis, plus bas, reste celle envoyée avant son choix.
+          </p>
+        </details>
+      )}
+      {d.status === "accepted" &&
+        signPreview?.kind === "architect" &&
+        !presenting && (
+          <div className="decision-cost">
+            <strong>Achat chez Mikado Deco au prix pro</strong>
+            <span className="muted">{`Fournisseur : ${supplierLine(supplier)}`}</span>
+            <p>
+              {`${money(signPreview.net)} HTVA`}
+              {` · TVA ${money(signPreview.tax)} · ${money(signPreview.gross)} TVAC`}
+            </p>
+            <p className="muted">
+              {`Marchandise ${money(signPreview.merchandisePro)}`}
+              {signPreview.delivery > 0 &&
+                ` · livraison ${money(signPreview.delivery)}`}
+              {` · acompte de ${signPreview.deposit.percent} % : ${money(signPreview.deposit.amount)} HTVA`}
+            </p>
+            <p className="muted">
+              Montant facturé à votre bureau si vous contresignez maintenant.
+              S’il change avant votre clic, la contresignature est refusée.
+            </p>
+          </div>
+        )}
       {d.status === "accepted" && (
         <>
           <p className={d.late ? "notice" : "muted"}>
             {d.late
-              ? `Le délai de 48 h est dépassé depuis le ${when(d.deadline)}. Rien n’est facturé tant que vous n’avez pas contresigné.`
-              : `À contresigner avant le ${when(d.deadline)}. Si une révision est nécessaire, rouvrez le devis : le client recevra une nouvelle proposition.`}
+              ? `L’objectif de réponse de 48 h est dépassé depuis le ${when(d.deadline)}. La contresignature reste possible ; rien n’est facturé avant.`
+              : `Objectif : contresigner avant le ${when(d.deadline)} (48 h, rappel interne, sans lien avec la validité du devis). Si une révision est nécessaire, rouvrez le devis : le client recevra une nouvelle proposition.`}
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">
+              <input
+                type="hidden"
+                name="seal"
+                value={signPreview?.seal ?? ""}
+              />
               <div className="name-pair">
                 <label>
                   Prénom
@@ -91,8 +169,8 @@ export function DecisionPanel({
               <label className="decision-confirm">
                 <input type="checkbox" name="confirm" required />
                 <span>
-                  Je confirme la commande telle qu’acceptée par mon client et
-                  la transmets à Mikado Deco pour facturation.
+                  Je confirme la commande telle qu’acceptée par mon client et la
+                  transmets à Mikado Deco pour facturation.
                 </span>
               </label>
               <div className="decision-actions">
@@ -103,7 +181,9 @@ export function DecisionPanel({
                   disabled={busy}
                   aria-busy={pending === "sign" || undefined}
                 >
-                  {pending === "sign" ? "Contresignature en cours…" : "Contresigner"}
+                  {pending === "sign"
+                    ? "Contresignature en cours…"
+                    : "Contresigner"}
                 </button>
                 <button
                   className="text-button"
@@ -113,12 +193,16 @@ export function DecisionPanel({
                   disabled={busy}
                   aria-busy={pending === "reopen" || undefined}
                 >
-                  {pending === "reopen" ? "Réouverture du devis…" : "Rouvrir pour réviser"}
+                  {pending === "reopen"
+                    ? "Réouverture du devis…"
+                    : "Rouvrir pour réviser"}
                 </button>
               </div>
             </f.Form>
           ) : (
-            <p className="muted">En attente de la contresignature de l’architecte.</p>
+            <p className="muted">
+              En attente de la contresignature de l’architecte.
+            </p>
           )}
         </>
       )}
@@ -132,12 +216,45 @@ export function DecisionPanel({
         </p>
       )}
       {d.status === "invoiced" && (
-        <p className="success">
-          Facturé par Mikado Deco le {when(d.invoicedAt!)}
-          {d.dueDate &&
-            `, échéance le ${new Date(d.dueDate).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" })}`}
-          .
-        </p>
+        <div className="decision-invoice">
+          <p className={d.paidAt ? "success" : undefined}>
+            {d.paidAt ? (
+              <strong>Payé le {when(d.paidAt)}.</strong>
+            ) : (
+              <strong>Facturé, en attente de paiement.</strong>
+            )}{" "}
+            Facture {d.invoiceNumber ?? "sans numéro comptable"} émise par
+            Mikado Deco le {when(d.invoicedAt!)}
+            {d.dueDate &&
+              !d.paidAt &&
+              `, échéance le ${new Date(d.dueDate).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" })}`}
+            .
+          </p>
+          {d.balance && !presenting && (
+            <dl className="invoice-steps">
+              <div>
+                <dt>Facturé</dt>
+                <dd>{money(d.balance.net)} HTVA</dd>
+              </div>
+              {d.balance.creditNotes > 0 && (
+                <div>
+                  <dt>Avoirs sur la marchandise</dt>
+                  <dd>−{money(d.balance.creditNotes)}</dd>
+                </div>
+              )}
+              {d.balance.referral > 0 && (
+                <div>
+                  <dt>Crédit parrainage déduit</dt>
+                  <dd>−{money(d.balance.referral)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{d.paidAt ? "Solde, réglé" : "Solde à payer"}</dt>
+                <dd>{money(d.balance.due)} HTVA</dd>
+              </div>
+            </dl>
+          )}
+        </div>
       )}
       {!busy && f.data?.error && (
         <p role="alert" className="error">

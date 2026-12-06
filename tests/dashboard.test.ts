@@ -302,3 +302,38 @@ test("à relancer : dix jours entiers depuis l'envoi, seuil compris", () => {
   for (const d of [ago(9), ago(10, 23), ago(10), ago(11)])
     assert.equal(d < cut, needsFollowUp("sent", d, now));
 });
+
+// Audit, constat 34 : un devis accepté a sa propre étape, et le libellé
+// distingue accepté, contresigné, facturé et commandé.
+test("devis accepté : étape et libellés tirés de la décision", async () => {
+  const { commercialStatus } = await import("../app/domain/quote");
+  const sentRev = [rev(1, 1, true, true)];
+  assert.equal(stage({ status: "accepted", version: 1, revisions: sentRev }), "accepted");
+  assert.equal(stage({ status: "accepted", version: 1, revisions: [rev(1, 1, true, false)] }), "accepted");
+  const q = (decisions: { direct: boolean; status: string }[]) => ({ status: "accepted", version: 1, revisions: sentRev, decisions });
+  assert.equal(commercialStatus(q([{ direct: false, status: "accepted" }])), "Accepté par le client");
+  assert.equal(commercialStatus(q([{ direct: false, status: "signed" }])), "Contresigné · à facturer");
+  assert.equal(commercialStatus(q([{ direct: false, status: "invoiced" }])), "Facturé · commande à créer");
+  assert.equal(commercialStatus(q([{ direct: true, status: "signed" }])), "Commandé directement");
+  assert.equal(commercialStatus({ status: "converted", version: 1 }), "Commande créée");
+});
+
+test("statut : date limite du bonus et simulation du cumul après commande (constat 15)", async () => {
+  const { loyaltyStatus, afterOrder } = await import("../app/domain/dashboard");
+  const classes = [
+    { id: 1, name: "Lin", discount: 10, threshold: 0 },
+    { id: 2, name: "Chêne", discount: 12, threshold: 2000000 },
+  ];
+  const created = new Date("2026-11-01T10:00:00Z");
+  let s = loyaltyStatus(classes, null, [], created, new Date("2026-11-26T10:00:00Z"));
+  assert.equal(s.welcome, "open");
+  assert.equal(s.welcomeUntil, "2026-12-31");
+  // 12 000 € au prix pro, compté double : Chêne atteint.
+  let r = afterOrder(s, 1200000);
+  assert.deepEqual([r.counted, r.volume, r.reaches?.name, r.remaining], [2400000, 2400000, "Chêne", 0]);
+  // Bonus passé : compte simple, il manque 8 000 €.
+  s = loyaltyStatus(classes, null, [], created, new Date("2027-01-15T10:00:00Z"));
+  assert.equal(s.welcomeUntil, null);
+  r = afterOrder(s, 1200000);
+  assert.deepEqual([r.counted, r.reaches, r.remaining], [1200000, null, 800000]);
+});

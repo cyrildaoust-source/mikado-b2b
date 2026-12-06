@@ -304,8 +304,16 @@ ni les coordonnées ni les conditions générales de Mikado Deco.
 ### Acceptation, contresignature et facturation
 
 Le client accepte en ligne : prénom, nom, case d'engagement, puis « Accepter le
-devis avec obligation de paiement ». Le serveur recalcule les totaux à partir de
-ses choix, enregistre l'heure, l'adresse IP et le navigateur, et passe le devis à
+devis avec obligation de paiement ». Rien n'est encore enregistré : un lien de
+confirmation part à l'adresse e-mail du client inscrite sur la proposition
+(constat 23, Cyril, 06/12/2026). Il vaut 24 heures (moins si la proposition expire
+avant), sert une seule fois et ouvre une page où le client appuie sur « Confirmer
+mon accord ». Sans adresse du client sur la proposition, l'accord ferme en ligne
+n'est pas proposé : ajoutez-la et publiez une nouvelle version. Une personne qui a
+reçu le lien de la proposition sans avoir accès à cette boîte ne peut donc ni
+engager le client ni bloquer son accord. Cinq envois au plus par heure et par lien.
+À la confirmation, le serveur recalcule les totaux à partir de
+ses choix, enregistre l'heure, l'adresse IP, le navigateur et l'adresse confirmée, et passe le devis à
 « Accepté par le client ». La première acceptation l'emporte ; la page devient
 ensuite une simple lecture. L'architecte (ou Mikado Deco sur ses propres devis)
 contresigne dans les 48 heures depuis le devis : nom, case de confirmation,
@@ -476,6 +484,9 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
 
 - `APP_MODE=standalone`
 - `RESEND_API_KEY` : envoi des courriels (sans elle, ils sont seulement journalisés)
+- `RESEND_WEBHOOK_SECRET` : secret `whsec_…` du webhook Resend vers `/webhooks/resend`
+  (événements `email.delivered`, `email.bounced`, `email.complained`). Sans lui, les
+  événements sont refusés et seul l'envoi accepté est suivi.
 - `MAIL_FROM` : expéditeur, par défaut `Mikado Deco Pro <noreply@mikadodeco.be>`
 - `MIKADO_ALERT_EMAIL` : destinataire des alertes, par défaut `shop@mikadodeco.be`
 - `PRO_SMALL_PROJECT_MAX_EUR` : plafond HTVA, en euros, d'un petit projet (acompte de 30 %
@@ -587,8 +598,11 @@ La base est Postgres (Neon, ajouté depuis l'onglet « Storage » du projet Verc
 3. Variables d'environnement : `APP_MODE`, `SHOPIFY_SHOP`, `SHOPIFY_API_KEY`,
    `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SESSION_SECRET`, `SCOPES`, et les
    coordonnées vendeur (`SELLER_*`) pour le PDF.
-4. Le build (`npm run vercel-build`, soit `scripts/vercel-build.sh`) applique les migrations puis construit l'app. Les
-   fonctions tournent à Francfort (`vercel.json`).
+4. Le build (`npm run vercel-build`, soit `scripts/vercel-build.sh`) construit l'app, puis applique les migrations
+   si la construction a réussi. La cible doit être explicite : `VERCEL_ENV` (variable système de Vercel, à laisser
+   exposée) vaut `production`, `preview` ou `development` ; sans elle, le build s'arrête sans rien migrer. Une
+   préversion dont la base `PREVIEW_*` est la même que la base sans préfixe est refusée. Les fonctions tournent à
+   Francfort (`vercel.json`).
 5. Domaine : `pro.mikadodeco.be`, avec un enregistrement CNAME chez GoDaddy vers
    l'adresse indiquée par Vercel.
 6. Premier accès, sans terminal : définir `BOOTSTRAP_ADMIN_EMAIL` (l'e-mail de Cyril) et
@@ -599,6 +613,13 @@ La base est Postgres (Neon, ajouté depuis l'onglet « Storage » du projet Verc
 
 Le PDF utilise `@sparticuz/chromium` sur Vercel (fonction de 60 s et 2 Go) et le Chromium
 de Playwright ailleurs.
+
+Une seule instance rend le PDF d'une révision : un bail en base (`Revision.pdfRenderStartedAt`,
+75 s) le réserve. Une autre demande pour la même révision reçoit 202 et l'état du rendu
+(`GET /app/quotes/<id>/pdf?version=<v>`), et l'éditeur redemande toutes les 3 s jusqu'au document
+figé. Dans une instance, une demande qui attend plus de 8 s dans la file rend la main de la même
+façon. Un échec est noté (`pdfRenderError`, `pdfRenderAttempts`) et la demande suivante relance
+le rendu ; « Préparer le PDF » garde la version figée même si le rendu échoue.
 
 **Facturation Odoo : non disponible sur Vercel pour l'instant.** Le pont Odoo est un
 script Python et le worker tourne en continu ; ni l'un ni l'autre n'existe dans une

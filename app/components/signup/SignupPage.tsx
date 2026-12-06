@@ -2,6 +2,8 @@ import { Form, useActionData, useNavigation } from "react-router";
 import { APP_NAME } from "../../domain/brand";
 import type { SignupResult } from "../../services/signup.server";
 import { Optional } from "../Optional";
+import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
+import { MIKADO_CONTACT } from "../../domain/seller";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -19,6 +21,38 @@ function perks(discount: Discount) {
     price,
     "Des devis à votre nom, acceptés en ligne par votre client",
   ];
+}
+
+/**
+ * Constat 42 : avant de créer l'accès, ce que le lien de parrainage implique.
+ * Les faits viennent du calcul (taux, durée, base) et de ce que la page du
+ * parrain affiche réellement (agrégats, jamais les devis).
+ */
+function ReferralNotice({ host }: { host: string }) {
+  return (
+    <aside className="ref-notice" aria-labelledby="ref-notice-title">
+      <h2 id="ref-notice-title">Ce que ce lien implique</h2>
+      <ul>
+        <li>
+          {host} reçoit de Mikado Deco {REFERRAL_RATE} % de la marchandise HTVA
+          que Mikado Deco vous facture au prix pro, hors livraison et
+          prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de
+          votre accès. Cette commission ne change pas vos prix.
+        </li>
+        <li>
+          {host} voit votre nom, celui de votre bureau, l'étape de votre accès,
+          les dates de la période et le montant de sa commission, à venir ou
+          acquise. Ni vos devis, ni vos clients, ni vos prix.
+        </li>
+        <li>
+          Vous préférez un accès sans parrain ?{" "}
+          <a href="/inscription">Inscrivez-vous ici</a>. Une question ou une
+          contestation : écrivez à{" "}
+          <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a>.
+        </li>
+      </ul>
+    </aside>
+  );
 }
 
 /**
@@ -54,14 +88,15 @@ export function SignupPage({
               : `${APP_NAME}, l'outil des architectes`}
           </h1>
           <p className="ref-landing-lead">
-            Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons
-            la commande et la livraison.
+            Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la
+            commande et la livraison.
           </p>
           <ul className="signup-perks">
             {perks(discount).map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
+          {inviter && <ReferralNotice host={inviter.host} />}
         </section>
         <section className="ref-landing-card" aria-labelledby="ref-form-title">
           {result && "done" in result ? (
@@ -69,30 +104,26 @@ export function SignupPage({
               <span className="ref-done-mark" aria-hidden="true">
                 ✓
               </span>
-              {result.done === "opened" ? (
-                <>
-                  <h2 id="ref-form-title">Votre accès est ouvert</h2>
-                  <p>
-                    Le lien pour choisir votre mot de passe vient de partir par
-                    e-mail. Pensez aux indésirables.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h2 id="ref-form-title">Demande reçue</h2>
-                  <p>
-                    Nous vérifions votre numéro et vous envoyons votre lien
-                    d'accès par e-mail.
-                  </p>
-                </>
-              )}
+              {/* Constat 64 : même écran pour toutes les issues ; la suite part par e-mail. */}
+              <h2 id="ref-form-title">Demande reçue</h2>
+              <p>
+                La suite arrive par e-mail à l'adresse indiquée : le lien pour
+                choisir votre mot de passe si votre numéro de TVA est vérifié
+                tout de suite, sinon la réponse de Mikado Deco après contrôle.
+                Pensez aux indésirables.
+              </p>
+              <p>
+                Vous avez déjà un accès, ou rien n'arrive dans quelques minutes
+                ? <a href="/mot-de-passe-oublie">Mot de passe oublié</a>, avec
+                la même adresse.
+              </p>
             </div>
           ) : (
             <Form method="post" className="ref-form">
               <h2 id="ref-form-title">Créer mon accès</h2>
               <p className="muted">
-                Gratuit, sans engagement. Ouvert tout de suite avec votre numéro
-                de TVA.
+                Gratuit, sans engagement. Avec votre numéro de TVA, trois issues
+                possibles.
               </p>
               <div className="name-pair">
                 <label>
@@ -135,8 +166,26 @@ export function SignupPage({
                   required
                   maxLength={30}
                   placeholder="BE0123456749"
+                  aria-describedby="signup-outcomes"
                 />
               </label>
+              {/* Constat 01 : ce qui se passe après l'envoi, dit avant. */}
+              <ul id="signup-outcomes" className="muted signup-outcomes">
+                <li>
+                  Numéro actif au registre européen et nouveau chez nous : accès
+                  ouvert tout de suite, lien par e-mail. Mikado Deco confirme
+                  ensuite le bureau ; d'ici là, vous préparez vos devis sans les
+                  envoyer.
+                </li>
+                <li>
+                  Registre muet ou numéro sans TVA active : Mikado Deco vérifie
+                  et vous répond par e-mail.
+                </li>
+                <li>
+                  Votre bureau a déjà un accès : demandez à la personne qui l'a
+                  créé de vous inviter depuis « Mon bureau ».
+                </li>
+              </ul>
               <label>
                 E-mail pro
                 <input
@@ -170,6 +219,10 @@ export function SignupPage({
               </button>
               <p className="muted signup-login">
                 Déjà un accès ? <a href="/connexion">Se connecter</a>
+              </p>
+              <p className="muted signup-login">
+                <a href="/conditions">Conditions d'utilisation</a> ·{" "}
+                <a href="/mentions-legales">Mentions légales</a>
               </p>
             </Form>
           )}

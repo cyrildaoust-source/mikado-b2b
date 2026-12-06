@@ -1,5 +1,6 @@
 import { z } from "zod";
 import db from "../db.server";
+import { audit } from "./audit-log.server";
 import { createInvite, normalizeEmail } from "./auth.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { APP_NAME } from "../domain/brand";
@@ -61,6 +62,7 @@ export async function officeTeam(userId: number) {
       passwordHash: true,
       lastLoginAt: true,
       createdAt: true,
+      canCommit: true,
     },
   });
   return {
@@ -118,7 +120,8 @@ async function ownerOnly(userId: number) {
 /**
  * Invite un collègue dans le bureau : son compte est créé tout de suite, relié
  * au bureau, et il reçoit un lien pour choisir son mot de passe (7 jours). Le
- * lien est aussi rendu, pour le cas où l'e-mail ne partirait pas.
+ * lien n'est envoyé qu'à son adresse (constat 63) : si l'e-mail ne part pas,
+ * l'invitant renvoie l'invitation.
  */
 export async function inviteColleague(userId: number, raw: Record<string, unknown>) {
   const owner = await ownerOnly(userId);
@@ -141,12 +144,32 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
   const colleague = await db.user.create({
     data: { name, email, role: "architect", officeId: owner.id },
   });
-  const link = `${appUrl()}/invitation/${await createInvite(colleague.id)}`;
-  const mail = await sendMail({
-    to: [email],
-    subject: `${firstName(owner.name) || owner.name} vous invite sur ${APP_NAME}`,
+  const mail = await sendColleagueInvite(owner, { id: colleague.id, email, firstName: input.firstName });
+  await sendMail({
+    to: [mikadoAlertEmail()],
+    subject: `[${APP_NAME}] Collègue invité · compte n° ${colleague.id}`,
     text: [
-      `Bonjour ${input.firstName},`,
+      `${owner.name} a invité ${name} (${email}) dans son bureau ${owner.firm.name} (${owner.firm.vat}).`,
+      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${colleague.id}`,
+    ].join("\n"),
+    idempotencyKey: `office-invite-alert-${colleague.id}`,
+  }).catch((e) => console.error("[bureau] alerte", e));
+  // Constat 63 : le lien ne part qu'au collègue, jamais à l'écran de l'invitant.
+  return { mailed: mail.sent, name };
+}
+
+type Owner = Awaited<ReturnType<typeof ownerOnly>>;
+/** L'invitation, envoyée à l'adresse du collègue seulement. */
+async function sendColleagueInvite(
+  owner: Owner,
+  colleague: { id: number; email: string; firstName: string },
+) {
+  const link = `${appUrl()}/invitation/${await createInvite(colleague.id)}`;
+  return sendMail({
+    to: [colleague.email],
+    subject: `Invitation à rejoindre ${APP_NAME}`,
+    text: [
+      `Bonjour ${colleague.firstName},`,
       "",
       `${owner.name} vous invite à rejoindre ${owner.firm.name} sur ${APP_NAME}, l'outil pro de Mikado Deco.`,
       "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
@@ -157,18 +180,7 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
       "Mikado Deco",
     ].join("\n"),
     replyTo: mikadoAlertEmail(),
-    idempotencyKey: `office-invite-${colleague.id}`,
   });
-  await sendMail({
-    to: [mikadoAlertEmail()],
-    subject: `[${APP_NAME}] ${owner.name} invite ${name} dans ${owner.firm.name}`,
-    text: [
-      `${owner.name} a invité ${name} (${email}) dans son bureau ${owner.firm.name} (${owner.firm.vat}).`,
-      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${colleague.id}`,
-    ].join("\n"),
-    idempotencyKey: `office-invite-alert-${colleague.id}`,
-  }).catch((e) => console.error("[bureau] alerte", e));
-  return { link, mailed: mail.sent, name };
 }
 
 /** Nouveau lien pour un collègue qui n'a pas encore choisi son mot de passe. */
@@ -176,16 +188,50 @@ export async function reinviteColleague(userId: number, colleagueId: number) {
   const owner = await ownerOnly(userId);
   const c = await db.user.findFirst({
     where: { id: colleagueId, officeId: owner.id, active: true, passwordHash: null },
-    select: { id: true },
+    select: { id: true, email: true, name: true },
   });
   if (!c) throw new OfficeRefused("Ce collègue a déjà ouvert son accès.");
-  return `${appUrl()}/invitation/${await createInvite(c.id)}`;
+  // Nouveau lien envoyé au collègue ; l'ancien est fermé par createInvite.
+  const mail = await sendColleagueInvite(owner, { id: c.id, email: c.email, firstName: firstName(c.name) });
+  return { mailed: mail.sent };
 }
 
 /**
  * Retire un collègue du bureau : son accès est coupé, ses devis restent.
  * Mikado Deco peut le rouvrir depuis « Accès ».
  */
+/** Constat 03 : la personne qui a créé le bureau règle le droit d'engager. */
+export async function setColleagueCommit(userId: number, colleagueId: number, canCommit: boolean) {
+  const owner = await ownerOnly(userId);
+  const done = await db.user.updateMany({
+    where: { id: colleagueId, officeId: owner.id, active: true },
+    data: { canCommit },
+  });
+  if (!done.count) throw new OfficeRefused("Ce collègue n'est plus dans le bureau.");
+  await audit({ kind: "office.commit", actor: String(owner.id), ref: colleagueId, detail: { canCommit } });
+}
+
+/**
+ * Constat 03 : reprise des dossiers (congés, départ). Les devis d'un membre
+ * passent à un autre membre actif du bureau ; les signatures déjà posées
+ * gardent leur auteur.
+ */
+export async function transferQuotes(userId: number, fromId: number, toId: number) {
+  const owner = await ownerOnly(userId);
+  if (fromId === toId) throw new OfficeRefused("Choisissez un autre membre du bureau.");
+  const members = await db.user.findMany({
+    where: { id: { in: [fromId, toId] }, OR: [{ id: owner.id }, { officeId: owner.id }] },
+    select: { id: true, active: true },
+  });
+  const from = members.find((m) => m.id === fromId);
+  const to = members.find((m) => m.id === toId);
+  if (!from || !to) throw new OfficeRefused("Ces comptes ne sont pas dans votre bureau.");
+  if (!to.active) throw new OfficeRefused("Le compte qui reprend les devis doit être actif.");
+  const done = await db.quote.updateMany({ where: { ownerId: fromId }, data: { ownerId: toId } });
+  await audit({ kind: "office.transfer", actor: String(owner.id), ref: fromId, detail: { to: toId, quotes: done.count } });
+  return done.count;
+}
+
 export async function removeColleague(userId: number, colleagueId: number) {
   const owner = await ownerOnly(userId);
   const done = await db.user.updateMany({

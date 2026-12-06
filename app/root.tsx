@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { useNonce } from "./lib/nonce";
+import { skipRevalidateWhenOffline } from "./lib/offline";
 import type { LoaderFunctionArgs } from "react-router";
 import appCss from "./styles/app.css?url";
 import documentCss from "./styles/document.css?url";
@@ -33,6 +35,9 @@ import { isDemo } from "./services/context.server";
 import { isStandalone } from "./services/mode.server";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
+
+/** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
+export const shouldRevalidate = skipRevalidateWhenOffline;
 
 export const meta = () => [
   { title: pageTitle() },
@@ -82,6 +87,7 @@ export const config = { maxDuration: 60, memory: 2048 };
 
 export default function App() {
   const pro = useRouteLoaderData<typeof loader>("root")?.pro ?? false;
+  const nonce = useNonce();
   useEffect(() => {
     if (document.getElementById("polaris-script")) return;
     // Outil pro : pas de composants Polaris, outil.css habille s-section et
@@ -115,8 +121,8 @@ export default function App() {
       </head>
       <body>
         <Outlet />
-        <ScrollRestoration />
-        <Scripts />
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );

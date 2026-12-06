@@ -10,8 +10,18 @@ import { context, ownerScope } from "../services/context.server";
 import { loadFeed } from "../services/account.server";
 import { architectStatus } from "../services/classes.server";
 import { getFirm } from "../services/firm.server";
-import { referralOverview } from "../services/referral.server";
-import { FEED_ACTOR, byDay, type FeedEvent } from "../domain/account";
+import {
+  referralForReferrer,
+  referralOverview,
+} from "../services/referral.server";
+import { audit } from "../services/audit-log.server";
+import {
+  FEED_ACTOR,
+  byDay,
+  isFeedActor,
+  type FeedActor,
+  type FeedEvent,
+} from "../domain/account";
 import { percent } from "../domain/dashboard";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../domain/referral";
 import { money } from "../domain/quote";
@@ -41,11 +51,28 @@ export async function loader({ request }: LoaderFunctionArgs) {
       where: { id: c.user.id },
       select: { createdAt: true },
     }),
-    loadFeed(c.shop, ownerScope(c)),
+    loadFeed(
+      c.shop,
+      ownerScope(c),
+      new Date(),
+      Number(url.searchParams.get("page")) || 1,
+      isFeedActor(url.searchParams.get("qui"))
+        ? (url.searchParams.get("qui") as FeedActor)
+        : null,
+    ),
     architect ? architectStatus(c.shop, architect.id) : null,
     architect ? getFirm(architect.id) : null,
-    architect ? referralOverview(c.shop, architect.id) : null,
+    architect
+      ? referralOverview(c.shop, architect.id).then(referralForReferrer)
+      : null,
   ]);
+  if (referral && tab === "parrainage")
+    await audit({
+      kind: "referral.view",
+      shop: c.shop,
+      actor: c.actor,
+      ref: architect!.id,
+    });
   return {
     name: c.user.name,
     since: user?.createdAt.toISOString() ?? null,
@@ -53,7 +80,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     demo: c.demo,
     feed,
     tier,
-    firm: firm && { name: firm.name, address: firm.address, vat: firm.vat, vatActive: firm.vatActive },
+    firm: firm && {
+      name: firm.name,
+      address: firm.address,
+      vat: firm.vat,
+      vatActive: firm.vatActive,
+    },
     tab,
     referral: referral && {
       count: referral.filleuls.length,
@@ -116,7 +148,7 @@ function FeedRow({ e, admin }: { e: FeedEvent; admin: boolean }) {
 
 export default function Account() {
   const d = useLoaderData<typeof loader>();
-  const days = byDay(d.feed);
+  const days = byDay(d.feed.events);
   const current = d.tier?.current ?? null;
   const next = d.tier?.next ?? null;
   return (
@@ -142,22 +174,73 @@ export default function Account() {
         <div className="account-grid">
           <section className="account-feed" aria-labelledby="feed-title">
             <h2 id="feed-title">Ce qui se passe</h2>
-            {days.length ? (
-              days.map((g) => (
-                <div key={g.day} className="feed-day">
-                  <h3>{dayTitle(g.day)}</h3>
-                  <ol>
-                    {g.events.map((e, i) => (
-                      <FeedRow
-                        key={`${e.at}-${e.kind}-${i}`}
-                        e={e}
-                        admin={d.admin}
-                      />
-                    ))}
-                  </ol>
-                </div>
-              ))
-            ) : (
+            {/* Constat 60 : période et volume nommés, journal paginé. */}
+            <nav className="feed-filter" aria-label="Filtrer le journal">
+              {([null, "client", "vous", "mikado"] as const).map((a) => (
+                <Link
+                  key={a ?? "tout"}
+                  to={a ? `?qui=${a}` : "?"}
+                  aria-current={d.feed.actor === a ? "true" : undefined}
+                  preventScrollReset
+                >
+                  {a === null
+                    ? "Tout"
+                    : a === "vous" && d.admin
+                      ? "Architecte"
+                      : ACTOR_LABEL[a]}
+                </Link>
+              ))}
+            </nav>
+            {d.feed.total > 0 && (
+              <p className="muted feed-scope">
+                {d.feed.windowDays} derniers jours,{" "}
+                {d.feed.total === 1
+                  ? "1 événement"
+                  : `${d.feed.total} événements`}
+                {d.feed.pages > 1 &&
+                  ` (page ${d.feed.page} sur ${d.feed.pages})`}
+                . Les événements plus anciens restent dans chaque devis.
+              </p>
+            )}
+            {days.length
+              ? days.map((g) => (
+                  <div key={g.day} className="feed-day">
+                    <h3>{dayTitle(g.day)}</h3>
+                    <ol>
+                      {g.events.map((e, i) => (
+                        <FeedRow
+                          key={`${e.at}-${e.kind}-${i}`}
+                          e={e}
+                          admin={d.admin}
+                        />
+                      ))}
+                    </ol>
+                  </div>
+                ))
+              : null}
+            {d.feed.pages > 1 && (
+              <nav className="feed-pager" aria-label="Pages du journal">
+                {d.feed.page > 1 ? (
+                  <Link
+                    to={`?${d.feed.actor ? `qui=${d.feed.actor}&` : ""}page=${d.feed.page - 1}`}
+                    preventScrollReset
+                  >
+                    Plus récents
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {d.feed.page < d.feed.pages && (
+                  <Link
+                    to={`?${d.feed.actor ? `qui=${d.feed.actor}&` : ""}page=${d.feed.page + 1}`}
+                    preventScrollReset
+                  >
+                    Plus anciens
+                  </Link>
+                )}
+              </nav>
+            )}
+            {!days.length && (
               <p className="account-empty">
                 Rien depuis 90 jours. Les envois, ouvertures et acceptations de
                 vos devis s'afficheront ici.
@@ -200,7 +283,8 @@ export default function Account() {
                     {d.firm.vat && (
                       <>
                         <br />
-                        {d.firm.vatActive ? "TVA" : "N° d'entreprise"} {d.firm.vat}
+                        {d.firm.vatActive ? "TVA" : "N° d'entreprise"}{" "}
+                        {d.firm.vat}
                       </>
                     )}
                   </p>
@@ -218,15 +302,18 @@ export default function Account() {
                 <h2>Parrainage</h2>
                 <p>
                   {d.referral.count
-                    ? `${d.referral.count} confrère${d.referral.count > 1 ? "s" : ""} parrainé${d.referral.count > 1 ? "s" : ""} · ${money(d.referral.earned)} gagnés`
+                    ? `${d.referral.count} confrère${d.referral.count > 1 ? "s" : ""} parrainé${d.referral.count > 1 ? "s" : ""}`
                     : "Aucun confrère parrainé pour l'instant."}
                 </p>
-                {d.referral.credit > 0 && (
-                  <p>
-                    Crédit de {money(d.referral.credit)} HTVA, déduit de votre
-                    prochaine facture Mikado Deco.
-                  </p>
-                )}
+                {/* Constat 44 : le disponible d'abord, jamais le cumul historique seul. */}
+                <p>
+                  Crédit disponible : {money(d.referral.credit)} HTVA
+                  {d.referral.pending > 0 &&
+                    ` · à venir : ${money(d.referral.pending)}`}
+                  .
+                  {d.referral.credit > 0 &&
+                    " Déduit de votre prochaine facture Mikado Deco."}
+                </p>
                 <Link to="/app/compte?onglet=parrainage">
                   Voir le parrainage
                 </Link>
@@ -258,6 +345,10 @@ export default function Account() {
                 className="account-logout"
               >
                 <button>Se déconnecter</button>
+                {/* Constat 45 : tablette perdue, session oubliée ailleurs. */}
+                <button className="text-button" name="intent" value="all">
+                  Déconnecter tous les appareils
+                </button>
               </Form>
             )}
           </aside>

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { pseudonym } from "../../app/services/pseudonym.server";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import {
@@ -46,7 +47,7 @@ test("cinq mauvais mots de passe bloquent le compte, même avec le bon ensuite",
   );
   assert.equal(ok?.status, 302);
   assert.equal(
-    await db.authThrottle.count({ where: { key: "email:verrou@test.be" } }),
+    await db.authThrottle.count({ where: { key: pseudonym("email", "verrou@test.be") } }),
     0,
   );
 });

@@ -16,7 +16,7 @@ import { listQuotes, createQuote } from "../services/quotes.server";
 import db from "../db.server";
 import {
   newQuote,
-  quoteSchema,
+  readState,
   totals,
   money,
   commercialStatus,
@@ -26,6 +26,7 @@ import { FOLLOW_UP_DAYS } from "../domain/dashboard";
 import { pageTitle } from "../domain/brand";
 import { linkState } from "../domain/journal";
 import { LinkLine } from "../components/activity/Journal";
+import { lineHits, mergeHits } from "../domain/line-search";
 
 export const meta = () => [{ title: pageTitle("Devis") }];
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -46,16 +47,59 @@ export async function loader({ request }: LoaderFunctionArgs) {
         select: { id: true, name: true },
       })
     : [];
+  // Constat 32 : un devis accepté affiche la vente finale du client, pas
+  // l'offre initiale ni le coût pro.
+  const finals = new Map(
+    (
+      await db.quoteDecision.findMany({
+        where: { quoteId: { in: result.quotes.map((q) => q.id) }, status: { not: "reopened" } },
+        select: { quoteId: true, net: true },
+      })
+    ).map((d) => [d.quoteId, d.net]),
+  );
+  // Constat 58 : pièce et version où la référence cherchée apparaît. Seuls
+  // les devis déjà autorisés de la page sont lus.
+  const sent = search.trim().length >= 2
+    ? await db.revision.findMany({
+        where: { quoteId: { in: result.quotes.map((q) => q.id) }, publishedNumber: { not: null } },
+        orderBy: { version: "desc" },
+        select: { quoteId: true, publishedNumber: true, state: true },
+      })
+    : [];
+  const hitsOf = (q: (typeof result.quotes)[number]) => {
+    if (search.trim().length < 2) return null;
+    const draft = readState(q.state);
+    const lists = [
+      draft ? lineHits(draft, search, "brouillon") : [],
+      ...sent
+        .filter((r) => r.quoteId === q.id)
+        .map((r) => {
+          const st = readState(r.state);
+          return st ? lineHits(st, search, `R${r.publishedNumber}`) : [];
+        }),
+    ];
+    const m = mergeHits(lists);
+    return m.hits.length ? m : null;
+  };
   return {
     ...result,
-    quotes: result.quotes.map((q) => ({
-      ...q,
-      owner: q.owner?.name ?? null,
-      state: undefined,
-      shares: undefined,
-      link: linkState(q.shares),
-      total: totals(quoteSchema.parse(JSON.parse(q.state))).total,
-    })),
+    // Constat 70 : un devis illisible reste dans la liste, marqué, sans
+    // montant inventé ; les autres s'affichent normalement.
+    quotes: result.quotes.map((q) => {
+      const state = finals.has(q.id) ? null : readState(q.state);
+      const unreadable = !finals.has(q.id) && !state;
+      return {
+        ...q,
+        owner: q.owner?.name ?? null,
+        state: undefined,
+        shares: undefined,
+        link: linkState(q.shares),
+        total: finals.get(q.id) ?? (state ? totals(state).total : null),
+        final: finals.has(q.id),
+        unreadable,
+        hits: hitsOf(q),
+      };
+    }),
     search,
     filter,
     archi: admin ? picked : null,
@@ -142,7 +186,7 @@ export default function Quotes() {
             onChange={(e) => apply(e.currentTarget.form, 250)}
             name="q"
             aria-label="Rechercher un devis"
-            placeholder="Projet, client ou référence"
+            placeholder="Projet, client, n° de devis, référence ou marque"
             defaultValue={search}
           />
           <select
@@ -200,6 +244,17 @@ export default function Quotes() {
                   <td>
                     <Link to={`/app/quotes/${q.id}`}>{q.title}</Link>
                     <small>{q.number}</small>
+                    {q.hits && (
+                      <ul className="line-hits">
+                        {q.hits.hits.map((h) => (
+                          <li key={`${h.piece}-${h.name}-${h.sku}`}>
+                            {h.name}
+                            {h.sku && ` (${h.sku})`} · {h.piece} · {h.versions.join(", ")}
+                          </li>
+                        ))}
+                        {q.hits.more > 0 && <li>et {q.hits.more} autre{q.hits.more > 1 ? "s" : ""} ligne{q.hits.more > 1 ? "s" : ""}</li>}
+                      </ul>
+                    )}
                   </td>
                   <td>
                     {q.customer || "Client à choisir"}
@@ -208,7 +263,7 @@ export default function Quotes() {
                   <td>
                     <s-badge
                       tone={
-                        /^(Prêt|Accepté|Commandé)/.test(commercialStatus(q))
+                        /^(Prêt|Accepté|Commandé|Contresigné|Facturé)/.test(commercialStatus(q))
                           ? "success"
                           : "info"
                       }
@@ -218,7 +273,14 @@ export default function Quotes() {
                     {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
                     {showOwner && <LinkLine link={q.link} />}
                   </td>
-                  <td>{money(q.total)}</td>
+                  <td>
+                    {q.total === null ? (
+                      <small className="danger-text">Données illisibles, à réparer</small>
+                    ) : (
+                      money(q.total)
+                    )}
+                    {q.final && <small>Vente finale acceptée</small>}
+                  </td>
                   <td>{new Date(q.updatedAt).toLocaleDateString("fr-BE")}</td>
                 </tr>
               ))}

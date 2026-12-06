@@ -11,6 +11,7 @@ import {
   type Line,
   type QuoteState,
   DELIVERY_WISH_NOTE,
+  accessLines,
 } from "../domain/quote";
 import {
   applyChoices,
@@ -21,6 +22,13 @@ import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/se
 import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
 import { splitName } from "../domain/person";
+
+const stamp = (iso: string) =>
+  new Date(iso).toLocaleString("fr-BE", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/Brussels",
+  });
 
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", {
@@ -141,7 +149,16 @@ export function ClientProposal({
   error,
   feedback = null,
   feedbackError,
+  missing = [],
+  confirmTo = null,
+  pending = null,
 }: {
+  /** Constat 23 : adresse masquée où part le lien de confirmation ; null si la proposition n'en a pas. */
+  confirmTo?: string | null;
+  /** Lien de confirmation envoyé : l'accord attend le clic du client. */
+  pending?: { sentTo: string; expiresAt: string } | null;
+  /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
+  missing?: string[];
   /** Dernier envoi de choix et remarques sans acceptation. */
   feedback?: { name: string; at: string } | null;
   feedbackError?: string;
@@ -149,6 +166,8 @@ export function ClientProposal({
   decision?: {
     name: string;
     acceptedAt: string;
+    /** Contresignature du vendeur (constat 35). */
+    confirmedAt?: string | null;
     choices: Choices;
   } | null;
   error?: string;
@@ -163,6 +182,7 @@ export function ClientProposal({
   const [picked, setChoices] = useState<Choices>(() => initialChoices(state));
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
+  const principleOnly = !locked && missing.length > 0;
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
   // Quel envoi est en cours : remarques ou acceptation. Les deux boutons sont
@@ -189,6 +209,11 @@ export function ClientProposal({
   // Après l'acceptation, la confirmation est en haut de page : on y remonte,
   // sinon le client reste devant un formulaire disparu, sans retour visible.
   const banner = useRef<HTMLParagraphElement>(null);
+  // Constat 23 : le message « vérifiez votre boîte » reçoit le focus à l'envoi.
+  const pendingNote = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (pending) pendingNote.current?.focus();
+  }, [pending]);
   const wasLocked = useRef(locked);
   useEffect(() => {
     if (locked && !wasLocked.current) {
@@ -216,15 +241,21 @@ export function ClientProposal({
       <div className="cp-top">
       <div className="cp-main">
         {decision && (
-          <p className="cp-accepted" role="status" tabIndex={-1} ref={banner}>
-            Proposition acceptée par {decision.name} le{" "}
-            {new Date(decision.acceptedAt).toLocaleString("fr-BE", {
-              dateStyle: "long",
-              timeStyle: "short",
-              timeZone: "Europe/Brussels",
-            })}
-            . {from} revient vers vous pour la suite.
-          </p>
+          <div className="cp-accepted" role="status" tabIndex={-1} ref={banner}>
+            <p>
+              Proposition acceptée par {decision.name} le{" "}
+              {stamp(decision.acceptedAt)} (heure de Bruxelles).{" "}
+              {decision.confirmedAt
+                ? `${from} a confirmé la commande le ${stamp(decision.confirmedAt)}.`
+                : `${from} doit encore confirmer la commande.`}
+            </p>
+            <p>
+              <a href={pdfHref} download>
+                Télécharger votre exemplaire signé (PDF)
+              </a>{" "}
+              et le garder : c’est votre reçu.
+            </p>
+          </div>
         )}
         <header className="cp-head">
           {logo && <img className="cp-logo" src={logo} alt={`Logo de ${from}`} />}
@@ -236,7 +267,7 @@ export function ClientProposal({
             {issuedAt && <> · {longDate(issuedAt)}</>}
           </p>
           <p className="cp-validity">
-            Prix garantis jusqu'au {longDate(expiresAt)}.
+            Prix garantis jusqu'au {longDate(expiresAt)} à 23 h 59 (heure de Bruxelles).
           </p>
         </header>
 
@@ -374,6 +405,12 @@ export function ClientProposal({
               {s.delivery}
               <small className="cp-delivery-note">{DELIVERY_WISH_NOTE}</small>
             </dd>
+            {accessLines(s.access).length > 0 && (
+              <>
+                <dt>Accès</dt>
+                <dd>{accessLines(s.access).join(" · ")}</dd>
+              </>
+            )}
             {s.note.trim() && (
               <>
                 <dt>Remarques</dt>
@@ -429,7 +466,7 @@ export function ClientProposal({
                 Envoyer une remarque sans accepter
               </a>
             )}
-            {!locked && (
+            {!locked && !principleOnly && (
               <a
                 className="cp-to-accept"
                 href="#accepter"
@@ -538,12 +575,49 @@ export function ClientProposal({
         </details>
       )}
 
-      {!locked && (
+      {principleOnly && (
+        <section className="cp-section cp-accept" id="accepter">
+          <h2>Accord de principe</h2>
+          <p className="cp-note">
+            Cette proposition n'est pas encore une offre ferme :{" "}
+            {missing.join(", ")} {missing.length > 1 ? "restent" : "reste"} à
+            confirmer. Si elle vous convient, dites-le avec « Envoyer une
+            remarque sans accepter » ci-dessus. {from} vous enverra ensuite la
+            version complète, que vous pourrez accepter.
+          </p>
+        </section>
+      )}
+
+      {!locked && !principleOnly && !confirmTo && (
         <section className="cp-section cp-accept" id="accepter">
           <h2>Accepter la proposition</h2>
           <p className="cp-note">
+            L'accord ferme en ligne se confirme par un lien envoyé à votre
+            adresse e-mail, qui ne figure pas sur cette proposition. Demandez à{" "}
+            {from} de l'ajouter, ou dites que la proposition vous convient avec
+            « Envoyer une remarque sans accepter » ci-dessus.
+          </p>
+        </section>
+      )}
+
+      {!locked && !principleOnly && confirmTo && (
+        <section className="cp-section cp-accept" id="accepter">
+          <h2>Accepter la proposition</h2>
+          {pending ? (
+            <p className="cp-pending" role="status" tabIndex={-1} ref={pendingNote}>
+              <strong>Vérifiez votre boîte e-mail.</strong> Un lien de
+              confirmation vient d'être envoyé à {pending.sentTo}. Votre accord
+              n'est enregistré qu'après un clic sur ce lien, valable jusqu'au{" "}
+              {stamp(pending.expiresAt)} (heure de Bruxelles). Rien reçu ?
+              Regardez dans les indésirables, ou renvoyez le formulaire
+              ci-dessous.
+            </p>
+          ) : null}
+          <p className="cp-note">
             Vous acceptez la proposition telle que composée ci-dessus, pour{" "}
-            <strong>{money(f.gross)} TVAC</strong>. {from} confirme ensuite la
+            <strong>{money(f.gross)} TVAC</strong>. Pour vérifier qu'il s'agit
+            bien de vous, un lien de confirmation part à {confirmTo} ; l'accord
+            est enregistré quand vous le suivez. {from} confirme ensuite la
             commande.
           </p>
           <Form method="post" className="cp-form">
@@ -604,8 +678,10 @@ export function ClientProposal({
               aria-busy={sending === "accept" || undefined}
             >
               {sending === "accept"
-                ? "Enregistrement de l’acceptation…"
-                : "Accepter le devis avec obligation de paiement"}
+                ? "Envoi du lien de confirmation…"
+                : pending
+                  ? "Renvoyer le lien de confirmation"
+                  : "Accepter le devis avec obligation de paiement"}
             </button>
           </Form>
         </section>
