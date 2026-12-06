@@ -17,8 +17,8 @@ import {
   retireOtherAdmins,
 } from "../services/auth.server";
 import { readForm } from "../services/form.server";
-import { purgeQuotes } from "../services/purge.server";
-import { PURGE_WORD } from "../domain/purge";
+import { purgeQuotes, resetPro } from "../services/purge.server";
+import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
 import { officeMap } from "../services/office.server";
 import { loyaltyStatus, percent } from "../domain/dashboard";
@@ -158,6 +158,18 @@ export async function action({ request }: ActionFunctionArgs) {
         ? `${n} devis supprimé${n > 1 ? "s" : ""}. La numérotation repart à zéro.`
         : "Il n'y avait aucun devis.",
     };
+  }
+  if (intent === "reset") {
+    if (String(form.get("confirm") || "").trim().toUpperCase() !== RESET_WORD)
+      return { error: `Recopiez ${RESET_WORD} pour confirmer.` };
+    try {
+      const r = await resetPro(c.shop);
+      return {
+        ok: `Effacé : ${r.quotes} devis${r.shopify ? ` (dont ${r.shopify} déjà passés en commande Shopify, qui restent dans Shopify)` : ""}, ${r.users} accès, ${r.firms} fiches bureau, ${r.requests} demandes d'accès. Il ne reste que le compte de l'équipe.`,
+      };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Effacement refusé." };
+    }
   }
   if (intent === "user-class") {
     const id = Number(form.get("id")),
@@ -467,6 +479,29 @@ export default function Users() {
           </label>
           <button className="danger" name="intent" value="purge-quotes">
             Supprimer tous les devis
+          </button>
+        </Form>
+      </section>
+      <section className="list-card danger-card" aria-labelledby="reset-title">
+        <h2 id="reset-title">Repartir de zéro</h2>
+        <p className="muted">
+          Supprime définitivement tous les devis et tous les accès, sauf le
+          compte de l'équipe Mikado Deco : architectes, comptes boutique,
+          collègues, fiches bureau, invitations et demandes d'accès. Shopify
+          n'est pas touché. Téléchargez d'abord la sauvegarde.
+        </p>
+        <p>
+          <a className="button" href="/app/utilisateurs/sauvegarde" download>
+            Télécharger la sauvegarde
+          </a>
+        </p>
+        <Form method="post" className="danger-form">
+          <label>
+            Recopiez {RESET_WORD} pour confirmer
+            <input name="confirm" autoComplete="off" required />
+          </label>
+          <button className="danger" name="intent" value="reset">
+            Tout effacer sauf l'équipe
           </button>
         </Form>
       </section>

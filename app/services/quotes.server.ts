@@ -12,6 +12,10 @@ export async function listQuotes(
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const states: Record<string, Prisma.Sql> = {
     archived: Prisma.sql`q.status = 'archived'`,
+    // Lien client créé, jamais ouvert (Cyril, 05/12/2026).
+    unopened: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."revokedAt" IS NULL) AND NOT EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
+    // Lien ouvert par le client, pas encore accepté.
+    viewed: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
     deleted: Prisma.sql`q.status = 'deleted'`,
     ordered: Prisma.sql`q.status = 'converted'`,
     accepted: Prisma.sql`q.status = 'accepted'`,
@@ -44,6 +48,7 @@ export async function listQuotes(
     include: {
       owner: { select: { name: true } },
       conversion: { select: { status: true } },
+      shares: { select: { createdAt: true, views: true, lastViewedAt: true, revokedAt: true } },
       // Commande directe de l'architecte : libellé « Commandé directement ».
       decisions: { where: { direct: true, status: { not: "reopened" } }, select: { direct: true } },
       revisions: {

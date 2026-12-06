@@ -15,6 +15,10 @@ import {
   seen,
 } from "../components/activity/Activity";
 import { pageTitle } from "../domain/brand";
+import { adminJournal, architectQuotes } from "../services/journal.server";
+import { Journal, LinkCell } from "../components/activity/Journal";
+import { JOURNAL_DAYS, linkState } from "../domain/journal";
+import { commercialStatus, money, quoteSchema, totals } from "../domain/quote";
 
 export const meta = ({ data }: { data?: { user: { name: string } } }) => [
   { title: pageTitle(`${data?.user.name ?? "Activité"} · Activité`) },
@@ -28,7 +32,24 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     ? await activityDetail(c.shop, id)
     : null;
   if (!detail) throw new Response("Architecte introuvable", { status: 404 });
-  return detail;
+  const [journal, quotes] = await Promise.all([
+    adminJournal(c.shop, { userId: id, limit: 40 }),
+    architectQuotes(c.shop, id),
+  ]);
+  return {
+    ...detail,
+    journal: journal.entries,
+    projects: quotes.map((q) => ({
+      id: q.id,
+      title: q.title,
+      number: q.number,
+      customer: q.customer,
+      status: commercialStatus(q),
+      total: totals(quoteSchema.parse(JSON.parse(q.state))).total,
+      link: linkState(q.shares),
+      updatedAt: q.updatedAt,
+    })),
+  };
 }
 
 const INCIDENT: Record<string, string> = {
@@ -80,6 +101,52 @@ export default function ArchitectActivity() {
           <small>créés depuis l'ouverture</small>
         </div>
       </div>
+
+      <section className="list-card dash-section" aria-labelledby="act-projects">
+        <div className="dash-section-head">
+          <h2 id="act-projects">Ses devis</h2>
+          <p className="muted">Où en est chaque projet, et ce que le client a fait du lien.</p>
+        </div>
+        {d.projects.length ? (
+          <table className="dash-table activity-projects">
+            <thead>
+              <tr>
+                <th>Projet</th>
+                <th>Étape</th>
+                <th>Lien client</th>
+                <th>Total HTVA</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.projects.map((q) => (
+                <tr key={q.id}>
+                  <td data-label="Projet">
+                    <Link to={`/app/quotes/${q.id}`}>{q.title}</Link>
+                    <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
+                  </td>
+                  <td data-label="Étape">{q.status}</td>
+                  <td data-label="Lien client">
+                    <LinkCell link={q.link} />
+                  </td>
+                  <td data-label="Total HTVA" className="dash-num">
+                    {money(q.total)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="dash-empty">Pas encore de devis.</p>
+        )}
+      </section>
+
+      <section className="list-card dash-section" aria-labelledby="act-journal">
+        <div className="dash-section-head">
+          <h2 id="act-journal">Fil d'activité</h2>
+          <p className="muted">{JOURNAL_DAYS} derniers jours</p>
+        </div>
+        <Journal entries={d.journal} empty={`Rien ces ${JOURNAL_DAYS} derniers jours.`} />
+      </section>
 
       <div className="activity-columns">
         <section className="list-card dash-section" aria-labelledby="act-path">
