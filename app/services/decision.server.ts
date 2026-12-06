@@ -80,10 +80,16 @@ export async function acceptProposal(
   if (!f.complete) throw Error("Cette proposition ne peut pas être acceptée en ligne.");
   const now = new Date();
   const decision = await db.$transaction(async (tx) => {
+    // Constat 69 : retrait et accord se sérialisent sur le devis ; le lien est
+    // relu sous verrou, une révocation ou une expiration acquise l'emporte.
+    const s0 = await tx.quoteShare.findUniqueOrThrow({ where: { id: share.shareId }, select: { quoteId: true } });
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${s0.quoteId} FOR UPDATE`;
     const s = await tx.quoteShare.findUniqueOrThrow({
       where: { id: share.shareId },
-      select: { quoteId: true, revisionId: true },
+      select: { quoteId: true, revisionId: true, revokedAt: true, expiresAt: true },
     });
+    if (s.revokedAt || s.expiresAt <= new Date())
+      throw Error("Ce lien n'est plus valable : la proposition ne peut plus être acceptée.");
     const moved = await tx.quote.updateMany({
       where: { id: s.quoteId, status: "draft" },
       data: { status: "accepted" },

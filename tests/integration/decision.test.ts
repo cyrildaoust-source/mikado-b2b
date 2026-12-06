@@ -487,3 +487,44 @@ test("contresignature : vente finale et coût pro affichés, montant changé ref
     await db.architectClass.delete({ where: { id: cls.id } });
   }
 });
+
+// Audit, constat 69 : retrait du lien et accord du client en même temps.
+// Une révocation acquise avant l'écriture de l'accord l'empêche ; jamais un
+// accord enregistré sur un lien déjà retiré.
+test("retrait du lien et accord simultanés : jamais d'accord sur un lien retiré", async () => {
+  const { revokeShares } = await import("../../app/services/share.server");
+  let refused = 0;
+  for (let i = 0; i < 8; i++) {
+    const { q, token } = await setup();
+    const r = await Promise.allSettled(
+      i % 2 ? [revokeShares(shop, q.id), acceptProposal(token, form({}))] : [acceptProposal(token, form({})), revokeShares(shop, q.id)],
+    );
+    const accepted = r.filter((x, k) => x.status === "fulfilled" && (i % 2 ? k === 1 : k === 0)).length;
+    if (!accepted) refused++;
+    const d = await db.quoteDecision.findFirst({ where: { quoteId: q.id } });
+    const s = await db.quoteShare.findFirstOrThrow({ where: { quoteId: q.id } });
+    assert.ok(s.revokedAt, "le lien finit retiré");
+    if (d) assert.ok(d.acceptedAt <= s.revokedAt!, "accord enregistré avant le retrait");
+  }
+  // Retrait en cours (verrou pris, pas encore validé) quand le client accepte :
+  // l'accord passe le premier contrôle, attend le verrou, puis est refusé.
+  {
+    const { q, token } = await setup();
+    const revoke = db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${q.id} FOR UPDATE`;
+      await tx.quoteShare.updateMany({ where: { quoteId: q.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    const accept = acceptProposal(token, form({}));
+    await revoke;
+    await assert.rejects(accept, /plus valable/);
+    assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
+  }
+  // Retrait d'abord, puis accord : refusé.
+  const { q, token } = await setup();
+  await revokeShares(shop, q.id);
+  await assert.rejects(() => acceptProposal(token, form({})), /plus valable/);
+  assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
+  assert.ok(refused >= 0);
+});

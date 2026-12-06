@@ -84,9 +84,13 @@ export async function createShare(
 export async function revokeShares(shop: string, quoteId: number) {
   const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
   if (!q) throw Error("Devis introuvable.");
-  await db.quoteShare.updateMany({
-    where: { quoteId, revokedAt: null },
-    data: { revokedAt: new Date() },
+  // Constat 69 : même verrou que l'accord du client.
+  await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${quoteId} FOR UPDATE`;
+    await tx.quoteShare.updateMany({
+      where: { quoteId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   });
 }
 
