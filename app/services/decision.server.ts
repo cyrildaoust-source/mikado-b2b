@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { assertFrozenPricesTrusted } from "./price-source.server";
 import type { Admin } from "./shopify-api.server";
@@ -68,16 +69,14 @@ export const acceptSchema = z.object({
     }),
 });
 
+type OpenShare = Extract<Awaited<ReturnType<typeof resolveShare>>, { status: "open" }>;
+export type AcceptInput = z.infer<typeof acceptSchema>;
+
 /**
- * Le client accepte la proposition derrière le lien. Les montants sont refaits
- * ici, sur la révision figée et les choix reçus ; la première décision
- * l'emporte (le devis passe de draft à accepted en une seule écriture).
+ * Contrôles de l'accord ferme avant toute écriture : lien ouvert, conditions
+ * essentielles présentes, formulaire complet, montants calculables.
  */
-export async function acceptProposal(
-  token: string,
-  raw: Record<string, unknown>,
-  meta: { ip?: string; agent?: string; admin?: Admin | null } = {},
-) {
+export async function checkAcceptance(token: string, raw: Record<string, unknown>) {
   const share = await resolveShare(token, false);
   if (share.status !== "open")
     throw Error(
@@ -95,6 +94,35 @@ export async function acceptProposal(
   const f = fiscalTotals(chosen);
   if (!f.complete)
     throw Error("Cette proposition ne peut pas être acceptée en ligne.");
+  return { share, input, f };
+}
+
+/**
+ * Enregistre l'accord. La route publique n'y arrive qu'après le lien de
+ * confirmation envoyé au client (constat 23, acceptance-confirm.server.ts).
+ * Les montants sont refaits ici, sur la révision figée et les choix reçus ;
+ * la première décision l'emporte (le devis passe de draft à accepted en une
+ * seule écriture).
+ */
+export async function acceptProposal(
+  token: string,
+  raw: Record<string, unknown>,
+  meta: { ip?: string; agent?: string; admin?: Admin | null } = {},
+) {
+  const { share, input, f } = await checkAcceptance(token, raw);
+  return recordAcceptance(share, input, f, meta);
+}
+
+export async function recordAcceptance(
+  share: OpenShare,
+  input: AcceptInput,
+  f: { net: number; tax: number; gross: number },
+  meta: { ip?: string; agent?: string },
+  confirm?: {
+    /** Dans la transaction, sous le verrou du devis, avant l'écriture. */
+    claim: (tx: Prisma.TransactionClient) => Promise<{ email: string; requestedAt: Date }>;
+  },
+) {
   const now = new Date();
   const keys: string[] = [];
   const decision = await db.$transaction(async (tx) => {
@@ -118,6 +146,7 @@ export async function acceptProposal(
       throw Error(
         "Ce lien n'est plus valable : la proposition ne peut plus être acceptée.",
       );
+    const confirmed = confirm ? await confirm.claim(tx) : null;
     const moved = await tx.quote.updateMany({
       where: { id: s.quoteId, status: "draft" },
       data: { status: "accepted" },
@@ -142,6 +171,9 @@ export async function acceptProposal(
         tax: f.tax,
         gross: f.gross,
         deadline: new Date(now.getTime() + SIGN_HOURS * 3600_000),
+        ...(confirmed
+          ? { confirmedEmail: confirmed.email, requestedAt: confirmed.requestedAt }
+          : {}),
       },
     });
     // Constat 90 : les avis naissent avec la décision, puis partent ou sont repris.

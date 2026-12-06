@@ -23,6 +23,7 @@ Toutes sont additives. Aucune ne supprime ni ne réécrit de données.
 | `20261206105000_invoice_ledger` | `QuoteDecision.invoiceNumber` (index unique partiel quand il est posé), `accountingCheckedAt`, `accountingIssue` (constats 38, 84) | colonnes ignorées par l'ancien code ; l'index unique reste sans effet sur les lignes sans numéro |
 | `20261206106000_margin_alert` | `FirmProfile.marginAlert` (seuil privé d'alerte de marge, constat 14) | colonne nullable ignorée par l'ancien code |
 | `20261206107000_pdf_lease` | `Revision.pdfRenderStartedAt`, `pdfRenderError`, `pdfRenderAttempts` (bail de rendu du PDF par révision, constat 80) | colonnes ignorées par l'ancien code ; un bail resté posé expire seul après 75 s |
+| `20261206108000_acceptance_request` | table `AcceptanceRequest` et `QuoteDecision.confirmedEmail`, `requestedAt` (accord ferme confirmé par un lien envoyé au client, constat 23) | table et colonnes ignorées par l'ancien code ; au retour arrière, la page publique reprend l'accord en un temps et les demandes en cours restent sans effet |
 
 ### Contrôle avant la dernière migration
 

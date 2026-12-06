@@ -150,7 +150,13 @@ export function ClientProposal({
   feedback = null,
   feedbackError,
   missing = [],
+  confirmTo = null,
+  pending = null,
 }: {
+  /** Constat 23 : adresse masquée où part le lien de confirmation ; null si la proposition n'en a pas. */
+  confirmTo?: string | null;
+  /** Lien de confirmation envoyé : l'accord attend le clic du client. */
+  pending?: { sentTo: string; expiresAt: string } | null;
   /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
   missing?: string[];
   /** Dernier envoi de choix et remarques sans acceptation. */
@@ -203,6 +209,11 @@ export function ClientProposal({
   // Après l'acceptation, la confirmation est en haut de page : on y remonte,
   // sinon le client reste devant un formulaire disparu, sans retour visible.
   const banner = useRef<HTMLParagraphElement>(null);
+  // Constat 23 : le message « vérifiez votre boîte » reçoit le focus à l'envoi.
+  const pendingNote = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (pending) pendingNote.current?.focus();
+  }, [pending]);
   const wasLocked = useRef(locked);
   useEffect(() => {
     if (locked && !wasLocked.current) {
@@ -577,12 +588,36 @@ export function ClientProposal({
         </section>
       )}
 
-      {!locked && !principleOnly && (
+      {!locked && !principleOnly && !confirmTo && (
         <section className="cp-section cp-accept" id="accepter">
           <h2>Accepter la proposition</h2>
           <p className="cp-note">
+            L'accord ferme en ligne se confirme par un lien envoyé à votre
+            adresse e-mail, qui ne figure pas sur cette proposition. Demandez à{" "}
+            {from} de l'ajouter, ou dites que la proposition vous convient avec
+            « Envoyer une remarque sans accepter » ci-dessus.
+          </p>
+        </section>
+      )}
+
+      {!locked && !principleOnly && confirmTo && (
+        <section className="cp-section cp-accept" id="accepter">
+          <h2>Accepter la proposition</h2>
+          {pending ? (
+            <p className="cp-pending" role="status" tabIndex={-1} ref={pendingNote}>
+              <strong>Vérifiez votre boîte e-mail.</strong> Un lien de
+              confirmation vient d'être envoyé à {pending.sentTo}. Votre accord
+              n'est enregistré qu'après un clic sur ce lien, valable jusqu'au{" "}
+              {stamp(pending.expiresAt)} (heure de Bruxelles). Rien reçu ?
+              Regardez dans les indésirables, ou renvoyez le formulaire
+              ci-dessous.
+            </p>
+          ) : null}
+          <p className="cp-note">
             Vous acceptez la proposition telle que composée ci-dessus, pour{" "}
-            <strong>{money(f.gross)} TVAC</strong>. {from} confirme ensuite la
+            <strong>{money(f.gross)} TVAC</strong>. Pour vérifier qu'il s'agit
+            bien de vous, un lien de confirmation part à {confirmTo} ; l'accord
+            est enregistré quand vous le suivez. {from} confirme ensuite la
             commande.
           </p>
           <Form method="post" className="cp-form">
@@ -643,8 +678,10 @@ export function ClientProposal({
               aria-busy={sending === "accept" || undefined}
             >
               {sending === "accept"
-                ? "Enregistrement de l’acceptation…"
-                : "Accepter le devis avec obligation de paiement"}
+                ? "Envoi du lien de confirmation…"
+                : pending
+                  ? "Renvoyer le lien de confirmation"
+                  : "Accepter le devis avec obligation de paiement"}
             </button>
           </Form>
         </section>

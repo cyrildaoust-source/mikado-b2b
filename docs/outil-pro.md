@@ -304,8 +304,16 @@ ni les coordonnées ni les conditions générales de Mikado Deco.
 ### Acceptation, contresignature et facturation
 
 Le client accepte en ligne : prénom, nom, case d'engagement, puis « Accepter le
-devis avec obligation de paiement ». Le serveur recalcule les totaux à partir de
-ses choix, enregistre l'heure, l'adresse IP et le navigateur, et passe le devis à
+devis avec obligation de paiement ». Rien n'est encore enregistré : un lien de
+confirmation part à l'adresse e-mail du client inscrite sur la proposition
+(constat 23, Cyril, 06/12/2026). Il vaut 24 heures (moins si la proposition expire
+avant), sert une seule fois et ouvre une page où le client appuie sur « Confirmer
+mon accord ». Sans adresse du client sur la proposition, l'accord ferme en ligne
+n'est pas proposé : ajoutez-la et publiez une nouvelle version. Une personne qui a
+reçu le lien de la proposition sans avoir accès à cette boîte ne peut donc ni
+engager le client ni bloquer son accord. Cinq envois au plus par heure et par lien.
+À la confirmation, le serveur recalcule les totaux à partir de
+ses choix, enregistre l'heure, l'adresse IP, le navigateur et l'adresse confirmée, et passe le devis à
 « Accepté par le client ». La première acceptation l'emporte ; la page devient
 ensuite une simple lecture. L'architecte (ou Mikado Deco sur ses propres devis)
 contresigne dans les 48 heures depuis le devis : nom, case de confirmation,

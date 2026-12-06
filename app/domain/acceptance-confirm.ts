@@ -1,0 +1,28 @@
+/**
+ * Constat 23 : l'accord ferme se confirme par un lien envoyé à l'adresse du
+ * client inscrite sur la révision (choix de Cyril, 06/12/2026). Règles pures,
+ * testées sans base.
+ */
+
+/** Durée de validité du lien de confirmation. */
+export const CONFIRM_HOURS = 24;
+/** Envois au plus par lien de proposition sur la fenêtre ci-dessous. */
+export const MAX_REQUESTS = 5;
+export const REQUEST_WINDOW_MINUTES = 60;
+
+/** Le lien expire au plus tôt de 24 h ou de la fin de validité de la proposition. */
+export function confirmExpiry(now: Date, shareExpiresAt: Date) {
+  const limit = new Date(now.getTime() + CONFIRM_HOURS * 3600_000);
+  return limit < shareExpiresAt ? limit : shareExpiresAt;
+}
+
+/** Adresse montrée sur la page publique : assez pour la reconnaître, pas pour la lire. */
+export function maskEmail(email: string) {
+  const [local, domain] = email.trim().split("@");
+  if (!local || !domain) return "";
+  const keep = local.length <= 2 ? 1 : 2;
+  return `${local.slice(0, keep)}•••@${domain}`;
+}
+
+/** Secret du lien : 32 octets en base64url, comme les liens de proposition. */
+export const CONFIRM_SECRET = /^[A-Za-z0-9_-]{43}$/;

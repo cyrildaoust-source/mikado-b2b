@@ -11,7 +11,8 @@ import { ClientProposal } from "../components/ClientProposal";
 import { keepFormOnNetworkError } from "../lib/offline";
 import { resolveShare } from "../services/share.server";
 import { countsAsOpening } from "../services/share-views.server";
-import { acceptProposal, decisionForShare } from "../services/decision.server";
+import { decisionForShare } from "../services/decision.server";
+import { confirmTarget, requestAcceptance } from "../services/acceptance-confirm.server";
 import { useMemo } from "react";
 import { ZodError } from "zod";
 import { clientQuote, fromClientQuote } from "../domain/client-quote";
@@ -66,6 +67,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       pdfHref: `/d/${String(params.token)}/pdf`,
       decision: await decisionForShare(share.shareId),
       feedback: await feedbackForShare(share.shareId),
+      // Constat 23 : adresse masquée où partira le lien de confirmation.
+      confirmTo: confirmTarget(share.state.email),
     },
     { headers: PRIVATE },
   );
@@ -98,14 +101,15 @@ export async function action({ request, params }: ActionFunctionArgs) {
       );
     }
   try {
-    await acceptProposal(String(params.token), form, {
+    // Constat 23 : l'accord n'est enregistré qu'au clic sur le lien envoyé au client.
+    const pending = await requestAcceptance(String(params.token), form, {
       ip:
         request.headers.get("x-real-ip") ||
         request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
         "",
       agent: request.headers.get("user-agent") || "",
     });
-    return data({ ok: true as const }, { headers: PRIVATE });
+    return data({ ok: true as const, pending }, { headers: PRIVATE });
   } catch (e) {
     const error =
       e instanceof ZodError
@@ -157,6 +161,8 @@ export default function SharedQuote() {
         decision={d.decision}
         missing={d.quote.missing}
         feedback={d.feedback}
+        confirmTo={d.confirmTo}
+        pending={result && result.ok && "pending" in result ? result.pending : null}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />
