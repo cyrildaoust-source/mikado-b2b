@@ -42,7 +42,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       where: { id: c.user.id },
       select: { createdAt: true },
     }),
-    loadFeed(c.shop, ownerScope(c)),
+    loadFeed(c.shop, ownerScope(c), new Date(), Number(url.searchParams.get("page")) || 1),
     architect ? architectStatus(c.shop, architect.id) : null,
     architect ? getFirm(architect.id) : null,
     architect
@@ -121,7 +121,7 @@ function FeedRow({ e, admin }: { e: FeedEvent; admin: boolean }) {
 
 export default function Account() {
   const d = useLoaderData<typeof loader>();
-  const days = byDay(d.feed);
+  const days = byDay(d.feed.events);
   const current = d.tier?.current ?? null;
   const next = d.tier?.next ?? null;
   return (
@@ -147,6 +147,15 @@ export default function Account() {
         <div className="account-grid">
           <section className="account-feed" aria-labelledby="feed-title">
             <h2 id="feed-title">Ce qui se passe</h2>
+            {/* Constat 60 : période et volume nommés, journal paginé. */}
+            {d.feed.total > 0 && (
+              <p className="muted feed-scope">
+                {d.feed.windowDays} derniers jours,{" "}
+                {d.feed.total === 1 ? "1 événement" : `${d.feed.total} événements`}
+                {d.feed.pages > 1 && ` (page ${d.feed.page} sur ${d.feed.pages})`}. Les
+                événements plus anciens restent dans chaque devis.
+              </p>
+            )}
             {days.length ? (
               days.map((g) => (
                 <div key={g.day} className="feed-day">
@@ -162,7 +171,24 @@ export default function Account() {
                   </ol>
                 </div>
               ))
-            ) : (
+            ) : null}
+            {d.feed.pages > 1 && (
+              <nav className="feed-pager" aria-label="Pages du journal">
+                {d.feed.page > 1 ? (
+                  <Link to={`?page=${d.feed.page - 1}`} preventScrollReset>
+                    Plus récents
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {d.feed.page < d.feed.pages && (
+                  <Link to={`?page=${d.feed.page + 1}`} preventScrollReset>
+                    Plus anciens
+                  </Link>
+                )}
+              </nav>
+            )}
+            {!days.length && (
               <p className="account-empty">
                 Rien depuis 90 jours. Les envois, ouvertures et acceptations de
                 vos devis s'afficheront ici.

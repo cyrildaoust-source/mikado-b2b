@@ -9,6 +9,9 @@ export type FeedKind =
   | "accepted"
   | "signed"
   | "invoiced"
+  | "paid"
+  | "credited"
+  | "credit"
   | "ordered"
   | "arrived"
   | "delivered";
@@ -21,6 +24,9 @@ export const FEED_ACTOR: Record<FeedKind, "client" | "vous" | "mikado"> = {
   accepted: "client",
   signed: "vous",
   invoiced: "mikado",
+  paid: "mikado",
+  credited: "mikado",
+  credit: "mikado",
   ordered: "mikado",
   arrived: "mikado",
   delivered: "mikado",
@@ -52,15 +58,28 @@ export type FeedQuote = {
     clientLastName: string;
     architectSignedAt: Date | null;
     invoicedAt: Date | null;
+    /** Constat 60 : règlement, avoir et crédit de parrainage du dossier. */
+    paidAt?: Date | null;
+    creditedAt?: Date | null;
+    creditedMerchandise?: number;
+    creditUses?: {
+      amount: number;
+      createdAt: Date;
+      cancelledAt: Date | null;
+    }[];
   }[];
-  brandOrders: { vendor: string; orderedAt: Date | null; arrivedAt: Date | null }[];
+  brandOrders: {
+    vendor: string;
+    orderedAt: Date | null;
+    arrivedAt: Date | null;
+  }[];
 };
 
 const who = (first: string, last: string, fallback: string) =>
   `${first} ${last}`.trim() || fallback;
 
-/** Les événements des devis, du plus récent au plus ancien. */
-export function accountFeed(quotes: FeedQuote[], since: Date, limit = 30) {
+/** Tous les événements des devis depuis `since`, du plus récent au plus ancien. */
+export function feedEvents(quotes: FeedQuote[], since: Date) {
   const out: FeedEvent[] = [];
   for (const q of quotes) {
     const push = (at: Date | null, kind: FeedKind, text: string) => {
@@ -75,6 +94,28 @@ export function accountFeed(quotes: FeedQuote[], since: Date, limit = 30) {
         });
     };
     const client = q.customer.trim() || "Le client";
+    // Constat 60 : règlement, avoir et crédit, reliés au dossier.
+    const settle = (d: FeedQuote["decisions"][number]) => {
+      push(d.paidAt ?? null, "paid", "Facture réglée, notée par Mikado Deco");
+      if (d.creditedMerchandise)
+        push(
+          d.creditedAt ?? null,
+          "credited",
+          `Avoir sur la marchandise : ${euros(d.creditedMerchandise)} HTVA au total`,
+        );
+      for (const u of d.creditUses ?? []) {
+        push(
+          u.createdAt,
+          "credit",
+          `Crédit de parrainage de ${euros(u.amount)} déduit de la facture`,
+        );
+        push(
+          u.cancelledAt,
+          "credit",
+          `Crédit de parrainage de ${euros(u.amount)} rendu, facture annulée`,
+        );
+      }
+    };
     for (const r of q.revisions)
       push(
         r.sentAt,
@@ -84,13 +125,27 @@ export function accountFeed(quotes: FeedQuote[], since: Date, limit = 30) {
           : `Devis envoyé à ${client}`,
       );
     // Une seule ouverture par lien : la première.
-    for (const s of q.shares) push(s.firstViewedAt, "viewed", `Lien de la proposition pour ${client} ouvert (lecteur non vérifié)`);
+    for (const s of q.shares)
+      push(
+        s.firstViewedAt,
+        "viewed",
+        `Lien de la proposition pour ${client} ouvert (lecteur non vérifié)`,
+      );
     for (const f of q.feedbacks)
-      push(f.createdAt, "feedback", `${f.name.trim() || client} a envoyé ses choix et remarques`);
+      push(
+        f.createdAt,
+        "feedback",
+        `${f.name.trim() || client} a envoyé ses choix et remarques`,
+      );
     for (const d of q.decisions) {
       if (d.direct) {
-        push(d.acceptedAt, "signed", "Commandé directement, transmis à Mikado Deco");
+        push(
+          d.acceptedAt,
+          "signed",
+          "Commandé directement, transmis à Mikado Deco",
+        );
         push(d.invoicedAt, "invoiced", "Facturé par Mikado Deco");
+        settle(d);
         continue;
       }
       push(
@@ -98,8 +153,13 @@ export function accountFeed(quotes: FeedQuote[], since: Date, limit = 30) {
         "accepted",
         `${who(d.clientFirstName, d.clientLastName, client)} a accepté le devis`,
       );
-      push(d.architectSignedAt, "signed", "Devis contresigné, transmis à Mikado Deco");
+      push(
+        d.architectSignedAt,
+        "signed",
+        "Devis contresigné, transmis à Mikado Deco",
+      );
       push(d.invoicedAt, "invoiced", "Facturé par Mikado Deco");
+      settle(d);
     }
     for (const b of q.brandOrders) {
       push(b.orderedAt, "ordered", `Commandé chez ${b.vendor}`);
@@ -107,9 +167,44 @@ export function accountFeed(quotes: FeedQuote[], since: Date, limit = 30) {
     }
     push(q.deliveredAt, "delivered", `Livré à ${client}`);
   }
-  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-  return out.slice(0, limit);
+  // Ordre stable : date, puis dossier, puis type, pour une pagination sans saut.
+  out.sort(
+    (a, b) =>
+      (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) ||
+      b.quoteId - a.quoteId ||
+      (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0) ||
+      (a.text < b.text ? -1 : a.text > b.text ? 1 : 0),
+  );
+  return out;
 }
+
+/** Les 30 premiers événements (première page). */
+export function accountFeed(
+  quotes: FeedQuote[],
+  since: Date,
+  limit = FEED_PAGE,
+) {
+  return feedEvents(quotes, since).slice(0, limit);
+}
+
+export const FEED_PAGE = 30;
+
+/** Une page du journal, numérotée à partir de 1, avec le total sur la période. */
+export function feedPage(events: FeedEvent[], page: number, size = FEED_PAGE) {
+  const pages = Math.max(1, Math.ceil(events.length / size));
+  const p = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+  return {
+    events: events.slice((p - 1) * size, p * size),
+    total: events.length,
+    page: p,
+    pages,
+  };
+}
+
+const euros = (cents: number) =>
+  new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(
+    cents / 100,
+  );
 
 /** Événements rangés par jour de Bruxelles, dans l'ordre reçu. */
 export function byDay(events: FeedEvent[], tz = "Europe/Brussels") {
@@ -131,5 +226,7 @@ export function initials(name: string) {
     .split(/\s+/)
     .filter(Boolean);
   if (!words.length) return "?";
-  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+  return (
+    words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)
+  ).toUpperCase();
 }

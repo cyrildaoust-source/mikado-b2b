@@ -784,3 +784,14 @@
 .orders-reason {
   flex: 1 1 260px;
 }
+/* Constat 60 : période du journal et pages. */
+.feed-scope {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.feed-pager {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 14px;
+}
