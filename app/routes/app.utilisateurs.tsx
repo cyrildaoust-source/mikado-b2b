@@ -18,6 +18,7 @@ import {
 } from "../services/auth.server";
 import { readForm } from "../services/form.server";
 import { confirmIdentity } from "../services/identity.server";
+import { audit } from "../services/audit-log.server";
 import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/purge.server";
 import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
@@ -257,11 +258,24 @@ export async function action({ request }: ActionFunctionArgs) {
       return {
         error: `${user.name} fait partie d'un bureau avec des collègues : un compte boutique n'en a pas.`,
       };
+    // Constat 68 : les versions déjà publiées gardent leur débiteur figé.
+    // Une acceptation qui attend la contresignature avec un débiteur lu sur
+    // le compte (version ancienne) bloque le changement.
+    const pending = await db.quoteDecision.count({
+      where: { status: "accepted", quote: { ownerId: user.id }, revision: { debtor: null } },
+    });
+    if (pending)
+      return {
+        error: `${user.name} a ${pending} acceptation${pending > 1 ? "s" : ""} en attente de contresignature émise${pending > 1 ? "s" : ""} avant le figement du débiteur : faites-la${pending > 1 ? "s" : ""} contresigner ou rouvrir avant de changer le type.`,
+      };
     await db.user.update({ where: { id }, data: { house: toHouse } });
+    await audit({ kind: "account.kind", actor: c.actor, ref: user.id, detail: { house: toHouse } });
     return {
-      ok: toHouse
-        ? `${user.name} est maintenant un compte boutique : sans remise pro, ses devis sont facturés au client.`
-        : `${user.name} est maintenant un accès architecte.`,
+      ok: `${
+        toHouse
+          ? `${user.name} est maintenant un compte boutique : sans remise pro, ses prochains devis sont facturés au client.`
+          : `${user.name} est maintenant un accès architecte.`
+      } Les versions déjà émises gardent leur facturation.`,
     };
   }
   if (intent === "verify") {

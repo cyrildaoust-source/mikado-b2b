@@ -10,7 +10,7 @@ import { applyChoices, initialChoices, type Choices } from "../domain/proposal";
 import { quoteSchema } from "../domain/quote";
 import { proBilling } from "../domain/pro";
 import { architectStatus } from "./classes.server";
-import { resolveShare } from "./share.server";
+import { resolveShare, shareExpiry } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { renderMail, type MailRow } from "./mail-layout.server";
 import { adjustCredit, applyCredit, creditPreview, lockReferral } from "./referral.server";
@@ -150,11 +150,22 @@ async function directOrderBasis(
   if (q.version !== version) throw Error("Ce devis a changé. Rechargez la page.");
   const r = await db.revision.findUnique({
     where: { quoteId_version: { quoteId, version } },
-    select: { id: true, state: true, publishedNumber: true, pdfGeneratedAt: true, pricesVerifiedAt: true },
+    select: { id: true, state: true, publishedNumber: true, pdfGeneratedAt: true, pricesVerifiedAt: true, issuedAt: true, debtor: true },
   });
   if (!r?.publishedNumber || !r.pdfGeneratedAt)
     throw Error("Préparez le PDF de cette version avant de commander.");
+  if (r.debtor === "direct")
+    throw Error("Cette version a été émise pour être facturée au client : préparez une nouvelle version.");
   const state = quoteSchema.parse(JSON.parse(r.state));
+  // Constat 67 : même échéance que le lien client. Une offre expirée ne se
+  // commande plus ; une nouvelle version recalcule et se confirme.
+  try {
+    shareExpiry(state.validity, r.issuedAt ?? new Date(0));
+  } catch {
+    throw Error(
+      "Cette version n'est plus valable : préparez une nouvelle version (prix recalculés) avant de commander.",
+    );
+  }
   // Constat 66 : version figée avant la vérification des prix, relue ici.
   if (!r.pricesVerifiedAt) await assertFrozenPricesTrusted(admin, state);
   const choices = initialChoices(state);
@@ -326,7 +337,7 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
           owner: { select: { role: true, house: true } },
         },
       },
-      revision: { select: { state: true, pricesVerifiedAt: true } },
+      revision: { select: { state: true, pricesVerifiedAt: true, debtor: true } },
     },
   });
   if (!d) throw Error("Aucune acceptation à traiter.");
@@ -368,7 +379,12 @@ export async function signDecision(
     await assertFrozenPricesTrusted(admin, quoteSchema.parse(JSON.parse(d.revision.state)));
   const chosen = applyChoices(JSON.parse(d.revision.state), JSON.parse(d.choices));
   let billing: Record<string, unknown>;
-  if (ownedByArchitect && !house && d.quote.ownerId) {
+  // Constat 68 : le débiteur figé à la publication prime sur le type actuel du
+  // compte ; une version plus ancienne suit le compte, comme avant.
+  const billsArchitect = d.revision.debtor
+    ? d.revision.debtor === "architect"
+    : ownedByArchitect && !house;
+  if (billsArchitect && d.quote.ownerId) {
     const st = await architectStatus(shop, d.quote.ownerId);
     const discount = st?.current?.discount ?? 0;
     billing = {

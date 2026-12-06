@@ -73,6 +73,10 @@ model Revision {
   pdf       Bytes?
   /// Prix du catalogue relus par le serveur au moment de figer (constat 66).
   pricesVerifiedAt DateTime?
+  /// Débiteur figé à la publication (constat 68) : « architect » (Mikado
+  /// facture le bureau au prix pro) ou « direct » (facturé au client). Null :
+  /// version figée avant ce champ, lue d'après le compte au moment de signer.
+  debtor           String?
   publishedNumber Int?
   issuedAt DateTime?
   sentAt DateTime?

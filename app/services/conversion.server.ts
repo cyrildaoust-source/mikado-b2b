@@ -78,6 +78,11 @@ export async function publishQuote(
       "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis préparez le PDF.",
     );
   const seller = await documentSeller(q.ownerId);
+  // Constat 68 : débiteur figé à la publication, d'après le compte à cet instant.
+  const owner = q.ownerId
+    ? await db.user.findUnique({ where: { id: q.ownerId }, select: { role: true, house: true } })
+    : null;
+  const debtor = owner?.role === "architect" && !owner.house ? "architect" : "direct";
   // An offer can be issued before delivery details are known; order creation still validates Shopify taxes.
   const calculation = hasDelivery ? await previewConversion(shop, id, version, admin) : null;
   if (calculation && !calculation.matches)
@@ -111,6 +116,7 @@ export async function publishQuote(
         issuedAt: new Date(),
         documentMeta: JSON.stringify(seller),
         pricesVerifiedAt: new Date(),
+        debtor,
         calculation: calculation ? JSON.stringify(calculation) : null,
       },
     });

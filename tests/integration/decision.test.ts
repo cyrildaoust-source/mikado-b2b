@@ -288,3 +288,55 @@ test("titulaire retiré : avis au responsable du bureau, sinon à Mikado Deco", 
     setMailTransport(null);
   }
 });
+
+// Audit, constat 67 : révision valable jusqu'au 01/01/2025, horloge réelle
+// postérieure. Ni l'aperçu ni l'écriture ne proposent la commande.
+test("commande directe : une version expirée ne se commande plus", async () => {
+  const { directOrderPreview } = await import("../../app/services/decision.server");
+  const { u, q } = await setup();
+  const me = { id: u.id, role: "architect", name: "Archi Test" };
+  const r = await db.revision.findUniqueOrThrow({ where: { quoteId_version: { quoteId: q.id, version: 1 } } });
+  const st = JSON.parse(r.state);
+  await db.revision.update({
+    where: { id: r.id },
+    data: { state: JSON.stringify({ ...st, validity: "2025-01-01" }), issuedAt: new Date("2024-12-15T10:00:00Z") },
+  });
+  assert.equal(await directOrderPreview(shop, q.id, 1, u.id), null);
+  await assert.rejects(
+    () => orderDirect(shop, q.id, 1, me, { firstName: "A", lastName: "T", terms: "on", firm: "on" }),
+    /plus valable/,
+  );
+  assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
+  // Version fraîche : commandable.
+  const fresh = await setup();
+  assert.notEqual(await directOrderPreview(shop, fresh.q.id, 1, fresh.u.id), null);
+});
+
+// Audit, constat 68 : le débiteur est figé à la publication. Passer le compte
+// en boutique après coup ne fait pas basculer la facture vers le client.
+test("débiteur figé : changer le type du compte après publication ou accord ne change rien", async () => {
+  const { u, q, token } = await setup();
+  const r = await db.revision.findUniqueOrThrow({ where: { quoteId_version: { quoteId: q.id, version: 1 } } });
+  assert.equal(r.debtor, "architect");
+  await acceptProposal(token, form({}));
+  await db.user.update({ where: { id: u.id }, data: { house: true } });
+  await signDecision(shop, q.id, { id: u.id, role: "architect", name: "Archi Test" }, { name: "Archi Test", confirm: "on" });
+  const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id, status: "signed" } });
+  assert.equal(JSON.parse(d.billing!).kind, "architect");
+
+  // Sens inverse : version publiée en compte boutique, passée en architecte.
+  const b = await setup();
+  await db.user.update({ where: { id: b.u.id }, data: { house: true } });
+  const q2 = await createQuote(shop, state(), b.u.id);
+  await publishQuote(shop, q2.id, 1, null);
+  assert.equal((await db.revision.findFirstOrThrow({ where: { quoteId: q2.id } })).debtor, "direct");
+  await db.user.update({ where: { id: b.u.id }, data: { house: false } });
+  await db.revision.update({
+    where: { quoteId_version: { quoteId: q2.id, version: 1 } },
+    data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") },
+  });
+  await assert.rejects(
+    () => orderDirect(shop, q2.id, 1, { id: b.u.id, role: "architect", name: "A" }, { firstName: "A", lastName: "T", terms: "on", firm: "on" }),
+    /facturée au client/,
+  );
+});
