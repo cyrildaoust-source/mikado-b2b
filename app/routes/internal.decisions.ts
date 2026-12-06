@@ -6,6 +6,7 @@ import { cronAuthorized } from "../services/cron-auth.server";
 import { runJob } from "../services/jobs.server";
 import { retryOutbox } from "../services/outbox.server";
 import "../services/feedback.server";
+import "../services/orders.server";
 
 /**
  * Tâche planifiée Vercel (vercel.json, une fois par jour) : rappels des

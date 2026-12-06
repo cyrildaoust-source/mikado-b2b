@@ -179,3 +179,90 @@ test("compte boutique : devis facturé au client, sans classe ; grille des mati�
   assert.equal(JSON.parse(d.billing!).kind, "direct");
   setMailTransport(null);
 });
+
+async function signed() {
+  const { u, q, token } = await setup();
+  await acceptProposal(token, {
+    firstName: "Anne", lastName: "Dupont", terms: "on", firm: "on", remark: "",
+    choices: JSON.stringify({ groups: { g: "a" }, options: { opt: true } }),
+  });
+  const me = { id: u.id, role: "architect", name: u.name };
+  await signDecision(shop, q.id, me, { name: "Archi", confirm: "on", seal: (await signPreview(shop, q.id, me))?.seal ?? "" });
+  return { u, q };
+}
+
+// Audit, constats 36 et 72 : réception partielle par ligne, délai révisé avec
+// cause et avis à l'architecte ; livraison revérifiée, motif exigé et journalisé.
+test("réception partielle, délai révisé, livraison revérifiée", async () => {
+  const { setReceived, setSchedule } = await import("../../app/services/orders.server");
+  const sent: Mail[] = [];
+  setMailTransport(async (m) => (sent.push(m), { sent: true as const, id: `x-${sent.length}` }));
+  try {
+    const { u, q } = await signed();
+    await setBrandStep(shop, q.id, "Vitra", "ordered", true);
+    let [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
+    const c = p.brands[0].lines.find((l) => l.name === "c")!;
+    assert.equal(c.qty, 2);
+    // Une chaise sur deux : partiel, pas arrivé.
+    assert.equal(await setReceived(shop, q.id, "Vitra", c.key, 1), true);
+    assert.equal(await setReceived(shop, q.id, "Vitra", "inconnue#0", 1), false);
+    [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
+    assert.equal(p.brands[0].lines.find((l) => l.key === c.key)!.received, 1);
+    assert.equal(p.brands[0].arrivedAt, null);
+    // Au-delà de la quantité : borné.
+    await setReceived(shop, q.id, "Vitra", c.key, 99);
+    const a = p.brands[0].lines.find((l) => l.name === "a")!;
+    await setReceived(shop, q.id, "Vitra", a.key, 1);
+    [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
+    assert.ok(p.brands[0].arrivedAt, "toute la marque reçue : arrivée");
+    await setReceived(shop, q.id, "Vitra", c.key, 1);
+    [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
+    assert.equal(p.brands[0].arrivedAt, null, "réception corrigée : plus arrivé");
+
+    // Délai : annoncé, puis révisé plus tard sans cause refusé, avec cause accepté et notifié.
+    await setSchedule(shop, q.id, "Vitra", { expected: "2027-02-01" });
+    await assert.rejects(() => setSchedule(shop, q.id, "Vitra", { revised: "2027-02-20", cause: "" }), /cause/);
+    await setSchedule(shop, q.id, "Vitra", { revised: "2027-02-20", cause: "Rupture chez la marque" });
+    [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
+    assert.equal(p.brands[0].revisedAt?.slice(0, 10), "2027-02-20");
+    assert.equal(p.brands[0].delayCause, "Rupture chez la marque");
+    const delay = sent.filter((m) => m.subject.startsWith("Nouveau délai chez Vitra"));
+    assert.equal(delay.length, 1);
+    assert.deepEqual(delay[0].to, [u.email]);
+    assert.match(delay[0].text, /Rupture chez la marque/);
+
+    // Constat 72 : livraison alors que Vitra et Kvadrat ne sont pas arrivés.
+    await assert.rejects(() => setDelivered(shop, q.id, true), /Pas encore arrivé chez Mikado Deco : Vitra, Kvadrat/);
+    assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).deliveredAt, null);
+    assert.equal(await setDelivered(shop, q.id, true, new Date(), { reason: "Livraison en deux fois, accord du client", actor: "user:1" }), true);
+    const forced = await db.auditLog.findFirstOrThrow({ where: { kind: "delivery.forced", ref: String(q.id) } });
+    assert.match(forced.detail, /Livraison en deux fois/);
+    await setDelivered(shop, q.id, false);
+    assert.ok(await db.auditLog.findFirst({ where: { kind: "delivery.unset", ref: String(q.id) } }));
+  } finally {
+    setMailTransport(null);
+  }
+});
+
+// Audit, constat 76 : une commande ancienne non livrée reste visible derrière
+// plus de cent livraisons récentes ; le total des livrés est compté sur l'ensemble.
+test("plafond : commande ancienne visible, livrés comptés sur l'ensemble", async () => {
+  const { DELIVERED_SHOWN } = await import("../../app/services/orders.server");
+  const local = `cap-${Date.now()}.local`;
+  const old = await createQuote(local, state());
+  await db.quote.update({ where: { id: old.id }, data: { status: "converted", updatedAt: new Date("2025-01-01") } });
+  const n = DELIVERED_SHOWN + 200;
+  for (let i = 0; i < n; i += 50) {
+    await Promise.all(
+      Array.from({ length: Math.min(50, n - i) }, async () => {
+        const q = await createQuote(local, state());
+        await db.quote.update({ where: { id: q.id }, data: { status: "converted", deliveredAt: new Date() } });
+      }),
+    );
+  }
+  const o = await loadOrders(local, null);
+  assert.ok(o.projects.some((p) => p.quoteId === old.id && !p.deliveredAt), "ancienne commande en attente visible");
+  assert.equal(o.deliveredTotal, n);
+  assert.equal(o.deliveredShown, DELIVERED_SHOWN);
+  assert.equal(o.projects.filter((p) => p.deliveredAt).length, DELIVERED_SHOWN);
+});

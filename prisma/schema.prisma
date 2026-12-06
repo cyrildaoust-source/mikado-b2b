@@ -60,6 +60,7 @@ model Quote {
   /// Livré au client, coché par Mikado Deco (Cyril, 02/12/2026).
   deliveredAt DateTime?
   @@index([shop, updatedAt])
+  @@index([shop, deliveredAt])
   @@index([ownerId])
 }
 
@@ -596,6 +597,12 @@ model BrandOrder {
   orderedAt DateTime?
   reference String    @default("")
   arrivedAt DateTime?
+  /// Constat 36 : quantités reçues par ligne (JSON clé de ligne → quantité).
+  received   String    @default("{}")
+  /// Arrivée annoncée par la marque, puis date révisée et sa cause.
+  expectedAt DateTime?
+  revisedAt  DateTime?
+  delayCause String    @default("")
   updatedAt DateTime  @updatedAt
   @@unique([quoteId, vendor])
 }

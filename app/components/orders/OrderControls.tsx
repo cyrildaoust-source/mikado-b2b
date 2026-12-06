@@ -5,6 +5,7 @@ import {
   brandStep,
   projectProgress,
   type BrandOrderView,
+  type OrderLine,
 } from "../../domain/orders";
 import type { ProjectOrders } from "../../services/orders.server";
 
@@ -36,18 +37,111 @@ function optimistic(b: BrandOrderView, form: FormData | undefined): BrandOrderVi
   return b;
 }
 
-export function BrandLines({ brand }: { brand: BrandOrderView }) {
+/** Constat 36 : quantité reçue d'une ligne, saisie par Mikado Deco. */
+function ReceivedInput({ quoteId, vendor, line }: { quoteId: number; vendor: string; line: OrderLine }) {
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  return (
+    <f.Form method="post" action="/app/suivi" className="orders-received">
+      <input type="hidden" name="quote" value={quoteId} />
+      <input type="hidden" name="vendor" value={vendor} />
+      <input type="hidden" name="step" value="received" />
+      <input type="hidden" name="line" value={line.key} />
+      <span aria-hidden="true">Reçu</span>
+      <input
+        type="number"
+        name="qty"
+        min={0}
+        max={line.qty}
+        defaultValue={line.received}
+        key={line.received}
+        aria-label={`Quantité reçue de ${line.name}, sur ${line.qty}`}
+      />
+      <span aria-hidden="true">/ {line.qty}</span>
+      <button className="text-button">Noter</button>
+      {f.data?.error && <span className="error">{f.data.error}</span>}
+    </f.Form>
+  );
+}
+
+export function BrandLines({
+  brand,
+  quoteId,
+  editable = false,
+}: {
+  brand: BrandOrderView;
+  quoteId?: number;
+  editable?: boolean;
+}) {
   if (!brand.lines.length)
     return <p className="muted orders-lines">Retirée du devis depuis la commande.</p>;
   return (
     <ul className="orders-lines">
-      {brand.lines.map((l, i) => (
-        <li key={i}>
+      {brand.lines.map((l) => (
+        <li key={l.key}>
           <span className="orders-qty">{l.qty} ×</span> {l.name}
           {l.sku && <small> · {l.sku}</small>}
+          {editable && quoteId && brand.orderedAt ? (
+            <ReceivedInput quoteId={quoteId} vendor={brand.vendor} line={l} />
+          ) : (
+            l.received > 0 &&
+            l.received < l.qty && (
+              <small className="orders-partial">
+                {" "}
+                · {l.received} reçu{l.received > 1 ? "s" : ""} sur {l.qty}, {l.qty - l.received} restant
+                {l.qty - l.received > 1 ? "s" : ""}
+              </small>
+            )
+          )}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Dates annoncée et révisée, et cause du retard (constat 36). */
+export function BrandSchedule({ brand }: { brand: BrandOrderView }) {
+  if (!brand.expectedAt && !brand.revisedAt) return null;
+  return (
+    <p className="orders-schedule muted">
+      {brand.expectedAt && <>Arrivée annoncée le {orderDay(brand.expectedAt)}</>}
+      {brand.revisedAt && (
+        <>
+          {brand.expectedAt ? " · " : ""}
+          <strong>révisée au {orderDay(brand.revisedAt)}</strong>
+          {brand.delayCause && ` (${brand.delayCause})`}
+        </>
+      )}
+    </p>
+  );
+}
+
+function ScheduleForm({ quoteId, brand }: { quoteId: number; brand: BrandOrderView }) {
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  const iso = (v: string | null) => (v ? v.slice(0, 10) : "");
+  return (
+    <f.Form method="post" action="/app/suivi" className="orders-schedule-form">
+      <input type="hidden" name="quote" value={quoteId} />
+      <input type="hidden" name="vendor" value={brand.vendor} />
+      <input type="hidden" name="step" value="schedule" />
+      <label>
+        Arrivée annoncée
+        <input type="date" name="expected" defaultValue={iso(brand.expectedAt)} />
+      </label>
+      {brand.expectedAt && (
+        <>
+          <label>
+            Date révisée
+            <input type="date" name="revised" defaultValue={iso(brand.revisedAt)} />
+          </label>
+          <label>
+            Cause
+            <input name="cause" maxLength={200} defaultValue={brand.delayCause} placeholder="Ex. rupture chez la marque" />
+          </label>
+        </>
+      )}
+      <button className="text-button">Enregistrer le délai</button>
+      {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
+    </f.Form>
   );
 }
 
@@ -95,6 +189,7 @@ export function BrandControls({
           <button className="primary">Arrivé chez Mikado</button>
         </f.Form>
       )}
+      {step === "ordered" && <ScheduleForm quoteId={quoteId} brand={b} />}
       {step === "arrived" && (
         <span className="orders-state is-done">
           Arrivé le {orderDay(b.arrivedAt!)}
@@ -119,9 +214,12 @@ export function BrandControls({
 export function DeliveredControl({
   quoteId,
   deliveredAt: saved,
+  missing = [],
 }: {
   quoteId: number;
   deliveredAt: string | null;
+  /** Constat 72 : marques pas encore arrivées ; la livraison exige alors un motif. */
+  missing?: string[];
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const deliveredAt = f.formData
@@ -141,9 +239,18 @@ export function DeliveredControl({
           </span>
           <button className="text-button">Annuler la livraison</button>
         </>
+      ) : missing.length ? (
+        <>
+          <label className="orders-reason">
+            Pas encore arrivé : {missing.join(", ")}. Motif de la livraison
+            <input name="reason" required minLength={5} maxLength={300} placeholder="Ex. livraison en deux fois, accord du client" />
+          </label>
+          <button className="primary">Livré au client malgré tout</button>
+        </>
       ) : (
         <button className="primary">Livré au client</button>
       )}
+      {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
     </f.Form>
   );
 }
@@ -172,7 +279,8 @@ export function ProjectOrdersPanel({
             <li key={b.vendor} className={`is-${step}`}>
               <div className="orders-brand">
                 <strong>{b.vendor}</strong>
-                <BrandLines brand={b} />
+                <BrandLines brand={b} quoteId={project.quoteId} editable={editable} />
+                <BrandSchedule brand={b} />
               </div>
               {editable ? (
                 <BrandControls quoteId={project.quoteId} brand={b} />
@@ -190,7 +298,11 @@ export function ProjectOrdersPanel({
       <div className="orders-delivery">
         <span>Livraison au client</span>
         {editable ? (
-          <DeliveredControl quoteId={project.quoteId} deliveredAt={project.deliveredAt} />
+          <DeliveredControl
+            quoteId={project.quoteId}
+            deliveredAt={project.deliveredAt}
+            missing={project.brands.filter((b) => !b.arrivedAt).map((b) => b.vendor)}
+          />
         ) : (
           <span className={`orders-state${project.deliveredAt ? " is-done" : ""}`}>
             {project.deliveredAt
