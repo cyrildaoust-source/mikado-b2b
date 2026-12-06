@@ -164,9 +164,11 @@ async function canSignQuote(
   if (!ownerId) return !c.user || c.user.role === "admin";
   const owner = await db.user.findUnique({
     where: { id: ownerId },
-    select: { role: true },
+    select: { role: true, house: true },
   });
-  if (owner?.role === "architect") return c.user?.id === ownerId;
+  // Comptes boutique : l'équipe partage ses devis, chacun contresigne (Cyril, 06/12/2026).
+  if (owner?.role === "architect")
+    return c.user?.id === ownerId || (owner.house && Boolean(c.user?.team?.includes(ownerId)));
   return !c.user || c.user.role === "admin";
 }
 

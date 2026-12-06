@@ -18,7 +18,24 @@ export type SessionUser = {
   email: string;
   name: string;
   role: Role;
+  /**
+   * Comptes boutique (Cyril, 06/12/2026) : l'équipe Mikado Deco partage ses
+   * devis. Identifiants de tous les comptes boutique, le sien compris ; absent
+   * pour un architecte.
+   */
+  team?: number[];
 };
+
+/** Tous les comptes boutique, actifs ou non : les devis d'un ancien membre restent visibles. */
+export async function houseTeam(user: { id: number; role: string; house: boolean }) {
+  if (user.role !== "architect" || !user.house) return undefined;
+  const rows = await db.user.findMany({
+    where: { role: "architect", house: true },
+    select: { id: true },
+    orderBy: { id: "asc" },
+  });
+  return rows.map((r) => r.id);
+}
 
 function secret() {
   const s = process.env.SESSION_SECRET || "";
@@ -121,11 +138,13 @@ export async function currentUser(
   const user = await db.user.findUnique({ where: { id } });
   if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
     return null;
+  const team = await houseTeam(user);
   return {
     id: user.id,
     email: user.email,
     name: user.name,
     role: user.role === "admin" ? "admin" : "architect",
+    ...(team ? { team } : {}),
   };
 }
 

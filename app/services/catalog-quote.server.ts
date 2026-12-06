@@ -1,3 +1,4 @@
+import { ownerWhere, type OwnerScope } from "./context.server";
 import db from "../db.server";
 import {
   newQuote,
@@ -149,7 +150,7 @@ export async function lineFor(
 export async function addToQuote(opts: {
   shop: string;
   admin: Admin | null;
-  owner: number | null;
+  owner: OwnerScope;
   ownerId: number | null;
   product: CatalogProduct;
   variantId: string;
@@ -184,9 +185,9 @@ export async function addToQuote(opts: {
   return { id: q.id, lineId };
 }
 
-async function ownQuote(shop: string, owner: number | null, id: number) {
+async function ownQuote(shop: string, owner: OwnerScope, id: number) {
   const where =
-    owner === null ? { id, shop } : { id, shop, ownerId: owner };
+    ({ id, shop, ...ownerWhere(owner) });
   if (!(await db.quote.findFirst({ where, select: { id: true } })))
     throw Error("Devis introuvable.");
   return getQuote(shop, id);
@@ -195,7 +196,7 @@ async function ownQuote(shop: string, owner: number | null, id: number) {
 /** « Annuler » après un ajout : retire la ligne que l'ajout vient de créer. */
 export async function undoAdd(opts: {
   shop: string;
-  owner: number | null;
+  owner: OwnerScope;
   quoteId: number;
   lineId: string;
 }) {
@@ -209,12 +210,12 @@ export async function undoAdd(opts: {
 }
 
 /** Devis modifiables proposés dans le bouton « Ajouter au devis ». */
-export async function openQuotes(shop: string, owner: number | null) {
+export async function openQuotes(shop: string, owner: OwnerScope) {
   return db.quote.findMany({
     where: {
       shop,
       status: "draft",
-      ...(owner === null ? {} : { ownerId: owner }),
+      ...ownerWhere(owner),
       OR: [
         { conversion: null },
         { conversion: { status: { in: ["preview", "rejected"] } } },

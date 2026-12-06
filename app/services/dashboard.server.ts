@@ -1,3 +1,4 @@
+import { ownerWhere, type OwnerScope } from "./context.server";
 import db from "../db.server";
 import {
   commercialStatus,
@@ -197,7 +198,7 @@ async function orders(admin: Admin | null, ids: string[]) {
 
 export async function loadDashboard(
   shop: string,
-  owner: number | null,
+  owner: OwnerScope,
   admin: Admin | null,
   demo: boolean,
   now = new Date(),
@@ -206,7 +207,7 @@ export async function loadDashboard(
     where: {
       shop,
       status: { notIn: ["archived", "deleted"] },
-      ...(owner === null ? {} : { ownerId: owner }),
+      ...ownerWhere(owner),
     },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take: LIMIT + 1,
