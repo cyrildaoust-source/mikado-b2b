@@ -229,19 +229,34 @@ export async function restoreRevision(
   return saveQuote(shop, id, version, JSON.parse(r.state));
 }
 
+/**
+ * État métier d'un devis sorti des archives ou de la corbeille (audit,
+ * constat 71) : le rangement ne remet jamais un devis accepté, contresigné,
+ * facturé ou payé en brouillon. Une décision active le garde « accepted » ;
+ * une commande Shopify complète le garde « converted ».
+ */
+async function businessStatus(tx: Pick<typeof db, "quoteDecision" | "conversion">, id: number) {
+  const [decision, conversion] = await Promise.all([
+    tx.quoteDecision.count({ where: { quoteId: id, status: { not: "reopened" } } }),
+    tx.conversion.findUnique({ where: { quoteId: id }, select: { status: true } }),
+  ]);
+  if (conversion?.status === "complete") return "converted";
+  return decision ? "accepted" : "draft";
+}
+
 export async function unarchiveQuote(
   shop: string,
   id: number,
   version: number,
 ) {
-  const q = await getQuote(shop, id);
-  const result = await db.quote.updateMany({
-    where: { id, shop, version, status: "archived" },
-    data: {
-      status: q.conversion?.status === "complete" ? "converted" : "draft",
-    },
+  await getQuote(shop, id);
+  await db.$transaction(async (tx) => {
+    const result = await tx.quote.updateMany({
+      where: { id, shop, version, status: "archived" },
+      data: { status: await businessStatus(tx, id) },
+    });
+    if (!result.count) throw Error("Ce devis a changé. Rechargez-le.");
   });
-  if (!result.count) throw Error("Ce devis a changé. Rechargez-le.");
 }
 
 // La suppression est réversible et ne détruit aucun PDF ni historique.
@@ -268,9 +283,11 @@ export async function restoreTrashedQuote(
   id: number,
   version: number,
 ) {
-  const result = await db.quote.updateMany({
-    where: { id, shop, version, status: "deleted" },
-    data: { status: "draft" },
+  await db.$transaction(async (tx) => {
+    const result = await tx.quote.updateMany({
+      where: { id, shop, version, status: "deleted" },
+      data: { status: await businessStatus(tx, id) },
+    });
+    if (!result.count) throw Error("Ce devis a changé. Rechargez la page.");
   });
-  if (!result.count) throw Error("Ce devis a changé. Rechargez la page.");
 }

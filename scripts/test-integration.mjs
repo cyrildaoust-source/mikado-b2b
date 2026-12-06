@@ -45,6 +45,7 @@ try {
       "tests/integration/invite-revocation.test.ts",
       "tests/integration/referral-privacy.test.ts",
       "tests/integration/price-source.test.ts",
+      "tests/integration/archive-paid.test.ts",
       "tests/integration/reset.test.ts",
     ],
   ]) {
