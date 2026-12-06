@@ -872,16 +872,76 @@ registerMail("direct-mikado", async (decisionId) => {
  * et la clé d'idempotence couvre une réponse Resend perdue.
  */
 export async function remindOverdue(now = new Date()) {
-  const late = await db.quoteDecision.findMany({
-    where: { status: "accepted", deadline: { lte: now }, remindedAt: null },
-    select: {
-      id: true,
-      quoteId: true,
-      clientFirstName: true,
-      clientLastName: true,
+  // Constat 92 : d'abord l'avis avant échéance, puis tous les dossiers échus,
+  // du plus ancien au plus récent, par lots de 50 (aucun n'attend un passage).
+  let sent = await warnBeforeDeadline(now);
+  let after: { deadline: Date; id: number } | null = null;
+  for (;;) {
+    const late: { id: number; quoteId: number; clientFirstName: string; clientLastName: string; deadline: Date }[] =
+      await db.quoteDecision.findMany({
+        where: {
+          status: "accepted",
+          deadline: { lte: now },
+          remindedAt: null,
+          ...(after
+            ? { OR: [{ deadline: { gt: after.deadline } }, { deadline: after.deadline, id: { gt: after.id } }] }
+            : {}),
+        },
+        orderBy: [{ deadline: "asc" }, { id: "asc" }],
+        select: { id: true, quoteId: true, clientFirstName: true, clientLastName: true, deadline: true },
+        take: 50,
+      });
+    sent += await remindBatch(late, now);
+    if (late.length < 50) break;
+    after = late[late.length - 1];
+  }
+  return sent;
+}
+
+/**
+ * Constat 92 : un avis à l'architecte dans les 24 h qui précèdent l'échéance,
+ * une seule fois. Le passage quotidien suffit à le donner avant l'échéance.
+ */
+export const WARN_BEFORE_MS = 24 * 3600_000;
+async function warnBeforeDeadline(now: Date) {
+  const soon = await db.quoteDecision.findMany({
+    where: {
+      status: "accepted",
+      deadline: { gt: now, lte: new Date(now.getTime() + WARN_BEFORE_MS) },
+      reminders: { none: { kind: "soon", sentAt: { not: null } } },
     },
-    take: 50,
+    orderBy: [{ deadline: "asc" }, { id: "asc" }],
+    select: { id: true, quoteId: true, deadline: true },
   });
+  let sent = 0;
+  for (const d of soon) {
+    const { q, architect, link } = await contacts(d.quoteId);
+    const until = d.deadline.toLocaleString("fr-BE", { timeZone: "Europe/Brussels", dateStyle: "full", timeStyle: "short" });
+    const res = await deliverOnce(
+      d.id,
+      "soon",
+      {
+        to: [architect?.email || mikadoAlertEmail()],
+        subject: `Contresignature attendue sous 24 h · ${subjectRef(q)}`,
+        ...renderMail({
+          preheader: `Objectif de contresignature : ${until}.`,
+          meta: [q.number],
+          title: "La contresignature est attendue demain.",
+          lead: `L’objectif de 48 h pour contresigner « ${q.title} » arrive à échéance le ${until}. C’est un rappel interne, sans lien avec la validité du devis.`,
+          blocks: [{ kind: "button", label: "Contresigner le devis", href: link }],
+        }),
+      },
+      now,
+    );
+    if (res === "sent") sent++;
+  }
+  return sent;
+}
+
+async function remindBatch(
+  late: { id: number; quoteId: number; clientFirstName: string; clientLastName: string }[],
+  now: Date,
+) {
   let sent = 0;
   for (const d of late) {
     const { q, architect, link } = await contacts(d.quoteId);

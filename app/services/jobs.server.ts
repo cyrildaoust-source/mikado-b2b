@@ -65,5 +65,37 @@ export async function jobsHealth(now = new Date()) {
       };
     }),
   );
-  return { ok: rows.every((r) => !r.late && !r.failing), jobs: rows };
+  const backlog = await backlogHealth(now);
+  return {
+    ok: rows.every((r) => !r.late && !r.failing) && !backlog.late,
+    jobs: rows,
+    backlog,
+  };
+}
+
+/**
+ * Constat 92 : âge du plus ancien dossier en attente. Une acceptation échue
+ * sans rappel ou un e-mail en file depuis plus de 26 h signale un retard.
+ */
+export async function backlogHealth(now = new Date()) {
+  const [overdue, oldestOverdue, pendingMails, oldestMail] = await Promise.all([
+    db.quoteDecision.count({ where: { status: "accepted", deadline: { lte: now }, remindedAt: null } }),
+    db.quoteDecision.findFirst({
+      where: { status: "accepted", deadline: { lte: now }, remindedAt: null },
+      orderBy: { deadline: "asc" },
+      select: { deadline: true },
+    }),
+    db.mailOutbox.count({ where: { sentAt: null } }),
+    db.mailOutbox.findFirst({ where: { sentAt: null }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+  ]);
+  const hours = (d: Date | undefined) => (d ? Math.floor((now.getTime() - d.getTime()) / 3600_000) : 0);
+  const overdueHours = hours(oldestOverdue?.deadline);
+  const mailHours = hours(oldestMail?.createdAt);
+  return {
+    overdue,
+    oldestOverdueHours: overdueHours,
+    pendingMails,
+    oldestPendingMailHours: mailHours,
+    late: overdueHours * 3600_000 > JOB_LATE_MS || mailHours * 3600_000 > JOB_LATE_MS,
+  };
 }
