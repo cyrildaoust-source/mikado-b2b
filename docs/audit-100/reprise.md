@@ -15,6 +15,9 @@ Toutes sont additives. Aucune ne supprime ni ne réécrit de données.
 | `20261206092000_identity_verified` | `User.identityVerifiedAt`, rempli à la date de migration pour les comptes existants | colonne ignorée par l'ancien code |
 | `20261206093000_revision_prices_verified` | `Revision.pricesVerifiedAt`, `Revision.debtor` (vides pour les versions existantes) | colonnes ignorées par l'ancien code |
 | `20261206094000_one_active_decision` | index unique partiel : une décision active par version | `DROP INDEX "QuoteDecision_one_active_per_revision";` |
+| `20261206100000_session_version` | `User.sessionVersion`, défaut 0 (constat 45) | colonne ignorée par l'ancien code |
+| `20261206101000_can_commit` | `User.canCommit`, défaut vrai (constat 03) | colonne ignorée par l'ancien code |
+| `20261206102000_share_copied` | `QuoteShare.copiedAt`, vide pour les liens existants (constat 21) | colonne ignorée par l'ancien code |
 
 ### Contrôle avant la dernière migration
 

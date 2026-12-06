@@ -898,7 +898,8 @@ dialog.photo-viewer::backdrop {
     align-items: start;
     padding: 14px 16px;
   }
-  .share-panel:not(:has(.share-url)) .share-actions {
+  .share-panel:not(:has(.share-url)) > .share-actions {
+    grid-area: auto;
     justify-content: flex-start;
   }
 }

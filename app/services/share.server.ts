@@ -40,6 +40,11 @@ export async function createShare(
   quoteId: number,
   version: number,
   userId: number | null,
+  /**
+   * false : refuser si un lien encore valable existe (l'écran demande d'abord
+   * de confirmer le remplacement, constat 21). Omis : remplacer sans question.
+   */
+  replace?: boolean,
 ) {
   await requireVerifiedIdentity(userId);
   await requireCommitRight(userId);
@@ -62,6 +67,16 @@ export async function createShare(
     });
     if (!r?.publishedNumber || !r.pdfGeneratedAt)
       throw Error("Préparez le PDF de cette version avant de la partager.");
+    if (replace === false) {
+      const live = await tx.quoteShare.findFirst({
+        where: { quoteId, revokedAt: null, expiresAt: { gt: new Date() } },
+        select: { id: true },
+      });
+      if (live)
+        throw Error(
+          "Un lien est déjà actif. Confirmez son remplacement : l’ancien cessera de fonctionner pour votre client.",
+        );
+    }
     const state = quoteSchema.parse(JSON.parse(r.state));
     const expiresAt = shareExpiry(state.validity, r.issuedAt ?? new Date());
     await tx.quoteShare.updateMany({
@@ -94,6 +109,16 @@ export async function revokeShares(shop: string, quoteId: number) {
   });
 }
 
+/** Note le premier « Copier le lien » du lien actif (constat 21). */
+export async function markShareCopied(shop: string, quoteId: number) {
+  const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
+  if (!q) throw Error("Devis introuvable.");
+  await db.quoteShare.updateMany({
+    where: { quoteId, revokedAt: null, copiedAt: null },
+    data: { copiedAt: new Date() },
+  });
+}
+
 /** Lien actif d'un devis, pour l'écran de l'architecte (sans le jeton). */
 export async function activeShare(quoteId: number) {
   const s = await db.quoteShare.findFirst({
@@ -106,6 +131,7 @@ export async function activeShare(quoteId: number) {
     createdAt: s.createdAt.toISOString(),
     expiresAt: s.expiresAt.toISOString(),
     expired: s.expiresAt <= new Date(),
+    copiedAt: s.copiedAt?.toISOString() ?? null,
     views: s.views,
     lastViewedAt: s.lastViewedAt?.toISOString() ?? null,
     version: s.revision.version,

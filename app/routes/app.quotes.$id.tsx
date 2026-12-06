@@ -76,6 +76,7 @@ import { companyIdentity } from "../services/company.server";
 import {
   activeShare,
   createShare,
+  markShareCopied,
   revokeShares,
 } from "../services/share.server";
 import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
@@ -329,7 +330,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
       return redirect(`/app/quotes/${q2.id}`);
     }
     if (intent === "share") {
-      const { token } = await createShare(c.shop, id, version, c.user?.id ?? null);
+      const { token } = await createShare(
+        c.shop,
+        id,
+        version,
+        c.user?.id ?? null,
+        form.get("replace") === "1",
+      );
       return {
         ok: "Lien créé. Copiez-le maintenant : il ne sera plus affiché.",
         shareUrl: `${new URL(request.url).origin}/d/${token}`,
@@ -355,6 +362,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
     if (intent === "reopen") {
       await reopenDecision(c.shop, id, signer(c));
       return { ok: "Devis rouvert. Le lien est retiré ; préparez une nouvelle version." };
+    }
+    if (intent === "share-copied") {
+      await markShareCopied(c.shop, id);
+      return { copied: true };
     }
     if (intent === "unshare") {
       await revokeShares(c.shop, id);

@@ -468,6 +468,8 @@ model QuoteShare {
   createdById   Int?
   expiresAt     DateTime
   revokedAt     DateTime?
+  /// Premier clic sur « Copier le lien » (constat 21).
+  copiedAt      DateTime?
   firstViewedAt DateTime?
   lastViewedAt  DateTime?
   views         Int       @default(0)

@@ -888,6 +888,18 @@ dialog::backdrop {
 .share-panel:not(:has(.share-url)) .share-actions {
   justify-content: flex-end;
 }
+/* Notes, erreurs et confirmation passent sous la ligne, sur toute la largeur
+   (une note tombait dans la colonne du bouton et poussait celui-ci sous le
+   catalogue). */
+.share-panel:not(:has(.share-url)) > .share-head {
+  grid-area: 1 / 1;
+}
+.share-panel:not(:has(.share-url)) > .share-actions {
+  grid-area: 1 / 2;
+}
+.share-panel:not(:has(.share-url)) > :not(.share-head, .share-actions) {
+  grid-column: 1 / -1;
+}
 
 /* Prix pro : gris discret, il reste lisible sans tirer l'œil */
 .quote-lot .pro-price {
