@@ -52,7 +52,7 @@ const PAGES_ARCHI = [
   "/app",
   "/app/devis",
   "/app/catalogue",
-  "/app/catalogue/101",
+  "/app/catalogue/:fiche",
   "/app/quotes/:devis",
   "/app/quotes/:devis/moodboard",
   "/app/marques",
@@ -65,7 +65,7 @@ const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-
 // États à ouvrir en plus de la page telle qu'elle arrive : [page, formats, clic].
 const ETATS = [
   ["/app", ["tel", "ipad"], ".pro-nav-toggle"],
-  ["/app/catalogue/101", null, ".product-photo-open"],
+  ["/app/catalogue/:fiche", null, ".product-photo-open"],
   ["/app/catalogue", null, ".dock-pick-quote > summary"],
   ["/app/catalogue", null, ".dock-pick-room > summary"],
   ["/app", ["ordi", "portable"], ".pro-nav-end summary"],
@@ -402,6 +402,21 @@ const browser = await chromium.launch();
 
 // Premier devis de la liste, sauf --devis <id> ; sans devis, ses pages sont sautées.
 let devis = args.devis;
+// Fiches du catalogue de démo (fictif ou réaliste, APP_DEMO_CATALOGUE=reel) :
+// la première sert de fiche contrôlée, les sept premières de devis de départ.
+let fiches = [];
+if (targets[0]?.[0] === "archi") {
+  const p = await browser.newPage();
+  await p.goto(targets[0][1] + "/app/catalogue", { waitUntil: "networkidle" }).catch(() => null);
+  fiches = [
+    ...new Set(
+      (await p.locator('a[href^="/app/catalogue/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")))).flatMap(
+        (h) => h?.match(/^\/app\/catalogue\/(\d+)/)?.[1] || [],
+      ),
+    ),
+  ];
+  await p.close();
+}
 if (!devis && targets[0]?.[0] === "archi") {
   const p = await browser.newPage();
   await p.goto(targets[0][1] + "/app/devis", { waitUntil: "networkidle" }).catch(() => null);
@@ -411,7 +426,7 @@ if (!devis && targets[0]?.[0] === "archi") {
   // contrôler aussi le devis, la planche et la fiche produit avec le volet « Devis
   // ouvert » (sans devis, le recouvrement de la PR 91 passait inaperçu).
   if (!devis && !args["sans-devis"]) {
-    for (const id of [101, 102, 103, 104, 107, 108, 102]) {
+    for (const id of fiches.slice(0, 7)) {
       await p.goto(`${targets[0][1]}/app/catalogue/${id}`, { waitUntil: "networkidle" }).catch(() => null);
       const add = p.locator(".product-add button.primary").first();
       if (!(await add.count())) break;
@@ -426,7 +441,11 @@ if (!devis && targets[0]?.[0] === "archi") {
   }
   await p.close();
 }
-for (const t of targets) t[2] = t[2].filter((x) => devis || !x.includes(":devis")).map((x) => x.replace(":devis", devis));
+for (const t of targets)
+  t[2] = t[2]
+    .filter((x) => (devis || !x.includes(":devis")) && (fiches[0] || !x.includes(":fiche")))
+    .map((x) => x.replace(":devis", devis).replace(":fiche", fiches[0]));
+for (const e of ETATS) e[0] = e[0].replace(":fiche", fiches[0]);
 const found = new Map();
 const defaut = (kind, msg, where, f) => {
   const k = `${kind}|${msg}`;

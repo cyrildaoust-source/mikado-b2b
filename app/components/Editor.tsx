@@ -233,10 +233,9 @@ export default function Editor({
     // Glisser-déposer : produit (avec ses alternatives) ou alternative seule.
     [dragging, setDragging] = useState<DragSource | null>(null),
     [dropAt, setDropAt] = useState<string | null>(null),
-    // Outil pro : coordonnées en bandeau repliable. Ouvert seulement sur un
-    // devis vide sans client : dès qu'il a des produits, ils passent en premier
-    // et le bandeau dit « Client à compléter » (Cyril, 06/12/2026).
-    [coordsOpen, setCoordsOpen] = useState(!s.client && !s.groups.length);
+    // Outil pro : coordonnées en bandeau replié d'office (Cyril, 06/12/2026) :
+    // le devis commence par ses produits ; le bandeau dit « Client à compléter ».
+    [coordsOpen, setCoordsOpen] = useState(false);
   const busy = navigation.state !== "idle" || working,
     legacy = s.schemaVersion === 1,
     locked =
@@ -559,7 +558,11 @@ export default function Editor({
   }
   // Outil pro : « Ajouter un produit » ouvre le catalogue du devis sur la pièce,
   // pas une fenêtre de choix (Cyril, 04/12/2026). Sans pièce : la dernière.
-  function aimRoom(section?: { id: string; title: string }) {
+  function aimRoom(
+    section?: { id: string; title: string },
+    quiet = false,
+    rooms = sections.map((x) => ({ id: x.id, title: x.title })),
+  ) {
     if (!onCatalogueTarget) return false;
     onCatalogueTarget({
       group: "",
@@ -567,6 +570,8 @@ export default function Editor({
       section: section?.id || "",
       name: section?.title || "le devis",
       taken: [],
+      quiet,
+      rooms,
     });
     return true;
   }
@@ -818,6 +823,9 @@ export default function Editor({
                               section: e.target.value,
                             }
                           : g,
+                      ),
+                      rooms: s.rooms?.map((r) =>
+                        r.id === section.id ? { ...r, title: e.target.value } : r,
                       ),
                     })
               }
@@ -1693,6 +1701,22 @@ export default function Editor({
           share={share}
           disabled={busy}
           missing={missingEssentials(s)}
+          onComplete={() => {
+            // Les conditions s'ouvrent sur le premier champ qui manque (06/12/2026).
+            setCoordsOpen(true);
+            requestAnimationFrame(() => {
+              const band = document.querySelector<HTMLElement>(".coords-band");
+              band?.scrollIntoView({ behavior: "smooth", block: "start" });
+              const field = [...(band?.querySelectorAll<HTMLInputElement>("input, select") ?? [])].find(
+                (e) =>
+                  (missingEssentials(s)[0] === "la date de livraison souhaitée" &&
+                    e.closest("label")?.textContent?.startsWith("Livraison souhaitée")) ||
+                  (missingEssentials(s)[0] === "les modalités de paiement" && e.tagName === "SELECT"),
+              );
+              field?.focus({ preventScroll: true });
+              field?.select?.();
+            });
+          }}
         />
       )}
       {/* L'architecte peut aussi commander lui-même, sans signature du
@@ -2187,7 +2211,15 @@ export default function Editor({
                 title = String(data.get("title")),
                 id = crypto.randomUUID();
               setNewLot(false);
-              change((current) => addRoom(current, title, id), true);
+              const next = addRoom(s, title, id);
+              change(next, true);
+              // Le catalogue ajoute désormais dans cette pièce (Cyril, 06/12/2026) :
+              // sans cela, « + » visait la dernière pièce affichée.
+              aimRoom(
+                { id, title },
+                true,
+                quoteSections(next, { empty: true }).map((x) => ({ id: x.id, title: x.title })),
+              );
               // La nouvelle pièce, vide, vient à l'écran ; on y ajoute des produits quand on veut.
               requestAnimationFrame(() =>
                 document

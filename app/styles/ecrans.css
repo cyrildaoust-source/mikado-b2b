@@ -273,3 +273,35 @@
     display: none;
   }
 }
+
+/* Catalogue : un nom de fiche coupé à deux lignes perdait ce qui distingue
+   les modèles (« Develius Mellow EV8H méridienne gauche… ») : quatre lignes. */
+.catalogue-meta strong {
+  -webkit-line-clamp: 4;
+}
+
+/* Téléphone : l'index « Aller à » reste collé en haut. Une pièce, le total ou
+   un champ amené à l'écran (lien de l'index, « Compléter », touche Suivant)
+   s'arrête sous lui au lieu de passer dessous (06/12/2026). */
+@media (max-width: 700px) {
+  .editor-main :is(.quote-lot, #recapitulatif, .coords-band, button, input, select, textarea) {
+    scroll-margin-top: 72px;
+  }
+}
+
+/* Bandeau du catalogue : la pièce visée se change dans une liste. */
+.room-banner .room-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-weight: 400;
+}
+.room-banner .room-switch > select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  font-weight: 600;
+}

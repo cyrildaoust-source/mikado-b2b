@@ -40,7 +40,7 @@ import {
   reconcile,
   publishQuote,
 } from "../services/conversion.server";
-import { quoteSchema, readState, upgradeQuote } from "../domain/quote";
+import { quoteSchema, quoteSections, readState, upgradeQuote } from "../domain/quote";
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
@@ -60,7 +60,7 @@ import {
   CatalogueBrowser,
   type CatalogueTarget,
 } from "../components/quote/CatalogueBrowser";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFetchers } from "react-router";
 import { rememberQuote } from "../services/current-quote.server";
 import {
@@ -476,6 +476,11 @@ export default function Quote() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const editorKey = useEditorKey(data.q);
+  // Pièces du devis enregistré, pour choisir la pièce depuis le catalogue.
+  const rooms = useMemo(() => {
+    const state = readState(data.q.state);
+    return state ? quoteSections(state, { empty: true }).map((x) => ({ id: x.id, title: x.title })) : [];
+  }, [data.q.state]);
   const [catalogue, setCatalogue] = useState(false);
   // Alternative ou option en cours : le catalogue ajoute sous ce produit.
   const [alternative, setAlternative] = useState<CatalogueTarget | null>(null);
@@ -488,6 +493,7 @@ export default function Quote() {
       return;
     }
     setAlternative(t);
+    if (t?.quiet) return;
     if (t) {
       setCatalogue(true);
       // Clavier à l'écran : pas de focus automatique sur tablette et téléphone.
@@ -546,6 +552,8 @@ export default function Quote() {
         }}
         alternative={alternative}
         onCancelAlternative={() => chooseAlternative(null)}
+        onTarget={chooseAlternative}
+        rooms={rooms}
       />
       <div className="quote-pane">
         <button

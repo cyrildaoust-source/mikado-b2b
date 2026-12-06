@@ -34,6 +34,11 @@ export type CatalogueTarget = {
   taken: string[];
   /** Complément (famille retrouvée) d'une cible déjà ouverte. */
   refine?: boolean;
+  /** Cible posée sans ouvrir le catalogue (pièce qu'on vient de créer) :
+   *  sur téléphone, le volet couvrirait « Ajouter une pièce ». */
+  quiet?: boolean;
+  /** Pièces du devis, pour changer de pièce sans quitter le catalogue. */
+  rooms?: { id: string; title: string }[];
 };
 
 /** Carte en cours de glisser : lue par les zones de dépôt de l'éditeur.
@@ -72,7 +77,13 @@ export function CatalogueBrowser({
   onClose,
   alternative,
   onCancelAlternative,
+  onTarget,
+  rooms: savedRooms = [],
 }: {
+  /** Change la cible (autre pièce choisie dans le bandeau). */
+  onTarget?: (t: CatalogueTarget) => void;
+  /** Pièces du devis enregistré, quand aucune cible ne les donne. */
+  rooms?: { id: string; title: string }[];
   open: boolean;
   onClose: () => void;
   /** Produit du devis dont on choisit une alternative ou une option. */
@@ -109,6 +120,7 @@ export function CatalogueBrowser({
     }
   }, [family, alternative?.group, alternative?.mode]);
   const taken = new Set(alternative?.taken || []);
+  const roomList = alternative?.rooms?.length ? alternative.rooms : savedRooms;
   // Pièce visée, ou produit dont on choisit une alternative ou une option.
   const room = alternative?.mode === "room" ? alternative : null;
   // Lot : on y ajoute plusieurs produits, la cible reste ouverte comme une pièce.
@@ -207,15 +219,49 @@ export function CatalogueBrowser({
           Fermer
         </button>
       </header>
-      {alternative?.mode === "room" && (
+      {(alternative?.mode === "room" || (!alternative && onTarget && savedRooms.length > 1)) && (
         <div className="alternative-banner room-banner" role="status">
           <p>
-            Ajouter dans <strong>{alternative.name}</strong>
+            {/* Plusieurs pièces : on change de pièce ici, sans fermer le
+                catalogue ni chercher la pièce dans le devis (06/12/2026). */}
+            {onTarget && roomList.length > 1 ? (
+              <label className="room-switch">
+                Ajouter dans
+                <select
+                  value={alternative?.section || roomList.at(-1)!.id}
+                  onChange={(e) => {
+                    const r = roomList.find((x) => x.id === e.target.value);
+                    if (r)
+                      onTarget({
+                        group: "",
+                        mode: "room",
+                        taken: [],
+                        rooms: roomList,
+                        section: r.id,
+                        name: r.title,
+                        quiet: true,
+                      });
+                  }}
+                >
+                  {roomList.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.title || "Produits"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <>
+                Ajouter dans <strong>{alternative?.name}</strong>
+              </>
+            )}
             <small>Choisissez des produits avec +, ou glissez-les dans la pièce.</small>
           </p>
-          <button type="button" className="text-button" onClick={onCancelAlternative}>
-            Terminé
-          </button>
+          {alternative && (
+            <button type="button" className="text-button" onClick={onCancelAlternative}>
+              Terminé
+            </button>
+          )}
         </div>
       )}
       {lot && (
@@ -299,7 +345,7 @@ export function CatalogueBrowser({
         <Picker
           key={`m-${vendors.join("|")}`}
           name="marque"
-          all="Toutes les marques"
+          all="Marques"
           plural="marques"
           options={(data?.facets.vendors || []).map((v) => ({
             value: v,
@@ -317,7 +363,7 @@ export function CatalogueBrowser({
           <Picker
             key={`f-${vendors.join("|")}-${types.join("|")}`}
             name="famille"
-            all="Toutes les familles"
+            all="Familles"
             plural="familles"
             options={families.map((f) => ({ value: f.type, count: f.count }))}
             selected={types}

@@ -1,3 +1,4 @@
+import { DEMO_REEL } from "./demo-catalogue-reel";
 import { dashed } from "../domain/quote";
 import { memo } from "./memo.server";
 import db from "../db.server";
@@ -439,12 +440,12 @@ function demo(
   productType: string,
   status: "ACTIVE" | "DRAFT",
   color: string,
-  variants: [string, number][],
+  variants: [string, number, string?][],
 ): CatalogProduct {
-  const productVariants = variants.map(([t, price], i) => ({
+  const productVariants = variants.map(([t, price, sku], i) => ({
     id: `gid://shopify/ProductVariant/9${n}0${i}`,
     title: t,
-    sku: `DEMO-${n}-${i + 1}`,
+    sku: sku || `DEMO-${n}-${i + 1}`,
     price,
     options: [{ name: "Finition", value: t }],
     image: "",
@@ -510,7 +511,15 @@ function demoSpecs(n: number): RawMetafield[] {
   ];
 }
 
-export const demoProducts: CatalogProduct[] = [
+const DEMO_COLORS = ["#6b5b4b", "#4b5b6b", "#b08a3e", "#2f2f2f", "#7d6e5a", "#5a6e7d", "#9aa39a", "#3e4a3e"];
+
+/** APP_DEMO_CATALOGUE=reel : catalogue réaliste pour les contrôles d'écran. */
+const realDemo = (): CatalogProduct[] =>
+  DEMO_REEL.map(([n, title, vendor, type, variants]) =>
+    demo(n, title, vendor, type, "ACTIVE", DEMO_COLORS[n % DEMO_COLORS.length], variants.map(([t, sku, euros]) => [t, Math.round(euros * 100), sku])),
+  );
+
+export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE === "reel" ? realDemo() : [
   demo(101, "Chaise Noma", "Maison Exemple", "Chaises", "ACTIVE", "#6b5b4b", [["Chêne naturel", 24000], ["Noyer", 27500]]),
   demo(102, "Table Épure", "Maison Exemple", "Tables", "ACTIVE", "#4b5b6b", [["Ø 80 cm", 89000], ["Ø 120 cm", 129000]]),
   demo(103, "Suspension Halo", "Lumière Douce", "Luminaires", "ACTIVE", "#b08a3e", [["Laiton", 42000]]),
@@ -534,7 +543,11 @@ function demoList(
       .map(({ description: _d, images: _i, options: _o, specs: _s, models3d: _m, productVariants, ...c }) =>
         listedCard(c, productVariants[0]),
       )
-      .filter((p) => !q || `${p.title} ${p.vendor} ${p.productType}`.toLowerCase().includes(q));
+      // Chaque mot cherché doit se trouver, comme dans la recherche Shopify.
+      .filter((p) => {
+        const text = `${p.title} ${p.vendor} ${p.productType}`.toLowerCase();
+        return q.split(/\s+/).filter(Boolean).every((w) => text.includes(w));
+      });
   const start = Number(filters.after) || 0,
     end = start + CATALOG_PAGE;
   return {
