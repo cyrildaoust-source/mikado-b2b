@@ -10,7 +10,8 @@ import { context, ownerScope } from "../services/context.server";
 import { loadFeed } from "../services/account.server";
 import { architectStatus } from "../services/classes.server";
 import { getFirm } from "../services/firm.server";
-import { referralOverview } from "../services/referral.server";
+import { referralForReferrer, referralOverview } from "../services/referral.server";
+import { audit } from "../services/audit-log.server";
 import { FEED_ACTOR, byDay, type FeedEvent } from "../domain/account";
 import { percent } from "../domain/dashboard";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../domain/referral";
@@ -44,8 +45,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     loadFeed(c.shop, ownerScope(c)),
     architect ? architectStatus(c.shop, architect.id) : null,
     architect ? getFirm(architect.id) : null,
-    architect ? referralOverview(c.shop, architect.id) : null,
+    architect
+      ? referralOverview(c.shop, architect.id).then(referralForReferrer)
+      : null,
   ]);
+  if (referral && tab === "parrainage")
+    await audit({ kind: "referral.view", shop: c.shop, actor: c.actor, ref: architect!.id });
   return {
     name: c.user.name,
     since: user?.createdAt.toISOString() ?? null,

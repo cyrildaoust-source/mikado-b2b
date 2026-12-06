@@ -285,6 +285,21 @@ export async function referralOverview(shop: string, userId: number) {
   };
 }
 
+/**
+ * Ce que le navigateur du parrain reçoit (audit, constat 41) : par filleul,
+ * nom, bureau, étape, période et agrégats. Ni lignes de vente, ni montants
+ * pro par dossier, ni identifiant interne : le détail reste à Mikado Deco.
+ */
+export type FilleulSummary = Omit<Filleul, "lines">;
+export function referralForReferrer(o: Awaited<ReturnType<typeof referralOverview>>) {
+  return {
+    ...o,
+    filleuls: o.filleuls.map(
+      ({ lines: _lines, key: _key, ...f }, i): FilleulSummary => ({ ...f, key: `f${i}` }),
+    ),
+  };
+}
+
 /** Vue de Mikado Deco : demandes à traiter, puis chaque parrain et ses filleuls. */
 export async function referralAdmin(shop: string) {
   const [requests, parrains, architects] = await Promise.all([

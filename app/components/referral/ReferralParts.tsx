@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, useNavigation } from "react-router";
 import type {
   Credit,
-  Filleul,
+  FilleulSummary,
   Statement,
 } from "../../services/referral.server";
 import {
@@ -33,7 +33,7 @@ export type ReferralData = {
   earned: number;
   pending: number;
   open: number;
-  filleuls: Filleul[];
+  filleuls: FilleulSummary[];
   statements: Statement[];
   credit: Credit;
 };
@@ -310,7 +310,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
   );
 }
 
-export function FilleulRow({ f }: { f: Filleul }) {
+export function FilleulRow({ f }: { f: FilleulSummary }) {
   const at = stageIndex(f.stage);
   const total = f.earned + f.pending;
   return (
