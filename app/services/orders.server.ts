@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { ownerWhere, type OwnerScope } from "./context.server";
 import db from "../db.server";
 import {
   accessLines,
@@ -76,18 +77,18 @@ function parse(raw: string): QuoteState | null {
 export async function loadOrders(
   shop: string,
   admin: Admin | null,
-  scope: { owner?: number | null; quoteId?: number } = {},
+  scope: { owner?: OwnerScope; quoteId?: number } = {},
 ) {
   return build(admin, {
     shop,
-    ...(scope.owner ? { ownerId: scope.owner } : {}),
+    ...ownerWhere(scope.owner ?? null),
     ...(scope.quoteId ? { id: scope.quoteId } : {}),
   });
 }
 
 async function build(
   admin: Admin | null,
-  where: { shop?: string; ownerId?: number; id?: number },
+  where: { shop?: string; ownerId?: number | { in: number[] }; id?: number },
 ) {
   const scope = {
     ...where,

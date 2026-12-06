@@ -528,11 +528,21 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
   if (!d) throw Error("Aucune acceptation à traiter.");
   const ownedByArchitect = d.quote.owner?.role === "architect";
   // La signature de l'architecte est la sienne : Mikado Deco ne signe que ses propres devis.
-  const allowed = ownedByArchitect
-    ? actor?.id === d.quote.ownerId
-    : actor === null || actor.role === "admin";
   // Compte boutique de Mikado Deco : il signe ses devis, facturés au client.
   const house = !!d.quote.owner?.house;
+  // Comptes boutique : l'équipe partage ses devis, chacun contresigne (Cyril, 06/12/2026).
+  const teammate =
+    house && actor && actor.id !== d.quote.ownerId
+      ? Boolean(
+          await db.user.findFirst({
+            where: { id: actor.id, role: "architect", house: true, active: true },
+            select: { id: true },
+          }),
+        )
+      : false;
+  const allowed = ownedByArchitect
+    ? actor?.id === d.quote.ownerId || teammate
+    : actor === null || actor.role === "admin";
   return { d, allowed, ownedByArchitect, house };
 }
 

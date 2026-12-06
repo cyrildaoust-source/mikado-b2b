@@ -1,3 +1,4 @@
+import { ownerWhere, type OwnerScope } from "./context.server";
 import db from "../db.server";
 import {
   FEED_ACTOR,
@@ -17,7 +18,7 @@ export const WINDOW_DAYS = 90;
  */
 export async function loadFeed(
   shop: string,
-  ownerId: number | null,
+  ownerId: OwnerScope,
   now = new Date(),
   page = 1,
   actor: FeedActor | null = null,
@@ -29,7 +30,7 @@ export async function loadFeed(
   const uses = await db.referralCreditUse.findMany({
     where: {
       decisionId: { not: null },
-      ...(ownerId ? { referrerId: ownerId } : {}),
+      ...(ownerId === null ? {} : { referrerId: Array.isArray(ownerId) ? { in: ownerId } : ownerId }),
       OR: [{ createdAt: after }, { cancelledAt: after }],
     },
     select: {
@@ -43,7 +44,7 @@ export async function loadFeed(
   const quotes = await db.quote.findMany({
     where: {
       shop,
-      ...(ownerId ? { ownerId } : {}),
+      ...ownerWhere(ownerId),
       OR: [
         { deliveredAt: after },
         { revisions: { some: { sentAt: after } } },

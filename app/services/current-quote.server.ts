@@ -1,3 +1,4 @@
+import { ownerWhere, type OwnerScope } from "./context.server";
 import { createCookie } from "react-router";
 import db from "../db.server";
 import {
@@ -40,7 +41,7 @@ export async function currentQuoteId(request: Request) {
 export async function currentQuotePanel(
   request: Request,
   shop: string,
-  owner: number | null,
+  owner: OwnerScope,
 ) {
   const value = await cookie.parse(request.headers.get("Cookie"));
   if (value === CLOSED) return null;
@@ -50,7 +51,7 @@ export async function currentQuotePanel(
     where: {
       shop,
       status: "draft",
-      ...(owner === null ? {} : { ownerId: owner }),
+      ...ownerWhere(owner),
       OR: [
         { conversion: null },
         { conversion: { status: { in: ["preview", "rejected"] } } },
@@ -66,7 +67,7 @@ export async function currentQuotePanel(
 export async function quotePanel(
   shop: string,
   id: number | null,
-  owner: number | null,
+  owner: OwnerScope,
 ) {
   if (id === null) return null;
   const q = await db.quote.findFirst({
@@ -74,7 +75,7 @@ export async function quotePanel(
       id,
       shop,
       status: "draft",
-      ...(owner === null ? {} : { ownerId: owner }),
+      ...ownerWhere(owner),
       OR: [
         { conversion: null },
         { conversion: { status: { in: ["preview", "rejected"] } } },

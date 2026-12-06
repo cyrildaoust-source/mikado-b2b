@@ -100,7 +100,7 @@ export function buildJournal(
     add({
       at: a.createdAt,
       kind: "account",
-      text: `Accès créé pour ${a.name}${a.house ? " (compte boutique)" : ""}`,
+      text: `Accès créé pour ${a.name}${a.house ? " (compte Mikado Studio)" : ""}`,
       userId: a.id,
       quoteId: null,
     });

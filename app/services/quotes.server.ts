@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import db from "../db.server";
+import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 /** Motif POSIX qui trouve le terme dans « sku », « name » ou « vendor » d'une ligne. */
@@ -16,7 +17,7 @@ export async function listQuotes(
   search = "",
   filter = "all",
   page = 1,
-  owner: number | null = null,
+  owner: OwnerScope = null,
 ) {
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const states: Record<string, Prisma.Sql> = {
@@ -40,7 +41,11 @@ export async function listQuotes(
     relance: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" < ${followUpCutoff(new Date())}) AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
   };
   const ownerSql =
-    owner === null ? Prisma.sql`1=1` : Prisma.sql`q."ownerId"=${owner}`;
+    owner === null
+      ? Prisma.sql`1=1`
+      : Array.isArray(owner)
+        ? Prisma.sql`q."ownerId" IN (${Prisma.join(owner.length ? owner : [-1])})`
+        : Prisma.sql`q."ownerId"=${owner}`;
   // Constat 58 : référence, marque ou désignation d'une ligne, dans le
   // brouillon ou une révision envoyée. Lu dans le texte JSON, sans le
   // décoder : un devis illisible ne fait pas échouer la recherche.
@@ -114,13 +119,13 @@ export async function getQuote(shop: string, id: number) {
 export async function assertQuoteAccess(
   shop: string,
   id: number,
-  owner: number | null,
+  owner: OwnerScope,
 ) {
   if (owner === null) return;
   if (!Number.isSafeInteger(id) || id < 1)
     throw new Response("Devis introuvable", { status: 404 });
   const q = await db.quote.findFirst({
-    where: { id, shop, ownerId: owner },
+    where: { id, shop, ...ownerWhere(owner) },
     select: { id: true },
   });
   if (!q) throw new Response("Devis introuvable", { status: 404 });
