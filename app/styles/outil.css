@@ -5098,3 +5098,44 @@ label.cp-line {
   color: #2f6b2a;
   font-weight: 600;
 }
+/* Constat 19 : index du devis sur téléphone (client, pièces, total). */
+.room-index {
+  display: none;
+}
+@media (max-width: 700px) {
+  .room-index {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    gap: 6px;
+    margin: 0 calc(-1 * var(--gutter, 16px)) 12px;
+    padding: 8px var(--gutter, 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--paper, #fff);
+    border-bottom: 1px solid var(--line, #efefee);
+  }
+  .room-index::-webkit-scrollbar {
+    display: none;
+  }
+  .room-index > a,
+  .room-index > button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong, #e4e4e2);
+    border-radius: 999px;
+    background: var(--paper, #fff);
+    color: var(--ink, #111);
+    font-size: 0.85rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  [id^="lot-"],
+  #recapitulatif {
+    scroll-margin-top: 64px;
+  }
+}

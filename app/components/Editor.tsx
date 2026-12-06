@@ -1903,6 +1903,26 @@ export default function Editor({
       ) : (
         <div className="editor-grid">
           <div className="editor-main">
+            {/* Constat 19 : sur téléphone, un index pour aller au client, à
+                une pièce ou au total sans tout faire défiler. */}
+            <nav className="room-index" aria-label="Aller à">
+              <button
+                type="button"
+                disabled={locked || busy}
+                onClick={() => {
+                  setClientDraft(draftFrom(s));
+                  setModal("client");
+                }}
+              >
+                {s.client ? "Client" : "Ajouter le client"}
+              </button>
+              {sections.map((section) => (
+                <a key={section.id} href={`#lot-${section.id}`}>
+                  {section.title}
+                </a>
+              ))}
+              <a href="#recapitulatif">Total</a>
+            </nav>
             <details
               className="coords-band"
               open={coordsOpen}
