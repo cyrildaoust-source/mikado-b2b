@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useNonce } from "./lib/nonce";
 import type { LoaderFunctionArgs } from "react-router";
 import appCss from "./styles/app.css?url";
 import documentCss from "./styles/document.css?url";
@@ -82,6 +83,7 @@ export const config = { maxDuration: 60, memory: 2048 };
 
 export default function App() {
   const pro = useRouteLoaderData<typeof loader>("root")?.pro ?? false;
+  const nonce = useNonce();
   useEffect(() => {
     if (document.getElementById("polaris-script")) return;
     // Outil pro : pas de composants Polaris, outil.css habille s-section et
@@ -115,8 +117,8 @@ export default function App() {
       </head>
       <body>
         <Outlet />
-        <ScrollRestoration />
-        <Scripts />
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );
