@@ -39,6 +39,7 @@ import { readForm } from "../services/form.server";
 import db from "../db.server";
 import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
 import { leadInfo, leadRequest, type LeadInfo } from "../domain/lead-source";
+import { addPicked, readSelection, removePicked } from "../lib/selection";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
@@ -429,6 +430,32 @@ export default function Product() {
               setShown(null);
             }}
           />
+          {variant && (
+            <SelectionToggle
+              picked={{
+                variantId: variant.id,
+                productId: product.numericId,
+                vendor: product.vendor,
+                title: product.title,
+                finish: variant.title === "Default Title" ? "" : variant.title,
+                sku: variant.sku,
+                price: variant.price,
+                image: variant.image || product.images[0]?.url || "",
+                dimensions:
+                  product.specs
+                    .find((g) => g.title === "Dimensions")
+                    ?.specs.map((x) => `${x.label} ${x.value}`)
+                    .join(" · ") ?? "",
+                lead:
+                  lead.kind === "product"
+                    ? lead.text
+                    : lead.kind === "brand"
+                      ? `${lead.text} (estimation de la marque)`
+                      : "À confirmer",
+                addedAt: new Date().toISOString(),
+              }}
+            />
+          )}
           {chosen && (
             <Form
               method="post"
@@ -675,6 +702,54 @@ export default function Product() {
 }
 
 /** Demande de prix préremplie : la référence de la fiche, rien d'autre. */
+/** Constat 49 : ajouter la finition choisie à la sélection à comparer. */
+function SelectionToggle({
+  picked,
+}: {
+  picked: Parameters<typeof addPicked>[0];
+}) {
+  const [inside, setInside] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const sync = () =>
+      setInside(readSelection().some((p) => p.variantId === picked.variantId));
+    sync();
+    window.addEventListener("mikado-selection", sync);
+    return () => window.removeEventListener("mikado-selection", sync);
+  }, [picked.variantId]);
+  return (
+    <p className="product-selection">
+      {inside ? (
+        <>
+          Dans la sélection · <Link to="/app/selection">Comparer</Link> ·{" "}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => removePicked(picked.variantId)}
+          >
+            Retirer
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className="text-button"
+          onClick={() =>
+            setError(
+              addPicked({ ...picked, addedAt: new Date().toISOString() })
+                ? ""
+                : "Sélection pleine (30) ou navigateur en navigation privée : rien n'a été gardé.",
+            )
+          }
+        >
+          Ajouter à la sélection à comparer
+        </button>
+      )}
+      {error && <span className="error"> {error}</span>}
+    </p>
+  );
+}
+
 const dayFr = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
 

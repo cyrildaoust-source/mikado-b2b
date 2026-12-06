@@ -876,3 +876,61 @@
   font-size: 12px;
   color: inherit;
 }
+/* Constat 49 : sélection à comparer. */
+.selection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.selection-card {
+  border: 1px solid var(--line, #ddd);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.selection-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--paper-2, #f4f4f2);
+}
+.selection-body {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  font-size: 14px;
+}
+.selection-body dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.selection-body dt {
+  color: var(--ink-3, #6b6e74);
+}
+.selection-body dd {
+  margin: 0;
+}
+.selection-row-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.selection-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.selection-samples {
+  padding: 16px;
+}
+@media print {
+  .selection-actions,
+  .selection-row-actions,
+  .selection-samples {
+    display: none;
+  }
+}
