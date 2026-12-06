@@ -1,5 +1,6 @@
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
+import { usePresentation } from "../ProPrice";
 import type {
   CurrentDecision,
   SignPreview,
@@ -43,6 +44,8 @@ export function DecisionPanel({
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const busy = f.state !== "idle";
+  // Constat 13 : devant le client, aucun montant au prix pro.
+  const presenting = usePresentation();
   // Le bouton déclenché dit ce qui se passe ; prénom, nom et case restent
   // remplis si la requête échoue, pour réessayer tel quel.
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
@@ -54,7 +57,7 @@ export function DecisionPanel({
       <div className="decision-head">
         <strong>
           {d.direct
-            ? `Commandé par ${d.clientName}${d.billedNet !== null ? ` · ${money(d.billedNet)} HTVA au prix pro` : ""}`
+            ? `Commandé par ${d.clientName}${d.billedNet !== null && !presenting ? ` · ${money(d.billedNet)} HTVA au prix pro` : ""}`
             : `Accepté par ${d.clientName} · ${money(d.gross)} TVAC`}
         </strong>
         <span className="muted">
@@ -105,26 +108,28 @@ export function DecisionPanel({
           </p>
         </details>
       )}
-      {d.status === "accepted" && signPreview?.kind === "architect" && (
-        <div className="decision-cost">
-          <strong>Achat chez Mikado Deco au prix pro</strong>
-          <span className="muted">{`Fournisseur : ${supplierLine(supplier)}`}</span>
-          <p>
-            {`${money(signPreview.net)} HTVA`}
-            {` · TVA ${money(signPreview.tax)} · ${money(signPreview.gross)} TVAC`}
-          </p>
-          <p className="muted">
-            {`Marchandise ${money(signPreview.merchandisePro)}`}
-            {signPreview.delivery > 0 &&
-              ` · livraison ${money(signPreview.delivery)}`}
-            {` · acompte de ${signPreview.deposit.percent} % : ${money(signPreview.deposit.amount)} HTVA`}
-          </p>
-          <p className="muted">
-            Montant facturé à votre bureau si vous contresignez maintenant. S’il
-            change avant votre clic, la contresignature est refusée.
-          </p>
-        </div>
-      )}
+      {d.status === "accepted" &&
+        signPreview?.kind === "architect" &&
+        !presenting && (
+          <div className="decision-cost">
+            <strong>Achat chez Mikado Deco au prix pro</strong>
+            <span className="muted">{`Fournisseur : ${supplierLine(supplier)}`}</span>
+            <p>
+              {`${money(signPreview.net)} HTVA`}
+              {` · TVA ${money(signPreview.tax)} · ${money(signPreview.gross)} TVAC`}
+            </p>
+            <p className="muted">
+              {`Marchandise ${money(signPreview.merchandisePro)}`}
+              {signPreview.delivery > 0 &&
+                ` · livraison ${money(signPreview.delivery)}`}
+              {` · acompte de ${signPreview.deposit.percent} % : ${money(signPreview.deposit.amount)} HTVA`}
+            </p>
+            <p className="muted">
+              Montant facturé à votre bureau si vous contresignez maintenant.
+              S’il change avant votre clic, la contresignature est refusée.
+            </p>
+          </div>
+        )}
       {d.status === "accepted" && (
         <>
           <p className={d.late ? "notice" : "muted"}>
@@ -225,7 +230,7 @@ export function DecisionPanel({
               `, échéance le ${new Date(d.dueDate).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" })}`}
             .
           </p>
-          {d.balance && (
+          {d.balance && !presenting && (
             <dl className="invoice-steps">
               <div>
                 <dt>Facturé</dt>

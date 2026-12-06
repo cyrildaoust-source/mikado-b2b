@@ -2,6 +2,7 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { SALES_TERMS_URL } from "../domain/legal";
 import {
   Form,
+  redirect,
   NavLink,
   Outlet,
   isRouteErrorResponse,
@@ -15,7 +16,12 @@ import { useEffect, useRef, useState } from "react";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { canCreateQuotes, context } from "../services/context.server";
-import { priceView, proPricing } from "../services/pro-price.server";
+import {
+  presentation,
+  priceView,
+  proPricing,
+} from "../services/pro-price.server";
+import { presentationBlocks } from "../domain/pro";
 import type { PriceView, ProPricing } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
@@ -24,7 +30,13 @@ import { APP_NAME } from "../domain/brand";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
+  // Constat 13 : en présentation, seules les pages sans données d'autres
+  // clients ni prix d'achat s'ouvrent ; le reste ramène au catalogue.
+  const showing = !c.embedded && presentation(request);
+  if (showing && presentationBlocks(new URL(request.url).pathname))
+    throw redirect("/app/catalogue");
   return {
+    presentation: showing,
     apiKey: process.env.SHOPIFY_API_KEY || "",
     demo: c.demo,
     embedded: c.embedded,
@@ -39,8 +51,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
 }
 export default function App() {
-  const { apiKey, demo, embedded, user, pro, view, canQuote, track, vat } =
-    useLoaderData<typeof loader>();
+  const {
+    apiKey,
+    demo,
+    embedded,
+    user,
+    pro,
+    view,
+    canQuote,
+    track,
+    vat,
+    presentation,
+  } = useLoaderData<typeof loader>();
   useActivity(track);
   if (embedded)
     return (
@@ -51,11 +73,55 @@ export default function App() {
     );
   return (
     <div className="pro-app">
-      <ProNav demo={demo} user={user} pro={pro} view={view} canQuote={canQuote} />
+      {presentation ? (
+        <PresentationBar />
+      ) : (
+        <ProNav
+          demo={demo}
+          user={user}
+          pro={pro}
+          view={view}
+          canQuote={canQuote}
+        />
+      )}
       <Outlet />
       <ProFooter vat={vat} />
       <FinishChooserHost />
     </div>
+  );
+}
+
+/**
+ * Constat 13 : barre du mode présentation, à la place de la navigation. La
+ * sortie demande une case cochée : un clic de passage ne suffit pas.
+ */
+function PresentationBar() {
+  const { pathname } = useLocation();
+  return (
+    <header className="presentation-bar" role="banner">
+      <span className="presentation-mark">Mode présentation</span>
+      <span className="muted">
+        Prix publics seulement · ni prix d'achat, ni remise, ni autres clients
+      </span>
+      <nav aria-label="Pages ouvertes">
+        <NavLink to="/app/catalogue">Catalogue</NavLink>
+        <NavLink to="/app/marques">Marques</NavLink>
+        <NavLink to="/app/selection">Sélection</NavLink>
+      </nav>
+      <Form
+        method="post"
+        action="/app/presentation"
+        className="presentation-exit"
+      >
+        <input type="hidden" name="mode" value="off" />
+        <input type="hidden" name="next" value={pathname} />
+        <label className="check">
+          <input type="checkbox" name="confirm" required />
+          Le client ne voit plus l'écran
+        </label>
+        <button>Quitter la présentation</button>
+      </Form>
+    </header>
   );
 }
 
@@ -64,15 +130,13 @@ export default function App() {
 function ProFooter({ vat }: { vat: string }) {
   return (
     <footer className="pro-footer">
-      <span>Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · TVA ${vat}` : ""}</span>
+      <span>
+        Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · TVA ${vat}` : ""}
+      </span>
       <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
       <a href="/conditions">Conditions d'utilisation</a>
       <a href="/mentions-legales">Mentions légales</a>
-      <a
-        href={SALES_TERMS_URL}
-        target="_blank"
-        rel="noreferrer"
-      >
+      <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
         Conditions de vente
       </a>
     </footer>
@@ -82,7 +146,11 @@ function ProFooter({ vat }: { vat: string }) {
 let lastSignal = { key: "", at: 0 };
 /** Envoie un signal du suivi d'usage ; un échec est ignoré. Le même signal
  * répété dans la seconde (effet rejoué par React) n'est envoyé qu'une fois. */
-function signal(body: { kind: "page" | "beat" | "error"; path: string; detail?: string }) {
+function signal(body: {
+  kind: "page" | "beat" | "error";
+  path: string;
+  detail?: string;
+}) {
   const key = `${body.kind}:${body.path}`,
     now = Date.now();
   if (key === lastSignal.key && now - lastSignal.at < 1000) return;
@@ -140,7 +208,11 @@ function PriceViewPicker({
 }) {
   const current = !pro && view === "pro" ? "htva" : view;
   const choices: { value: PriceView; label: string; hint: string }[] = [
-    { value: "htva", label: "Prix public HTVA", hint: "Tarif boutique, hors TVA" },
+    {
+      value: "htva",
+      label: "Prix public HTVA",
+      hint: "Tarif boutique, hors TVA",
+    },
     ...(pro
       ? [
           {
@@ -169,6 +241,11 @@ function PriceViewPicker({
           <small>{c.hint}</small>
         </button>
       ))}
+      {/* Constat 13 : devant un client, tout masquer d'un coup. */}
+      <button name="mode" value="on" formAction="/app/presentation">
+        <span>Mode présentation</span>
+        <small>Prix publics seulement, jusqu'à la sortie</small>
+      </button>
     </div>
   );
   return (
@@ -178,7 +255,9 @@ function PriceViewPicker({
       className={`pro-price-toggle${inline ? " price-menu-inline" : ""}`}
       preventScrollReset
       // Le choix fait, le menu se referme.
-      onSubmit={(e) => e.currentTarget.querySelector("details")?.removeAttribute("open")}
+      onSubmit={(e) =>
+        e.currentTarget.querySelector("details")?.removeAttribute("open")
+      }
     >
       <input type="hidden" name="next" value={next} />
       {inline ? (
@@ -277,49 +356,79 @@ function ProNav({
       </NavLink>
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end>
-          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z"/></svg>
+          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
+          </svg>
           Accueil
         </NavLink>
         <NavLink to="/app/devis">
-          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z"/><path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg>
+          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
+            <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
+          </svg>
           {user?.role === "admin" ? "Devis" : "Mes devis"}
         </NavLink>
-{canQuote && (
-                  <NavLink to="/app/catalogue">
-          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
-          Catalogue
-        </NavLink>
+        {canQuote && (
+          <NavLink to="/app/catalogue">
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="2" width="5" height="5" rx="1" />
+              <rect x="9" y="2" width="5" height="5" rx="1" />
+              <rect x="2" y="9" width="5" height="5" rx="1" />
+              <rect x="9" y="9" width="5" height="5" rx="1" />
+            </svg>
+            Catalogue
+          </NavLink>
         )}
         {user && user.role !== "admin" && (
           <NavLink to="/app/marques">
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.6V2.5a.5.5 0 0 1 .5-.5h6.1a1 1 0 0 1 .7.3l4.4 4.4a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1-.3-.7z"/><circle cx="5.2" cy="5.2" r=".9"/></svg>
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 8.6V2.5a.5.5 0 0 1 .5-.5h6.1a1 1 0 0 1 .7.3l4.4 4.4a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1-.3-.7z" />
+              <circle cx="5.2" cy="5.2" r=".9" />
+            </svg>
             Marques
           </NavLink>
         )}
         {user?.role === "admin" && (
           <>
             <NavLink to="/app/marques">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.6V2.5a.5.5 0 0 1 .5-.5h6.1a1 1 0 0 1 .7.3l4.4 4.4a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1-.3-.7z"/><circle cx="5.2" cy="5.2" r=".9"/></svg>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M2 8.6V2.5a.5.5 0 0 1 .5-.5h6.1a1 1 0 0 1 .7.3l4.4 4.4a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1-.3-.7z" />
+                <circle cx="5.2" cy="5.2" r=".9" />
+              </svg>
               Marques
             </NavLink>
             <NavLink to="/app/matieres">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.8 6 3.2-6 3.2L2 5z"/><path d="m2 8 6 3.2L14 8M2 11l6 3.2 6-3.2"/></svg>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m8 1.8 6 3.2-6 3.2L2 5z" />
+                <path d="m2 8 6 3.2L14 8M2 11l6 3.2 6-3.2" />
+              </svg>
               Matières
             </NavLink>
             <NavLink to="/app/commandes">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z"/><path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7"/></svg>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z" />
+                <path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7" />
+              </svg>
               Commandes
             </NavLink>
             <NavLink to="/app/a-facturer">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M1.5 6.5h13M4 10h3"/></svg>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
+                <path d="M1.5 6.5h13M4 10h3" />
+              </svg>
               À facturer
             </NavLink>
             <NavLink to="/app/activite">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></svg>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />
+              </svg>
               Activité
             </NavLink>
             <NavLink to="/app/utilisateurs">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6"/></svg>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="6" cy="5.5" r="2.5" />
+                <path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6" />
+              </svg>
               Accès
             </NavLink>
           </>
@@ -333,13 +442,19 @@ function ProNav({
                 : "nav-account"
             }
           >
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75"/></svg>
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="5.5" r="2.75" />
+              <path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75" />
+            </svg>
             Mon compte
           </NavLink>
         )}
         {user?.role === "admin" && (
           <NavLink to="/app/parrainage">
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="6" width="12" height="8" rx="1"/><path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z"/></svg>
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="6" width="12" height="8" rx="1" />
+              <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
+            </svg>
             Parrainage
           </NavLink>
         )}
@@ -427,7 +542,8 @@ function useMenus() {
       if (!pop) return;
       pop.classList.remove("flip");
       const r = pop.getBoundingClientRect();
-      if (r.right > window.innerWidth - 8 || r.left < 8) pop.classList.add("flip");
+      if (r.right > window.innerWidth - 8 || r.left < 8)
+        pop.classList.add("flip");
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
@@ -460,7 +576,11 @@ function ErrorPage({ error }: { error: unknown }) {
   // Suivi : une page d'erreur montre où l'architecte a buté.
   useEffect(() => {
     if (track)
-      signal({ kind: "error", path: location.pathname, detail: String(status) });
+      signal({
+        kind: "error",
+        path: location.pathname,
+        detail: String(status),
+      });
   }, [track, status]);
   const detail =
     isRouteErrorResponse(error) && typeof error.data === "string"
@@ -507,7 +627,13 @@ function ErrorPage({ error }: { error: unknown }) {
   if (!app || app.embedded) return body;
   return (
     <div className="pro-app">
-      <ProNav demo={app.demo} user={app.user} pro={null} view="htva" canQuote={app.canQuote} />
+      <ProNav
+        demo={app.demo}
+        user={app.user}
+        pro={null}
+        view="htva"
+        canQuote={app.canQuote}
+      />
       {body}
     </div>
   );

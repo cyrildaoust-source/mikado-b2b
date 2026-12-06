@@ -36,6 +36,7 @@ import {
   rememberQuote,
 } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
+import { presentation } from "../services/pro-price.server";
 import db from "../db.server";
 import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
 import { leadInfo, leadRequest, type LeadInfo } from "../domain/lead-source";
@@ -81,6 +82,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       .catch(() => null),
   ]);
   const lead = leadInfo(product, brand, DEFAULT_LEAD_TIMES);
+  // Constat 13 : en présentation, la liste « Ajouter à » ne montre que le
+  // devis ouvert, jamais les projets des autres clients.
+  const shown = presentation(request)
+    ? quotes.filter((q) => q.id === panel?.id)
+    : quotes;
   const wanted = new URL(request.url).searchParams.get("variante") || "";
   const initial =
     product.productVariants.find((v) => v.id.endsWith(`/${wanted}`))?.id ||

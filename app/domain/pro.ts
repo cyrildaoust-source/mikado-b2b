@@ -27,6 +27,33 @@ export const PRO_COOKIE = "prix_pro";
 /** TVA du prix public affiché TVAC : le taux belge des meubles et luminaires. */
 export const DISPLAY_VAT = 21;
 
+/**
+ * Constat 13 : mode présentation, devant un client. Il reste actif jusqu'à
+ * une sortie explicite ; pendant ce temps, ni prix d'achat, ni classe, ni
+ * remise, ni autres clients ne s'affichent.
+ */
+export const PRESENTATION_COOKIE = "presentation";
+export function readPresentation(cookieHeader: string | null) {
+  return (cookieHeader || "")
+    .split(/;\s*/)
+    .includes(`${PRESENTATION_COOKIE}=1`);
+}
+/**
+ * Pages fermées en mode présentation : elles listent d'autres clients, des
+ * montants au prix pro ou le statut du compte. Le catalogue, les marques, les
+ * matières, la sélection et le devis ouvert restent accessibles.
+ */
+export function presentationBlocks(pathname: string) {
+  const path = pathname.replace(/\/+$/, "");
+  return (
+    path === "/app" ||
+    /^\/app\/(a-facturer|activite|cabinet|commandes|compte|devis|parrainage|utilisateurs|prix-pro)(\/|_|$)/.test(
+      path,
+    ) ||
+    /^\/app\/quotes\/\d+\/export$/.test(path)
+  );
+}
+
 export function readPriceView(cookieHeader: string | null): PriceView {
   const parts = (cookieHeader || "").split(/;\s*/);
   const raw = parts
@@ -58,7 +85,9 @@ export function displayGross(net: number, rate = DISPLAY_VAT) {
   return (
     pick((g) => g % 100 === 0) ??
     pick((g) => g % 10 === 0) ??
-    candidates.reduce((a, b) => (Math.abs(b - exact) < Math.abs(a - exact) ? b : a))
+    candidates.reduce((a, b) =>
+      Math.abs(b - exact) < Math.abs(a - exact) ? b : a,
+    )
   );
 }
 
@@ -85,7 +114,10 @@ export function proPrice(cents: number, discount: number) {
 }
 
 /** Prix pro à afficher, ou null (option coupée, pas de remise connue). */
-export function shownProPrice(pro: ProPricing | null | undefined, cents: number) {
+export function shownProPrice(
+  pro: ProPricing | null | undefined,
+  cents: number,
+) {
   if (!pro?.show || pro.discount === null) return null;
   return proPrice(cents, pro.discount);
 }
@@ -170,9 +202,7 @@ export function lockPrices<
     const parts = (l as L & { parts?: (L & { qty: number })[] }).parts;
     return {
       ...l,
-      ...(catalogue
-        ? { price: publicUnitPrice(l), priceConfirmed: true }
-        : {}),
+      ...(catalogue ? { price: publicUnitPrice(l), priceConfirmed: true } : {}),
       // Lot : chaque produit garde son prix du catalogue, le lot en fait la somme.
       ...(parts?.length
         ? {
@@ -225,7 +255,10 @@ export function proBilling(
     ),
   ].filter(isCataloguePrice);
   const bins = new Map<number, number>();
-  const add = (l: { taxable?: boolean; vatRate?: number | null }, cents: number) => {
+  const add = (
+    l: { taxable?: boolean; vatRate?: number | null },
+    cents: number,
+  ) => {
     if (l.taxable === false) return;
     const rate = l.vatRate ?? DISPLAY_VAT;
     bins.set(rate, (bins.get(rate) || 0) + cents);
@@ -244,7 +277,10 @@ export function proBilling(
   const delivery = Math.round((merchandisePro * deliveryPercent) / 100);
   if (fee) add(fee, delivery);
   const net = merchandisePro + delivery;
-  const tax = [...bins].reduce((n, [rate, cents]) => n + Math.round((cents * rate) / 100), 0);
+  const tax = [...bins].reduce(
+    (n, [rate, cents]) => n + Math.round((cents * rate) / 100),
+    0,
+  );
   return {
     discount,
     merchandisePublic,
