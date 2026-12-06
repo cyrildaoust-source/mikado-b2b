@@ -196,6 +196,8 @@ export async function archiveQuote(shop: string, id: number, version: number) {
     if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
       throw Error("Vérifiez la conversion avant archivage.");
     await tx.quote.update({ where: { id }, data: { status: "archived" } });
+    // Constat 25 : archiver retire le lien client ; restaurer ne le rouvre pas.
+    await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   });
 }
 export async function markSent(shop: string, id: number, version: number) {
@@ -276,6 +278,8 @@ export async function trashQuote(shop: string, id: number, version: number) {
         "Ce devis est lié à une commande. Utilisez les archives pour conserver son suivi.",
       );
     await tx.quote.update({ where: { id }, data: { status: "deleted" } });
+    // Constat 25 : la corbeille retire le lien client ; restaurer ne le rouvre pas.
+    await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   });
 }
 export async function restoreTrashedQuote(

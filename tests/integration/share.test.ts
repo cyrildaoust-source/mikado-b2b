@@ -116,3 +116,35 @@ test("devis de Mikado Deco : émis au nom de Mikado Deco, sans fiche cabinet", a
   const open = await resolveShare(token, false);
   assert.equal(open.status === "open" && open.seller?.kind, "mikado");
 });
+
+// Audit, constat 25 : archiver ou supprimer retire le lien ; restaurer ne le
+// rouvre jamais. Page, PDF et accord restent fermés ; un nouveau partage est
+// volontaire.
+async function sharedQuote() {
+  const u = await db.user.create({ data: { email: `arch-${Date.now()}-${Math.random()}@test.be`, name: "Archi", role: "architect" } });
+  await saveFirm(u.id, { name: "Atelier Lien", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "" });
+  const q = await createQuote(shop, state(), u.id);
+  await ready(q.id, 1);
+  const { token } = await createShare(shop, q.id, 1, u.id);
+  return { q, token, u };
+}
+
+test("archives et corbeille : le lien client se ferme et ne se rouvre pas", async () => {
+  const { archiveQuote, unarchiveQuote, trashQuote, restoreTrashedQuote } = await import("../../app/services/quotes.server");
+  const { resolveShare: resolve, sharePdf: pdfOf, createShare: share } = await import("../../app/services/share.server");
+  const { acceptProposal } = await import("../../app/services/decision.server");
+  for (const [put, back] of [[archiveQuote, unarchiveQuote], [trashQuote, restoreTrashedQuote]] as const) {
+    const { q, token, u } = await sharedQuote();
+    assert.equal((await resolve(token, false)).status, "open");
+    const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
+    await put(shop, q.id, v);
+    assert.equal((await resolve(token, false)).status, "closed");
+    assert.equal(await pdfOf(token), null);
+    await back(shop, q.id, v);
+    assert.equal((await resolve(token, false)).status, "closed", "restaurer ne rouvre pas l'ancien lien");
+    assert.equal(await pdfOf(token), null);
+    await assert.rejects(() => acceptProposal(token, { firstName: "A", lastName: "B", terms: "on", firm: "on", remark: "", choices: "{}" }), /plus valable/);
+    const fresh = await share(shop, q.id, 1, u.id);
+    assert.equal((await resolve(fresh.token, false)).status, "open", "nouveau partage volontaire");
+  }
+});

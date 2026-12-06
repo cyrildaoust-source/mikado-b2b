@@ -141,7 +141,7 @@ export async function resolveShare(token: string, count = true) {
   const seller: Seller | null = s.revision.documentMeta
     ? JSON.parse(s.revision.documentMeta)
     : null;
-  if (s.revokedAt || s.quote.status === "deleted")
+  if (s.revokedAt || s.quote.status === "deleted" || s.quote.status === "archived")
     return { status: "closed" as const, seller };
   if (s.expiresAt <= new Date()) return { status: "expired" as const, seller };
   if (count) {
@@ -182,7 +182,7 @@ export async function sharePdf(token: string) {
       revision: { select: { id: true, pdf: true, publishedNumber: true } },
     },
   });
-  if (!s || s.revokedAt || s.expiresAt <= new Date() || s.quote.status === "deleted")
+  if (!s || s.revokedAt || s.expiresAt <= new Date() || ["deleted", "archived"].includes(s.quote.status))
     return null;
   if (!s.revision.pdf) return null;
   const number = s.quote.number || reference(s.quote.id, s.quote.createdAt);
