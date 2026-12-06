@@ -5139,3 +5139,16 @@ label.cp-line {
     scroll-margin-top: 64px;
   }
 }
+/* Constat 15 : simulation du cumul après une commande. */
+.dash-simulation {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+}
+.dash-simulation input {
+  max-width: 160px;
+}
+.dash-simulation p {
+  margin: 0;
+}

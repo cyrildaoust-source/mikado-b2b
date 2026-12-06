@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { money } from "../../domain/quote";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
 import {
   FOLLOW_UP_DAYS,
+  afterOrder,
   percent,
   type ClassStatus,
 } from "../../domain/dashboard";
@@ -223,8 +225,9 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
           <span>
             <strong>Bonus de bienvenue : votre premier devis accepté compte double</strong>
             <span>
-              S'il est accepté dans les 60 jours suivant votre inscription, son
-              montant compte deux fois pour atteindre le palier suivant.
+              {tier.welcomeUntil
+                ? `S'il est accepté au plus tard le ${longDate(tier.welcomeUntil)}, son montant compte deux fois pour atteindre le palier suivant. Il compte à la commande confirmée, ou à la facture de Mikado Deco pour une commande sans boutique.`
+                : "S'il est accepté dans les 60 jours suivant votre inscription, son montant compte deux fois pour atteindre le palier suivant."}
             </span>
           </span>
         </p>
@@ -252,6 +255,39 @@ export function Swatch({ name, small }: { name: string; small?: boolean }) {
     >
       {!m && name.trim().charAt(0).toUpperCase()}
     </span>
+  );
+}
+
+/** Constat 15 : nouveau cumul après une commande, bonus compris. */
+function OrderSimulation({ tier }: { tier: ClassStatus }) {
+  const [euros, setEuros] = useState("");
+  const cents = Math.round(Number(euros.replace(",", ".")) * 100) || 0;
+  const r = cents > 0 ? afterOrder(tier, cents) : null;
+  return (
+    <div className="dash-simulation">
+      <label>
+        Simuler une commande au prix pro HTVA (€)
+        <input
+          inputMode="decimal"
+          value={euros}
+          placeholder="Ex. 5000"
+          onChange={(e) => setEuros(e.currentTarget.value)}
+        />
+      </label>
+      {r && (
+        <p role="status">
+          Elle compterait pour {money(r.counted)}
+          {tier.welcome === "open" ? " (bonus de bienvenue)" : ""} : cumul de{" "}
+          {money(r.volume)} sur 12 mois.{" "}
+          {r.reaches
+            ? `Statut ${r.reaches.name} atteint, ${percent(r.reaches.discount)} de remise.`
+            : tier.next
+              ? `Encore ${money(r.remaining)} pour le statut ${tier.next.name}.`
+              : ""}{" "}
+          Exemple, pas un engagement.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -294,6 +330,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
               Vous en êtes à {money(tier.volume)} sur les 12 derniers mois.
             </small>
             <TierPromise tier={tier} />
+            <OrderSimulation tier={tier} />
           </>
         ) : (
           <>

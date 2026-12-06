@@ -265,6 +265,8 @@ export type ClassStatus = {
    * accepté (le premier comptera double), « counted » quand il a compté double.
    */
   welcome: "open" | "counted" | null;
+  /** Constat 15 : dernier jour (AAAA-MM-JJ) pour que le premier devis compte double. */
+  welcomeUntil?: string | null;
 };
 
 /** Classes de la plus basse à la plus haute : palier, puis remise. */
@@ -406,6 +408,23 @@ export function loyaltyStatus(
     ...status,
     guarantee,
     welcome: welcome ? "counted" : open ? "open" : null,
+    welcomeUntil: open && createdAt ? days(createdAt, WELCOME_DAYS).toISOString().slice(0, 10) : null,
+  };
+}
+
+/**
+ * Constat 15 : cumul après une commande de `amount` centimes HTVA au prix
+ * pro, bonus de bienvenue compris, et ce qu'il ouvre.
+ */
+export function afterOrder(tier: ClassStatus, amount: number) {
+  const counted = tier.welcome === "open" ? amount * 2 : amount;
+  const volume = tier.volume + counted;
+  const reaches = tier.next && volume >= tier.next.threshold ? tier.next : null;
+  return {
+    counted,
+    volume,
+    reaches,
+    remaining: tier.next && !reaches ? tier.next.threshold - volume : 0,
   };
 }
 
