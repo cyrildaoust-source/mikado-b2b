@@ -27,6 +27,8 @@ export function DirectOrderPanel({
   const [open, setOpen] = useState(false);
   const busy = f.state !== "idle";
   const name = splitName(signerName);
+  // Constat 28 : montant réellement payable, TVA comprise, au prorata du total.
+  const depositGross = p.net ? Math.round((p.deposit.amount * p.gross) / p.net) : 0;
   return (
     <section
       className={`direct-order${open ? " is-open" : ""}`}
@@ -85,7 +87,17 @@ export function DirectOrderPanel({
             </div>
             <div>
               <dt>Acompte à la commande · {p.deposit.percent} %</dt>
-              <dd>{money(p.deposit.amount)} HTVA</dd>
+              <dd>
+                {money(p.deposit.amount)} HTVA ·{" "}
+                <strong>{money(depositGross)} TVAC à payer</strong>
+              </dd>
+            </div>
+            <div className="muted">
+              <dt>Solde · {100 - p.deposit.percent} %</dt>
+              <dd>
+                {money(p.net - p.deposit.amount)} HTVA ·{" "}
+                {money(p.gross - depositGross)} TVAC
+              </dd>
             </div>
           </dl>
           <div className="name-pair">
