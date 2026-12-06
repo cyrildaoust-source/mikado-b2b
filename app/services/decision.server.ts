@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { assertFrozenPricesTrusted } from "./price-source.server";
+import type { Admin } from "./shopify-api.server";
 import { quoteRecipient } from "./recipient.server";
 import { requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
@@ -57,7 +59,7 @@ export const acceptSchema = z.object({
 export async function acceptProposal(
   token: string,
   raw: Record<string, unknown>,
-  meta: { ip?: string; agent?: string } = {},
+  meta: { ip?: string; agent?: string; admin?: Admin | null } = {},
 ) {
   const share = await resolveShare(token, false);
   if (share.status !== "open")
@@ -123,7 +125,13 @@ export const directOrderSchema = z.object({
  * PDF, telle que l'architecte l'a composée (alternative retenue, options
  * cochées). Rend aussi ce que Mikado Deco lui facturera, au prix pro.
  */
-async function directOrderBasis(shop: string, quoteId: number, version: number, userId: number) {
+async function directOrderBasis(
+  shop: string,
+  quoteId: number,
+  version: number,
+  userId: number,
+  admin: Admin | null = null,
+) {
   const q = await db.quote.findFirst({
     where: { id: quoteId, shop },
     select: {
@@ -142,11 +150,13 @@ async function directOrderBasis(shop: string, quoteId: number, version: number, 
   if (q.version !== version) throw Error("Ce devis a changé. Rechargez la page.");
   const r = await db.revision.findUnique({
     where: { quoteId_version: { quoteId, version } },
-    select: { id: true, state: true, publishedNumber: true, pdfGeneratedAt: true },
+    select: { id: true, state: true, publishedNumber: true, pdfGeneratedAt: true, pricesVerifiedAt: true },
   });
   if (!r?.publishedNumber || !r.pdfGeneratedAt)
     throw Error("Préparez le PDF de cette version avant de commander.");
   const state = quoteSchema.parse(JSON.parse(r.state));
+  // Constat 66 : version figée avant la vérification des prix, relue ici.
+  if (!r.pricesVerifiedAt) await assertFrozenPricesTrusted(admin, state);
   const choices = initialChoices(state);
   const chosen = applyChoices(state, choices);
   const f = fiscalTotals(chosen);
@@ -169,10 +179,11 @@ export async function directOrderPreview(
   quoteId: number,
   version: number,
   userId: number | null,
+  admin: Admin | null = null,
 ) {
   if (!userId) return null;
   try {
-    const b = await directOrderBasis(shop, quoteId, version, userId);
+    const b = await directOrderBasis(shop, quoteId, version, userId, admin);
     return {
       publishedNumber: b.publishedNumber,
       ...b.billing,
@@ -197,12 +208,12 @@ export async function orderDirect(
   version: number,
   actor: Actor,
   raw: Record<string, unknown>,
-  meta: { ip?: string; agent?: string } = {},
+  meta: { ip?: string; agent?: string; admin?: Admin | null } = {},
 ) {
   if (!actor || actor.role !== "architect")
     throw Error("Seul l'architecte du devis peut le commander directement.");
   const input = directOrderSchema.parse(raw);
-  const b = await directOrderBasis(shop, quoteId, version, actor.id);
+  const b = await directOrderBasis(shop, quoteId, version, actor.id, meta.admin ?? null);
   await requireVerifiedIdentity(actor.id);
   const now = new Date();
   const name = `${input.firstName} ${input.lastName}`;
@@ -315,7 +326,7 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
           owner: { select: { role: true, house: true } },
         },
       },
-      revision: { select: { state: true } },
+      revision: { select: { state: true, pricesVerifiedAt: true } },
     },
   });
   if (!d) throw Error("Aucune acceptation à traiter.");
@@ -339,6 +350,7 @@ export async function signDecision(
   quoteId: number,
   actor: Actor,
   raw: Record<string, unknown>,
+  admin: Admin | null = null,
 ) {
   const input = z
     .object({
@@ -352,6 +364,8 @@ export async function signDecision(
   if (!allowed) throw Error("Seul l'architecte du devis peut contresigner.");
   await requireVerifiedIdentity(actor?.id);
   if (d.status !== "accepted") throw Error("Cette acceptation est déjà contresignée.");
+  if (!d.revision.pricesVerifiedAt)
+    await assertFrozenPricesTrusted(admin, quoteSchema.parse(JSON.parse(d.revision.state)));
   const chosen = applyChoices(JSON.parse(d.revision.state), JSON.parse(d.choices));
   let billing: Record<string, unknown>;
   if (ownedByArchitect && !house && d.quote.ownerId) {

@@ -1,4 +1,5 @@
 import { documentSeller } from "../services/seller.server";
+import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
 import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
 import { firmMissing, getFirm } from "../services/firm.server";
@@ -144,7 +145,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     // Commande directe : l'architecte, sur la version figée en cours.
     directOrder:
       q.status === "draft" && c.user?.role === "architect"
-        ? await directOrderPreview(c.shop, q.id, q.version, c.user.id)
+        ? await directOrderPreview(c.shop, q.id, q.version, c.user.id, c.admin)
         : null,
   }, { headers });
 }
@@ -252,7 +253,17 @@ export async function action({ request, params }: ActionFunctionArgs) {
         ...quoteSchema.parse(JSON.parse(raw)),
         hideDiscounts: false,
       };
-      const state = isExternal(c) ? externalState(parsed) : parsed;
+      // Constat 66 : prix du catalogue relus côté serveur avant de figer. Si la
+      // source ne répond pas, le brouillon est gardé et rien n'est publié.
+      let checked: typeof parsed;
+      try {
+        checked = await verifyCataloguePrices(c.admin, parsed);
+      } catch (e) {
+        if (!(e instanceof PriceUnverified) || intent === "refresh-pdf") throw e;
+        await saveQuote(c.shop, id, version, isExternal(c) ? externalState(parsed) : parsed);
+        return { error: e.message };
+      }
+      const state = isExternal(c) ? externalState(checked) : checked;
       if (!state.client.trim())
         throw Error("Choisissez un client avant de préparer le PDF.");
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
@@ -323,13 +334,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
         firstName: form.get("firstName") ?? "",
         lastName: form.get("lastName") ?? "",
         confirm: form.get("confirm") ?? "",
-      });
+      }, c.admin);
       return { ok: "Contresigné. Mikado Deco a reçu la commande pour facturation." };
     }
     if (intent === "order-direct") {
       await orderDirect(c.shop, id, version, signer(c), Object.fromEntries(form), {
         ip: clientIp(request),
         agent: request.headers.get("user-agent") || "",
+        admin: c.admin,
       });
       return { ok: "Commande transmise à Mikado Deco pour facturation." };
     }

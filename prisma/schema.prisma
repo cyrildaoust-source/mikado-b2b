@@ -71,6 +71,8 @@ model Revision {
   state     String
   createdAt DateTime @default(now())
   pdf       Bytes?
+  /// Prix du catalogue relus par le serveur au moment de figer (constat 66).
+  pricesVerifiedAt DateTime?
   publishedNumber Int?
   issuedAt DateTime?
   sentAt DateTime?

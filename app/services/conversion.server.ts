@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { PriceUnverified, sourceFingerprint, verifyCataloguePrices } from "./price-source.server";
 import { documentSeller } from "./seller.server";
 import { getQuote } from "./quotes.server";
 import { quoteSchema, reference, fiscalTotals } from "../domain/quote";
@@ -70,6 +71,12 @@ export async function publishQuote(
   if(state.taxPolicy !== "BE21")throw Error("Vérifiez le passage à 21 % de cet ancien devis avant de créer une nouvelle version.");
   const hasDelivery = Boolean(state.shipping.address1.trim() && state.shipping.city.trim() && state.shipping.zip.trim());
   if (!fiscalTotals(state).complete) throw Error("Vérifiez les prix avant de préparer le PDF.");
+  // Constat 66 : chaque prix du catalogue est relu côté serveur avant de figer.
+  const verified = await verifyCataloguePrices(admin, state);
+  if (sourceFingerprint(verified) !== sourceFingerprint(state))
+    throw new PriceUnverified(
+      "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis préparez le PDF.",
+    );
   const seller = await documentSeller(q.ownerId);
   // An offer can be issued before delivery details are known; order creation still validates Shopify taxes.
   const calculation = hasDelivery ? await previewConversion(shop, id, version, admin) : null;
@@ -103,6 +110,7 @@ export async function publishQuote(
         publishedNumber: (max._max.publishedNumber || 0) + 1,
         issuedAt: new Date(),
         documentMeta: JSON.stringify(seller),
+        pricesVerifiedAt: new Date(),
         calculation: calculation ? JSON.stringify(calculation) : null,
       },
     });
