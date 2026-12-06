@@ -11,6 +11,7 @@ import {
   type Line,
   type QuoteState,
   DELIVERY_WISH_NOTE,
+  accessLines,
 } from "../domain/quote";
 import {
   applyChoices,
@@ -393,6 +394,12 @@ export function ClientProposal({
               {s.delivery}
               <small className="cp-delivery-note">{DELIVERY_WISH_NOTE}</small>
             </dd>
+            {accessLines(s.access).length > 0 && (
+              <>
+                <dt>Accès</dt>
+                <dd>{accessLines(s.access).join(" · ")}</dd>
+              </>
+            )}
             {s.note.trim() && (
               <>
                 <dt>Remarques</dt>

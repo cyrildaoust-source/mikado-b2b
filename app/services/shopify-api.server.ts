@@ -10,6 +10,7 @@ import {
   fiscalTotals,
   assertPriced,
   grossUnit,
+  accessLines,
   type QuoteState,
   type Line,
 } from "../domain/quote";
@@ -302,7 +303,7 @@ export function draftInput(
     email: s.email || undefined,
     shippingAddress: s.shipping,
     billingAddress: s.billingSame ? s.shipping : s.billing,
-    note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison souhaitée : ${s.delivery}\nTVA client : ${s.customerVat}\n${s.note}`,
+    note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison souhaitée : ${s.delivery}\n${accessLines(s.access).length ? `Accès : ${accessLines(s.access).join(" · ")}\n` : ""}TVA client : ${s.customerVat}\n${s.note}`,
     tags: ["mikado-devis", tag],
     acceptAutomaticDiscounts: false,
     allowDiscountCodesInCheckout: false,

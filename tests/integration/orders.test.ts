@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { emptyQuote, lineSchema, type QuoteState } from "../../app/domain/quote";
-import { createQuote } from "../../app/services/quotes.server";
+import { createQuote, saveQuote } from "../../app/services/quotes.server";
 import { publishQuote } from "../../app/services/conversion.server";
 import { saveFirm } from "../../app/services/firm.server";
 import { createShare } from "../../app/services/share.server";
@@ -30,7 +30,8 @@ function state(): QuoteState {
   s.client = "Anne Dupont";
   // Conditions essentielles fixées : l'offre peut être acceptée ferme (constat 29).
   Object.assign(s, { payment: "full", terms: "Comptant à la commande", delivery: "Livraison sous 6 semaines",
-    shipping: { ...s.shipping, address1: "Rue Haute 1", city: "Bruxelles", zip: "1000" } });
+    shipping: { ...s.shipping, address1: "Rue Haute 1", city: "Bruxelles", zip: "1000" },
+    access: { floor: "3e", lift: "no", hoist: "yes", parking: "Zone de livraison", hours: "", notes: "" } });
   s.groups = [
     { id: "g", section: "Salon", sectionId: "s", selected: "a", syncQty: true,
       items: [line("a", 100000, { vendor: "Vitra" }), line("b", 80000, { vendor: "Hay" })] },
@@ -203,6 +204,8 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
     let [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
     const c = p.brands[0].lines.find((l) => l.name === "c")!;
     assert.equal(c.qty, 2);
+    // Constat 37 : l'accès de la version acceptée suit la commande.
+    assert.deepEqual(p.access, ["Étage : 3e", "Ascenseur : non", "Monte-meubles : nécessaire", "Stationnement : Zone de livraison"]);
     // Une chaise sur deux : partiel, pas arrivé.
     assert.equal(await setReceived(shop, q.id, "Vitra", c.key, 1), true);
     assert.equal(await setReceived(shop, q.id, "Vitra", "inconnue#0", 1), false);
@@ -265,4 +268,16 @@ test("plafond : commande ancienne visible, livrés comptés sur l'ensemble", asy
   assert.equal(o.deliveredTotal, n);
   assert.equal(o.deliveredShown, DELIVERED_SHOWN);
   assert.equal(o.projects.filter((p) => p.deliveredAt).length, DELIVERED_SHOWN);
+});
+
+// Constat 37 : après l'accord, un étage ou un supplément changé passe par une
+// nouvelle version ; le devis accepté ne s'enregistre pas en place.
+test("accès changé après accord : pas d'écriture en place", async () => {
+  const { q } = await signed();
+  const cur = await db.quote.findUniqueOrThrow({ where: { id: q.id } });
+  const s = JSON.parse(cur.state) as QuoteState;
+  s.access = { ...s.access, floor: "5e" };
+  await assert.rejects(() => saveQuote(shop, q.id, cur.version, s), /a changé/);
+  const after = await db.quote.findUniqueOrThrow({ where: { id: q.id } });
+  assert.equal(after.state, cur.state);
 });

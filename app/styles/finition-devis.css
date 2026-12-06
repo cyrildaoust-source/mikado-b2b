@@ -525,3 +525,7 @@ dialog:has(> .picker-search) {
     width: var(--touch);
   }
 }
+/* Constat 37 : accès au lieu de livraison. */
+.delivery-access{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;min-width:0}
+.delivery-access legend{font-weight:600;padding:0;margin-bottom:.25rem}
+.delivery-access .full-width{grid-column:1/-1}

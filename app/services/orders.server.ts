@@ -1,6 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import db from "../db.server";
-import { quoteSchema, type Line, type QuoteState } from "../domain/quote";
+import {
+  accessLines,
+  quoteSchema,
+  type Line,
+  type QuoteState,
+} from "../domain/quote";
 import { applyChoices } from "../domain/proposal";
 import {
   goods,
@@ -40,6 +45,8 @@ export type ProjectOrders = {
   /** Contresignature ou commande Shopify : début de la commande. */
   since: string | null;
   deliveredAt: string | null;
+  /** Constat 37 : accès au lieu de livraison, lu dans la version acceptée. */
+  access: string[];
   brands: BrandOrderView[];
   progress: ReturnType<typeof projectProgress>;
 };
@@ -78,7 +85,10 @@ export async function loadOrders(
   });
 }
 
-async function build(admin: Admin | null, where: { shop?: string; ownerId?: number; id?: number }) {
+async function build(
+  admin: Admin | null,
+  where: { shop?: string; ownerId?: number; id?: number },
+) {
   const scope = {
     ...where,
     status: { notIn: ["archived", "deleted"] },
@@ -99,7 +109,9 @@ async function build(admin: Admin | null, where: { shop?: string; ownerId?: numb
 function query(where: Prisma.QuoteWhereInput, take?: number) {
   return db.quote.findMany({
     where,
-    orderBy: take ? [{ deliveredAt: "desc" }, { id: "desc" }] : [{ updatedAt: "desc" }, { id: "desc" }],
+    orderBy: take
+      ? [{ deliveredAt: "desc" }, { id: "desc" }]
+      : [{ updatedAt: "desc" }, { id: "desc" }],
     ...(take ? { take } : {}),
     include: {
       owner: { select: { name: true } },
@@ -129,7 +141,7 @@ async function finish(
     const base = parse(d ? d.revision.state : q.state);
     if (!base) return [];
     const state = d ? applyChoices(base, JSON.parse(d.choices)) : base;
-    return [{ q, d, lines: goods(state) }];
+    return [{ q, d, lines: goods(state), access: accessLines(state.access) }];
   });
   let shopifyError = false;
   let map = new Map<string, string>();
@@ -137,7 +149,9 @@ async function finish(
     map = await vendors(admin, [
       ...new Set(
         parsed.flatMap((p) =>
-          p.lines.filter((l) => !l.vendor && l.variantId).map((l) => l.variantId!),
+          p.lines
+            .filter((l) => !l.vendor && l.variantId)
+            .map((l) => l.variantId!),
         ),
       ),
     ]);
@@ -146,11 +160,14 @@ async function finish(
   }
   const vendorOf = (l: Line) =>
     l.vendor || (l.variantId ? map.get(l.variantId) : undefined);
-  const projects = parsed.map(({ q, d, lines }): ProjectOrders => {
+  const projects = parsed.map(({ q, d, lines, access }): ProjectOrders => {
     const grouped = linesByBrand(lines, vendorOf);
     const saved = new Map(q.brandOrders.map((b) => [b.vendor, b]));
     // Une marque cochée puis retirée du devis reste visible : la commande existe.
-    const names = [...grouped.keys(), ...[...saved.keys()].filter((v) => !grouped.has(v))];
+    const names = [
+      ...grouped.keys(),
+      ...[...saved.keys()].filter((v) => !grouped.has(v)),
+    ];
     const brands = names.map((vendor) => {
       const b = saved.get(vendor);
       return {
@@ -165,7 +182,10 @@ async function finish(
       };
     });
     const since =
-      d?.architectSignedAt ?? q.conversion?.acceptedAt ?? q.conversion?.updatedAt ?? null;
+      d?.architectSignedAt ??
+      q.conversion?.acceptedAt ??
+      q.conversion?.updatedAt ??
+      null;
     return {
       quoteId: q.id,
       number: q.number,
@@ -174,11 +194,17 @@ async function finish(
       owner: q.owner?.name ?? null,
       since: since?.toISOString() ?? null,
       deliveredAt: q.deliveredAt?.toISOString() ?? null,
+      access,
       brands,
       progress: projectProgress(brands, q.deliveredAt),
     };
   });
-  return { projects, shopifyError, deliveredTotal, deliveredShown: Math.min(deliveredTotal, DELIVERED_SHOWN) };
+  return {
+    projects,
+    shopifyError,
+    deliveredTotal,
+    deliveredShown: Math.min(deliveredTotal, DELIVERED_SHOWN),
+  };
 }
 
 export type BrandAction = "ordered" | "arrived";
@@ -212,7 +238,10 @@ export async function setBrandStep(
   const data =
     step === "ordered"
       ? done
-        ? { orderedAt: current?.orderedAt ?? now, ...(ref ? { reference: ref } : {}) }
+        ? {
+            orderedAt: current?.orderedAt ?? now,
+            ...(ref ? { reference: ref } : {}),
+          }
         : { orderedAt: null, arrivedAt: null }
       : done
         ? { arrivedAt: now, orderedAt: current?.orderedAt ?? now }
@@ -240,17 +269,25 @@ export async function setDelivered(
   now = new Date(),
   opts: { reason?: string; actor?: string | null } = {},
 ) {
-  const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
+  const q = await db.quote.findFirst({
+    where: { id: quoteId, shop },
+    select: { id: true },
+  });
   if (!q) return false;
   const reason = (opts.reason ?? "").trim().slice(0, 300);
   if (done) {
     const { projects } = await loadOrders(shop, null, { quoteId });
-    const missing = (projects[0]?.brands ?? []).filter((b) => !b.arrivedAt).map((b) => b.vendor);
+    const missing = (projects[0]?.brands ?? [])
+      .filter((b) => !b.arrivedAt)
+      .map((b) => b.vendor);
     if (missing.length && reason.length < 5)
       throw new DeliveryRefused(
         `Pas encore arrivé chez Mikado Deco : ${missing.join(", ")}. Rechargez la page, ou indiquez le motif d'une livraison sans ces marques.`,
       );
-    await db.quote.updateMany({ where: { id: quoteId, shop, deliveredAt: null }, data: { deliveredAt: now } });
+    await db.quote.updateMany({
+      where: { id: quoteId, shop, deliveredAt: null },
+      data: { deliveredAt: now },
+    });
     await audit({
       kind: missing.length ? "delivery.forced" : "delivery.set",
       shop,
@@ -260,8 +297,16 @@ export async function setDelivered(
     });
     return true;
   }
-  await db.quote.updateMany({ where: { id: quoteId, shop }, data: { deliveredAt: null } });
-  await audit({ kind: "delivery.unset", shop, actor: opts.actor ?? null, ref: quoteId });
+  await db.quote.updateMany({
+    where: { id: quoteId, shop },
+    data: { deliveredAt: null },
+  });
+  await audit({
+    kind: "delivery.unset",
+    shop,
+    actor: opts.actor ?? null,
+    ref: quoteId,
+  });
   return true;
 }
 
@@ -282,7 +327,9 @@ export async function setReceived(
   const line = brand?.lines.find((l) => l.key === key);
   if (!brand || !line) return false;
   const n = Math.max(0, Math.min(line.qty, Math.floor(Number(qty) || 0)));
-  const received = Object.fromEntries(brand.lines.map((l) => [l.key, l.key === key ? n : l.received]));
+  const received = Object.fromEntries(
+    brand.lines.map((l) => [l.key, l.key === key ? n : l.received]),
+  );
   const all = brand.lines.every((l) => received[l.key] >= l.qty);
   const data = {
     received: JSON.stringify(received),
@@ -307,16 +354,26 @@ export async function setSchedule(
   vendor: string,
   input: { expected?: string; revised?: string; cause?: string },
 ) {
-  const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
+  const q = await db.quote.findFirst({
+    where: { id: quoteId, shop },
+    select: { id: true },
+  });
   if (!q) return false;
-  const day = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`) : null);
-  const current = await db.brandOrder.findUnique({ where: { quoteId_vendor: { quoteId, vendor } } });
+  const day = (v?: string) =>
+    v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`) : null;
+  const current = await db.brandOrder.findUnique({
+    where: { quoteId_vendor: { quoteId, vendor } },
+  });
   const expectedAt = day(input.expected) ?? current?.expectedAt ?? null;
-  const revisedAt = input.revised === "" ? null : (day(input.revised) ?? current?.revisedAt ?? null);
+  const revisedAt =
+    input.revised === ""
+      ? null
+      : (day(input.revised) ?? current?.revisedAt ?? null);
   const cause = (input.cause ?? current?.delayCause ?? "").trim().slice(0, 200);
   const before = current?.revisedAt ?? current?.expectedAt ?? null;
   const later = !!revisedAt && !!before && revisedAt > before;
-  if (later && cause.length < 3) throw new DeliveryRefused("Indiquez la cause du nouveau délai.");
+  if (later && cause.length < 3)
+    throw new DeliveryRefused("Indiquez la cause du nouveau délai.");
   const data = { expectedAt, revisedAt, delayCause: revisedAt ? cause : "" };
   const keys: string[] = [];
   await db.$transaction(async (tx) => {
@@ -326,7 +383,10 @@ export async function setSchedule(
       update: data,
     });
     if (later) {
-      const log = await audit({ kind: "order.delay", shop, ref: b.id, detail: { quoteId } }, tx);
+      const log = await audit(
+        { kind: "order.delay", shop, ref: b.id, detail: { quoteId } },
+        tx,
+      );
       if (log) keys.push(await enqueueMail(tx, "delay-architect", log.id));
     }
   });
@@ -336,13 +396,22 @@ export async function setSchedule(
 
 registerMail("delay-architect", async (logId) => {
   const log = await db.auditLog.findUnique({ where: { id: logId } });
-  const b = log?.ref ? await db.brandOrder.findUnique({ where: { id: Number(log.ref) } }) : null;
+  const b = log?.ref
+    ? await db.brandOrder.findUnique({ where: { id: Number(log.ref) } })
+    : null;
   if (!b?.revisedAt) return null;
-  const q = await db.quote.findUnique({ where: { id: b.quoteId }, select: { id: true, number: true, title: true } });
+  const q = await db.quote.findUnique({
+    where: { id: b.quoteId },
+    select: { id: true, number: true, title: true },
+  });
   if (!q) return null;
   const to = await quoteRecipient(q.id);
   if (to.via === "mikado") return null;
-  const d = (x: Date) => x.toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels", dateStyle: "long" });
+  const d = (x: Date) =>
+    x.toLocaleDateString("fr-BE", {
+      timeZone: "Europe/Brussels",
+      dateStyle: "long",
+    });
   return {
     to: [to.email],
     subject: `Nouveau délai chez ${b.vendor} · ${q.number || `devis n° ${q.id}`}`,
@@ -355,12 +424,24 @@ registerMail("delay-architect", async (logId) => {
         {
           kind: "rows",
           rows: [
-            ...(b.expectedAt ? [{ label: "Date annoncée", value: d(b.expectedAt), muted: true }] : []),
+            ...(b.expectedAt
+              ? [
+                  {
+                    label: "Date annoncée",
+                    value: d(b.expectedAt),
+                    muted: true,
+                  },
+                ]
+              : []),
             { label: "Date révisée", value: d(b.revisedAt), strong: true },
             { label: "Cause", value: b.delayCause },
           ],
         },
-        { kind: "button", label: "Voir le suivi", href: `${appUrl()}/app/quotes/${q.id}` },
+        {
+          kind: "button",
+          label: "Voir le suivi",
+          href: `${appUrl()}/app/quotes/${q.id}`,
+        },
       ],
     }),
   };

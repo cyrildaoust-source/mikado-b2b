@@ -70,6 +70,7 @@ function ProjectName({ p }: { p: ProjectOrders }) {
           .filter(Boolean)
           .join(" · ")}
       </small>
+      {p.access.length > 0 && <small className="orders-access">Accès : {p.access.join(" · ")}</small>}
     </div>
   );
 }

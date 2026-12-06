@@ -6,6 +6,9 @@ import {
   money,
   lineTotal,
   DELIVERY_WISH_NOTE,
+  accessMissing,
+  accessSchema,
+  type DeliveryAccess,
 } from "../../domain/quote";
 const longDay = (iso: string) => {
   const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
@@ -43,13 +46,13 @@ export function PaymentTerms({
         ? 30
         : value === "deposit40"
           ? 40
-        : value === "deposit50"
-          ? 50
-          : payment === "full"
-            ? 100
-            : payment === "installments"
-              ? 30
-              : null;
+          : value === "deposit50"
+            ? 50
+            : payment === "full"
+              ? 100
+              : payment === "installments"
+                ? 30
+                : null;
     onChange({
       ...s,
       payment,
@@ -166,8 +169,8 @@ export function PaymentTerms({
           </label>
         ))}
         <p className="muted">
-          Pourcentage du montant des produits retenus après remise, hors TVA.
-          Il se recalcule lorsque les produits changent.
+          Pourcentage du montant des produits retenus après remise, hors TVA. Il
+          se recalcule lorsque les produits changent.
         </p>
         {fee && (
           <strong>
@@ -175,6 +178,7 @@ export function PaymentTerms({
           </strong>
         )}
       </fieldset>
+      {fee && <AccessFields state={s} onChange={onChange} />}
       <label>
         Livraison souhaitée
         <input
@@ -187,13 +191,112 @@ export function PaymentTerms({
       {/* Un mois, fixe : les prix peuvent changer (Cyril, 05/12/2026). */}
       <div className="validity-fixed">
         <span className="field-label">Valable jusqu’au</span>
-        <span className="validity-date">
-          {longDay(s.validity)}
-        </span>
+        <span className="validity-date">{longDay(s.validity)}</span>
         <small className="muted">
-          Un mois, recompté à chaque version PDF : les prix des marques peuvent changer.
+          Un mois, recompté à chaque version PDF : les prix des marques peuvent
+          changer.
         </small>
       </div>
     </div>
+  );
+}
+
+const KNOWS = [
+  { value: "unknown", label: "À vérifier" },
+  { value: "yes", label: "Oui" },
+  { value: "no", label: "Non" },
+] as const;
+
+/**
+ * Constat 37 : accès au lieu de livraison. L'étage, l'ascenseur, le
+ * monte-meubles et le stationnement changent la faisabilité ; Mikado Deco les
+ * lit avant de fixer une date.
+ */
+function AccessFields({
+  state: s,
+  onChange,
+}: {
+  state: QuoteState;
+  onChange: (s: QuoteState) => void;
+}) {
+  const a = s.access ?? accessSchema.parse({});
+  const set = (patch: Partial<DeliveryAccess>) =>
+    onChange({ ...s, access: { ...a, ...patch } });
+  const missing = accessMissing(s);
+  return (
+    <fieldset className="full-width delivery-access">
+      <legend>Accès au lieu de livraison</legend>
+      <label>
+        Étage
+        <input
+          value={a.floor}
+          maxLength={40}
+          placeholder="Rez, 3e, duplex 4e-5e…"
+          onChange={(e) => set({ floor: e.target.value })}
+        />
+      </label>
+      <label>
+        Ascenseur
+        <select
+          value={a.lift}
+          onChange={(e) =>
+            set({ lift: e.target.value as DeliveryAccess["lift"] })
+          }
+        >
+          {KNOWS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Monte-meubles nécessaire
+        <select
+          value={a.hoist}
+          onChange={(e) =>
+            set({ hoist: e.target.value as DeliveryAccess["hoist"] })
+          }
+        >
+          {KNOWS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Stationnement
+        <input
+          value={a.parking}
+          maxLength={300}
+          placeholder="Zone de livraison, rue piétonne, garage…"
+          onChange={(e) => set({ parking: e.target.value })}
+        />
+      </label>
+      <label>
+        Horaires possibles
+        <input
+          value={a.hours}
+          maxLength={300}
+          placeholder="Jours et heures d'accès, syndic…"
+          onChange={(e) => set({ hours: e.target.value })}
+        />
+      </label>
+      <label className="full-width">
+        Autres contraintes
+        <input
+          value={a.notes}
+          maxLength={1000}
+          placeholder="Cage d'escalier étroite, porte de 80 cm…"
+          onChange={(e) => set({ notes: e.target.value })}
+        />
+      </label>
+      <p className="muted full-width">
+        {missing.length
+          ? `À préciser : ${missing.join(" et ")}. Mikado Deco confirme la faisabilité avant de fixer la date.`
+          : "Mikado Deco relit ces informations avant de fixer la date."}
+      </p>
+    </fieldset>
   );
 }

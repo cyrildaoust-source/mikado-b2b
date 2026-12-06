@@ -16,6 +16,47 @@ export const addressSchema = z.object({
   firstName: text.default(""),
   lastName: text.default(""),
 });
+const knows = z.enum(["unknown", "yes", "no"]).default("unknown");
+export const accessSchema = z.object({
+  floor: z.string().max(40).default(""),
+  lift: knows,
+  hoist: knows,
+  parking: z.string().max(300).default(""),
+  hours: z.string().max(300).default(""),
+  notes: z.string().max(1000).default(""),
+});
+export type DeliveryAccess = z.infer<typeof accessSchema>;
+/**
+ * Accès au lieu de livraison, en lignes lisibles pour le client, le PDF et le
+ * poseur. Vide si rien n'est renseigné.
+ */
+export function accessLines(a: DeliveryAccess | undefined): string[] {
+  if (!a) return [];
+  const yn = (v: string, yes: string, no: string) => (v === "yes" ? yes : v === "no" ? no : "");
+  return [
+    a.floor.trim() && `Étage : ${a.floor.trim()}`,
+    yn(a.lift, "Ascenseur : oui", "Ascenseur : non"),
+    yn(a.hoist, "Monte-meubles : nécessaire", "Monte-meubles : non nécessaire"),
+    a.parking.trim() && `Stationnement : ${a.parking.trim()}`,
+    a.hours.trim() && `Horaires : ${a.hours.trim()}`,
+    a.notes.trim(),
+  ].filter((l): l is string => Boolean(l));
+}
+/**
+ * Ce qui manque pour juger la faisabilité d'une livraison avec Mikado Deco :
+ * l'étage et l'ascenseur. Vide sans ligne de livraison.
+ */
+export function accessMissing(s: {
+  access?: DeliveryAccess;
+  extras: { selected: boolean; deliveryFee?: boolean }[];
+}): string[] {
+  if (!s.extras.some((e) => e.selected && e.deliveryFee)) return [];
+  const a = s.access;
+  const out: string[] = [];
+  if (!a?.floor.trim()) out.push("l'étage");
+  if (!a || a.lift === "unknown") out.push("l'ascenseur");
+  return out;
+}
 /** Désignation d'un produit : le tiret sépare le produit et sa finition, partout
  *  (Cyril, 04/12/2026). Shopify écrit « Chaise - Chêne / Noir » pour une variante
  *  à deux options ; on garde « Chaise - Chêne - Noir ». Une barre sans espaces
@@ -107,6 +148,9 @@ export const quoteSchema = z
     terms: text,
     depositPercent: z.number().min(0).max(100).nullable().default(null),
     delivery: text,
+    // Constat 37 : accès au lieu de livraison (étage, ascenseur, monte-meubles,
+    // stationnement, horaires). Absent des anciennes révisions : vide.
+    access: accessSchema.default({}),
     note: text,
     currency: z.literal("EUR"),
     taxesIncluded: z.boolean(),
@@ -632,6 +676,7 @@ export function emptyQuote(_taxesIncluded = false): QuoteState {
     terms: "À convenir à la commande",
     depositPercent: null,
     delivery: "À confirmer",
+    access: accessSchema.parse({}),
     note: "Les alternatives non retenues sont exclues du total. Les options sont présentées séparément.",
     currency: "EUR",
     taxesIncluded: false,

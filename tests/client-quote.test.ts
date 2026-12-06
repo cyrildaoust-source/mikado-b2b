@@ -53,3 +53,23 @@ test("lien client : même total TVAC que le devis pour une ligne au prix de la b
   assert.equal(fiscalTotals(applyChoices(back, {})).gross, 10000);
   assert.equal(fiscalTotals(applyChoices(s, {})).gross, 10000);
 });
+
+// Constat 37 : accès au lieu de livraison.
+test("accès : lignes lisibles, manque signalé seulement avec une livraison", async () => {
+  const { accessLines, accessMissing, emptyQuote, quoteSchema } = await import("../app/domain/quote");
+  const { clientQuote, fromClientQuote } = await import("../app/domain/client-quote");
+  const s = emptyQuote();
+  assert.deepEqual(accessLines(s.access), []);
+  assert.deepEqual(accessMissing(s), []);
+  s.extras = [{ ...(s.extras[0] ?? {}), id: "liv", name: "Livraison", qty: 1, price: 0, discount: 0, deliveryFee: true, chargePercent: 5, selected: true } as never];
+  assert.deepEqual(accessMissing(s), ["l'étage", "l'ascenseur"]);
+  s.access = { floor: "2e", lift: "yes", hoist: "unknown", parking: "", hours: "matin", notes: "Porte de 80 cm" };
+  assert.deepEqual(accessMissing(s), []);
+  assert.deepEqual(accessLines(s.access), ["Étage : 2e", "Ascenseur : oui", "Horaires : matin", "Porte de 80 cm"]);
+  assert.deepEqual(fromClientQuote(clientQuote(s)).access, s.access);
+  // Ancienne révision sans le champ : accès vide.
+  const old = JSON.parse(JSON.stringify(emptyQuote()));
+  delete old.access;
+  old.project = "P";
+  assert.deepEqual(quoteSchema.parse(old).access, { floor: "", lift: "unknown", hoist: "unknown", parking: "", hours: "", notes: "" });
+});
