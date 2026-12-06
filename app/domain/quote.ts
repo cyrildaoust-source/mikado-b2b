@@ -60,9 +60,14 @@ export function accessMissing(s: {
 /** Désignation d'un produit : le tiret sépare le produit et sa finition, partout
  *  (Cyril, 04/12/2026). Shopify écrit « Chaise - Chêne / Noir » pour une variante
  *  à deux options ; on garde « Chaise - Chêne - Noir ». Une barre sans espaces
- *  (« 80/120 cm ») ne change pas. */
+ *  (« 80/120 cm ») ne change pas. « Default Title », le nom que Shopify donne à
+ *  un produit sans finition, n'est pas une finition : il disparaît (Cyril,
+ *  06/12/2026, « Suspension Luce Cilindrica S2 - Default Title »). */
 export function dashed(name: string): string {
-  return name.replace(/\s+\/\s+/g, " - ");
+  const out = name
+    .replace(/\s+\/\s+/g, " - ")
+    .replace(/\s+-\s+Default Title\s*$/i, "");
+  return out.trim() || name;
 }
 
 const baseLine = z.object({

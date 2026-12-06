@@ -46,6 +46,8 @@ test("Désignation : le tiret sépare le produit et ses options, une mesure gard
   const { dashed } = await import("../app/domain/quote");
   assert.equal(dashed("Chaise Noma - Chêne / Noir"), "Chaise Noma - Chêne - Noir");
   assert.equal(dashed("Table Ø 80/120 cm"), "Table Ø 80/120 cm");
+  assert.equal(dashed("Suspension Luce Cilindrica S2 - Default Title"), "Suspension Luce Cilindrica S2");
+  assert.equal(dashed("Default Title"), "Default Title");
   const l = lineSchema.parse({ id: "x", name: "Lampe - Laiton / Grand", qty: 1, price: 100, discount: 0, vatRate: 21 });
   assert.equal(l.name, "Lampe - Laiton - Grand");
 });

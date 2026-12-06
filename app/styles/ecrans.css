@@ -184,3 +184,39 @@
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }
+
+/* Devis sur téléphone, allégé (Cyril, 06/12/2026 : « beaucoup trop
+   d'informations et des titres sortent du cadre »). Les noms reviennent à la
+   ligne au lieu de sortir de la carte ; la référence, « Alternative non
+   retenue », « Voir la fiche » (le nom ouvre déjà la fiche) et la marge par
+   ligne (elle reste au récapitulatif) sont masqués. Sur ordinateur, rien ne
+   change. */
+@container devis (max-width: 520px) {
+  .quote-lot .product-name > strong,
+  .quote-lot .product-name > .product-name-button,
+  .quote-lot .lot-part-name > .product-name-button,
+  .quote-lot .lot-part-name > span:first-child {
+    display: block;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .quote-lot .product-name > .muted,
+  .quote-lot .lot-part-name > .muted,
+  .quote-lot .product-heading:has(> input[type="radio"]) .product-name > small,
+  .quote-lot .product-row > .product-details,
+  .quote-lot .product-row > .line-amount > .line-margin {
+    display: none;
+  }
+  /* Produits d'un lot : le nom sur toute la largeur, puis quantité, prix et
+     croix ; le nom passait sous le champ de quantité. */
+  .quote-lot .lot-part {
+    grid-template-columns: 64px minmax(0, 1fr) 36px;
+    row-gap: 4px;
+    padding: 6px 0;
+  }
+  .quote-lot .lot-part > .lot-part-name {
+    grid-column: 1 / -1;
+  }
+}
