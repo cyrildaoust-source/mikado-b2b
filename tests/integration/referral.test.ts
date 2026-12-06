@@ -62,7 +62,11 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
       "10.0.0.1",
     );
     assert.equal(r.outcome, "pending");
-    assert.equal(sent.length, 1);
+    // Alerte à Mikado Deco et, constat 89, accusé de réception au demandeur.
+    assert.equal(sent.length, 2);
+    assert.deepEqual(sent[1].to, [email]);
+    assert.match(sent[1].subject, /Demande d’accès reçue · n° \d+/);
+    assert.match(sent[1].text, /référence n° \d+/);
     // Constat 93 : l'objet ne nomme personne ; le texte garde la demande.
     assert.match(sent[0].subject, /Demande d’accès à vérifier · n° \d+/);
     assert.doesNotMatch(sent[0].subject, /Marc Filleul/);
@@ -74,7 +78,7 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
       "10.0.0.1",
     );
     assert.equal(again.outcome, "duplicate");
-    assert.equal(sent.length, 1);
+    assert.equal(sent.length, 2);
 
     let view = await referralOverview(shop, p.id);
     assert.equal(view.filleuls.length, 1);
@@ -83,8 +87,14 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
     const admin = await referralAdmin(shop);
     const req = admin.requests.find((x) => x.email === email)!;
     assert.equal(req.referrer?.id, p.id);
-    const { user, token } = await inviteFromRequest(req.id);
+    const { user, token, mailed } = await inviteFromRequest(req.id);
     assert.ok(token.length > 20);
+    // Constat 89 : le lien part au demandeur, avec la référence de sa demande.
+    assert.equal(mailed, true);
+    const invited = sent.at(-1)!;
+    assert.deepEqual(invited.to, [email]);
+    assert.match(invited.subject, new RegExp(`demande n° ${req.id}`));
+    assert.ok(invited.text.includes(`/invitation/${token}`));
     assert.equal(user.referredById, p.id);
     assert.equal((await db.firmProfile.findUnique({ where: { userId: user.id } }))?.name, "Atelier M");
     await assert.rejects(() => inviteFromRequest(req.id), /déjà traitée/);
@@ -169,14 +179,25 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
 });
 
 test("écarter une demande, relier à la main, pas de boucle", async () => {
-  setMailTransport(async () => ({ sent: true, id: "x" }));
+  const sent: Mail[] = [];
+  setMailTransport(async (m) => (sent.push(m), { sent: true, id: "x" }));
   try {
     const a = await architect("A");
     const b = await architect("B");
-    await createReferralRequest(a, { name: "Zoé", firm: "Studio Z", email: mail(), vat: vat() }, "");
+    const zoe = mail();
+    await createReferralRequest(a, { name: "Zoé", firm: "Studio Z", email: zoe, vat: vat() }, "");
     const req = (await referralAdmin(shop)).requests.find((r) => r.referrer?.id === a.id)!;
-    await dismissRequest(req.id);
+    // Constat 89 : le refus est annoncé au demandeur, avec sa référence.
+    assert.deepEqual(await dismissRequest(req.id), { mailed: true });
+    assert.deepEqual(sent.at(-1)!.to, [zoe]);
+    assert.match(sent.at(-1)!.subject, new RegExp(`n° ${req.id}`));
     await assert.rejects(() => dismissRequest(req.id), /déjà traitée/);
+    // Demande abusive : écartée sans message.
+    await createReferralRequest(a, { name: "Spam", firm: "Spam", email: mail(), vat: vat() }, "");
+    const spam = (await referralAdmin(shop)).requests.find((r) => r.name === "Spam")!;
+    const before = sent.length;
+    assert.deepEqual(await dismissRequest(spam.id, false), { mailed: false });
+    assert.equal(sent.length, before);
 
     assert.equal(await setReferrer(b.id, a.id), "changed");
     // Le même lien une seconde fois : rien ne change, et la page le dit.

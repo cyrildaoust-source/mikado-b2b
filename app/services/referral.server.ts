@@ -493,7 +493,25 @@ export async function createReferralRequest(
       ].join("\n"),
       replyTo: email,
       idempotencyKey: `referral-request-${r.id}`,
+      tag: `referral-request-${r.id}`,
     });
+    // Constat 89 : accusé de réception au demandeur, avec sa référence.
+    await sendMail({
+      to: [email],
+      subject: `Demande d’accès reçue · n° ${r.id}`,
+      text: [
+        `Bonjour ${firstName(input.name) || input.name},`,
+        "",
+        `Mikado Deco a bien reçu votre demande d'accès à ${APP_NAME} (référence n° ${r.id}).`,
+        "Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse.",
+        "Une question ? Répondez simplement à cet e-mail.",
+        "",
+        "Mikado Deco",
+      ].join("\n"),
+      replyTo: mikadoAlertEmail(),
+      idempotencyKey: `referral-ack-${r.id}`,
+      tag: `referral-ack-${r.id}`,
+    }).catch(() => null);
     return { outcome: "pending" };
   }
 
@@ -637,15 +655,59 @@ export async function inviteFromRequest(id: number) {
     await tx.referralRequest.update({ where: { id }, data: { userId: u.id } });
     return u;
   });
-  return { user, token: await createInvite(user.id) };
+  // Constat 89 : la décision part au demandeur, avec le lien, sans relais à la main.
+  const token = await createInvite(user.id);
+  const sent = await sendMail({
+    to: [r.email],
+    subject: `Votre accès à ${APP_NAME} est ouvert · demande n° ${r.id}`,
+    text: [
+      `Bonjour ${firstName(r.name) || r.name},`,
+      "",
+      `Votre demande d'accès à ${APP_NAME} (référence n° ${r.id}) est acceptée.`,
+      "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
+      `${appUrl()}/invitation/${token}`,
+      "",
+      ...(await startingRate(user.id)),
+      "Une question ? Répondez simplement à cet e-mail.",
+      "",
+      "Mikado Deco",
+    ].join("\n"),
+    replyTo: mikadoAlertEmail(),
+    idempotencyKey: `referral-invited-${r.id}`,
+    tag: `referral-invited-${r.id}`,
+  });
+  if (!sent.sent) await audit({ kind: "welcome.failed", ref: user.id, detail: { reason: sent.reason } });
+  return { user, token, mailed: sent.sent };
 }
 
-export async function dismissRequest(id: number) {
+/**
+ * Écarte une demande. Par défaut, le demandeur en est prévenu (constat 89) ;
+ * `notify: false` pour une demande manifestement abusive.
+ */
+export async function dismissRequest(id: number, notify = true) {
+  const r = await db.referralRequest.findUnique({ where: { id }, select: { email: true, name: true } });
   const done = await db.referralRequest.updateMany({
     where: { id, status: "open" },
     data: { status: "dismissed", handledAt: new Date() },
   });
-  if (!done.count) throw new ReferralRefused("Demande déjà traitée.");
+  if (!done.count || !r) throw new ReferralRefused("Demande déjà traitée.");
+  if (!notify) return { mailed: false };
+  const sent = await sendMail({
+    to: [r.email],
+    subject: `Votre demande d’accès · n° ${id}`,
+    text: [
+      `Bonjour ${firstName(r.name) || r.name},`,
+      "",
+      `Mikado Deco n'ouvre pas d'accès à ${APP_NAME} pour votre demande (référence n° ${id}).`,
+      "Pour en parler, répondez simplement à cet e-mail.",
+      "",
+      "Mikado Deco",
+    ].join("\n"),
+    replyTo: mikadoAlertEmail(),
+    idempotencyKey: `referral-dismissed-${id}`,
+    tag: `referral-dismissed-${id}`,
+  });
+  return { mailed: sent.sent };
 }
 
 /** Mikado Deco relie (ou détache) un compte existant à un parrain. */
