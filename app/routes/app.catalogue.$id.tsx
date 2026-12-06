@@ -7,13 +7,15 @@ import {
   useActionData,
   useLoaderData,
   useNavigation,
+  useRouteError,
+  isRouteErrorResponse,
   useSubmit,
   redirect,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
 import { canCreateQuotes, context, ownerScope } from "../services/context.server";
-import { getCatalogProduct } from "../services/catalog.server";
+import { CatalogDataError, getCatalogProduct } from "../services/catalog.server";
 import {
   addToQuote,
   openQuotes,
@@ -44,7 +46,16 @@ export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!canCreateQuotes(c)) throw redirect("/app");
-  const product = await getCatalogProduct(c.admin, String(params.id));
+  // Constat 06 : une erreur Shopify ou une fiche illisible reste explicite.
+  const product = await getCatalogProduct(c.admin, String(params.id)).catch((e) => {
+    console.error(`[catalogue] fiche ${params.id} :`, e);
+    throw data(
+      e instanceof CatalogDataError
+        ? "Les données de cette fiche sont incomplètes dans Shopify. Mikado Deco a été prévenu par le journal."
+        : "Shopify n'a pas répondu pour cette fiche.",
+      { status: e instanceof CatalogDataError ? 502 : 503 },
+    );
+  });
   if (!product) throw new Response("Produit introuvable", { status: 404 });
   const [quotes, panel] = await Promise.all([
     openQuotes(c.shop, ownerScope(c)),
@@ -334,6 +345,12 @@ export default function Product() {
           {product.leadTime && (
             <p className="product-lead">{product.leadTime}</p>
           )}
+          {!!product.hiddenVariants && (
+            <p className="notice">
+              {`${product.hiddenVariants} finition${product.hiddenVariants > 1 ? "s" : ""} masquée${product.hiddenVariants > 1 ? "s" : ""} : données incomplètes dans le catalogue. `}
+              <a href={priceRequest(product.numericId, product.title)}>Demander un prix</a>
+            </p>
+          )}
           <FinishPicker
             options={product.options}
             variants={product.productVariants}
@@ -539,6 +556,55 @@ export default function Product() {
           title={product.title}
         />
       )}
+    </main>
+  );
+}
+
+/** Demande de prix préremplie : la référence de la fiche, rien d'autre. */
+const priceRequest = (id: string, title = "") =>
+  `mailto:shop@mikadodeco.be?subject=${encodeURIComponent(
+    `Demande de prix · ${title || `fiche ${id}`}`,
+  )}&body=${encodeURIComponent(
+    `Bonjour,\n\nPouvez-vous me donner le prix et les finitions disponibles pour ${title || "ce produit"} (fiche ${id}) ?\n\nMerci.`,
+  )}`;
+
+/**
+ * Constat 06 : une fiche qui ne s'ouvre pas le dit, garde la recherche à un
+ * clic et propose une demande de prix sur cette référence.
+ */
+export function ErrorBoundary() {
+  const error = useRouteError();
+  // Réponse d'authentification Shopify (HTML) : traitée par la page parente.
+  if (isRouteErrorResponse(error) && typeof error.data === "string" && error.data.includes("<"))
+    throw error;
+  const id = typeof window === "undefined" ? "" : location.pathname.split("/").pop() || "";
+  const status = isRouteErrorResponse(error) ? error.status : 500;
+  const detail =
+    isRouteErrorResponse(error) && typeof error.data === "string"
+      ? error.data
+      : "Cette fiche n'a pas pu s'afficher.";
+  return (
+    <main className="workspace error-page">
+      <div className="error-card">
+        <p className="error-code">{status === 404 ? "Erreur 404" : "Fiche indisponible"}</p>
+        <h1>{status === 404 ? "Produit introuvable" : "Cette fiche ne s'ouvre pas"}</h1>
+        <p>
+          {status === 404
+            ? "Ce produit n'est plus au catalogue, ou le lien est incomplet."
+            : `${detail} Les autres fiches restent accessibles.`}
+        </p>
+        <div className="error-actions">
+          <button type="button" className="button primary" onClick={() => history.back()}>
+            Revenir à la recherche
+          </button>
+          <a className="button" href={priceRequest(id)}>
+            Demander un prix
+          </a>
+          <a className="button" href="/app/catalogue">
+            Ouvrir le catalogue
+          </a>
+        </div>
+      </div>
     </main>
   );
 }

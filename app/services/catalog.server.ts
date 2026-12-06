@@ -51,6 +51,8 @@ export type CatalogProduct = CatalogCard & {
   images: { url: string; alt: string }[];
   options: { name: string; values: string[] }[];
   productVariants: CatalogVariant[];
+  /** Variantes écartées parce que leurs données Shopify sont illisibles. */
+  hiddenVariants?: number;
 };
 
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
@@ -127,7 +129,7 @@ type RawCard = {
   priceRangeV2: {
     minVariantPrice: { amount: string };
     maxVariantPrice: { amount: string };
-  };
+  } | null;
   variantsCount: { count: number } | null;
   leadTime?: { value: string } | null;
 };
@@ -142,8 +144,8 @@ function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
     status: p.status,
     image: p.featuredMedia?.preview?.image?.url || "",
     imageAlt: p.featuredMedia?.preview?.image?.altText || p.title,
-    minPrice: netPrice(p.priceRangeV2.minVariantPrice.amount, taxesIncluded),
-    maxPrice: netPrice(p.priceRangeV2.maxVariantPrice.amount, taxesIncluded),
+    minPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.minVariantPrice.amount, taxesIncluded) : NaN,
+    maxPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.maxVariantPrice.amount, taxesIncluded) : NaN,
     variants: p.variantsCount?.count ?? 1,
     leadTime: leadTimeLabel(p.leadTime?.value, p.vendor),
   };
@@ -364,26 +366,56 @@ export async function getCatalogProduct(
   );
   const p = data.product;
   if (!p || !isVisible(p, rules)) return null;
+  // Constat 06 : une variante illisible (prix, options) ne fait plus tomber la
+  // fiche. Elle est écartée et signalée ; les variantes fiables restent.
+  const productVariants = (p.variants?.nodes ?? []).flatMap((v) => {
+    try {
+      return [{
+        id: v.id,
+        title: v.title,
+        sku: v.sku || "",
+        price: netPrice(v.price, info.taxesIncluded),
+        options: v.selectedOptions ?? [],
+        image: v.media?.nodes[0]?.preview?.image?.url || "",
+      }];
+    } catch (e) {
+      console.error(`[catalogue] fiche ${numericId}, variante ${v.id} écartée :`, e);
+      return [];
+    }
+  });
+  if (!productVariants.length) throw new CatalogDataError(numericId);
+  const prices = productVariants.map((v) => v.price);
+  let base: CatalogCard;
+  try {
+    base = card(p, info.taxesIncluded);
+  } catch {
+    base = card({ ...p, priceRangeV2: null }, info.taxesIncluded);
+  }
   return {
-    ...card(p, info.taxesIncluded),
-    description: p.description,
+    ...base,
+    // Fourchette refaite sur les variantes fiables, au besoin.
+    minPrice: Number.isFinite(base.minPrice) ? base.minPrice : Math.min(...prices),
+    maxPrice: Number.isFinite(base.maxPrice) ? base.maxPrice : Math.max(...prices),
+    hiddenVariants: (p.variants?.nodes.length ?? 0) - productVariants.length,
+    description: p.description ?? "",
     specs: productSpecs(specs.product?.metafields.nodes || []),
     models3d: withSpecs
       ? productModels3d(specs.product?.metafields.nodes || [], p.vendor, brandLibraries(rules))
       : null,
-    images: p.media.nodes
+    images: (p.media?.nodes ?? [])
       .filter((m) => m.image?.url)
       .map((m) => ({ url: m.image!.url, alt: m.image!.altText || p.title })),
-    options: p.options.filter((o) => o.name !== "Title"),
-    productVariants: p.variants.nodes.map((v) => ({
-      id: v.id,
-      title: v.title,
-      sku: v.sku || "",
-      price: netPrice(v.price, info.taxesIncluded),
-      options: v.selectedOptions,
-      image: v.media.nodes[0]?.preview?.image?.url || "",
-    })),
+    options: (p.options ?? []).filter((o) => o.name !== "Title"),
+    productVariants,
   };
+}
+
+/** Fiche dont aucune variante n'est lisible : erreur fournisseur explicite. */
+export class CatalogDataError extends Error {
+  constructor(readonly numericId: string) {
+    super("Les données de cette fiche sont incomplètes dans Shopify.");
+    this.name = "CatalogDataError";
+  }
 }
 
 // ——— Démonstration : catalogue fictif, sans appel à Shopify ———
