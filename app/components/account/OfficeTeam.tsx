@@ -28,8 +28,10 @@ export function OfficeTeamCard({
       <div className="office-team-head">
         <h2 id="office-team-title">Équipe</h2>
         <p className="muted">
-          Vos collègues signent leurs devis au nom du bureau. Leurs commandes
-          comptent pour votre statut commun. Une autre structure, à un autre
+          Vos collègues signent leurs devis au nom du bureau, sauf ceux que
+          vous limitez à la préparation. Leurs commandes comptent pour votre
+          statut commun. Pendant un congé ou après un départ, transférez leurs
+          devis à un autre membre. Une autre structure, à un autre
           numéro, passe par le parrainage.
         </p>
       </div>
@@ -58,9 +60,20 @@ export function OfficeTeamCard({
                       : `invité le ${day(m.createdAt)}`}
               </small>
             </span>
+            {!m.owner && m.active && !m.canCommit && (
+              <small className="muted office-right">Prépare sans engager le bureau</small>
+            )}
             {editable && !m.owner && m.active && (
               <Form method="post" className="office-actions">
                 <input type="hidden" name="colleague" value={m.id} />
+                {/* Constat 03 : préparer sans envoyer, commander ni contresigner. */}
+                <button
+                  name="intent"
+                  value={m.canCommit ? "commit-off" : "commit-on"}
+                  disabled={busy}
+                >
+                  {m.canCommit ? "Limiter à la préparation" : "Autoriser à engager le bureau"}
+                </button>
                 {!m.ready && (
                   <button name="intent" value="reinvite" disabled={busy}>
                     Renvoyer l’invitation
@@ -77,6 +90,29 @@ export function OfficeTeamCard({
                   }}
                 >
                   Retirer l’accès
+                </button>
+              </Form>
+            )}
+            {editable && !m.me && team.members.filter((o) => o.active && o.id !== m.id).length > 0 && (
+              <Form method="post" className="office-actions office-transfer">
+                <input type="hidden" name="colleague" value={m.id} />
+                <label>
+                  Reprise de ses devis par
+                  <select name="to" defaultValue="">
+                    <option value="" disabled>
+                      Choisir
+                    </option>
+                    {team.members
+                      .filter((o) => o.active && o.id !== m.id)
+                      .map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <button name="intent" value="transfer" disabled={busy}>
+                  Transférer
                 </button>
               </Form>
             )}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import db from "../db.server";
+import { audit } from "./audit-log.server";
 import { createInvite, normalizeEmail } from "./auth.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { APP_NAME } from "../domain/brand";
@@ -61,6 +62,7 @@ export async function officeTeam(userId: number) {
       passwordHash: true,
       lastLoginAt: true,
       createdAt: true,
+      canCommit: true,
     },
   });
   return {
@@ -198,6 +200,38 @@ export async function reinviteColleague(userId: number, colleagueId: number) {
  * Retire un collègue du bureau : son accès est coupé, ses devis restent.
  * Mikado Deco peut le rouvrir depuis « Accès ».
  */
+/** Constat 03 : la personne qui a créé le bureau règle le droit d'engager. */
+export async function setColleagueCommit(userId: number, colleagueId: number, canCommit: boolean) {
+  const owner = await ownerOnly(userId);
+  const done = await db.user.updateMany({
+    where: { id: colleagueId, officeId: owner.id, active: true },
+    data: { canCommit },
+  });
+  if (!done.count) throw new OfficeRefused("Ce collègue n'est plus dans le bureau.");
+  await audit({ kind: "office.commit", actor: String(owner.id), ref: colleagueId, detail: { canCommit } });
+}
+
+/**
+ * Constat 03 : reprise des dossiers (congés, départ). Les devis d'un membre
+ * passent à un autre membre actif du bureau ; les signatures déjà posées
+ * gardent leur auteur.
+ */
+export async function transferQuotes(userId: number, fromId: number, toId: number) {
+  const owner = await ownerOnly(userId);
+  if (fromId === toId) throw new OfficeRefused("Choisissez un autre membre du bureau.");
+  const members = await db.user.findMany({
+    where: { id: { in: [fromId, toId] }, OR: [{ id: owner.id }, { officeId: owner.id }] },
+    select: { id: true, active: true },
+  });
+  const from = members.find((m) => m.id === fromId);
+  const to = members.find((m) => m.id === toId);
+  if (!from || !to) throw new OfficeRefused("Ces comptes ne sont pas dans votre bureau.");
+  if (!to.active) throw new OfficeRefused("Le compte qui reprend les devis doit être actif.");
+  const done = await db.quote.updateMany({ where: { ownerId: fromId }, data: { ownerId: toId } });
+  await audit({ kind: "office.transfer", actor: String(owner.id), ref: fromId, detail: { to: toId, quotes: done.count } });
+  return done.count;
+}
+
 export async function removeColleague(userId: number, colleagueId: number) {
   const owner = await ownerOnly(userId);
   const done = await db.user.updateMany({

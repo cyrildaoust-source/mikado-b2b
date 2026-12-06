@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { assertFrozenPricesTrusted } from "./price-source.server";
 import type { Admin } from "./shopify-api.server";
 import { quoteRecipient } from "./recipient.server";
-import { requireVerifiedIdentity } from "./identity.server";
+import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import type { ProDeposit } from "../domain/pro-deposit";
 import db from "../db.server";
@@ -244,6 +244,7 @@ export async function orderDirect(
   const input = directOrderSchema.parse(raw);
   const b = await directOrderBasis(shop, quoteId, version, actor.id, meta.admin ?? null);
   await requireVerifiedIdentity(actor.id);
+  await requireCommitRight(actor.id);
   // Constat 75 : l'engagement porte sur le montant affiché, rien d'autre.
   const shown = { ...b.billing, deposit: proDepositFor(b.billing.net) };
   if (String(raw.seal ?? "") !== offerSeal(shown))
@@ -441,6 +442,7 @@ export async function signDecision(
   const { d, allowed, ownedByArchitect, house } = await loadForActor(shop, quoteId, actor);
   if (!allowed) throw Error("Seul l'architecte du devis peut contresigner.");
   await requireVerifiedIdentity(actor?.id);
+  await requireCommitRight(actor?.id);
   if (d.status !== "accepted") throw Error("Cette acceptation est déjà contresignée.");
   if (!d.revision.pricesVerifiedAt)
     await assertFrozenPricesTrusted(admin, quoteSchema.parse(JSON.parse(d.revision.state)));

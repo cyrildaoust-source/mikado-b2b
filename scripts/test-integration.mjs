@@ -51,6 +51,7 @@ try {
       "tests/integration/sessions.test.ts",
       "tests/integration/signup-neutral.test.ts",
       "tests/integration/retention.test.ts",
+      "tests/integration/office-rights.test.ts",
       "tests/integration/reset.test.ts",
     ],
   ]) {

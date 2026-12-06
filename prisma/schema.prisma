@@ -146,6 +146,8 @@ model User {
   email        String    @unique
   /// Augmente à chaque changement de mot de passe ou déconnexion globale : les anciennes sessions tombent.
   sessionVersion Int     @default(0)
+  /// Faux : le collègue prépare et modifie, sans envoyer au client, commander ni contresigner (constat 03).
+  canCommit      Boolean @default(true)
   name         String
   role         String    @default("architect")
   /// Compte boutique de Mikado Deco (rôle architect) : fait des devis comme un

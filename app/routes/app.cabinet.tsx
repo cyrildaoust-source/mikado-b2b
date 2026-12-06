@@ -29,6 +29,8 @@ import {
   officeTeam,
   OfficeRefused,
   reinviteColleague,
+  setColleagueCommit,
+  transferQuotes,
   removeColleague,
 } from "../services/office.server";
 import { withFullName } from "../domain/person";
@@ -121,6 +123,14 @@ export async function action({ request }: ActionFunctionArgs) {
       return r.mailed
         ? { ok: "Nouvelle invitation envoyée, valable 7 jours. L'ancien lien ne fonctionne plus." }
         : { error: "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco." };
+    }
+    if (intent === "commit-on" || intent === "commit-off") {
+      await setColleagueCommit(t.id, Number(form.get("colleague")), intent === "commit-on");
+      return { ok: intent === "commit-on" ? "Ce collègue peut à nouveau engager le bureau." : "Ce collègue prépare ; il n'envoie plus, ne commande plus et ne contresigne plus." };
+    }
+    if (intent === "transfer") {
+      const n = await transferQuotes(t.id, Number(form.get("colleague")), Number(form.get("to")));
+      return { ok: `${n} devis transféré${n > 1 ? "s" : ""}.` };
     }
     if (intent === "remove") {
       await removeColleague(t.id, Number(form.get("colleague")));

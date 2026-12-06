@@ -3,7 +3,7 @@ import db from "../db.server";
 import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
 import { quoteSchema, reference } from "../domain/quote";
 import type { Seller } from "../domain/seller";
-import { requireVerifiedIdentity } from "./identity.server";
+import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 
 /**
  * Lien en ligne d'un devis. Le jeton (32 octets aléatoires) n'est jamais
@@ -42,6 +42,7 @@ export async function createShare(
   userId: number | null,
 ) {
   await requireVerifiedIdentity(userId);
+  await requireCommitRight(userId);
   const token = randomBytes(32).toString("base64url");
   const share = await db.$transaction(async (tx) => {
     const q = await tx.quote.findFirst({
