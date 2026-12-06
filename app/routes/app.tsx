@@ -299,6 +299,28 @@ type NavUser = { name: string; role: string } | null | undefined;
 /** Barre du haut. Sur téléphone, les liens passent dans un panneau qui
  * s'ouvre sous la barre, par-dessus la page : Échap, un clic en dehors ou
  * un changement de page le referment. */
+/**
+ * Éléments à neutraliser pendant que le menu est ouvert : tout ce qui
+ * entoure la barre jusqu'au corps de page, et dans la barre tout ce qui ne
+ * contient pas un élément gardé (les liens du menu, le bouton « Fermer »).
+ */
+function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
+  const kept = keep.filter((k): k is HTMLElement => !!k);
+  const out: HTMLElement[] = [];
+  const walk = (el: HTMLElement) => {
+    for (const child of Array.from(el.children) as HTMLElement[]) {
+      if (kept.includes(child)) continue;
+      if (kept.some((k) => child.contains(k))) walk(child);
+      else if (!child.classList.contains("pro-nav-scrim")) out.push(child);
+    }
+  };
+  walk(nav);
+  for (let el: HTMLElement | null = nav; el && el !== document.body; el = el.parentElement)
+    for (const sib of Array.from(el.parentElement?.children ?? []) as HTMLElement[])
+      if (sib !== el && !(sib instanceof HTMLScriptElement)) out.push(sib);
+  return out;
+}
+
 function ProNav({
   demo,
   user,
@@ -342,10 +364,31 @@ function ProNav({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
+  // Constat 52 : menu ouvert, le focus va au premier lien et la page
+  // derrière (et le reste de la barre, sauf « Fermer ») sort du parcours au
+  // clavier. À la fermeture, le focus revient sur le bouton.
+  const navRef = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!open || !nav) {
+      if (wasOpen.current && !open && document.activeElement === document.body)
+        toggle.current?.focus();
+      wasOpen.current = open;
+      return;
+    }
+    wasOpen.current = true;
+    const links = nav.querySelector<HTMLElement>("#pro-nav-links");
+    const hidden = backgroundOf(nav, [links, toggle.current]);
+    hidden.forEach((el) => el.setAttribute("inert", ""));
+    links?.querySelector<HTMLElement>("a, button")?.focus();
+    return () => hidden.forEach((el) => el.removeAttribute("inert"));
+  }, [open]);
   useMenus();
   const account = demo ? "Mode local · catalogue fictif" : user?.name;
   return (
     <nav
+      ref={navRef}
       className={`pro-nav${open ? " menu-open" : ""}`}
       aria-label="Navigation principale"
     >
