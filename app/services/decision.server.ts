@@ -432,20 +432,26 @@ export async function reopenDecision(shop: string, quoteId: number, actor: Actor
   if (!allowed) throw Error("Seul l'architecte du devis peut le rouvrir.");
   if (d.status !== "accepted")
     throw Error("Une acceptation contresignée ne se rouvre plus ici. Contactez Mikado Deco.");
-  await db.$transaction([
-    db.quoteDecision.update({
-      where: { id: d.id },
-      data: { status: "reopened", reopenedAt: new Date() },
-    }),
-    db.quote.updateMany({
+  // Constat 73 : l'écriture exige que la décision soit encore « accepted ».
+  // Une contresignature arrivée entre la lecture et l'écriture gagne : rien
+  // n'est rouvert et toute la transaction est annulée.
+  await db.$transaction(async (tx) => {
+    const now = new Date();
+    const moved = await tx.quoteDecision.updateMany({
+      where: { id: d.id, status: "accepted" },
+      data: { status: "reopened", reopenedAt: now },
+    });
+    if (moved.count !== 1)
+      throw Error("Ce devis vient d'être contresigné : il ne se rouvre plus. Rechargez la page.");
+    await tx.quote.updateMany({
       where: { id: quoteId, status: "accepted" },
       data: { status: "draft" },
-    }),
-    db.quoteShare.updateMany({
+    });
+    await tx.quoteShare.updateMany({
       where: { quoteId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    }),
-  ]);
+      data: { revokedAt: now },
+    });
+  });
 }
 
 const readBilling = (raw: string | null): BillingSnapshot | null => {

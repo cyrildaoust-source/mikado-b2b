@@ -362,3 +362,22 @@ test("commande directe : remise modifiée entre aperçu et clic, nouvel accord e
   assert.equal(JSON.parse(d.billing!).net, after.net);
   await db.architectClass.delete({ where: { id: cls.id } });
 });
+
+// Audit, constat 73 : contresigner et rouvrir en même temps, dans les deux
+// ordres. Une seule transition gagne ; une signature n'est jamais écrasée.
+test("contresignature et réouverture simultanées : une seule transition", async () => {
+  for (const order of ["sign-first", "reopen-first"] as const) {
+    const { u, q, token } = await setup();
+    await acceptProposal(token, form({}));
+    const me = { id: u.id, role: "architect", name: "Archi Test" };
+    const sign = () => signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" });
+    const reopen = () => reopenDecision(shop, q.id, me);
+    const r = await Promise.allSettled(order === "sign-first" ? [sign(), reopen()] : [reopen(), sign()]);
+    assert.equal(r.filter((x) => x.status === "fulfilled").length, 1, order);
+    const all = await db.quoteDecision.findMany({ where: { quoteId: q.id } });
+    assert.equal(all.length, 1);
+    const quote = await db.quote.findUniqueOrThrow({ where: { id: q.id } });
+    if (all[0].status === "signed") assert.equal(quote.status, "accepted", "signé : jamais remis en brouillon");
+    else assert.equal(all[0].status, "reopened");
+  }
+});
