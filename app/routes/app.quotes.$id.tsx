@@ -69,6 +69,7 @@ import {
   orderDirect,
   reopenDecision,
   signDecision,
+  signPreview,
 } from "../services/decision.server";
 import { clientIp } from "../services/auth.server";
 import {
@@ -122,6 +123,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     odooUrl: c.demo ? null : odooPublicUrl(),
     share: await activeShare(q.id),
     decision: await currentDecision(q.id),
+    // Constat 33 : le coût pro de la sélection finale, vu avant de contresigner.
+    signPreview: await signPreview(c.shop, q.id, signer(c)),
     feedbacks: await quoteFeedbacks(q.id),
     // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
     orders:
@@ -334,6 +337,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
         firstName: form.get("firstName") ?? "",
         lastName: form.get("lastName") ?? "",
         confirm: form.get("confirm") ?? "",
+        seal: form.get("seal") ?? "",
       }, c.admin);
       return { ok: "Contresigné. Mikado Deco a reçu la commande pour facturation." };
     }

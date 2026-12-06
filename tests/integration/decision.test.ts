@@ -17,9 +17,13 @@ import {
   remindOverdue,
   reopenDecision,
   signDecision,
+  signPreview,
 } from "../../app/services/decision.server";
 
 const shop = `decision-${Date.now()}.local`;
+/** Empreinte du montant affiché avant la contresignature (constat 33). */
+const sealOf = async (quoteId: number, actor: { id: number; role: string; name: string } | null) =>
+  (await signPreview(shop, quoteId, actor))?.seal ?? "";
 const line = (id: string, price: number, extra: object = {}) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price, ...extra });
 
@@ -83,7 +87,7 @@ test("acceptation : montants refaits côté serveur, première décision seuleme
     /Seul l'architecte/,
   );
   const me = { id: u.id, role: "architect", name: "Archi Test" };
-  await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" });
+  await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on", seal: await sealOf(q.id, me) });
   const st = await architectStatus(shop, u.id);
   const discount = st?.current?.discount ?? 0;
   const row = (await invoiceQueue(shop)).find((r) => r.quoteId === q.id)!;
@@ -169,7 +173,7 @@ test("révision : l'architecte rouvre, le lien est retiré, rappel unique après
   // Rien n'est facturé : la ligne reste en attente de contresignature,
   // et l'architecte peut encore signer après 48 h (rappel seulement).
   assert.equal((await invoiceQueue(shop)).find((r) => r.id === d.id)?.status, "accepted");
-  await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" });
+  await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on", seal: await sealOf(q.id, me) });
   assert.equal((await invoiceQueue(shop)).find((r) => r.id === d.id)?.status, "signed");
 });
 
@@ -243,7 +247,7 @@ test("bureau non vérifié : ni commande directe ni contresignature", async () =
   await assert.rejects(() => orderDirect(shop, q2.id, 1, me, order), IdentityPending);
   await assert.rejects(() => createShare(shop, q2.id, 1, u.id), IdentityPending);
   await confirmIdentity(u.id, null);
-  await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" });
+  await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on", seal: await sealOf(q.id, me) });
   assert.equal((await currentDecision(q.id))!.status, "signed");
 });
 
@@ -325,7 +329,7 @@ test("débiteur figé : changer le type du compte après publication ou accord n
   assert.equal(r.debtor, "architect");
   await acceptProposal(token, form({}));
   await db.user.update({ where: { id: u.id }, data: { house: true } });
-  await signDecision(shop, q.id, { id: u.id, role: "architect", name: "Archi Test" }, { name: "Archi Test", confirm: "on" });
+  await signDecision(shop, q.id, { id: u.id, role: "architect", name: "Archi Test" }, { name: "Archi Test", confirm: "on", seal: await sealOf(q.id, { id: u.id, role: "architect", name: "Archi Test" }) });
   const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id, status: "signed" } });
   assert.equal(JSON.parse(d.billing!).kind, "architect");
 
@@ -373,7 +377,8 @@ test("contresignature et réouverture simultanées : une seule transition", asyn
     const { u, q, token } = await setup();
     await acceptProposal(token, form({}));
     const me = { id: u.id, role: "architect", name: "Archi Test" };
-    const sign = () => signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" });
+    const seal = await sealOf(q.id, me);
+    const sign = () => signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on", seal });
     const reopen = () => reopenDecision(shop, q.id, me);
     const r = await Promise.allSettled(order === "sign-first" ? [sign(), reopen()] : [reopen(), sign()]);
     assert.equal(r.filter((x) => x.status === "fulfilled").length, 1, order);
@@ -437,4 +442,48 @@ test("PDF signé : sélection acceptée en tête, annexe datée, sans IP dans la
   assert.doesNotMatch(p1, /203\.0\.113\.9/);
   assert.match(page(2), /PROPOSITION INITIALE/);
   void u;
+});
+
+// Audit, constats 32 et 33 : avant de contresigner, l'architecte voit la vente
+// finale du client et son coût pro. Il ne s'engage que sur le montant affiché.
+test("contresignature : vente finale et coût pro affichés, montant changé refusé", async () => {
+  const { u, q, token } = await setup();
+  const me = { id: u.id, role: "architect", name: "Archi Test" };
+  const cls = await db.architectClass.create({ data: { name: `Lin ${Date.now()}`, discount: 10, threshold: 999999999 } });
+  await db.user.update({ where: { id: u.id }, data: { classId: cls.id } });
+  try {
+    await acceptProposal(token, form({ groups: { g: "b" }, options: { opt: true } }));
+
+    // Vente finale : la ligne b et l'option, pas l'offre initiale (ligne a).
+    const cur = (await currentDecision(q.id))!;
+    assert.deepEqual(
+      cur.lines.map((l) => [l.name, l.kind]),
+      [["b", "product"], ["opt", "option"], [cur.lines[2].name, "delivery"]],
+    );
+    assert.equal(cur.net, 105000);
+
+    // Coût pro : 1 000 moins 10 % = 900, livraison 5 % = 45, soit 945 HTVA.
+    const p = (await signPreview(shop, q.id, me))!;
+    assert.equal(p.kind, "architect");
+    assert.equal(p.net, 94500);
+    assert.equal(await signPreview(shop, q.id, { id: 999999, role: "admin", name: "X" }), null);
+
+    // La classe change entre l'affichage et le clic : refus, rien d'écrit.
+    await db.architectClass.update({ where: { id: cls.id }, data: { discount: 25 } });
+    await assert.rejects(
+      () => signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on", seal: p.seal }),
+      /a changé depuis l'affichage/,
+    );
+    await assert.rejects(() => signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" }), /a changé/);
+    assert.equal((await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id } })).status, "accepted");
+
+    const again = (await signPreview(shop, q.id, me))!;
+    await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on", seal: again.seal });
+    const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id } });
+    assert.equal(JSON.parse(d.billing!).net, again.net);
+    assert.equal(await signPreview(shop, q.id, me), null, "plus rien à contresigner");
+  } finally {
+    await db.user.update({ where: { id: u.id }, data: { classId: null } });
+    await db.architectClass.delete({ where: { id: cls.id } });
+  }
 });

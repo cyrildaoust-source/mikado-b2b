@@ -1,6 +1,6 @@
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
-import type { CurrentDecision } from "../../services/decision.server";
+import type { CurrentDecision, SignPreview } from "../../services/decision.server";
 import { splitName } from "../../domain/person";
 
 const when = (iso: string) =>
@@ -16,10 +16,12 @@ const when = (iso: string) =>
  */
 export function DecisionPanel({
   decision: d,
+  signPreview = null,
   signerName,
   canSign,
 }: {
   decision: CurrentDecision;
+  signPreview?: SignPreview | null;
   signerName: string;
   canSign: boolean;
 }) {
@@ -57,6 +59,52 @@ export function DecisionPanel({
       {d.remark && (
         <blockquote className="decision-remark">{d.remark}</blockquote>
       )}
+      {/* Constat 32 : la vente finale, distincte de l'offre initiale. */}
+      {d.lines.length > 0 && (
+        <details className="decision-lines" open={d.status === "accepted"}>
+          <summary>
+            {d.direct ? "Sélection commandée" : "Vente finale acceptée par le client"}
+            {` · ${money(d.net)} HTVA`}
+          </summary>
+          <table>
+            <tbody>
+              {d.lines.map((l, i) => (
+                <tr key={i}>
+                  <td>{l.section}</td>
+                  <td>
+                    {l.qty > 1 ? `${l.qty} × ` : ""}
+                    {l.name}
+                    {l.sku && <span className="muted">{` · ${l.sku}`}</span>}
+                  </td>
+                  <td className="num">{money(l.net)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">
+            Ce sont les lignes retenues par le client. L’offre initiale du devis,
+            plus bas, reste celle envoyée avant son choix.
+          </p>
+        </details>
+      )}
+      {d.status === "accepted" && signPreview?.kind === "architect" && (
+        <div className="decision-cost">
+          <strong>Achat chez Mikado Deco au prix pro</strong>
+          <p>
+            {`${money(signPreview.net)} HTVA`}
+            {` · TVA ${money(signPreview.tax)} · ${money(signPreview.gross)} TVAC`}
+          </p>
+          <p className="muted">
+            {`Marchandise ${money(signPreview.merchandisePro)}`}
+            {signPreview.delivery > 0 && ` · livraison ${money(signPreview.delivery)}`}
+            {` · acompte de ${signPreview.deposit.percent} % : ${money(signPreview.deposit.amount)} HTVA`}
+          </p>
+          <p className="muted">
+            Montant facturé à votre bureau si vous contresignez maintenant. S’il
+            change avant votre clic, la contresignature est refusée.
+          </p>
+        </div>
+      )}
       {d.status === "accepted" && (
         <>
           <p className={d.late ? "notice" : "muted"}>
@@ -66,6 +114,7 @@ export function DecisionPanel({
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">
+              <input type="hidden" name="seal" value={signPreview?.seal ?? ""} />
               <div className="name-pair">
                 <label>
                   Prénom

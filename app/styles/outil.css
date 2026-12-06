@@ -4749,6 +4749,27 @@ label.cp-line {
 .decision-panel p {
   margin: 0;
 }
+/* Constats 32 et 33 : vente finale du client et coût pro, séparés. */
+.decision-lines table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+.decision-lines td {
+  padding: 3px 6px 3px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.decision-lines td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.decision-cost {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--line-strong);
+}
 .decision-sign {
   display: grid;
   gap: 10px;

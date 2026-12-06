@@ -1,7 +1,7 @@
 import { SharePanel } from "./quote/SharePanel";
 import { DecisionPanel } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
-import type { CurrentDecision, DirectOrderPreview } from "../services/decision.server";
+import type { CurrentDecision, DirectOrderPreview, SignPreview } from "../services/decision.server";
 import type { QuoteFeedbackView } from "../services/feedback.server";
 import type { ProjectOrders } from "../services/orders.server";
 import { FeedbackPanel } from "./quote/FeedbackPanel";
@@ -122,6 +122,7 @@ export default function Editor({
   odooUrl,
   share = null,
   decision = null,
+  signPreview = null,
   signerName = "",
   canSign = false,
   directOrder = null,
@@ -137,6 +138,8 @@ export default function Editor({
   /** En-tête de l'aperçu du PDF : l'émetteur du devis, sans le logo en base64. */
   previewSeller?: { seller: Omit<Seller, "logo">; logoSrc: string | null } | null;
   decision?: CurrentDecision | null;
+  /** Coût pro de la sélection finale, montré avant la contresignature. */
+  signPreview?: SignPreview | null;
   feedbacks?: QuoteFeedbackView[];
   orders?: ProjectOrders | null;
   ordersEditable?: boolean;
@@ -1611,6 +1614,7 @@ export default function Editor({
       {decision && (
         <DecisionPanel
           decision={decision}
+          signPreview={signPreview}
           signerName={signerName}
           canSign={canSign}
         />

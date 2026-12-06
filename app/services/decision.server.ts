@@ -5,11 +5,13 @@ import type { Admin } from "./shopify-api.server";
 import { quoteRecipient } from "./recipient.server";
 import { requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
+import type { ProDeposit } from "../domain/pro-deposit";
 import db from "../db.server";
 import { fiscalTotals, missingEssentials, money } from "../domain/quote";
 import { applyChoices, initialChoices, type Choices } from "../domain/proposal";
 import { quoteSchema } from "../domain/quote";
 import { proBilling } from "../domain/pro";
+import { acceptedLines } from "../domain/acceptance-pdf";
 import { architectStatus } from "./classes.server";
 import { resolveShare, shareExpiry } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
@@ -297,10 +299,13 @@ export async function currentDecision(quoteId: number) {
   const d = await db.quoteDecision.findFirst({
     where: { quoteId, status: { not: "reopened" } },
     orderBy: { acceptedAt: "desc" },
+    include: { revision: { select: { state: true } } },
   });
   if (!d) return null;
   const b = readBilling(d.billing);
   return {
+    /** Constat 32 : la vente finale acceptée, ligne par ligne, en lecture seule. */
+    lines: acceptedLines(quoteSchema.parse(JSON.parse(d.revision.state)), JSON.parse(d.choices)),
     id: d.id,
     status: d.status,
     direct: d.direct,
@@ -374,6 +379,46 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
 }
 
 /**
+ * Montant que Mikado Deco facturera à la contresignature, calculé sur le
+ * choix final du client (constat 33) : même calcul que l'écriture.
+ */
+type SigningBilling =
+  | ({ kind: "architect"; className: string | null; deposit: ProDeposit } & ReturnType<typeof proBilling>)
+  | { kind: "direct"; net: number; gross: number };
+async function signingBilling(
+  shop: string,
+  d: Awaited<ReturnType<typeof loadForActor>>["d"],
+  ownedByArchitect: boolean,
+  house: boolean,
+): Promise<SigningBilling> {
+  const chosen = applyChoices(JSON.parse(d.revision.state), JSON.parse(d.choices));
+  const billsArchitect = d.revision.debtor ? d.revision.debtor === "architect" : ownedByArchitect && !house;
+  if (billsArchitect && d.quote.ownerId) {
+    const st = await architectStatus(shop, d.quote.ownerId);
+    const b = { kind: "architect" as const, className: st?.current?.name ?? null, ...proBilling(chosen, st?.current?.discount ?? 0) };
+    return { ...b, deposit: proDepositFor(b.net) };
+  }
+  return { kind: "direct", net: d.net, gross: d.gross };
+}
+
+/**
+ * Ce que l'architecte voit avant de contresigner (constats 32 et 33) : la
+ * sélection finale du client et, pour un devis facturé au bureau, le coût pro
+ * de cette sélection, avec son empreinte. Null si rien n'attend sa signature.
+ */
+export async function signPreview(shop: string, quoteId: number, actor: Actor) {
+  try {
+    const { d, allowed, ownedByArchitect, house } = await loadForActor(shop, quoteId, actor);
+    if (!allowed || d.status !== "accepted") return null;
+    const b = await signingBilling(shop, d, ownedByArchitect, house);
+    return { ...b, seal: offerSeal(b) };
+  } catch {
+    return null;
+  }
+}
+export type SignPreview = NonNullable<Awaited<ReturnType<typeof signPreview>>>;
+
+/**
  * Contresignature de l'architecte : son nom, la date et l'heure. Le montant que
  * Mikado Deco lui facturera est figé à cet instant : marchandise retenue au
  * prix public moins la remise de sa classe, livraison en % de ce montant.
@@ -399,24 +444,15 @@ export async function signDecision(
   if (d.status !== "accepted") throw Error("Cette acceptation est déjà contresignée.");
   if (!d.revision.pricesVerifiedAt)
     await assertFrozenPricesTrusted(admin, quoteSchema.parse(JSON.parse(d.revision.state)));
-  const chosen = applyChoices(JSON.parse(d.revision.state), JSON.parse(d.choices));
-  let billing: Record<string, unknown>;
-  // Constat 68 : le débiteur figé à la publication prime sur le type actuel du
-  // compte ; une version plus ancienne suit le compte, comme avant.
-  const billsArchitect = d.revision.debtor
-    ? d.revision.debtor === "architect"
-    : ownedByArchitect && !house;
-  if (billsArchitect && d.quote.ownerId) {
-    const st = await architectStatus(shop, d.quote.ownerId);
-    const discount = st?.current?.discount ?? 0;
-    billing = {
-      kind: "architect",
-      className: st?.current?.name ?? null,
-      ...proBilling(chosen, discount),
-    };
-  } else {
-    billing = { kind: "direct", net: d.net, gross: d.gross };
-  }
+  // Constat 33 : l'architecte s'engage sur le coût qu'il a vu, rien d'autre.
+  const computed = await signingBilling(shop, d, ownedByArchitect, house);
+  if (String(raw.seal ?? "") !== offerSeal(computed))
+    throw Error(
+      computed.kind === "architect"
+        ? `Le montant a changé depuis l'affichage : ${money(computed.net)} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.`
+        : "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.",
+    );
+  const billing = computed.kind === "architect" ? (({ deposit: _deposit, ...rest }) => rest)(computed) : computed;
   const done = await db.quoteDecision.updateMany({
     where: { id: d.id, status: "accepted" },
     data: {

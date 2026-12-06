@@ -46,6 +46,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
         select: { id: true, name: true },
       })
     : [];
+  // Constat 32 : un devis accepté affiche la vente finale du client, pas
+  // l'offre initiale ni le coût pro.
+  const finals = new Map(
+    (
+      await db.quoteDecision.findMany({
+        where: { quoteId: { in: result.quotes.map((q) => q.id) }, status: { not: "reopened" } },
+        select: { quoteId: true, net: true },
+      })
+    ).map((d) => [d.quoteId, d.net]),
+  );
   return {
     ...result,
     quotes: result.quotes.map((q) => ({
@@ -54,7 +64,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       state: undefined,
       shares: undefined,
       link: linkState(q.shares),
-      total: totals(quoteSchema.parse(JSON.parse(q.state))).total,
+      total: finals.get(q.id) ?? totals(quoteSchema.parse(JSON.parse(q.state))).total,
+      final: finals.has(q.id),
     })),
     search,
     filter,
@@ -218,7 +229,10 @@ export default function Quotes() {
                     {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
                     {showOwner && <LinkLine link={q.link} />}
                   </td>
-                  <td>{money(q.total)}</td>
+                  <td>
+                    {money(q.total)}
+                    {q.final && <small>Vente finale acceptée</small>}
+                  </td>
                   <td>{new Date(q.updatedAt).toLocaleDateString("fr-BE")}</td>
                 </tr>
               ))}

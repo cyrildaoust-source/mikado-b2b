@@ -7,7 +7,7 @@ import { publishQuote } from "../../app/services/conversion.server";
 import { saveFirm } from "../../app/services/firm.server";
 import { createShare } from "../../app/services/share.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
-import { acceptProposal, signDecision } from "../../app/services/decision.server";
+import { acceptProposal, signDecision, signPreview } from "../../app/services/decision.server";
 import {
   loadOrders,
   setBrandStep,
@@ -118,7 +118,7 @@ test("commandes par marque : après contresignature, cochées et suivies jusqu'�
     choices: JSON.stringify({ groups: { g: "a" }, options: { opt: true } }),
   });
   assert.equal((await loadOrders(shop, null, { quoteId: q.id })).projects.length, 0);
-  await signDecision(shop, q.id, { id: u.id, role: "architect", name: u.name }, { name: "Archi", confirm: "on" });
+  await signDecision(shop, q.id, { id: u.id, role: "architect", name: u.name }, { name: "Archi", confirm: "on", seal: (await signPreview(shop, q.id, { id: u.id, role: "architect", name: u.name }))?.seal ?? "" });
 
   let [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
   // Choix du client : a (Vitra), c ×2 (Vitra), option (Kvadrat) ; ni b ni la pose.
@@ -174,7 +174,7 @@ test("compte boutique : devis facturé au client, sans classe ; grille des mati�
     firstName: "Anne", lastName: "Dupont", terms: "on", firm: "on", remark: "",
     choices: JSON.stringify({}),
   });
-  await signDecision(shop, q.id, { id: u.id, role: "architect", name: u.name }, { name: "Mikado", confirm: "on" });
+  await signDecision(shop, q.id, { id: u.id, role: "architect", name: u.name }, { name: "Mikado", confirm: "on", seal: (await signPreview(shop, q.id, { id: u.id, role: "architect", name: u.name }))?.seal ?? "" });
   const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id } });
   assert.equal(JSON.parse(d.billing!).kind, "direct");
   setMailTransport(null);
