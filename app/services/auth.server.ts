@@ -1,5 +1,6 @@
 import { createCookieSessionStorage, redirect } from "react-router";
 import { audit } from "./audit-log.server";
+import { pseudonym } from "./pseudonym.server";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
@@ -200,8 +201,8 @@ export function clientIp(request: Request) {
 function throttleKeys(request: Request, email: string) {
   const ip = clientIp(request);
   return [
-    { key: `email:${email}`, limit: THROTTLE.perEmail },
-    ...(ip ? [{ key: `ip:${ip}`, limit: THROTTLE.perIp }] : []),
+    { key: pseudonym("email", email), limit: THROTTLE.perEmail },
+    ...(ip ? [{ key: pseudonym("ip", ip), limit: THROTTLE.perIp }] : []),
   ];
 }
 
@@ -246,7 +247,7 @@ export async function login(
       await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
   }
-  await db.authThrottle.deleteMany({ where: { key: `email:${address}` } });
+  await db.authThrottle.deleteMany({ where: { key: pseudonym("email", address) } });
   await db.user.update({
     where: { id: user.id },
     data: { lastLoginAt: new Date() },
@@ -396,8 +397,8 @@ export const RESET = {
 function resetKeys(request: Request, email: string) {
   const ip = clientIp(request);
   return [
-    { key: `reset:${email}`, limit: RESET.perEmail },
-    ...(ip ? [{ key: `reset-ip:${ip}`, limit: RESET.perIp }] : []),
+    { key: pseudonym("reset", email), limit: RESET.perEmail },
+    ...(ip ? [{ key: pseudonym("reset-ip", ip), limit: RESET.perIp }] : []),
   ];
 }
 
@@ -508,7 +509,7 @@ export async function completePasswordReset(token: string, password: string) {
     });
     // Le compte prouvé par l'e-mail n'a plus à attendre la fin d'un verrou.
     await tx.authThrottle.deleteMany({
-      where: { key: `email:${reset.user.email}` },
+      where: { key: pseudonym("email", reset.user.email) },
     });
   });
   await recordAccount(reset.userId, "login").catch(() => null);

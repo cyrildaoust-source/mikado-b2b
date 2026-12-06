@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { audit } from "./audit-log.server";
+import { pseudonym } from "./pseudonym.server";
 import { z } from "zod";
 import db from "../db.server";
 import { createInvite, normalizeEmail } from "./auth.server";
@@ -406,6 +407,8 @@ export async function createReferralRequest(
   const input = requestInput.parse(withFullName(raw));
   const email = normalizeEmail(input.email);
   const vat = input.vat.display;
+  // Constat 65 : l'adresse IP n'est gardée que sous forme d'empreinte, pour le quota.
+  ip = ip ? pseudonym("ip", ip) : "";
   if (ip) {
     const recent = await db.referralRequest.count({
       where: { ip, createdAt: { gte: new Date(Date.now() - 3600000) } },

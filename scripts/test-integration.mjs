@@ -50,6 +50,7 @@ try {
       "tests/integration/jobs.test.ts",
       "tests/integration/sessions.test.ts",
       "tests/integration/signup-neutral.test.ts",
+      "tests/integration/retention.test.ts",
       "tests/integration/reset.test.ts",
     ],
   ]) {
