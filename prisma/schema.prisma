@@ -144,6 +144,8 @@ model BillingRequest {
 model User {
   id           Int       @id @default(autoincrement())
   email        String    @unique
+  /// Augmente à chaque changement de mot de passe ou déconnexion globale : les anciennes sessions tombent.
+  sessionVersion Int     @default(0)
   name         String
   role         String    @default("architect")
   /// Compte boutique de Mikado Deco (rôle architect) : fait des devis comme un

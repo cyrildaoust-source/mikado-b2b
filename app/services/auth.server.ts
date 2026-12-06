@@ -1,4 +1,5 @@
 import { createCookieSessionStorage, redirect } from "react-router";
+import { audit } from "./audit-log.server";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
@@ -27,7 +28,7 @@ function secret() {
   return s;
 }
 
-type SessionData = { userId: number };
+type SessionData = { userId: number; v: number };
 let storage: ReturnType<typeof createCookieSessionStorage<SessionData>> | null =
   null;
 function sessions() {
@@ -121,6 +122,9 @@ export async function currentUser(
   const user = await db.user.findUnique({ where: { id } });
   if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
     return null;
+  // Constat 45 : une session ouverte avant un changement de mot de passe ou une
+  // déconnexion globale ne vaut plus. Cookie sans version : version 0.
+  if ((session.get("v") ?? 0) !== user.sessionVersion) return null;
   return {
     id: user.id,
     email: user.email,
@@ -258,7 +262,9 @@ export async function startSession(
   next: string,
 ) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionVersion: true } });
   session.set("userId", userId);
+  session.set("v", user.sessionVersion);
   return redirect(safeNext(next), {
     headers: { "Set-Cookie": await sessions().commitSession(session) },
   });
@@ -269,6 +275,16 @@ export async function logout(request: Request) {
   return redirect("/connexion", {
     headers: { "Set-Cookie": await sessions().destroySession(session) },
   });
+}
+
+/**
+ * « Déconnecter tous les appareils » (constat 45) : toutes les sessions du
+ * compte tombent, y compris celle-ci.
+ */
+export async function logoutEverywhere(request: Request, userId: number) {
+  await db.user.update({ where: { id: userId }, data: { sessionVersion: { increment: 1 } } });
+  await audit({ kind: "session.logout-all", ref: userId });
+  return logout(request);
 }
 
 export function safeNext(next: string) {
@@ -354,7 +370,8 @@ export async function acceptInvite(token: string, password: string) {
         invite.purpose === "recovery"
           ? { id: invite.userId, active: true }
           : { id: invite.userId, active: true, passwordHash: null },
-      data: { passwordHash },
+      // Nouveau mot de passe : les autres sessions du compte tombent (constat 45).
+      data: { passwordHash, sessionVersion: { increment: 1 } },
     });
     if (done.count !== 1) throw Error(INVITE_EXPIRED);
   });
@@ -487,7 +504,7 @@ export async function completePasswordReset(token: string, password: string) {
     });
     await tx.user.update({
       where: { id: reset.userId },
-      data: { passwordHash, lastLoginAt: now },
+      data: { passwordHash, lastLoginAt: now, sessionVersion: { increment: 1 } },
     });
     // Le compte prouvé par l'e-mail n'a plus à attendre la fin d'un verrou.
     await tx.authThrottle.deleteMany({

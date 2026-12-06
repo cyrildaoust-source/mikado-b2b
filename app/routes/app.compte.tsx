@@ -263,6 +263,10 @@ export default function Account() {
                 className="account-logout"
               >
                 <button>Se déconnecter</button>
+                {/* Constat 45 : tablette perdue, session oubliée ailleurs. */}
+                <button className="text-button" name="intent" value="all">
+                  Déconnecter tous les appareils
+                </button>
               </Form>
             )}
           </aside>
