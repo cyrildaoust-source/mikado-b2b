@@ -25,6 +25,8 @@ import {
   newId,
   photoHeight,
   resize,
+  snapToGrid,
+  stepSize,
   sized,
   type Board,
   type BoardItem,
@@ -301,6 +303,8 @@ export function MoodBoardEditor({
       : [...boards, fn(board)];
     commit(next);
   };
+  const replaceItem = (next: BoardItem) =>
+    updateBoard((b) => ({ ...b, items: b.items.map((i) => (i.id === next.id ? next : i)) }));
   const updateItem = (itemId: string, patch: Partial<BoardItem>) =>
     updateBoard((b) => ({
       ...b,
@@ -1272,6 +1276,18 @@ export function MoodBoardEditor({
                       </button>
                       <button type="button" onClick={duplicate}>
                         Dupliquer
+                      </button>
+                      {/* Constat 20 : taille et position par pas, sans geste fin. */}
+                      <span className="mood-group" role="group" aria-label="Taille">
+                        <button type="button" onClick={() => replaceItem(stepSize(item, 1 / 1.1))}>
+                          Réduire
+                        </button>
+                        <button type="button" onClick={() => replaceItem(stepSize(item, 1.1))}>
+                          Agrandir
+                        </button>
+                      </span>
+                      <button type="button" onClick={() => replaceItem(snapToGrid(item))}>
+                        Aligner sur la grille
                       </button>
                     </>
                   )}

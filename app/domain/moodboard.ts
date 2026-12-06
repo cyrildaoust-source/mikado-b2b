@@ -166,6 +166,25 @@ export function resize<T extends BoardItem>(item: T, w: number, h: number): T {
   return { ...item, w: width, h: clamp(h, 0.04, 1.2) };
 }
 
+/**
+ * Constat 20 : réglage au doigt sans geste fin. Taille par pas, depuis le
+ * centre de l'élément, et alignement sur une grille de 5 % de la planche.
+ */
+export function stepSize<T extends BoardItem>(item: T, factor: number): T {
+  const next = resize(item, item.w * factor, item.h * factor);
+  return keepInside({
+    ...next,
+    x: item.x + (item.w - next.w) / 2,
+    y: item.y + (item.h - next.h) / 2,
+  });
+}
+
+export const GRID = 0.05;
+export function snapToGrid<T extends BoardItem>(item: T, step = GRID): T {
+  const snap = (v: number) => Math.round(v / step) * step;
+  return keepInside({ ...item, x: snap(item.x), y: snap(item.y) });
+}
+
 let counter = 0;
 export function newId() {
   counter = (counter + 1) % 1000;

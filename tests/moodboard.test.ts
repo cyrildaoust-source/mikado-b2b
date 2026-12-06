@@ -9,6 +9,8 @@ import {
   photoHeight,
   resize,
   sized,
+  snapToGrid,
+  stepSize,
 } from "../app/domain/moodboard";
 
 const photos = (n: number, ratio = 1) =>
@@ -71,4 +73,28 @@ test("une matière accepte une texture CC0 Poly Haven et rien d'autre de ce site
     for (const t of g.items) assert.ok(boardSchema.safeParse(item(textureUrl(t.id))).success, t.id);
   assert.ok(!boardSchema.safeParse(item("https://dl.polyhaven.org/file/ph-assets/HDRIs/x.exr")).success);
   assert.ok(!boardSchema.safeParse(item("https://www.dedar.com/tissu.jpg")).success);
+});
+
+test("constat 20 : la taille par pas garde le centre et les proportions", () => {
+  const color = { id: "c1", kind: "color" as const, color: "#aabbcc", label: "", x: 0.4, y: 0.3, w: 0.2, h: 0.1, z: 1 };
+  const big = stepSize(color, 1.5);
+  assert.ok(Math.abs(big.w - 0.3) < 1e-9);
+  assert.ok(Math.abs(big.x + big.w / 2 - 0.5) < 1e-9);
+  assert.ok(Math.abs(big.y + big.h / 2 - 0.35) < 1e-9);
+  const photo = { id: "p1", kind: "photo" as const, src: "https://cdn.shopify.com/s/files/a.jpg", ratio: 2, alt: "", x: 0.3, y: 0.3, w: 0.2, h: 0.1, z: 1 };
+  const small = stepSize(photo, 0.5);
+  assert.ok(Math.abs(small.h - photoHeight(small.w, photo.ratio)) < 1e-9);
+  assert.ok(Math.abs(small.w - 0.1) < 1e-9);
+  // Jamais plus petit que le minimum, ni hors de la planche.
+  let tiny = color;
+  for (let i = 0; i < 20; i++) tiny = stepSize(tiny, 0.5);
+  assert.ok(tiny.w >= 0.04 && tiny.h >= 0.04);
+});
+
+test("constat 20 : l'alignement pose l'élément sur la grille de 5 %", () => {
+  const color = { id: "c1", kind: "color" as const, color: "#aabbcc", label: "", x: 0.432, y: 0.118, w: 0.2, h: 0.1, z: 1 };
+  const snapped = snapToGrid(color);
+  assert.ok(Math.abs(snapped.x - 0.45) < 1e-9);
+  assert.ok(Math.abs(snapped.y - 0.1) < 1e-9);
+  assert.equal(snapped.w, 0.2);
 });
