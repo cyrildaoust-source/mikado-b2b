@@ -147,6 +147,10 @@ model User {
   active       Boolean   @default(true)
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
+  /// Rattachement au bureau confirmé par Mikado Deco par un contact
+  /// indépendant (audit, constat 61). Null : le compte prépare ses devis mais
+  /// ne publie ni ne commande ni ne contresigne. Un collègue suit son bureau.
+  identityVerifiedAt DateTime? @default(now())
   quotes       Quote[]
   invites      Invite[]
   passwordResets PasswordReset[]

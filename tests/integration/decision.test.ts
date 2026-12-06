@@ -216,3 +216,28 @@ test("commande directe : l'architecte commande sans son client, au prix pro", as
     0,
   );
 });
+
+// Audit, constat 61 : un bureau ouvert tout seul sur sa TVA ne commande ni ne
+// contresigne avant la confirmation de Mikado Deco ; il garde ses brouillons.
+test("bureau non vérifié : ni commande directe ni contresignature", async () => {
+  const { IdentityPending, confirmIdentity } = await import("../../app/services/identity.server");
+  const { u, q, token } = await setup();
+  await acceptProposal(token, form({}));
+  await db.user.update({ where: { id: u.id }, data: { identityVerifiedAt: null } });
+  const me = { id: u.id, role: "architect", name: "Archi Test" };
+  await assert.rejects(() => signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" }), IdentityPending);
+  assert.equal((await currentDecision(q.id))!.status, "accepted");
+  const q2 = await createQuote(shop, state(), u.id);
+  assert.ok(q2.id, "le brouillon reste possible");
+  await publishQuote(shop, q2.id, 1, null);
+  await db.revision.update({
+    where: { quoteId_version: { quoteId: q2.id, version: 1 } },
+    data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") },
+  });
+  const order = { firstName: "Archi", lastName: "Test", terms: "on", firm: "on" };
+  await assert.rejects(() => orderDirect(shop, q2.id, 1, me, order), IdentityPending);
+  await assert.rejects(() => createShare(shop, q2.id, 1, u.id), IdentityPending);
+  await confirmIdentity(u.id, null);
+  await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on" });
+  assert.equal((await currentDecision(q.id))!.status, "signed");
+});

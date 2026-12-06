@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import db from "../db.server";
 import { fiscalTotals, money } from "../domain/quote";
@@ -201,6 +202,7 @@ export async function orderDirect(
     throw Error("Seul l'architecte du devis peut le commander directement.");
   const input = directOrderSchema.parse(raw);
   const b = await directOrderBasis(shop, quoteId, version, actor.id);
+  await requireVerifiedIdentity(actor.id);
   const now = new Date();
   const name = `${input.firstName} ${input.lastName}`;
   const decision = await db.$transaction(async (tx) => {
@@ -347,6 +349,7 @@ export async function signDecision(
     .parse(withFullName(raw));
   const { d, allowed, ownedByArchitect, house } = await loadForActor(shop, quoteId, actor);
   if (!allowed) throw Error("Seul l'architecte du devis peut contresigner.");
+  await requireVerifiedIdentity(actor?.id);
   if (d.status !== "accepted") throw Error("Cette acceptation est déjà contresignée.");
   const chosen = applyChoices(JSON.parse(d.revision.state), JSON.parse(d.choices));
   let billing: Record<string, unknown>;

@@ -15,6 +15,12 @@ import {
 } from "../../app/services/referral.server";
 import { addCredit, markPaid } from "../../app/services/decision.server";
 import { setViesLookup } from "../../app/services/vies.server";
+import { createShare } from "../../app/services/share.server";
+import {
+  confirmIdentity,
+  identityVerified,
+  IdentityPending,
+} from "../../app/services/identity.server";
 
 const shop = `referral-${Date.now()}.local`;
 const mail = () => `r-${Date.now()}-${Math.random()}@test.be`;
@@ -236,6 +242,15 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     assert.match(sent[0].text, /\/invitation\//);
     assert.match(sent[1].subject, /Nouveau compte/);
     assert.match(sent[1].text, new RegExp(`compte-${u.id}`));
+    // Constat 61 : le numéro est au registre, pas le mandat. Ni lien client,
+    // ni commande, ni contresignature avant la confirmation de Mikado Deco.
+    assert.equal(u.identityVerifiedAt, null);
+    await assert.rejects(() => createShare(shop, 1, 1, u.id), IdentityPending);
+    const colleague = await db.user.create({ data: { email: mail(), name: "Tom", role: "architect", officeId: u.id } });
+    assert.equal(await identityVerified(colleague.id), false, "le collègue suit son bureau");
+    assert.equal(await confirmIdentity(u.id, "user:admin"), true);
+    assert.equal(await identityVerified(colleague.id), true);
+    assert.ok(await db.auditLog.findFirst({ where: { kind: "identity.verified", ref: String(u.id) } }));
 
     // Même TVA une seconde fois : la demande attend, sans appel au registre.
     let called = false;

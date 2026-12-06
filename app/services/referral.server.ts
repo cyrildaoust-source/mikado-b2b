@@ -461,6 +461,9 @@ export async function createReferralRequest(
         role: "architect",
         referredById: referrer?.id ?? null,
         referredAt: referrer ? new Date() : null,
+        // Ouverture automatique : le registre prouve le numéro, pas le mandat
+        // du demandeur (constat 61). Mikado Deco confirme à part.
+        identityVerifiedAt: null,
       },
     });
     await tx.firmProfile.create({
@@ -505,7 +508,8 @@ export async function createReferralRequest(
       welcome.sent
         ? "\nL'accès est ouvert et le lien du mot de passe est parti."
         : "\nL'accès est ouvert, mais l'e-mail de bienvenue n'est pas parti : renvoyez le lien depuis Accès.",
-      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${user.id}`,
+      "Identité du bureau à confirmer par un contact indépendant (téléphone ou adresse trouvés ailleurs) : d'ici là, le compte prépare ses devis sans les envoyer ni commander.",
+      `Confirmer ou retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${user.id}`,
     ].join("\n"),
     replyTo: email,
     idempotencyKey: `referral-opened-${requestId}`,
@@ -555,6 +559,8 @@ export async function inviteFromRequest(id: number) {
         email: r.email,
         role: "architect",
         officeId: office,
+        // Mikado Deco a traité la demande à la main : rattachement vérifié.
+        identityVerifiedAt: new Date(),
         referredById: office ? null : r.referrerId,
         referredAt: !office && r.referrerId ? new Date() : null,
       },

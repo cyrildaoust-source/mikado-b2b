@@ -17,6 +17,7 @@ import {
   retireOtherAdmins,
 } from "../services/auth.server";
 import { readForm } from "../services/form.server";
+import { confirmIdentity } from "../services/identity.server";
 import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/purge.server";
 import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
@@ -44,6 +45,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       active: true,
       lastLoginAt: true,
       passwordHash: true,
+      identityVerifiedAt: true,
+      officeId: true,
       classId: true,
       createdAt: true,
     },
@@ -59,7 +62,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
   return {
-    users: users.map(({ passwordHash, createdAt, ...u }) => {
+    users: users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, ...u }) => {
       const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
         classes,
@@ -73,6 +76,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
         /** Bureau rejoint : le nom de la personne qui l'a créé. */
         officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
+        // Constat 61 : un collègue suit la vérification de son bureau.
+        toVerify:
+          u.role !== "admin" &&
+          !(officeId ? byId.get(officeId)?.identityVerifiedAt : identityVerifiedAt),
         volume: status.volume,
         current: status.current,
         guarantee: status.guarantee,
@@ -207,6 +214,8 @@ export async function action({ request }: ActionFunctionArgs) {
         // Jamais de second administrateur depuis cet écran.
         role: "architect",
         house: parsed.data.kind === "house",
+        // Créé par Mikado Deco : rattachement vérifié (constat 61).
+        identityVerifiedAt: new Date(),
       },
     });
     return {
@@ -250,6 +259,13 @@ export async function action({ request }: ActionFunctionArgs) {
         ? `${user.name} est maintenant un compte boutique : sans remise pro, ses devis sont facturés au client.`
         : `${user.name} est maintenant un accès architecte.`,
     };
+  }
+  if (intent === "verify") {
+    if (user.role === "admin") return { error: "Rien à vérifier pour l'équipe." };
+    const done = await confirmIdentity(user.officeId ?? user.id, c.actor);
+    return done
+      ? { ok: `Bureau de ${user.name} confirmé : envoi au client et commande ouverts.` }
+      : { error: "Ce bureau était déjà confirmé." };
   }
   if (intent === "toggle") {
     if (user.id === c.user?.id)
@@ -367,11 +383,30 @@ export default function Users() {
                   </td>
                   <td>
                     <UserState user={u} />
+                    {u.toVerify && (
+                      <s-badge tone="warning">Bureau à vérifier</s-badge>
+                    )}
                   </td>
                   <td className="row-actions">
                     {(u.active || u.id !== me) && (
                       <Form method="post">
                         <input type="hidden" name="id" value={u.id} />
+                        {u.toVerify && u.active && (
+                          <button
+                            name="intent"
+                            value="verify"
+                            onClick={(e) => {
+                              if (
+                                !window.confirm(
+                                  `Confirmer que ${u.name} agit pour ce bureau ? Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).`,
+                                )
+                              )
+                                e.preventDefault();
+                            }}
+                          >
+                            Confirmer le bureau
+                          </button>
+                        )}
                         {u.active && (
                           <button name="intent" value="invite">
                             Nouveau lien
