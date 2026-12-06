@@ -21,6 +21,7 @@ import marquesCss from "./styles/marques.css?url";
 import charteCss from "./styles/charte.css?url";
 import adresseCss from "./styles/adresse.css?url";
 import delaisCss from "./styles/delais.css?url";
+import ecransCss from "./styles/ecrans.css?url";
 import {
   Links,
   Meta,
@@ -73,6 +74,8 @@ const STYLES = {
     adresseCss,
     // Délai de la marque sous le prix (05/12/2026).
     delaisCss,
+    // Revue écran par écran (06/12/2026) : défauts de mise en page, en dernier.
+    ecransCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss],
 };

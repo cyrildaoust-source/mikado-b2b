@@ -1,0 +1,186 @@
+/* Revue écran par écran (06/12/2026), à 1440, 1280, 1024, 820 et 390 px.
+   Chargée en dernier. Chaque règle vise un défaut relevé sur la version en
+   ligne ; les règles sont limitées à leur écran (classe du parent) pour ne pas
+   fuir ailleurs : une classe stylée seule s'applique à tous les écrans qui la
+   posent (bug de la fiche produit, PR 91 ; voir tests/css-collisions.test.ts). */
+
+/* Barre du haut, vue Mikado Deco (dix liens) entre 1181 et 1439 px : « Nouveau
+   devis » sortait de l'écran (portable 13 pouces, 1280 et 1366 px). Les liens se
+   resserrent et « Nouveau devis » devient « Nouveau », comme sur iPad. */
+@media (min-width: 1181px) and (max-width: 1439px) {
+  .pro-nav:has(.pro-nav-links > a:nth-child(9)) {
+    column-gap: 8px;
+  }
+  .pro-nav:has(.pro-nav-links > a:nth-child(9)) .pro-nav-links > a {
+    padding-inline: 7px;
+  }
+  .pro-nav:has(.pro-nav-links > a:nth-child(9)) .nav-new-suffix,
+  .pro-nav:has(.pro-nav-links > a:nth-child(9)) .account-name {
+    display: none;
+  }
+}
+@media (min-width: 1181px) and (max-width: 1279px) {
+  .pro-nav:has(.pro-nav-links > a:nth-child(9)) .pro-nav-links > a {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+}
+
+/* Devis, « Modalités de paiement » : le choix était coupé (« Acompte de 40 %,
+   solde a »). Le menu prend toute la largeur, l'acompte passe dessous. */
+.fields > label:has(> select):has(option[value="deposit40"]) {
+  grid-column: 1 / -1;
+}
+
+/* Devis, colonne des montants : « Marge 24,00 € (10 %) » débordait de la
+   colonne vers la croix. Calée à droite, elle déborde vers la gauche, sous le
+   champ de remise, qui est vide à cette hauteur. */
+.quote-lot .product-row > .line-amount > .line-margin {
+  align-self: flex-end;
+}
+
+/* Récapitulatif : acompte et solde décalés de 12 px des lignes au-dessus, sans
+   cadre visible pour expliquer ce retrait. Ils s'alignent sur les autres. */
+.quote-summary .payment-summary {
+  margin-top: 12px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.quote-summary .sumrow > span:first-child {
+  text-wrap: pretty;
+}
+
+/* Devis : « Ajouter un produit » collé à la dernière ligne, puis un grand vide
+   avant « Ajouter une ligne personnalisée ». Écarts réguliers. */
+.quote-lot .lot-footer {
+  margin-top: 8px;
+}
+.quote-lot + .add-action,
+.quote-lot ~ button.add-action {
+  margin-top: 12px;
+}
+
+/* Devis sur téléphone : « Total HTVA … Pro … Marge … » tenait sur une rangée
+   sans retour et sortait de la carte (« (10 %) » coupé à 390 px). La rangée
+   revient à la ligne ; la marge, privée, passe dessous. */
+@container devis (max-width: 520px) {
+  .quote-lot .product-row > .line-amount {
+    flex-wrap: wrap;
+    column-gap: 6px;
+    white-space: normal;
+  }
+  .quote-lot .product-row > .line-amount > .line-margin {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+/* Devis : « Voir la fiche » partait sous la vignette, à gauche du nom du
+   produit ; il s'aligne sur le nom (vignette 44 px + 12 px d'écart). */
+@container devis (min-width: 521px) {
+  .quote-lot .product-row:has(.product-heading .product-thumb-button) > .product-details {
+    padding-left: 56px;
+  }
+}
+
+/* Liste des devis (vue Mikado Deco) : les deux menus de filtre se
+   répartissaient la largeur, l'un au milieu, l'autre au bord. Ils se suivent,
+   à droite de la recherche. */
+.list-toolbar > select + select {
+  margin-left: 0;
+}
+
+/* « Mon bureau », carte « Alerte de marge » : sans marge intérieure ni écart,
+   son texte touchait le bord et la carte collait à celle du dessus. Elle prend
+   l'allure des cartes voisines (« Logo », « Équipe »). */
+.cabinet-page > .cabinet-margin {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 24px;
+}
+.cabinet-page > .cabinet-margin > h2,
+.cabinet-page > .cabinet-margin > p {
+  margin: 0;
+}
+.cabinet-page .cabinet-margin-form {
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.cabinet-page .cabinet-margin-form label {
+  margin: 0;
+}
+
+/* Accès, téléphone : « Nouveau lien », « Passer en compte Mikado Studio » et
+   « Retirer l'accès » avaient chacun un tiers de la largeur ; les libellés se
+   chevauchaient. Chaque bouton prend la largeur de son libellé. */
+@media (max-width: 700px) {
+  .user-table td.row-actions form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .user-table td.row-actions form > button {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    white-space: normal;
+  }
+}
+
+/* Activité : une étape franchie par personne montrait quand même un trait
+   noir de 2 px au début de sa barre. */
+.activity-funnel-track > span[style*="width:0%"],
+.activity-funnel-track > span[style*="width: 0%"] {
+  min-width: 0;
+}
+
+/* Activité, téléphone : « Fil d'activité » et « Parcours » se coupaient sur
+   deux lignes, serrés contre leur explication. Le titre passe au-dessus. */
+@media (max-width: 700px) {
+  .activity-page .dash-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .activity-page .dash-section-head > * {
+    max-width: none;
+  }
+}
+
+/* Parrainage : « Votre lien personnel » en gris foncé sur le bleu, à peine
+   lisible ; le titre passe en blanc atténué, comme le texte voisin. */
+.ref-hero .ref-hero-share > h2 {
+  color: rgba(255, 255, 255, 0.72);
+}
+/* Parrainage : quatre chiffres (crédit, à venir, déjà déduit, filleuls) ; le
+   dernier restait seul sur sa rangée. Il prend la rangée entière. */
+.ref-hero-stats > .ref-stat:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
+/* Fiche produit, téléphone : trois dimensions sur deux colonnes laissaient
+   « Hauteur totale » seule ; la dernière prend la rangée entière. */
+@media (max-width: 600px) {
+  .spec-dims dl > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Marques : la page était plus étroite (1240 px) que les autres (1280 px) ;
+   titre et cartes ne s'alignaient pas sur la barre et les autres pages. */
+.workspace.brands-page {
+  max-width: 1280px;
+}
+
+/* Fiche produit, téléphone : le bandeau d'ajout fixé en bas cachait le bas de
+   la page (« Conditions de vente » du pied de page). La page garde sa hauteur
+   en réserve sous le dernier lien. */
+@media (max-width: 700px) {
+  body:has(.product-sticky) {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}

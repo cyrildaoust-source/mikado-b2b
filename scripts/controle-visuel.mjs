@@ -14,6 +14,9 @@
 //   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
 //   survol-choisi   sous la souris, un choix sélectionné perd son marquage (sur ordinateur)
 //   champ-style     des champs à remplir d'une même page n'ont pas le même fond
+//   texte-deborde   le libellé d'un bouton dépasse du bouton et passe sur ses voisins
+//   hors-ecran      un bouton, un lien ou un champ sort de l'écran sur le côté, même
+//                   quand la page masque ce qui dépasse (barre du haut coupée à 1280 px)
 //   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
 //   redirection     la page renvoie ailleurs (rôle erroné, session absente)
 //   attendu         un contenu attendu manque (titre, message du lien expiré)
@@ -39,6 +42,9 @@ const FORMATS = {
   ordi: { viewport: { width: 1440, height: 900 } },
   ipad: { ...devices["iPad Mini"], viewport: { width: 820, height: 1180 } },
   "ipad-paysage": { ...devices["iPad Mini landscape"], viewport: { width: 1180, height: 820 } },
+  // Portables 13 pouces et petits écrans : la barre du haut y manquait de place.
+  portable: { viewport: { width: 1280, height: 800 } },
+  "petit-ordi": { viewport: { width: 1024, height: 768 } },
   tel: devices["iPhone 13"],
 };
 
@@ -50,7 +56,7 @@ const PAGES_ARCHI = [
   "/app/quotes/:devis",
   "/app/quotes/:devis/moodboard",
   "/app/marques",
-  "/app/parrainage",
+  "/app/compte?onglet=parrainage",
   "/app/cabinet",
   "/app/compte",
 ];
@@ -62,7 +68,7 @@ const ETATS = [
   ["/app/catalogue/101", null, ".product-photo-open"],
   ["/app/catalogue", null, ".dock-pick-quote > summary"],
   ["/app/catalogue", null, ".dock-pick-room > summary"],
-  ["/app", null, ".pro-nav-end summary"],
+  ["/app", ["ordi", "portable"], ".pro-nav-end summary"],
 ];
 // Vues dont le contenu est vérifié : la page attendue, pas une autre.
 const ATTENDUS = {
@@ -71,7 +77,7 @@ const ATTENDUS = {
 };
 if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
 const ETATS_ADMIN = [["/app/marques", null, ".brand-edit-open"]];
-const PAGES_ADMIN = ["/app", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
+const PAGES_ADMIN = ["/app", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
 
 const only = args.pages ? args.pages.split(",") : null;
 const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");
@@ -180,6 +186,17 @@ function inspect() {
     if (e.scrollWidth > e.clientWidth + 2) out.push(["texte-coupe", `${label(e)} : ${e.scrollWidth - e.clientWidth}px de texte masqué`]);
   }
 
+  // 2 bis. libellé plus large que son bouton, sans masque : il déborde sur les
+  // voisins (« Nouveau lien » et « Passer en compte… » superposés sur Accès).
+  for (const e of document.querySelectorAll("button, a.button, summary")) {
+    if (!visible(e)) continue;
+    const cs = getComputedStyle(e);
+    if (cs.overflowX !== "visible" || cs.textOverflow === "ellipsis") continue;
+    const boxed = cs.borderTopWidth !== "0px" || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor);
+    if (!boxed) continue;
+    if (e.scrollWidth > e.clientWidth + 2) out.push(["texte-deborde", `${label(e)} : libellé plus large que le bouton de ${e.scrollWidth - e.clientWidth}px`]);
+  }
+
   // 3. commandes recouvertes (testé au centre, dans la zone visible)
   for (const e of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, summary")) {
     if (!visible(e)) continue;
@@ -212,14 +229,19 @@ function inspect() {
     // Un bandeau collant (menu, barre du bas) passe au-dessus du contenu qui défile :
     // ce n'est un défaut que si le défilement ne peut plus dégager la commande.
     const pinned = (() => { for (let p = top; p; p = p.parentElement) { const pos = getComputedStyle(p).position; if (pos === "fixed" || pos === "sticky") return p; } return null; })();
+    // Un panneau collant étroit (le volet « Devis ouvert » de la fiche) suit le
+    // défilement : il recouvre toujours la même commande. Seuls les bandeaux qui
+    // occupent presque toute la largeur sont excusés (PR 91, fiche produit), et
+    // le pied collant d'un volet qui défile lui-même (le volet les dégage).
+    const band = pinned && pinned.getBoundingClientRect().width >= vw * 0.6;
     if (pinned && !pinned.contains(e)) {
       // tout conteneur qui défile entre la commande et la page peut la dégager
       const scrollers = [];
       for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
         const o = getComputedStyle(sc).overflowY;
-        if ((o === "auto" || o === "scroll") && sc.scrollHeight > sc.clientHeight + 1) scrollers.push(sc);
+        if ((o === "auto" || o === "scroll") && sc.scrollHeight > sc.clientHeight + 1 && (band || sc.contains(pinned))) scrollers.push(sc);
       }
-      scrollers.push(document.scrollingElement);
+      if (band) scrollers.push(document.scrollingElement);
       const pr = pinned.getBoundingClientRect();
       const coversTop = pr.top + pr.height / 2 < vh / 2;
       const canReveal = scrollers.some((sc) => coversTop ? sc.scrollTop > 1 : sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1);
@@ -251,6 +273,23 @@ function inspect() {
     const [, main] = [...styles].sort((a, b) => b[1].length - a[1].length)[0];
     for (const [, list] of styles) if (list !== main) for (const e of list.slice(0, 3))
       out.push(["champ-style", `${label(e)}${e.name ? ` (${e.name})` : ""} n'a pas le fond des autres champs`]);
+  }
+
+  // 3 ter. commandes qui sortent de l'écran sur le côté. La page peut masquer ce
+  // qui dépasse (overflow-x: clip) : le défilement horizontal ne le voit pas.
+  for (const e of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, summary")) {
+    if (!visible(e)) continue;
+    const r = e.getBoundingClientRect();
+    if (r.right <= vw + 1 && r.left >= -1) continue;
+    if (r.right <= 0 || r.left >= vw) continue; // posé hors écran exprès (champ piège, lien d'évitement)
+    let scroller = false;
+    for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
+      const o = getComputedStyle(sc).overflowX;
+      if ((o === "auto" || o === "scroll") && sc.scrollWidth > sc.clientWidth + 1) { scroller = true; break; }
+    }
+    if (scroller) continue;
+    if (getComputedStyle(e).position === "fixed" && (r.right < 0 || r.left > vw)) continue; // volet replié hors écran
+    out.push(["hors-ecran", `${label(e)} sort de l'écran (${Math.round(r.left)}–${Math.round(r.right)} px pour ${vw} px)`]);
   }
 
   // 4. défilement horizontal de la page
@@ -368,6 +407,23 @@ if (!devis && targets[0]?.[0] === "archi") {
   await p.goto(targets[0][1] + "/app/devis", { waitUntil: "networkidle" }).catch(() => null);
   const href = await p.locator('a[href^="/app/quotes/"]').first().getAttribute("href").catch(() => null);
   devis = href?.match(/\/app\/quotes\/(\d+)/)?.[1];
+  // Base de démo vide : un devis de sept lignes est créé depuis le catalogue, pour
+  // contrôler aussi le devis, la planche et la fiche produit avec le volet « Devis
+  // ouvert » (sans devis, le recouvrement de la PR 91 passait inaperçu).
+  if (!devis && !args["sans-devis"]) {
+    for (const id of [101, 102, 103, 104, 107, 108, 102]) {
+      await p.goto(`${targets[0][1]}/app/catalogue/${id}`, { waitUntil: "networkidle" }).catch(() => null);
+      const add = p.locator(".product-add button.primary").first();
+      if (!(await add.count())) break;
+      await add.evaluate((b) => b.click());
+      await p.waitForLoadState("networkidle").catch(() => null);
+      await p.waitForTimeout(800);
+    }
+    await p.goto(targets[0][1] + "/app/devis", { waitUntil: "networkidle" }).catch(() => null);
+    const created = await p.locator('a[href^="/app/quotes/"]').first().getAttribute("href").catch(() => null);
+    devis = created?.match(/\/app\/quotes\/(\d+)/)?.[1];
+    if (devis) console.log(`devis de démonstration créé : ${devis}`);
+  }
   await p.close();
 }
 for (const t of targets) t[2] = t[2].filter((x) => devis || !x.includes(":devis")).map((x) => x.replace(":devis", devis));
@@ -401,7 +457,7 @@ for (const [role, base, pages] of targets) {
       if (arrived !== path.split("?")[0]) { defaut("redirection", `renvoyé vers ${arrived}`, `${role} ${path}`, f); continue; }
       const text = await page.locator("body").innerText().catch(() => "");
       if (ATTENDUS[path] && !ATTENDUS[path].test(text)) defaut("attendu", `contenu attendu absent (${ATTENDUS[path]})`, `${role} ${path}`, f);
-      if (!(await page.locator("h1, h2").first().isVisible().catch(() => false))) defaut("attendu", "aucun titre visible", `${role} ${path}`, f);
+      if (!(await page.locator("h1:visible, h2:visible").count().catch(() => 0))) defaut("attendu", "aucun titre visible", `${role} ${path}`, f);
       if (click) {
         const target = page.locator(click).first();
         if (!(await target.isVisible().catch(() => false))) { defaut("action-absente", `${click} introuvable`, `${role} ${path}`, f); continue; }

@@ -563,13 +563,18 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 ### Contrôle visuel avant mise en ligne
 
 `npm run controle:visuel` ouvre chaque page (vue architecte, vue Mikado Deco, pages
-publiques) sur ordinateur, iPad portrait et paysage, téléphone, ouvre les menus et la
+publiques) sur ordinateur (1440), portable 13 pouces (1280), petit écran (1024), iPad
+portrait et paysage, téléphone, ouvre les menus et la
 visionneuse photo, fait défiler chaque page et relève :
 
 - `coin-coupe` : un texte rogné par le coin arrondi d'un cadre ;
 - `texte-coupe` : un texte qui dépasse de son cadre sans points de suspension ;
 - `recouvert` : un bouton, un lien ou un champ caché par un autre élément, que le
-  défilement ne dégage pas ;
+  défilement ne dégage pas ; un panneau collant étroit (volet « Devis ouvert ») compte,
+  seuls les bandeaux pleine largeur sont excusés ;
+- `hors-ecran` : une commande qui sort de l'écran sur le côté, même si la page masque
+  ce qui dépasse (barre du haut coupée à 1280 px) ;
+- `texte-deborde` : un libellé plus large que son bouton, qui passe sur les voisins ;
 - `debord-page` : une page qui défile de côté ;
 - `hauteurs` : des boutons d'une même rangée de hauteurs différentes ;
 - `decentre` : un libellé de bouton qui n'est pas centré en hauteur.
@@ -578,7 +583,22 @@ Il faut deux serveurs de démo : `APP_DEMO_MODE=true APP_MODE=standalone
 APP_DEMO_AS=<compte architecte>` sur le port 3001 et la démo Mikado Deco sur le 3000,
 puis `npm run controle:visuel -- --admin http://localhost:3000 [--partage <jeton>]`.
 Le code de sortie est 1 s'il reste un défaut. Toute PR qui touche une feuille de
-style ou un composant d'écran le lance et le joint à sa description.
+style ou un composant d'écran le lance et le joint à sa description. Sans devis dans
+la base de démo, le contrôle en crée un de sept lignes depuis le catalogue
+(`--sans-devis` l'en empêche) : sans devis ouvert, le volet de la fiche produit et les
+pages du devis n'étaient pas contrôlés, et le recouvrement de la PR 91 est passé.
+
+### Noms de classe (06/12/2026)
+
+Une classe stylée seule (`.nom { display: grid; … }`) s'applique à tous les écrans qui
+la posent. La PR 91 a donné au résumé de fiche du devis la classe `.product-info`, déjà
+celle de la colonne de la fiche du catalogue : la grille du résumé a cassé la fiche.
+`tests/css-collisions.test.ts` (dans `npm test`) refuse une nouvelle classe de mise en
+page posée par deux écrans ; `node scripts/collisions-css.mjs` liste celles qui existent.
+Une classe neuve se préfixe du nom de son composant (`product-summary-photo`) ou se
+limite à son parent. Les partages voulus sont dans `tests/css-collisions.baseline.json`.
+Les corrections de la revue écran par écran du 06/12/2026 sont dans
+`app/styles/ecrans.css`, chargée en dernier, chaque règle limitée à son écran.
 
 ## Essai local
 

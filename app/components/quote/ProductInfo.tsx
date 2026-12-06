@@ -74,18 +74,18 @@ export function ProductInfo({
     : "";
   return (
     <Modal title={info?.title || line.name} onClose={onClose}>
-      <div className="product-info is-summary">
-        <div className="product-info-photo">
+      <div className="product-summary">
+        <div className="product-summary-photo">
           {image ? (
             <img src={sized(image, 600)} alt="" />
           ) : (
             <span aria-hidden="true">◇</span>
           )}
         </div>
-        <div className="product-info-body">
-          {info?.vendor && <p className="product-info-vendor">{info.vendor}</p>}
-          <p className="product-info-name">{line.name}</p>
-          <dl className="product-info-facts">
+        <div className="product-summary-body">
+          {info?.vendor && <p className="product-summary-vendor">{info.vendor}</p>}
+          <p className="product-summary-name">{line.name}</p>
+          <dl className="product-summary-facts">
             {info?.finish && (
               <div>
                 <dt>Finition</dt>
@@ -121,7 +121,7 @@ export function ProductInfo({
           )}
           {href && (
             <a
-              className="button primary product-info-link"
+              className="button primary product-summary-link"
               href={href}
               target="_blank"
               rel="noopener"
@@ -131,7 +131,7 @@ export function ProductInfo({
           )}
         </div>
         {dims && dims.specs.length > 0 && (
-          <section className="product-info-specs">
+          <section className="product-summary-specs">
             <h3>Dimensions</h3>
             <dl>
               {dims.specs.map((s) => (
@@ -144,7 +144,7 @@ export function ProductInfo({
           </section>
         )}
         {others.map((g) => (
-          <section className="product-info-specs" key={g.title}>
+          <section className="product-summary-specs" key={g.title}>
             <h3>{g.title}</h3>
             <dl>
               {g.specs.map((s) => (
@@ -157,7 +157,7 @@ export function ProductInfo({
           </section>
         ))}
         {(info?.description || line.detail).trim() && (
-          <details className="product-info-description">
+          <details className="product-summary-description">
             <summary>Description</summary>
             <p className="preline">{info?.description || line.detail}</p>
           </details>
