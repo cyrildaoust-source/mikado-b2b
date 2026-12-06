@@ -13,7 +13,7 @@ import {
   type ActionFunctionArgs,
   type ClientActionFunctionArgs,
 } from "react-router";
-import { keepFormOnNetworkError } from "../lib/offline";
+import { keepFormOnNetworkError, skipRevalidateWhenOffline } from "../lib/offline";
 import {
   context,
   isExternal,
@@ -161,6 +161,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 /** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */
 export const clientAction = (args: ClientActionFunctionArgs) =>
   keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
+export const shouldRevalidate = skipRevalidateWhenOffline;
 
 /** Qui signe : l'utilisateur connecté, ou l'admin Shopify / la démo (null). */
 const signer = (c: Awaited<ReturnType<typeof context>>) =>
@@ -308,17 +309,33 @@ export async function action({ request, params }: ActionFunctionArgs) {
         ...quoteSchema.parse(JSON.parse(raw)),
         hideDiscounts: false,
       };
-      await saveQuote(
+      const saved = await saveQuote(
         c.shop,
         id,
         version,
         isExternal(c) ? externalState(parsed) : parsed,
       );
-      return { ok: "Devis enregistré." };
+      return { ok: "Devis enregistré.", version: saved };
     }
     if (intent === "apply-feedback") {
       await applyFeedback(c.shop, id, version, Number(form.get("feedback")));
       return { ok: "Choix du client repris. Vérifiez le devis, puis préparez le PDF de la nouvelle version." };
+    }
+    // Constat 59 : saisie locale partie d'une version dépassée, gardée dans
+    // un nouveau devis au lieu d'écraser celui-ci.
+    if (intent === "draft-copy") {
+      requireCanCreateQuotes(c);
+      const raw = String(form.get("state"));
+      if (raw.length > 1000000) throw Error("Devis trop volumineux.");
+      const parsed = { ...quoteSchema.parse(JSON.parse(raw)), hideDiscounts: false };
+      const s = isExternal(c) ? externalState(parsed) : parsed;
+      const q2 = await createQuote(
+        c.shop,
+        { ...s, project: `${s.project} (saisie récupérée)`.slice(0, 150) },
+        c.user?.id || null,
+      );
+      // La page du nouveau devis retire la copie locale de l'ancien.
+      return redirect(`/app/quotes/${q2.id}?recupere=${id}`);
     }
     if (intent === "duplicate") {
       requireCanCreateQuotes(c);

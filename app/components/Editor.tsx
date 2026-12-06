@@ -63,6 +63,8 @@ import { chooseFinish } from "./catalog/FinishChooser";
 import { Modal } from "./quote/Modal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
+import { DraftConflict, SyncLine } from "./quote/DraftConflict";
+import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
 import { LotRow } from "./quote/LotRow";
 import { ProductInfo } from "./quote/ProductInfo";
@@ -181,8 +183,18 @@ export default function Editor({
       q.state,
       actor ? `mikado-draft:${shop}:${actor}:${q.id}` : null,
       q.version,
+      String(q.updatedAt),
     ),
     { state: s, dirty, change } = draft;
+  // Constat 59 : saisie récupérée dans ce nouveau devis, la copie locale de
+  // l'ancien n'a plus lieu d'être.
+  useEffect(() => {
+    const from = new URLSearchParams(window.location.search).get("recupere");
+    if (!from || !actor || !/^\d+$/.test(from)) return;
+    for (const { key } of entriesFor(window.localStorage, `mikado-draft:${shop}:${actor}:${from}`))
+      removeEntry(window.localStorage, key);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   // Fiche résumée d'un produit du devis, ouverte d'un clic sur le produit.
   const [infoLine, setInfoLine] = useState<Line | null>(null);
   const revalidator = useRevalidator();
@@ -246,7 +258,7 @@ export default function Editor({
     }
   }, [result]);
   // Hors Shopify, chaque modification s'enregistre seule, sans bouton.
-  const autosave = useFetcher<{ ok?: string; error?: string }>(),
+  const autosave = useFetcher<{ ok?: string; error?: string; version?: number }>(),
     autoSaving = autosave.state !== "idle",
     autoSent = useRef<QuoteState | null>(null),
     autoFailed = useRef<QuoteState | null>(null),
@@ -265,14 +277,14 @@ export default function Editor({
       autosave.submit(
         {
           intent: "save",
-          version: q.version,
+          version: draft.baseVersion,
           state: JSON.stringify(parsed.data),
         },
         { method: "post" },
       );
     }, 700);
     return () => clearTimeout(t);
-  }, [auto, dirty, autoSaving, busy, s, q.version]);
+  }, [auto, dirty, autoSaving, busy, s, draft.baseVersion]);
   useEffect(() => {
     if (autosave.state !== "idle" || !autosave.data) return;
     if (autosave.data.error) {
@@ -280,6 +292,10 @@ export default function Editor({
       setError(autosave.data.error);
     } else if (autoSent.current === s) {
       draft.saved();
+      setError("");
+    } else if (typeof autosave.data.version === "number") {
+      // La saisie a continué pendant l'envoi : la suite part de la version enregistrée.
+      draft.rebase(autosave.data.version);
       setError("");
     }
   }, [autosave.state, autosave.data]);
@@ -319,7 +335,7 @@ export default function Editor({
       submit(
         {
           intent,
-          version: q.version,
+          version: draft.baseVersion,
           state: JSON.stringify(parsed.data),
           ...extra,
         },
@@ -1515,6 +1531,7 @@ export default function Editor({
                   : "Modifications non enregistrées"
                 : commercialStatus(q)}
             </s-badge>
+            <SyncLine at={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
             {lastReady && lastReady.version !== q.version && (
               <button
                 className="text-button"
@@ -1710,6 +1727,27 @@ export default function Editor({
           <button onClick={draft.restore}>Restaurer la saisie</button>
           <button onClick={draft.ignore}>Ignorer</button>
         </div>
+      )}
+      {/* Constat 59 : saisie locale partie d'une version que le devis a dépassée. */}
+      {draft.conflict && (
+        <DraftConflict
+          entry={draft.conflict}
+          saved={s}
+          busy={busy}
+          onCopy={() =>
+            submit(
+              { intent: "draft-copy", version: q.version, state: JSON.stringify(draft.conflict!.state) },
+              { method: "post" },
+            )
+          }
+          onIgnore={draft.ignore}
+        />
+      )}
+      {draft.storageError && (
+        <p className="notice" role="alert">
+          Cet appareil refuse la copie de secours (stockage plein ou navigation
+          privée). Rien n'est perdu tant que l'enregistrement en ligne réussit.
+        </p>
       )}
       {draft.undo && (
         <div role="status" className="undo-notice">

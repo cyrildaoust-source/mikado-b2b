@@ -5035,3 +5035,22 @@ label.cp-line {
   font-size: 0.8rem;
   color: #55554f;
 }
+/* Constat 59 : enregistrement confirmé et saisie locale dépassée. */
+.sync-line {
+  color: #55554f;
+  font-size: 0.8rem;
+}
+.sync-line.is-failed {
+  color: #a3361f;
+  font-weight: 600;
+}
+.draft-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.draft-diff {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}

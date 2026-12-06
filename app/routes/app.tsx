@@ -1,5 +1,6 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { SALES_TERMS_URL } from "../domain/legal";
+import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
   Form,
   redirect,
@@ -27,6 +28,8 @@ import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
+/** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
+export const shouldRevalidate = skipRevalidateWhenOffline;
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);

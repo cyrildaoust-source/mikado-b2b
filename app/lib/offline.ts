@@ -1,4 +1,4 @@
-import type { ClientActionFunctionArgs } from "react-router";
+import type { ClientActionFunctionArgs, ShouldRevalidateFunctionArgs } from "react-router";
 
 /** Message quand la requête n'a pas pu aller ou revenir du serveur. */
 export const CONNECTION_LOST =
@@ -36,4 +36,17 @@ export async function keepFormOnNetworkError<T>({
       return { ok: false, error: CONNECTION_LOST, offline: true, intent };
     throw e;
   }
+}
+
+/**
+ * Constat 59 : après un envoi coupé par le réseau, ne pas relire la page
+ * (la relecture échouerait aussi et ferait tomber l'éditeur sur l'écran
+ * d'erreur). La saisie reste, avec sa copie locale.
+ */
+export function skipRevalidateWhenOffline({
+  actionResult,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (actionResult && typeof actionResult === "object" && "offline" in actionResult) return false;
+  return defaultShouldRevalidate;
 }
