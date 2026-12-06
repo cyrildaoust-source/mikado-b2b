@@ -1,4 +1,5 @@
 import {
+  Form,
   Link,
   useFetcher,
   useLoaderData,
@@ -14,6 +15,8 @@ import {
   remindOverdue,
 } from "../services/decision.server";
 import { readForm } from "../services/form.server";
+import { releaseCredit, reserveCredit } from "../services/referral.server";
+import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/quote";
 import { pageTitle } from "../domain/brand";
 
@@ -24,7 +27,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   requireAdmin(c);
   // Les rappels de 48 h partent aussi à l'ouverture de cette page.
   await remindOverdue().catch((e) => console.error("[rappels]", e));
-  return { rows: await invoiceQueue(c.shop) };
+  const q = (new URL(request.url).searchParams.get("q") || "").trim();
+  return {
+    rows: await invoiceQueue(c.shop),
+    // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
+    q,
+    found: q ? await invoiceQueue(c.shop, q) : null,
+  };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -33,6 +42,32 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await readForm(request);
   const id = Number(form.get("id"));
   try {
+    if (form.get("intent") === "reserve") {
+      const amount = await reserveCredit(
+        c.shop,
+        id,
+        Number(form.get("credit") || 0),
+        c.user?.id ?? null,
+      );
+      return { ok: `Crédit de ${money(amount)} réservé sur cette facture.` };
+    }
+    if (form.get("intent") === "release") {
+      await releaseCredit(c.shop, id);
+      return { ok: "Crédit libéré, il revient au solde." };
+    }
+    if (form.get("intent") === "reconcile") {
+      const file = form.get("file");
+      if (!(file instanceof File) || !file.size)
+        return { error: "Choisissez l'export CSV." };
+      const r = await reconcileAccounting(
+        c.shop,
+        await file.text(),
+        c.actor ?? null,
+      );
+      return {
+        ok: `${r.checked} facture${r.checked > 1 ? "s" : ""} comparée${r.checked > 1 ? "s" : ""} à l'export (${r.exportRows} pièces) : ${r.issues ? `${r.issues} écart${r.issues > 1 ? "s" : ""} signalé${r.issues > 1 ? "s" : ""} sur les lignes` : "tout concorde"}.`,
+      };
+    }
     if (form.get("intent") === "paid") {
       await markPaid(
         c.shop,
@@ -66,6 +101,7 @@ export async function action({ request }: ActionFunctionArgs) {
       c.user?.id ?? null,
       String(form.get("dueDate") || ""),
       Number(form.get("credit") || 0),
+      String(form.get("invoiceNumber") || ""),
     );
     return {
       ok: credit
@@ -82,37 +118,93 @@ const day = (iso: string) =>
 
 type Row = Awaited<ReturnType<typeof invoiceQueue>>[number];
 
+/**
+ * Constat 39 : réserver le crédit proposé avant d'établir la facture dans la
+ * comptabilité ; les autres factures du bureau se recalculent sans lui.
+ */
+function CreditReservation({ row }: { row: Row }) {
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  return (
+    <f.Form method="post" className="invoice-form invoice-reserve">
+      <input type="hidden" name="id" value={row.id} />
+      <input type="hidden" name="credit" value={row.referralCredit} />
+      {row.creditReserved ? (
+        <>
+          <span className="muted">
+            Crédit de {money(row.referralCredit)} réservé sur cette facture.
+          </span>
+          <button
+            name="intent"
+            value="release"
+            className="text-button"
+            disabled={f.state !== "idle"}
+          >
+            Libérer
+          </button>
+        </>
+      ) : (
+        <button
+          name="intent"
+          value="reserve"
+          className="text-button"
+          disabled={f.state !== "idle"}
+        >
+          Réserver le crédit de {money(row.referralCredit)} avant de facturer
+        </button>
+      )}
+      {f.data?.error && <span className="error">{f.data.error}</span>}
+    </f.Form>
+  );
+}
+
 function InvoiceForm({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
   return (
-    <f.Form
-      method="post"
-      className="invoice-form"
-      onSubmit={(e) => {
-        // Sans retour possible depuis l'écran : on demande confirmation.
-        const credit = row.referralCredit
-          ? `\n\nCrédit parrainage déduit : ${money(row.referralCredit)} HTVA. Montant à facturer : ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé sur cette facture.`
-          : "";
-        if (
-          !window.confirm(
-            `Marquer le devis ${row.number} comme facturé ? Il quittera la liste « À facturer ».${credit}`,
+    <>
+      <f.Form
+        method="post"
+        className="invoice-form"
+        onSubmit={(e) => {
+          // Sans retour possible depuis l'écran : on demande confirmation.
+          const credit = row.referralCredit
+            ? `\n\nCrédit parrainage déduit : ${money(row.referralCredit)} HTVA. Montant à facturer : ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé sur cette facture.`
+            : "";
+          if (
+            !window.confirm(
+              `Marquer le devis ${row.number} comme facturé ? Il quittera la liste « À facturer ».${credit}`,
+            )
           )
-        )
-          e.preventDefault();
-      }}
-    >
-      <input type="hidden" name="id" value={row.id} />
-      <input type="hidden" name="credit" value={row.referralCredit} />
-      <label>
-        Échéance
-        <input type="date" name="dueDate" defaultValue={in30} required />
-      </label>
-      <button className="primary" disabled={f.state !== "idle"}>
-        {f.state !== "idle" ? "Enregistrement…" : "Marquer comme facturé"}
-      </button>
-      {f.data?.error && <span className="error">{f.data.error}</span>}
-    </f.Form>
+            e.preventDefault();
+        }}
+      >
+        <input type="hidden" name="id" value={row.id} />
+        <input type="hidden" name="credit" value={row.referralCredit} />
+        {/* Constat 84 : la pièce comptable, unique, relie la décision à la comptabilité. */}
+        <label>
+          N° de facture
+          <input
+            name="invoiceNumber"
+            required
+            maxLength={60}
+            placeholder="F2026-0123"
+            autoComplete="off"
+          />
+        </label>
+        <label>
+          Échéance
+          <input type="date" name="dueDate" defaultValue={in30} required />
+        </label>
+        <button className="primary" disabled={f.state !== "idle"}>
+          {f.state !== "idle" ? "Enregistrement…" : "Marquer comme facturé"}
+        </button>
+        {f.data?.error && <span className="error">{f.data.error}</span>}
+      </f.Form>
+      {row.billing?.kind === "architect" &&
+        (row.referralCredit > 0 || row.creditReserved) && (
+          <CreditReservation row={row} />
+        )}
+    </>
   );
 }
 
@@ -205,33 +297,131 @@ function Amount({ row }: { row: Row }) {
           : ""}
         {gross !== null ? ` · ${money(gross)} TVAC` : ""}
       </small>
-      {row.deposit && (
-        <small>
-          Acompte {row.deposit.percent} %{row.deposit.small ? " (petit projet)" : ""} :{" "}
-          {money(row.deposit.amount)} HTVA
-        </small>
-      )}
-      {row.referralCredit > 0 && (
-        <span className="invoice-referral">
-          {row.status === "signed" ? (
-            <>
-              Crédit parrainage à déduire −{money(row.referralCredit)} · à
-              facturer <strong>{money(b.net - row.referralCredit)} HTVA</strong>
-            </>
-          ) : (
-            <>
-              Crédit parrainage déduit de cette facture −
-              {money(row.referralCredit)}
-            </>
-          )}
-        </span>
-      )}
+      {row.balance && <BalanceSteps row={row} />}
     </span>
   );
 }
 
+/**
+ * Constats 38 et 40 : ordre d'imputation, du montant facturé au solde, et
+ * acompte plafonné à ce qui est exigible.
+ */
+function BalanceSteps({ row }: { row: Row }) {
+  const x = row.balance!;
+  const steps: [string, string][] = [["Facturé", `${money(x.net)} HTVA`]];
+  if (x.creditNotes)
+    steps.push(["Avoirs sur la marchandise", `−${money(x.creditNotes)}`]);
+  if (x.referral)
+    steps.push([
+      row.status === "invoiced"
+        ? "Crédit parrainage déduit"
+        : row.creditReserved
+          ? "Crédit parrainage réservé"
+          : "Crédit parrainage à déduire",
+      `−${money(x.referral)}`,
+    ]);
+  steps.push([
+    row.paidAt ? "Solde, réglé" : "Solde exigible",
+    `${money(x.due)} HTVA`,
+  ]);
+  return (
+    <>
+      <dl className="invoice-steps">
+        {steps.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {row.deposit && x.deposit !== null && row.status === "signed" && (
+        <small>
+          Acompte {row.deposit.percent} %
+          {row.deposit.small ? " (petit projet)" : ""} : {money(x.deposit)} HTVA
+          {x.depositCapped &&
+            ` (plafonné au solde, ${money(row.deposit.amount)} avant crédit)`}
+          , puis {money(x.afterDeposit)} HTVA
+        </small>
+      )}
+    </>
+  );
+}
+
+function InvoiceRow({ r }: { r: Row }) {
+  return (
+    <li id={`decision-${r.id}`} className={r.late ? "is-late" : undefined}>
+      <div className="invoice-what">
+        <Link to={`/app/quotes/${r.quoteId}`}>
+          {r.number} · {r.project}
+        </Link>
+        <span className="muted">
+          {r.direct ? (
+            <>
+              {r.firm} · commande directe de {r.client}, sans signature du
+              client, le {day(r.acceptedAt)}
+            </>
+          ) : (
+            <>
+              {r.firm} · client {r.client} · accepté le {day(r.acceptedAt)}
+              {r.architectSignedAt &&
+                ` · contresigné le ${day(r.architectSignedAt)}`}
+            </>
+          )}
+        </span>
+        {r.late && (
+          <span className="notice">
+            Délai de 48 h dépassé le {day(r.deadline)}
+          </span>
+        )}
+      </div>
+      <Amount row={r} />
+      {r.status === "signed" && <InvoiceForm row={r} />}
+      {r.status === "invoiced" && (
+        <div className="invoice-after">
+          <span className="muted">
+            Facture {r.invoiceNumber ?? "sans numéro comptable"} · émise par
+            Mikado Deco le {day(r.invoicedAt!)}
+            {r.dueDate && !r.paidAt && ` · échéance le ${day(r.dueDate)}`}
+          </span>
+          {r.accountingIssue && (
+            <span className="notice">Comptabilité : {r.accountingIssue}</span>
+          )}
+          <PaymentForms row={r} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Constat 84 : import contrôlé de l'export comptable, sans écriture. */
+function ReconcileForm() {
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  return (
+    <f.Form
+      method="post"
+      encType="multipart/form-data"
+      className="invoice-form"
+    >
+      <input type="hidden" name="intent" value="reconcile" />
+      <label>
+        Rapprocher avec l’export comptable (CSV)
+        <input type="file" name="file" accept=".csv,text/csv" required />
+      </label>
+      <button disabled={f.state !== "idle"}>
+        {f.state !== "idle" ? "Comparaison…" : "Comparer"}
+      </button>
+      <small className="muted">
+        Colonnes lues : numéro, montant HTVA, statut, statut de paiement. Rien
+        n’est modifié : les écarts s’affichent sur chaque facture.
+      </small>
+      {f.data?.ok && <span className="success">{f.data.ok}</span>}
+      {f.data?.error && <span className="error">{f.data.error}</span>}
+    </f.Form>
+  );
+}
+
 export default function ToInvoice() {
-  const { rows } = useLoaderData<typeof loader>();
+  const { rows, q, found } = useLoaderData<typeof loader>();
   const groups = [
     {
       key: "signed",
@@ -269,6 +459,46 @@ export default function ToInvoice() {
           </p>
         </div>
       </header>
+      <section className="list-card invoice-tools">
+        <Form method="get" className="invoice-form" role="search">
+          <label>
+            Retrouver une facture émise
+            <input
+              name="q"
+              type="search"
+              defaultValue={q}
+              placeholder="N° de facture, devis, projet ou bureau"
+            />
+          </label>
+          <button>Rechercher</button>
+        </Form>
+        <ReconcileForm />
+      </section>
+      {found && (
+        <section className="list-card invoice-group">
+          <div className="invoice-group-head">
+            <h2>
+              Résultats pour « {q} »{" "}
+              <span className="muted">· {found.length}</span>
+            </h2>
+            <p className="muted">
+              Toutes les factures émises, payées ou non, quelle que soit leur
+              date (50 au plus).
+            </p>
+          </div>
+          {found.length ? (
+            <ul className="invoice-list">
+              {found.map((r) => (
+                <InvoiceRow key={r.id} r={r} />
+              ))}
+            </ul>
+          ) : (
+            <p className="muted invoice-empty">
+              Aucune facture émise ne correspond.
+            </p>
+          )}
+        </section>
+      )}
       {groups.map((g) => (
         <section key={g.key} className="list-card invoice-group">
           <div className="invoice-group-head">
@@ -282,45 +512,7 @@ export default function ToInvoice() {
           ) : (
             <ul className="invoice-list">
               {g.rows.map((r) => (
-                <li key={r.id} id={`decision-${r.id}`} className={r.late ? "is-late" : undefined}>
-                  <div className="invoice-what">
-                    <Link to={`/app/quotes/${r.quoteId}`}>
-                      {r.number} · {r.project}
-                    </Link>
-                    <span className="muted">
-                      {r.direct ? (
-                        <>
-                          {r.firm} · commande directe de {r.client}, sans
-                          signature du client, le {day(r.acceptedAt)}
-                        </>
-                      ) : (
-                        <>
-                          {r.firm} · client {r.client} · accepté le{" "}
-                          {day(r.acceptedAt)}
-                          {r.architectSignedAt &&
-                            ` · contresigné le ${day(r.architectSignedAt)}`}
-                        </>
-                      )}
-                    </span>
-                    {r.late && (
-                      <span className="notice">
-                        Délai de 48 h dépassé le {day(r.deadline)}
-                      </span>
-                    )}
-                  </div>
-                  <Amount row={r} />
-                  {r.status === "signed" && <InvoiceForm row={r} />}
-                  {r.status === "invoiced" && (
-                    <div className="invoice-after">
-                      {r.dueDate && !r.paidAt && (
-                        <span className="muted">
-                          Échéance le {day(r.dueDate)}
-                        </span>
-                      )}
-                      <PaymentForms row={r} />
-                    </div>
-                  )}
-                </li>
+                <InvoiceRow key={r.id} r={r} />
               ))}
             </ul>
           )}

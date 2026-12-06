@@ -521,6 +521,14 @@ model QuoteDecision {
   dueDate           DateTime?
   invoicedAt        DateTime?
   invoicedById      Int?
+  /// Numéro de la facture dans la comptabilité (constats 38 et 84). Unique
+  /// quand il est posé : index partiel posé en SQL par la migration
+  /// 20261206105000.
+  invoiceNumber     String?
+  /// Dernier rapprochement avec l'export comptable (constat 84) et l'écart
+  /// trouvé, vide si tout concorde.
+  accountingCheckedAt DateTime?
+  accountingIssue   String    @default("")
   /// Facture de l'architecte payée, notée par Mikado Deco (Cyril, 03/12/2026) :
   /// la commission de parrainage n'est acquise qu'à partir de là.
   paidAt            DateTime?

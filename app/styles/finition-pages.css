@@ -814,3 +814,35 @@
   border-color: var(--ink, #111);
   color: #fff;
 }
+/* Constats 38 et 40 : ordre d'imputation d'une facture. */
+.invoice-steps {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.invoice-steps > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.invoice-steps dt {
+  color: var(--ink-3, #6b6e74);
+}
+.invoice-steps dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.invoice-steps > div:last-child {
+  font-weight: 600;
+  border-top: 1px solid var(--line, #ddd);
+  padding-top: 2px;
+}
+.invoice-tools {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.invoice-reserve {
+  margin-top: 4px;
+}

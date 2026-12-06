@@ -86,10 +86,11 @@ test("crédit déduit une seule fois, plafonné à la facture, montant vu exigé
   const small = await decision(p.id, 3000); // facture de 30 €
   const big = await decision(p.id, 200000, { delivery: 10000 }); // 2 100 €
 
-  // La page « À facturer » propose le crédit sur chaque facture, plafonné.
+  // La page « À facturer » répartit le crédit dans l'ordre de la file, chaque
+  // facture plafonnée (constat 39 : jamais deux fois le même crédit proposé).
   const rows = await invoiceQueue(shop);
   assert.equal(rows.find((r) => r.id === small.id)!.referralCredit, 3000);
-  assert.equal(rows.find((r) => r.id === big.id)!.referralCredit, 10000);
+  assert.equal(rows.find((r) => r.id === big.id)!.referralCredit, 7000);
 
   // Montant différent de celui calculé : refus, et rien ne change.
   await assert.rejects(() => markInvoiced(shop, small.id, null, due, 0), /a changé/);
@@ -106,7 +107,7 @@ test("crédit déduit une seule fois, plafonné à la facture, montant vu exigé
   await assert.rejects(() => markInvoiced(shop, small.id, null, due, 0), /déjà été traitée/);
   assert.equal(await db.referralCreditUse.count({ where: { decisionId: small.id } }), 1);
 
-  // L'autre facture affichait encore 100 € : refusée, la page rechargée montre 70 €.
+  // Un montant vu ailleurs (100 €) reste refusé ; la page montre 70 €.
   await assert.rejects(() => markInvoiced(shop, big.id, null, due, 10000), /a changé/);
   assert.equal((await invoiceQueue(shop)).find((r) => r.id === big.id)!.referralCredit, 7000);
   assert.equal(await markInvoiced(shop, big.id, null, due, 7000), 7000);

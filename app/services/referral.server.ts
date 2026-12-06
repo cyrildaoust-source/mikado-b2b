@@ -230,8 +230,10 @@ function exclusion(
   parrain: { house: boolean; firm: { vat: string } | null } | null,
   filleul: { house: boolean; firm: { vat: string } | null },
 ) {
-  if (parrain?.house || filleul.house) return "Compte de la boutique Mikado Deco";
-  if (sameVat(parrain?.firm?.vat, filleul.firm?.vat)) return "Même numéro de TVA que le parrain";
+  if (parrain?.house || filleul.house)
+    return "Compte de la boutique Mikado Deco";
+  if (sameVat(parrain?.firm?.vat, filleul.firm?.vat))
+    return "Même numéro de TVA que le parrain";
   return null;
 }
 
@@ -265,7 +267,8 @@ async function statementsOf(referrerId: number) {
 export type Statement = Awaited<ReturnType<typeof statementsOf>>[number];
 
 /** Ce qui entrerait dans un relevé établi à `until` pour ce parrain. */
-const nextStatement = (filleuls: Filleul[], until: Date) => nextStatementIn(db, filleuls, until);
+const nextStatement = (filleuls: Filleul[], until: Date) =>
+  nextStatementIn(db, filleuls, until);
 
 /** Page « Parrainage » d'une architecte. */
 export async function referralOverview(shop: string, userId: number) {
@@ -275,7 +278,10 @@ export async function referralOverview(shop: string, userId: number) {
     statementsOf(userId),
     creditOf(userId),
   ]);
-  const open = (await nextStatement(filleuls, new Date())).reduce((n, l) => n + l.commission, 0);
+  const open = (await nextStatement(filleuls, new Date())).reduce(
+    (n, l) => n + l.commission,
+    0,
+  );
   return {
     code,
     filleuls,
@@ -294,11 +300,16 @@ export async function referralOverview(shop: string, userId: number) {
  * pro par dossier, ni identifiant interne : le détail reste à Mikado Deco.
  */
 export type FilleulSummary = Omit<Filleul, "lines">;
-export function referralForReferrer(o: Awaited<ReturnType<typeof referralOverview>>) {
+export function referralForReferrer(
+  o: Awaited<ReturnType<typeof referralOverview>>,
+) {
   return {
     ...o,
     filleuls: o.filleuls.map(
-      ({ lines: _lines, key: _key, ...f }, i): FilleulSummary => ({ ...f, key: `f${i}` }),
+      ({ lines: _lines, key: _key, ...f }, i): FilleulSummary => ({
+        ...f,
+        key: `f${i}`,
+      }),
     ),
   };
 }
@@ -363,7 +374,11 @@ export async function referralAdmin(shop: string) {
 }
 
 export const requestInput = z.object({
-  name: z.string().trim().min(2, "Indiquez votre prénom et votre nom.").max(150),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Indiquez votre prénom et votre nom.")
+    .max(150),
   firm: z.string().trim().min(2, "Indiquez le nom de votre bureau.").max(150),
   email: z.string().trim().email("Vérifiez l'adresse e-mail.").max(250),
   vat: z
@@ -373,7 +388,11 @@ export const requestInput = z.object({
     .transform((v, ctx) => {
       const vat = parseVat(v);
       if (!vat) {
-        ctx.addIssue({ code: "custom", message: "Vérifiez le numéro de TVA : BE suivi de 10 chiffres, par exemple BE0123456749." });
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "Vérifiez le numéro de TVA : BE suivi de 10 chiffres, par exemple BE0123456749.",
+        });
         return z.NEVER;
       }
       return vat;
@@ -389,7 +408,8 @@ export class ReferralRefused extends Error {}
  * (audit, constat 88). L'écran le dit et propose la reprise contrôlée par
  * « Mot de passe oublié », qui n'envoie qu'à l'adresse du compte.
  */
-export type RequestOutcome = "opened" | "opened-unsent" | "pending" | "duplicate" | "known";
+export type RequestOutcome =
+  "opened" | "opened-unsent" | "pending" | "duplicate" | "known";
 
 /**
  * Demande d'accès laissée sur un lien de parrainage (Cyril, 03/12/2026 : plus
@@ -421,11 +441,18 @@ export async function createReferralRequest(
   }
   // Constat 64 : une adresse qui a déjà un accès reçoit la marche à suivre par
   // e-mail (une fois par jour au plus) ; l'écran ne dit rien de plus.
-  const known = await db.user.findUnique({ where: { email }, select: { id: true, name: true } });
+  const known = await db.user.findUnique({
+    where: { email },
+    select: { id: true, name: true },
+  });
   if (known) {
     const since = new Date(Date.now() - 86400_000);
     const already = await db.auditLog.count({
-      where: { kind: "signup.known", ref: String(known.id), at: { gte: since } },
+      where: {
+        kind: "signup.known",
+        ref: String(known.id),
+        at: { gte: since },
+      },
     });
     if (!already) {
       await audit({ kind: "signup.known", ref: known.id });
@@ -471,7 +498,9 @@ export async function createReferralRequest(
   };
   const who = [
     `${input.name}, ${input.firm} (TVA ${vat}).`,
-    referrer ? `Parrain : ${referrer.name}.` : "Inscription directe, sans parrain.",
+    referrer
+      ? `Parrain : ${referrer.name}.`
+      : "Inscription directe, sans parrain.",
     `E-mail : ${email}${input.phone ? ` · Téléphone : ${input.phone}` : ""}`,
   ];
 
@@ -515,10 +544,18 @@ export async function createReferralRequest(
     return { outcome: "pending" };
   }
 
-  const note = registry.name ? `Au registre : ${registry.name}` : "Numéro actif au registre";
+  const note = registry.name
+    ? `Au registre : ${registry.name}`
+    : "Numéro actif au registre";
   const { user, requestId } = await db.$transaction(async (tx) => {
     const r = await tx.referralRequest.create({
-      data: { ...data, note, auto: true, status: "invited", handledAt: new Date() },
+      data: {
+        ...data,
+        note,
+        auto: true,
+        status: "invited",
+        handledAt: new Date(),
+      },
     });
     const u = await tx.user.create({
       data: {
@@ -542,7 +579,10 @@ export async function createReferralRequest(
         email,
       },
     });
-    await tx.referralRequest.update({ where: { id: r.id }, data: { userId: u.id } });
+    await tx.referralRequest.update({
+      where: { id: r.id },
+      data: { userId: u.id },
+    });
     return { user: u, requestId: r.id };
   });
   const link = `${appUrl()}/invitation/${await createInvite(user.id)}`;
@@ -586,7 +626,10 @@ export async function createReferralRequest(
     await audit({
       kind: "welcome.failed",
       ref: user.id,
-      detail: { alert: alert.sent, reason: "reason" in welcome ? welcome.reason : null },
+      detail: {
+        alert: alert.sent,
+        reason: "reason" in welcome ? welcome.reason : null,
+      },
     });
     return { outcome: "opened-unsent" };
   }
@@ -600,7 +643,8 @@ async function holdReason(referrerId: number | null, vat: string) {
     select: { userId: true, vat: true },
   });
   const same = firms.filter((f) => sameVat(f.vat, vat));
-  if (same.some((f) => f.userId === referrerId)) return "même numéro de TVA que le parrain";
+  if (same.some((f) => f.userId === referrerId))
+    return "même numéro de TVA que le parrain";
   if (same.length)
     return "ce numéro a déjà un bureau : en acceptant, le compte rejoint ce bureau";
   return "";
@@ -609,19 +653,20 @@ async function holdReason(referrerId: number | null, vat: string) {
 /** Mikado Deco crée l'accès d'une demande : le compte est relié au parrain. */
 export async function inviteFromRequest(id: number) {
   const r = await db.referralRequest.findUnique({ where: { id } });
-  if (!r || r.status !== "open") throw new ReferralRefused("Demande déjà traitée.");
+  if (!r || r.status !== "open")
+    throw new ReferralRefused("Demande déjà traitée.");
   const exists = await db.user.findUnique({ where: { email: r.email } });
   if (exists) throw new ReferralRefused("Cet e-mail a déjà un accès.");
   // Même numéro qu'un bureau existant : le compte rejoint ce bureau, sans
   // parrain ni fiche à lui (Cyril, 03/12/2026).
   const office = r.vat
-    ? (
+    ? ((
         await db.firmProfile.findMany({
           where: { vat: { not: "" }, user: { officeId: null } },
           select: { userId: true, vat: true },
           orderBy: { userId: "asc" },
         })
-      ).find((f) => sameVat(f.vat, r.vat))?.userId ?? null
+      ).find((f) => sameVat(f.vat, r.vat))?.userId ?? null)
     : null;
   const user = await db.$transaction(async (tx) => {
     const done = await tx.referralRequest.updateMany({
@@ -676,7 +721,12 @@ export async function inviteFromRequest(id: number) {
     idempotencyKey: `referral-invited-${r.id}`,
     tag: `referral-invited-${r.id}`,
   });
-  if (!sent.sent) await audit({ kind: "welcome.failed", ref: user.id, detail: { reason: sent.reason } });
+  if (!sent.sent)
+    await audit({
+      kind: "welcome.failed",
+      ref: user.id,
+      detail: { reason: sent.reason },
+    });
   return { user, token, mailed: sent.sent };
 }
 
@@ -685,7 +735,10 @@ export async function inviteFromRequest(id: number) {
  * `notify: false` pour une demande manifestement abusive.
  */
 export async function dismissRequest(id: number, notify = true) {
-  const r = await db.referralRequest.findUnique({ where: { id }, select: { email: true, name: true } });
+  const r = await db.referralRequest.findUnique({
+    where: { id },
+    select: { email: true, name: true },
+  });
   const done = await db.referralRequest.updateMany({
     where: { id, status: "open" },
     data: { status: "dismissed", handledAt: new Date() },
@@ -733,11 +786,13 @@ export async function setReferrer(
     // Pas de boucle : le parrain choisi ne doit pas descendre de ce compte.
     let cur: number | null = referrerId;
     for (let i = 0; cur !== null && i < 50; i++) {
-      if (cur === userId) throw new ReferralRefused("Ce lien ferait une boucle de parrainage.");
-      const next: { referredById: number | null } | null = await db.user.findUnique({
-        where: { id: cur },
-        select: { referredById: true },
-      });
+      if (cur === userId)
+        throw new ReferralRefused("Ce lien ferait une boucle de parrainage.");
+      const next: { referredById: number | null } | null =
+        await db.user.findUnique({
+          where: { id: cur },
+          select: { referredById: true },
+        });
       cur = next?.referredById ?? null;
     }
   }
@@ -769,7 +824,10 @@ export async function setReferrer(
     });
     if (!p) throw new ReferralRefused("Parrain introuvable.");
     const why = exclusion(p, u);
-    if (why) throw new ReferralRefused(`Parrainage impossible : ${why.toLowerCase()}.`);
+    if (why)
+      throw new ReferralRefused(
+        `Parrainage impossible : ${why.toLowerCase()}.`,
+      );
   }
   await db.user.update({
     where: { id: userId },
@@ -787,9 +845,15 @@ export async function setReferrer(
  * acquises non relevées. Un verrou de base empêche deux relevés simultanés ;
  * les numéros suivent l'année : PAR-2026-001.
  */
-export async function createStatements(shop: string, until: Date, adminId: number | null) {
+export async function createStatements(
+  shop: string,
+  until: Date,
+  adminId: number | null,
+) {
   if (Number.isNaN(until.getTime()) || until.getTime() > Date.now())
-    throw new ReferralRefused("La date du relevé ne peut pas être dans le futur.");
+    throw new ReferralRefused(
+      "La date du relevé ne peut pas être dans le futur.",
+    );
   const parrains = await db.user.findMany({
     where: { referrals: { some: {} } },
     select: { id: true },
@@ -797,7 +861,8 @@ export async function createStatements(shop: string, until: Date, adminId: numbe
   return db.$transaction(
     async (tx) => {
       await lockReferral(tx);
-      const created: { number: string; referrerId: number; total: number }[] = [];
+      const created: { number: string; referrerId: number; total: number }[] =
+        [];
       for (const p of parrains) {
         const st = await statementFor(tx, shop, p.id, until, adminId);
         if (st) created.push(st);
@@ -811,7 +876,8 @@ export async function createStatements(shop: string, until: Date, adminId: numbe
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
 /** Un seul mouvement d'argent du parrainage à la fois, dans toute la base. */
-export const lockReferral = (tx: Tx) => tx.$executeRaw`SELECT pg_advisory_xact_lock(4207031203)`;
+export const lockReferral = (tx: Tx) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(4207031203)`;
 
 /** Relevé d'un parrain jusqu'à `until`, s'il y a quelque chose à relever. Sous le verrou. */
 async function statementFor(
@@ -860,25 +926,107 @@ async function balanceIn(tx: Tx | typeof db, referrerId: number) {
 }
 
 /**
- * Crédit à déduire d'une facture de `ownerId` d'un montant `net` (centimes
- * HTVA) : le solde, avec ce qui est acquis et pas encore relevé, plafonné à la
- * facture. Lecture seule, pour l'affichage ; `applyCredit` refait le calcul.
+ * Constat 39 : un seul crédit, réparti sur les factures à émettre d'un même
+ * architecte dans l'ordre de la file (la plus ancienne acceptation d'abord),
+ * chacune plafonnée à son montant. Fonction pure.
  */
-export async function creditPreview(shop: string, ownerId: number | null, net: number) {
-  if (!ownerId || net <= 0) return 0;
-  const open = (await nextStatement(await filleulsOf(shop, ownerId), new Date())).reduce(
-    (n, l) => n + l.commission,
-    0,
+export function allocateCredit(
+  available: number,
+  rows: { id: number; net: number }[],
+) {
+  const out = new Map<number, number>();
+  let left = Math.max(0, available);
+  for (const r of rows) {
+    const take = Math.max(0, Math.min(left, r.net));
+    out.set(r.id, take);
+    left -= take;
+  }
+  return out;
+}
+
+/** Factures à émettre d'un architecte, sans crédit déjà réservé, dans l'ordre de la file. */
+async function pendingInvoices(
+  tx: Tx | typeof db,
+  shop: string,
+  ownerId: number,
+) {
+  const rows = await tx.quoteDecision.findMany({
+    where: { status: "signed", quote: { shop, ownerId } },
+    orderBy: [{ acceptedAt: "asc" }, { id: "asc" }],
+    select: { id: true, billing: true },
+  });
+  const reserved = new Set(
+    (
+      await tx.referralCreditUse.findMany({
+        where: { decisionId: { in: rows.map((r) => r.id) }, cancelledAt: null },
+        select: { decisionId: true },
+      })
+    ).map((u) => u.decisionId),
   );
+  return rows.flatMap((r) => {
+    if (reserved.has(r.id) || !r.billing) return [];
+    const b = JSON.parse(r.billing) as { kind?: string; net?: number };
+    return b.kind === "architect" && typeof b.net === "number" && b.net > 0
+      ? [{ id: r.id, net: b.net }]
+      : [];
+  });
+}
+
+/**
+ * Crédit proposé à chaque facture à émettre de `ownerId` : le solde, avec ce
+ * qui est acquis et pas encore relevé, réparti dans l'ordre de la file.
+ * Lecture seule, une fois par architecte (constat 78) ; `applyCredit` refait
+ * le même calcul sous le verrou.
+ */
+export async function creditPlan(shop: string, ownerId: number) {
+  const open = (
+    await nextStatement(await filleulsOf(shop, ownerId), new Date())
+  ).reduce((n, l) => n + l.commission, 0);
+  return allocateCredit(
+    (await balanceIn(db, ownerId)) + open,
+    await pendingInvoices(db, shop, ownerId),
+  );
+}
+
+/** Crédit proposé pour une facture de `net` hors file (aperçu seul). */
+export async function creditPreview(
+  shop: string,
+  ownerId: number | null,
+  net: number,
+) {
+  if (!ownerId || net <= 0) return 0;
+  const open = (
+    await nextStatement(await filleulsOf(shop, ownerId), new Date())
+  ).reduce((n, l) => n + l.commission, 0);
   return Math.max(0, Math.min((await balanceIn(db, ownerId)) + open, net));
 }
+
+/** Part du crédit qui revient à `decisionId`, sous le verrou, relevé établi. */
+async function shareFor(
+  tx: Tx,
+  shop: string,
+  ownerId: number,
+  decisionId: number,
+  adminId: number | null,
+) {
+  await statementFor(tx, shop, ownerId, new Date(), adminId);
+  return (
+    allocateCredit(
+      await balanceIn(tx, ownerId),
+      await pendingInvoices(tx, shop, ownerId),
+    ).get(decisionId) ?? 0
+  );
+}
+
+const CHANGED =
+  "Le crédit de parrainage a changé depuis l'ouverture de la page. Rechargez-la avant de facturer.";
 
 /**
  * Applique le crédit du parrain à sa facture, dans la transaction de la
  * facturation et sous le verrou : relevé de ce qui est acquis, puis une
  * utilisation liée à la facture (une seule active, garantie par la base). Le
  * montant doit être celui que Mikado Deco a vu en facturant, sinon rien ne se
- * fait.
+ * fait. Un crédit déjà réservé sur la facture (constat 39) est repris tel quel.
  */
 export async function applyCredit(
   tx: Tx,
@@ -890,15 +1038,45 @@ export async function applyCredit(
   adminId: number | null,
 ) {
   await lockReferral(tx);
+  const reserved = await tx.referralCreditUse.findFirst({
+    where: { decisionId, cancelledAt: null },
+    select: { amount: true },
+  });
+  if (reserved) {
+    if (reserved.amount !== expected) throw new ReferralRefused(CHANGED);
+    return reserved.amount;
+  }
+  // La ligne vient de passer en « invoiced » dans cette transaction : elle
+  // reprend sa place dans la file pour le calcul de sa part.
   let amount = 0;
   if (ownerId && net > 0) {
     await statementFor(tx, shop, ownerId, new Date(), adminId);
-    amount = Math.max(0, Math.min(await balanceIn(tx, ownerId), net));
-  }
-  if (amount !== expected)
-    throw new ReferralRefused(
-      "Le crédit de parrainage a changé depuis l'ouverture de la page. Rechargez-la avant de facturer.",
+    const rows = await pendingInvoices(tx, shop, ownerId);
+    const me = await tx.quoteDecision.findUniqueOrThrow({
+      where: { id: decisionId },
+      select: { acceptedAt: true },
+    });
+    const before = await tx.quoteDecision.findMany({
+      where: {
+        id: { in: rows.map((r) => r.id) },
+        acceptedAt: { lte: me.acceptedAt },
+      },
+      select: { id: true, acceptedAt: true },
+    });
+    const earlier = new Set(
+      before
+        .filter((r) => r.acceptedAt < me.acceptedAt || r.id < decisionId)
+        .map((r) => r.id),
     );
+    const order = [
+      ...rows.filter((r) => earlier.has(r.id)),
+      { id: decisionId, net },
+      ...rows.filter((r) => !earlier.has(r.id)),
+    ];
+    amount =
+      allocateCredit(await balanceIn(tx, ownerId), order).get(decisionId) ?? 0;
+  }
+  if (amount !== expected) throw new ReferralRefused(CHANGED);
   if (amount > 0)
     await tx.referralCreditUse.create({
       data: {
@@ -910,6 +1088,71 @@ export async function applyCredit(
       },
     });
   return amount;
+}
+
+/**
+ * Constat 39 : réserve le crédit proposé sur une facture avant de l'émettre
+ * dans la comptabilité. Les autres aperçus se recalculent sans lui ; il est
+ * repris à la facturation, ou libéré par `releaseCredit`.
+ */
+export async function reserveCredit(
+  shop: string,
+  decisionId: number,
+  expected: number,
+  adminId: number | null,
+) {
+  return db.$transaction(
+    async (tx) => {
+      await lockReferral(tx);
+      const d = await tx.quoteDecision.findFirst({
+        where: { id: decisionId, status: "signed", quote: { shop } },
+        select: { quote: { select: { ownerId: true } } },
+      });
+      if (!d?.quote.ownerId)
+        throw new ReferralRefused("Cette facture n'est plus à émettre.");
+      const amount = await shareFor(
+        tx,
+        shop,
+        d.quote.ownerId,
+        decisionId,
+        adminId,
+      );
+      if (amount !== expected || amount <= 0)
+        throw new ReferralRefused(CHANGED);
+      await tx.referralCreditUse.create({
+        data: {
+          referrerId: d.quote.ownerId,
+          kind: "invoice",
+          decisionId,
+          amount,
+          note: "Réservé avant facture",
+          createdById: adminId,
+        },
+      });
+      return amount;
+    },
+    { timeout: 30_000 },
+  );
+}
+
+/** Libère un crédit réservé sur une facture pas encore émise : il revient au solde. */
+export async function releaseCredit(shop: string, decisionId: number) {
+  return db.$transaction(async (tx) => {
+    await lockReferral(tx);
+    const d = await tx.quoteDecision.findFirst({
+      where: { id: decisionId, quote: { shop } },
+      select: { status: true },
+    });
+    if (!d || d.status === "invoiced")
+      throw new ReferralRefused(
+        "Le crédit d'une facture émise se corrige par un avoir.",
+      );
+    const done = await tx.referralCreditUse.updateMany({
+      where: { decisionId, cancelledAt: null },
+      data: { cancelledAt: new Date() },
+    });
+    return done.count;
+  });
 }
 
 /**
@@ -960,7 +1203,8 @@ export async function payOutCredit(
   note: string,
 ) {
   const how = note.trim();
-  if (how.length < 3) throw new ReferralRefused("Indiquez le virement (date ou référence).");
+  if (how.length < 3)
+    throw new ReferralRefused("Indiquez le virement (date ou référence).");
   return db.$transaction(
     async (tx) => {
       await lockReferral(tx);
@@ -1042,7 +1286,9 @@ async function nextStatementIn(
         }))
       : [],
   );
-  const ids = lines.flatMap((l) => (l.decisionId === undefined ? [] : [l.decisionId]));
+  const ids = lines.flatMap((l) =>
+    l.decisionId === undefined ? [] : [l.decisionId],
+  );
   const stated = new Map<number, number>();
   if (ids.length)
     for (const r of await tx.referralStatementLine.groupBy({
@@ -1060,7 +1306,10 @@ async function nextStatementIn(
  * public HTVA.
  */
 export async function startingRate(userId: number) {
-  const status = await architectStatus(process.env.SHOPIFY_SHOP || "", userId).catch(() => null);
+  const status = await architectStatus(
+    process.env.SHOPIFY_SHOP || "",
+    userId,
+  ).catch(() => null);
   const c = status?.current;
   return [
     c

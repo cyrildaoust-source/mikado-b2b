@@ -20,6 +20,7 @@ Toutes sont additives. Aucune ne supprime ni ne réécrit de données.
 | `20261206102000_share_copied` | `QuoteShare.copiedAt`, vide pour les liens existants (constat 21) | colonne ignorée par l'ancien code |
 | `20261206103000_mail_outbox` | table `MailOutbox` (file d'envoi des avis) ; `DecisionReminder.deliveredAt`, `bouncedAt` et index sur `providerId` (constats 90, 91) | la table et les colonnes peuvent rester ; l'ancien code ne les lit pas |
 | `20261206104000_order_tracking` | `BrandOrder.received` (`{}` par défaut), `expectedAt`, `revisedAt`, `delayCause` ; index `Quote(shop, deliveredAt)` (constats 36, 72, 76) | colonnes et index ignorés par l'ancien code ; les réceptions partielles notées restent en base |
+| `20261206105000_invoice_ledger` | `QuoteDecision.invoiceNumber` (index unique partiel quand il est posé), `accountingCheckedAt`, `accountingIssue` (constats 38, 84) | colonnes ignorées par l'ancien code ; l'index unique reste sans effet sur les lignes sans numéro |
 
 ### Contrôle avant la dernière migration
 
