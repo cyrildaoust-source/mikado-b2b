@@ -74,7 +74,7 @@ export function ProductInfo({
     : "";
   return (
     <Modal title={info?.title || line.name} onClose={onClose}>
-      <div className="product-info">
+      <div className="product-info is-summary">
         <div className="product-info-photo">
           {image ? (
             <img src={sized(image, 600)} alt="" />
