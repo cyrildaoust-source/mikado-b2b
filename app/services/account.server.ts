@@ -1,3 +1,4 @@
+import { ownerWhere, type OwnerScope } from "./context.server";
 import db from "../db.server";
 import { accountFeed } from "../domain/account";
 
@@ -5,10 +6,10 @@ import { accountFeed } from "../domain/account";
 const WINDOW_DAYS = 90;
 
 /** Journal des devis d'un compte (tous pour Mikado Deco). Lecture seule. */
-export async function loadFeed(shop: string, ownerId: number | null, now = new Date()) {
+export async function loadFeed(shop: string, ownerId: OwnerScope, now = new Date()) {
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
   const quotes = await db.quote.findMany({
-    where: { shop, ...(ownerId ? { ownerId } : {}) },
+    where: { shop, ...ownerWhere(ownerId) },
     orderBy: { updatedAt: "desc" },
     take: 200,
     select: {

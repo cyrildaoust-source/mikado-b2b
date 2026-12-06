@@ -230,12 +230,12 @@ export async function action({ request }: ActionFunctionArgs) {
       (user.officeId || (await db.user.count({ where: { officeId: user.id } })))
     )
       return {
-        error: `${user.name} fait partie d'un bureau avec des collègues : un compte boutique n'en a pas.`,
+        error: `${user.name} fait partie d'un bureau avec des collègues : un compte Mikado Studio n'en a pas.`,
       };
     await db.user.update({ where: { id }, data: { house: toHouse } });
     return {
       ok: toHouse
-        ? `${user.name} est maintenant un compte boutique : sans remise pro, ses devis sont facturés au client.`
+        ? `${user.name} est maintenant un compte Mikado Studio : sans remise pro, ses devis sont facturés au client et partagés avec l'équipe Mikado Studio.`
         : `${user.name} est maintenant un accès architecte.`,
     };
   }
@@ -341,7 +341,7 @@ export default function Users() {
                     {u.role === "admin" ? (
                       "Équipe Mikado Deco"
                     ) : u.house ? (
-                      "Compte boutique"
+                      "Compte Mikado Studio"
                     ) : (
                       <>
                         Architecte
@@ -374,13 +374,13 @@ export default function Users() {
                                 !window.confirm(
                                   u.house
                                     ? `Passer ${u.name} en accès architecte ? Ses prochains devis seront facturés au bureau, avec sa remise pro.`
-                                    : `Passer ${u.name} en compte boutique ? Plus de remise pro : ses prochains devis seront facturés directement au client.`,
+                                    : `Passer ${u.name} en compte Mikado Studio ? Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.`,
                                 )
                               )
                                 e.preventDefault();
                             }}
                           >
-                            {u.house ? "Passer en architecte" : "Passer en compte boutique"}
+                            {u.house ? "Passer en architecte" : "Passer en compte Mikado Studio"}
                           </button>
                         )}
                         {u.id !== me && (
@@ -445,7 +445,7 @@ export default function Users() {
             <select name="kind" defaultValue="architect">
               <option value="architect">Architecte</option>
               <option value="house">
-                Compte boutique Mikado Deco (fait des devis, facturés au client)
+                Compte Mikado Studio (devis communs à l'équipe, facturés au client)
               </option>
             </select>
           </label>
@@ -454,9 +454,9 @@ export default function Users() {
           </button>
           <p className="user-form-help">
             L'architecte voit ses propres devis et démarre au palier ouvert dès
-            l'inscription (chiffre 0 €). Le compte boutique sert à Mikado Deco
-            pour faire ses propres devis : utilisez une autre adresse que celle
-            de l'équipe. Un lien d'invitation est créé, à envoyer vous-même.
+            l'inscription (chiffre 0 €). Les comptes Mikado Studio sont l'équipe
+            de Mikado Deco : ils voient et contresignent les devis les uns des
+            autres. Utilisez une autre adresse que celle du compte admin. Un lien d'invitation est créé, à envoyer vous-même.
           </p>
         </Form>
       </div>
@@ -486,7 +486,7 @@ export default function Users() {
         <h2 id="reset-title">Repartir de zéro</h2>
         <p className="muted">
           Supprime définitivement tous les devis et tous les accès, sauf le
-          compte de l'équipe Mikado Deco : architectes, comptes boutique,
+          compte de l'équipe Mikado Deco : architectes, comptes Mikado Studio,
           collègues, fiches bureau, invitations et demandes d'accès. Shopify
           n'est pas touché. Téléchargez d'abord la sauvegarde.
         </p>

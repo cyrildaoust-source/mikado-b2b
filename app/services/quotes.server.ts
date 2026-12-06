@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import db from "../db.server";
+import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 export async function listQuotes(
@@ -7,7 +8,7 @@ export async function listQuotes(
   search = "",
   filter = "all",
   page = 1,
-  owner: number | null = null,
+  owner: OwnerScope = null,
 ) {
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const states: Record<string, Prisma.Sql> = {
@@ -30,7 +31,11 @@ export async function listQuotes(
     relance: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" < ${followUpCutoff(new Date())}) AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
   };
   const ownerSql =
-    owner === null ? Prisma.sql`1=1` : Prisma.sql`q."ownerId"=${owner}`;
+    owner === null
+      ? Prisma.sql`1=1`
+      : Array.isArray(owner)
+        ? Prisma.sql`q."ownerId" IN (${Prisma.join(owner.length ? owner : [-1])})`
+        : Prisma.sql`q."ownerId"=${owner}`;
   const where = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\') AND ${states[filter] || Prisma.sql`q.status NOT IN ('archived', 'deleted')`}`;
   const count = await db.$queryRaw<{ n: bigint }[]>(
     Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
@@ -97,13 +102,13 @@ export async function getQuote(shop: string, id: number) {
 export async function assertQuoteAccess(
   shop: string,
   id: number,
-  owner: number | null,
+  owner: OwnerScope,
 ) {
   if (owner === null) return;
   if (!Number.isSafeInteger(id) || id < 1)
     throw new Response("Devis introuvable", { status: 404 });
   const q = await db.quote.findFirst({
-    where: { id, shop, ownerId: owner },
+    where: { id, shop, ...ownerWhere(owner) },
     select: { id: true },
   });
   if (!q) throw new Response("Devis introuvable", { status: 404 });

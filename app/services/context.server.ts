@@ -40,11 +40,14 @@ async function demoAs(): Promise<SessionUser | null> {
   const { default: db } = await import("../db.server");
   const u = await db.user.findUnique({ where: { email } });
   if (!u) return null;
+  const { houseTeam } = await import("./auth.server");
+  const team = await houseTeam(u);
   return {
     id: u.id,
     email: u.email,
     name: u.name,
     role: u.role === "admin" ? "admin" : "architect",
+    ...(team ? { team } : {}),
   };
 }
 
@@ -94,9 +97,22 @@ export async function context(request: Request): Promise<Context> {
   return { shop: session.shop, admin, demo: false, actor, embedded: true, user: null };
 }
 
-/** Propriétaire à filtrer : une architecte ne voit que ses devis. */
-export function ownerScope(c: Context): number | null {
-  return c.user && c.user.role !== "admin" ? c.user.id : null;
+/** Propriétaires dont on voit les devis : null pour Mikado Deco (tous). */
+export type OwnerScope = number | number[] | null;
+
+/**
+ * Propriétaire à filtrer : une architecte ne voit que ses devis ; un compte
+ * boutique voit ceux de tous les comptes boutique (Cyril, 06/12/2026).
+ */
+export function ownerScope(c: Context): OwnerScope {
+  if (!c.user || c.user.role === "admin") return null;
+  return c.user.team ?? c.user.id;
+}
+
+/** Filtre Prisma sur le propriétaire d'un devis. */
+export function ownerWhere(owner: OwnerScope) {
+  if (owner === null) return {};
+  return { ownerId: Array.isArray(owner) ? { in: owner } : owner };
 }
 
 /**
