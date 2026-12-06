@@ -1351,6 +1351,19 @@ export default function Editor({
             </button>
           </form>
         )}
+        {/* Constat 50 : les choix retenus en tableau, pour le poseur ou le bureau. */}
+        {!presenting && (
+          <p className="sheet-links">
+            Bordereau des choix retenus (CSV) :{" "}
+            <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
+              chantier, sans prix
+            </a>
+            {" · "}
+            <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
+              interne, avec coût
+            </a>
+          </p>
+        )}
         <details>
           <summary>Sauvegardes de travail</summary>
           {q.revisions.slice(0, 20).map((r) => (

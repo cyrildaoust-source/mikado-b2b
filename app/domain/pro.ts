@@ -52,7 +52,7 @@ export function presentationBlocks(pathname: string) {
     /^\/app\/(a-facturer|activite|cabinet|commandes|compte|devis|parrainage|utilisateurs|prix-pro)(\/|_|$)/.test(
       path,
     ) ||
-    /^\/app\/quotes\/\d+\/export$/.test(path)
+    /^\/app\/quotes\/\d+\/(export|bordereau)$/.test(path)
   );
 }
 
