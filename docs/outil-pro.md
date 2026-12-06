@@ -587,8 +587,11 @@ La base est Postgres (Neon, ajouté depuis l'onglet « Storage » du projet Verc
 3. Variables d'environnement : `APP_MODE`, `SHOPIFY_SHOP`, `SHOPIFY_API_KEY`,
    `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SESSION_SECRET`, `SCOPES`, et les
    coordonnées vendeur (`SELLER_*`) pour le PDF.
-4. Le build (`npm run vercel-build`, soit `scripts/vercel-build.sh`) applique les migrations puis construit l'app. Les
-   fonctions tournent à Francfort (`vercel.json`).
+4. Le build (`npm run vercel-build`, soit `scripts/vercel-build.sh`) construit l'app, puis applique les migrations
+   si la construction a réussi. La cible doit être explicite : `VERCEL_ENV` (variable système de Vercel, à laisser
+   exposée) vaut `production`, `preview` ou `development` ; sans elle, le build s'arrête sans rien migrer. Une
+   préversion dont la base `PREVIEW_*` est la même que la base sans préfixe est refusée. Les fonctions tournent à
+   Francfort (`vercel.json`).
 5. Domaine : `pro.mikadodeco.be`, avec un enregistrement CNAME chez GoDaddy vers
    l'adresse indiquée par Vercel.
 6. Premier accès, sans terminal : définir `BOOTSTRAP_ADMIN_EMAIL` (l'e-mail de Cyril) et
