@@ -355,3 +355,43 @@ test("inscription directe : accès ouvert sans parrain", async () => {
     setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
   }
 });
+
+// Audit, constat 88 : deux 503 (lien et alerte) ne donnent plus « opened ».
+test("bienvenue en échec : compte créé, envoi échoué signalé, reprise sans doublon", async () => {
+  const { requestPasswordReset, RESET } = await import("../../app/services/auth.server");
+  setMailTransport(async () => ({ sent: false, reason: "http-503" }));
+  setViesLookup(async () => ({ status: "valid", name: "SRL", address: "Rue 1, 1000 Bruxelles" }));
+  try {
+    const email = mail();
+    const form = { firstName: "Mia", lastName: "Sud", firm: "Atelier Sud", email, vat: vat().slice(2) };
+    const r = await createReferralRequest(null, form, "");
+    assert.equal(r.outcome, "opened-unsent");
+    const u = await db.user.findUniqueOrThrow({ where: { email } });
+    const log = await db.auditLog.findFirst({ where: { kind: "welcome.failed", ref: String(u.id) } });
+    assert.ok(log, "file visible indépendante des e-mails");
+    assert.equal(JSON.parse(log!.detail).alert, false);
+    // Réinscription avec la même adresse : aucun second compte.
+    await assert.rejects(() => createReferralRequest(null, form, ""));
+    assert.equal(await db.user.count({ where: { email } }), 1);
+    // Reprise contrôlée : « Mot de passe oublié » envoie le lien au titulaire.
+    const out: Mail[] = [];
+    setMailTransport(async (m) => {
+      out.push(m);
+      return { sent: true, id: "ok" };
+    });
+    RESET.minResponseMs = 0;
+    process.env.SESSION_SECRET ||= "s".repeat(40);
+    await requestPasswordReset(
+      new Request("https://pro.example/mot-de-passe-oublie", {
+        method: "POST",
+        headers: { "x-real-ip": "10.0.0.88", origin: "https://pro.example" },
+      }),
+      email,
+    );
+    assert.equal(out.length, 1);
+    assert.deepEqual(out[0].to, [email]);
+  } finally {
+    setMailTransport(null);
+    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+  }
+});

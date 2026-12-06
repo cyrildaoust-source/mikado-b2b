@@ -77,6 +77,19 @@ export function SignupPage({
                     e-mail. Pensez aux indésirables.
                   </p>
                 </>
+              ) : result.done === "opened-unsent" ? (
+                <>
+                  <h2 id="ref-form-title">Votre compte est créé</h2>
+                  <p>
+                    L'e-mail avec le lien pour choisir votre mot de passe n'a
+                    pas pu partir. Mikado Deco le voit dans sa liste des accès.
+                  </p>
+                  <p>
+                    Vous pouvez aussi recevoir un nouveau lien vous-même :{" "}
+                    <a href="/mot-de-passe-oublie">Mot de passe oublié</a>, avec
+                    la même adresse.
+                  </p>
+                </>
               ) : (
                 <>
                   <h2 id="ref-form-title">Demande reçue</h2>

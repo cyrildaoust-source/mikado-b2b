@@ -52,11 +52,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     },
   });
   const now = new Date();
-  const [classes, raw, offices] = await Promise.all([
+  const [classes, raw, offices, unsent] = await Promise.all([
     listClasses(),
     acceptedHistory(c.shop, null, now),
     officeMap(),
+    // Constat 88 : liens de bienvenue qui ne sont pas partis.
+    db.auditLog.findMany({ where: { kind: "welcome.failed" }, select: { ref: true } }),
   ]);
+  const failed = new Set(unsent.map((l) => Number(l.ref)));
   // Statut par bureau : un collègue a le statut et le chiffre de son bureau.
   const history = byOffice(raw, offices, users.map((u) => u.id));
   const ownerOf = (id: number) => offices.get(id) ?? id;
@@ -76,6 +79,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         /** Bureau rejoint : le nom de la personne qui l'a créé. */
         officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
+        welcomeFailed: !passwordHash && failed.has(u.id),
         // Constat 61 : un collègue suit la vérification de son bureau.
         toVerify:
           u.role !== "admin" &&
@@ -385,6 +389,9 @@ export default function Users() {
                     <UserState user={u} />
                     {u.toVerify && (
                       <s-badge tone="warning">Bureau à vérifier</s-badge>
+                    )}
+                    {u.welcomeFailed && (
+                      <s-badge tone="critical">E-mail du lien non parti</s-badge>
                     )}
                   </td>
                   <td className="row-actions">

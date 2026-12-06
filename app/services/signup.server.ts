@@ -22,7 +22,7 @@ export async function signupDiscount() {
   return { from: start.length ? Math.max(...start) : null, max: Math.max(...rates) };
 }
 
-export type SignupResult = { done: "opened" | "pending" } | { error: string };
+export type SignupResult = { done: "opened" | "opened-unsent" | "pending" } | { error: string };
 
 export async function handleSignup(
   request: Request,
@@ -34,7 +34,7 @@ export async function handleSignup(
   if (form.website) return { done: "pending" };
   try {
     const { outcome } = await createReferralRequest(referrer, form, clientIp(request));
-    return { done: outcome === "opened" ? "opened" : "pending" };
+    return { done: outcome === "opened" || outcome === "opened-unsent" ? outcome : "pending" };
   } catch (e) {
     if (e instanceof ZodError) return { error: e.issues[0]?.message || "Vérifiez le formulaire." };
     if (e instanceof ReferralRefused) return { error: e.message };

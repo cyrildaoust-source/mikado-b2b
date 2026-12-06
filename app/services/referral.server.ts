@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { audit } from "./audit-log.server";
 import { z } from "zod";
 import db from "../db.server";
 import { createInvite, normalizeEmail } from "./auth.server";
@@ -381,7 +382,12 @@ export const requestInput = z.object({
 
 export class ReferralRefused extends Error {}
 
-export type RequestOutcome = "opened" | "pending" | "duplicate";
+/**
+ * « opened-unsent » : le compte existe mais l'e-mail du lien n'est pas parti
+ * (audit, constat 88). L'écran le dit et propose la reprise contrôlée par
+ * « Mot de passe oublié », qui n'envoie qu'à l'adresse du compte.
+ */
+export type RequestOutcome = "opened" | "opened-unsent" | "pending" | "duplicate";
 
 /**
  * Demande d'accès laissée sur un lien de parrainage (Cyril, 03/12/2026 : plus
@@ -513,7 +519,7 @@ export async function createReferralRequest(
     replyTo: mikadoAlertEmail(),
     idempotencyKey: `referral-welcome-${requestId}`,
   });
-  await sendMail({
+  const alert = await sendMail({
     to: [mikadoAlertEmail()],
     subject: `Nouveau compte : ${input.name}, ${input.firm} (${origin})`,
     text: [
@@ -529,6 +535,16 @@ export async function createReferralRequest(
     replyTo: email,
     idempotencyKey: `referral-opened-${requestId}`,
   });
+  if (!welcome.sent) {
+    // File visible dans « Accès », indépendante des e-mails : Mikado Deco voit
+    // le compte dont le lien n'est pas parti, même si son alerte échoue aussi.
+    await audit({
+      kind: "welcome.failed",
+      ref: user.id,
+      detail: { alert: alert.sent, reason: "reason" in welcome ? welcome.reason : null },
+    });
+    return { outcome: "opened-unsent" };
+  }
   return { outcome: "opened" };
 }
 
