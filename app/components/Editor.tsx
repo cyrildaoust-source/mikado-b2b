@@ -63,6 +63,7 @@ import { chooseFinish } from "./catalog/FinishChooser";
 import { Modal } from "./quote/Modal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
+import { fetchPdf } from "../lib/pdf-download";
 import { DraftConflict, SyncLine } from "./quote/DraftConflict";
 import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
@@ -608,31 +609,11 @@ export default function Editor({
     setWorking(true);
     setError("");
     try {
-      const ask = () =>
-        fetch(`/app/quotes/${q.id}/pdf`, {
-          method: "POST",
-          body: new URLSearchParams({ version: String(version) }),
-        });
-      let r = await ask();
-      // Constat 80 : rendu en cours (ici ou sur une autre instance) : on
-      // attend son état, puis on redemande le document figé.
-      for (let tries = 0; r.status === 202 && tries < 30; tries++) {
-        setPdfWait("Le PDF est en préparation…");
-        await new Promise((ok) => setTimeout(ok, 3000));
-        const st = await fetch(`/app/quotes/${q.id}/pdf?version=${version}`).then((x) => x.json()).catch(() => null);
-        if (st?.state === "rendering") continue;
-        r = await ask();
-      }
-      if (r.status === 202) throw Error("Le PDF est toujours en préparation. Réessayez dans une minute.");
-      if (!r.ok) {
-        const text = await r.text();
-        let message = text;
-        try {
-          message = JSON.parse(text).message ?? text;
-        } catch {}
-        throw Error(message);
-      }
-      const blob = await r.blob(),
+      const blob = await fetchPdf(q.id, version, {
+          fetch,
+          wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+          onWait: setPdfWait,
+        }),
         url = URL.createObjectURL(blob),
         a = document.createElement("a");
       a.href = url;
