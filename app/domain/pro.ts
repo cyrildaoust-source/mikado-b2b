@@ -12,6 +12,8 @@ export type ProPricing = {
   className: string | null;
   /** L'architecte a choisi d'afficher ses prix pro (vue « pro »). */
   show: boolean;
+  /** Constat 14 : seuil privé d'alerte de marge du bureau, en %. */
+  marginAlert?: number | null;
 };
 
 /**

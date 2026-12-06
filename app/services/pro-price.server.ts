@@ -1,6 +1,7 @@
 import type { Context } from "./context.server";
 import { architectStatus, listClasses } from "./classes.server";
 import { memo } from "./memo.server";
+import { getMarginAlert } from "./firm.server";
 import {
   readPresentation,
   readPriceView,
@@ -42,6 +43,7 @@ export async function proPricing(
       discount: cls?.discount ?? null,
       className: cls?.name ?? null,
       show,
+      marginAlert: c.user ? await getMarginAlert(c.user.id).catch(() => null) : null,
     };
   }
   if (!c.user || c.user.role === "admin") return null;
@@ -55,5 +57,6 @@ export async function proPricing(
     discount: cur ? cur.discount : null,
     className: cur ? cur.name : null,
     show,
+    marginAlert: await getMarginAlert(user.id),
   };
 }

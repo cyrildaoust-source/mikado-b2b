@@ -4983,3 +4983,32 @@ label.cp-line {
     font-size: 16px;
   }
 }
+/* Constat 14 : marge privée de l'architecte. */
+.line-margin {
+  display: block;
+  color: var(--muted, #6b6b6b);
+  font-size: 0.8rem;
+}
+.line-margin.is-low,
+.project-margin.is-low .sumrow strong {
+  color: #a3361f;
+}
+.project-margin {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.15);
+  display: grid;
+  gap: 4px;
+}
+.project-margin .margin-warning {
+  margin: 0;
+  color: #a3361f;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.cabinet-margin-form {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}

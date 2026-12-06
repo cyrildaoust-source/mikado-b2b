@@ -347,6 +347,9 @@ model FirmProfile {
   iban        String @default("")
   bic         String @default("")
   orderNumber String @default("")
+  /// Constat 14 : seuil d'alerte de marge du bureau (%), privé ; vide :
+  /// l'alerte ne vient que pour une marge nulle ou négative.
+  marginAlert Int?
   logoMime  String?
   logo      Bytes?
   updatedAt DateTime @updatedAt

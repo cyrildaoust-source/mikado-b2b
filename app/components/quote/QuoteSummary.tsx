@@ -7,6 +7,7 @@ import {
 import { billingMilestones } from "../../domain/billing";
 import { proBilling, publicMerchandise } from "../../domain/pro";
 import { ProPrice } from "../ProPrice";
+import { ProjectMargin } from "./Margin";
 export function QuoteSummary({ state: s }: { state: QuoteState }) {
   const f = fiscalTotals(s),
     breakdown = costBreakdown(s),
@@ -51,6 +52,7 @@ export function QuoteSummary({ state: s }: { state: QuoteState }) {
         label="Marchandise au prix pro, HTVA :"
         className="summary-pro"
       />
+      <ProjectMargin state={s} />
       {schedule.length > 0 && (
         <div className="payment-summary">
           {schedule.map((stage, index) => (

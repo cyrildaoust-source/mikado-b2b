@@ -2,6 +2,7 @@ import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { safeImage } from "../QuoteDocument";
 import { ProPrice } from "../ProPrice";
+import { LineMargin } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 export function ProductRow({
   line: i,
@@ -220,6 +221,7 @@ export function ProductRow({
         {i.sourcePrice !== null && (
           <ProPrice always cents={publicUnitPrice(i) * i.qty} />
         )}
+        {i.sourcePrice !== null && <LineMargin line={i} />}
       </div>
       <button
         className="icon-button"
