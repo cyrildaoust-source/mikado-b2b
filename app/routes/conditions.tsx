@@ -86,7 +86,8 @@ export default function Conditions() {
         <h2>Contact</h2>
         <p>
           Mikado Deco, rue du Doyenné 75, 1180 Uccle ·{" "}
-          <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
+          <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a> ·{" "}
+          <a href="/mentions-legales">Mentions légales</a>
         </p>
         <a className="button" href="/connexion">
           Aller à la connexion

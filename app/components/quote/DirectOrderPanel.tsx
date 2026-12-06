@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { supplierLine, type Supplier } from "./DecisionPanel";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
 import { splitName } from "../../domain/person";
@@ -17,9 +18,11 @@ export function DirectOrderPanel({
   preview: p,
   signerName,
   disabled,
+  supplier = null,
 }: {
   version: number;
   preview: DirectOrderPreview;
+  supplier?: Supplier | null;
   signerName: string;
   disabled?: boolean;
 }) {
@@ -57,6 +60,7 @@ export function DirectOrderPanel({
             telle qu’elle est composée et vous la facture au prix pro. Le lien
             client est retiré.
           </p>
+          <p className="muted">{`Fournisseur : ${supplierLine(supplier)}`}</p>
           <dl className="direct-order-sum">
             <div>
               <dt>

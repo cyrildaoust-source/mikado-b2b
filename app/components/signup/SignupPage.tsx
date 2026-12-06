@@ -167,6 +167,10 @@ export function SignupPage({
               <p className="muted signup-login">
                 Déjà un accès ? <a href="/connexion">Se connecter</a>
               </p>
+              <p className="muted signup-login">
+                <a href="/conditions">Conditions d'utilisation</a> ·{" "}
+                <a href="/mentions-legales">Mentions légales</a>
+              </p>
             </Form>
           )}
         </section>

@@ -67,6 +67,7 @@ function ProFooter({ vat }: { vat: string }) {
       <span>Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · TVA ${vat}` : ""}</span>
       <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
       <a href="/conditions">Conditions d'utilisation</a>
+      <a href="/mentions-legales">Mentions légales</a>
       <a
         href={SALES_TERMS_URL}
         target="_blank"

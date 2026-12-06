@@ -72,6 +72,7 @@ import {
   signPreview,
 } from "../services/decision.server";
 import { clientIp } from "../services/auth.server";
+import { companyIdentity } from "../services/company.server";
 import {
   activeShare,
   createShare,
@@ -125,6 +126,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     decision: await currentDecision(q.id),
     // Constat 33 : le coût pro de la sélection finale, vu avant de contresigner.
     signPreview: await signPreview(c.shop, q.id, signer(c)),
+    // Constat 02 : le fournisseur nommé dans les récapitulatifs d'achat.
+    supplier: (({ legalName, companyNumber, vat }) => ({ legalName, companyNumber, vat }))(companyIdentity()),
     feedbacks: await quoteFeedbacks(q.id),
     // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
     orders:

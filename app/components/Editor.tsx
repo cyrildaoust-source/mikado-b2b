@@ -1,5 +1,5 @@
 import { SharePanel } from "./quote/SharePanel";
-import { DecisionPanel } from "./quote/DecisionPanel";
+import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
 import type { CurrentDecision, DirectOrderPreview, SignPreview } from "../services/decision.server";
 import type { QuoteFeedbackView } from "../services/feedback.server";
@@ -123,6 +123,7 @@ export default function Editor({
   share = null,
   decision = null,
   signPreview = null,
+  supplier = null,
   signerName = "",
   canSign = false,
   directOrder = null,
@@ -140,6 +141,8 @@ export default function Editor({
   decision?: CurrentDecision | null;
   /** Coût pro de la sélection finale, montré avant la contresignature. */
   signPreview?: SignPreview | null;
+  /** Fournisseur des achats au prix pro : dénomination et numéro. */
+  supplier?: Supplier | null;
   feedbacks?: QuoteFeedbackView[];
   orders?: ProjectOrders | null;
   ordersEditable?: boolean;
@@ -1615,6 +1618,7 @@ export default function Editor({
         <DecisionPanel
           decision={decision}
           signPreview={signPreview}
+          supplier={supplier}
           signerName={signerName}
           canSign={canSign}
         />
@@ -1640,6 +1644,7 @@ export default function Editor({
         <DirectOrderPanel
           version={q.version}
           preview={directOrder}
+          supplier={supplier}
           signerName={signerName}
           disabled={busy}
         />

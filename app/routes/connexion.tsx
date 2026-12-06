@@ -84,7 +84,8 @@ export default function Connexion() {
           Pas encore d'accès ? <a href="/inscription">Créer mon accès</a>
         </p>
         <p className="auth-terms">
-          <a href="/conditions">Conditions d'utilisation</a> · Mikado Deco suit
+          <a href="/conditions">Conditions d'utilisation</a> ·{" "}
+          <a href="/mentions-legales">Mentions légales</a> · Mikado Deco suit
           l'utilisation de l'outil pour l'améliorer.
         </p>
       </Form>

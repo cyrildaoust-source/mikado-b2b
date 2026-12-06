@@ -3,6 +3,11 @@ import { money } from "../../domain/quote";
 import type { CurrentDecision, SignPreview } from "../../services/decision.server";
 import { splitName } from "../../domain/person";
 
+export type Supplier = { legalName: string; companyNumber: string; vat: string };
+/** « MIKADO M-O-A SRL (Mikado Deco), BCE … » : qui facture l'achat au prix pro. */
+export const supplierLine = (s: Supplier | null) =>
+  s ? `${s.legalName} (Mikado Deco) · ${s.vat ? `TVA ${s.vat}` : `BCE ${s.companyNumber}`}` : "Mikado Deco";
+
 const when = (iso: string) =>
   new Date(iso).toLocaleString("fr-BE", {
     dateStyle: "long",
@@ -17,11 +22,13 @@ const when = (iso: string) =>
 export function DecisionPanel({
   decision: d,
   signPreview = null,
+  supplier = null,
   signerName,
   canSign,
 }: {
   decision: CurrentDecision;
   signPreview?: SignPreview | null;
+  supplier?: Supplier | null;
   signerName: string;
   canSign: boolean;
 }) {
@@ -90,6 +97,7 @@ export function DecisionPanel({
       {d.status === "accepted" && signPreview?.kind === "architect" && (
         <div className="decision-cost">
           <strong>Achat chez Mikado Deco au prix pro</strong>
+          <span className="muted">{`Fournisseur : ${supplierLine(supplier)}`}</span>
           <p>
             {`${money(signPreview.net)} HTVA`}
             {` · TVA ${money(signPreview.tax)} · ${money(signPreview.gross)} TVAC`}
