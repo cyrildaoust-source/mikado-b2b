@@ -499,7 +499,7 @@ export async function reopenDecision(shop: string, quoteId: number, actor: Actor
   });
 }
 
-const readBilling = (raw: string | null): BillingSnapshot | null => {
+export const readBilling = (raw: string | null): BillingSnapshot | null => {
   try {
     return raw ? (JSON.parse(raw) as BillingSnapshot) : null;
   } catch {

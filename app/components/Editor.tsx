@@ -1335,6 +1335,14 @@ export default function Editor({
                 {!q.revisions.some((r) => r.publishedNumber) && (
                   <p className="muted">Les versions PDF apparaîtront ici.</p>
                 )}
+                {/* Constat 04 : tout le projet en un fichier (PDF, accords, facturation). */}
+                {q.revisions.some((r) => r.publishedNumber) && (
+                  <form method="post" action={`/app/quotes/${q.id}/export`}>
+                    <button className="text-button" type="submit">
+                      Exporter le projet (ZIP)
+                    </button>
+                  </form>
+                )}
                 <details>
                   <summary>Sauvegardes de travail</summary>
                   {q.revisions.slice(0, 20).map((r) => (
