@@ -468,7 +468,6 @@ export async function createReferralRequest(
     referrerId: referrer?.id ?? null,
     ip,
   };
-  const origin = referrer ? `parrain ${referrer.name}` : "inscription directe";
   const who = [
     `${input.name}, ${input.firm} (TVA ${vat}).`,
     referrer ? `Parrain : ${referrer.name}.` : "Inscription directe, sans parrain.",
@@ -484,7 +483,7 @@ export async function createReferralRequest(
     const r = await db.referralRequest.create({ data: { ...data, note } });
     await sendMail({
       to: [mikadoAlertEmail()],
-      subject: `${APP_NAME} : ${input.name} attend votre accord (${origin})`,
+      subject: `[${APP_NAME}] Demande d’accès à vérifier · n° ${r.id}`,
       text: [
         ...who,
         input.message ? `\nMessage :\n${input.message}` : "",
@@ -548,7 +547,7 @@ export async function createReferralRequest(
   });
   const alert = await sendMail({
     to: [mikadoAlertEmail()],
-    subject: `Nouveau compte : ${input.name}, ${input.firm} (${origin})`,
+    subject: `[${APP_NAME}] Nouveau compte ouvert · n° ${requestId}`,
     text: [
       ...who,
       note + ".",

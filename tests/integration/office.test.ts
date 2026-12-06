@@ -45,7 +45,8 @@ test("bureau : la fondatrice invite, le collègue partage la fiche et signe au n
     assert.equal(c.role, "architect");
     assert.deepEqual(sent[0].to, [email]);
     assert.match(sent[0].text, /Atelier Rita/);
-    assert.match(sent[1].subject, /invite Paul Collègue/);
+    assert.match(sent[1].subject, /Collègue invité · compte n° \d+/);
+    assert.match(sent[1].text, /Paul Collègue/);
 
     // Même fiche, même émetteur sur le PDF, même liste de membres.
     assert.equal((await getFirm(c.id)).name, "Atelier Rita");

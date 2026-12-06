@@ -535,7 +535,7 @@ test("retrait du lien et accord simultanés : jamais d'accord sur un lien retir�
 // du client, rien ne part et aucune ligne n'est créée.
 test("reçu au client : accord, confirmation, échec puis reprise sans doublon", async () => {
   const { PDFDocument } = await import("pdf-lib");
-  const { retryClientNotices } = await import("../../app/services/client-notice.server");
+  const { retryOutbox } = await import("../../app/services/outbox.server");
   const u = await db.user.create({
     data: { email: `r-${Date.now()}-${Math.random()}@test.be`, name: "Archi Reçu", role: "architect" },
   });
@@ -560,18 +560,18 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
     const d = await acceptProposal(token, form({}, { firstName: "Zoé", lastName: "Client" }));
     const toClient = () => outbox.filter((m) => m.to.includes("client@example.test"));
     assert.equal(toClient().length, 0, "fournisseur en panne : rien de parti");
-    let row = await db.decisionReminder.findUniqueOrThrow({ where: { decisionId_kind: { decisionId: d.id, kind: "client-accepted" } } });
+    let row = await db.mailOutbox.findUniqueOrThrow({ where: { key: `client-accepted-${d.id}` } });
     assert.equal(row.sentAt, null);
     assert.equal(row.lastError, "network");
 
     down = false;
-    assert.equal(await retryClientNotices(), 1);
-    assert.equal(await retryClientNotices(), 0, "deuxième passage : plus rien");
+    await retryOutbox();
+    await retryOutbox();
     const [receipt] = toClient();
     assert.equal(toClient().length, 1);
     assert.match(receipt.subject, /Votre accord est enregistré/);
     assert.equal(receipt.replyTo, "atelier@example.test");
-    assert.equal(receipt.idempotencyKey, `decision-${d.id}-client-accepted`);
+    assert.equal(receipt.idempotencyKey, `client-accepted-${d.id}`);
     assert.match(receipt.text, /Zoé Client/);
     assert.match(receipt.text, /heure de Bruxelles/);
     assert.match(receipt.text, /Prochaine étape : Atelier Reçu confirme la commande/);
@@ -584,7 +584,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
     await signDecision(shop, q.id, me, { name: "Archi Reçu", confirm: "on", seal: await sealOf(q.id, me) });
     assert.equal(toClient().length, 2);
     assert.match(toClient()[1].subject, /Commande confirmée/);
-    row = await db.decisionReminder.findUniqueOrThrow({ where: { decisionId_kind: { decisionId: d.id, kind: "client-signed" } } });
+    row = await db.mailOutbox.findUniqueOrThrow({ where: { key: `client-signed-${d.id}` } });
     assert.ok(row.sentAt);
     const page = await decisionForShare(d.shareId!);
     assert.ok(page?.confirmedAt, "la page du lien dit que la commande est confirmée");
@@ -605,8 +605,10 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
     setMailTransport(null);
   }
 
-  // Sans adresse du client : aucune ligne, aucun envoi.
+  // Sans adresse du client : rien ne part, la ligne se ferme sans envoi.
   const { token: t2 } = await setup();
   const d2 = await acceptProposal(t2, form({}));
-  assert.equal(await db.decisionReminder.count({ where: { decisionId: d2.id, kind: { startsWith: "client-" } } }), 0);
+  const r2 = await db.mailOutbox.findUniqueOrThrow({ where: { key: `client-accepted-${d2.id}` } });
+  assert.equal(r2.providerId, null);
+  assert.equal(r2.lastError, "nothing-to-send");
 });

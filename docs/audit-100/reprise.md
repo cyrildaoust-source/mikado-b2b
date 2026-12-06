@@ -18,6 +18,7 @@ Toutes sont additives. Aucune ne supprime ni ne réécrit de données.
 | `20261206100000_session_version` | `User.sessionVersion`, défaut 0 (constat 45) | colonne ignorée par l'ancien code |
 | `20261206101000_can_commit` | `User.canCommit`, défaut vrai (constat 03) | colonne ignorée par l'ancien code |
 | `20261206102000_share_copied` | `QuoteShare.copiedAt`, vide pour les liens existants (constat 21) | colonne ignorée par l'ancien code |
+| `20261206103000_mail_outbox` | table `MailOutbox` (file d'envoi des avis) ; `DecisionReminder.deliveredAt`, `bouncedAt` et index sur `providerId` (constats 90, 91) | la table et les colonnes peuvent rester ; l'ancien code ne les lit pas |
 
 ### Contrôle avant la dernière migration
 

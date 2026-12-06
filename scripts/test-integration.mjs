@@ -53,6 +53,7 @@ try {
       "tests/integration/retention.test.ts",
       "tests/integration/office-rights.test.ts",
       "tests/integration/project-export.test.ts",
+  "tests/integration/outbox.test.ts",
       "tests/integration/reset.test.ts",
     ],
   ]) {

@@ -147,7 +147,7 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
   const mail = await sendColleagueInvite(owner, { id: colleague.id, email, firstName: input.firstName });
   await sendMail({
     to: [mikadoAlertEmail()],
-    subject: `[${APP_NAME}] ${owner.name} invite ${name} dans ${owner.firm.name}`,
+    subject: `[${APP_NAME}] Collègue invité · compte n° ${colleague.id}`,
     text: [
       `${owner.name} a invité ${name} (${email}) dans son bureau ${owner.firm.name} (${owner.firm.vat}).`,
       `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${colleague.id}`,
@@ -167,7 +167,7 @@ async function sendColleagueInvite(
   const link = `${appUrl()}/invitation/${await createInvite(colleague.id)}`;
   return sendMail({
     to: [colleague.email],
-    subject: `${firstName(owner.name) || owner.name} vous invite sur ${APP_NAME}`,
+    subject: `Invitation à rejoindre ${APP_NAME}`,
     text: [
       `Bonjour ${colleague.firstName},`,
       "",

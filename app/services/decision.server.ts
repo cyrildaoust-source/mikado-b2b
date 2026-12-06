@@ -15,7 +15,8 @@ import { acceptedLines } from "../domain/acceptance-pdf";
 import { architectStatus } from "./classes.server";
 import { resolveShare, shareExpiry } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
-import { deliverOnce, notifyClient } from "./client-notice.server";
+import "./client-notice.server";
+import { deliver, deliverOnce, enqueueMail, registerMail } from "./outbox.server";
 import { renderMail, type MailRow } from "./mail-layout.server";
 import { adjustCredit, applyCredit, creditPreview, lockReferral } from "./referral.server";
 import { withFullName } from "../domain/person";
@@ -80,6 +81,7 @@ export async function acceptProposal(
   const f = fiscalTotals(chosen);
   if (!f.complete) throw Error("Cette proposition ne peut pas être acceptée en ligne.");
   const now = new Date();
+  const keys: string[] = [];
   const decision = await db.$transaction(async (tx) => {
     // Constat 69 : retrait et accord se sérialisent sur le devis ; le lien est
     // relu sous verrou, une révocation ou une expiration acquise l'emporte.
@@ -96,7 +98,7 @@ export async function acceptProposal(
       data: { status: "accepted" },
     });
     if (moved.count !== 1) throw Error("Cette proposition a déjà reçu une réponse.");
-    return tx.quoteDecision.create({
+    const created = await tx.quoteDecision.create({
       data: {
         quoteId: s.quoteId,
         revisionId: s.revisionId,
@@ -116,12 +118,15 @@ export async function acceptProposal(
         deadline: new Date(now.getTime() + SIGN_HOURS * 3600_000),
       },
     });
+    // Constat 90 : les avis naissent avec la décision, puis partent ou sont repris.
+    // Constat 35 : reçu au client, PDF signé joint.
+    keys.push(
+      await enqueueMail(tx, "accepted-architect", created.id),
+      await enqueueMail(tx, "client-accepted", created.id),
+    );
+    return created;
   });
-  await notifyAccepted(decision.id).catch((e) =>
-    console.error("[décision] e-mail d'acceptation", e),
-  );
-  // Constat 35 : reçu au client, PDF signé joint ; repris par la tâche si l'envoi échoue.
-  await notifyClient(decision.id, "client-accepted");
+  for (const k of keys) await deliver(k);
   return decision;
 }
 
@@ -262,6 +267,7 @@ export async function orderDirect(
     );
   const now = new Date();
   const name = `${input.firstName} ${input.lastName}`;
+  const keys: string[] = [];
   const decision = await db.$transaction(async (tx) => {
     const moved = await tx.quote.updateMany({
       where: { id: quoteId, shop, version, status: "draft" },
@@ -272,7 +278,7 @@ export async function orderDirect(
       where: { quoteId, revokedAt: null },
       data: { revokedAt: now },
     });
-    return tx.quoteDecision.create({
+    const created = await tx.quoteDecision.create({
       data: {
         quoteId,
         revisionId: b.revisionId,
@@ -297,10 +303,10 @@ export async function orderDirect(
         billing: JSON.stringify(b.billing),
       },
     });
+    keys.push(await enqueueMail(tx, "direct-mikado", created.id));
+    return created;
   });
-  await notifyDirectOrder(decision.id).catch((e) =>
-    console.error("[décision] e-mail de commande directe", e),
-  );
+  for (const k of keys) await deliver(k);
   return decision;
 }
 
@@ -479,7 +485,7 @@ export async function signDecision(
     },
   });
   if (done.count !== 1) throw Error("Cette acceptation a changé. Rechargez la page.");
-  await notifyClient(d.id, "client-signed");
+  await deliver(await enqueueMail(db, "client-signed", d.id));
 }
 
 /**
@@ -502,6 +508,7 @@ export async function reopenDecision(shop: string, quoteId: number, actor: Actor
     });
     if (moved.count !== 1)
       throw Error("Ce devis vient d'être contresigné : il ne se rouvre plus. Rechargez la page.");
+    await enqueueMail(tx, "client-reopened", d.id);
     await tx.quote.updateMany({
       where: { id: quoteId, status: "accepted" },
       data: { status: "draft" },
@@ -511,7 +518,7 @@ export async function reopenDecision(shop: string, quoteId: number, actor: Actor
       data: { revokedAt: now },
     });
   });
-  await notifyClient(d.id, "client-reopened");
+  await deliver(`client-reopened-${d.id}`);
 }
 
 export const readBilling = (raw: string | null): BillingSnapshot | null => {
@@ -764,10 +771,12 @@ async function contacts(quoteId: number) {
   return { q, architect, link: `${appUrl()}/app/quotes/${q.id}` };
 }
 
-async function notifyAccepted(decisionId: number) {
-  const d = await db.quoteDecision.findUniqueOrThrow({
-    where: { id: decisionId },
-  });
+/** Référence d'un devis pour un objet d'e-mail : jamais le client ni le projet (constat 93). */
+const subjectRef = (q: { id: number; number: string | null }) => q.number || `devis n° ${q.id}`;
+
+registerMail("accepted-architect", async (decisionId) => {
+  const d = await db.quoteDecision.findUnique({ where: { id: decisionId } });
+  if (!d) return null;
   const { q, architect, link } = await contacts(d.quoteId);
   const who = `${d.clientFirstName} ${d.clientLastName}`;
   const until = d.deadline.toLocaleString("fr-BE", {
@@ -781,9 +790,9 @@ async function notifyAccepted(decisionId: number) {
     { label: "À contresigner avant", value: until },
     { label: "Total", value: `${money(d.gross)} TVAC`, strong: true },
   ];
-  await sendMail({
+  return {
     to: [architect?.email || mikadoAlertEmail()],
-    subject: `${who} a accepté « ${q.title} »${q.number ? ` (${q.number})` : ""}`,
+    subject: `Acceptation à contresigner · ${subjectRef(q)}`,
     ...renderMail({
       preheader: `Il ne manque que votre contresignature, avant le ${until}.`,
       meta: [q.number],
@@ -799,20 +808,31 @@ async function notifyAccepted(decisionId: number) {
         },
       ],
     }),
-  });
-}
+  };
+});
 
 /** Alerte à Mikado Deco : une commande directe attend sa facture. */
-async function notifyDirectOrder(decisionId: number) {
-  const d = await db.quoteDecision.findUniqueOrThrow({ where: { id: decisionId } });
+registerMail("direct-mikado", async (decisionId) => {
+  const d = await db.quoteDecision.findUnique({
+    where: { id: decisionId },
+    include: { quote: { select: { shop: true } }, revision: { select: { publishedNumber: true } } },
+  });
+  if (!d) return null;
   const { q, architect } = await contacts(d.quoteId);
   const b = readBilling(d.billing);
-  await sendMail({
+  // Constat 94 : le brut avant crédit, le crédit disponible et le solde, nommés.
+  const credit = b
+    ? ((await invoiceQueue(d.quote.shop)).find((r) => r.id === d.id)?.referralCredit ?? 0)
+    : 0;
+  const ref = `${subjectRef(q)}${d.revision.publishedNumber ? ` · révision R${d.revision.publishedNumber}` : ""}`;
+  return {
     to: [mikadoAlertEmail()],
-    subject: `[Mikado Pro] Commande directe de ${d.architectName} : « ${q.title} »`,
+    subject: `[Mikado Pro] Commande directe à facturer · ${subjectRef(q)}`,
     ...renderMail({
-      preheader: b ? `À facturer : ${money(b.net)} HTVA au prix pro.` : "Une commande attend sa facture.",
-      meta: [q.number],
+      preheader: b
+        ? `Montant pro avant crédit : ${money(b.net)} HTVA.`
+        : "Une commande attend sa facture.",
+      meta: [ref],
       title: "Commande directe à facturer.",
       lead: `${d.architectName} commande « ${q.title} » directement, sans signature de son client.`,
       blocks: [
@@ -820,16 +840,28 @@ async function notifyDirectOrder(decisionId: number) {
         {
           kind: "rows",
           rows: [
+            { label: "Référence", value: ref },
             { label: "Architecte", value: architect?.name || d.architectName || "?" },
             { label: "Projet", value: q.title },
-            ...(b ? [{ label: "À facturer, prix pro", value: `${money(b.net)} HTVA`, strong: true }] : []),
+            ...(b
+              ? credit > 0
+                ? [
+                    { label: "Montant pro avant crédit", value: `${money(b.net)} HTVA` },
+                    { label: "Crédit parrainage disponible", value: `−${money(credit)} HTVA`, muted: true },
+                    { label: "Solde à facturer", value: `${money(b.net - credit)} HTVA`, strong: true },
+                  ]
+                : [{ label: "Montant pro à facturer", value: `${money(b.net)} HTVA`, strong: true }]
+              : []),
           ],
         },
-        { kind: "button", label: "Ouvrir « À facturer »", href: `${appUrl()}/app/a-facturer` },
+        { kind: "button", label: "Ouvrir ce dossier à facturer", href: `${appUrl()}/app/a-facturer#decision-${d.id}` },
+        ...(credit > 0
+          ? [{ kind: "note" as const, text: "Le crédit se confirme au moment de noter la facture : il peut avoir changé d’ici là." }]
+          : []),
       ],
     }),
-  });
-}
+  };
+});
 
 /**
  * Rappels de contresignature après 48 h (Cyril, 27/11/2026 : rappel seulement,
@@ -854,7 +886,7 @@ export async function remindOverdue(now = new Date()) {
   for (const d of late) {
     const { q, architect, link } = await contacts(d.quoteId);
     const who = `${d.clientFirstName} ${d.clientLastName}`;
-    const subject = `Contresignature en attente : « ${q.title} »${q.number ? ` (${q.number})` : ""}`;
+    const subject = `Contresignature en attente · ${subjectRef(q)}`;
     const content = (forMikado: boolean) =>
       renderMail({
         preheader: `${who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.`,

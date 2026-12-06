@@ -282,7 +282,7 @@ export default function ToInvoice() {
           ) : (
             <ul className="invoice-list">
               {g.rows.map((r) => (
-                <li key={r.id} className={r.late ? "is-late" : undefined}>
+                <li key={r.id} id={`decision-${r.id}`} className={r.late ? "is-late" : undefined}>
                   <div className="invoice-what">
                     <Link to={`/app/quotes/${r.quoteId}`}>
                       {r.number} · {r.project}

@@ -548,8 +548,33 @@ model DecisionReminder {
   attempts   Int           @default(0)
   lastError  String?
   createdAt  DateTime      @default(now())
+  /// Événements du fournisseur (constat 91).
+  deliveredAt DateTime?
+  bouncedAt  DateTime?
 
   @@unique([decisionId, kind])
+  @@index([providerId])
+}
+
+/// File d'envoi des avis liés à un événement (constats 90 et 91,
+/// app/services/outbox.server.ts). Une ligne par message et destinataire.
+model MailOutbox {
+  id          Int       @id @default(autoincrement())
+  key         String    @unique
+  kind        String
+  refId       Int
+  createdAt   DateTime  @default(now())
+  claimedAt   DateTime?
+  sentAt      DateTime?
+  providerId  String?
+  attempts    Int       @default(0)
+  lastError   String?
+  alertedAt   DateTime?
+  deliveredAt DateTime?
+  bouncedAt   DateTime?
+
+  @@index([sentAt])
+  @@index([providerId])
 }
 
 /// Échecs de connexion récents, par e-mail et par adresse IP (limitation des essais).

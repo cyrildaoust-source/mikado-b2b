@@ -476,6 +476,9 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
 
 - `APP_MODE=standalone`
 - `RESEND_API_KEY` : envoi des courriels (sans elle, ils sont seulement journalisés)
+- `RESEND_WEBHOOK_SECRET` : secret `whsec_…` du webhook Resend vers `/webhooks/resend`
+  (événements `email.delivered`, `email.bounced`, `email.complained`). Sans lui, les
+  événements sont refusés et seul l'envoi accepté est suivi.
 - `MAIL_FROM` : expéditeur, par défaut `Mikado Deco Pro <noreply@mikadodeco.be>`
 - `MIKADO_ALERT_EMAIL` : destinataire des alertes, par défaut `shop@mikadodeco.be`
 - `PRO_SMALL_PROJECT_MAX_EUR` : plafond HTVA, en euros, d'un petit projet (acompte de 30 %

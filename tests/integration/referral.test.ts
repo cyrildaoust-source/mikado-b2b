@@ -63,7 +63,10 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
     );
     assert.equal(r.outcome, "pending");
     assert.equal(sent.length, 1);
-    assert.match(sent[0].subject, /Marc Filleul/);
+    // Constat 93 : l'objet ne nomme personne ; le texte garde la demande.
+    assert.match(sent[0].subject, /Demande d’accès à vérifier · n° \d+/);
+    assert.doesNotMatch(sent[0].subject, /Marc Filleul/);
+    assert.match(sent[0].text, /Marc Filleul/);
     // Même e-mail : pas de seconde demande ni de second e-mail.
     const again = await createReferralRequest(
       p,
@@ -352,7 +355,7 @@ test("inscription directe : accès ouvert sans parrain", async () => {
     assert.equal(u.referredById, null);
     assert.equal(u.referredAt, null);
     assert.equal((await db.referralRequest.findFirstOrThrow({ where: { email } })).referrerId, null);
-    assert.match(sent[1].subject, /inscription directe/);
+    assert.match(sent[1].text, /Inscription directe/);
   } finally {
     setMailTransport(null);
     setViesLookup(async () => ({ status: "unavailable", reason: "test" }));

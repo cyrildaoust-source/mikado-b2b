@@ -43,7 +43,9 @@ const LINE = "#e6e6e4";
 const FONT =
   "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
-export const FOOTER = "Mikado Deco · Uccle, Bruxelles · shop@mikadodeco.be";
+const FOOTER_NAME = "Mikado Deco · Uccle, Bruxelles";
+const FOOTER_EMAIL = "shop@mikadodeco.be";
+export const FOOTER = `${FOOTER_NAME} · ${FOOTER_EMAIL}`;
 
 export function escapeHtml(s: string) {
   return s
@@ -102,24 +104,29 @@ export function renderMailHtml(c: MailContent): string {
   const meta = (c.meta ?? []).filter((m): m is string => Boolean(m)).map(html).join("<br>");
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(c.title)}</title>
-<style>@media (max-width:620px){.mk-card{width:100%!important}.mk-pad{padding-left:24px!important;padding-right:24px!important}.mk-h{font-size:28px!important}}</style>
+<style>@media (max-width:620px){.mk-card{width:100%!important}.mk-pad{padding-left:24px!important;padding-right:24px!important}.mk-h{font-size:26px!important}}</style>
 </head><body style="margin:0;padding:0;background:#f1f1ef;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(c.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f1ef;"><tr><td align="center" style="padding:28px 12px;">
-<table role="presentation" class="mk-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-radius:6px;">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" class="mk-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:6px;">
 <tr><td class="mk-pad" style="${pad}padding-top:34px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="font:700 13px/1.2 ${FONT};letter-spacing:0.18em;color:${INK};text-transform:uppercase;">${escapeHtml(APP_NAME)}</td>
 <td align="right" style="font:12px/1.45 ${FONT};color:${MUTE};text-align:right;">${meta}</td></tr></table></td></tr>
-<tr><td class="mk-h mk-pad" style="${pad}padding-top:40px;padding-bottom:12px;font:500 32px/1.15 ${FONT};letter-spacing:-0.01em;color:${INK};">${html(c.title)}</td></tr>
+<tr><td class="mk-h mk-pad" style="${pad}padding-top:40px;padding-bottom:12px;font:500 28px/1.15 ${FONT};letter-spacing:-0.01em;color:${INK};">${html(c.title)}</td></tr>
 ${c.lead ? `<tr><td class="mk-pad" style="${pad}padding-bottom:26px;font:15.5px/1.6 ${FONT};color:${BODY};">${html(c.lead)}</td></tr>` : ""}
 ${c.blocks.map((b, i) => block(b, c.blocks[i + 1], c.blocks[i - 1])).join("\n")}
-<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:18px;font:12px/1.6 ${FONT};color:#8a8d93;">${escapeHtml(FOOTER)}</td></tr></table></td></tr>
-</table></td></tr></table></body></html>`;
+<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:18px;font:14px/1.6 ${FONT};color:${MUTE};">${escapeHtml(FOOTER_NAME)} · <a href="mailto:${FOOTER_EMAIL}" style="color:${MUTE};text-decoration:underline;">${FOOTER_EMAIL}</a></td></tr></table></td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>`;
 }
 
 /** Même contenu en texte brut, pour les boîtes qui n'affichent pas le HTML. */
 export function renderMailText(c: MailContent): string {
-  const out: string[] = [c.title, ""];
+  // Constat 94 : la référence affichée en haut du HTML figure aussi en texte.
+  const meta = (c.meta ?? []).filter((m): m is string => Boolean(m));
+  const out: string[] = [...(meta.length ? [meta.join(" · "), ""] : []), c.title, ""];
   if (c.lead) out.push(c.lead, "");
   for (const b of c.blocks) {
     if (b.kind === "text" || b.kind === "note") out.push(b.text, "");
@@ -129,7 +136,7 @@ export function renderMailText(c: MailContent): string {
     else if (b.kind === "list") out.push(...b.items.map((i) => `- ${i}`), "");
     else if (b.kind === "button") out.push(`${b.label} :`, b.href, "");
   }
-  out.push("—", "Mikado Deco", FOOTER);
+  out.push("—", FOOTER);
   return out.join("\n");
 }
 

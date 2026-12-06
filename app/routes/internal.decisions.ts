@@ -4,7 +4,8 @@ import { purgeActivity, purgeSecurityTraces } from "../services/activity.server"
 import { pdfSelfCheck } from "../services/browser.server";
 import { cronAuthorized } from "../services/cron-auth.server";
 import { runJob } from "../services/jobs.server";
-import { retryClientNotices } from "../services/client-notice.server";
+import { retryOutbox } from "../services/outbox.server";
+import "../services/feedback.server";
 
 /**
  * Tâche planifiée Vercel (vercel.json, une fois par jour) : rappels des
@@ -16,7 +17,7 @@ import { retryClientNotices } from "../services/client-notice.server";
 export async function loader({ request }: LoaderFunctionArgs) {
   if (!cronAuthorized(request)) return new Response("Non autorisé", { status: 401 });
   const reminders = await runJob("reminders", remindOverdue);
-  const receipts = await runJob("receipts", () => retryClientNotices());
+  const receipts = await runJob("receipts", () => retryOutbox());
   const purge = await runJob("purge", async () => (await purgeActivity()) + (await purgeSecurityTraces()));
   const pdf = await runJob("pdf", () => pdfSelfCheck());
   const ok = reminders.ok && receipts.ok && purge.ok && pdf.ok;

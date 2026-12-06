@@ -10,7 +10,8 @@ import {
 } from "../domain/proposal";
 import { resolveShare } from "./share.server";
 import { saveQuote } from "./quotes.server";
-import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { appUrl } from "./mail.server";
+import { deliver, enqueueMail, registerMail } from "./outbox.server";
 import { renderMail } from "./mail-layout.server";
 import { withFullName } from "../domain/person";
 
@@ -27,7 +28,11 @@ const choicesSchema = z.object({
 });
 
 export const feedbackSchema = z.object({
-  name: z.string().trim().min(1, "Indiquez votre prénom et votre nom.").max(120),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Indiquez votre prénom et votre nom.")
+    .max(120),
   // Facultatif (Cyril, 05/12/2026) : des choix modifiés suffisent.
   message: z.string().trim().max(2000).default(""),
   choices: z
@@ -43,39 +48,53 @@ export const feedbackSchema = z.object({
     }),
 });
 
-export async function sendFeedback(token: string, raw: Record<string, unknown>) {
+export async function sendFeedback(
+  token: string,
+  raw: Record<string, unknown>,
+) {
   const share = await resolveShare(token, false);
   if (share.status !== "open")
-    throw Error("Ce lien n'est plus valable : demandez une nouvelle proposition.");
+    throw Error(
+      "Ce lien n'est plus valable : demandez une nouvelle proposition.",
+    );
   if (share.quoteStatus !== "draft")
     throw Error("Cette proposition a déjà été acceptée.");
   const input = feedbackSchema.parse(withFullName(raw));
-  const sent = await db.quoteFeedback.count({ where: { shareId: share.shareId } });
+  const sent = await db.quoteFeedback.count({
+    where: { shareId: share.shareId },
+  });
   if (sent >= FEEDBACK_LIMIT)
-    throw Error("Vos messages sont bien arrivés. Attendez la nouvelle proposition.");
+    throw Error(
+      "Vos messages sont bien arrivés. Attendez la nouvelle proposition.",
+    );
   if (!input.message && !choiceChanges(share.state, input.choices).length)
-    throw Error("Changez un choix ci-dessus ou écrivez un mot à votre architecte.");
+    throw Error(
+      "Changez un choix ci-dessus ou écrivez un mot à votre architecte.",
+    );
   const chosen = applyChoices(share.state, input.choices);
   const f = fiscalTotals(chosen);
-  const fb = await db.quoteFeedback.create({
-    data: {
-      quoteId: share.quoteId,
-      shareId: share.shareId,
-      revisionId: share.revisionId,
-      name: input.name,
-      message: input.message,
-      choices: JSON.stringify(input.choices),
-      gross: f.complete ? f.gross : 0,
-    },
+  // Constat 90 : l'avis à l'architecte naît avec le retour, puis part ou est repris.
+  const fb = await db.$transaction(async (tx) => {
+    const created = await tx.quoteFeedback.create({
+      data: {
+        quoteId: share.quoteId,
+        shareId: share.shareId,
+        revisionId: share.revisionId,
+        name: input.name,
+        message: input.message,
+        choices: JSON.stringify(input.choices),
+        gross: f.complete ? f.gross : 0,
+      },
+    });
+    await enqueueMail(tx, "feedback-architect", created.id);
+    return created;
   });
-  await notifyFeedback(fb.id).catch((e) =>
-    console.error("[retour client] e-mail", e),
-  );
+  await deliver(`feedback-architect-${fb.id}`);
   return fb;
 }
 
-async function notifyFeedback(id: number) {
-  const fb = await db.quoteFeedback.findUniqueOrThrow({
+registerMail("feedback-architect", async (id) => {
+  const fb = await db.quoteFeedback.findUnique({
     where: { id },
     include: {
       quote: {
@@ -88,12 +107,16 @@ async function notifyFeedback(id: number) {
       },
     },
   });
+  if (!fb) return null;
   const rev = await db.revision.findUnique({
     where: { id: fb.revisionId },
     select: { state: true },
   });
   const changes = rev
-    ? choiceChanges(quoteSchema.parse(JSON.parse(rev.state)), JSON.parse(fb.choices))
+    ? choiceChanges(
+        quoteSchema.parse(JSON.parse(rev.state)),
+        JSON.parse(fb.choices),
+      )
     : [];
   const q = fb.quote;
   // Constat 87 : jamais un compte retiré, relu au moment de l'envoi.
@@ -116,24 +139,33 @@ async function notifyFeedback(id: number) {
         ? [
             {
               kind: "rows" as const,
-              rows: [{ label: "Total selon ses choix", value: `${money(fb.gross)} TVAC`, strong: true }],
+              rows: [
+                {
+                  label: "Total selon ses choix",
+                  value: `${money(fb.gross)} TVAC`,
+                  strong: true,
+                },
+              ],
             },
           ]
         : []),
-      { kind: "button", label: "Préparer la nouvelle version", href: `${appUrl()}/app/quotes/${q.id}` },
+      {
+        kind: "button",
+        label: "Préparer la nouvelle version",
+        href: `${appUrl()}/app/quotes/${q.id}`,
+      },
       {
         kind: "note",
         text: "Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé.",
       },
     ],
   });
-  await sendMail({
+  return {
     to: [to],
-    subject: `${fb.name} demande une révision de « ${q.title} »${q.number ? ` (${q.number})` : ""}`,
+    subject: `Révision demandée · ${q.number || `devis n° ${q.id}`}`,
     ...mail,
-    idempotencyKey: `feedback-${fb.id}`,
-  });
-}
+  };
+});
 
 /** Dernier retour envoyé depuis ce lien, pour la page client. */
 export async function feedbackForShare(shareId: number) {
@@ -187,7 +219,9 @@ export async function quoteFeedbacks(quoteId: number) {
     };
   });
 }
-export type QuoteFeedbackView = Awaited<ReturnType<typeof quoteFeedbacks>>[number];
+export type QuoteFeedbackView = Awaited<
+  ReturnType<typeof quoteFeedbacks>
+>[number];
 
 /** L'architecte reprend les choix du client dans le devis en cours. */
 export async function applyFeedback(
