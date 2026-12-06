@@ -17,7 +17,9 @@ export type FeedKind =
   | "delivered";
 
 /** Qui a fait le pas : le client, l'architecte ou Mikado Deco. */
-export const FEED_ACTOR: Record<FeedKind, "client" | "vous" | "mikado"> = {
+export type FeedActor = "client" | "vous" | "mikado";
+export const isFeedActor = (v: unknown): v is FeedActor => v === "client" || v === "vous" || v === "mikado";
+export const FEED_ACTOR: Record<FeedKind, FeedActor> = {
   sent: "vous",
   viewed: "client",
   feedback: "client",

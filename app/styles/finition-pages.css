@@ -795,3 +795,22 @@
   margin-top: 16px;
   font-size: 14px;
 }
+.feed-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.feed-filter a {
+  padding: 4px 12px;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 999px;
+  font-size: 13px;
+  color: inherit;
+  text-decoration: none;
+}
+.feed-filter a[aria-current="true"] {
+  background: var(--ink, #111);
+  border-color: var(--ink, #111);
+  color: #fff;
+}

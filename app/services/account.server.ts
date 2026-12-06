@@ -1,5 +1,10 @@
 import db from "../db.server";
-import { feedEvents, feedPage } from "../domain/account";
+import {
+  FEED_ACTOR,
+  feedEvents,
+  feedPage,
+  type FeedActor,
+} from "../domain/account";
 
 /** Fenêtre de « ce qu'il se passe » : 90 jours. */
 export const WINDOW_DAYS = 90;
@@ -15,6 +20,7 @@ export async function loadFeed(
   ownerId: number | null,
   now = new Date(),
   page = 1,
+  actor: FeedActor | null = null,
 ) {
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
   const after = { gte: since };
@@ -108,7 +114,13 @@ export async function loadFeed(
     })),
   }));
   return {
-    ...feedPage(feedEvents(withCredit, since), page),
+    ...feedPage(
+      feedEvents(withCredit, since).filter(
+        (e) => !actor || FEED_ACTOR[e.kind] === actor,
+      ),
+      page,
+    ),
     windowDays: WINDOW_DAYS,
+    actor,
   };
 }

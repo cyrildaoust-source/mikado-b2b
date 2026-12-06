@@ -112,6 +112,11 @@ test("journal du compte : dossier ancien, règlement, avoir, crédit, pagination
   for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].at >= all[i].at);
   // Page hors limites : ramenée à la dernière.
   assert.equal((await loadFeed(shop, u.id, now, 99)).page, 8);
+  // Filtre par auteur : Mikado Deco (règlement, avoir, crédit), l'architecte (envois).
+  assert.equal((await loadFeed(shop, u.id, now, 1, "mikado")).total, 3);
+  const mine = await loadFeed(shop, u.id, now, 2, "vous");
+  assert.equal(mine.total, 210);
+  assert.ok(mine.events.every((e) => e.kind === "sent"));
   // Un autre compte ne voit rien de ce dossier.
   const other = await db.user.create({
     data: {
