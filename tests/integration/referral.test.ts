@@ -85,8 +85,11 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
     assert.equal(user.referredById, p.id);
     assert.equal((await db.firmProfile.findUnique({ where: { userId: user.id } }))?.name, "Atelier M");
     await assert.rejects(() => inviteFromRequest(req.id), /déjà traitée/);
-    // Un compte existant ne redemande pas d'accès.
-    await assert.rejects(() => createReferralRequest(p, { name: "Marc", firm: "Atelier M", email, vat: vat() }, "10.0.0.2"), /déjà un accès/);
+    // Un compte existant ne redemande pas d'accès : réponse neutre (constat 64),
+    // aucune demande créée.
+    const before = await db.referralRequest.count({ where: { email } });
+    assert.equal((await createReferralRequest(p, { name: "Marc", firm: "Atelier M", email, vat: vat() }, "10.0.0.2")).outcome, "known");
+    assert.equal(await db.referralRequest.count({ where: { email } }), before);
 
     // Deux devis du filleul : un contresigné, un facturé.
     for (const [status, merchandisePro] of [["signed", 100000], ["invoiced", 50000]] as const) {
@@ -370,8 +373,8 @@ test("bienvenue en échec : compte créé, envoi échoué signalé, reprise sans
     const log = await db.auditLog.findFirst({ where: { kind: "welcome.failed", ref: String(u.id) } });
     assert.ok(log, "file visible indépendante des e-mails");
     assert.equal(JSON.parse(log!.detail).alert, false);
-    // Réinscription avec la même adresse : aucun second compte.
-    await assert.rejects(() => createReferralRequest(null, form, ""));
+    // Réinscription avec la même adresse : aucun second compte, réponse neutre.
+    assert.equal((await createReferralRequest(null, form, "")).outcome, "known");
     assert.equal(await db.user.count({ where: { email } }), 1);
     // Reprise contrôlée : « Mot de passe oublié » envoie le lien au titulaire.
     const out: Mail[] = [];

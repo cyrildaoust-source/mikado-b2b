@@ -69,36 +69,19 @@ export function SignupPage({
               <span className="ref-done-mark" aria-hidden="true">
                 ✓
               </span>
-              {result.done === "opened" ? (
-                <>
-                  <h2 id="ref-form-title">Votre accès est ouvert</h2>
-                  <p>
-                    Le lien pour choisir votre mot de passe vient de partir par
-                    e-mail. Pensez aux indésirables.
-                  </p>
-                </>
-              ) : result.done === "opened-unsent" ? (
-                <>
-                  <h2 id="ref-form-title">Votre compte est créé</h2>
-                  <p>
-                    L'e-mail avec le lien pour choisir votre mot de passe n'a
-                    pas pu partir. Mikado Deco le voit dans sa liste des accès.
-                  </p>
-                  <p>
-                    Vous pouvez aussi recevoir un nouveau lien vous-même :{" "}
-                    <a href="/mot-de-passe-oublie">Mot de passe oublié</a>, avec
-                    la même adresse.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h2 id="ref-form-title">Demande reçue</h2>
-                  <p>
-                    Nous vérifions votre numéro et vous envoyons votre lien
-                    d'accès par e-mail.
-                  </p>
-                </>
-              )}
+              {/* Constat 64 : même écran pour toutes les issues ; la suite part par e-mail. */}
+              <h2 id="ref-form-title">Demande reçue</h2>
+              <p>
+                La suite arrive par e-mail à l'adresse indiquée : le lien pour
+                choisir votre mot de passe si votre numéro de TVA est vérifié
+                tout de suite, sinon la réponse de Mikado Deco après contrôle.
+                Pensez aux indésirables.
+              </p>
+              <p>
+                Vous avez déjà un accès, ou rien n'arrive dans quelques
+                minutes ? <a href="/mot-de-passe-oublie">Mot de passe oublié</a>,
+                avec la même adresse.
+              </p>
             </div>
           ) : (
             <Form method="post" className="ref-form">

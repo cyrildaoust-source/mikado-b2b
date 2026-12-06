@@ -387,7 +387,7 @@ export class ReferralRefused extends Error {}
  * (audit, constat 88). L'écran le dit et propose la reprise contrôlée par
  * « Mot de passe oublié », qui n'envoie qu'à l'adresse du compte.
  */
-export type RequestOutcome = "opened" | "opened-unsent" | "pending" | "duplicate";
+export type RequestOutcome = "opened" | "opened-unsent" | "pending" | "duplicate" | "known";
 
 /**
  * Demande d'accès laissée sur un lien de parrainage (Cyril, 03/12/2026 : plus
@@ -415,10 +415,34 @@ export async function createReferralRequest(
         "Trop de demandes depuis cette connexion. Réessayez dans une heure.",
       );
   }
-  if (await db.user.findUnique({ where: { email }, select: { id: true } }))
-    throw new ReferralRefused(
-      `Cette adresse a déjà un accès à ${APP_NAME}. Connectez-vous, ou écrivez à Mikado Deco.`,
-    );
+  // Constat 64 : une adresse qui a déjà un accès reçoit la marche à suivre par
+  // e-mail (une fois par jour au plus) ; l'écran ne dit rien de plus.
+  const known = await db.user.findUnique({ where: { email }, select: { id: true, name: true } });
+  if (known) {
+    const since = new Date(Date.now() - 86400_000);
+    const already = await db.auditLog.count({
+      where: { kind: "signup.known", ref: String(known.id), at: { gte: since } },
+    });
+    if (!already) {
+      await audit({ kind: "signup.known", ref: known.id });
+      await sendMail({
+        to: [email],
+        subject: `Votre accès à ${APP_NAME}`,
+        text: [
+          `Bonjour ${firstName(known.name) || ""},`.replace(" ,", ","),
+          "",
+          `Une demande d'accès à ${APP_NAME} vient d'être faite avec votre adresse. Vous avez déjà un accès.`,
+          `Connectez-vous : ${appUrl()}/connexion`,
+          `Mot de passe oublié : ${appUrl()}/mot-de-passe-oublie`,
+          "",
+          "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
+          "",
+          "Mikado Deco",
+        ].join("\n"),
+      }).catch((e) => console.error("[inscription] e-mail au titulaire", e));
+    }
+    return { outcome: "known" };
+  }
   const open = await db.referralRequest.findFirst({
     where: { email, status: "open" },
     select: { id: true },
