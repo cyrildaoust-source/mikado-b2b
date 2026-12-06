@@ -47,6 +47,7 @@ try {
       "tests/integration/price-source.test.ts",
       "tests/integration/archive-paid.test.ts",
       "tests/integration/catalog-product.test.ts",
+      "tests/integration/jobs.test.ts",
       "tests/integration/reset.test.ts",
     ],
   ]) {

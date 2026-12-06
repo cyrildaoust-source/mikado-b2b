@@ -1,5 +1,4 @@
 import { sellerLines, type Seller } from "../domain/seller";
-import { chromium } from "playwright";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
 import inter700 from "../../public/fonts/inter-700.woff2?inline";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,22 +14,8 @@ const embeddedCss = css
   .replaceAll("/fonts/inter-400.woff2", inter400)
   .replaceAll("/fonts/inter-700.woff2", inter700);
 
-/** Chromium local (Playwright) ou, sur Vercel, la version prévue pour les fonctions. */
-export async function launchBrowser() {
-  if (process.env.VERCEL) {
-    const { default: serverless } = await import("@sparticuz/chromium");
-    return chromium.launch({
-      headless: true,
-      executablePath: await serverless.executablePath(),
-      args: serverless.args,
-    });
-  }
-  return chromium.launch({
-    headless: true,
-    executablePath:
-      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
-  });
-}
+export { launchBrowser } from "./browser.server";
+import { launchBrowser } from "./browser.server";
 const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")

@@ -23,7 +23,8 @@ function run(env: Record<string, string>, failBuild = false) {
 }
 
 test("cible absente ou inconnue : refus, rien n'est lancé", () => {
-  for (const env of [{ DATABASE_URL: "postgres://prod" }, { VERCEL_ENV: "staging", DATABASE_URL: "postgres://prod" }]) {
+  const cases: Record<string, string>[] = [{ DATABASE_URL: "postgres://prod" }, { VERCEL_ENV: "staging", DATABASE_URL: "postgres://prod" }];
+  for (const env of cases) {
     const r = run(env);
     assert.equal(r.status, 1);
     assert.deepEqual(r.steps, []);
