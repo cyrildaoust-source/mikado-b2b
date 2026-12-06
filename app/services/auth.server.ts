@@ -4,7 +4,7 @@ import { pseudonym } from "./pseudonym.server";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
-import { appUrl, sendMail } from "./mail.server";
+import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 
 function scryptAsync(password: string, salt: Buffer, keylen: number) {
   return new Promise<Buffer>((resolve, reject) =>
@@ -460,6 +460,53 @@ export async function requestPasswordReset(request: Request, email: string) {
     });
     const mail = resetMail(user.name, `${appUrl()}/nouveau-mot-de-passe/${token}`);
     await sendMail({ to: [user.email], ...mail, idempotencyKey: `reset-${reset.id}` });
+  } finally {
+    const wait = RESET.minResponseMs - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
+/**
+ * Constat 05 : invitation expirée. Réponse neutre, même délai que la
+ * récupération du mot de passe, même quota. Aucun lien n'est envoyé à
+ * l'adresse saisie : la personne qui gère le bureau (ou Mikado Deco) est
+ * prévenue et renvoie l'invitation si elle le veut.
+ */
+export async function requestNewInvite(request: Request, email: string) {
+  const started = Date.now();
+  const address = normalizeEmail(email).slice(0, 250);
+  try {
+    if (!address.includes("@")) return;
+    if (await resetLimited(request, address)) return;
+    const user = await db.user.findUnique({ where: { email: address } });
+    // Seulement un compte jamais activé : un compte actif passe par le mot de passe oublié.
+    if (!user || !user.active || user.passwordHash || refusedAdmin(user)) return;
+    const owner = user.officeId
+      ? await db.user.findFirst({
+          where: { id: user.officeId, active: true },
+          select: { id: true, email: true, name: true },
+        })
+      : null;
+    const where = owner
+      ? `${appUrl()}/app/cabinet`
+      : `${appUrl()}/app/utilisateurs#compte-${user.id}`;
+    await sendMail({
+      to: [owner?.email ?? mikadoAlertEmail()],
+      subject: `${user.name} demande une nouvelle invitation`,
+      text: [
+        owner ? `Bonjour ${owner.name},` : "Bonjour,",
+        "",
+        `${user.name} (${user.email}) n'a pas pu ouvrir son accès : son invitation n'est plus valable.`,
+        owner
+          ? "Pour lui en envoyer une nouvelle, ouvrez « Mon bureau » puis « Renvoyer l'invitation » :"
+          : "Pour lui en envoyer une nouvelle, ouvrez sa fiche dans « Accès » :",
+        where,
+        "",
+        "Si vous n'attendez pas cette personne, ignorez ce message.",
+      ].join("\n"),
+      idempotencyKey: `reinvite-ask-${user.id}-${new Date().toISOString().slice(0, 10)}`,
+    });
+    await audit({ kind: "invite.reask", ref: user.id, detail: { office: owner ? owner.id : null } });
   } finally {
     const wait = RESET.minResponseMs - (Date.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
