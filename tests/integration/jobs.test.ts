@@ -42,6 +42,7 @@ test("échec des rappels puis du PDF : alertes séparées, la purge tourne quand
     // Rappels et PDF repartent : plus d'échec signalé.
     await runJob("reminders", async () => 0);
     await runJob("pdf", async () => 1);
+    await runJob("receipts", async () => 0);
     assert.equal((await jobsHealth()).ok, true);
   } finally {
     setMailTransport(null);

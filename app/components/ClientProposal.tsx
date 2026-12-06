@@ -22,6 +22,13 @@ import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
 import { splitName } from "../domain/person";
 
+const stamp = (iso: string) =>
+  new Date(iso).toLocaleString("fr-BE", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/Brussels",
+  });
+
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", {
     day: "numeric",
@@ -152,6 +159,8 @@ export function ClientProposal({
   decision?: {
     name: string;
     acceptedAt: string;
+    /** Contresignature du vendeur (constat 35). */
+    confirmedAt?: string | null;
     choices: Choices;
   } | null;
   error?: string;
@@ -220,15 +229,21 @@ export function ClientProposal({
       <div className="cp-top">
       <div className="cp-main">
         {decision && (
-          <p className="cp-accepted" role="status" tabIndex={-1} ref={banner}>
-            Proposition acceptée par {decision.name} le{" "}
-            {new Date(decision.acceptedAt).toLocaleString("fr-BE", {
-              dateStyle: "long",
-              timeStyle: "short",
-              timeZone: "Europe/Brussels",
-            })}
-            . {from} revient vers vous pour la suite.
-          </p>
+          <div className="cp-accepted" role="status" tabIndex={-1} ref={banner}>
+            <p>
+              Proposition acceptée par {decision.name} le{" "}
+              {stamp(decision.acceptedAt)} (heure de Bruxelles).{" "}
+              {decision.confirmedAt
+                ? `${from} a confirmé la commande le ${stamp(decision.confirmedAt)}.`
+                : `${from} doit encore confirmer la commande.`}
+            </p>
+            <p>
+              <a href={pdfHref} download>
+                Télécharger votre exemplaire signé (PDF)
+              </a>{" "}
+              et le garder : c’est votre reçu.
+            </p>
+          </div>
         )}
         <header className="cp-head">
           {logo && <img className="cp-logo" src={logo} alt={`Logo de ${from}`} />}

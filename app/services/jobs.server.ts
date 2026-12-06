@@ -10,6 +10,7 @@ import { mikadoAlertEmail, sendMail } from "./mail.server";
  */
 export const JOBS = {
   reminders: "Rappels des acceptations à contresigner",
+  receipts: "Reprise des reçus clients en échec",
   purge: "Purge du suivi d'usage (12 mois) et des traces anti-abus",
   pdf: "Contrôle du moteur PDF",
 } as const;

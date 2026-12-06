@@ -14,6 +14,8 @@ export type Mail = {
   replyTo?: string;
   /** Clé d'idempotence Resend : un même envoi retenté ne part qu'une fois. */
   idempotencyKey?: string;
+  /** Pièces jointes (reçu PDF du client, constat 35). */
+  attachments?: { filename: string; content: Buffer }[];
 };
 
 export type MailResult =
@@ -30,7 +32,10 @@ export function setMailTransport(t: Transport | null) {
   transport = t;
 }
 const simulated: Transport = async (mail) => {
-  console.info(`[mail] simulé → ${mail.to.join(", ")} : ${mail.subject}`);
+  const files = mail.attachments?.map((a) => a.filename).join(", ");
+  console.info(
+    `[mail] simulé → ${mail.to.join(", ")} : ${mail.subject}${files ? ` (pièce jointe : ${files})` : ""}`,
+  );
   return { sent: true, id: `simulated-${mail.idempotencyKey || Date.now()}` };
 };
 
@@ -63,6 +68,14 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
         text: mail.text,
         ...(mail.html ? { html: mail.html } : {}),
         ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+        ...(mail.attachments?.length
+          ? {
+              attachments: mail.attachments.map((a) => ({
+                filename: a.filename,
+                content: a.content.toString("base64"),
+              })),
+            }
+          : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });

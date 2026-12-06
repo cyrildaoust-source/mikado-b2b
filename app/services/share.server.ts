@@ -211,20 +211,36 @@ export async function sharePdf(token: string) {
   if (!s || s.revokedAt || s.expiresAt <= new Date() || ["deleted", "archived"].includes(s.quote.status))
     return null;
   if (!s.revision.pdf) return null;
-  const number = s.quote.number || reference(s.quote.id, s.quote.createdAt);
-  const version = s.revision.publishedNumber || 1;
   // Après l'acceptation, le client télécharge le PDF signé.
-  const accepted = await acceptanceForRevision(s.quote.id, s.revision.id);
-  if (accepted)
-    return {
-      bytes: Buffer.from(
-        await withAcceptance(s.revision.pdf, { ...accepted, number, version, shared: true }),
-      ),
-      name: `${number}-R${version}-signe.pdf`,
-    };
+  return (
+    (await clientSignedPdf(s.quote, s.revision)) ?? {
+      bytes: Buffer.from(s.revision.pdf),
+      name: `${number(s.quote)}-R${s.revision.publishedNumber}.pdf`,
+    }
+  );
+}
+
+const number = (q: { id: number; number: string | null; createdAt: Date }) =>
+  q.number || reference(q.id, q.createdAt);
+
+/**
+ * Exemplaire signé remis au client (lien et reçu par e-mail) : sans IP ni
+ * agent (constat 24). Null sans accord en cours sur cette révision.
+ */
+export async function clientSignedPdf(
+  quote: { id: number; number: string | null; createdAt: Date },
+  revision: { id: number; pdf: Uint8Array | null; publishedNumber: number | null },
+) {
+  if (!revision.pdf) return null;
+  const accepted = await acceptanceForRevision(quote.id, revision.id);
+  if (!accepted) return null;
+  const n = number(quote);
+  const version = revision.publishedNumber || 1;
   return {
-    bytes: Buffer.from(s.revision.pdf),
-    name: `${number}-R${s.revision.publishedNumber}.pdf`,
+    bytes: Buffer.from(
+      await withAcceptance(revision.pdf, { ...accepted, number: n, version, shared: true }),
+    ),
+    name: `${n}-R${version}-signe.pdf`,
   };
 }
 

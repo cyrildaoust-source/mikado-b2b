@@ -117,8 +117,8 @@ export function DecisionPanel({
         <>
           <p className={d.late ? "notice" : "muted"}>
             {d.late
-              ? `Le délai de 48 h est dépassé depuis le ${when(d.deadline)}. Rien n’est facturé tant que vous n’avez pas contresigné.`
-              : `À contresigner avant le ${when(d.deadline)}. Si une révision est nécessaire, rouvrez le devis : le client recevra une nouvelle proposition.`}
+              ? `L’objectif de réponse de 48 h est dépassé depuis le ${when(d.deadline)}. La contresignature reste possible ; rien n’est facturé avant.`
+              : `Objectif : contresigner avant le ${when(d.deadline)} (48 h, rappel interne, sans lien avec la validité du devis). Si une révision est nécessaire, rouvrez le devis : le client recevra une nouvelle proposition.`}
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">

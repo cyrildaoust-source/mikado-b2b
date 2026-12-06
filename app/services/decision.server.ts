@@ -15,6 +15,7 @@ import { acceptedLines } from "../domain/acceptance-pdf";
 import { architectStatus } from "./classes.server";
 import { resolveShare, shareExpiry } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { deliverOnce, notifyClient } from "./client-notice.server";
 import { renderMail, type MailRow } from "./mail-layout.server";
 import { adjustCredit, applyCredit, creditPreview, lockReferral } from "./referral.server";
 import { withFullName } from "../domain/person";
@@ -119,6 +120,8 @@ export async function acceptProposal(
   await notifyAccepted(decision.id).catch((e) =>
     console.error("[décision] e-mail d'acceptation", e),
   );
+  // Constat 35 : reçu au client, PDF signé joint ; repris par la tâche si l'envoi échoue.
+  await notifyClient(decision.id, "client-accepted");
   return decision;
 }
 
@@ -346,12 +349,16 @@ export async function decisionForShare(shareId: number) {
       acceptedAt: true,
       choices: true,
       gross: true,
+      status: true,
+      architectSignedAt: true,
     },
   });
   return d
     ? {
         name: `${d.clientFirstName} ${d.clientLastName}`,
         acceptedAt: d.acceptedAt.toISOString(),
+        // Constat 35 : le client voit où en est sa commande.
+        confirmedAt: d.status !== "accepted" ? (d.architectSignedAt?.toISOString() ?? null) : null,
         choices: JSON.parse(d.choices) as Choices,
         gross: d.gross,
       }
@@ -472,6 +479,7 @@ export async function signDecision(
     },
   });
   if (done.count !== 1) throw Error("Cette acceptation a changé. Rechargez la page.");
+  await notifyClient(d.id, "client-signed");
 }
 
 /**
@@ -503,6 +511,7 @@ export async function reopenDecision(shop: string, quoteId: number, actor: Actor
       data: { revokedAt: now },
     });
   });
+  await notifyClient(d.id, "client-reopened");
 }
 
 export const readBilling = (raw: string | null): BillingSnapshot | null => {
@@ -823,12 +832,6 @@ async function notifyDirectOrder(decisionId: number) {
 }
 
 /**
- * Acceptations restées sans contresignature après 48 h : un rappel à
- * l'architecte et une alerte à Mikado Deco, une seule fois. Rien n'est facturé.
- */
-const CLAIM_MINUTES = 10;
-
-/**
  * Rappels de contresignature après 48 h (Cyril, 27/11/2026 : rappel seulement,
  * la contresignature reste possible et la facturation l'attend). Un rappel par
  * destinataire, marqué envoyé seulement quand Resend l'a accepté. Un envoi en
@@ -893,42 +896,9 @@ export async function remindOverdue(now = new Date()) {
     ];
     let all = true;
     for (const { kind, mail } of mails) {
-      const r = await db.decisionReminder.upsert({
-        where: { decisionId_kind: { decisionId: d.id, kind } },
-        create: { decisionId: d.id, kind },
-        update: {},
-      });
-      if (r.sentAt) continue;
-      const stale = new Date(now.getTime() - CLAIM_MINUTES * 60_000);
-      const claimed = await db.decisionReminder.updateMany({
-        where: {
-          id: r.id,
-          sentAt: null,
-          OR: [{ claimedAt: null }, { claimedAt: { lt: stale } }],
-        },
-        data: { claimedAt: now, attempts: { increment: 1 } },
-      });
-      if (claimed.count !== 1) {
-        all = false;
-        continue;
-      }
-      const res = await sendMail({
-        ...mail,
-        idempotencyKey: `decision-${d.id}-${kind}`,
-      });
-      if (res.sent) {
-        await db.decisionReminder.update({
-          where: { id: r.id },
-          data: { sentAt: new Date(), providerId: res.id, lastError: null },
-        });
-        sent++;
-      } else {
-        all = false;
-        await db.decisionReminder.update({
-          where: { id: r.id },
-          data: { claimedAt: null, lastError: res.reason },
-        });
-      }
+      const res = await deliverOnce(d.id, kind, mail, now);
+      if (res === "sent") sent++;
+      else if (res !== "done") all = false;
     }
     if (all)
       await db.quoteDecision.updateMany({

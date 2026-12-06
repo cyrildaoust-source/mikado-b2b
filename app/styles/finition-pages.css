@@ -734,3 +734,15 @@
   margin-top: 12px;
   width: 100%;
 }
+/* Reçu sur la page du lien (constat 35) */
+.cp-accepted p {
+  margin: 0;
+}
+.cp-accepted p + p {
+  margin-top: 6px;
+  font-weight: 400;
+}
+.cp-accepted a {
+  color: inherit;
+  text-decoration: underline;
+}

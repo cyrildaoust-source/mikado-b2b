@@ -18,6 +18,7 @@ import {
   reopenDecision,
   signDecision,
   signPreview,
+  decisionForShare,
 } from "../../app/services/decision.server";
 
 const shop = `decision-${Date.now()}.local`;
@@ -527,4 +528,85 @@ test("retrait du lien et accord simultanés : jamais d'accord sur un lien retir�
   await assert.rejects(() => acceptProposal(token, form({})), /plus valable/);
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
   assert.ok(refused >= 0);
+});
+
+// Audit, constat 35 : reçu au client à l'accord (PDF signé joint), puis à la
+// confirmation ; un échec est repris par la tâche, sans doublon. Sans adresse
+// du client, rien ne part et aucune ligne n'est créée.
+test("reçu au client : accord, confirmation, échec puis reprise sans doublon", async () => {
+  const { PDFDocument } = await import("pdf-lib");
+  const { retryClientNotices } = await import("../../app/services/client-notice.server");
+  const u = await db.user.create({
+    data: { email: `r-${Date.now()}-${Math.random()}@test.be`, name: "Archi Reçu", role: "architect" },
+  });
+  await saveFirm(u.id, { name: "Atelier Reçu", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "atelier@example.test", website: "" });
+  const q = await createQuote(shop, { ...state(), email: "client@example.test" }, u.id);
+  await publishQuote(shop, q.id, 1, null);
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  await db.revision.update({
+    where: { quoteId_version: { quoteId: q.id, version: 1 } },
+    data: { pdfGeneratedAt: new Date(), pdf: Buffer.from(await pdf.save()) },
+  });
+  const { token } = await createShare(shop, q.id, 1, u.id);
+  const outbox: (Mail & { to: string[] })[] = [];
+  let down = true;
+  setMailTransport(async (mail) => {
+    if (down && mail.to.includes("client@example.test")) return { sent: false, reason: "network" };
+    outbox.push(mail);
+    return { sent: true, id: `sim-${outbox.length}` };
+  });
+  try {
+    const d = await acceptProposal(token, form({}, { firstName: "Zoé", lastName: "Client" }));
+    const toClient = () => outbox.filter((m) => m.to.includes("client@example.test"));
+    assert.equal(toClient().length, 0, "fournisseur en panne : rien de parti");
+    let row = await db.decisionReminder.findUniqueOrThrow({ where: { decisionId_kind: { decisionId: d.id, kind: "client-accepted" } } });
+    assert.equal(row.sentAt, null);
+    assert.equal(row.lastError, "network");
+
+    down = false;
+    assert.equal(await retryClientNotices(), 1);
+    assert.equal(await retryClientNotices(), 0, "deuxième passage : plus rien");
+    const [receipt] = toClient();
+    assert.equal(toClient().length, 1);
+    assert.match(receipt.subject, /Votre accord est enregistré/);
+    assert.equal(receipt.replyTo, "atelier@example.test");
+    assert.equal(receipt.idempotencyKey, `decision-${d.id}-client-accepted`);
+    assert.match(receipt.text, /Zoé Client/);
+    assert.match(receipt.text, /heure de Bruxelles/);
+    assert.match(receipt.text, /Prochaine étape : Atelier Reçu confirme la commande/);
+    assert.equal(receipt.attachments?.length, 1);
+    assert.match(receipt.attachments![0].filename, /-signe\.pdf$/);
+    const signed = receipt.attachments![0].content.toString("latin1");
+    assert.ok(!signed.includes("Adresse IP"), "reçu du client sans IP");
+
+    const me = { id: u.id, role: "architect", name: "Archi Reçu" };
+    await signDecision(shop, q.id, me, { name: "Archi Reçu", confirm: "on", seal: await sealOf(q.id, me) });
+    assert.equal(toClient().length, 2);
+    assert.match(toClient()[1].subject, /Commande confirmée/);
+    row = await db.decisionReminder.findUniqueOrThrow({ where: { decisionId_kind: { decisionId: d.id, kind: "client-signed" } } });
+    assert.ok(row.sentAt);
+    const page = await decisionForShare(d.shareId!);
+    assert.ok(page?.confirmedAt, "la page du lien dit que la commande est confirmée");
+
+    // Réouverture : le client est prévenu que l'accord n'est plus en cours.
+    const q3 = await createQuote(shop, { ...state(), email: "client@example.test" }, u.id);
+    await publishQuote(shop, q3.id, 1, null);
+    await db.revision.update({
+      where: { quoteId_version: { quoteId: q3.id, version: 1 } },
+      data: { pdfGeneratedAt: new Date(), pdf: Buffer.from(await pdf.save()) },
+    });
+    const s3 = await createShare(shop, q3.id, 1, u.id);
+    await acceptProposal(s3.token, form({}));
+    await reopenDecision(shop, q3.id, me);
+    assert.match(toClient().at(-1)!.subject, /Proposition rouverte/);
+    assert.match(toClient().at(-1)!.text, /ne permet plus d’accepter/);
+  } finally {
+    setMailTransport(null);
+  }
+
+  // Sans adresse du client : aucune ligne, aucun envoi.
+  const { token: t2 } = await setup();
+  const d2 = await acceptProposal(t2, form({}));
+  assert.equal(await db.decisionReminder.count({ where: { decisionId: d2.id, kind: { startsWith: "client-" } } }), 0);
 });
