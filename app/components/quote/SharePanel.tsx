@@ -66,7 +66,7 @@ export function SharePanel({
             {day(share.expiresAt)} à 23 h 59 ·{" "}
             {share.copiedAt ? `copié le ${day(share.copiedAt)}` : "pas encore copié"} ·{" "}
             {share.views
-              ? `ouvert ${share.views} fois, la dernière le ${day(share.lastViewedAt!)}`
+              ? `lien ouvert ${share.views} fois, la dernière le ${day(share.lastViewedAt!)} (lecteur non vérifié)`
               : "pas encore ouvert"}
           </span>
         ) : share?.expired ? (

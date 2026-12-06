@@ -49,3 +49,15 @@ test("déconnecter tous les appareils : toutes les sessions tombent", async () =
   assert.equal(await currentUser(asReq(b)), null);
   assert.equal(await db.auditLog.count({ where: { kind: "session.logout-all", ref: String(u.id) } }), 1);
 });
+
+// Audit, constat 22 : un compte connecté qui ouvre le lien (aperçu interne)
+// n'ajoute pas d'ouverture ; le même navigateur sans session compte.
+test("lien client ouvert par un compte connecté : pas compté", async () => {
+  const { countsAsOpening } = await import("../../app/services/share-views.server");
+  const u = await account(`s4-${Date.now()}@test.be`);
+  const cookie = await cookieOf(await startSession(new Request("https://pro.example/connexion"), u.id, "/app"));
+  const ua = "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15";
+  const open = (headers: Record<string, string>) => countsAsOpening(new Request("https://pro.example/d/abc", { headers }));
+  assert.equal(await open({ "user-agent": ua, cookie }), false);
+  assert.equal(await open({ "user-agent": ua }), true);
+});

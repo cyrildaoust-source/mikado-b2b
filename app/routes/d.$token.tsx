@@ -10,6 +10,7 @@ import {
 import { ClientProposal } from "../components/ClientProposal";
 import { keepFormOnNetworkError } from "../lib/offline";
 import { resolveShare } from "../services/share.server";
+import { countsAsOpening } from "../services/share-views.server";
 import { acceptProposal, decisionForShare } from "../services/decision.server";
 import { useMemo } from "react";
 import { ZodError } from "zod";
@@ -36,10 +37,11 @@ export const meta = ({ data: d }: { data?: { title?: string } }) => [
 ];
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
-  // Un aperçu de lien (messagerie) fait souvent une requête HEAD : pas de visite comptée.
+  // Constat 22 : aperçus de lien, préchargements et comptes connectés ne
+  // comptent pas comme ouverture (share-views.server.ts).
   const share = await resolveShare(
     String(params.token),
-    request.method === "GET",
+    await countsAsOpening(request),
   );
   if (share.status !== "open")
     return data(

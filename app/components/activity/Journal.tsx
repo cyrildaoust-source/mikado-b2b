@@ -54,15 +54,15 @@ export function LinkCell({ link }: { link: (Omit<LinkState, "sentAt" | "lastView
   return (
     <span className="link-cell">
       {link.views ? (
-        <s-badge tone="success">
-          Ouvert {link.views} fois
-        </s-badge>
+        <span title="Ouvertures du lien, lecteur non vérifié : un aperçu interne ou automatique n'est pas compté.">
+          <s-badge tone="success">Lien ouvert {link.views} fois</s-badge>
+        </span>
       ) : (
         <s-badge tone="warning">Jamais ouvert</s-badge>
       )}
       <small>
         Créé le {sent}
-        {link.lastViewedAt && ` · vu le ${new Date(link.lastViewedAt).toLocaleDateString("fr-BE")}`}
+        {link.lastViewedAt && ` · dernière ouverture le ${new Date(link.lastViewedAt).toLocaleDateString("fr-BE")}`}
       </small>
     </span>
   );
@@ -77,7 +77,7 @@ export function LinkLine({ link }: { link: { views: number; revoked: boolean; la
       {link.revoked
         ? "Lien retiré"
         : link.views
-          ? `Lien ouvert ${link.views} fois · vu le ${d(link.lastViewedAt ?? link.sentAt)}`
+          ? `Lien ouvert ${link.views} fois, dernière ouverture le ${d(link.lastViewedAt ?? link.sentAt)} · lecteur non vérifié`
           : `Lien créé le ${d(link.sentAt)} · jamais ouvert`}
     </small>
   );

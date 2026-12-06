@@ -41,7 +41,7 @@ test("le journal trie les événements du plus récent au plus ancien", () => {
     feed.map((e) => [e.kind, e.text]),
     [
       ["accepted", "Claire Martin a accepté le devis"],
-      ["viewed", "Famille Martin a ouvert la proposition"],
+      ["viewed", "Lien de la proposition pour Famille Martin ouvert (lecteur non vérifié)"],
       ["sent", "Version R1 envoyée à Famille Martin"],
     ],
   );

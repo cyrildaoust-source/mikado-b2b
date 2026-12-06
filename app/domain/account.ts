@@ -84,7 +84,7 @@ export function accountFeed(quotes: FeedQuote[], since: Date, limit = 30) {
           : `Devis envoyé à ${client}`,
       );
     // Une seule ouverture par lien : la première.
-    for (const s of q.shares) push(s.firstViewedAt, "viewed", `${client} a ouvert la proposition`);
+    for (const s of q.shares) push(s.firstViewedAt, "viewed", `Lien de la proposition pour ${client} ouvert (lecteur non vérifié)`);
     for (const f of q.feedbacks)
       push(f.createdAt, "feedback", `${f.name.trim() || client} a envoyé ses choix et remarques`);
     for (const d of q.decisions) {
