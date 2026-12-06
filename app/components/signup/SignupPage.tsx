@@ -87,8 +87,8 @@ export function SignupPage({
             <Form method="post" className="ref-form">
               <h2 id="ref-form-title">Créer mon accès</h2>
               <p className="muted">
-                Gratuit, sans engagement. Ouvert tout de suite avec votre numéro
-                de TVA.
+                Gratuit, sans engagement. Avec votre numéro de TVA, trois
+                issues possibles.
               </p>
               <div className="name-pair">
                 <label>
@@ -131,8 +131,26 @@ export function SignupPage({
                   required
                   maxLength={30}
                   placeholder="BE0123456749"
+                  aria-describedby="signup-outcomes"
                 />
               </label>
+              {/* Constat 01 : ce qui se passe après l'envoi, dit avant. */}
+              <ul id="signup-outcomes" className="muted signup-outcomes">
+                <li>
+                  Numéro actif au registre européen et nouveau chez nous :
+                  accès ouvert tout de suite, lien par e-mail. Mikado Deco
+                  confirme ensuite le bureau ; d'ici là, vous préparez vos
+                  devis sans les envoyer.
+                </li>
+                <li>
+                  Registre muet ou numéro sans TVA active : Mikado Deco
+                  vérifie et vous répond par e-mail.
+                </li>
+                <li>
+                  Votre bureau a déjà un accès : demandez à la personne qui
+                  l'a créé de vous inviter depuis « Mon bureau ».
+                </li>
+              </ul>
               <label>
                 E-mail pro
                 <input
