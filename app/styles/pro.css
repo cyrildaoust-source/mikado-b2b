@@ -10,7 +10,7 @@
 }
 .pro-nav a {
   font-weight: 500;
-  color: #bbb;
+  color: var(--ink-3, #686865); /* constat 51 */
 }
 .pro-nav a.active,
 .pro-nav a:hover {
@@ -33,7 +33,7 @@
   font-weight: 600;
 }
 .pro-nav .pro-user {
-  color: #aaa;
+  color: var(--ink-3, #686865); /* constat 51 */
 }
 .pro-nav form .text-button {
   background: none;
@@ -443,7 +443,7 @@ label.inline {
   background: #fff;
 }
 .family-chips a span {
-  color: #999;
+  color: var(--ink-3, #686865); /* constat 51 */
   margin-left: 4px;
 }
 .family-chips a.active {

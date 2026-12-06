@@ -24,8 +24,8 @@
   --line-hover: #cfcfcc;
   --ink: #111111;
   --ink-hover: #2b2b2b;
-  --ink-2: #6f6f6c;
-  --ink-3: #9a9a96;
+  --ink-2: #5d5d5a;
+  --ink-3: #686865; /* constat 51 : 4,5 pour 1 au moins sur les fonds clairs (était #9a9a96, 2,82) */
   --brass: #8a6a3d;
   --brass-bg: #f6f2ec;
   --t-title: 22px;
