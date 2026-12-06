@@ -14,8 +14,15 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { canCreateQuotes, context, ownerScope } from "../services/context.server";
-import { CatalogDataError, getCatalogProduct } from "../services/catalog.server";
+import {
+  canCreateQuotes,
+  context,
+  ownerScope,
+} from "../services/context.server";
+import {
+  CatalogDataError,
+  getCatalogProduct,
+} from "../services/catalog.server";
 import {
   addToQuote,
   openQuotes,
@@ -29,6 +36,9 @@ import {
   rememberQuote,
 } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
+import db from "../db.server";
+import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
+import { leadInfo, leadRequest, type LeadInfo } from "../domain/lead-source";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
@@ -47,32 +57,51 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!canCreateQuotes(c)) throw redirect("/app");
   // Constat 06 : une erreur Shopify ou une fiche illisible reste explicite.
-  const product = await getCatalogProduct(c.admin, String(params.id)).catch((e) => {
-    console.error(`[catalogue] fiche ${params.id} :`, e);
-    throw data(
-      e instanceof CatalogDataError
-        ? "Les données de cette fiche sont incomplètes dans Shopify. Mikado Deco a été prévenu par le journal."
-        : "Shopify n'a pas répondu pour cette fiche.",
-      { status: e instanceof CatalogDataError ? 502 : 503 },
-    );
-  });
+  const product = await getCatalogProduct(c.admin, String(params.id)).catch(
+    (e) => {
+      console.error(`[catalogue] fiche ${params.id} :`, e);
+      throw data(
+        e instanceof CatalogDataError
+          ? "Les données de cette fiche sont incomplètes dans Shopify. Mikado Deco a été prévenu par le journal."
+          : "Shopify n'a pas répondu pour cette fiche.",
+        { status: e instanceof CatalogDataError ? 502 : 503 },
+      );
+    },
+  );
   if (!product) throw new Response("Produit introuvable", { status: 404 });
-  const [quotes, panel] = await Promise.all([
+  const [quotes, panel, brand] = await Promise.all([
     openQuotes(c.shop, ownerScope(c)),
     currentQuotePanel(request, c.shop, ownerScope(c)),
+    db.brandSetting
+      .findUnique({
+        where: { vendor: product.vendor },
+        select: { leadTime: true, updatedAt: true },
+      })
+      .catch(() => null),
   ]);
+  const lead = leadInfo(product, brand, DEFAULT_LEAD_TIMES);
   const wanted = new URL(request.url).searchParams.get("variante") || "";
   const initial =
     product.productVariants.find((v) => v.id.endsWith(`/${wanted}`))?.id ||
     product.productVariants[0]?.id;
-  return { product, quotes, panel, initial, demo: c.demo, canQuote: canCreateQuotes(c) };
+  return {
+    product,
+    quotes,
+    panel,
+    initial,
+    lead,
+    demo: c.demo,
+    canQuote: canCreateQuotes(c),
+  };
 }
 
 export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
   let product;
   try {
-    product = await getCatalogProduct(c.admin, String(params.id), { specs: false });
+    product = await getCatalogProduct(c.admin, String(params.id), {
+      specs: false,
+    });
   } catch {
     return { error: "Shopify n'a pas répondu. Réessayez dans un instant." };
   }
@@ -112,7 +141,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
       placement: parsePlacement(String(form.get("placement") || "")),
     });
     // On reste sur la fiche : le devis choisi devient le devis ouvert à côté.
-    const result = { ok: "Ajouté au devis.", error: "", quote: id, line: lineId };
+    const result = {
+      ok: "Ajouté au devis.",
+      error: "",
+      quote: id,
+      line: lineId,
+    };
     if (id === open) return result;
     return data(result, { headers: { "Set-Cookie": await rememberQuote(id) } });
   } catch (e) {
@@ -128,18 +162,26 @@ export async function action({ request, params }: ActionFunctionArgs) {
 
 const sameImage = (a: string, b: string) => a.split("?")[0] === b.split("?")[0];
 
-type Target = { quote: string; placement: string; label: string; button: string };
+type Target = {
+  quote: string;
+  placement: string;
+  label: string;
+  button: string;
+};
 
 export default function Product() {
-  const { product, quotes, panel, initial, demo, canQuote } =
+  const { product, quotes, panel, initial, lead, demo, canQuote } =
     useLoaderData<typeof loader>();
-  const [quoteId, setQuoteId] = useState(String(panel?.id ?? quotes[0]?.id ?? "new"));
+  const [quoteId, setQuoteId] = useState(
+    String(panel?.id ?? quotes[0]?.id ?? "new"),
+  );
   const [placement, setPlacement] = useState("end");
   // Pièce choisie dans la barre du catalogue : la fiche la propose d'abord.
   useEffect(() => {
     if (!panel) return;
     const id = readRoom(panel.id);
-    if (id && panel.sections.some((s) => s.id === id)) setPlacement(`section:${id}`);
+    if (id && panel.sections.some((s) => s.id === id))
+      setPlacement(`section:${id}`);
   }, [panel?.id]);
   const inPanel = panel !== null && quoteId === String(panel.id);
   const result = useActionData<typeof action>();
@@ -157,7 +199,12 @@ export default function Product() {
     // deuxième alternative par mégarde.
     setHereAt(where);
     submit(
-      { variant: variant.id, qty: String(qty), quote: String(panel.id), placement: where },
+      {
+        variant: variant.id,
+        qty: String(qty),
+        quote: String(panel.id),
+        placement: where,
+      },
       { method: "post", preventScrollReset: true },
     );
   };
@@ -172,7 +219,9 @@ export default function Product() {
     : product.image
       ? [{ url: product.image, alt: product.imageAlt }]
       : [];
-  const own = variant?.image ? [{ url: variant.image, alt: product.title }] : [];
+  const own = variant?.image
+    ? [{ url: variant.image, alt: product.title }]
+    : [];
   const images = [
     ...own,
     ...base.filter((i) => !own.some((o) => sameImage(o.url, i.url))),
@@ -216,7 +265,9 @@ export default function Product() {
         {
           quote: String(panel.id),
           placement: "end",
-          label: panel.sections.length ? "À la suite du devis" : "Dans le devis",
+          label: panel.sections.length
+            ? "À la suite du devis"
+            : "Dans le devis",
           button: "Ajouter au devis",
         },
       ],
@@ -233,7 +284,14 @@ export default function Product() {
         button: "Ajouter au devis",
       })),
       ...(canQuote
-        ? [{ quote: "new", placement: "end", label: "Nouveau devis", button: "Créer un devis avec ce produit" }]
+        ? [
+            {
+              quote: "new",
+              placement: "end",
+              label: "Nouveau devis",
+              button: "Créer un devis avec ce produit",
+            },
+          ]
         : []),
     ],
   });
@@ -245,7 +303,11 @@ export default function Product() {
       onClick={() => {
         setHere("");
         submit(
-          { intent: "undo", quote: String(result.quote), line: String(result.line) },
+          {
+            intent: "undo",
+            quote: String(result.quote),
+            line: String(result.line),
+          },
           { method: "post", preventScrollReset: true },
         );
       }}
@@ -253,11 +315,14 @@ export default function Product() {
       Annuler
     </button>
   );
-  const key = (t: { quote: string; placement: string }) => `${t.quote}|${t.placement}`;
+  const key = (t: { quote: string; placement: string }) =>
+    `${t.quote}|${t.placement}`;
   const all = targets.flatMap((g) => g.items);
   const chosen =
-    all.find((t) => t.quote === quoteId && t.placement === (inPanel ? placement : "end")) ||
-    all[0];
+    all.find(
+      (t) =>
+        t.quote === quoteId && t.placement === (inPanel ? placement : "end"),
+    ) || all[0];
 
   return (
     <main className="workspace product-page">
@@ -342,13 +407,17 @@ export default function Product() {
               <CataloguePrice cents={variant.price} className="inline" />
             </p>
           )}
-          {product.leadTime && (
-            <p className="product-lead">{product.leadTime}</p>
-          )}
+          <LeadLine
+            lead={lead as LeadInfo}
+            title={product.title}
+            sku={variant?.sku ?? ""}
+          />
           {!!product.hiddenVariants && (
             <p className="notice">
               {`${product.hiddenVariants} finition${product.hiddenVariants > 1 ? "s" : ""} masquée${product.hiddenVariants > 1 ? "s" : ""} : données incomplètes dans le catalogue. `}
-              <a href={priceRequest(product.numericId, product.title)}>Demander un prix</a>
+              <a href={priceRequest(product.numericId, product.title)}>
+                Demander un prix
+              </a>
             </p>
           )}
           <FinishPicker
@@ -361,70 +430,91 @@ export default function Product() {
             }}
           />
           {chosen && (
-          <Form method="post" className="product-add" onSubmit={() => setHere("")}>
-            <input type="hidden" name="variant" value={variant?.id} />
-            <input type="hidden" name="quote" value={chosen.quote} />
-            <input type="hidden" name="placement" value={chosen.placement} />
-            <label>
-              Ajouter à
-              <select
-                value={key(chosen)}
-                onChange={(e) => {
-                  const [q, pl] = e.target.value.split("|");
-                  setQuoteId(q);
-                  setPlacement(pl);
-                }}
-              >
-                {targets.map((g) => (
-                  <optgroup key={g.group} label={g.group}>
-                    {g.items.map((t) => (
-                      <option key={key(t)} value={key(t)}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            <div className="product-add-row">
-              <div className="stepper" role="group" aria-label="Quantité">
-                <button type="button" aria-label="Moins" onClick={() => setQty(Math.max(1, qty - 1))}>
-                  −
-                </button>
-                <input
-                  name="qty"
-                  type="number"
-                  inputMode="numeric"
-                  aria-label="Quantité"
-                  min={1}
-                  max={10000}
-                  value={qty}
-                  onChange={(e) => setQty(Math.min(10000, Math.max(1, Number(e.target.value) || 1)))}
-                  required
-                />
-                <button type="button" aria-label="Plus" onClick={() => setQty(Math.min(10000, qty + 1))}>
-                  +
+            <Form
+              method="post"
+              className="product-add"
+              onSubmit={() => setHere("")}
+            >
+              <input type="hidden" name="variant" value={variant?.id} />
+              <input type="hidden" name="quote" value={chosen.quote} />
+              <input type="hidden" name="placement" value={chosen.placement} />
+              <label>
+                Ajouter à
+                <select
+                  value={key(chosen)}
+                  onChange={(e) => {
+                    const [q, pl] = e.target.value.split("|");
+                    setQuoteId(q);
+                    setPlacement(pl);
+                  }}
+                >
+                  {targets.map((g) => (
+                    <optgroup key={g.group} label={g.group}>
+                      {g.items.map((t) => (
+                        <option key={key(t)} value={key(t)}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <div className="product-add-row">
+                <div className="stepper" role="group" aria-label="Quantité">
+                  <button
+                    type="button"
+                    aria-label="Moins"
+                    onClick={() => setQty(Math.max(1, qty - 1))}
+                  >
+                    −
+                  </button>
+                  <input
+                    name="qty"
+                    type="number"
+                    inputMode="numeric"
+                    aria-label="Quantité"
+                    min={1}
+                    max={10000}
+                    value={qty}
+                    onChange={(e) =>
+                      setQty(
+                        Math.min(
+                          10000,
+                          Math.max(1, Number(e.target.value) || 1),
+                        ),
+                      )
+                    }
+                    required
+                  />
+                  <button
+                    type="button"
+                    aria-label="Plus"
+                    onClick={() => setQty(Math.min(10000, qty + 1))}
+                  >
+                    +
+                  </button>
+                </div>
+                <button className="primary" disabled={busy || !variant}>
+                  {chosen.button}
                 </button>
               </div>
-              <button className="primary" disabled={busy || !variant}>
-                {chosen.button}
-              </button>
-            </div>
-            {result?.ok && !here && (
-              <p role="status" className="success">
-                {result.ok}
-                {undo}
-                {"quote" in result && result.quote && (
-                  <Link to={`/app/quotes/${result.quote}`}>Ouvrir le devis</Link>
-                )}
-              </p>
-            )}
-            {result?.error && (
-              <p role="alert" className="error">
-                {result.error}
-              </p>
-            )}
-          </Form>
+              {result?.ok && !here && (
+                <p role="status" className="success">
+                  {result.ok}
+                  {undo}
+                  {"quote" in result && result.quote && (
+                    <Link to={`/app/quotes/${result.quote}`}>
+                      Ouvrir le devis
+                    </Link>
+                  )}
+                </p>
+              )}
+              {result?.error && (
+                <p role="alert" className="error">
+                  {result.error}
+                </p>
+              )}
+            </Form>
           )}
           {product.models3d && (
             <Models3dBlock models={product.models3d} title={product.title} />
@@ -436,7 +526,9 @@ export default function Product() {
               ))}
             </div>
           )}
-          {variant?.sku && <p className="product-ref">Référence {variant.sku}</p>}
+          {variant?.sku && (
+            <p className="product-ref">Référence {variant.sku}</p>
+          )}
         </section>
         {product.specs.length > 0 && <SpecsBlock groups={product.specs} />}
         {panel && (
@@ -444,14 +536,20 @@ export default function Product() {
             <header>
               <small>Devis ouvert</small>
               <strong>{panel.title}</strong>
-              <span className="quote-panel-total">Total {money(panel.total)} HTVA</span>
+              <span className="quote-panel-total">
+                Total {money(panel.total)} HTVA
+              </span>
             </header>
             {here && (busy || result?.ok || result?.error) && (
               <p
                 role={result?.error && !busy ? "alert" : "status"}
                 className={result?.error && !busy ? "error" : "success"}
               >
-                {busy ? (undoing ? "Annulation…" : "Ajout en cours…") : result?.error || here}
+                {busy
+                  ? undoing
+                    ? "Annulation…"
+                    : "Ajout en cours…"
+                  : result?.error || here}
                 {!busy && !result?.error && undo}
               </p>
             )}
@@ -467,7 +565,12 @@ export default function Product() {
                     className="text-button"
                     disabled={busy || !variant}
                     aria-label={`Ajouter ce produit dans ${section.title}`}
-                    onClick={() => addHere(`section:${section.id}`, `Ajouté dans ${section.title}.`)}
+                    onClick={() =>
+                      addHere(
+                        `section:${section.id}`,
+                        `Ajouté dans ${section.title}.`,
+                      )
+                    }
                   >
                     + Ajouter ici
                   </button>
@@ -499,7 +602,8 @@ export default function Product() {
                             {[
                               g.alternatives > 0 &&
                                 `${g.alternatives} alternative${g.alternatives > 1 ? "s" : ""}`,
-                              g.options > 0 && `${g.options} option${g.options > 1 ? "s" : ""}`,
+                              g.options > 0 &&
+                                `${g.options} option${g.options > 1 ? "s" : ""}`,
                             ]
                               .filter(Boolean)
                               .join(" · ")}
@@ -512,7 +616,12 @@ export default function Product() {
                           className="text-button"
                           disabled={busy || !variant}
                           aria-label={`Ajouter en alternative à ${g.name}`}
-                          onClick={() => addHere(`alternative:${g.id}`, `Ajouté en alternative à ${g.name}.`)}
+                          onClick={() =>
+                            addHere(
+                              `alternative:${g.id}`,
+                              `Ajouté en alternative à ${g.name}.`,
+                            )
+                          }
                         >
                           + alternative
                         </button>
@@ -521,7 +630,12 @@ export default function Product() {
                           className="text-button"
                           disabled={busy || !variant}
                           aria-label={`Ajouter en option de ${g.name}`}
-                          onClick={() => addHere(`option:${g.id}`, `Ajouté en option de ${g.name}, hors total.`)}
+                          onClick={() =>
+                            addHere(
+                              `option:${g.id}`,
+                              `Ajouté en option de ${g.name}, hors total.`,
+                            )
+                          }
                         >
                           + option
                         </button>
@@ -561,6 +675,44 @@ export default function Product() {
 }
 
 /** Demande de prix préremplie : la référence de la fiche, rien d'autre. */
+const dayFr = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
+
+/** Constat 11 : le délai et d'où il vient ; sinon « À confirmer », avec une demande. */
+function LeadLine({
+  lead,
+  title,
+  sku,
+}: {
+  lead: LeadInfo;
+  title: string;
+  sku: string;
+}) {
+  if (lead.kind === "product")
+    return <p className="product-lead">{lead.text}</p>;
+  if (lead.kind === "brand")
+    return (
+      <p className="product-lead">
+        Délai habituel {lead.vendor} : {lead.text}
+        <small className="muted">
+          {" "}
+          · estimation de la marque
+          {lead.setOn
+            ? `, notée le ${dayFr(lead.setOn)}`
+            : ", valeur par défaut de l'outil"}
+          , pas un engagement pour le chantier.{" "}
+          <a href={leadRequest(title, sku, 1)}>Demander un délai ferme</a>
+        </small>
+      </p>
+    );
+  return (
+    <p className="product-lead">
+      Délai : à confirmer.{" "}
+      <a href={leadRequest(title, sku, 1)}>Demander un délai ferme</a>
+    </p>
+  );
+}
+
 const priceRequest = (id: string, title = "") =>
   `mailto:shop@mikadodeco.be?subject=${encodeURIComponent(
     `Demande de prix · ${title || `fiche ${id}`}`,
@@ -575,9 +727,16 @@ const priceRequest = (id: string, title = "") =>
 export function ErrorBoundary() {
   const error = useRouteError();
   // Réponse d'authentification Shopify (HTML) : traitée par la page parente.
-  if (isRouteErrorResponse(error) && typeof error.data === "string" && error.data.includes("<"))
+  if (
+    isRouteErrorResponse(error) &&
+    typeof error.data === "string" &&
+    error.data.includes("<")
+  )
     throw error;
-  const id = typeof window === "undefined" ? "" : location.pathname.split("/").pop() || "";
+  const id =
+    typeof window === "undefined"
+      ? ""
+      : location.pathname.split("/").pop() || "";
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const detail =
     isRouteErrorResponse(error) && typeof error.data === "string"
@@ -586,15 +745,25 @@ export function ErrorBoundary() {
   return (
     <main className="workspace error-page">
       <div className="error-card">
-        <p className="error-code">{status === 404 ? "Erreur 404" : "Fiche indisponible"}</p>
-        <h1>{status === 404 ? "Produit introuvable" : "Cette fiche ne s'ouvre pas"}</h1>
+        <p className="error-code">
+          {status === 404 ? "Erreur 404" : "Fiche indisponible"}
+        </p>
+        <h1>
+          {status === 404
+            ? "Produit introuvable"
+            : "Cette fiche ne s'ouvre pas"}
+        </h1>
         <p>
           {status === 404
             ? "Ce produit n'est plus au catalogue, ou le lien est incomplet."
             : `${detail} Les autres fiches restent accessibles.`}
         </p>
         <div className="error-actions">
-          <button type="button" className="button primary" onClick={() => history.back()}>
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => history.back()}
+          >
             Revenir à la recherche
           </button>
           <a className="button" href={priceRequest(id)}>
