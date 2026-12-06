@@ -2775,3 +2775,16 @@ button.primary.pdf-action:hover:not(:disabled) {
   margin: 4px 0 0;
   font-size: var(--t-small);
 }
+/* Constat 56 : à 320 px, les trois onglets tiennent sur la largeur. */
+@media (max-width: 420px) {
+  .account-tabs {
+    width: 100%;
+  }
+  .account-tabs a {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 6px;
+    font-size: 13px;
+    text-align: center;
+  }
+}
