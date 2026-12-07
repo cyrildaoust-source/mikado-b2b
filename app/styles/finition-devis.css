@@ -194,7 +194,7 @@ dialog .modal-head h2 {
   }
   .preview-scroll .doc-addresses {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 12px;
     overflow-wrap: break-word;
   }
 }

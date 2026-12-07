@@ -36,6 +36,8 @@ const CHARTE = {
   fonts: [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 40, 44, 48],
   heights: [24, 28, 30, 32, 34, 36, 40, 44, 48, 52, 56],
   radii: [0, 4, 6, 8, 10, 12, 14, 16],
+  // Une seule échelle d'espacement entre les blocs (marges et gaps).
+  spaces: [1, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64],
 };
 
 const PAGES = {
@@ -407,6 +409,80 @@ function inspect(CHARTE) {
       const radii = new Set(row.filter((k) => Math.abs(k.getBoundingClientRect().width - k.getBoundingClientRect().height) > 1.5).map((k) => styleOf(k).borderTopLeftRadius));
       if (radii.size > 1) add("coherence", "rayons-voisins", `boutons voisins de rayons différents (${[...radii].join(", ")}) : ${label(row[0])}`);
     }
+  }
+
+  /* ---------------- rythme et cadres ---------------- */
+  {
+    const all = [...document.querySelectorAll("body *")].filter((e) => !e.closest("svg, .mood-canvas, option, script, style") && visible(e));
+    const px = (v) => Math.round(parseFloat(v) * 100) / 100 || 0;
+    const kw = (e, prop) => { try { return String(e.computedStyleMap().get(prop)); } catch { return ""; } };
+    const kidsOf = (e) => [...e.children].filter((k) => visible(k) && !["absolute", "fixed"].includes(styleOf(k).position));
+    // Une seule échelle d'espacement entre les blocs.
+    const offGap = new Map();
+    const note = (v, e) => { if (v > 0 && !CHARTE.spaces.includes(v) && !offGap.has(v)) offGap.set(v, e); };
+    for (const e of all) {
+      const r = e.getBoundingClientRect();
+      if (!inView(r)) continue;
+      const cs = styleOf(e);
+      const kids = kidsOf(e);
+      if (/flex|grid/.test(cs.display) && kids.length > 1) {
+        const col = /grid/.test(cs.display) || /column/.test(cs.flexDirection) || cs.flexWrap !== "nowrap";
+        const row = /grid/.test(cs.display) || !/column/.test(cs.flexDirection);
+        const tops = new Set(kids.map((k) => Math.round(k.getBoundingClientRect().top)));
+        const lefts = new Set(kids.map((k) => Math.round(k.getBoundingClientRect().left)));
+        if (col && tops.size > 1) note(px(cs.rowGap), e);
+        if (row && lefts.size > 1) note(px(cs.columnGap), e);
+        // Un espace n'a qu'un propriétaire : pas de marge d'enfant en plus du gap.
+        if (px(cs.rowGap) > 0 && tops.size > 1 && lefts.size === 1) {
+          for (const k of kids) {
+            const mt = kw(k, "margin-top"), mb = kw(k, "margin-bottom");
+            // Un titre garde le droit d'ouvrir son groupe par plus d'air au-dessus.
+            const titre = k.matches("h1, h2, h3, h4, legend, [role=heading]");
+            if ((mt !== "auto" && px(mt) > 0 && k !== kids[0] && !titre) || (mb !== "auto" && px(mb) > 0 && k !== kids.at(-1))) {
+              add("alignement", "marge-en-double", `${label(k)} ajoute une marge au gap de ${px(cs.rowGap)} px de ${label(e).slice(0, 40)}`);
+              break;
+            }
+          }
+        }
+      }
+      for (const prop of ["margin-top", "margin-bottom"]) {
+        const v = kw(e, prop);
+        if (v && v !== "auto" && !e.matches("input, button, select, textarea")) note(px(v), e);
+      }
+    }
+    for (const [v, e] of offGap) add("coherence", "espacement", `espacement de ${v} px hors échelle : ${label(e)}`);
+    // Un titre appartient à ce qui le suit.
+    for (const h of all) {
+      if (!h.matches("h1, h2, h3, h4")) continue;
+      const sibs = kidsOf(h.parentElement);
+      const i = sibs.indexOf(h);
+      if (i <= 0 || i >= sibs.length - 1) continue;
+      const r = h.getBoundingClientRect(), a = sibs[i - 1].getBoundingClientRect(), b = sibs[i + 1].getBoundingClientRect();
+      if (!inView(r) || a.bottom > r.top + 1 || b.top < r.bottom - 1) continue;
+      const above = r.top - a.bottom, below = b.top - r.bottom;
+      if (above < below - 1) add("alignement", "titre-detache", `${label(h)} : ${above.toFixed(0)} px au-dessus, ${below.toFixed(0)} px en dessous, le titre est plus près du bloc précédent`);
+    }
+    // Pas de cadre dans un cadre.
+    const card = (e) => {
+      if (e.matches("button, a, input, select, textarea, summary, label, img, picture, td, th, tr, table, li, dialog, kbd, code, mark, span, small, b, strong") || e.closest("button, a, summary, label")) return false;
+      const cs = styleOf(e), r = e.getBoundingClientRect();
+      if (r.width < 120 || r.height < 48) return false;
+      return ["Top", "Right", "Bottom", "Left"].every((s) => parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Style`] !== "none" && !transparent(cs[`border${s}Color`]));
+    };
+    const seenCard = new Set();
+    for (const e of all) {
+      if (!inView(e.getBoundingClientRect()) || !card(e)) continue;
+      let p = e.parentElement;
+      while (p && p !== document.body && !card(p)) p = p.parentElement;
+      if (!p || p === document.body) continue;
+      const k = `${label(p).slice(0, 30)}|${[...e.classList].slice(0, 2).join(".")}`;
+      if (seenCard.has(k)) continue;
+      seenCard.add(k);
+      add("cadre", "cadre-imbrique", `${label(e).slice(0, 44)} : cadre posé dans le cadre ${label(p).slice(0, 44)}`);
+    }
+    // Montants : chiffres de largeur fixe.
+    const loose = texts.find((t) => inView(t.c) && /\d[,.]\d{2}\s*€/.test(t.el.textContent) && !/tabular-nums/.test(styleOf(t.el).fontVariantNumeric));
+    if (loose) add("coherence", "chiffres", `montant sans chiffres tabulaires : ${label(loose.el)}`);
   }
 
   /* ---------------- états (partie statique) ---------------- */

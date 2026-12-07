@@ -490,7 +490,7 @@ export default function Materials() {
                         />
                         <input name="colour" aria-label="Coloris" placeholder="Coloris" defaultValue={m.colour} />
                         <div>
-                          <button className="text-button">Enregistrer</button>
+                          <button className="text-button">Enregistrer la matière</button>
                           <button type="button" className="text-button" onClick={() => setEditing(null)}>
                             Annuler
                           </button>

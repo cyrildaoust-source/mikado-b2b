@@ -94,11 +94,11 @@ h1 {
 }
 h2 {
   font-size: 14px;
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
 h3 {
   font-size: 12px;
-  margin: 22px 0 10px;
+  margin: 24px 0 12px;
 }
 .localbar {
   background: #222;
@@ -137,7 +137,7 @@ h3 {
   margin-bottom: 0;
 }
 .panelhead {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 .panelhead h2 {
   margin: 0;
@@ -153,7 +153,7 @@ h3 {
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 22px;
+  gap: 24px;
 }
 .columns > * {
   min-width: 0;
@@ -246,7 +246,7 @@ h3 {
 .item {
   display: grid;
   grid-template-columns: minmax(120px, 1fr) 58px 85px 60px 92px 18px;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   padding: 16px 12px;
 }
@@ -343,7 +343,7 @@ h3 {
 }
 .grand {
   border-top: 1px solid #ddd;
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 16px;
 }
 .addressfields label {
@@ -361,7 +361,7 @@ h3 {
 }
 .versions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 dialog {
@@ -381,7 +381,7 @@ dialog form > button {
 }
 .search {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 .search input {
@@ -445,7 +445,7 @@ dialog form > button {
     padding: 10px 5px;
   }
   .pagehead {
-    gap: 18px;
+    gap: 16px;
   }
   .localbar {
     flex-wrap: wrap;

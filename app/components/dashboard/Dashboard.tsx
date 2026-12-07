@@ -580,7 +580,7 @@ export function DashboardView({
             <div className="dash-section-head">
               <h2 id="dash-sent">En attente du client</h2>
               {counts.sent > 0 && (
-                <Link to="/app/devis?status=sent">Voir tout</Link>
+                <Link to="/app/devis?status=sent">Voir les devis envoyés</Link>
               )}
             </div>
             {sent.length ? (
@@ -648,7 +648,7 @@ export function DashboardView({
             <div className="dash-section-head">
               <h2 id="dash-orders">Devis acceptés et commandes</h2>
               {counts.accepted + counts.ordered > 0 && (
-                <Link to="/app/devis?status=accepted">Voir tout</Link>
+                <Link to="/app/devis?status=accepted">Voir les devis acceptés</Link>
               )}
             </div>
             {ordered.length ? (

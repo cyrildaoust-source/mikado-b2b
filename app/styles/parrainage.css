@@ -64,7 +64,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .ref-share-buttons .button,
 .ref-share-buttons button {
@@ -76,7 +76,7 @@
 .ref-admin-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   margin: 0;
 }
 .ref-stat {
@@ -293,7 +293,7 @@
 }
 .ref-sim-controls {
   display: grid;
-  gap: 18px;
+  gap: 16px;
   align-content: start;
 }
 .ref-sim-range {
@@ -388,7 +388,7 @@
 }
 .ref-request-who {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 .ref-request-who strong {
@@ -474,7 +474,7 @@
 .ref-landing-from {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: var(--ink-2);
 }
 .ref-landing-from .ref-avatar {
@@ -516,7 +516,7 @@
 }
 .ref-form {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 .ref-form p,
 .ref-form .error {
@@ -534,7 +534,7 @@
 }
 .ref-done {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   justify-items: start;
 }
 .ref-done p {
@@ -619,7 +619,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .ref-filleul {
-    gap: 14px;
+    gap: 12px;
     padding: 14px 16px;
   }
   .ref-section-head,

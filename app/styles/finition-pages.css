@@ -236,7 +236,7 @@
   font-weight: 500;
 }
 .invite-link {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .invite-link input:not([type="checkbox"]) {
   min-height: var(--control);
@@ -597,7 +597,7 @@
     justify-content: center;
     justify-self: stretch;
     min-height: var(--touch);
-    margin-top: 10px;
+    margin-top: 12px;
     border-radius: var(--radius);
     background: var(--ink);
     color: var(--surface);
@@ -717,7 +717,7 @@
 }
 .cp-zoom figure {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
 }
 .cp-zoom img {
@@ -799,7 +799,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
 }
 .feed-filter a {
   padding: 4px 12px;
@@ -904,7 +904,7 @@
 .selection-body dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px 10px;
+  gap: 2px 8px;
   margin: 6px 0;
   font-size: 13px;
 }
@@ -921,7 +921,7 @@
 }
 .selection-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 .selection-samples {
@@ -939,7 +939,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 18px;
+  gap: 8px 16px;
   padding: 12px 32px;
   background: #11161f;
   color: #fff;
@@ -959,7 +959,7 @@
 }
 .presentation-bar nav {
   display: flex;
-  gap: 14px;
+  gap: 12px;
 }
 .presentation-bar nav a {
   color: #fff;
@@ -970,7 +970,7 @@
 .presentation-exit {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-left: auto;
   font-size: 13px;
 }

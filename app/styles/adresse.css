@@ -4,12 +4,12 @@
  */
 .postal-address {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 .postal-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px 12px;
+  gap: 12px 12px;
 }
 .postal-grid label {
   margin: 0;
