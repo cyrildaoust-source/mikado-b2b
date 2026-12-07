@@ -361,8 +361,21 @@ function ProNav({
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   const admin = user?.role === "admin";
-  // Grand écran : barre latérale toujours ouverte, comme l'admin Shopify
-  // (Cyril, 07/12/2026) ; tablette et téléphone : tiroir « Menu ».
+  // Grand écran : barre latérale sombre comme l'admin Shopify (Cyril,
+  // 07/12/2026), ouverte ou réduite aux icônes d'un clic (logo ou bouton du
+  // haut), choix gardé ; tablette et téléphone : tiroir « Menu ».
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem("mikado-menu") === "icones");
+    } catch {}
+  }, []);
+  const collapse = (next: boolean) => {
+    setCollapsed(next);
+    try {
+      localStorage.setItem("mikado-menu", next ? "icones" : "ouvert");
+    } catch {}
+  };
   // Section ouverte : ses sous-pages s'affichent dessous, comme dans Shopify.
   const within = (...roots: string[]) =>
     roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
@@ -419,17 +432,43 @@ function ProNav({
   return (
     <nav
       ref={navRef}
-      className={`pro-nav${open ? " menu-open" : ""}`}
+      className={`pro-nav${open ? " menu-open" : ""}${collapsed ? " is-collapsed" : ""}`}
       aria-label="Navigation principale"
     >
-      <NavLink
-        to="/app"
-        end
-        className="pro-brand"
-        aria-label={`${APP_NAME} : accueil`}
-      >
-        <span className="mk-wordmark">{APP_NAME}</span>
-      </NavLink>
+      {collapsed ? (
+        <button
+          type="button"
+          className="pro-brand nav-expand"
+          aria-label="Ouvrir le menu"
+          title="Ouvrir le menu"
+          onClick={() => collapse(false)}
+        >
+          <span className="mk-wordmark">{APP_NAME}</span>
+        </button>
+      ) : (
+        <NavLink
+          to="/app"
+          end
+          className="pro-brand"
+          aria-label={`${APP_NAME} : accueil`}
+        >
+          <span className="mk-wordmark">{APP_NAME}</span>
+        </NavLink>
+      )}
+      {!collapsed && (
+        <button
+          type="button"
+          className="nav-collapse"
+          aria-label="Réduire le menu aux icônes"
+          title="Réduire le menu aux icônes"
+          onClick={() => collapse(true)}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2.5" />
+            <path d="M6 2.5v11" />
+          </svg>
+        </button>
+      )}
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end title="Accueil">
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -491,6 +530,7 @@ function ProNav({
         )}
         {admin && (
           <>
+            <span className="nav-section">Gestion</span>
             <NavLink to="/app/activite" title="Activité">
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />
