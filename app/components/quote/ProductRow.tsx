@@ -138,7 +138,7 @@ export function ProductRow({
             <span>{money(i.price)}</span>
           </div>
           <label>
-            <span className="field-label">Remise client %</span>
+            <span className="field-label">Remise <span className="remise-detail">client </span>%</span>
             <NumberField
               aria-label={`Remise ${i.name}`}
               type="number"
@@ -170,7 +170,7 @@ export function ProductRow({
             />
           </label>
           <label>
-            <span className="field-label">Remise client %</span>
+            <span className="field-label">Remise <span className="remise-detail">client </span>%</span>
             <NumberField
               aria-label={`Remise ${i.name}`}
               type="number"

@@ -68,7 +68,9 @@ const ETATS = [
   ["/app/catalogue/:fiche", null, ".product-photo-open"],
   ["/app/catalogue", null, ".dock-pick-quote > summary"],
   ["/app/catalogue", null, ".dock-pick-room > summary"],
-  ["/app", ["ordi", "portable"], ".pro-nav-end summary"],
+  // Prix affichés : le menu déroulant du catalogue et de la fiche.
+  ["/app/catalogue", null, ".price-view-menu > summary"],
+  ["/app/catalogue/:fiche", null, ".price-view-menu > summary"],
 ];
 // Vues dont le contenu est vérifié : la page attendue, pas une autre.
 const ATTENDUS = {

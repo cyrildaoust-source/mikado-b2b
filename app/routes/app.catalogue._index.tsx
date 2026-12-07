@@ -30,7 +30,8 @@ import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
 import { chooseFinish } from "../components/catalog/FinishChooser";
-import { CataloguePrice, usePriceView } from "../components/ProPrice";
+import { PriceViewMenu } from "../components/PriceViewMenu";
+import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
 
@@ -282,7 +283,6 @@ export default function Catalogue() {
   // Rangées complètes : tant qu'il reste des produits, la dernière rangée
   // incomplète attend la page suivante.
   const grid = useRef<HTMLUListElement>(null);
-  const view = usePriceView();
   const [cols, setCols] = useState(1);
   useEffect(() => {
     const el = grid.current;
@@ -305,13 +305,7 @@ export default function Catalogue() {
     <main className="workspace catalogue">
       <header className="catalogue-head">
         <h1>Catalogue</h1>
-        <p>
-          {view === "tvac"
-            ? "Prix publics TVAC"
-            : view === "pro"
-              ? "Vos prix pro HTVA"
-              : "Prix publics HTVA"}
-        </p>
+        <PriceViewMenu />
       </header>
       {demo && <p className="demo-ribbon">Démonstration · catalogue fictif</p>}
       <Form method="get" className="catalogue-filters">
@@ -500,11 +494,7 @@ export default function Catalogue() {
         >
           {/* Un seul sélecteur de devis, la pièce juste à côté (Cyril, 04/12/2026). */}
           <details className="action-menu dock-menu dock-pick dock-pick-quote">
-            <summary
-              aria-label={
-                openQuote ? `Devis en cours : ${openQuote.title}. Changer de devis` : "Choisir un devis"
-              }
-            >
+            <summary title="Changer de devis">
               <small>Devis</small>
               <strong title={openQuote?.title}>{openQuote ? openQuote.title : "Choisir…"}</strong>
             </summary>
@@ -561,7 +551,7 @@ export default function Catalogue() {
           </details>
           {openQuote && room && openQuote.sections.length > 0 && (
             <details className="action-menu dock-menu dock-pick dock-pick-room">
-              <summary aria-label={`Pièce : ${room.title}. Changer de pièce`}>
+              <summary title="Changer de pièce">
                 <small>Pièce</small>
                 <strong title={room.title}>{room.title}</strong>
               </summary>

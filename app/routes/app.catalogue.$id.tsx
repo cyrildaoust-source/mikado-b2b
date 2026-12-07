@@ -48,6 +48,7 @@ import { SpecsBlock } from "../components/catalog/Specs";
 import { FinishPicker } from "../components/catalog/FinishPicker";
 import { PriceCategoriesTable } from "../components/catalog/PriceCategories";
 import { Models3dBlock } from "../components/catalog/Models3d";
+import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom } from "../lib/room-choice";
@@ -422,9 +423,12 @@ export default function Product() {
             <h1>{product.title}</h1>
           </div>
           {variant && (
-            <p className="product-price">
-              <CataloguePrice cents={variant.price} className="inline" />
-            </p>
+            <div className="product-price-row">
+              <p className="product-price">
+                <CataloguePrice cents={variant.price} className="inline" />
+              </p>
+              <PriceViewMenu />
+            </div>
           )}
           <LeadLine
             lead={lead as LeadInfo}
@@ -581,7 +585,8 @@ export default function Product() {
                   </span>
                 ) : (
                   <span>
-                    <CataloguePrice cents={variant.price} className="inline" /> · {chosen.label}
+                    <CataloguePrice cents={variant.price} className="inline" />
+                    <span className="product-sticky-where"> · {chosen.label}</span>
                   </span>
                 )}
               </div>
@@ -736,8 +741,10 @@ export default function Product() {
             <footer>
               <Link to={`/app/quotes/${panel.id}`}>Ouvrir le devis</Link>
               <Form method="post">
+                {/* Même libellé que dans la barre du catalogue : l'action
+                    détache le devis, elle ne replie pas seulement le volet. */}
                 <button name="intent" value="close" className="text-button">
-                  Fermer
+                  Ne plus ajouter à ce devis
                 </button>
               </Form>
             </footer>

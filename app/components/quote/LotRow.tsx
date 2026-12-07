@@ -146,7 +146,7 @@ export function LotRow({
         <span>{money(lot.price)}</span>
       </div>
       <label>
-        <span className="field-label">{priceLocked ? "Remise client %" : "Remise %"}</span>
+        <span className="field-label">{priceLocked ? <>Remise <span className="remise-detail">client </span>%</> : "Remise %"}</span>
         <NumberField
           aria-label={`Remise ${lot.name}`}
           type="number"

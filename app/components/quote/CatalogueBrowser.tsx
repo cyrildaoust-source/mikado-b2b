@@ -1,5 +1,6 @@
 import { dashed } from "../../domain/quote";
 import { useEffect, useRef, useState } from "react";
+import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
@@ -211,6 +212,7 @@ export function CatalogueBrowser({
       <header className="pane-head">
         <h2>Catalogue</h2>
         <small>Glissez un produit dans une pièce, ou utilisez +</small>
+        <PriceViewMenu className="pane-price-view" />
         <button
           type="button"
           className="text-button pane-close"

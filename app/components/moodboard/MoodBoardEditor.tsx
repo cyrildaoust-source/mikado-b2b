@@ -1009,8 +1009,7 @@ export function MoodBoardEditor({
                               e.dataTransfer.effectAllowed = "copy";
                             }}
                             onClick={() => void addPhoto(p)}
-                            title={p.alt}
-                            aria-label={`Ajouter ${p.alt || "la photo"} (${TAGS[p.tag].toLowerCase()})`}
+                            title={`Ajouter à la planche : ${p.alt || "photo"}`}
                           >
                             <img src={p.src.startsWith("upload:") ? resolve(p.src) : sized(p.src, 400)} alt="" loading="lazy" />
                             <span className={`mood-tag tag-${p.tag}`}>{TAGS[p.tag]}</span>
