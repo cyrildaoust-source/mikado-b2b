@@ -103,13 +103,11 @@ export function ProductRow({
           {lead && <span className="line-lead">{lead}</span>}
           {base && (
             <span className="alternative-caption">
-              {/* Écart de prix avec le premier choix. « 0,00 € HTVA pour 2
-                  unités » ne se comprenait pas (Cyril, 07/12/2026). */}
+              {/* Écart de prix avec le premier choix. toujours signé et nommé : « 0,00 € HTVA
+                  pour 2 unités » ne se comprenait pas (Cyril, 07/12/2026). */}
               {i.qty !== base.qty
                 ? `${i.qty} unité${i.qty > 1 ? "s" : ""} · ${money(lineTotal(i))} HTVA`
-                : lineTotal(i) === lineTotal(base)
-                  ? "Même prix que le premier choix"
-                  : `${signedMoney(lineTotal(i) - lineTotal(base))} HTVA par rapport au premier choix`}
+                : `${lineTotal(i) === lineTotal(base) ? "+" : ""}${signedMoney(lineTotal(i) - lineTotal(base))} HTVA par rapport au premier choix`}
             </span>
           )}
           {option && (
