@@ -355,7 +355,11 @@ export function DashboardView({
   demo,
   error,
   canQuote = true,
+  firmMissing = [],
+  house = false,
 }: {
+  firmMissing?: string[];
+  house?: boolean;
   data: Dashboard;
   name: string;
   tier?: ClassStatus | null;
@@ -450,8 +454,15 @@ export function DashboardView({
           {error}
         </p>
       )}
+      {firmMissing.length > 0 && (
+        <p className="notice firm-notice">
+          Vos PDF portent le nom de votre bureau. Il manque{" "}
+          {firmMissing.join(", ")}.{" "}
+          <Link to="/app/cabinet">Compléter Mon bureau</Link>
+        </p>
+      )}
       {tier && <TierCard tier={tier} />}
-      {!admin && !demo && (
+      {!admin && !demo && !house && (
         <Link to="/app/compte?onglet=parrainage" className="ref-teaser">
           <span>
             <strong>Parrainez un confrère</strong>
