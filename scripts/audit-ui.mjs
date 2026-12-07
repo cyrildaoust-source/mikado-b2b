@@ -75,6 +75,9 @@ const ETATS = args["sans-etats"]
       ["archi", "/app/quotes/:devis", null, ".header-actions .action-menu > summary", "autres-actions"],
       ["archi", "/app/catalogue", null, ".dock-pick-quote > summary", "dock-devis"],
       ["admin", "/app", [320, 390, 820, 1024], ".pro-nav-toggle", "menu"],
+      // Menu replié en icônes : en dernier, le choix reste dans le navigateur.
+      ["archi", "/app", [1280, 1440], ".nav-collapse", "menu-replie"],
+      ["admin", "/app", [1280, 1440], ".nav-collapse", "menu-replie"],
     ];
 
 /* ------------------------------------------------------------------ */
@@ -256,6 +259,32 @@ function inspect(CHARTE) {
     for (const t of texts) if (e.contains(t.el) && (!best || t.r.top < best.r.top - 1 || (Math.abs(t.r.top - best.r.top) <= 1 && t.r.left < best.r.left))) best = t;
     return best;
   };
+  // Axe du menu de gauche (Cyril, 07/12/2026 : logo, « + », icônes et pastille
+  // du compte n'étaient pas centrés entre eux, et l'audit ne le voyait pas).
+  // Replié : tous les repères ont le même centre. Ouvert : le même bord gauche.
+  const rail = document.querySelector(".pro-nav");
+  if (rail && innerWidth >= 1181) {
+    const folded = rail.classList.contains("is-collapsed");
+    const marks = [];
+    const push = (name, left, right) => marks.push([name, folded ? (left + right) / 2 : left]);
+    const wm = rail.querySelector(".mk-wordmark");
+    if (wm) {
+      // Le « M » est un pseudo-élément : on reconstitue sa boîte.
+      const r = wm.getBoundingClientRect(), b = getComputedStyle(wm, "::before"), cs = getComputedStyle(wm);
+      const bw = parseFloat(b.width) || 0, ml = parseFloat(b.marginLeft) || 0, mr = parseFloat(b.marginRight) || 0;
+      const left = cs.justifyContent === "center" ? r.left + (r.width - (bw + ml + mr)) / 2 + ml : r.left + ml;
+      push("logo", left, left + bw);
+    }
+    const plus = rail.querySelector(".pro-new-quote button");
+    if (plus && folded) { const r = plus.getBoundingClientRect(); push("bouton +", r.left, r.right); }
+    for (const i of rail.querySelectorAll(".pro-nav-links > a > .nav-icon")) { const r = i.getBoundingClientRect(); if (r.width) push("icône « " + (i.parentElement.title || i.parentElement.textContent.trim()) + " »", r.left, r.right); }
+    const pill = rail.querySelector(".account-initials");
+    if (pill) { const r = pill.getBoundingClientRect(); if (r.width) push("pastille du compte", r.left, r.right); }
+    const ref = marks.find((m) => m[0].startsWith("icône"));
+    if (ref) for (const [name, x] of marks) if (Math.abs(x - ref[1]) > 0.6) add("alignement", "axe-menu", `menu ${folded ? "replié" : "ouvert"} : ${name} à ${(x - ref[1]).toFixed(1)} px de l'axe des icônes`);
+    const persons = [...rail.querySelectorAll(".pro-nav-links > a.nav-account")].filter((e) => e.getBoundingClientRect().width > 0);
+    if (persons.length && pill) add("coherence", "compte-en-double", "le menu montre une entrée « Mon compte » et la pastille du compte");
+  }
   // Bord gauche visible d'un bloc sans cadre : son premier texte, ou le cadre
   // (bouton, carte) qui contient ce texte. Le libellé d'un bouton ne se compare
   // pas au texte d'une carte : c'est le bord du bouton que l'œil aligne.

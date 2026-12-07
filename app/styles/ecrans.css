@@ -1870,3 +1870,84 @@ button.mood-photo:not(:disabled) {
     color: var(--ink);
   }
 }
+
+/* Lot 4. À facturer : le champ de fichier fait la largeur du champ de
+   recherche, « Rechercher » et « Comparer » tombent l'un sous l'autre. */
+.invoice-tools form > label:has(input[type="file"]) {
+  flex: 0 1 360px;
+}
+.invoice-tools form > label input[type="file"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 36px;
+  height: 36px;
+}
+/* En-têtes de page : la commande de droite (prix affichés, recherche d'une
+   marque) se cale partout sur la ligne du titre. Elle était 5 px plus bas sur
+   Sélection et 20 px plus bas sur Marques. */
+@media (min-width: 1001px) {
+  .selection-page > .list-header > .price-view,
+  .brands-head > .brands-search {
+    align-self: flex-start;
+    margin-top: -5px;
+  }
+}
+/* Volet « Devis ouvert » : même rayon que les cartes voisines de la fiche. */
+.quote-panel.quote-panel {
+  border-radius: 14px;
+}
+
+/* Menu de gauche : une seule entrée de compte (Cyril, 07/12/2026). L'icône
+   « Mon compte » doublait la pastille du compte juste en dessous : la pastille
+   mène au compte, l'icône et son sous-menu ne restent que dans le tiroir du
+   téléphone. */
+@media (min-width: 1181px) {
+  .pro-app .pro-nav.pro-nav .pro-nav-links a.nav-account,
+  .pro-app .pro-nav.pro-nav .pro-nav-links a.nav-account + .nav-sub {
+    display: none;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-end .account-menu {
+    margin-top: auto;
+  }
+  .pro-app .pro-nav.pro-nav .account-menu > .account-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    text-decoration: none;
+  }
+  .pro-app .pro-nav.pro-nav .account-menu > a.account-link {
+    cursor: pointer;
+  }
+  .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
+  .pro-app .pro-nav.pro-nav .account-menu > .account-link.active {
+    background: #fff;
+  }
+  /* Rail d'icônes : logo, « + », icônes et pastille sur le même axe. */
+  .pro-app .pro-nav.is-collapsed .pro-brand,
+  .pro-app .pro-nav.is-collapsed .pro-new-quote,
+  .pro-app .pro-nav.is-collapsed .pro-nav-links,
+  .pro-app .pro-nav.is-collapsed .account-menu {
+    width: 32px;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark::before {
+    margin: 0;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-brand,
+  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark,
+  .pro-app .pro-nav.is-collapsed .account-menu > .account-link {
+    display: flex;
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+    gap: 0;
+  }
+}
