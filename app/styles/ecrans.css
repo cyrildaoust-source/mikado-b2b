@@ -2392,3 +2392,96 @@ label > .field-hint,
   margin-top: 0;
   margin-bottom: 0;
 }
+
+/* ---- Parrainage sans bloc plein (Cyril, 07/12/2026) ----
+   Le lien et le simulateur prennent le style des autres pages : fond clair,
+   filet, hiérarchie par la typo, bleu sur le seul bouton d'action. */
+.ref-hero.ref-hero,
+.ref-sim.ref-sim {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  padding-inline: 0;
+}
+.ref-hero.ref-hero {
+  padding-block: 0 32px;
+  border-bottom: 1px solid var(--line);
+}
+.ref-sim.ref-sim {
+  padding-block: 32px 0;
+  border-top: 1px solid var(--line);
+}
+.ref-hero.ref-hero h2,
+.ref-hero.ref-hero strong,
+.ref-hero.ref-hero .ref-stat dd,
+.ref-sim.ref-sim h2,
+.ref-sim.ref-sim .ref-sim-range,
+.ref-sim.ref-sim .ref-sim-amount {
+  color: var(--ink);
+}
+.ref-hero.ref-hero .ref-hero-share > h2,
+.ref-sim.ref-sim #ref-sim-title,
+.ref-hero.ref-hero .ref-hero-text,
+.ref-hero.ref-hero .ref-stat dt,
+.ref-hero-stats.ref-hero-stats .ref-stat dt,
+.ref-sim.ref-sim .muted {
+  color: var(--ink-2);
+}
+.ref-hero.ref-hero .ref-link button,
+.ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
+  border-color: var(--mikado);
+  background: var(--mikado);
+  color: #fff;
+}
+.ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
+  border-color: var(--mikado-hover);
+  background: var(--mikado-hover);
+}
+.ref-hero.ref-hero .ref-share-buttons .button,
+.ref-hero.ref-hero .ref-share-buttons button {
+  border-color: var(--line-strong);
+  background: var(--surface, #fff);
+  color: var(--ink);
+}
+.ref-hero.ref-hero .ref-share-buttons .button:hover,
+.ref-hero.ref-hero .ref-share-buttons button:hover:not(:disabled) {
+  border-color: var(--line-hover);
+  background: var(--surface, #fff);
+}
+/* Les chiffres : une rangée de pairs séparés par un filet, sans carte. */
+.ref-hero.ref-hero .ref-stat {
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.ref-sim.ref-sim .ref-sim-tag {
+  background: var(--ground);
+  color: var(--ink-2);
+}
+.ref-sim.ref-sim .ref-sim-range input[type="range"] {
+  accent-color: var(--mikado);
+}
+.ref-sim.ref-sim .price-switch {
+  border-color: var(--line-strong);
+}
+.ref-sim.ref-sim .price-switch button {
+  color: var(--ink-2);
+}
+.ref-sim.ref-sim .price-switch button:hover:not(:disabled) {
+  background: var(--ground);
+  color: var(--ink);
+}
+.ref-sim.ref-sim .price-switch button[aria-pressed="true"],
+.ref-sim.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--ink);
+  color: #fff;
+}
+.ref-sim.ref-sim .ref-sim-dots span {
+  border-color: var(--line-strong);
+}
+.ref-sim.ref-sim .ref-sim-dots span.on {
+  border-color: var(--ink);
+  background: var(--ink);
+}

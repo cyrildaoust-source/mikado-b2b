@@ -480,6 +480,17 @@ function inspect(CHARTE) {
       seenCard.add(k);
       add("cadre", "cadre-imbrique", `${label(e).slice(0, 44)} : cadre posé dans le cadre ${label(p).slice(0, 44)}`);
     }
+    // Pas de grand bloc plein, sombre ou coloré : la couleur va à l'état et à l'action.
+    for (const e of all) {
+      if (e.matches("button, a, input, select, textarea, summary, img, picture, video, canvas") || e.closest("button, a, summary, .mood-canvas")) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width < 240 || r.height < 100 || !inView(r)) continue;
+      const m = styleOf(e).backgroundColor.match(/[\d.]+/g)?.map(Number);
+      if (!m || (m.length > 3 && m[3] < 0.5)) continue;
+      const lum = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
+      const sat = Math.max(m[0], m[1], m[2]) - Math.min(m[0], m[1], m[2]);
+      if (lum < 0.6 || sat > 60) add("coherence", "bloc-plein", `${label(e).slice(0, 44)} : grand bloc plein (${styleOf(e).backgroundColor})`);
+    }
     // Montants : chiffres de largeur fixe.
     const loose = texts.find((t) => inView(t.c) && /\d[,.]\d{2}\s*€/.test(t.el.textContent) && !/tabular-nums/.test(styleOf(t.el).fontVariantNumeric));
     if (loose) add("coherence", "chiffres", `montant sans chiffres tabulaires : ${label(loose.el)}`);
