@@ -330,3 +330,57 @@
     display: none;
   }
 }
+
+/* ---------- Fiche : tissus par catégorie de prix ---------- */
+
+/* La colonne de la fiche ne s'élargit plus au contenu le plus large : le
+ * tableau des tissus revient à la ligne au lieu de sortir de l'écran. */
+.product-info {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.price-categories {
+  margin: 0;
+}
+.price-categories h2 {
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.price-categories table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.price-categories th,
+.price-categories td {
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.price-categories tr:last-child th,
+.price-categories tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+.price-categories th {
+  width: 1%;
+  white-space: nowrap;
+  padding-left: 0;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.price-categories td {
+  color: var(--ink);
+}
+.price-categories tr[aria-current] th,
+.price-categories tr[aria-current] td {
+  color: var(--ink);
+  font-weight: 600;
+}
+.price-categories tr[aria-current] th {
+  box-shadow: inset 3px 0 0 var(--ink);
+  padding-left: 9px;
+}
