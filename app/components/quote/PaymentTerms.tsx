@@ -302,8 +302,8 @@ function AccessFields({
       </label>
       <p className="muted full-width">
         {missing.length
-          ? `À préciser : ${missing.join(" et ")}. Mikado Deco confirme la faisabilité avant de fixer la date.`
-          : "Mikado Deco relit ces informations avant de fixer la date."}
+          ? `À préciser : ${missing.join(" et ")}. Mikado Pro confirme la faisabilité avant de fixer la date.`
+          : "Mikado Pro relit ces informations avant de fixer la date."}
       </p>
     </fieldset>
     </details>

@@ -1951,3 +1951,14 @@ button.mood-photo:not(:disabled) {
     gap: 0;
   }
 }
+
+/* Marques : une information de la carte (« Fichiers 3D sur les fiches
+   produit ») ne ressemble pas à un lien : pas de fond, pas de survol. */
+.brand-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  color: var(--ink-2);
+  font-size: 13px;
+}

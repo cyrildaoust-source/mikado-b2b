@@ -671,7 +671,7 @@ function ErrorPage({ error }: { error: unknown }) {
         : "Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet."
       : status === 403 || status === 401
         ? detail || "Cette page est réservée à Mikado Deco."
-        : "Rechargez la page. Si le problème persiste, prévenez Mikado Deco.";
+        : "Rechargez la page. Si le problème persiste, prévenez Mikado Pro.";
   const body = (
     <main className="workspace error-page">
       <div className="error-card">

@@ -144,7 +144,7 @@ export function feedEvents(quotes: FeedQuote[], since: Date) {
         push(
           d.acceptedAt,
           "signed",
-          "Commandé directement, transmis à Mikado Deco",
+          "Commandé directement, transmis à Mikado Pro",
         );
         push(d.invoicedAt, "invoiced", "Facturé par Mikado Deco");
         settle(d);
@@ -158,7 +158,7 @@ export function feedEvents(quotes: FeedQuote[], since: Date) {
       push(
         d.architectSignedAt,
         "signed",
-        "Devis contresigné, transmis à Mikado Deco",
+        "Devis contresigné, transmis à Mikado Pro",
       );
       push(d.invoicedAt, "invoiced", "Facturé par Mikado Deco");
       settle(d);

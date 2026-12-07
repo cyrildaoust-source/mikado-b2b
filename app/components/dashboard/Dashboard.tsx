@@ -66,7 +66,7 @@ function todos(quotes: DashboardQuote[]): Todo[] {
         q,
         rank: 0,
         tone: "critical",
-        text: "Commande à vérifier par Mikado Deco",
+        text: "Commande à vérifier par Mikado Pro",
       });
     if (q.stage === "sent" && q.validityLeft !== null && q.validityLeft < 0)
       out.push({
@@ -303,7 +303,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
             {current ? `Statut ${current.name}` : "Pas encore de statut"}
           </span>
           <strong>{current ? percent(current.discount) : "—"}</strong>
-          <span className="dash-tier-sub">de remise Mikado Deco</span>
+          <span className="dash-tier-sub">de remise Mikado Pro</span>
         </div>
       </div>
       <div className="dash-tier-next">
@@ -420,7 +420,7 @@ export function DashboardView({
               ? summary.length
                 ? summary.join(", ").replace(/^./, (c) => c.toUpperCase()) + "."
                 : "Aucun devis n'attend de réponse pour le moment."
-              : "Bienvenue dans l'outil pro de Mikado Deco."}
+              : "Bienvenue dans Mikado Pro."}
           </p>
         </div>
         <div className="dash-actions">
@@ -717,7 +717,7 @@ export function DashboardView({
                                 : `Du ${day(q.arrival.from)} au ${day(q.arrival.to)}`}
                               {q.arrival.to < todayIso ? (
                                 <small className="dash-late">
-                                  date passée : à confirmer avec Mikado Deco
+                                  date passée : à confirmer avec Mikado Pro
                                 </small>
                               ) : (
                                 q.leadMissing > 0 && (
@@ -748,7 +748,7 @@ export function DashboardView({
                 <p className="dash-note">
                   Délai annoncé par la marque jusqu'à la boutique, pour le
                   produit le plus long à arriver, compté en jours ouvrés depuis
-                  la commande. Une estimation, pas un engagement : Mikado Deco
+                  la commande. Une estimation, pas un engagement : Mikado Pro
                   confirme la date de livraison.
                 </p>
               </>

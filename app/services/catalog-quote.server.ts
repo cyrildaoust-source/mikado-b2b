@@ -142,7 +142,7 @@ export async function lineFor(
   const [line] = (await productsByIds(admin, [variantId])).items;
   if (!line.taxable)
     throw Error(
-      "Cet article est configuré sans taxe dans Shopify. Demandez à Mikado Deco de le corriger.",
+      "Cet article est configuré sans taxe dans Shopify. Demandez à Mikado Pro de le corriger.",
     );
   return line;
 }

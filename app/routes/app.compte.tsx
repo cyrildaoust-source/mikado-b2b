@@ -125,7 +125,7 @@ function dayTitle(day: string) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-const ACTOR_LABEL = { client: "Client", vous: "Vous", mikado: "Mikado Deco" };
+const ACTOR_LABEL = { client: "Client", vous: "Vous", mikado: "Mikado Pro" };
 
 function FeedRow({ e, admin }: { e: FeedEvent; admin: boolean }) {
   const actor = FEED_ACTOR[e.kind];
@@ -164,7 +164,7 @@ export default function Account() {
       {d.tab === "parrainage" && d.referralFull ? (
         <div className="account-referral ref-page">
           <p className="account-referral-lead">
-            Faites découvrir Mikado Deco aux bureaux avec qui vous travaillez.
+            Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez.
             Vous touchez {REFERRAL_RATE} % de leurs commandes pendant{" "}
             {REFERRAL_MONTHS} mois.
           </p>

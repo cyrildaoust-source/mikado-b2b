@@ -682,7 +682,7 @@ export async function reopenDecision(
   if (!allowed) throw Error("Seul l'architecte du devis peut le rouvrir.");
   if (d.status !== "accepted")
     throw Error(
-      "Une acceptation contresignée ne se rouvre plus ici. Contactez Mikado Deco.",
+      "Une acceptation contresignée ne se rouvre plus ici. Contactez Mikado Pro.",
     );
   // Constat 73 : l'écriture exige que la décision soit encore « accepted ».
   // Une contresignature arrivée entre la lecture et l'écriture gagne : rien
@@ -983,7 +983,7 @@ export async function invoiceQueue(shop: string, search = "") {
       d.quote.owner?.firm?.name ||
       d.quote.owner?.office?.firm?.name ||
       d.quote.owner?.name ||
-      "Mikado Deco",
+      "Mikado Pro",
     client: `${d.clientFirstName} ${d.clientLastName}`,
     direct: d.direct,
     status: d.status,

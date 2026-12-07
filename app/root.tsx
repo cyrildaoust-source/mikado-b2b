@@ -146,7 +146,7 @@ export function ErrorBoundary() {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
-        <title>{missing ? "Page introuvable" : "Erreur"} · Mikado Deco</title>
+        <title>{missing ? "Page introuvable" : "Erreur"} · Mikado Pro</title>
         {STYLES.pro.map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
@@ -161,7 +161,7 @@ export function ErrorBoundary() {
             <p>
               {missing
                 ? "Cette adresse ne mène à aucune page. Le lien est peut-être incomplet."
-                : "Rechargez la page. Si le problème persiste, prévenez Mikado Deco."}
+                : "Rechargez la page. Si le problème persiste, prévenez Mikado Pro."}
             </p>
             <div className="error-actions">
               <a className="button primary" href="/app">

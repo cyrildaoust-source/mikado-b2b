@@ -56,7 +56,7 @@ export function DirectOrderPanel({
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="seal" value={p.seal} />
           <p className="muted direct-order-lead">
-            Mikado Deco reçoit la commande de la révision R{p.publishedNumber}{" "}
+            Mikado Pro reçoit la commande de la révision R{p.publishedNumber}{" "}
             telle qu’elle est composée et vous la facture au prix pro. Le lien
             client est retiré.
           </p>
@@ -127,7 +127,7 @@ export function DirectOrderPanel({
             </label>
           </div>
           <label className="direct-order-remark">
-            <Optional>Remarque pour Mikado Deco</Optional>
+            <Optional>Remarque pour Mikado Pro</Optional>
             <textarea
               name="remark"
               rows={2}

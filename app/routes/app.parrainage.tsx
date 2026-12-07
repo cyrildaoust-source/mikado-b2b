@@ -262,7 +262,7 @@ function ArchitectView({ data }: { data: ArchitectData }) {
           )}
           <h1>Parrainage</h1>
           <p>
-            Faites découvrir Mikado Deco aux bureaux avec qui vous travaillez.
+            Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez.
             Vous touchez {REFERRAL_RATE} % de leurs commandes pendant{" "}
             {REFERRAL_MONTHS} mois.
           </p>

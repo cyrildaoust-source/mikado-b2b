@@ -1,0 +1,56 @@
+// Cyril, 07/12/2026 : dans l'application, l'outil et le fournisseur des
+// architectes s'appellent « Mikado Pro ». « Mikado Deco » ne reste que pour la
+// société (factures, conditions générales, adresse, vendeur des documents), la
+// boutique (« arrivé chez Mikado Deco ») et le bureau de Cyril et Stéphania
+// (« équipe Mikado Deco »). Toute autre mention fait échouer ce test.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const SOCIETE = new Set([
+  "app/routes/conditions.tsx",
+  "app/routes/mentions-legales.tsx",
+  "app/domain/legal.ts",
+  "app/domain/acceptance-pdf.ts",
+  "app/domain/journal.ts",
+  "app/services/company.server.ts",
+  "app/services/seller.server.ts",
+  "app/services/shopify-api.server.ts",
+  "app/services/moodboard.server.ts",
+  "app/services/pdf.server.ts",
+  "app/services/client-notice.server.ts",
+  "app/services/acceptance-confirm.server.ts",
+  "app/services/mail-layout.server.ts",
+  "app/services/recipient.server.ts",
+  "app/services/project-export.server.ts",
+  "app/routes/premier-acces.tsx",
+  "app/components/LegacyQuoteDocument.tsx",
+  "app/components/QuoteDocument.tsx",
+]);
+const ADMIS =
+  /factur|conditions générales|équipe (de )?Mikado Deco|ompte Mikado Deco|Compte de la boutique|[Rr]éservée? à Mikado Deco|chez Mikado Deco|\(Mikado Deco\)|seller\?\.name|architect\?\.name|Rue du Doyenné|v !== "Mikado Deco"|<h2>Mikado Deco<\/h2>|de Mikado Deco\.$|Mikado Deco n'y apparaît pas|: "Mikado Deco";$|^Mikado Deco le \{|de Mikado Deco : ils voient|l'outil par Mikado Deco|ou Mikado Deco, est prévenue|Mikado Deco suit/i;
+
+function* files(dir: string): Generator<string> {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) yield* files(p);
+    else if (/\.tsx?$/.test(e.name)) yield p;
+  }
+}
+
+test("« Mikado Deco » ne désigne que la société, la boutique ou le bureau", () => {
+  const found: string[] = [];
+  for (const f of files("app")) {
+    if (SOCIETE.has(f)) continue;
+    readFileSync(f, "utf8")
+      .split("\n")
+      .forEach((line, i) => {
+        const l = line.trim();
+        if (!l.includes("Mikado Deco")) return;
+        if (/^(\/\/|\*|\/\*|\{\/\*)/.test(l) || /\/\/ .*Mikado Deco/.test(l)) return;
+        if (!ADMIS.test(l)) found.push(`${f}:${i + 1}: ${l}`);
+      });
+  }
+  assert.deepEqual(found, [], "écrire « Mikado Pro », ou justifier la mention dans ce test");
+});

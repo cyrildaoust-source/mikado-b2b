@@ -307,7 +307,7 @@ export function ProjectOrdersPanel({
           <span className={`orders-state${project.deliveredAt ? " is-done" : ""}`}>
             {project.deliveredAt
               ? `Livré le ${orderDay(project.deliveredAt)}`
-              : "Mikado Deco vous contacte pour fixer la date"}
+              : "Mikado Pro vous contacte pour fixer la date"}
           </span>
         )}
       </div>
