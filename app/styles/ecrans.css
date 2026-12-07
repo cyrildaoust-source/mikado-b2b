@@ -1485,6 +1485,7 @@ button.mood-photo:not(:disabled) {
     display: none;
   }
 }
+/* Simulateur de parrainage, carte sombre : titre clair (il était gris sur noir). */
 .ref-sim #ref-sim-title {
-  color: var(--ink-2);
+  color: #d9d9d6;
 }
