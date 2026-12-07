@@ -16,13 +16,31 @@ const day = (iso: string) =>
  */
 export function OfficeTeamCard({
   team,
+  house = false,
   editable,
   busy,
 }: {
   team: OfficeTeam;
+  /** Compte Mikado Studio : l'équipe partage déjà tous ses devis. */
+  house?: boolean;
   editable: boolean;
   busy: boolean;
 }) {
+  // Rien à inviter : toute la boutique voit, modifie et signe déjà les devis
+  // des autres (Cyril, 07/12/2026).
+  if (house)
+    return (
+      <section className="list-card office-team" aria-labelledby="office-team-title">
+        <div className="office-team-head">
+          <h2 id="office-team-title">Équipe</h2>
+          <p className="muted">
+            Compte Mikado Studio : toute l'équipe de la boutique voit,
+            modifie et signe déjà les devis des autres. Il n'y a personne à
+            inviter.
+          </p>
+        </div>
+      </section>
+    );
   return (
     <section className="list-card office-team" aria-labelledby="office-team-title">
       <div className="office-team-head">
