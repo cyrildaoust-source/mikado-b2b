@@ -294,7 +294,7 @@ label.check,
 .check-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: var(--compact);
   margin: 0;
   font-size: var(--t-body);
@@ -320,7 +320,7 @@ label.inline input:not([type="checkbox"]):not([type="radio"]) {
 .switch {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: var(--touch);
   margin: 0;
   cursor: pointer;
@@ -541,7 +541,7 @@ details > summary::-webkit-details-marker {
 .action-menu[open] > summary::after,
 .brand-picker[open] > summary::after {
   transform: rotate(-135deg);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 .action-menu > div,
 .brand-picker-list {
@@ -636,7 +636,7 @@ details > summary::-webkit-details-marker {
 .brand-picker-list label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 34px;
   padding: 0 10px;
   border-radius: var(--radius-small);
@@ -950,7 +950,7 @@ s-badge[tone="critical"] {
 .catalogue-open-quote {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: var(--control);
   margin-left: auto;
   padding: 0 14px;
@@ -1320,7 +1320,7 @@ button.catalogue-add:hover:not(:disabled) {
   flex: none;
   width: 5px;
   height: 5px;
-  margin: 0 10px 0 6px;
+  margin: 0 12px 0 6px;
   border-top: 1.2px solid var(--ink-3);
   border-right: 1.2px solid var(--ink-3);
   transform: rotate(45deg);
@@ -1428,7 +1428,7 @@ button.catalogue-add:hover:not(:disabled) {
   border: 0;
 }
 .product-option legend {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   padding: 0;
   color: var(--ink-2);
 }
@@ -1464,7 +1464,7 @@ button.catalogue-add:hover:not(:disabled) {
 }
 .product-add {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   padding: 24px 0 0;
   border-top: 1px solid var(--line);
 }
@@ -1474,7 +1474,7 @@ button.catalogue-add:hover:not(:disabled) {
 .product-add-row {
   display: flex;
   align-items: stretch;
-  gap: 10px;
+  gap: 8px;
 }
 .product-add-row button.primary {
   flex: 1;
@@ -1525,7 +1525,7 @@ button.catalogue-add:hover:not(:disabled) {
   white-space: pre-line;
 }
 .product-description p {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
 }
 .product-specs {
   display: grid;
@@ -1608,7 +1608,7 @@ button.catalogue-add:hover:not(:disabled) {
 .quote-panel header {
   display: grid;
   gap: 4px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
@@ -1705,7 +1705,7 @@ button.catalogue-add:hover:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 14px;
+  margin-top: 16px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
@@ -1762,7 +1762,7 @@ button.catalogue-add:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .quote-header + .muted {
   margin: -12px 0 16px;
@@ -2701,7 +2701,7 @@ dialog > p {
   bottom: 16px;
   display: grid;
   align-content: start;
-  gap: 10px;
+  gap: 8px;
   width: 320px;
   padding: 16px;
   overflow-y: auto;
@@ -3048,7 +3048,7 @@ dialog > p {
   }
   .product-row {
     grid-template-columns: repeat(4, minmax(0, 1fr)) 44px;
-    row-gap: 10px;
+    row-gap: 8px;
   }
   .product-row > .product-heading {
     grid-column: 1 / 5;
@@ -3441,7 +3441,7 @@ html:has(.quote-workspace) {
   grid-column: 1 / -1;
   justify-self: end;
   display: inline-flex;
-  gap: 10px;
+  gap: 8px;
   margin-top: 8px;
   padding: 0 16px;
   border: 1px solid var(--line-strong);
@@ -3938,7 +3938,7 @@ button.picker-item:hover .picker-go {
   position: sticky;
   top: 76px;
   display: grid;
-  gap: 10px;
+  gap: 8px;
   max-height: calc(100vh - 96px);
   overflow: auto;
   padding: 12px;
@@ -4045,7 +4045,7 @@ button.mood-remove {
 }
 .mood-stage {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 .mood-toolbar {
@@ -4329,7 +4329,7 @@ button.mood-swatch.active:hover:not(:disabled) {
 .cabinet-form,
 .cabinet-logo {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   padding: 20px;
 }
 .cabinet-form h2,
@@ -4346,7 +4346,7 @@ button.mood-swatch.active:hover:not(:disabled) {
 }
 .cabinet-logo form {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .cabinet-logo button {
   justify-self: start;
@@ -4354,7 +4354,7 @@ button.mood-swatch.active:hover:not(:disabled) {
 .cabinet-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 12px;
 }
 .cabinet-logo-preview {
   display: grid;
@@ -4389,7 +4389,7 @@ button.mood-swatch.active:hover:not(:disabled) {
 /* Lien en ligne du devis */
 .share-panel {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0 0 16px;
   padding: 14px 16px;
   border: 1px solid var(--line);
@@ -4469,7 +4469,7 @@ button.mood-swatch.active:hover:not(:disabled) {
   margin-bottom: 24px;
 }
 .cp-section h2 {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-size: var(--t-section);
 }
 .cp-product {
@@ -4695,7 +4695,7 @@ label.cp-line {
 .cp-form label.cp-agree {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
 }
 .cp-agree input {
   flex: none;
@@ -4725,7 +4725,7 @@ label.cp-line {
 /* Réponse du client dans le devis */
 .decision-panel {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0 0 16px;
   padding: 14px 16px;
   border: 1px solid var(--ok);
@@ -4772,7 +4772,7 @@ label.cp-line {
 }
 .decision-sign {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .decision-sign label {
   display: grid;
@@ -4994,7 +4994,7 @@ label.cp-line {
   color: #a3361f;
 }
 .project-margin {
-  margin-top: 10px;
+  margin-top: 12px;
   padding-top: 8px;
   border-top: 1px dashed rgba(0, 0, 0, 0.15);
   display: grid;
@@ -5143,7 +5143,7 @@ label.cp-line {
 .dash-simulation {
   display: grid;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 0.85rem;
 }
 .dash-simulation input {

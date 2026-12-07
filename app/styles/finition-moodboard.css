@@ -466,7 +466,7 @@ button.mood-remove {
 }
 button.mood-material {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   width: 100%;
   min-height: 0;
   padding: 0;
@@ -517,7 +517,7 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 }
 .library-page .list-card {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   padding: 20px;
 }
 .library-page h2,
@@ -528,7 +528,7 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
+  gap: 8px;
 }
 .library-field {
   display: grid;
@@ -563,19 +563,19 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 .library-list-head input {
   width: min(320px, 100%);
 }
 .library-maker {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .library-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 14px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -818,7 +818,7 @@ button.mood-material:focus-visible {
     grid-template-areas:
       "photo collection collection"
       "photo coloris retirer";
-    gap: 6px 10px;
+    gap: 6px 8px;
     align-items: center;
     padding: 10px 0;
     border-bottom: 1px solid var(--line);

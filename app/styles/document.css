@@ -40,7 +40,7 @@
 .doc-addresses {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 22px;
+  gap: 24px;
   margin-bottom: 25px;
   overflow-wrap: anywhere;
 }
@@ -88,7 +88,7 @@
 }
 .doc-product {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 .doc-product small {
   display: block;
@@ -139,11 +139,11 @@
 }
 .doc-total {
   border-top: 1px solid #111;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .docsummary p {
   font-size: 9px;
-  margin: 10px 0;
+  margin: 12px 0;
 }
 .paper footer {
   margin-top: 30px;
@@ -347,8 +347,8 @@
     font-size: 9px;
   }
   .b2b-paper .doc-addresses {
-    margin-bottom: 14px;
-    gap: 18px;
+    margin-bottom: 16px;
+    gap: 16px;
   }
   .b2b-paper .doc-project {
     margin: 12px 0 8px;
@@ -356,7 +356,7 @@
   }
   .b2b-paper .doc-tax-note {
     font-size: 9px;
-    margin: 6px 0 10px;
+    margin: 6px 0 12px;
   }
   .b2b-paper table th {
     padding: 10px 4px;
@@ -377,11 +377,11 @@
   }
   .b2b-paper .line-detail {
     font-size: 9px;
-    margin: 3px 0;
+    margin: 4px 0;
   }
   .b2b-paper .doc-product small {
     font-size: 7.5px;
-    margin-top: 3px;
+    margin-top: 4px;
   }
   .b2b-paper .doc-section {
     padding: 7px 0;
@@ -389,7 +389,7 @@
   .b2b-paper .doc-bottom {
     padding-top: 12px;
     margin-top: 8px;
-    gap: 28px;
+    gap: 24px;
   }
   .b2b-paper .docsummary > div {
     padding: 5px 0;
@@ -410,13 +410,13 @@
     display: none;
   }
   .b2b-paper .doc-lot-summary {
-    margin: 10px 0 14px;
+    margin: 12px 0 16px;
     padding: 10px 12px;
   }
 }
 
 .doc-lot-summary {
-  margin: 14px 0 20px;
+  margin: 16px 0 20px;
   padding: 12px 14px;
   border: 1px solid #dedede;
   border-radius: 5px;
@@ -428,7 +428,7 @@
 .doc-lot-summary a {
   display: flex;
   justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
   padding: 4px 0;
   color: inherit;
   text-decoration: none;

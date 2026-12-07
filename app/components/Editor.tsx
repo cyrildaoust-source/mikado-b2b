@@ -1829,7 +1829,7 @@ export default function Editor({
         <div className="notice">
           Une saisie non enregistrée est disponible.
           <button onClick={draft.restore}>Restaurer la saisie</button>
-          <button onClick={draft.ignore}>Ignorer</button>
+          <button onClick={draft.ignore}>Ignorer la saisie</button>
         </div>
       )}
       {/* Constat 59 : saisie locale partie d'une version que le devis a dépassée. */}
@@ -2207,7 +2207,7 @@ export default function Editor({
                 <button type="button" onClick={() => setModal(null)}>
                   Annuler
                 </button>
-                <button className="primary">Appliquer</button>
+                <button className="primary">Enregistrer le client</button>
               </footer>
             </fieldset>
           </form>
@@ -2273,7 +2273,9 @@ export default function Editor({
               <button type="button" onClick={() => setCustom(null)}>
                 Annuler
               </button>
-              <button className="primary">Ajouter</button>
+              <button className="primary">
+                {custom.parent ? "Ajouter l'option" : custom.extra ? "Ajouter la prestation" : "Ajouter la ligne"}
+              </button>
             </footer>
           </form>
         </Modal>

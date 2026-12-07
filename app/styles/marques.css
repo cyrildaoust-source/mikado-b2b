@@ -40,7 +40,7 @@
 .brands-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
-  gap: 28px 24px;
+  gap: 24px 24px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -96,7 +96,7 @@
 .brand-title {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 .brand-title h2 {
@@ -187,7 +187,7 @@
   border-left: 2px solid var(--brass);
 }
 .brands-foot {
-  margin-top: 36px;
+  margin-top: 32px;
   font-size: var(--t-small);
 }
 
@@ -315,13 +315,13 @@
   }
   .brands-grid {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: 24px;
   }
   /* Téléphone : vignette à gauche, la liste se parcourt d'un pouce. */
   .brand-card {
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr);
-    gap: 14px;
+    gap: 12px;
     align-items: start;
   }
   .brand-cover {
@@ -339,7 +339,7 @@
   }
   .brand-logo-edit {
     grid-template-columns: 120px minmax(0, 1fr);
-    gap: 14px;
+    gap: 12px;
   }
   .brand-edit-form {
     grid-template-columns: 1fr;

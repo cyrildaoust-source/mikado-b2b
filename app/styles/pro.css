@@ -45,9 +45,9 @@
 .catalogue-filters {
   display: grid;
   grid-template-columns: minmax(180px, 2fr) repeat(2, minmax(150px, 1fr)) auto;
-  gap: 10px;
+  gap: 8px;
   align-items: start;
-  margin: 0 0 22px;
+  margin: 0 0 24px;
 }
 .catalogue-filters input,
 .catalogue-filters select {
@@ -115,7 +115,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 22px;
+  gap: 24px;
 }
 .catalogue-card {
   display: block;
@@ -148,7 +148,7 @@
 .catalogue-meta {
   padding: 12px 14px 16px;
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 .catalogue-meta small {
   color: #777;
@@ -176,17 +176,17 @@
 
 .breadcrumb {
   color: #777;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 .product-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
-  gap: 36px;
+  gap: 32px;
   align-items: start;
 }
 .product-layout.with-quote {
   grid-template-columns: minmax(0, 1.1fr) minmax(260px, 1fr) 300px;
-  gap: 28px;
+  gap: 24px;
 }
 .quote-panel {
   position: sticky;
@@ -203,7 +203,7 @@
   gap: 2px;
   padding-bottom: 12px;
   border-bottom: 1px solid #eee;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .quote-panel header small {
   color: #777;
@@ -254,7 +254,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 14px;
+  margin-top: 16px;
   padding-top: 10px;
   border-top: 1px solid #eee;
 }
@@ -269,7 +269,7 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .product-thumbs button {
   width: 72px;
@@ -300,7 +300,7 @@
 .product-price {
   font-size: 20px;
   font-weight: 650;
-  margin: 14px 0 18px;
+  margin: 16px 0 16px;
 }
 .product-price small {
   font-size: 12px;
@@ -318,7 +318,7 @@
   margin-top: 0;
 }
 .product-description {
-  margin-top: 22px;
+  margin-top: 24px;
   line-height: 1.6;
   color: #444;
   white-space: pre-line;
@@ -326,7 +326,7 @@
 
 .brand-form {
   display: flex;
-  gap: 18px;
+  gap: 16px;
   align-items: center;
   flex-wrap: wrap;
 }
@@ -372,11 +372,11 @@ label.inline {
   border-radius: 14px;
   padding: 28px;
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 .auth-card form {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 .auth-card h1 {
   margin: 0;

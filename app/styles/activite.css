@@ -96,7 +96,7 @@
 /* Pastilles du parcours dans le tableau */
 .activity-steps {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
   vertical-align: middle;
 }
 .activity-steps > span {
@@ -166,7 +166,7 @@
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 30px;
   color: var(--ink-3);
 }

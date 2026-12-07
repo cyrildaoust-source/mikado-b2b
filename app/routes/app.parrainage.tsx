@@ -211,7 +211,7 @@ function LinkForm({
               ))}
           </select>
         </label>
-        <button disabled={busy || !user || unchanged}>Enregistrer</button>
+        <button disabled={busy || !user || unchanged}>Enregistrer le parrain</button>
       </div>
       {current && (
         <p className="muted ref-link-now">

@@ -208,7 +208,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 10px;
+  gap: 2px 8px;
   min-height: 40px;
   cursor: pointer;
   font-weight: 600;
@@ -217,7 +217,7 @@
   font-weight: 400;
 }
 .delivery-access-band[open] > summary {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 /* Téléphone : alternative, option, lot et « Organiser » sur une seule ligne
@@ -227,7 +227,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 14px;
+    column-gap: 12px;
     row-gap: 0;
   }
   .quote-lot .group-footer > button.add-action {
@@ -445,7 +445,7 @@
     width: auto;
     height: 28px;
     min-height: 28px;
-    margin: 0 36px 14px 0;
+    margin: 0 32px 16px 0;
     padding: 0 8px;
     border: 0;
     border-radius: 8px;
@@ -585,7 +585,7 @@
   }
   .pro-app .pro-nav.pro-nav .nav-section {
     display: block;
-    margin: 14px 0 4px;
+    margin: 16px 0 4px;
     padding: 0 8px;
     color: var(--ink-3);
     font-size: 12px;
@@ -665,7 +665,7 @@
   .pro-app .pro-nav.is-collapsed .pro-brand {
     justify-content: center;
     width: 32px;
-    margin: 0 0 14px;
+    margin: 0 0 16px;
     padding: 0;
   }
   .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark {
@@ -809,7 +809,7 @@
   }
   .pro-nav.menu-open .pro-nav-links > a,
   .pro-nav.menu-open .nav-sub a {
-    gap: 10px;
+    gap: 8px;
     border-radius: 8px;
     background: none;
     color: var(--ink);
@@ -2248,4 +2248,147 @@ button.catalogue-sheet {
   .ref-admin-stats > .ref-stat {
     padding: 16px;
   }
+}
+
+/* ---- Contraste (Cyril, 07/12/2026 : « pas assez de contraste ») ----
+   Même direction artistique, valeurs plus franches : textes secondaires plus
+   foncés, filets et cadres visibles, fond du menu plus soutenu, bleu plus net. */
+:root,
+body,
+.pro-app {
+  --ground: #ecece8;
+  --line: #dcdcd7;
+  --line-strong: #c6c6c0;
+  --line-hover: #a3a39c;
+  --ink: #0d0d0d;
+  --ink-2: #3f3f3b;
+  --ink-3: #55554f;
+  --mikado: #1640a6;
+  --mikado-hover: #10327f;
+  --mikado-soft: #e6ecfa;
+}
+/* Champs : un cadre visible autour du fond gris. */
+.pro-app main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.pro-app main select,
+.pro-app main textarea,
+.pro-app .quote-pane input[type="search"],
+.pro-app .quote-pane select {
+  border: 1px solid var(--line-strong);
+}
+/* Les titres qui s'écrivent en place (projet, pièce) restent sans cadre au
+   repos. */
+.pro-app main .quote-title input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:hover):not(:focus),
+.pro-app main .lot-heading input:not([type="checkbox"]):not(:hover):not(:focus) {
+  border-color: transparent;
+}
+/* Le panneau de la page se détache du menu par un filet. */
+@media (min-width: 1181px) {
+  .pro-app::after {
+    outline: 1px solid var(--line-strong);
+    outline-offset: -1px;
+  }
+}
+
+/* ---- Principes de mise en page (07/12/2026) ----
+   Chiffres de largeur fixe partout : les montants s'alignent d'une ligne à
+   l'autre. */
+html,
+body {
+  font-variant-numeric: tabular-nums;
+}
+/* Un espace n'a qu'un propriétaire : dans une pile réglée par un gap, les
+   enfants n'ajoutent pas leur marge. */
+.product-info > .product-lead,
+.line-fixed-price > .field-label,
+label > .field-label,
+label > .field-hint,
+.ref-form .field-hint,
+.cabinet-form .field-hint,
+.address-search .field-hint,
+.ref-step-n,
+.ref-sim-tag,
+.ref-sim-dots,
+.cabinet-logo-actions,
+.cabinet-page .cabinet-margin-form,
+.library-import > p.muted,
+.activity-page .dash-section-head p,
+.dash-section-head > p.muted,
+.ref-form > ul.signup-outcomes {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+/* Quand un bloc ouvre un nouveau groupe, l'air en plus est dans le bloc. */
+.pro-app .pro-nav.pro-nav .pro-brand,
+.pro-app .pro-nav.is-collapsed .pro-brand {
+  margin-bottom: 0;
+  padding-bottom: 16px;
+}
+.pro-app .pro-nav.pro-nav .nav-section {
+  margin: 0;
+  padding: 16px 0 4px;
+}
+.pro-app .pro-nav.is-collapsed .nav-section {
+  margin: 0 6px;
+  padding: 8px 0;
+}
+.pane-head > .pane-price-view {
+  margin-top: 0;
+  padding-top: 8px;
+}
+.ref-landing-intro > ul.signup-perks {
+  margin: 0;
+  padding-top: 16px;
+}
+.cabinet-page > .account-tabs {
+  margin-bottom: 24px;
+}
+/* Pas de cadre dans un cadre : le bloc intérieur se distingue par son fond. */
+.dash-tier .dash-welcome,
+.cabinet-logo .cabinet-logo-preview {
+  border-color: transparent;
+}
+/* Un titre est plus près de ce qui le suit que de ce qui le précède. */
+.dash-head .dash-summary {
+  margin-top: 4px;
+}
+.ref-sim-controls > h2 {
+  margin-bottom: 0;
+}
+.terms-card > h1 + * {
+  margin-top: 0;
+}
+/* Le bonus de bienvenue se sépare du statut par un filet, sans cadre. */
+.dash-tier .dash-welcome {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding-inline: 0;
+}
+.pro-app .product-row > label > .field-label,
+.pro-app .product-row > .line-fixed-price > .field-label,
+.pro-app .quote-lot .product-row .field-label,
+.pro-app .user-form > h2,
+.terms-card > h2,
+.cabinet-form fieldset.unframed > p.muted,
+.cabinet-logo > p.cabinet-logo-hint,
+.product-info > .product-selection {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.terms-card > h2 {
+  margin-top: 16px;
+}
+.pro-app .workspace > .account-tabs {
+  margin-bottom: 24px;
+}
+.terms-card > h1 {
+  margin-top: 16px;
+}
+.terms-card > ul,
+.cabinet-form fieldset.unframed > button.primary {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.terms-card > a.button {
+  margin-top: 0;
+  margin-bottom: 0;
 }
