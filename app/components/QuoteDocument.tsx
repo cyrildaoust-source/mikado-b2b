@@ -89,7 +89,15 @@ export function QuoteDocument({
     prestations = s.extras.filter(
       (e) => !s.groups.some((g) => g.id === e.parent),
     );
-  const row = (i: Line, rep: string, selected: boolean, caption: string) => (
+  // Un produit sans alternative n'a rien à choisir : ni « Retenu » ni
+  // « Proposition de base » sous chaque ligne (parcours réel, 07/12/2026).
+  const row = (
+    i: Line,
+    rep: string,
+    selected: boolean,
+    caption: string,
+    alone = false,
+  ) => (
     <Fragment key={i.id}>
     <tr className={`${selected ? "retained" : "excluded"}${i.parts?.length ? " lot-head" : ""}`}>
       <td>{rep}</td>
@@ -106,12 +114,16 @@ export function QuoteDocument({
             {!i.variantId && i.detail && (
               <p className="preline line-detail">{i.detail}</p>
             )}
-            <small className="choice-label">
-              {selected
-                ? "Retenu — inclus dans le total"
-                : "Non compris dans le total"}
-            </small>
-            <small>{caption}</small>
+            {!alone && (
+              <>
+                <small className="choice-label">
+                  {selected
+                    ? "Retenu — inclus dans le total"
+                    : "Non compris dans le total"}
+                </small>
+                <small>{caption}</small>
+              </>
+            )}
           </div>
         </div>
       </td>
@@ -273,6 +285,7 @@ export function QuoteDocument({
                       n
                         ? `Alternative à ${g.items[0].name} · Écart ${signedMoney(lineTotal(i) - lineTotal(g.items[0]))}${i.qty !== g.items[0].qty ? " · Quantité différente" : ""}`
                         : "Proposition de base",
+                      g.items.length === 1,
                     ),
                   )}
                   {s.extras
