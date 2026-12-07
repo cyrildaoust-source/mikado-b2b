@@ -348,39 +348,40 @@
   font-weight: 500;
   color: var(--ink-2);
 }
+/* Même langage que le menu : lignes sans trait, la catégorie choisie sur
+ * le fond arrondi de l'entrée active du menu. */
 .price-categories table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 2px;
   font-size: 0.875rem;
   line-height: 1.4;
 }
 .price-categories th,
 .price-categories td {
-  padding: 6px 8px;
-  border-top: 1px solid var(--line);
+  padding: 6px 12px;
   text-align: left;
   vertical-align: top;
-}
-.price-categories tr:last-child th,
-.price-categories tr:last-child td {
-  border-bottom: 1px solid var(--line);
 }
 .price-categories th {
   width: 1%;
   white-space: nowrap;
-  padding-left: 0;
+  padding-right: 4px;
   font-weight: 500;
   color: var(--ink-2);
 }
 .price-categories td {
-  color: var(--ink);
+  color: var(--ink-2);
 }
 .price-categories tr[aria-current] th,
 .price-categories tr[aria-current] td {
+  background: var(--ground);
   color: var(--ink);
   font-weight: 600;
 }
 .price-categories tr[aria-current] th {
-  box-shadow: inset 3px 0 0 var(--ink);
-  padding-left: 9px;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.price-categories tr[aria-current] td {
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
