@@ -1,3 +1,4 @@
+import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
 import { Breadcrumb } from "../components/Breadcrumb";
 import {
@@ -48,6 +49,7 @@ import { SpecsBlock } from "../components/catalog/Specs";
 import { FinishPicker } from "../components/catalog/FinishPicker";
 import { PriceCategoriesTable } from "../components/catalog/PriceCategories";
 import { Models3dBlock } from "../components/catalog/Models3d";
+import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom } from "../lib/room-choice";
@@ -419,12 +421,15 @@ export default function Product() {
               {product.vendor}
               {product.productType ? ` · ${product.productType}` : ""}
             </span>
-            <h1>{product.title}</h1>
+            <h1>{tidy(product.title)}</h1>
           </div>
           {variant && (
-            <p className="product-price">
-              <CataloguePrice cents={variant.price} className="inline" />
-            </p>
+            <div className="product-price-row">
+              <p className="product-price">
+                <CataloguePrice cents={variant.price} className="inline" />
+              </p>
+              <PriceViewMenu />
+            </div>
           )}
           <LeadLine
             lead={lead as LeadInfo}
@@ -581,7 +586,8 @@ export default function Product() {
                   </span>
                 ) : (
                   <span>
-                    <CataloguePrice cents={variant.price} className="inline" /> · {chosen.label}
+                    <CataloguePrice cents={variant.price} className="inline" />
+                    <span className="product-sticky-where"> · {chosen.label}</span>
                   </span>
                 )}
               </div>
@@ -618,11 +624,12 @@ export default function Product() {
           <aside className="quote-panel" aria-label="Devis ouvert">
             <header>
               <small>Devis ouvert</small>
-              <strong>{panel.title}</strong>
+              <strong>{tidy(panel.title)}</strong>
               <span className="quote-panel-total">
                 Total {money(panel.total)} HTVA
               </span>
             </header>
+            <div className="quote-panel-scroll">
             {here && (busy || result?.ok || result?.error) && (
               <p
                 role={result?.error && !busy ? "alert" : "status"}
@@ -679,7 +686,7 @@ export default function Product() {
                         <span className="thumb" />
                       )}
                       <span>
-                        {g.name}
+                        {tidy(g.name)}
                         {(g.alternatives > 0 || g.options > 0) && (
                           <small>
                             {[
@@ -733,11 +740,14 @@ export default function Product() {
                 {panel.options} prestation{panel.options > 1 ? "s" : ""}
               </p>
             )}
+            </div>
             <footer>
               <Link to={`/app/quotes/${panel.id}`}>Ouvrir le devis</Link>
               <Form method="post">
+                {/* Même libellé que dans la barre du catalogue : l'action
+                    détache le devis, elle ne replie pas seulement le volet. */}
                 <button name="intent" value="close" className="text-button">
-                  Fermer
+                  Ne plus ajouter à ce devis
                 </button>
               </Form>
             </footer>

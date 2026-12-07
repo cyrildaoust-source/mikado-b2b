@@ -24,7 +24,7 @@ import {
   proPricing,
 } from "../services/pro-price.server";
 import { presentationBlocks } from "../domain/pro";
-import type { PriceView, ProPricing } from "../domain/pro";
+import type { PriceView } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
@@ -60,8 +60,6 @@ export default function App() {
     demo,
     embedded,
     user,
-    pro,
-    view,
     canQuote,
     track,
     vat,
@@ -83,8 +81,6 @@ export default function App() {
         <ProNav
           demo={demo}
           user={user}
-          pro={pro}
-          view={view}
           canQuote={canQuote}
         />
       )}
@@ -195,123 +191,39 @@ function useActivity(enabled: boolean) {
   }, [enabled]);
 }
 
-/** Prix affiché : HTVA, pro (statut de l'architecte) ou TVAC. Un réglage de
- * l'appareil, sans effet sur les devis ni les PDF. Dans la barre, un menu
- * déroulant qui nomme le prix choisi (Cyril, 03/12/2026) ; dans le panneau du
- * téléphone, la même liste à plat. */
-function PriceViewPicker({
-  pro,
-  view,
-  next,
-  inline = false,
-}: {
-  pro: ProPricing | null;
-  view: PriceView;
-  next: string;
-  inline?: boolean;
-}) {
-  const current = !pro && view === "pro" ? "htva" : view;
-  const choices: { value: PriceView; label: string; hint: string }[] = [
-    {
-      value: "htva",
-      label: "Prix public HTVA",
-      hint: "Tarif boutique, hors TVA",
-    },
-    ...(pro
-      ? [
-          {
-            value: "pro" as const,
-            label: "Votre prix pro HTVA",
-            hint:
-              pro.discount === null
-                ? "Statut à confirmer par Mikado Deco"
-                : `${pro.className} · ${pro.discount} % de remise`,
-          },
-        ]
-      : []),
-    { value: "tvac", label: "Prix public TVAC", hint: "TVA de 21 % comprise" },
-  ];
-  const chosen = choices.find((c) => c.value === current) ?? choices[0];
-  const list = (
-    <div className="price-menu-list" role="group" aria-label="Prix affichés">
-      {choices.map((c) => (
-        <button
-          key={c.value}
-          name="view"
-          value={c.value}
-          aria-pressed={current === c.value}
-        >
-          <span>{c.label}</span>
-          <small>{c.hint}</small>
-        </button>
-      ))}
-      {/* Constat 13 : devant un client, tout masquer d'un coup. */}
-      <button name="mode" value="on" formAction="/app/presentation">
-        <span>Mode présentation</span>
-        <small>Prix publics seulement, jusqu'à la sortie</small>
-      </button>
-    </div>
-  );
-  return (
-    <Form
-      method="post"
-      action="/app/prix-pro"
-      className={`pro-price-toggle${inline ? " price-menu-inline" : ""}`}
-      preventScrollReset
-      // Le choix fait, le menu se referme.
-      onSubmit={(e) =>
-        e.currentTarget.querySelector("details")?.removeAttribute("open")
-      }
-    >
-      <input type="hidden" name="next" value={next} />
-      {inline ? (
-        <>
-          <span className="price-menu-title">Prix affichés</span>
-          {list}
-        </>
-      ) : (
-        <details className="action-menu price-menu">
-          <summary aria-label={`Prix affichés : ${chosen.label}`}>
-            {chosen.label}
-          </summary>
-          {list}
-        </details>
-      )}
-    </Form>
-  );
-}
-
-/** Compte connecté, en bas de la colonne (comme dans Shopify) : un menu
- * qui s'ouvre vers le haut, avec les prix affichés, le mode présentation,
- * « Mon compte » et la déconnexion. Les prix quittent la colonne, où leur
- * bouton encombrait (Cyril, 07/12/2026). */
-function AccountMenu({
-  user,
-  demo,
-  price,
-}: {
-  user: NavUser;
-  demo: boolean;
-  price: React.ReactNode;
-}) {
+/** Compte connecté, en bas de la colonne (comme dans Shopify) : le nom, et
+ * un menu qui s'ouvre vers le haut pour se déconnecter. « Mon compte » est
+ * une page du menu ; les prix affichés ont leur menu déroulant là où les
+ * prix se lisent (Cyril, 07/12/2026). */
+function AccountMenu({ user, demo }: { user: NavUser; demo: boolean }) {
   if (!user) return null;
+  const identity = (
+    <>
+      <span className="account-initials" aria-hidden="true">
+        {initials(user.name)}
+      </span>
+      <span className="account-name">{user.name}</span>
+    </>
+  );
+  // Démonstration : rien à ouvrir, le nom seul.
+  if (demo)
+    return (
+      <div className="account-menu account-static">
+        <span className="account-link" title={user.name}>
+          {identity}
+        </span>
+      </div>
+    );
   return (
     <details className="action-menu account-menu">
       <summary className="account-link" title={user.name}>
-        <span className="account-initials" aria-hidden="true">
-          {initials(user.name)}
-        </span>
-        <span className="account-name">{user.name}</span>
+        {identity}
       </summary>
       <div className="account-menu-panel">
-        {price}
         <div className="account-menu-links">
-          {user.role !== "admin" && <Link to="/app/compte">Mon compte</Link>}
-          {!demo && (
-            <Form method="post" action="/deconnexion">
-              <button>Se déconnecter</button>
-            </Form>
-          )}
+          <Form method="post" action="/deconnexion">
+            <button>Se déconnecter</button>
+          </Form>
         </div>
       </div>
     </details>
@@ -348,14 +260,10 @@ function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
 function ProNav({
   demo,
   user,
-  pro,
-  view,
   canQuote = true,
 }: {
   demo: boolean;
   user: NavUser;
-  pro: ProPricing | null;
-  view: PriceView;
   canQuote?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -491,7 +399,17 @@ function ProNav({
         </NavLink>
         {admin && (
           <>
-            <NavLink to="/app/commandes" title="Commandes">
+            <NavLink
+              to="/app/commandes"
+              title="Commandes"
+              className={({ isActive }) =>
+                isActive
+                  ? "active"
+                  : within("/app/a-facturer")
+                    ? "parent-active"
+                    : undefined
+              }
+            >
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z" />
                 <path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7" />
@@ -510,7 +428,11 @@ function ProNav({
             to={canQuote ? "/app/catalogue" : "/app/marques"}
             title="Catalogue"
             className={({ isActive }) =>
-              isActive || within("/app/catalogue") ? "active" : undefined
+              isActive || within("/app/catalogue")
+                ? "active"
+                : within("/app/marques", "/app/matieres", "/app/selection")
+                  ? "parent-active"
+                  : undefined
             }
           >
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -522,9 +444,10 @@ function ProNav({
             <span className="nav-label">Catalogue</span>
           </NavLink>
         )}
-        {user && within("/app/catalogue", "/app/marques", "/app/matieres") && (
+        {user && within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") && (
           <div className="nav-sub" role="group" aria-label="Catalogue">
             <NavLink to="/app/marques">Marques</NavLink>
+            {canQuote && <NavLink to="/app/selection">Sélection</NavLink>}
             {admin && <NavLink to="/app/matieres">Matières</NavLink>}
           </div>
         )}
@@ -597,14 +520,6 @@ function ProNav({
         {open && (
           <div className="pro-nav-account">
             <span className="muted">{account}</span>
-            {canQuote && (
-              <PriceViewPicker
-                pro={pro}
-                view={view}
-                next={pathname + search}
-                inline
-              />
-            )}
             {!demo && (
               <Form method="post" action="/deconnexion">
                 <button>Se déconnecter</button>
@@ -623,15 +538,7 @@ function ProNav({
             </button>
           </Form>
         )}
-        <AccountMenu
-          user={user}
-          demo={demo}
-          price={
-            canQuote ? (
-              <PriceViewPicker pro={pro} view={view} next={pathname + search} inline />
-            ) : null
-          }
-        />
+        <AccountMenu user={user} demo={demo} />
         <button
           ref={toggle}
           type="button"
@@ -771,8 +678,6 @@ function ErrorPage({ error }: { error: unknown }) {
       <ProNav
         demo={app.demo}
         user={app.user}
-        pro={null}
-        view="htva"
         canQuote={app.canQuote}
       />
       {body}

@@ -1,3 +1,4 @@
+import { tidy } from "../domain/typography";
 import { useRef } from "react";
 import {
   Form,
@@ -169,7 +170,7 @@ export default function Quotes() {
     <main className="workspace">
       <header className="list-header">
         <div>
-          <h1>Devis</h1>
+          <h1>{showOwner ? "Devis" : "Mes devis"}</h1>
           <p>Vos projets, de la première proposition à la commande.</p>
         </div>
       </header>
@@ -242,7 +243,7 @@ export default function Quotes() {
               {quotes.map((q) => (
                 <tr key={q.id}>
                   <td>
-                    <Link to={`/app/quotes/${q.id}`}>{q.title}</Link>
+                    <Link to={`/app/quotes/${q.id}`}>{tidy(q.title)}</Link>
                     <small>{q.number}</small>
                     {q.hits && (
                       <ul className="line-hits">

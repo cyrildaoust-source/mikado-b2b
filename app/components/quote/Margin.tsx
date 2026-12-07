@@ -32,7 +32,8 @@ export function ProjectMargin({ state }: { state: QuoteState }) {
     <div className={`project-margin${warn ? " is-low" : ""}`} role={warn ? "status" : undefined}>
       <div className="sumrow">
         <span>Votre marge sur le catalogue</span>
-        <strong>{text(m)}</strong>
+        {/* Le libellé dit déjà « marge » : le montant seul. */}
+        <strong>{text(m).replace(/^Marge /, "")}</strong>
       </div>
       {warn && <p className="margin-warning">{warn}</p>}
       {m.outside > 0 && (

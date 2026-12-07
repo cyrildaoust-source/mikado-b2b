@@ -1,5 +1,7 @@
+import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/quote";
 import { useEffect, useRef, useState } from "react";
+import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
@@ -203,6 +205,10 @@ export function CatalogueBrowser({
   const busy = first.state !== "idle";
 
   return (
+    <>
+    {/* Volet ouvert sur tablette et téléphone : un voile sur le devis, qui
+        referme le volet d'un toucher (comme le tiroir « Menu »). */}
+    {open && <div className="pane-scrim" aria-hidden="true" onClick={onClose} />}
     <aside
       ref={pane}
       className={`catalogue-pane${open ? " open" : ""}`}
@@ -211,6 +217,7 @@ export function CatalogueBrowser({
       <header className="pane-head">
         <h2>Catalogue</h2>
         <small>Glissez un produit dans une pièce, ou utilisez +</small>
+        <PriceViewMenu className="pane-price-view" />
         <button
           type="button"
           className="text-button pane-close"
@@ -498,7 +505,7 @@ export function CatalogueBrowser({
                         draggable={false}
                         title={`Ouvrir la fiche de ${p.title} dans un nouvel onglet`}
                       >
-                        <strong>{p.title}</strong>
+                        <strong>{tidy(p.title)}</strong>
                       </a>
                       <span className="catalogue-row">
                         <span className="catalogue-finish">
@@ -569,5 +576,6 @@ export function CatalogueBrowser({
         )}
       </div>
     </aside>
+    </>
   );
 }

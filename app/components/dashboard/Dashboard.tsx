@@ -1,3 +1,4 @@
+import { tidy } from "../../domain/typography";
 import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { money } from "../../domain/quote";
@@ -174,7 +175,7 @@ function Progress({ q, admin }: { q: DashboardQuote; admin: boolean }) {
 function Project({ q }: { q: DashboardQuote }) {
   return (
     <>
-      <Link to={`/app/quotes/${q.id}`}>{q.title}</Link>
+      <Link to={`/app/quotes/${q.id}`}>{tidy(q.title)}</Link>
       <small>
         {q.number}
         {q.editing && " · nouvelle version en cours"}
@@ -560,7 +561,7 @@ export function DashboardView({
                           : "À suivre"}
                     </s-badge>
                     <Link to={`/app/quotes/${t.q.id}`}>
-                      <strong>{t.q.title}</strong>
+                      <strong>{tidy(t.q.title)}</strong>
                       <span>
                         {t.q.customer && `${t.q.customer} · `}
                         {t.text}
@@ -772,7 +773,7 @@ export function DashboardView({
                 {preparing.map((q) => (
                   <li key={q.id}>
                     <Link to={`/app/quotes/${q.id}`}>
-                      <strong>{q.title}</strong>
+                      <strong>{tidy(q.title)}</strong>
                       <span>
                         {q.customer || "Client à choisir"}
                         {admin && q.owner && ` · ${q.owner}`}

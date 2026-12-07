@@ -345,37 +345,12 @@
   bottom: calc(100% + 6px);
   left: 0;
   right: auto;
-  width: 280px;
+  width: 100%;
+  min-width: 180px;
   padding: 6px;
-}
-.pro-nav .account-menu-panel .pro-price-toggle {
-  order: 0;
-  width: auto;
-  margin: 0;
-  padding: 0;
-}
-.account-menu-panel .price-menu-title {
-  display: block;
-  padding: 6px 10px 4px;
-  color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 500;
-}
-.account-menu-panel .price-menu-list {
-  position: static;
-  display: grid;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-}
-.pro-nav .account-menu-panel .price-menu-list button {
-  padding: 6px 10px;
 }
 .account-menu-links {
   display: grid;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
 }
 .account-menu-links a,
 .account-menu-links button {
@@ -888,5 +863,1010 @@
   .pro-nav .nav-collapse,
   .pro-nav .nav-section {
     display: none;
+  }
+}
+
+/* Prix affichés (Cyril, 07/12/2026) : un menu déroulant là où les prix se
+   lisent, nommé « Prix affichés », avec le choix en cours. Il a quitté le
+   menu du compte. Même hauteur, même bord et même rayon que les autres
+   boutons ; la liste s'ouvre dessous et reste dans l'écran (useMenus). */
+.price-view {
+  flex: none;
+  max-width: 100%;
+}
+.price-view-menu > summary {
+  gap: 6px;
+  max-width: 100%;
+}
+.price-view-kicker {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.price-view-kicker::after {
+  content: " :";
+}
+.price-view-current {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.price-view-menu > .price-view-list {
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  min-width: 0;
+  padding: 6px;
+}
+.action-menu > .price-view-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+}
+.action-menu > .price-view-list button:hover {
+  background: var(--ground);
+}
+.price-view-list button > span,
+.price-view-list button > small {
+  grid-column: 1;
+}
+.price-view-list button > small {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+.price-view-list button::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: center;
+  width: 5px;
+  height: 10px;
+  margin-top: -3px;
+  border-right: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  transform: rotate(45deg);
+}
+.price-view-list button[aria-pressed="true"]::after {
+  border-color: var(--mikado);
+}
+.price-view-list button[aria-pressed="true"] > span {
+  color: var(--mikado);
+}
+.action-menu > .price-view-list .price-view-presentation {
+  margin-top: 7px;
+  position: relative;
+}
+.price-view-list .price-view-presentation::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4px;
+  border-top: 1px solid var(--line);
+}
+/* Catalogue et sélection : le titre à gauche, le menu à droite, sur une ligne */
+.catalogue-head,
+.selection-page > .list-header {
+  align-items: center;
+}
+.catalogue-head > .price-view {
+  margin-left: auto;
+}
+/* Fiche produit : le menu à droite du prix, sur la même ligne */
+.product-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.product-price-row > .product-price {
+  margin: 0;
+}
+/* Catalogue du devis : sous le titre du volet, avant la recherche */
+.pane-head > .pane-price-view {
+  order: 4;
+  flex-basis: 100%;
+  margin-top: 8px;
+}
+/* Compte en démonstration : le nom seul, rien à ouvrir */
+.account-static > .account-link {
+  cursor: default;
+}
+@media (max-width: 700px) {
+  .catalogue-head > .price-view {
+    margin-left: 0;
+  }
+}
+/* Bas de page : l'adresse et les liens sur la même ligne de base (audit du
+   07/12/2026 : l'adresse était 3 px plus haut que les liens). */
+@media (min-width: 701px) {
+  .pro-footer {
+    align-items: center;
+  }
+  .pro-footer span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Audit du 07/12/2026, lot 1                                          */
+/* ------------------------------------------------------------------ */
+/* Barre du haut, tablette et téléphone : une seule rangée de 64 px à toutes
+   les largeurs (elle passait sur deux rangées à 320 px, 120 px de haut), le
+   logo à gauche, « Nouveau » et « Menu » calés au bord droit. --nav-h dit
+   cette hauteur à tout ce qui se pose sous la barre (volet catalogue du
+   devis, pastilles du devis) : elle valait 57 px pour une barre de 64 à 120. */
+@media (max-width: 1180px) {
+  :root {
+    --nav-h: 64px;
+  }
+  .pro-app .pro-nav.pro-nav {
+    flex-wrap: nowrap;
+    align-items: center;
+    height: var(--nav-h);
+    min-height: var(--nav-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    gap: 8px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-brand {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-right: auto;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-end {
+    flex: none;
+    margin-left: auto;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-end button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 359px) {
+  .pro-app .pro-nav.pro-nav {
+    padding-left: 16px;
+    padding-right: 16px;
+    gap: 6px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-end {
+    gap: 6px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-new-quote button {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
+    font-size: 13px;
+    letter-spacing: 0.1em;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-toggle {
+    min-width: 68px;
+  }
+}
+/* Devis sous 1000 px : la page défile en entier, la barre du haut reste
+   collée (la hauteur fixe de l'espace de travail la faisait sortir de l'écran
+   après 760 px de défilement). Le volet du catalogue s'ouvre sous la barre. */
+@media (max-width: 1000px) {
+  .pro-app .quote-workspace {
+    height: auto;
+  }
+  .pro-app .catalogue-pane {
+    top: var(--nav-h);
+  }
+}
+/* Pastilles du devis sur téléphone : collées sous la barre, pas dessous. */
+@media (max-width: 700px) {
+  .pro-app .room-index {
+    top: var(--nav-h);
+  }
+}
+/* Ligne de produit sur téléphone : chaque champ tient dans sa colonne
+   (« Remise client % » sortait de la carte de 13 px à 320 px). */
+@container devis (max-width: 520px) {
+  .product-row > label {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-row > label > .field-label {
+    min-width: 0;
+  }
+  .product-row > label input:not([type="checkbox"]):not([type="radio"]) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .product-row .field-label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+/* Libellés d'une ligne de produit : une seule taille, 12 px (« Total HTVA »
+   restait en 10 px à côté de « Quantité » en 12 px). */
+.product-row > label > .field-label,
+.product-row > .line-fixed-price > .field-label,
+.quote-lot .product-row > .line-amount > span:first-child,
+.product-row > .line-amount > span:first-child {
+  font-size: 12px;
+}
+/* « Client et conditions » au doigt : « Modifier » ne touche plus le cadre. */
+@media (hover: none), (max-width: 1000px) {
+  .coords-band > summary {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+/* « Choisir un client » s'arrête au bord de la colonne, comme le texte. */
+s-section .card-title > button.text-button,
+.card-title.card-title .text-button {
+  margin-right: 0;
+}
+/* Une liste déroulante trop étroite finit par « … », jamais coupée net. */
+select {
+  text-overflow: ellipsis;
+}
+/* Fenêtre « Voir la fiche » : libellé au-dessus de la valeur quand la colonne
+   est étroite, et une référence ne se casse plus en quatre morceaux. */
+.product-summary dl > div {
+  grid-template-columns: minmax(96px, 0.8fr) minmax(0, 1.6fr);
+}
+.product-summary dd {
+  overflow-wrap: break-word;
+}
+/* Prix affichés : la liste s'ouvre sous son bouton, du côté où le bouton
+   est posé (à droite dans un en-tête, à gauche ailleurs). */
+.price-view-menu {
+  display: inline-block;
+  max-width: 100%;
+}
+.price-view-menu > .price-view-list {
+  left: 0;
+  right: auto;
+}
+.price-view-menu > .price-view-list.flip {
+  left: auto;
+  right: 0;
+}
+@media (min-width: 701px) {
+  .selection-page > .list-header {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .selection-page > .list-header > .price-view {
+    margin-left: auto;
+  }
+  .catalogue-head .price-view-list,
+  .selection-page > .list-header .price-view-list {
+    left: auto;
+    right: 0;
+  }
+  .catalogue-head .price-view-list.flip,
+  .selection-page > .list-header .price-view-list.flip {
+    left: 0;
+    right: auto;
+  }
+}
+/* Visionneuse photo : une colonne à la largeur de l'écran (sur téléphone
+   elle prenait celle de la photo, 664 px, et s'ouvrait décalée), la photo
+   centrée dans sa scène sans être rognée en bas. */
+dialog.photo-viewer[open] {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 100%;
+}
+.photo-viewer-stage {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.photo-viewer-stage img {
+  max-height: 100%;
+  min-height: 0;
+  justify-self: center;
+  align-self: center;
+}
+@media (max-width: 700px) {
+  .photo-viewer-stage {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+/* Fenêtre ouverte : la page derrière ne défile pas et sa barre de défilement
+   ne laisse pas une bande grise à côté. */
+html:has(dialog.photo-viewer[open]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+/* Fiche produit : le volet « Devis ouvert » tient dans l'écran dès le haut de
+   page (son pied « Ouvrir le devis » passait sous le bord du cadre). */
+.product-layout.with-quote > .quote-panel {
+  top: 24px;
+  max-height: calc(100dvh - 200px);
+}
+/* Tiroir « Menu » ouvert : au-dessus de la barre du bas du catalogue. */
+.pro-app .pro-nav.menu-open {
+  z-index: 70;
+}
+/* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
+   les autres boutons bleus, au lieu de passer en blanc. */
+.pro-app a.button.primary:hover:not(.active, .is-active, [aria-current="page"]),
+.pro-app button.primary:hover:not(:disabled, .active, .is-active) {
+  border-color: var(--mikado-hover);
+  background: var(--mikado-hover);
+  color: #fff;
+}
+/* Accueil : les sous-titres des compteurs passent à la ligne au lieu d'être
+   coupés, et les chiffres restent sur la même ligne d'une carte à l'autre. */
+.dash-stat small {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+/* Listes « Marques » et « Familles » : jamais plus hautes que l'écran. */
+@media (max-width: 700px) {
+  .brand-picker-list {
+    max-height: min(52dvh, 360px);
+  }
+}
+/* Pied de page en bas du cadre quand la page est courte. */
+.pro-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.pro-app > main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+.pro-app > .pro-footer {
+  width: 100%;
+  margin-top: auto;
+}
+.dash-stat > span {
+  flex: 1 0 auto;
+}
+@media (max-width: 700px) {
+  .dash-stat small {
+    line-height: 1.4;
+    min-height: 2.8em;
+  }
+}
+/* Catalogue : le titre à la même hauteur que sur les autres pages (le menu
+   des prix, plus haut que le titre, le faisait descendre de 5 px). */
+@media (min-width: 701px) {
+  .catalogue-head {
+    margin-top: calc((26.4px - var(--control)) / 2);
+  }
+}
+/* Filtres du catalogue sur téléphone : « Toutes les marques » en entier. */
+@media (max-width: 700px) {
+  .catalogue-filters .brand-picker > summary {
+    padding: 0 12px;
+    gap: 4px;
+    font-size: 13px;
+  }
+}
+/* Barre d'ajout de la fiche sur téléphone : le prix en entier ; la
+   destination, déjà dite plus haut dans la page, ne s'y répète pas. */
+.product-sticky-what,
+.product-sticky-what > span {
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .product-sticky-where {
+    display: none;
+  }
+}
+/* Fiche, bloc « Ajouter à » : liste, quantité et bouton de même hauteur et
+   de même rayon. */
+@media (min-width: 701px) {
+  .product-add select {
+    min-height: 44px;
+    border-radius: 8px;
+  }
+  .product-add .qty,
+  .product-add .stepper {
+    border-radius: 8px;
+  }
+}
+/* Menu : l'icône « Réduire » à la hauteur du logo. */
+@media (min-width: 1181px) {
+  .pro-app .pro-nav.pro-nav .nav-collapse {
+    align-self: flex-start;
+    height: 28px;
+    min-height: 28px;
+  }
+}
+/* Volet « Devis ouvert » : « Ouvrir le devis » répond au survol. */
+.quote-panel footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Barre du bas du catalogue : calée sur le contenu de la page. */
+@media (max-width: 1180px) {
+  .pro-app .catalogue-dock {
+    left: var(--gutter, 16px);
+    right: var(--gutter, 16px);
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+}
+@media (min-width: 1181px) {
+  .pro-app .catalogue-dock {
+    left: calc(var(--side) + (100% - var(--side) - 8px) / 2);
+  }
+}
+/* Fil d'Ariane sur téléphone : le nom de la page ouverte, déjà en titre
+   dessous, ne s'y répète pas (il passait seul sur une deuxième ligne). */
+@media (max-width: 700px) {
+  .breadcrumb li:last-child:not(:first-child) {
+    display: none;
+  }
+}
+/* Marques, fenêtre « Modifier » sur téléphone : le logo au-dessus de son
+   bouton, qui sortait de la fenêtre à 320 px. */
+@media (max-width: 420px) {
+  .brand-logo-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Accès, statuts : « Supprimer » en rouge comme les autres actions qui
+   suppriment. */
+.class-table .row-actions button.danger:not(.text-button):not(.primary) {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+/* Pied de page : même largeur que le contenu de la page. */
+.pro-app > .pro-footer {
+  max-width: 1280px;
+}
+/* Pied de page sur tablette : l'adresse sur sa ligne, les liens ensemble
+   dessous (« Conditions de vente » passait seul à la ligne). */
+@media (min-width: 701px) and (max-width: 1000px) {
+  .pro-footer span {
+    flex-basis: 100%;
+  }
+}
+/* Activité : le fil et le parcours partent du même bord que les titres ;
+   les en-têtes « Visites » et « Temps » au-dessus de leurs chiffres. */
+.activity-page .journal {
+  padding-left: 0;
+  padding-right: 0;
+}
+.activity-table th:nth-child(3),
+.activity-table th:nth-child(4) {
+  text-align: right;
+}
+/* Parrainage : 20 px entre les cartes, comme sur les autres pages. */
+.ref-page.ref-page > section.list-card,
+.ref-page.ref-page > section.list-card + section.list-card {
+  margin-top: 0;
+}
+@media (max-width: 700px) {
+  .ref-page .ref-req-lead {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+  .ref-page .ref-empty,
+  .ref-page .ref-link-row {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+.ref-share-buttons .button,
+.ref-share-buttons button {
+  min-height: var(--control);
+}
+/* À facturer : la recherche montre son texte d'aide en entier, et la carte
+   du haut a la marge des cartes du dessous. */
+.invoice-tools {
+  padding: 20px;
+}
+.invoice-tools form > label:has(input[type="search"]) {
+  flex: 0 1 360px;
+}
+.invoice-tools form > label input[type="search"] {
+  width: 100%;
+}
+/* Accès, statuts : les champs sur la ligne des boutons (ils étaient 3 px
+   plus bas). */
+.class-table td input:not([type="checkbox"]):not([type="radio"]),
+.class-table td select,
+.class-table .class-pick select {
+  margin-top: 0;
+}
+/* Listes de devis en cartes (téléphone) : le client part du même bord que
+   le titre. */
+@media (max-width: 700px) {
+  .quote-table td:nth-child(2) {
+    padding-left: 0;
+  }
+}
+/* Connexion : « Mot de passe » à la même distance de son champ que
+   « E-mail ». */
+.auth-card label {
+  display: grid;
+  gap: 6px;
+}
+/* Marques sur téléphone : le nom d'une marque sans logo ne se coupe plus au
+   milieu du mot (« &TRADITI / ON »). */
+@media (max-width: 700px) {
+  .brand-cover {
+    padding: 4px;
+  }
+  .brand-cover .brand-wordmark,
+  .brand-wordmark {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: none;
+  }
+}
+/* Accès en cartes (tablette, téléphone) : une carte par personne, sans trait
+   à l'intérieur ni retrait ; un seul trait sépare deux personnes. */
+@media (max-width: 900px) {
+  .pro-app .quote-table.user-table tr {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .pro-app .quote-table.user-table td,
+  .pro-app .quote-table.user-table tr > td:nth-child(n) {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .pro-app .quote-table.user-table td a {
+    min-height: 24px;
+  }
+}
+/* Audit automatique : tailles de texte de la charte, curseurs, contrastes. */
+.sync-line,
+.ref-req-lead,
+.signup-login {
+  font-size: 13px;
+}
+.ref-form .field-hint,
+.cabinet-form .field-hint,
+.field-hint {
+  font-size: 12px;
+}
+.account-hero-mark {
+  font-size: 16px;
+}
+select:disabled,
+input:disabled,
+button:disabled {
+  cursor: not-allowed;
+}
+button.product-thumb-button:not(:disabled),
+button.mood-photo:not(:disabled) {
+  cursor: pointer;
+}
+.pro-app .line-margin,
+.quote-lot .product-row > .line-amount > .line-margin {
+  font-size: 12px;
+}
+.room-index > a,
+.room-index > button {
+  font-size: 14px;
+}
+.activity-page strong > em,
+.dash-stat strong > em {
+  font-size: 16px;
+}
+/* Mentions légales et conditions : un lien dans le texte fait 24 px de haut
+   au moins (cible tactile). */
+.terms-card p a,
+.terms-card li a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+/* Parrainage, carte bleue : libellés des chiffres lisibles (4,5 pour 1). */
+.ref-hero .ref-stat dt,
+.ref-hero-stats .ref-stat dt {
+  color: #dbe2f1;
+}
+.ref-section-head:has(#ref-link-title) + p.muted {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+@media (min-width: 701px) {
+  .ref-section-head:has(#ref-link-title) + p.muted {
+    margin-left: 20px;
+    margin-right: 20px;
+  }
+}
+/* Ligne de produit sur téléphone : « Remise % » tient dans sa colonne. */
+@container devis (max-width: 520px) {
+  .product-row .field-label > .remise-detail {
+    display: none;
+  }
+}
+/* Simulateur de parrainage, carte sombre : titre clair (il était gris sur noir). */
+.ref-sim #ref-sim-title {
+  color: #d9d9d6;
+}
+
+/* ------------------------------------------------------------------ */
+/* Audit du 07/12/2026, lot 2                                          */
+/* ------------------------------------------------------------------ */
+/* Mood board, barre d'outils : aucun outil caché. « Retirer », « Annuler »
+   et « Rétablir » en icônes sous 1680 px ; s'il manque encore de la place,
+   les outils passent sur une deuxième rangée au lieu de défiler sans signe
+   (« Agrandir » et « Aligner » étaient cachés sous « Retirer » à 1280 px). */
+@media (max-width: 1679px) {
+  .mood-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .mood-toolbar button.mood-history {
+    width: var(--compact);
+    padding: 0;
+  }
+}
+.mood-toolbar,
+.mood-page .mood-toolbar {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.mood-toolbar > .mood-tools {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .mood-tools > .mood-sep {
+    display: none;
+  }
+}
+.mood-tools,
+.mood-tools.has-more {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  overflow-x: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Rayon de photos : le nom sur deux lignes, pour distinguer deux produits
+   qui commencent pareil. */
+.mood-photo-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+  min-height: 2.6em;
+}
+@media (max-width: 700px) {
+  .mood-toolbar,
+  .mood-page .mood-toolbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .mood-toolbar > .mood-tools {
+    flex: 1 1 100%;
+  }
+}
+/* Catalogue du devis en volet (tablette, téléphone) : voile sur le devis. */
+.pane-scrim {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .pane-scrim {
+    display: block;
+    position: fixed;
+    z-index: 44;
+    inset: var(--nav-h) 0 0 0;
+    background: rgba(17, 17, 17, 0.32);
+  }
+}
+/* Devis : 12 px entre « Ajouter un produit » et « Ajouter une ligne
+   personnalisée » (44 px avant, pour 8 px entre deux lignes). */
+.quote-lot:has(+ button.add-action) {
+  margin-bottom: 0;
+}
+/* Au doigt, tous les boutons d'ajout du devis font 44 px. */
+@media (hover: none) {
+  .quote-editor button.add-action {
+    min-height: 44px;
+  }
+}
+/* Pied d'une ligne de produit : « + Proposer une alternative » part du même
+   bord que les champs au-dessus (le libellé était 13 px en retrait). */
+@container devis (min-width: 521px) {
+  .alternative-group > .group-footer {
+    padding-left: 10px;
+  }
+}
+.activity-page .dash-section-head h2 {
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Audit du 07/12/2026, lot 3 (deuxième passage à l'œil)                */
+/* ------------------------------------------------------------------ */
+/* Listes « Marques » et « Familles » du volet catalogue : dans l'écran
+   jusqu'à 1000 px de large. */
+@media (max-width: 1000px) {
+  .brand-picker-list {
+    max-height: min(52dvh, 360px);
+  }
+}
+/* Pied d'une ligne de produit : « Organiser » reste sur la rangée à 1280 px. */
+@container devis (min-width: 521px) {
+  .quote-lot .group-footer {
+    column-gap: 4px;
+  }
+}
+/* Barre d'outils du devis : le libellé masqué ne garde pas sa place. */
+.section-toolbar > span.muted {
+  display: none;
+}
+/* Sous 1000 px, « Ajouter des produits » ouvre le catalogue : le bouton
+   « Catalogue » en double au-dessus du titre s'efface. */
+@media (max-width: 1000px) {
+  .quote-pane > .catalogue-toggle {
+    display: none;
+  }
+}
+/* Mood board : liste des styles sur la rangée des boutons, sans séparateur
+   orphelin en début de rangée. */
+.mood-toolbar select {
+  margin-top: 0;
+}
+.mood-tools > .mood-sep {
+  display: none;
+}
+.mood-toolbar > .mood-toolbar-end {
+  padding: 4px 0;
+  margin: -4px 0;
+}
+/* Mood board sur ordinateur : la barre garde sa hauteur d'une rangée ; les
+   outils d'un élément choisi s'ouvrent par-dessus le haut de la planche, qui
+   ne saute plus au clic. */
+@media (min-width: 1001px) {
+  .mood-stage > .mood-toolbar {
+    position: relative;
+    z-index: 6;
+    height: 38px;
+    overflow: visible;
+  }
+  .mood-toolbar > .mood-tools {
+    align-self: flex-start;
+    border-radius: 10px;
+    background: var(--surface);
+    outline: 6px solid var(--surface);
+    margin-left: 0;
+    padding-left: 0;
+  }
+}
+/* Fiche, volet « Devis ouvert » : les deux actions du pied sur une ligne
+   chacune, sans se chevaucher. */
+.quote-panel footer {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.quote-panel footer a,
+.quote-panel footer button {
+  white-space: nowrap;
+}
+.quote-panel footer form,
+.quote-panel footer button.text-button {
+  margin-left: 0;
+}
+/* Cartes du catalogue sur téléphone étroit : le titre garde ses dimensions. */
+@media (max-width: 359px) {
+  .catalogue-card strong {
+    -webkit-line-clamp: 6;
+  }
+}
+/* Catalogue : les prix d'une rangée sur la même ligne, quel que soit le
+   nombre de lignes du titre. */
+.catalogue-grid > li,
+.catalogue-grid > .catalogue-item {
+  display: flex;
+  flex-direction: column;
+}
+.catalogue-grid .catalogue-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.catalogue-grid .catalogue-meta {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.catalogue-grid .catalogue-meta > .catalogue-row {
+  margin-top: auto;
+}
+/* Sélection : « Échantillon / Retirer » en bas de chaque carte. */
+.selection-card {
+  display: flex;
+  flex-direction: column;
+}
+.selection-card > .selection-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.selection-body > .selection-row-actions {
+  margin-top: auto;
+}
+/* Fiche à 320 px : le bloc « Caractéristiques » reste dans la colonne. */
+.product-specs > * {
+  min-width: 0;
+}
+/* Fiche, bloc « Ajouter à » au doigt : mêmes hauteur et rayon partout. */
+@media (max-width: 1000px), (hover: none) {
+  .product-add select,
+  .product-add .qty,
+  .product-add .stepper,
+  .product-add button.primary {
+    min-height: 44px;
+    border-radius: 8px;
+  }
+}
+/* Barre d'ajout de la fiche à 320 px : le prix et « HTVA » en entier. */
+@media (max-width: 359px) {
+  .product-sticky .stepper {
+    display: none;
+  }
+}
+.product-sticky {
+  padding-left: var(--gutter, 16px);
+  padding-right: var(--gutter, 16px);
+}
+/* Activité : « Parcours » part du même bord que son titre. */
+.activity-page .activity-funnel,
+.activity-page .activity-pages {
+  padding-left: 0;
+  padding-right: 0;
+}
+@media (max-width: 700px) {
+  .activity-table td {
+    padding-left: 0;
+  }
+}
+/* Marques : « Visible / Modifier » en bas de chaque carte, sur une ligne
+   d'une carte à l'autre. */
+.brand-card .brand-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.brand-card .brand-body > .brand-admin {
+  margin-top: auto;
+}
+/* Carte bleue du parrainage : contour de focus blanc, visible sur le bleu. */
+.ref-hero .button:focus-visible,
+.ref-hero button:focus-visible,
+.ref-hero a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* « Menu » et « Fermer » de même largeur : « Nouveau devis » ne bouge plus. */
+@media (max-width: 1180px) {
+  .pro-app .pro-nav.pro-nav .pro-nav-toggle {
+    width: 84px;
+    min-width: 84px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+@media (max-width: 359px) {
+  .pro-app .pro-nav.pro-nav .pro-nav-toggle {
+    width: 72px;
+    min-width: 72px;
+  }
+}
+/* Inscription : champs de 44 px, comme sur la page de connexion. */
+.ref-landing-card input:not([type="checkbox"]):not([type="radio"]),
+.ref-landing-card select {
+  min-height: 44px;
+}
+/* Listes de devis en cartes (téléphone) : montant et statut au bord droit. */
+@media (max-width: 700px) {
+  .quote-table td:last-child,
+  .quote-table td:nth-child(3),
+  .quote-table td:nth-child(4) {
+    padding-right: 0;
+  }
+}
+
+/* Volet « Devis ouvert » de la fiche : un seul bord gauche. Les lignes gardent
+   leur fond de sélection, qui déborde de 6 px au lieu de rentrer le contenu. */
+.quote-panel ul > li {
+  margin-inline: -6px;
+}
+.quote-panel footer .text-button {
+  padding-inline: 0;
+  margin-inline: 0;
+}
+
+/* Ligne produit d'un devis : quantité, prix, remise et total posés sur la même
+   ligne (ils étaient décalés de 2 px chacun), et le champ remise reste dans sa
+   colonne au lieu de mordre sur l'écart avec le total. */
+.product-row > label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.product-row > label input {
+  min-width: 0;
+  width: 100%;
+}
+.product-row .line-fixed-price {
+  row-gap: 6px;
+}
+@media (hover: none), (max-width: 1000px) {
+  .product-row > .line-fixed-price > :nth-child(2) {
+    min-height: 44px;
+  }
+}
+.product-row.product-row > .line-amount > span:first-child {
+  margin-bottom: 8px;
+}
+
+/* Titre de pièce : son texte part du même bord que les cartes en dessous. */
+.lot-heading.lot-heading input:not([type="checkbox"]) {
+  margin-left: -7px;
+}
+
+/* Volet « Devis ouvert » : l'en-tête et le pied restent en place, seule la
+   liste défile. Plus aucune ligne à moitié cachée sous « Ouvrir le devis ». */
+.quote-panel.quote-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.quote-panel > header,
+.quote-panel > footer {
+  flex: none;
+}
+.quote-panel > .quote-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+.quote-panel.quote-panel > footer {
+  position: static;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-top: 1px solid var(--line, #eee);
+}
+
+/* Menu replié en icônes : sur Marques, Sélection ou À facturer, l'icône de la
+   rubrique parente reste allumée. Sinon aucune icône ne dit où l'on est. */
+@media (min-width: 1181px) {
+  .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active {
+    background: #fff;
+    color: var(--ink);
   }
 }

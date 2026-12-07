@@ -1,7 +1,9 @@
+import { tidy } from "../domain/typography";
 import { useEffect, useState } from "react";
 import { Link, redirect, type LoaderFunctionArgs } from "react-router";
 import { canCreateQuotes, context } from "../services/context.server";
 import { pageTitle } from "../domain/brand";
+import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { sized } from "../components/catalog/image";
 import {
@@ -48,9 +50,10 @@ export default function Selection() {
           <p className="muted">
             Les finitions mises de côté depuis le catalogue, telles qu'elles
             étaient à l'ajout. Gardées dans ce navigateur. Les prix suivent
-            l'affichage choisi en haut de page.
+            l'affichage choisi ici.
           </p>
         </div>
+        <PriceViewMenu />
         {items.length > 0 && (
           <div className="selection-actions">
             <button type="button" onClick={() => window.print()}>
@@ -93,14 +96,14 @@ export default function Selection() {
                   <Link
                     to={`/app/catalogue/${p.productId}?variante=${p.variantId.split("/").pop()}`}
                   >
-                    <strong>{p.title}</strong>
+                    <strong>{tidy(p.title)}</strong>
                   </Link>
                   {p.finish && <span>{p.finish}</span>}
                   <dl>
                     <dt>Réf.</dt>
                     <dd>{p.sku || "—"}</dd>
                     <dt>Dimensions</dt>
-                    <dd>{p.dimensions || "non renseignées"}</dd>
+                    <dd>{p.dimensions ? tidy(p.dimensions) : "non renseignées"}</dd>
                     <dt>Prix</dt>
                     <dd>
                       <CataloguePrice cents={p.price} className="inline" />
