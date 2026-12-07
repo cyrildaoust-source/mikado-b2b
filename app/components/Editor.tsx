@@ -141,7 +141,10 @@ export default function Editor({
   ordersEditable = false,
   previewSeller = null,
   leadTimes = {},
+  canQuote = true,
 }: {
+  /** Le compte peut créer des devis (le compte Mikado Deco, non). */
+  canQuote?: boolean;
   /** Délai de la marque par variante Shopify (référence en démo), mis en forme. */
   leadTimes?: Record<string, string>;
   /** En-tête de l'aperçu du PDF : l'émetteur du devis, sans le logo en base64. */
@@ -1586,12 +1589,16 @@ export default function Editor({
                     false;
               }}
             >
-              <button
-                disabled={busy || dirty}
-                onClick={() => send("duplicate")}
-              >
-                {legacy ? "Créer une copie B2B" : "Dupliquer le devis"}
-              </button>
+              {/* Le compte Mikado Deco ne crée pas de devis : le bouton menait
+                  à une erreur 403 (07/12/2026). */}
+              {canQuote && (
+                <button
+                  disabled={busy || dirty}
+                  onClick={() => send("duplicate")}
+                >
+                  {legacy ? "Créer une copie B2B" : "Dupliquer le devis"}
+                </button>
+              )}
               {ready && !locked && (
                 <button
                   disabled={busy || dirty}
