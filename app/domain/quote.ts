@@ -764,15 +764,21 @@ export const DEFAULT_DEPOSIT_PERCENT = 40;
 /**
  * Base des frais au pourcentage (livraison + montage) : produits retenus et
  * options cochées rattachées à un produit, une option étant un produit acheté
- * en plus. Les prestations sans produit n'y entrent pas.
+ * en plus. Les prestations sans produit n'y entrent pas, ni une ligne dont
+ * « Article à livrer » est décoché (audit du 07/12/2026 : elle augmentait
+ * les frais de livraison).
  */
 function chargeBase(s: {
   groups: { id: string; selected: string; items: z.infer<typeof lineSchema>[] }[];
   extras: (z.infer<typeof lineSchema> & { selected: boolean; parent?: string })[];
 }): number {
+  const shipped = (l: z.infer<typeof lineSchema>) =>
+    expandLine(l)
+      .filter((p) => p.requiresShipping !== false)
+      .reduce((n, p) => n + lineTotal(p), 0);
   return (
     s.groups.reduce(
-      (n, g) => n + lineTotal(g.items.find((i) => i.id === g.selected)!),
+      (n, g) => n + shipped(g.items.find((i) => i.id === g.selected)!),
       0,
     ) +
     s.extras
@@ -782,7 +788,7 @@ function chargeBase(s: {
           e.chargePercent === null &&
           s.groups.some((g) => g.id === e.parent),
       )
-      .reduce((n, e) => n + lineTotal(e), 0)
+      .reduce((n, e) => n + shipped(e), 0)
   );
 }
 /** Mode de calcul d'une prestation. Vers le pourcentage, le montant fixe est

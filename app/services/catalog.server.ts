@@ -159,7 +159,22 @@ const numeric = (gid: string) => gid.split("/").pop() || "";
 export const finish = (title: string) =>
   title === "Default Title" ? "" : dashed(title);
 
-type RawListed = RawCard & { variants: { nodes: { id: string; title: string }[] } };
+type RawListed = RawCard & {
+  variants: { nodes: { id: string; title: string; sku?: string | null }[] };
+};
+
+/** Variante dont la référence est exactement celle cherchée : la carte la
+ * présélectionne (audit du 07/12/2026). Sinon la première. */
+export function searchedVariant<V extends { sku?: string | null }>(
+  variants: V[],
+  q?: string,
+): { variant: V; exact: boolean } {
+  const ref = (q || "").trim().toLowerCase();
+  const hit = ref
+    ? variants.find((v) => (v.sku || "").trim().toLowerCase() === ref)
+    : undefined;
+  return { variant: hit ?? variants[0], exact: Boolean(hit) };
+}
 
 /** Catalogue pro : une carte par produit, sa photo principale (le packshot),
  * et ses finitions à choisir au moment de l'ajout. Rien ne change dans Shopify. */
@@ -183,9 +198,9 @@ export async function listCatalog(
     };
   }>(
     admin,
-    `query Catalog($query: String!, $after: String, $sort: ProductSortKeys!, $first: Int!) {
+    `query Catalog($query: String!, $after: String, $sort: ProductSortKeys!, $first: Int!, $variants: Int!) {
       products(first: $first, after: $after, query: $query, sortKey: $sort) {
-        nodes { ${cardFields} variants(first: 1) { nodes { id title } } }
+        nodes { ${cardFields} variants(first: $variants) { nodes { id title sku } } }
         pageInfo { hasNextPage endCursor }
       }
     }`,
@@ -194,12 +209,17 @@ export async function listCatalog(
       after: filters.after || null,
       first: CATALOG_PAGE,
       sort: filters.q?.trim() ? "RELEVANCE" : "TITLE",
+      // Une recherche peut viser une référence : il faut les variantes pour la trouver.
+      variants: filters.q?.trim() ? 100 : 1,
     },
   );
   return {
     items: data.products.nodes
       .filter((p) => isVisible(p, rules) && p.variants.nodes.length)
-      .map((p) => listedCard(card(p, info.taxesIncluded), p.variants.nodes[0])),
+      .map((p) => {
+        const { variant, exact } = searchedVariant(p.variants.nodes, filters.q);
+        return listedCard(card(p, info.taxesIncluded), variant, exact);
+      }),
     next: data.products.pageInfo.hasNextPage
       ? data.products.pageInfo.endCursor
       : null,
@@ -207,16 +227,18 @@ export async function listCatalog(
 }
 
 /** Carte du catalogue : l'identifiant est celui de la première variante, ajoutée
- * telle quelle quand le produit n'a qu'une finition. */
+ * telle quelle quand le produit n'a qu'une finition. Une référence cherchée
+ * exactement donne sa variante, nommée sur la carte et présélectionnée. */
 function listedCard(
   c: CatalogCard,
   first: { id: string; title: string },
+  exact = false,
 ): CatalogVariantCard {
   return {
     ...c,
     id: first.id,
     variantNumericId: numeric(first.id),
-    variantTitle: c.variants > 1 ? "" : finish(first.title),
+    variantTitle: c.variants > 1 && !exact ? "" : finish(first.title),
   };
 }
 
@@ -567,13 +589,15 @@ function demoList(
       .filter((p) => isVisible(p, rules))
       .filter((p) => !filters.vendors?.length || filters.vendors.includes(p.vendor))
       .filter((p) => !types.length || types.includes(p.productType))
-      .map(({ description: _d, images: _i, options: _o, specs: _s, models3d: _m, priceCategories: _pc, productVariants, ...c }) =>
-        listedCard(c, productVariants[0]),
-      )
-      // Chaque mot cherché doit se trouver, comme dans la recherche Shopify.
+      // Chaque mot cherché doit se trouver, comme dans la recherche Shopify
+      // (qui cherche aussi dans les références).
       .filter((p) => {
-        const text = `${p.title} ${p.vendor} ${p.productType}`.toLowerCase();
+        const text = `${p.title} ${p.vendor} ${p.productType} ${p.productVariants.map((v) => v.sku).join(" ")}`.toLowerCase();
         return q.split(/\s+/).filter(Boolean).every((w) => text.includes(w));
+      })
+      .map(({ description: _d, images: _i, options: _o, specs: _s, models3d: _m, priceCategories: _pc, productVariants, ...c }) => {
+        const { variant, exact } = searchedVariant(productVariants, q);
+        return listedCard(c, variant, exact);
       });
   const start = Number(filters.after) || 0,
     end = start + CATALOG_PAGE;
