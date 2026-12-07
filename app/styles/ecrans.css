@@ -4,28 +4,6 @@
    fuir ailleurs : une classe stylée seule s'applique à tous les écrans qui la
    posent (bug de la fiche produit, PR 91 ; voir tests/css-collisions.test.ts). */
 
-/* Barre du haut, vue Mikado Deco (dix liens) entre 1181 et 1439 px : « Nouveau
-   devis » sortait de l'écran (portable 13 pouces, 1280 et 1366 px). Les liens se
-   resserrent et « Nouveau devis » devient « Nouveau », comme sur iPad. */
-@media (min-width: 1181px) and (max-width: 1439px) {
-  .pro-nav:has(.pro-nav-links > a:nth-child(9)) {
-    column-gap: 8px;
-  }
-  .pro-nav:has(.pro-nav-links > a:nth-child(9)) .pro-nav-links > a {
-    padding-inline: 7px;
-  }
-  .pro-nav:has(.pro-nav-links > a:nth-child(9)) .nav-new-suffix,
-  .pro-nav:has(.pro-nav-links > a:nth-child(9)) .account-name {
-    display: none;
-  }
-}
-@media (min-width: 1181px) and (max-width: 1279px) {
-  .pro-nav:has(.pro-nav-links > a:nth-child(9)) .pro-nav-links > a {
-    padding-inline: 5px;
-    font-size: 12px;
-  }
-}
-
 /* Devis, « Modalités de paiement » : le choix était coupé (« Acompte de 40 %,
    solde a »). Le menu prend toute la largeur, l'acompte passe dessous. */
 .fields > label:has(> select):has(option[value="deposit40"]) {
@@ -304,4 +282,110 @@
   max-width: 100%;
   min-height: 36px;
   font-weight: 600;
+}
+
+/* Menu à gauche sur grand écran (demande de Cyril, 07/12/2026) : la colonne
+   de systeme.css revient. Le compte descend en bas, sous le choix de prix. */
+@media (min-width: 1181px) {
+  .pro-nav .pro-nav-end .account-link {
+    order: 4;
+    margin-top: 12px;
+    padding: 12px 8px 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .pro-nav .pro-price-toggle {
+    width: 100%;
+  }
+  .pro-app:has(.quote-workspace) .pro-nav .pro-nav-end .account-link {
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .pro-app:has(.quote-workspace) .pro-nav .account-name {
+    display: none;
+  }
+}
+
+/* Mot de passe : bouton « Afficher » dans le champ, pour voir ce qu'on tape. */
+.password-field {
+  position: relative;
+  display: block;
+}
+.password-field > input {
+  width: 100%;
+  padding-right: 84px;
+}
+.password-field > .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.password-field > .password-toggle:hover {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+/* Devis sur grand écran : la colonne se réduit à ses icônes. Le logo devient
+   « M », le choix des prix affichés tient dans une pastille « € ». */
+@media (min-width: 1181px) {
+  .pro-app:has(.quote-workspace) .pro-nav .pro-brand .mk-wordmark {
+    font-size: 0;
+    letter-spacing: 0;
+  }
+  .pro-app:has(.quote-workspace) .pro-nav .pro-brand .mk-wordmark::before {
+    content: "M";
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .pro-app:has(.quote-workspace) .pro-nav .price-menu > summary {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+    font-size: 0;
+  }
+  .pro-app:has(.quote-workspace) .pro-nav .price-menu > summary::before {
+    content: "€";
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .pro-app:has(.quote-workspace) .pro-nav .pro-nav-end .account-link {
+    margin-top: auto;
+  }
+}
+
+/* Choix des prix dans la colonne : le menu s'ouvre vers le haut, au-dessus du
+   bouton, et sort de la colonne au lieu d'y être coupé. */
+@media (min-width: 1181px) {
+  .pro-app .pro-nav,
+  .pro-app:has(.quote-workspace) .pro-nav.pro-nav {
+    overflow: visible;
+    z-index: 60;
+  }
+  .pro-app:has(.quote-workspace) .pro-nav .price-menu > summary::after {
+    display: none;
+  }
+  .pro-nav .price-menu > .price-menu-list,
+  .pro-nav .price-menu > .price-menu-list.flip {
+    top: auto;
+    bottom: calc(100% + 6px);
+    left: 0;
+    right: auto;
+  }
 }

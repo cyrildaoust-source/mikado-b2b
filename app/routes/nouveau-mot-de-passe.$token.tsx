@@ -15,6 +15,7 @@ import {
   startSession,
 } from "../services/auth.server";
 import { pageTitle, APP_NAME } from "../domain/brand";
+import { PasswordField } from "../components/PasswordField";
 
 export const meta = () => [{ title: pageTitle("Nouveau mot de passe") }];
 
@@ -67,9 +68,8 @@ export default function NouveauMotDePasse() {
             />
             <label>
               Nouveau mot de passe (10 caractères au moins)
-              <input
+              <PasswordField
                 name="password"
-                type="password"
                 autoComplete="new-password"
                 minLength={10}
                 required
@@ -78,9 +78,8 @@ export default function NouveauMotDePasse() {
             </label>
             <label>
               Confirmer le mot de passe
-              <input
+              <PasswordField
                 name="confirm"
-                type="password"
                 autoComplete="new-password"
                 minLength={10}
                 required

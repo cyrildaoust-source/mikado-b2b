@@ -16,6 +16,7 @@ import {
   TooManyAttempts,
 } from "../services/auth.server";
 import { pageTitle, APP_NAME } from "../domain/brand";
+import { PasswordField } from "../components/PasswordField";
 
 export const meta = () => [{ title: pageTitle("Connexion") }];
 
@@ -62,9 +63,8 @@ export default function Connexion() {
         </label>
         <label>
           Mot de passe
-          <input
+          <PasswordField
             name="password"
-            type="password"
             autoComplete="current-password"
             required
           />
