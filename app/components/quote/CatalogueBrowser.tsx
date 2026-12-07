@@ -488,7 +488,18 @@ export function CatalogueBrowser({
                     </div>
                     <div className="catalogue-meta">
                       <small>{p.vendor}</small>
-                      <strong title={p.title}>{p.title}</strong>
+                      {/* La fiche complète s'ouvre dans un nouvel onglet : le devis
+                          reste en place (audit du 07/12/2026). */}
+                      <a
+                        className="catalogue-sheet"
+                        href={`/app/catalogue/${p.numericId}${p.variants > 1 && !p.variantTitle ? "" : `?variante=${p.variantNumericId}`}`}
+                        target="_blank"
+                        rel="noopener"
+                        draggable={false}
+                        title={`Ouvrir la fiche de ${p.title} dans un nouvel onglet`}
+                      >
+                        <strong>{p.title}</strong>
+                      </a>
                       <span className="catalogue-row">
                         <span className="catalogue-finish">
                           {p.variants > 1 && !p.variantTitle
@@ -505,6 +516,16 @@ export function CatalogueBrowser({
                       {p.leadTime && (
                         <small className="catalogue-lead">{p.leadTime}</small>
                       )}
+                      <a
+                        className="catalogue-sheet-link"
+                        href={`/app/catalogue/${p.numericId}${p.variants > 1 && !p.variantTitle ? "" : `?variante=${p.variantNumericId}`}`}
+                        target="_blank"
+                        rel="noopener"
+                        draggable={false}
+                        aria-label={`Fiche produit de ${p.title}, nouvel onglet`}
+                      >
+                        Fiche produit ↗
+                      </a>
                     </div>
                   </div>
                 </li>
