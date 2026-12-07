@@ -432,6 +432,16 @@ test("frais proportionnels : produits retenus après remise, sans cumul des opti
   assert.equal(s.extras[0].price, 10800);
   assert.equal(fiscalTotals(s).net, 370800);
 });
+test("une ligne « à ne pas livrer » n'augmente pas les frais de livraison", () => {
+  let s = fixture();
+  s.extras[0].chargePercent = 3;
+  s = repriceExtras(s);
+  const before = s.extras[0].price;
+  s.groups[0].items.forEach((i) => (i.requiresShipping = false));
+  s = repriceExtras(s);
+  assert.ok(s.extras[0].price < before);
+  assert.equal(s.extras[0].price, 0);
+});
 test("un prix de frais transmis par le navigateur est recalculé côté serveur", () => {
   const s = fixture();
   s.extras[0].chargePercent = 3;

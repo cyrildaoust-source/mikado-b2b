@@ -121,3 +121,14 @@ test("les photos Shopify sont demandées à la bonne taille", () => {
   assert.equal(sized("data:image/svg+xml,abc", 600), "data:image/svg+xml,abc");
   assert.equal(sized("https://example.com/a.jpg", 600), "https://example.com/a.jpg");
 });
+
+test("une référence cherchée exactement présélectionne sa finition", async () => {
+  const { searchedVariant } = await import("../app/services/catalog.server");
+  const vs = [
+    { id: "a", sku: "HKL-1" },
+    { id: "b", sku: "HKL-2" },
+  ];
+  assert.deepEqual(searchedVariant(vs, " hkl-2 "), { variant: vs[1], exact: true });
+  assert.deepEqual(searchedVariant(vs, "HKL"), { variant: vs[0], exact: false });
+  assert.deepEqual(searchedVariant(vs, ""), { variant: vs[0], exact: false });
+});

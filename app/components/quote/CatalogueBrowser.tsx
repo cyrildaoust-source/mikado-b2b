@@ -491,7 +491,7 @@ export function CatalogueBrowser({
                       <strong title={p.title}>{p.title}</strong>
                       <span className="catalogue-row">
                         <span className="catalogue-finish">
-                          {p.variants > 1
+                          {p.variants > 1 && !p.variantTitle
                             ? `${p.variants} finitions`
                             : p.variantTitle}
                         </span>

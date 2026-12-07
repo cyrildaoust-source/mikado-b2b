@@ -393,7 +393,7 @@ export default function Catalogue() {
                 </button>
               )}
               <Link
-                to={`/app/catalogue/${p.numericId}${p.variants > 1 ? "" : `?variante=${p.variantNumericId}`}`}
+                to={`/app/catalogue/${p.numericId}${p.variants > 1 && !p.variantTitle ? "" : `?variante=${p.variantNumericId}`}`}
                 className="catalogue-card"
               >
                 <div className="catalogue-photo">
@@ -415,7 +415,7 @@ export default function Catalogue() {
                   <strong title={p.title}>{p.title}</strong>
                   <span className="catalogue-row">
                     <span className="catalogue-finish">
-                      {p.variants > 1 ? `${p.variants} finitions` : p.variantTitle}
+                      {p.variants > 1 && !p.variantTitle ? `${p.variants} finitions` : p.variantTitle}
                     </span>
                     <span className="catalogue-price">
                       <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} />
