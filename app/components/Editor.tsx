@@ -578,6 +578,22 @@ export default function Editor({
     });
     return true;
   }
+  // Lot visé dans le catalogue : son nom suit le devis (renommé, ou nommé
+  // d'après ses produits), sinon le bandeau gardait l'ancien nom.
+  const targetLotName =
+    catalogueTarget?.mode === "lot"
+      ? s.groups
+          .flatMap((g) => g.items)
+          .find((i) => i.id === catalogueTarget.group)?.name
+      : undefined;
+  useEffect(() => {
+    if (
+      catalogueTarget?.mode === "lot" &&
+      targetLotName &&
+      targetLotName !== catalogueTarget.name
+    )
+      onCatalogueTarget?.({ ...catalogueTarget, name: targetLotName, quiet: true });
+  }, [targetLotName, catalogueTarget, onCatalogueTarget]);
   const addCardRef = useRef(addCard);
   addCardRef.current = addCard;
   useEffect(() => {
@@ -1858,9 +1874,10 @@ export default function Editor({
           flottante qui couvrait les lignes (Cyril, 03/12/2026). */}
       {!embedded && sections.length > 0 && (
         <nav className="lot-summary" aria-label="Sommaire des pièces">
-          <strong>{sections.length > 1 ? "Vos pièces" : "Total"}</strong>
+          {sections.length > 1 && <strong>Vos pièces</strong>}
           <div>
-            {sections.map((section, index) => (
+            {/* Une seule pièce : sa carte répétait le total, seul le total reste. */}
+            {sections.length > 1 && sections.map((section, index) => (
               <a key={section.id} href={`#lot-${section.id}`}>
                 <span>
                   {index + 1}. {section.title}
