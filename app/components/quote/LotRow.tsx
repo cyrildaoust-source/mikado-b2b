@@ -118,13 +118,11 @@ export function LotRow({
           </span>
           {base && (
             <span className="alternative-caption">
-              {/* Écart de prix avec le premier choix. « 0,00 € HTVA pour 2
-                  unités » ne se comprenait pas (Cyril, 07/12/2026). */}
+              {/* Écart de prix avec le premier choix. toujours signé et nommé : « 0,00 € HTVA
+                  pour 2 unités » ne se comprenait pas (Cyril, 07/12/2026). */}
               {lot.qty !== base.qty
                 ? `${lot.qty} lot${lot.qty > 1 ? "s" : ""} · ${money(lineTotal(lot))} HTVA`
-                : lineTotal(lot) === lineTotal(base)
-                  ? "Même prix que le premier choix"
-                  : `${signedMoney(lineTotal(lot) - lineTotal(base))} HTVA par rapport au premier choix`}
+                : `${lineTotal(lot) === lineTotal(base) ? "+" : ""}${signedMoney(lineTotal(lot) - lineTotal(base))} HTVA par rapport au premier choix`}
             </span>
           )}
           {onSelect && (
