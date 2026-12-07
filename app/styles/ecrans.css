@@ -402,24 +402,60 @@
     display: none;
   }
 }
-/* Ordinateur : barre latérale toujours ouverte, sans glissement ni survol,
-   sur le modèle de l'admin Shopify (Cyril, 07/12/2026) : fond gris clair,
-   lignes de 28 px, icônes de 16 px, page active sur fond blanc aux coins de
-   8 px, sous-pages de la section active en retrait, compte en bas. */
+/* Ordinateur : la structure de l'admin Shopify relevée sur les captures de
+   Cyril (07/12/2026), dans les couleurs de Mikado Pro. Colonne de 220 px sur
+   le fond gris de l'outil, page dans un panneau blanc aux coins de 12 px ;
+   au clic sur le logo ou l'icône de panneau, la colonne se réduit à un rail
+   d'icônes de 60 px, et le choix est gardé. Lignes de 28 px tous les 30 px,
+   icône dans une case de 20 px à 8 px du bord, libellé à 46 px, sous-pages
+   alignées sur les libellés, compte et réglages en bas. Pas de glissement au
+   survol : seul le fond change. */
 @media (min-width: 1181px) {
   :root,
   .pro-app:has(.quote-workspace) {
-    --side: 240px;
+    --side: 220px;
+  }
+  .pro-app:has(.pro-nav.is-collapsed) {
+    --side: 60px;
+  }
+  html,
+  body {
+    background: var(--ground);
+  }
+  /* Le panneau blanc derrière la page, et son cadre gris par-dessus, qui
+     arrondit les coins quand la page défile. */
+  .pro-app::before,
+  .pro-app::after {
+    content: "";
+    position: fixed;
+    inset: 8px 8px 8px var(--side);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  .pro-app::before {
+    z-index: -1;
+    background: var(--surface);
+  }
+  .pro-app::after {
+    z-index: 50;
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      0 0 0 40px var(--ground);
+  }
+  .pro-app {
+    isolation: isolate;
+    padding-right: 8px;
   }
   .pro-app .pro-nav.pro-nav {
     z-index: 60;
-    width: 240px;
+    width: var(--side);
     align-items: stretch;
-    padding: 12px 12px 10px;
+    padding: 14px 14px 12px;
     overflow-x: hidden;
     overflow-y: auto;
     border-right: 0;
-    background: #ebebeb;
+    background: var(--ground);
+    -webkit-font-smoothing: antialiased;
   }
   .pro-app .pro-nav.pro-nav > *,
   .pro-app .pro-nav.pro-nav .pro-nav-links > a,
@@ -427,150 +463,291 @@
   .pro-app .pro-nav.pro-nav .account-menu > summary {
     white-space: nowrap;
   }
+
+  /* Logo et icône de panneau */
   .pro-app .pro-nav.pro-nav .pro-brand {
     justify-content: flex-start;
     width: auto;
-    min-height: 32px;
-    margin: 0 0 14px;
-    padding: 0 4px;
+    height: 28px;
+    min-height: 28px;
+    margin: 0 36px 14px 0;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
   }
   .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 14px;
+    gap: 8px;
+    font-size: 13px;
+    letter-spacing: 0.16em;
   }
   .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark::before {
     content: "M";
     display: grid;
     flex: none;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
     background: var(--ink);
     color: #fff;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0;
   }
+  .pro-app .pro-nav.pro-nav .nav-collapse {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .pro-app .pro-nav.pro-nav .nav-collapse svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+  }
+  .pro-app .pro-nav.pro-nav .nav-collapse:hover,
+  .pro-app .pro-nav.pro-nav .pro-brand:hover {
+    background: #eceef2;
+    color: var(--ink);
+  }
+
+  /* « Nouveau devis » à la place du champ de recherche de Shopify */
   .pro-app .pro-nav.pro-nav .pro-new-quote {
-    margin: 0 0 14px;
+    order: 1;
+    margin: 0 0 16px;
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button {
     justify-content: flex-start;
     width: 100%;
-    min-height: 32px;
+    height: 30px;
+    min-height: 30px;
     padding: 0 8px;
-    gap: 8px;
+    gap: 4px;
     border-radius: 8px;
     font-size: 13px;
+    font-weight: 500;
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button::before {
     content: "+";
     flex: none;
-    width: 16px;
-    font-size: 17px;
+    width: 20px;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1;
     text-align: center;
   }
+
+  /* Entrées */
   .pro-app .pro-nav.pro-nav .pro-nav-links {
+    order: 2;
+    flex: 1 0 auto;
     flex-direction: column;
     align-items: stretch;
-    gap: 0;
+    gap: 2px;
   }
   .pro-app .pro-nav.pro-nav .nav-icon {
     display: block;
     flex: none;
+    box-sizing: content-box;
     width: 16px;
     height: 16px;
-    color: #4a4a4a;
+    padding: 2px;
+    color: var(--ink-2);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a {
     justify-content: flex-start;
     width: auto;
+    height: 28px;
     min-height: 28px;
     margin: 0;
     padding: 0 8px;
-    gap: 8px;
+    gap: 4px;
     border-radius: 8px;
     background: none;
-    color: #303030;
+    color: var(--ink);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 20px;
+    box-shadow: none;
   }
   .pro-app .pro-nav.pro-nav .nav-sub {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 2px;
     margin: 0;
     padding: 0;
   }
   .pro-app .pro-nav.pro-nav .nav-sub a {
     display: flex;
     align-items: center;
+    height: 28px;
     min-height: 28px;
     margin: 0;
     padding: 0 8px 0 32px;
     border-radius: 8px;
     background: none;
-    color: #616161;
+    color: var(--ink-2);
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 450;
     line-height: 20px;
+    box-shadow: none;
+  }
+  .pro-app .pro-nav.pro-nav .nav-section {
+    display: block;
+    margin: 14px 0 4px;
+    padding: 0 8px;
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 500;
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
   .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover {
-    background: #f1f1f1;
-    color: #303030;
+    background: #eceef2;
+    color: var(--ink);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
   .pro-app .pro-nav.pro-nav .nav-sub a.active {
-    background: #fafafa;
-    color: #303030;
-    font-weight: 650;
-    box-shadow: none;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-control), 0 0 0 1px var(--line);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active .nav-icon {
-    color: #303030;
+    color: var(--ink);
   }
+
+  /* Bas de colonne : « Mon compte » à la place des paramètres, puis le
+     compte. */
   .pro-app .pro-nav.pro-nav .pro-nav-links a.nav-account {
     display: flex;
+    margin-top: auto;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-links > a:last-child:not(.nav-account),
+  .pro-app .pro-nav.pro-nav .pro-nav-links > .nav-sub:last-child {
+    margin-bottom: 0;
   }
   .pro-app .pro-nav.pro-nav .pro-nav-end {
     display: contents;
   }
   .pro-app .pro-nav.pro-nav .pro-nav-end .account-menu {
-    order: 5;
-    margin-top: auto;
-    padding-top: 8px;
+    order: 3;
+    margin-top: 2px;
   }
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
-    min-height: 32px;
-    padding: 0 6px;
+    gap: 4px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 8px;
     border: 0;
     border-radius: 8px;
     background: none;
   }
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
   .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
-    background: #f1f1f1;
+    background: #eceef2;
   }
   .pro-app .pro-nav.pro-nav .account-initials {
     flex: none;
+    width: 20px;
+    height: 20px;
+    margin-right: 0;
+    border-radius: 6px;
+    font-size: 9px;
   }
   .pro-app .pro-nav.pro-nav .account-name {
     display: inline;
     overflow: hidden;
-    color: #303030;
+    color: var(--ink);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     text-overflow: ellipsis;
   }
+
+  /* Rail d'icônes : cases de 32 × 28 centrées, filets entre les groupes,
+     libellés en infobulle (attribut title). */
+  .pro-app .pro-nav.pro-nav.is-collapsed {
+    padding-inline: 14px;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-brand {
+    justify-content: center;
+    width: 32px;
+    margin: 0 0 14px;
+    padding: 0;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark {
+    gap: 0;
+    font-size: 0;
+    letter-spacing: 0;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark::before {
+    font-size: 12px;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-new-quote button {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-new-quote button > span {
+    display: none;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-new-quote button::before {
+    font-size: 16px;
+  }
+  .pro-app .pro-nav.is-collapsed .pro-nav-links > a {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+    gap: 0;
+  }
+  .pro-app .pro-nav.is-collapsed .nav-label,
+  .pro-app .pro-nav.is-collapsed .nav-sub,
+  .pro-app .pro-nav.is-collapsed .account-name {
+    display: none;
+  }
+  .pro-app .pro-nav.is-collapsed .nav-section {
+    height: 1px;
+    margin: 8px 6px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--line-strong);
+    font-size: 0;
+  }
+  .pro-app .pro-nav.is-collapsed .account-menu > summary.account-link {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+  }
+}
+
+/* Menu : jamais de soulignement au survol, seul le fond change, pour toutes
+   les entrées (Cyril, 07/12/2026 : « Mes devis » et « Catalogue » se
+   soulignaient, pas les autres). */
+.pro-nav a,
+.pro-nav a:hover,
+.pro-nav a:focus-visible,
+.pro-nav summary:hover {
+  text-decoration: none;
 }
 
 /* Boutons et champs : des rectangles aux coins de 8 px, comme la page active du
@@ -613,7 +790,7 @@
   border-radius: var(--radius-pill, 8px);
 }
 .room-move button:hover:not(:disabled) {
-  background: #ebebeb;
+  background: var(--ground);
   color: var(--ink);
 }
 .room-move button:disabled {
@@ -652,7 +829,7 @@
   .pro-nav.menu-open .pro-nav-links {
     gap: 0;
     padding-top: 10px;
-    background: #ebebeb;
+    background: var(--ground);
     border-bottom: 0;
   }
   .pro-nav.menu-open .pro-nav-links > a,
@@ -660,30 +837,30 @@
     gap: 10px;
     border-radius: 8px;
     background: none;
-    color: #303030;
+    color: var(--ink);
     font-size: 14px;
     font-weight: 600;
   }
   .pro-nav.menu-open .nav-sub a {
     padding-left: 38px;
-    color: #616161;
+    color: var(--ink-2);
     font-weight: 500;
   }
   .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
   .pro-nav.menu-open .nav-sub a:not(.active):hover {
-    background: #f1f1f1;
+    background: #eceef2;
   }
   .pro-nav.menu-open .pro-nav-links > a.active,
   .pro-nav.menu-open .nav-sub a.active {
-    background: #fafafa;
-    color: #303030;
+    background: var(--surface);
+    color: var(--ink);
     font-weight: 650;
   }
   .pro-nav.menu-open .nav-icon {
-    color: #4a4a4a;
+    color: var(--ink-2);
   }
   .pro-nav.menu-open .pro-nav-account {
-    border-top-color: #d4d4d4;
+    border-top-color: var(--line-strong);
   }
 }
 @media (min-width: 701px) and (max-width: 1180px) {
@@ -694,7 +871,7 @@
     height: calc(100dvh - 64px);
     align-content: start;
     border-left: 0;
-    border-right: 1px solid #d4d4d4;
+    border-right: 1px solid var(--line-strong);
   }
 }
 
@@ -703,4 +880,13 @@
 .pro-app .pro-nav.pro-nav .account-menu > :not(summary),
 .pro-app .pro-nav.pro-nav .account-menu > :not(summary) * {
   white-space: normal;
+}
+
+/* Tablette et téléphone : le menu passe par « Menu » ; l'icône de panneau
+   et les titres de section ne servent qu'à la colonne de l'ordinateur. */
+@media (max-width: 1180px) {
+  .pro-nav .nav-collapse,
+  .pro-nav .nav-section {
+    display: none;
+  }
 }
