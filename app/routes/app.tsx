@@ -4,6 +4,7 @@ import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
   Form,
   redirect,
+  Link,
   NavLink,
   Outlet,
   isRouteErrorResponse,
@@ -280,17 +281,40 @@ function PriceViewPicker({
   );
 }
 
-/** Compte connecté : sa pastille mène à « Mon compte ». La marque à gauche
- * reste celle de Mikado Deco, sans se confondre avec le compte. */
-function AccountLink({ user }: { user: NavUser }) {
+/** Compte connecté, en bas de la colonne (comme dans Shopify) : un menu
+ * qui s'ouvre vers le haut, avec les prix affichés, le mode présentation,
+ * « Mon compte » et la déconnexion. Les prix quittent la colonne, où leur
+ * bouton encombrait (Cyril, 07/12/2026). */
+function AccountMenu({
+  user,
+  demo,
+  price,
+}: {
+  user: NavUser;
+  demo: boolean;
+  price: React.ReactNode;
+}) {
   if (!user) return null;
   return (
-    <NavLink to="/app/compte" className="account-link" title="Mon compte">
-      <span className="account-initials" aria-hidden="true">
-        {initials(user.name)}
-      </span>
-      <span className="account-name">{user.name}</span>
-    </NavLink>
+    <details className="action-menu account-menu">
+      <summary className="account-link" title={user.name}>
+        <span className="account-initials" aria-hidden="true">
+          {initials(user.name)}
+        </span>
+        <span className="account-name">{user.name}</span>
+      </summary>
+      <div className="account-menu-panel">
+        {price}
+        <div className="account-menu-links">
+          {user.role !== "admin" && <Link to="/app/compte">Mon compte</Link>}
+          {!demo && (
+            <Form method="post" action="/deconnexion">
+              <button>Se déconnecter</button>
+            </Form>
+          )}
+        </div>
+      </div>
+    </details>
   );
 }
 
@@ -336,6 +360,25 @@ function ProNav({
 }) {
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
+  const admin = user?.role === "admin";
+  // Grand écran : la colonne n'affiche que ses icônes et s'ouvre au survol ;
+  // un clic sur le bouton du haut la garde ouverte (Cyril, 07/12/2026).
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    try {
+      setPinned(localStorage.getItem("mikado-menu") === "ouvert");
+    } catch {}
+  }, []);
+  const pin = () => {
+    const next = !pinned;
+    setPinned(next);
+    try {
+      localStorage.setItem("mikado-menu", next ? "ouvert" : "icones");
+    } catch {}
+  };
+  // Section ouverte : ses sous-pages s'affichent dessous, comme dans Shopify.
+  const within = (...roots: string[]) =>
+    roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [pathname]);
   // Menu ouvert : la page derrière ne défile pas.
@@ -389,7 +432,7 @@ function ProNav({
   return (
     <nav
       ref={navRef}
-      className={`pro-nav${open ? " menu-open" : ""}`}
+      className={`pro-nav${open ? " menu-open" : ""}${pinned ? " is-pinned" : ""}`}
       aria-label="Navigation principale"
     >
       <NavLink
@@ -400,109 +443,142 @@ function ProNav({
       >
         <span className="mk-wordmark">{APP_NAME}</span>
       </NavLink>
+      <button
+        type="button"
+        className="nav-pin"
+        aria-pressed={pinned}
+        aria-label={pinned ? "Réduire le menu aux icônes" : "Garder le menu ouvert"}
+        title={pinned ? "Réduire le menu aux icônes" : "Garder le menu ouvert"}
+        onClick={pin}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+          <path d="M6 2.5v11" />
+        </svg>
+      </button>
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end title="Accueil">
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
           </svg>
-          Accueil
+          <span className="nav-label">Accueil</span>
         </NavLink>
-        <NavLink to="/app/devis" title={user?.role === "admin" ? "Devis" : "Mes devis"}>
+        <NavLink
+          to="/app/devis"
+          title={admin ? "Devis" : "Mes devis"}
+          className={({ isActive }) =>
+            isActive || within("/app/quotes") ? "active" : undefined
+          }
+        >
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
             <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
           </svg>
-          {user?.role === "admin" ? "Devis" : "Mes devis"}
+          <span className="nav-label">{admin ? "Devis" : "Mes devis"}</span>
         </NavLink>
-        {canQuote && (
-          <NavLink to="/app/catalogue" title="Catalogue">
+        {admin && (
+          <>
+            <NavLink to="/app/commandes" title="Commandes">
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z" />
+                <path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7" />
+              </svg>
+              <span className="nav-label">Commandes</span>
+            </NavLink>
+            {within("/app/commandes", "/app/a-facturer") && (
+              <div className="nav-sub" role="group" aria-label="Commandes">
+                <NavLink to="/app/a-facturer">À facturer</NavLink>
+              </div>
+            )}
+          </>
+        )}
+        {(canQuote || admin) && (
+          <NavLink
+            to={canQuote ? "/app/catalogue" : "/app/marques"}
+            title="Catalogue"
+            className={({ isActive }) =>
+              isActive || within("/app/catalogue") ? "active" : undefined
+            }
+          >
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
               <rect x="2" y="2" width="5" height="5" rx="1" />
               <rect x="9" y="2" width="5" height="5" rx="1" />
               <rect x="2" y="9" width="5" height="5" rx="1" />
               <rect x="9" y="9" width="5" height="5" rx="1" />
             </svg>
-            Catalogue
+            <span className="nav-label">Catalogue</span>
           </NavLink>
         )}
-        {user && user.role !== "admin" && (
-          <NavLink to="/app/marques" title="Marques">
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M2 8.6V2.5a.5.5 0 0 1 .5-.5h6.1a1 1 0 0 1 .7.3l4.4 4.4a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1-.3-.7z" />
-              <circle cx="5.2" cy="5.2" r=".9" />
-            </svg>
-            Marques
-          </NavLink>
+        {user && within("/app/catalogue", "/app/marques", "/app/matieres") && (
+          <div className="nav-sub" role="group" aria-label="Catalogue">
+            <NavLink to="/app/marques">Marques</NavLink>
+            {admin && <NavLink to="/app/matieres">Matières</NavLink>}
+          </div>
         )}
-        {user?.role === "admin" && (
+        {admin && (
           <>
-            <NavLink to="/app/marques" title="Marques">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M2 8.6V2.5a.5.5 0 0 1 .5-.5h6.1a1 1 0 0 1 .7.3l4.4 4.4a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1-.3-.7z" />
-                <circle cx="5.2" cy="5.2" r=".9" />
-              </svg>
-              Marques
-            </NavLink>
-            <NavLink to="/app/matieres" title="Matières">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m8 1.8 6 3.2-6 3.2L2 5z" />
-                <path d="m2 8 6 3.2L14 8M2 11l6 3.2 6-3.2" />
-              </svg>
-              Matières
-            </NavLink>
-            <NavLink to="/app/commandes" title="Commandes">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z" />
-                <path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7" />
-              </svg>
-              Commandes
-            </NavLink>
-            <NavLink to="/app/a-facturer" title="À facturer">
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
-                <path d="M1.5 6.5h13M4 10h3" />
-              </svg>
-              À facturer
-            </NavLink>
             <NavLink to="/app/activite" title="Activité">
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />
               </svg>
-              Activité
+              <span className="nav-label">Activité</span>
             </NavLink>
             <NavLink to="/app/utilisateurs" title="Accès">
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="6" cy="5.5" r="2.5" />
                 <path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6" />
               </svg>
-              Accès
+              <span className="nav-label">Accès</span>
+            </NavLink>
+            <NavLink to="/app/parrainage" title="Parrainage">
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="2" y="6" width="12" height="8" rx="1" />
+                <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
+              </svg>
+              <span className="nav-label">Parrainage</span>
             </NavLink>
           </>
         )}
-        {user && user.role !== "admin" && (
-          <NavLink
-            to="/app/compte"
-            className={({ isActive }) =>
-              isActive || pathname.startsWith("/app/cabinet")
-                ? "nav-account active"
-                : "nav-account"
-            }
-          >
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="5.5" r="2.75" />
-              <path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75" />
-            </svg>
-            Mon compte
-          </NavLink>
-        )}
-        {user?.role === "admin" && (
-          <NavLink to="/app/parrainage" title="Parrainage">
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="6" width="12" height="8" rx="1" />
-              <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
-            </svg>
-            Parrainage
-          </NavLink>
+        {user && !admin && (
+          <>
+            <NavLink
+              to="/app/compte"
+              title="Mon compte"
+              className={() =>
+                within("/app/compte", "/app/cabinet") ? "nav-account active" : "nav-account"
+              }
+            >
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="5.5" r="2.75" />
+                <path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75" />
+              </svg>
+              <span className="nav-label">Mon compte</span>
+            </NavLink>
+            {within("/app/compte", "/app/cabinet") && (
+              <div className="nav-sub" role="group" aria-label="Mon compte">
+                <NavLink
+                  to="/app/compte"
+                  end
+                  className={() =>
+                    pathname === "/app/compte" && !search.includes("onglet=parrainage")
+                      ? "active"
+                      : undefined
+                  }
+                >
+                  Activité
+                </NavLink>
+                <NavLink
+                  to="/app/compte?onglet=parrainage"
+                  className={() =>
+                    search.includes("onglet=parrainage") ? "active" : undefined
+                  }
+                >
+                  Parrainage
+                </NavLink>
+                <NavLink to="/app/cabinet">Mon bureau</NavLink>
+              </div>
+            )}
+          </>
         )}
         {open && (
           <div className="pro-nav-account">
@@ -533,10 +609,15 @@ function ProNav({
             </button>
           </Form>
         )}
-        {canQuote && (
-          <PriceViewPicker pro={pro} view={view} next={pathname + search} />
-        )}
-        <AccountLink user={user} />
+        <AccountMenu
+          user={user}
+          demo={demo}
+          price={
+            canQuote ? (
+              <PriceViewPicker pro={pro} view={view} next={pathname + search} inline />
+            ) : null
+          }
+        />
         <button
           ref={toggle}
           type="button"
