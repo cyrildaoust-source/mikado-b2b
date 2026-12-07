@@ -239,6 +239,8 @@ export default function Editor({
     // Outil pro : coordonnées en bandeau replié d'office (Cyril, 06/12/2026) :
     // le devis commence par ses produits ; le bandeau dit « Client à compléter ».
     [coordsOpen, setCoordsOpen] = useState(false);
+  // PDF demandé sans client : on ajoute le client, puis l'aperçu revient.
+  const [pdfAfterClient, setPdfAfterClient] = useState(false);
   const busy = navigation.state !== "idle" || working,
     legacy = s.schemaVersion === 1,
     locked =
@@ -2012,7 +2014,10 @@ export default function Editor({
       {modal === "client" && (
         <Modal
           title={s.client ? "Client et adresses" : "Ajouter un client au devis"}
-          onClose={() => setModal(null)}
+          onClose={() => {
+            setPdfAfterClient(false);
+            setModal(null);
+          }}
         >
           <p className="muted">
             {admin
@@ -2056,7 +2061,8 @@ export default function Editor({
                 billing: d.billingSame ? d.shipping : d.billing,
                 billingSame: d.billingSame,
               });
-              setModal(null);
+              setModal(pdfAfterClient ? "pdf" : null);
+              setPdfAfterClient(false);
             }}
           >
             <fieldset className="unframed" disabled={locked}>
@@ -2285,6 +2291,12 @@ export default function Editor({
               {error || result?.error}
             </p>
           )}
+          {!s.client.trim() && (
+            <p className="notice">
+              Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu
+              revient ensuite.
+            </p>
+          )}
           <div className="preview-scroll">
             <QuoteDocument
               state={s}
@@ -2297,17 +2309,31 @@ export default function Editor({
           </div>
           <footer className="modal-actions">
             <button onClick={() => setModal(null)}>Revenir au devis</button>
-            <button
-              className="primary"
-              disabled={busy || locked || !fiscal.complete}
-              onClick={() => send("prepare")}
-            >
-              {busy
-                ? "Vérification et génération…"
-                : ready && !dirty
-                  ? "Vérifier cette version"
-                  : "Créer la version PDF"}
-            </button>
+            {s.client.trim() ? (
+              <button
+                className="primary"
+                disabled={busy || locked || !fiscal.complete}
+                onClick={() => send("prepare")}
+              >
+                {busy
+                  ? "Vérification et génération…"
+                  : ready && !dirty
+                    ? "Vérifier cette version"
+                    : "Créer la version PDF"}
+              </button>
+            ) : (
+              <button
+                className="primary"
+                disabled={busy || locked}
+                onClick={() => {
+                  setClientDraft(draftFrom(s));
+                  setPdfAfterClient(true);
+                  setModal("client");
+                }}
+              >
+                Ajouter le client
+              </button>
+            )}
           </footer>
         </Modal>
       )}
