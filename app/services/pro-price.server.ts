@@ -8,8 +8,14 @@ import {
   type ProPricing,
 } from "../domain/pro";
 
-export function presentation(request: Request) {
-  return readPresentation(request.headers.get("cookie"));
+/**
+ * Mode présentation retiré de l'interface (Cyril, 07/12/2026) : il cachait le
+ * menu. Un ancien cookie ne doit plus l'activer, donc toujours faux. La lecture
+ * du cookie reste dans le domaine pour le jour où le mode reviendrait.
+ */
+export function presentation(_request: Request) {
+  void readPresentation;
+  return false;
 }
 
 export function priceView(request: Request) {

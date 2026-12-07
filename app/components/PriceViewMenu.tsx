@@ -73,15 +73,6 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
               <small>{c.hint}</small>
             </button>
           ))}
-          {/* Constat 13 : devant un client, tout masquer d'un coup. */}
-          <button
-            type="button"
-            className="price-view-presentation"
-            onClick={() => send({ mode: "on" }, "/app/presentation")}
-          >
-            <span>Mode présentation</span>
-            <small>Prix publics seulement</small>
-          </button>
         </div>
       </details>
     </div>

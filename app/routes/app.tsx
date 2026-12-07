@@ -195,7 +195,18 @@ function useActivity(enabled: boolean) {
  * un menu qui s'ouvre vers le haut pour se déconnecter. « Mon compte » est
  * une page du menu ; les prix affichés ont leur menu déroulant là où les
  * prix se lisent (Cyril, 07/12/2026). */
-function AccountMenu({ user, demo }: { user: NavUser; demo: boolean }) {
+function AccountMenu({
+  user,
+  demo,
+  account,
+  active,
+}: {
+  user: NavUser;
+  demo: boolean;
+  /** L'architecte a une page « Mon compte » : la pastille y mène. */
+  account: boolean;
+  active: boolean;
+}) {
   if (!user) return null;
   const identity = (
     <>
@@ -205,22 +216,30 @@ function AccountMenu({ user, demo }: { user: NavUser; demo: boolean }) {
       <span className="account-name">{user.name}</span>
     </>
   );
-  // Démonstration : rien à ouvrir, le nom seul.
+  const cls = `account-link${active ? " active" : ""}`;
+  // Démonstration : pas de déconnexion, la pastille mène au compte.
   if (demo)
     return (
       <div className="account-menu account-static">
-        <span className="account-link" title={user.name}>
-          {identity}
-        </span>
+        {account ? (
+          <Link to="/app/compte" className={cls} title={`${user.name} · Mon compte`}>
+            {identity}
+          </Link>
+        ) : (
+          <span className="account-link" title={user.name}>
+            {identity}
+          </span>
+        )}
       </div>
     );
   return (
     <details className="action-menu account-menu">
-      <summary className="account-link" title={user.name}>
+      <summary className={cls} title={user.name}>
         {identity}
       </summary>
       <div className="account-menu-panel">
         <div className="account-menu-links">
+          {account && <Link to="/app/compte">Mon compte</Link>}
           <Form method="post" action="/deconnexion">
             <button>Se déconnecter</button>
           </Form>
@@ -347,7 +366,7 @@ function ProNav({
         <button
           type="button"
           className="pro-brand nav-expand"
-          aria-label="Ouvrir le menu"
+          aria-label={`${APP_NAME}, ouvrir le menu`}
           title="Ouvrir le menu"
           onClick={() => collapse(false)}
         >
@@ -538,7 +557,12 @@ function ProNav({
             </button>
           </Form>
         )}
-        <AccountMenu user={user} demo={demo} />
+        <AccountMenu
+          user={user}
+          demo={demo}
+          account={!!user && !admin}
+          active={within("/app/compte", "/app/cabinet")}
+        />
         <button
           ref={toggle}
           type="button"

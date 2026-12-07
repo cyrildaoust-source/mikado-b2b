@@ -10,9 +10,10 @@ import { PRESENTATION_COOKIE } from "../domain/pro";
 export async function action({ request }: ActionFunctionArgs) {
   await context(request);
   const form = await request.formData();
-  const on = form.get("mode") === "on";
+  // Mode retiré de l'interface (Cyril, 07/12/2026) : on ne l'active plus,
+  // toute demande efface le cookie.
+  const on = false as boolean;
   const next = safeNext(String(form.get("next") || "/app/catalogue"));
-  if (!on && form.get("confirm") !== "on") return redirect(next);
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
   return redirect(on ? "/app/catalogue" : next, {
     headers: {
