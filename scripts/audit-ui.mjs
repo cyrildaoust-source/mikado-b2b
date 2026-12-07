@@ -259,6 +259,20 @@ function inspect(CHARTE) {
     for (const t of texts) if (e.contains(t.el) && (!best || t.r.top < best.r.top - 1 || (Math.abs(t.r.top - best.r.top) <= 1 && t.r.left < best.r.left))) best = t;
     return best;
   };
+  // Actions en double (Cyril, 07/12/2026 : dans une carte du catalogue, le nom
+  // et « Fiche produit » ouvraient la même page). Dans un même élément de
+  // liste, deux liens visibles et libellés différemment vers la même adresse.
+  for (const box of document.querySelectorAll("main li, main article, main tr")) {
+    if (box.querySelector("li, article, tr")) continue;
+    const byHref = new Map();
+    for (const l of box.querySelectorAll("a[href]")) {
+      if (!visible(l) || l.getAttribute("aria-hidden") === "true" || !l.textContent.trim()) continue;
+      const h = l.getAttribute("href");
+      if (!byHref.has(h)) byHref.set(h, new Set());
+      byHref.get(h).add(l.textContent.trim().slice(0, 30));
+    }
+    for (const [h, names] of byHref) if (names.size > 1) { add("coherence", "action-en-double", `deux liens vers ${h} dans le même bloc : « ${[...names].join(" » et « ")} »`); break; }
+  }
   // Axe du menu de gauche (Cyril, 07/12/2026 : logo, « + », icônes et pastille
   // du compte n'étaient pas centrés entre eux, et l'audit ne le voyait pas).
   // Replié : tous les repères ont le même centre. Ouvert : le même bord gauche.

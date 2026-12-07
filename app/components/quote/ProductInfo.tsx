@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
 import { money, type Line } from "../../domain/quote";
 import { publicUnitPrice } from "../../domain/pro";
@@ -30,11 +30,22 @@ export function ProductInfo({
   line,
   admin,
   onClose,
+  price,
+  action,
+  lead,
 }: {
-  line: Line;
+  /** Délai habituel de la marque : montré ici, pas dans la liste du volet. */
+  lead?: string | null;
+  /** Une ligne du devis, ou une carte du catalogue réduite à ces champs. */
+  line: Pick<Line, "variantId" | "sku" | "image" | "name" | "detail"> & Partial<Line>;
   /** Compte Mikado Deco : lien vers Shopify, il n'a pas le catalogue pro. */
   admin: boolean;
   onClose: () => void;
+  /** Prix déjà mis en forme (carte du catalogue) ; sinon celui de la ligne. */
+  price?: ReactNode;
+  /** Action principale de la fenêtre (« Ajouter au devis ») : le lien vers
+   *  la fiche complète passe alors en lien discret. */
+  action?: ReactNode;
 }) {
   const [info, setInfo] = useState<Info | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "none" | "error">(
@@ -84,7 +95,11 @@ export function ProductInfo({
         </div>
         <div className="product-summary-body">
           {info?.vendor && <p className="product-summary-vendor">{info.vendor}</p>}
-          <p className="product-summary-name">{line.name}</p>
+          {/* Le titre de la fenêtre porte déjà le nom : on ne le répète que
+              s'il diffère (ligne renommée, finition dans le nom). */}
+          {line.name !== (info?.title || line.name) && (
+            <p className="product-summary-name">{line.name}</p>
+          )}
           <dl className="product-summary-facts">
             {info?.finish && (
               <div>
@@ -105,9 +120,15 @@ export function ProductInfo({
               </div>
             )}
             <div>
-              <dt>Prix public HTVA</dt>
-              <dd>{money(publicUnitPrice(line))}</dd>
+              <dt>{price ? "Prix" : "Prix public HTVA"}</dt>
+              <dd>{price ?? money(publicUnitPrice(line as Line))}</dd>
             </div>
+            {lead && (
+              <div>
+                <dt>Délai</dt>
+                <dd>{lead}</dd>
+              </div>
+            )}
           </dl>
           {state === "loading" && <p className="muted">Chargement de la fiche…</p>}
           {state === "error" && (
@@ -119,14 +140,15 @@ export function ProductInfo({
           {state === "none" && line.variantId && (
             <p className="muted">Ce produit n’est plus au catalogue.</p>
           )}
+          {action}
           {href && (
             <a
-              className="button primary product-summary-link"
+              className={action ? "product-summary-more" : "button primary product-summary-link"}
               href={href}
               target="_blank"
               rel="noopener"
             >
-              {admin ? "Ouvrir dans Shopify" : "Ouvrir la fiche produit"}
+              {admin ? "Ouvrir dans Shopify" : action ? "Voir la fiche complète" : "Ouvrir la fiche produit"}
             </a>
           )}
         </div>

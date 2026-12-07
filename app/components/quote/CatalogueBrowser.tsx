@@ -6,6 +6,7 @@ import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
 import { Picker } from "../catalog/Picker";
+import { ProductInfo } from "./ProductInfo";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -103,6 +104,11 @@ export function CatalogueBrowser({
     next: null,
   });
   const [dragId, setDragId] = useState("");
+  // Aperçu d'un produit en fenêtre, par-dessus le devis (Cyril, 07/12/2026).
+  const [preview, setPreview] = useState<{
+    card: Page["items"][number];
+    add: (() => void) | null;
+  } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pane = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -399,6 +405,23 @@ export function CatalogueBrowser({
                 p.variants <= 1 &&
                 (taken.has(p.id) ||
                   taken.has(dashed(`${p.title} - ${p.variantTitle}`)));
+              const add = (card: typeof p) => {
+                window.dispatchEvent(
+                  new CustomEvent<CatalogueCard>(CATALOGUE_ADD, {
+                    detail: {
+                      id: card.id,
+                      numericId: card.numericId,
+                      title: card.title,
+                      variants: card.variants,
+                      group: (pair || lot)?.group,
+                      mode: (pair || lot)?.mode,
+                      section: room ? room.section || "" : undefined,
+                    },
+                  }),
+                );
+                // Une pièce reçoit plusieurs produits : la cible reste jusqu'à « Terminé ».
+                if (pair) onCancelAlternative?.();
+              };
               return (
                 <li
                   key={p.id}
@@ -449,23 +472,7 @@ export function CatalogueBrowser({
                             ? "Proposer en alternative"
                             : "Ajouter à la dernière pièce"
                       }
-                      onClick={() => {
-                        window.dispatchEvent(
-                          new CustomEvent<CatalogueCard>(CATALOGUE_ADD, {
-                            detail: {
-                              id: p.id,
-                              numericId: p.numericId,
-                              title: p.title,
-                              variants: p.variants,
-                              group: (pair || lot)?.group,
-                              mode: (pair || lot)?.mode,
-                              section: room ? room.section || "" : undefined,
-                            },
-                          }),
-                        );
-                        // Une pièce reçoit plusieurs produits : la cible reste jusqu'à « Terminé ».
-                        if (pair) onCancelAlternative?.();
-                      }}
+                      onClick={() => add(p)}
                     >
                       <span aria-hidden="true">+</span>
                       {pair && (
@@ -478,7 +485,10 @@ export function CatalogueBrowser({
                     </button>
                   )}
                   <div className="catalogue-card">
-                    <div className="catalogue-photo">
+                    <div
+                      className="catalogue-photo"
+                      onClick={() => setPreview({ card: p, add: already ? null : () => add(p) })}
+                    >
                       {p.image ? (
                         <img
                           src={sized(p.image, 400)}
@@ -495,18 +505,17 @@ export function CatalogueBrowser({
                     </div>
                     <div className="catalogue-meta">
                       <small>{p.vendor}</small>
-                      {/* La fiche complète s'ouvre dans un nouvel onglet : le devis
-                          reste en place (audit du 07/12/2026). */}
-                      <a
+                      {/* Le nom ouvre un aperçu par-dessus le devis : ni nouvel
+                          onglet, ni second lien « Fiche produit » qui faisait
+                          la même chose (Cyril, 07/12/2026). */}
+                      <button
+                        type="button"
                         className="catalogue-sheet"
-                        href={`/app/catalogue/${p.numericId}${p.variants > 1 && !p.variantTitle ? "" : `?variante=${p.variantNumericId}`}`}
-                        target="_blank"
-                        rel="noopener"
                         draggable={false}
-                        title={`Ouvrir la fiche de ${p.title} dans un nouvel onglet`}
+                        onClick={() => setPreview({ card: p, add: already ? null : () => add(p) })}
                       >
                         <strong>{tidy(p.title)}</strong>
-                      </a>
+                      </button>
                       <span className="catalogue-row">
                         <span className="catalogue-finish">
                           {p.variants > 1 && !p.variantTitle
@@ -520,19 +529,6 @@ export function CatalogueBrowser({
                           />
                         </span>
                       </span>
-                      {p.leadTime && (
-                        <small className="catalogue-lead">{p.leadTime}</small>
-                      )}
-                      <a
-                        className="catalogue-sheet-link"
-                        href={`/app/catalogue/${p.numericId}${p.variants > 1 && !p.variantTitle ? "" : `?variante=${p.variantNumericId}`}`}
-                        target="_blank"
-                        rel="noopener"
-                        draggable={false}
-                        aria-label={`Fiche produit de ${p.title}, nouvel onglet`}
-                      >
-                        Fiche produit ↗
-                      </a>
                     </div>
                   </div>
                 </li>
@@ -576,6 +572,41 @@ export function CatalogueBrowser({
         )}
       </div>
     </aside>
+      {preview && (
+        <ProductInfo
+          line={{
+            variantId: preview.card.id,
+            sku: "",
+            image: preview.card.image || "",
+            name: preview.card.title,
+            detail: "",
+          }}
+          admin={false}
+          onClose={() => setPreview(null)}
+          lead={preview.card.leadTime}
+          price={
+            <CataloguePrice
+              cents={preview.card.minPrice}
+              from={preview.card.maxPrice > preview.card.minPrice}
+              className="inline"
+            />
+          }
+          action={
+            preview.add && (
+              <button
+                type="button"
+                className="primary product-summary-add"
+                onClick={() => {
+                  preview.add?.();
+                  setPreview(null);
+                }}
+              >
+                Ajouter au devis
+              </button>
+            )
+          }
+        />
+      )}
     </>
   );
 }
