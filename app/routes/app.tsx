@@ -361,21 +361,8 @@ function ProNav({
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   const admin = user?.role === "admin";
-  // Grand écran : la colonne n'affiche que ses icônes et s'ouvre au survol ;
-  // un clic sur le bouton du haut la garde ouverte (Cyril, 07/12/2026).
-  const [pinned, setPinned] = useState(false);
-  useEffect(() => {
-    try {
-      setPinned(localStorage.getItem("mikado-menu") === "ouvert");
-    } catch {}
-  }, []);
-  const pin = () => {
-    const next = !pinned;
-    setPinned(next);
-    try {
-      localStorage.setItem("mikado-menu", next ? "ouvert" : "icones");
-    } catch {}
-  };
+  // Grand écran : barre latérale toujours ouverte, comme l'admin Shopify
+  // (Cyril, 07/12/2026) ; tablette et téléphone : tiroir « Menu ».
   // Section ouverte : ses sous-pages s'affichent dessous, comme dans Shopify.
   const within = (...roots: string[]) =>
     roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
@@ -432,7 +419,7 @@ function ProNav({
   return (
     <nav
       ref={navRef}
-      className={`pro-nav${open ? " menu-open" : ""}${pinned ? " is-pinned" : ""}`}
+      className={`pro-nav${open ? " menu-open" : ""}`}
       aria-label="Navigation principale"
     >
       <NavLink
@@ -443,19 +430,6 @@ function ProNav({
       >
         <span className="mk-wordmark">{APP_NAME}</span>
       </NavLink>
-      <button
-        type="button"
-        className="nav-pin"
-        aria-pressed={pinned}
-        aria-label={pinned ? "Réduire le menu aux icônes" : "Garder le menu ouvert"}
-        title={pinned ? "Réduire le menu aux icônes" : "Garder le menu ouvert"}
-        onClick={pin}
-      >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-          <path d="M6 2.5v11" />
-        </svg>
-      </button>
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end title="Accueil">
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
