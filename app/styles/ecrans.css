@@ -666,3 +666,27 @@
 .room-move button:disabled {
   opacity: 0.3;
 }
+
+/* Catalogue du devis : le nom et « Fiche produit » ouvrent la fiche complète
+   dans un nouvel onglet (audit du 07/12/2026). */
+.catalogue-sheet {
+  color: inherit;
+  text-decoration: none;
+}
+.catalogue-sheet:hover strong,
+.catalogue-sheet:focus-visible strong {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.catalogue-sheet-link {
+  justify-self: start;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2, #555);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.catalogue-sheet-link:hover {
+  color: var(--ink, #202020);
+}
