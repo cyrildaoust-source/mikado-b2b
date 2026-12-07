@@ -11,7 +11,7 @@ import { audit } from "./audit-log.server";
 export class IdentityPending extends Error {
   constructor() {
     super(
-      "Votre bureau est en cours de vérification par Mikado Deco. Vous pouvez préparer vos devis ; l'envoi au client et la commande s'ouvrent dès la confirmation.",
+      "Votre bureau est en cours de vérification par Mikado Pro. Vous pouvez préparer vos devis ; l'envoi au client et la commande s'ouvrent dès la confirmation.",
     );
   }
 }

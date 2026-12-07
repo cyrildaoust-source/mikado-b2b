@@ -47,7 +47,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         <div className="ref-hero-share">
           <h2>Votre lien personnel</h2>
           <p className="ref-hero-text">
-            Le bureau qui l'ouvre demande son accès. Dès que Mikado Deco
+            Le bureau qui l'ouvre demande son accès. Dès que Mikado Pro
             l'accepte, il devient votre filleul.
           </p>
           <ShareLink link={data.link} first={data.first} />
@@ -91,7 +91,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           <span className="ref-step-n">2</span>
           <strong>Le bureau rejoint l'outil</strong>
           <span>
-            Il demande son accès, Mikado Deco l'ouvre. Il a ses prix pro dès le
+            Il demande son accès, Mikado Pro l'ouvre. Il a ses prix pro dès le
             premier jour.
           </span>
         </li>
@@ -264,7 +264,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => setCanShare(typeof navigator.share === "function"), []);
-  const message = `Bonjour, je travaille avec Mikado Deco pour mes projets : un catalogue de plus de 50 marques, des prix pro et des devis à notre nom. Voici mon lien pour demander ton accès : ${link}`;
+  const message = `Bonjour, je travaille avec Mikado Pro pour mes projets : un catalogue de plus de 50 marques, des prix pro et des devis à notre nom. Voici mon lien pour demander ton accès : ${link}`;
   const subject = `${first ? `${first} t'invite` : "Invitation"} sur ${APP_NAME}`;
   return (
     <div className="ref-share">
@@ -370,7 +370,7 @@ export function FilleulRow({ f }: { f: FilleulSummary }) {
           <span className="muted">
             {f.until
               ? `${REFERRAL_RATE} % jusqu'au ${date(f.until)}`
-              : "en attente de Mikado Deco"}
+              : "en attente de Mikado Pro"}
           </span>
         )}
       </div>

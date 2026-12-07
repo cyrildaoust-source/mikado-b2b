@@ -468,7 +468,7 @@ export async function createReferralRequest(
           "",
           "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
           "",
-          "Mikado Deco",
+          "Mikado Pro",
         ].join("\n"),
       }).catch((e) => console.error("[inscription] e-mail au titulaire", e));
     }
@@ -531,11 +531,11 @@ export async function createReferralRequest(
       text: [
         `Bonjour ${firstName(input.name) || input.name},`,
         "",
-        `Mikado Deco a bien reçu votre demande d'accès à ${APP_NAME} (référence n° ${r.id}).`,
+        `Mikado Pro a bien reçu votre demande d'accès à ${APP_NAME} (référence n° ${r.id}).`,
         "Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse.",
         "Une question ? Répondez simplement à cet e-mail.",
         "",
-        "Mikado Deco",
+        "Mikado Pro",
       ].join("\n"),
       replyTo: mikadoAlertEmail(),
       idempotencyKey: `referral-ack-${r.id}`,
@@ -599,7 +599,7 @@ export async function createReferralRequest(
       ...(await startingRate(user.id)),
       "Une question ? Répondez simplement à cet e-mail.",
       "",
-      "Mikado Deco",
+      "Mikado Pro",
     ].join("\n"),
     replyTo: mikadoAlertEmail(),
     idempotencyKey: `referral-welcome-${requestId}`,
@@ -715,7 +715,7 @@ export async function inviteFromRequest(id: number) {
       ...(await startingRate(user.id)),
       "Une question ? Répondez simplement à cet e-mail.",
       "",
-      "Mikado Deco",
+      "Mikado Pro",
     ].join("\n"),
     replyTo: mikadoAlertEmail(),
     idempotencyKey: `referral-invited-${r.id}`,
@@ -751,10 +751,10 @@ export async function dismissRequest(id: number, notify = true) {
     text: [
       `Bonjour ${firstName(r.name) || r.name},`,
       "",
-      `Mikado Deco n'ouvre pas d'accès à ${APP_NAME} pour votre demande (référence n° ${id}).`,
+      `Mikado Pro n'ouvre pas d'accès à ${APP_NAME} pour votre demande (référence n° ${id}).`,
       "Pour en parler, répondez simplement à cet e-mail.",
       "",
-      "Mikado Deco",
+      "Mikado Pro",
     ].join("\n"),
     replyTo: mikadoAlertEmail(),
     idempotencyKey: `referral-dismissed-${id}`,
@@ -1331,7 +1331,7 @@ export async function startingRate(userId: number) {
   return [
     c
       ? `Votre statut de départ : ${c.name}, ${percent(c.discount)} de remise sur le prix public HTVA.`
-      : "Votre statut pro sera confirmé par Mikado Deco ; d'ici là, les prix affichés sont les prix publics.",
+      : "Votre statut pro sera confirmé par Mikado Pro ; d'ici là, les prix affichés sont les prix publics.",
     "À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :",
     "- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;",
     "- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix.",

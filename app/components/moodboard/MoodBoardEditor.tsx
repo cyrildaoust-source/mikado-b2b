@@ -1423,7 +1423,7 @@ const LibraryShelf = memo(function LibraryShelf({
   return (
     <div className="mood-library">
       <label className="mood-material-field mood-library-search">
-        <span>Bibliothèque Mikado Deco</span>
+        <span>Bibliothèque Mikado Pro</span>
         <input
           type="search"
           value={query}

@@ -71,7 +71,7 @@ export default function Repair() {
             </button>
           </Form>
         ) : (
-          <p>Aucune version lisible. Écrivez à Mikado Deco, qui reprend ce devis avec vous.</p>
+          <p>Aucune version lisible. Écrivez à Mikado Pro, qui reprend ce devis avec vous.</p>
         )}
       </div>
     </main>

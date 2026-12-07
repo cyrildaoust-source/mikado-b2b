@@ -239,10 +239,17 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
     );
   if (b.productFiles)
     items.push(
-      <Link key="files" className="brand-link brand-link-3d" to={catalogueHref}>
+      // Une information, pas un lien : les fichiers sont sur chaque fiche
+      // produit. Le lien menait au catalogue de la marque, comme le nom
+      // au-dessus, et semblait ne mener à rien (Cyril, 07/12/2026).
+      <span
+        key="files"
+        className="brand-fact"
+        title="Les fichiers 3D se téléchargent sur chaque fiche produit de la marque"
+      >
         <Icon name="cube" />
-        3D sur les fiches
-      </Link>,
+        Fichiers 3D sur les fiches produit
+      </span>,
     );
   if (lib && lib.access !== "dealer_login")
     items.push(

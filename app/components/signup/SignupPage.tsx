@@ -34,7 +34,7 @@ function ReferralNotice({ host }: { host: string }) {
       <h2 id="ref-notice-title">Ce que ce lien implique</h2>
       <ul>
         <li>
-          {host} reçoit de Mikado Deco {REFERRAL_RATE} % de la marchandise HTVA
+          {host} reçoit de Mikado Pro {REFERRAL_RATE} % de la marchandise HTVA
           que Mikado Deco vous facture au prix pro, hors livraison et
           prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de
           votre accès. Cette commission ne change pas vos prix.
@@ -109,7 +109,7 @@ export function SignupPage({
               <p>
                 La suite arrive par e-mail à l'adresse indiquée : le lien pour
                 choisir votre mot de passe si votre numéro de TVA est vérifié
-                tout de suite, sinon la réponse de Mikado Deco après contrôle.
+                tout de suite, sinon la réponse de Mikado Pro après contrôle.
                 Pensez aux indésirables.
               </p>
               <p>
@@ -173,12 +173,12 @@ export function SignupPage({
               <ul id="signup-outcomes" className="muted signup-outcomes">
                 <li>
                   Numéro actif au registre européen et nouveau chez nous : accès
-                  ouvert tout de suite, lien par e-mail. Mikado Deco confirme
+                  ouvert tout de suite, lien par e-mail. Mikado Pro confirme
                   ensuite le bureau ; d'ici là, vous préparez vos devis sans les
                   envoyer.
                 </li>
                 <li>
-                  Registre muet ou numéro sans TVA active : Mikado Deco vérifie
+                  Registre muet ou numéro sans TVA active : Mikado Pro vérifie
                   et vous répond par e-mail.
                 </li>
                 <li>

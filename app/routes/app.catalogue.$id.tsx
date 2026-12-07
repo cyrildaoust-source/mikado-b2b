@@ -67,7 +67,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       console.error(`[catalogue] fiche ${params.id} :`, e);
       throw data(
         e instanceof CatalogDataError
-          ? "Les données de cette fiche sont incomplètes dans Shopify. Mikado Deco a été prévenu par le journal."
+          ? "Les données de cette fiche sont incomplètes dans Shopify. Mikado Pro a été prévenu par le journal."
           : "Shopify n'a pas répondu pour cette fiche.",
         { status: e instanceof CatalogDataError ? 502 : 503 },
       );

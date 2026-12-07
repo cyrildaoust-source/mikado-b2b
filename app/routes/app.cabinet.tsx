@@ -128,7 +128,7 @@ export async function action({ request }: ActionFunctionArgs) {
       const r = await reinviteColleague(t.id, Number(form.get("colleague")));
       return r.mailed
         ? { ok: "Nouvelle invitation envoyée, valable 7 jours. L'ancien lien ne fonctionne plus." }
-        : { error: "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco." };
+        : { error: "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Pro." };
     }
     if (intent === "commit-on" || intent === "commit-off") {
       await setColleagueCommit(t.id, Number(form.get("colleague")), intent === "commit-on");
@@ -531,7 +531,7 @@ export default function Cabinet() {
           <p className="muted">
             Privé : visible dans vos devis seulement, jamais dans le PDF, chez le
             client ni en mode présentation. La marge compare votre prix au client
-            et votre prix pro Mikado Deco, livraison comprise.
+            et votre prix pro Mikado Pro, livraison comprise.
           </p>
           {readOnly ? (
             <p>{marginAlert === null ? "Aucun seuil." : `Alerte sous ${marginAlert} %.`}</p>

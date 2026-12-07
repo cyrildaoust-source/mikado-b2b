@@ -358,7 +358,7 @@ export async function findInvite(token: string) {
   return invite;
 }
 
-const INVITE_EXPIRED = "Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Deco.";
+const INVITE_EXPIRED = "Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Pro.";
 
 export async function acceptInvite(token: string, password: string) {
   const invite = await findInvite(token);
@@ -447,7 +447,7 @@ export function resetMail(name: string, link: string) {
     text: [
       `Bonjour ${name},`,
       "",
-      "Vous avez demandé à changer le mot de passe de votre accès pro Mikado Deco.",
+      "Vous avez demandé à changer le mot de passe de votre accès pro Mikado Pro.",
       "Ouvrez ce lien pour en choisir un nouveau :",
       "",
       link,
@@ -455,7 +455,7 @@ export function resetMail(name: string, link: string) {
       "Le lien vaut une heure et ne sert qu'une fois.",
       "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
       "",
-      "Mikado Deco",
+      "Mikado Pro",
     ].join("\n"),
   };
 }

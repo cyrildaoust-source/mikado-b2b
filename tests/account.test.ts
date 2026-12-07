@@ -102,6 +102,6 @@ test("commande directe : une seule ligne, sans acceptation du client", () => {
   );
   assert.deepEqual(
     feed.map((e) => [e.kind, e.text]),
-    [["signed", "Commandé directement, transmis à Mikado Deco"]],
+    [["signed", "Commandé directement, transmis à Mikado Pro"]],
   );
 });

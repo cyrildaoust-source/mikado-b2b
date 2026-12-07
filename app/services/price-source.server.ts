@@ -92,7 +92,7 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
       `Prix introuvable au catalogue pour ${missing
         .slice(0, 3)
         .map((l) => `« ${l.name} »`)
-        .join(", ")}${missing.length > 3 ? "…" : ""}. Retirez la ligne ou demandez à Mikado Deco de vérifier la fiche avant d'envoyer ce devis.`,
+        .join(", ")}${missing.length > 3 ? "…" : ""}. Retirez la ligne ou demandez à Mikado Pro de vérifier la fiche avant d'envoyer ce devis.`,
     );
   const fix = <L extends AnyLine>(l: L): L => {
     const k = catalogueKey(l, demo);

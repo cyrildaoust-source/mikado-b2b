@@ -145,7 +145,7 @@ export default function Selection() {
             <h2 id="samples-title">Demander des échantillons</h2>
             <p className="muted">
               Cochez « Échantillon » sur les finitions voulues. La demande part
-              par e-mail à Mikado Deco, avec la date de retour souhaitée.
+              par e-mail à Mikado Pro, avec la date de retour souhaitée.
             </p>
             <div className="invoice-form">
               <label>

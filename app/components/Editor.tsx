@@ -2068,7 +2068,7 @@ export default function Editor({
           <p className="muted">
             {admin
               ? "Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement."
-              : "Ces coordonnées restent dans votre devis. Mikado Deco ne les utilise que pour livrer."}
+              : "Ces coordonnées restent dans votre devis. Mikado Pro ne les utilise que pour livrer."}
           </p>
           {admin && (
             <button

@@ -131,11 +131,11 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
   const exists = await db.user.findUnique({ where: { email }, select: { id: true } });
   if (exists)
     throw new OfficeRefused(
-      "Cette adresse a déjà un accès. Écrivez à Mikado Deco pour la rattacher à votre bureau.",
+      "Cette adresse a déjà un accès. Écrivez à Mikado Pro pour la rattacher à votre bureau.",
     );
   const count = await db.user.count({ where: { officeId: owner.id } });
   if (count >= OFFICE_MAX)
-    throw new OfficeRefused("Votre bureau est complet. Écrivez à Mikado Deco.");
+    throw new OfficeRefused("Votre bureau est complet. Écrivez à Mikado Pro.");
   const recent = await db.user.count({
     where: { officeId: owner.id, createdAt: { gte: new Date(Date.now() - 86400_000) } },
   });
@@ -171,13 +171,13 @@ async function sendColleagueInvite(
     text: [
       `Bonjour ${colleague.firstName},`,
       "",
-      `${owner.name} vous invite à rejoindre ${owner.firm.name} sur ${APP_NAME}, l'outil pro de Mikado Deco.`,
+      `${owner.name} vous invite à rejoindre ${owner.firm.name} sur ${APP_NAME}.`,
       "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
       link,
       "",
       "Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut.",
       "",
-      "Mikado Deco",
+      "Mikado Pro",
     ].join("\n"),
     replyTo: mikadoAlertEmail(),
   });
