@@ -2394,23 +2394,13 @@ label > .field-hint,
 }
 
 /* ---- Parrainage sans bloc plein (Cyril, 07/12/2026) ----
-   Le lien et le simulateur prennent le style des autres pages : fond clair,
-   filet, hiérarchie par la typo, bleu sur le seul bouton d'action. */
+   La mise en page d'origine est gardée telle quelle. Seule la couleur des
+   deux grands blocs change : fond clair et filet, comme les autres cartes. */
 .ref-hero.ref-hero,
 .ref-sim.ref-sim {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--line);
+  background: var(--surface, #fff);
   color: var(--ink);
-  padding-inline: 0;
-}
-.ref-hero.ref-hero {
-  padding-block: 0 32px;
-  border-bottom: 1px solid var(--line);
-}
-.ref-sim.ref-sim {
-  padding-block: 32px 0;
-  border-top: 1px solid var(--line);
 }
 .ref-hero.ref-hero h2,
 .ref-hero.ref-hero strong,
@@ -2449,12 +2439,10 @@ label > .field-hint,
   border-color: var(--line-hover);
   background: var(--surface, #fff);
 }
-/* Les chiffres : une rangée de pairs séparés par un filet, sans carte. */
+/* Les cases de chiffres gardent leur forme, en gris clair sans filet. */
 .ref-hero.ref-hero .ref-stat {
-  border: 0;
-  border-left: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
+  border-color: transparent;
+  background: var(--ground);
 }
 .ref-sim.ref-sim .ref-sim-tag {
   background: var(--ground);
