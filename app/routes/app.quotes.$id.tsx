@@ -1,4 +1,5 @@
 import { documentSeller } from "../services/seller.server";
+import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
 import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
 import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
@@ -193,7 +194,16 @@ function externalState<S extends Parameters<typeof lockPrices>[0] & { customerId
   return { ...lockPrices(s), customerId: null };
 }
 
-export async function action({ request, params }: ActionFunctionArgs) {
+export async function action(args: ActionFunctionArgs) {
+  try {
+    return await quoteAction(args);
+  } catch (e) {
+    if (isTransientDbError(e)) return { error: TRANSIENT_MESSAGE, retry: true };
+    throw e;
+  }
+}
+
+async function quoteAction({ request, params }: ActionFunctionArgs) {
   const c = await context(request),
     id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
@@ -440,6 +450,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     return { error: "Action inconnue." };
   } catch (e) {
     if (e instanceof Response) throw e;
+    if (isTransientDbError(e)) return { error: TRANSIENT_MESSAGE, retry: true };
     return {
       error:
         e instanceof Error
@@ -459,16 +470,27 @@ export async function action({ request, params }: ActionFunctionArgs) {
  */
 function useEditorKey(q: { id: number; version: number; state: string }) {
   const sent = useRef(new Set<string>()),
+    // Versions écrites par nos propres enregistrements. Le serveur retouche
+    // l'état (validité, montants TVAC) : l'état relu ne ressemble plus à
+    // l'envoyé, et l'éditeur se rechargeait en perdant les ajouts faits
+    // pendant l'enregistrement (audit du 07/12/2026, produits perdus).
+    ownVersions = useRef(new Set<number>()),
     seen = useRef({ id: q.id, version: q.version }),
     [epoch, setEpoch] = useState(0);
-  for (const f of useFetchers())
+  for (const f of useFetchers()) {
     if (f.formData?.get("intent") === "save")
       sent.current.add(String(f.formData.get("state")));
+    const v = (f.data as { version?: unknown } | undefined)?.version;
+    if (typeof v === "number") ownVersions.current.add(v);
+  }
   if (seen.current.id !== q.id || seen.current.version !== q.version) {
-    const own = seen.current.id === q.id && sent.current.has(q.state);
+    const own =
+      seen.current.id === q.id &&
+      (sent.current.has(q.state) || ownVersions.current.has(q.version));
     seen.current = { id: q.id, version: q.version };
     if (!own) setEpoch((n) => n + 1);
     sent.current.clear();
+    ownVersions.current.clear();
   }
   return `${q.id}-${epoch}`;
 }

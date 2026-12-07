@@ -64,13 +64,21 @@ export function useDraft(
   // serveur le refuse au lieu d'écraser l'autre modification.
   const start = useRef<number | null>(null);
   const baseVersion = start.current ?? version;
+  // Premier passage seulement : la copie de cet onglet est une saisie à
+  // récupérer. Ensuite, chaque enregistrement automatique avance la version
+  // pendant que la saisie continue ; sa propre copie n'est pas une saisie
+  // perdue (faux « Une saisie non enregistrée est disponible », 07/12/2026).
+  const scanned = useRef<string | null>(null);
   useEffect(() => {
     if (!base) return;
     own.current = `${base}:${tabId()}`;
+    const first = scanned.current !== base;
+    scanned.current = base;
     const store = storage();
     sweep(store);
     const current = quoteSchema.parse(JSON.parse(initial));
     for (const { key, entry } of entriesFor(store, base)) {
+      if (!first && key === own.current) continue;
       const kind = classify(entry, version, current);
       if (kind === "recovery") return setRecovery({ ...entry, key });
       if (kind === "conflict") return setConflict({ ...entry, key });

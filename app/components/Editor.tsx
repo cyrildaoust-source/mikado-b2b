@@ -266,11 +266,18 @@ export default function Editor({
     }
   }, [result]);
   // Hors Shopify, chaque modification s'enregistre seule, sans bouton.
-  const autosave = useFetcher<{ ok?: string; error?: string; version?: number }>(),
+  const autosave = useFetcher<{
+      ok?: string | false;
+      error?: string;
+      version?: number;
+      retry?: boolean;
+      offline?: boolean;
+    }>(),
     autoSaving = autosave.state !== "idle",
     autoSent = useRef<QuoteState | null>(null),
     autoFailed = useRef<QuoteState | null>(null),
-    auto = !embedded && !locked;
+    auto = !embedded && !locked,
+    [retryTick, setRetryTick] = useState(0);
   useEffect(() => {
     if (!auto || !dirty || autoSaving || busy || autoFailed.current === s)
       return;
@@ -292,9 +299,23 @@ export default function Editor({
       );
     }, 700);
     return () => clearTimeout(t);
-  }, [auto, dirty, autoSaving, busy, s, draft.baseVersion]);
+  }, [auto, dirty, autoSaving, busy, s, draft.baseVersion, retryTick]);
   useEffect(() => {
     if (autosave.state !== "idle" || !autosave.data) return;
+    if (autosave.data.error && (autosave.data.retry || autosave.data.offline)) {
+      // Panne passagère ou réseau coupé : on réessaie seul, la saisie reste.
+      autoFailed.current = autoSent.current;
+      setError(
+        autosave.data.offline
+          ? "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient."
+          : autosave.data.error,
+      );
+      const t = setTimeout(() => {
+        autoFailed.current = null;
+        setRetryTick((n) => n + 1);
+      }, 4000);
+      return () => clearTimeout(t);
+    }
     if (autosave.data.error) {
       autoFailed.current = autoSent.current;
       setError(autosave.data.error);
