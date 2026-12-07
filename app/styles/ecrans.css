@@ -2199,3 +2199,53 @@ button.catalogue-sheet {
     text-align: right;
   }
 }
+
+/* ---- Lot 6 (07/12/2026) : une seule marge intérieure pour les cartes de
+   page, 20 px sur ordinateur et tablette, 16 px sur téléphone. Elle variait
+   de 16 à 24 px d'un écran à l'autre. */
+.workspace .dash-tier.dash-tier,
+.workspace .list-card.cabinet-form,
+.workspace .list-card.cabinet-logo,
+.workspace .list-card.cabinet-margin,
+.workspace .list-card.office-team,
+.workspace .list-card > .user-form {
+  padding: 20px;
+}
+@media (max-width: 700px) {
+  .workspace .dash-tier.dash-tier,
+  .workspace .list-card.cabinet-form,
+  .workspace .list-card.cabinet-logo,
+  .workspace .list-card.cabinet-margin,
+  .workspace .list-card.office-team,
+  .workspace .list-card > .user-form,
+  .workspace .list-card.invoice-tools,
+  .workspace .list-card.danger-card {
+    padding: 16px;
+  }
+}
+/* Parrainage (suivi) : les tuiles de chiffres au style de celles de l'accueil,
+   libellé au-dessus, chiffre de 28 px, rayon 12, gouttière 12. */
+.ref-admin-stats {
+  gap: 12px;
+}
+.ref-admin-stats > .ref-stat {
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 16px 20px;
+  border-radius: 12px;
+}
+.ref-admin-stats > .ref-stat dd {
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+@media (max-width: 480px) {
+  .ref-admin-stats > .ref-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .ref-admin-stats > .ref-stat {
+    padding: 16px;
+  }
+}

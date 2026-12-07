@@ -217,10 +217,10 @@ export function SignupPage({
               <button className="primary signup-submit" disabled={busy}>
                 {busy ? "Vérification…" : "Créer mon accès"}
               </button>
-              <p className="muted signup-login">
+              <p className="auth-signup">
                 Déjà un accès ? <a href="/connexion">Se connecter</a>
               </p>
-              <p className="muted signup-login">
+              <p className="auth-terms">
                 <a href="/conditions">Conditions d'utilisation</a> ·{" "}
                 <a href="/mentions-legales">Mentions légales</a>
               </p>
