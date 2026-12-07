@@ -399,7 +399,17 @@ function ProNav({
         </NavLink>
         {admin && (
           <>
-            <NavLink to="/app/commandes" title="Commandes">
+            <NavLink
+              to="/app/commandes"
+              title="Commandes"
+              className={({ isActive }) =>
+                isActive
+                  ? "active"
+                  : within("/app/a-facturer")
+                    ? "parent-active"
+                    : undefined
+              }
+            >
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z" />
                 <path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7" />
@@ -418,7 +428,11 @@ function ProNav({
             to={canQuote ? "/app/catalogue" : "/app/marques"}
             title="Catalogue"
             className={({ isActive }) =>
-              isActive || within("/app/catalogue") ? "active" : undefined
+              isActive || within("/app/catalogue")
+                ? "active"
+                : within("/app/marques", "/app/matieres", "/app/selection")
+                  ? "parent-active"
+                  : undefined
             }
           >
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">

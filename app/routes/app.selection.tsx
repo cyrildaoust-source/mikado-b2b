@@ -103,7 +103,7 @@ export default function Selection() {
                     <dt>Réf.</dt>
                     <dd>{p.sku || "—"}</dd>
                     <dt>Dimensions</dt>
-                    <dd>{p.dimensions || "non renseignées"}</dd>
+                    <dd>{p.dimensions ? tidy(p.dimensions) : "non renseignées"}</dd>
                     <dt>Prix</dt>
                     <dd>
                       <CataloguePrice cents={p.price} className="inline" />

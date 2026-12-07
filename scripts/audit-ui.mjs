@@ -256,6 +256,15 @@ function inspect(CHARTE) {
     for (const t of texts) if (e.contains(t.el) && (!best || t.r.top < best.r.top - 1 || (Math.abs(t.r.top - best.r.top) <= 1 && t.r.left < best.r.left))) best = t;
     return best;
   };
+  // Bord gauche visible d'un bloc sans cadre : son premier texte, ou le cadre
+  // (bouton, carte) qui contient ce texte. Le libellé d'un bouton ne se compare
+  // pas au texte d'une carte : c'est le bord du bouton que l'œil aligne.
+  const edgeOf = (kid, rect) => {
+    const t = firstText(kid);
+    if (!t) return rect.left;
+    for (let n = t.el; n && n !== kid; n = n.parentElement) if (framed(n)) return n.getBoundingClientRect().left;
+    return t.r.left;
+  };
   const seenAlign = new Set();
   for (const parent of document.querySelectorAll("main, main *, .pro-nav, .pro-nav *, footer, dialog[open], dialog[open] *")) {
     if (!visible(parent) || parent.children.length < 2) continue;
@@ -268,8 +277,8 @@ function inspect(CHARTE) {
     for (let i = 0; i < kids.length - 1; i++) {
       const a = rects[i], b = rects[i + 1];
       if (b.top < a.bottom - 1) continue; // pas l'un sous l'autre
-      const la = framed(kids[i]) ? a.left : (firstText(kids[i])?.r.left ?? a.left);
-      const lb = framed(kids[i + 1]) ? b.left : (firstText(kids[i + 1])?.r.left ?? b.left);
+      const la = framed(kids[i]) ? a.left : edgeOf(kids[i], a);
+      const lb = framed(kids[i + 1]) ? b.left : edgeOf(kids[i + 1], b);
       const ta = styleOf(kids[i]).textAlign, tb = styleOf(kids[i + 1]).textAlign;
       if (["center", "right", "end"].includes(ta) || ["center", "right", "end"].includes(tb)) continue;
       const d = Math.abs(la - lb);

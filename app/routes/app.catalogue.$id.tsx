@@ -624,11 +624,12 @@ export default function Product() {
           <aside className="quote-panel" aria-label="Devis ouvert">
             <header>
               <small>Devis ouvert</small>
-              <strong>{panel.title}</strong>
+              <strong>{tidy(panel.title)}</strong>
               <span className="quote-panel-total">
                 Total {money(panel.total)} HTVA
               </span>
             </header>
+            <div className="quote-panel-scroll">
             {here && (busy || result?.ok || result?.error) && (
               <p
                 role={result?.error && !busy ? "alert" : "status"}
@@ -739,6 +740,7 @@ export default function Product() {
                 {panel.options} prestation{panel.options > 1 ? "s" : ""}
               </p>
             )}
+            </div>
             <footer>
               <Link to={`/app/quotes/${panel.id}`}>Ouvrir le devis</Link>
               <Form method="post">
