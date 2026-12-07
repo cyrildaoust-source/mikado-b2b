@@ -2153,3 +2153,49 @@ button.catalogue-sheet {
     align-self: stretch;
   }
 }
+
+/* ---- Lot 5, suite de la troisième relecture (07/12/2026) ---- */
+/* Listes empilées sur téléphone (devis, activité, statuts) : les lignes
+   partent du bord de la page, comme le titre et les filtres au-dessus. Elles
+   étaient rentrées de 16 px sans cadre pour le justifier. */
+@media (max-width: 700px) {
+  .list-card:not([class*=" "]) > .quote-table tr,
+  .quote-table tr,
+  .activity-table tr,
+  .class-table tr {
+    padding-inline: 0;
+  }
+}
+/* Commandes sur téléphone : quatre onglets en deux rangées de deux, au lieu
+   de trois puis un seul. */
+@media (max-width: 480px) {
+  .orders-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .orders-tabs > a {
+    justify-content: center;
+  }
+}
+/* Champs : un seul rayon (10 px) et un seul style de recherche. */
+.pro-app main select {
+  border-radius: 10px;
+}
+.brands-search input {
+  border-radius: 10px;
+  background: #f4f4f3;
+}
+/* Sélection : les titres réservent trois lignes, pour que « Réf. », « Prix »
+   et « Délai » tombent en face d'une carte à l'autre. */
+@media (min-width: 701px) {
+  .selection-card .selection-body > a {
+    min-height: 60px;
+  }
+}
+/* Liste des devis sur téléphone : la pastille d'état se cale à droite, sous
+   le montant. */
+@media (max-width: 700px) {
+  .quote-table tbody td:nth-child(3) {
+    text-align: right;
+  }
+}
