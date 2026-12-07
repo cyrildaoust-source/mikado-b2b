@@ -554,20 +554,12 @@ export default function Cabinet() {
           )}
         </div>
       )}
-      {house ? (
-        <section className="list-card office-team" aria-labelledby="office-team-title">
-          <div className="office-team-head">
-            <h2 id="office-team-title">Équipe</h2>
-            <p className="muted">
-              Compte Mikado Studio : toute l'équipe de la boutique voit,
-              modifie et signe déjà les devis des autres. Il n'y a personne
-              à inviter.
-            </p>
-          </div>
-        </section>
-      ) : (
-        <OfficeTeamCard team={team} editable={who.own && team.isOwner} busy={busy} />
-      )}
+      <OfficeTeamCard
+        team={team}
+        house={house}
+        editable={who.own && team.isOwner}
+        busy={busy}
+      />
     </main>
   );
 }
