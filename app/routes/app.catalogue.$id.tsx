@@ -1,3 +1,4 @@
+import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
 import { Breadcrumb } from "../components/Breadcrumb";
 import {
@@ -420,7 +421,7 @@ export default function Product() {
               {product.vendor}
               {product.productType ? ` · ${product.productType}` : ""}
             </span>
-            <h1>{product.title}</h1>
+            <h1>{tidy(product.title)}</h1>
           </div>
           {variant && (
             <div className="product-price-row">
@@ -684,7 +685,7 @@ export default function Product() {
                         <span className="thumb" />
                       )}
                       <span>
-                        {g.name}
+                        {tidy(g.name)}
                         {(g.alternatives > 0 || g.options > 0) && (
                           <small>
                             {[

@@ -1,3 +1,4 @@
+import { tidy } from "../domain/typography";
 import { useEffect, useState } from "react";
 import { Link, redirect, type LoaderFunctionArgs } from "react-router";
 import { canCreateQuotes, context } from "../services/context.server";
@@ -95,7 +96,7 @@ export default function Selection() {
                   <Link
                     to={`/app/catalogue/${p.productId}?variante=${p.variantId.split("/").pop()}`}
                   >
-                    <strong>{p.title}</strong>
+                    <strong>{tidy(p.title)}</strong>
                   </Link>
                   {p.finish && <span>{p.finish}</span>}
                   <dl>

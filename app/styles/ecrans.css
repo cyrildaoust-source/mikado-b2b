@@ -1489,3 +1489,101 @@ button.mood-photo:not(:disabled) {
 .ref-sim #ref-sim-title {
   color: #d9d9d6;
 }
+
+/* ------------------------------------------------------------------ */
+/* Audit du 07/12/2026, lot 2                                          */
+/* ------------------------------------------------------------------ */
+/* Mood board, barre d'outils : aucun outil caché. « Retirer », « Annuler »
+   et « Rétablir » en icônes sous 1680 px ; s'il manque encore de la place,
+   les outils passent sur une deuxième rangée au lieu de défiler sans signe
+   (« Agrandir » et « Aligner » étaient cachés sous « Retirer » à 1280 px). */
+@media (max-width: 1679px) {
+  .mood-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .mood-toolbar button.mood-history {
+    width: var(--compact);
+    padding: 0;
+  }
+}
+.mood-toolbar,
+.mood-page .mood-toolbar {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.mood-toolbar > .mood-tools {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .mood-tools > .mood-sep {
+    display: none;
+  }
+}
+.mood-tools,
+.mood-tools.has-more {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  overflow-x: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Rayon de photos : le nom sur deux lignes, pour distinguer deux produits
+   qui commencent pareil. */
+.mood-photo-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+  min-height: 2.6em;
+}
+@media (max-width: 700px) {
+  .mood-toolbar,
+  .mood-page .mood-toolbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .mood-toolbar > .mood-tools {
+    flex: 1 1 100%;
+  }
+}
+/* Catalogue du devis en volet (tablette, téléphone) : voile sur le devis. */
+.pane-scrim {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .pane-scrim {
+    display: block;
+    position: fixed;
+    z-index: 44;
+    inset: var(--nav-h) 0 0 0;
+    background: rgba(17, 17, 17, 0.32);
+  }
+}
+/* Devis : 12 px entre « Ajouter un produit » et « Ajouter une ligne
+   personnalisée » (44 px avant, pour 8 px entre deux lignes). */
+.quote-lot:has(+ button.add-action) {
+  margin-bottom: 0;
+}
+/* Au doigt, tous les boutons d'ajout du devis font 44 px. */
+@media (hover: none) {
+  .quote-editor button.add-action {
+    min-height: 44px;
+  }
+}
+/* Pied d'une ligne de produit : « + Proposer une alternative » part du même
+   bord que les champs au-dessus (le libellé était 13 px en retrait). */
+@container devis (min-width: 521px) {
+  .alternative-group > .group-footer {
+    padding-left: 10px;
+  }
+}
+.activity-page .dash-section-head h2 {
+  white-space: nowrap;
+}

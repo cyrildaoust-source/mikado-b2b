@@ -248,8 +248,8 @@ export async function catalogFacets(admin: Admin | null) {
     return {
       vendors: [...new Set(demoProducts.map((p) => p.vendor))]
         .filter((v) => rules.find((r) => r.vendor === v)?.visible !== false)
-        .sort(),
-      types: [...new Set(demoProducts.map((p) => p.productType))].sort(),
+        .sort(byName),
+      types: [...new Set(demoProducts.map((p) => p.productType))].sort(byName),
     };
   const data = await memo("facets", 300000, () =>
     gql<{
@@ -263,7 +263,7 @@ export async function catalogFacets(admin: Admin | null) {
   const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
   return {
     vendors: data.productVendors.nodes.filter((v) => v && !hidden.has(v)),
-    types: data.productTypes.nodes.filter(Boolean),
+    types: data.productTypes.nodes.filter(Boolean).sort(byName),
   };
 }
 
@@ -319,7 +319,7 @@ function sortedCounts(counts: Map<string, number>) {
 }
 
 export async function allVendors(admin: Admin | null) {
-  if (!admin) return [...new Set(demoProducts.map((p) => p.vendor))].sort();
+  if (!admin) return [...new Set(demoProducts.map((p) => p.vendor))].sort(byName);
   const data = await gql<{ productVendors: { nodes: string[] } }>(
     admin,
     `query Vendors { productVendors(first: 250) { nodes } }`,
@@ -655,4 +655,9 @@ export async function brandCovers(
     }
     return out;
   });
+}
+
+/** Ordre alphabétique français : « Élément » se range à E, pas après Z. */
+function byName(a: string, b: string) {
+  return a.localeCompare(b, "fr", { sensitivity: "base" });
 }

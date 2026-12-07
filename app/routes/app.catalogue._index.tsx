@@ -1,3 +1,4 @@
+import { tidy } from "../domain/typography";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -406,7 +407,7 @@ export default function Catalogue() {
                 </div>
                 <div className="catalogue-meta">
                   <small>{p.vendor}</small>
-                  <strong title={p.title}>{p.title}</strong>
+                  <strong title={p.title}>{tidy(p.title)}</strong>
                   <span className="catalogue-row">
                     <span className="catalogue-finish">
                       {p.variants > 1 && !p.variantTitle ? `${p.variants} finitions` : p.variantTitle}
