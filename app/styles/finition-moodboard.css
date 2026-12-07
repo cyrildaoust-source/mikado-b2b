@@ -914,6 +914,13 @@ button.mood-material:focus-visible {
     justify-content: flex-start;
     width: 100%;
   }
+  /* Exporter est à gauche : le menu s'ouvre vers la droite, dans l'écran. */
+  .quote-header.mood-header .mood-export > div {
+    left: 0;
+    right: auto;
+    min-width: 0;
+    width: min(360px, calc(100vw - 32px));
+  }
   .mood-toolbar {
     flex-wrap: wrap;
     row-gap: 8px;

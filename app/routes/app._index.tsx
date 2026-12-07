@@ -15,6 +15,7 @@ import { firstName } from "../domain/dashboard";
 import { DashboardView } from "../components/dashboard/Dashboard";
 import Quotes, { loader as quotesLoader, action } from "./app.devis";
 import { pageTitle } from "../domain/brand";
+import { firmMissing, getFirm } from "../services/firm.server";
 
 // Accueil. Outil pro : le tableau de bord du compte. Dans l'admin Shopify,
 // l'accueil reste la liste des devis, comme avant.
@@ -39,6 +40,14 @@ export async function loader(args: LoaderFunctionArgs) {
     admin: c.user?.role === "admin",
     canQuote: canCreateQuotes(c),
     demo: c.demo,
+    // Audit du 07/12/2026 : le PDF demandait la fiche du bureau au dernier
+    // moment. L'accueil dit dès l'arrivée ce qui manque.
+    firmMissing:
+      architect && canCreateQuotes(c) && !c.demo
+        ? firmMissing(await getFirm(architect.id))
+        : [],
+    // Compte Mikado Studio : pas de parrainage entre comptes de la boutique.
+    house: Boolean(c.user?.team),
   };
 }
 
@@ -63,6 +72,8 @@ export default function Home() {
       admin={data.admin}
       demo={data.demo}
       canQuote={data.canQuote}
+      firmMissing={data.firmMissing}
+      house={data.house}
       error={result && "error" in result ? result.error : undefined}
     />
   );
