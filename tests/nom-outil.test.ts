@@ -43,7 +43,11 @@ test("« Mikado Deco » ne désigne que la société, la boutique ou le bureau",
   const found: string[] = [];
   for (const f of files("app")) {
     if (SOCIETE.has(f)) continue;
-    readFileSync(f, "utf8")
+    const text = readFileSync(f, "utf8");
+    // Le nom coupé par un retour à la ligne échappait au contrôle par ligne.
+    for (const m of text.matchAll(/^(?!\s*(\/\/|\*|\/\*)).*Mikado\s*\n\s*Deco\b.*$/gm))
+      found.push(`${f}: nom coupé sur deux lignes : ${m[0].replace(/\s+/g, " ").trim()}`);
+    text
       .split("\n")
       .forEach((line, i) => {
         const l = line.trim();

@@ -218,7 +218,7 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
       {tier.welcome === "counted" ? (
         <p className="dash-tier-note">
           Votre premier devis accepté a compté double. Bienvenue chez Mikado
-          Deco.
+          Pro.
         </p>
       ) : tier.welcome === "open" ? (
         <p className="dash-welcome">
@@ -755,7 +755,7 @@ export function DashboardView({
             ) : (
               <p className="dash-empty">
                 Aucune commande pour le moment. Quand un client accepte, Mikado
-                Deco crée la commande et elle apparaît ici avec son délai.
+                Pro crée la commande et elle apparaît ici avec son délai.
               </p>
             )}
           </section>
