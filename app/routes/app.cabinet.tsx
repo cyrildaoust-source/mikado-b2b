@@ -69,14 +69,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const firm = await getFirm(t.id);
   const team = await officeTeam(t.id);
   // En-tête de Mon compte, le même que sur Activité et Parrainage.
-  const since = t.own
-    ? (
-        await db.user.findUnique({
-          where: { id: t.id },
-          select: { createdAt: true },
-        })
-      )?.createdAt.toISOString() ?? null
-    : null;
+  const account = await db.user.findUnique({
+    where: { id: t.id },
+    select: { createdAt: true, house: true },
+  });
+  const since = t.own ? account?.createdAt.toISOString() ?? null : null;
+  // Compte Mikado Studio : toute l'équipe de la boutique voit déjà tous ses
+  // devis (houseTeam), inviter un collègue ne sert à rien (Cyril, 07/12/2026).
+  const house = Boolean(account?.house);
   // Figés pour l'architecte une fois remplis ; Mikado Deco garde la main.
   // Un collègue lit la fiche du bureau sans la modifier.
   const readOnly = t.own && !team.isOwner;
@@ -100,6 +100,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     since: c.demo ? null : since,
     locked,
     team,
+    house,
     readOnly,
     back: quote ? { to: back!, title: quote.title } : null,
   };
@@ -203,7 +204,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Cabinet() {
-  const { firm, marginAlert, missing, missingFields, who, since, locked, team, readOnly, back } =
+  const { firm, marginAlert, missing, missingFields, who, since, locked, team, house, readOnly, back } =
     useLoaderData<typeof loader>();
   const [legalForm, setLegalForm] = useState(firm.legalForm);
   // Un indépendant signe de son nom : le nom commercial est facultatif.
@@ -553,7 +554,20 @@ export default function Cabinet() {
           )}
         </div>
       )}
-      <OfficeTeamCard team={team} editable={who.own && team.isOwner} busy={busy} />
+      {house ? (
+        <section className="list-card office-team" aria-labelledby="office-team-title">
+          <div className="office-team-head">
+            <h2 id="office-team-title">Équipe</h2>
+            <p className="muted">
+              Compte Mikado Studio : toute l'équipe de la boutique voit,
+              modifie et signe déjà les devis des autres. Il n'y a personne
+              à inviter.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <OfficeTeamCard team={team} editable={who.own && team.isOwner} busy={busy} />
+      )}
     </main>
   );
 }
