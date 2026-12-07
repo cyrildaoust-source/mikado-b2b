@@ -470,6 +470,8 @@ for (const [role, base, pages] of targets) {
       if (only && !only.includes(path)) continue;
       const res = await page.goto(base + path, { waitUntil: "networkidle" }).catch(() => null);
       if (!res || res.status() >= 400) { defaut("page-erreur", `réponse ${res?.status() ?? "injoignable"}`, `${role} ${path}`, f); continue; }
+      // Souris hors du menu : sur grand écran, il s'ouvre au survol.
+      await page.mouse.move((page.viewportSize()?.width ?? 1200) - 5, (page.viewportSize()?.height ?? 800) - 5);
       await page.waitForTimeout(300);
       if (await page.locator(".error-page").count()) { defaut("page-erreur", "page d'erreur de l'outil affichée", `${role} ${path}`, f); continue; }
       const arrived = new URL(page.url()).pathname;

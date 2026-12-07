@@ -284,28 +284,6 @@
   font-weight: 600;
 }
 
-/* Menu à gauche sur grand écran (demande de Cyril, 07/12/2026) : la colonne
-   de systeme.css revient. Le compte descend en bas, sous le choix de prix. */
-@media (min-width: 1181px) {
-  .pro-nav .pro-nav-end .account-link {
-    order: 4;
-    margin-top: 12px;
-    padding: 12px 8px 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-  }
-  .pro-nav .pro-price-toggle {
-    width: 100%;
-  }
-  .pro-app:has(.quote-workspace) .pro-nav .pro-nav-end .account-link {
-    padding-inline: 0;
-    justify-content: center;
-  }
-  .pro-app:has(.quote-workspace) .pro-nav .account-name {
-    display: none;
-  }
-}
-
 /* Mot de passe : bouton « Afficher » dans le champ, pour voir ce qu'on tape. */
 .password-field {
   position: relative;
@@ -335,57 +313,333 @@
   color: var(--ink);
 }
 
-/* Devis sur grand écran : la colonne se réduit à ses icônes. Le logo devient
-   « M », le choix des prix affichés tient dans une pastille « € ». */
-@media (min-width: 1181px) {
-  .pro-app:has(.quote-workspace) .pro-nav .pro-brand .mk-wordmark {
-    font-size: 0;
-    letter-spacing: 0;
+/* Menu de gauche (Cyril, 07/12/2026), à la manière de Shopify : une colonne
+   grise d'icônes, qui s'ouvre avec ses libellés au survol, au clavier ou par
+   le bouton du haut (qui la garde ouverte). Page active sur fond blanc, aux
+   mêmes coins que les boutons ; sous-pages sous leur section ; compte en bas,
+   avec les prix affichés et le mode présentation. */
+.nav-pin {
+  display: none;
+}
+.pro-nav .nav-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 1px 0 4px;
+}
+.pro-nav .pro-nav-links .nav-sub a {
+  min-height: 28px;
+  padding-left: 34px;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--ink-3);
+}
+.account-menu {
+  position: relative;
+}
+.account-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.account-menu > summary::-webkit-details-marker,
+.account-menu > summary::after {
+  display: none;
+}
+.account-menu > .account-menu-panel {
+  top: auto;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: auto;
+  width: 280px;
+  padding: 6px;
+}
+.pro-nav .account-menu-panel .pro-price-toggle {
+  order: 0;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+.account-menu-panel .price-menu-title {
+  display: block;
+  padding: 6px 10px 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+.account-menu-panel .price-menu-list {
+  position: static;
+  display: grid;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.pro-nav .account-menu-panel .price-menu-list button {
+  padding: 6px 10px;
+}
+.account-menu-links {
+  display: grid;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.account-menu-links a,
+.account-menu-links button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+}
+.account-menu-links a:hover,
+.account-menu-links button:hover:not(:disabled) {
+  background: var(--ground);
+}
+@media (max-width: 1180px) {
+  .pro-nav .pro-nav-end .account-menu {
+    display: none;
   }
-  .pro-app:has(.quote-workspace) .pro-nav .pro-brand .mk-wordmark::before {
+}
+@media (min-width: 1181px) {
+  :root,
+  .pro-app:has(.quote-workspace) {
+    --side: 60px;
+  }
+  .pro-app:has(.pro-nav.is-pinned) {
+    --side: 240px;
+  }
+  .pro-app .pro-nav.pro-nav {
+    z-index: 60;
+    width: 60px;
+    align-items: stretch;
+    padding: 12px 10px 10px;
+    overflow: hidden;
+    border-right: 1px solid #e3e3e3;
+    background: #f1f1f1;
+    transition: width 0.15s ease, box-shadow 0.15s ease;
+  }
+  /* Ouverte : au survol, au clavier, menu du compte ouvert, ou gardée ouverte. */
+  .pro-app .pro-nav.pro-nav:hover,
+  .pro-app .pro-nav.pro-nav:has(:focus-visible),
+  .pro-app .pro-nav.pro-nav:has(.account-menu[open]),
+  .pro-app .pro-nav.pro-nav.is-pinned {
+    width: 240px;
+    overflow: visible;
+  }
+  .pro-app .pro-nav.pro-nav:not(.is-pinned):hover,
+  .pro-app .pro-nav.pro-nav:not(.is-pinned):has(:focus-visible),
+  .pro-app .pro-nav.pro-nav:not(.is-pinned):has(.account-menu[open]) {
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.08);
+  }
+  .pro-app .pro-nav.pro-nav > *,
+  .pro-app .pro-nav.pro-nav .pro-nav-links > a,
+  .pro-app .pro-nav.pro-nav .pro-new-quote button,
+  .pro-app .pro-nav.pro-nav .account-menu > summary {
+    white-space: nowrap;
+  }
+  /* Marque : « M » fermée, le mot entier ouverte. */
+  .pro-app .pro-nav.pro-nav .pro-brand {
+    justify-content: flex-start;
+    width: auto;
+    min-height: 32px;
+    margin: 0 0 12px;
+    padding: 0 2px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark::before {
     content: "M";
     display: grid;
+    flex: none;
     place-items: center;
     width: 36px;
-    height: 36px;
+    height: 32px;
     border-radius: 8px;
     background: var(--ink);
     color: #fff;
     font-size: 15px;
     font-weight: 700;
+    letter-spacing: 0;
   }
-  .pro-app:has(.quote-workspace) .pro-nav .price-menu > summary {
-    justify-content: center;
-    width: 36px;
+  .nav-pin {
+    position: absolute;
+    top: 14px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
     padding: 0;
-    font-size: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-2);
+    opacity: 0;
   }
-  .pro-app:has(.quote-workspace) .pro-nav .price-menu > summary::before {
-    content: "€";
-    font-size: 14px;
-    font-weight: 600;
+  .nav-pin svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
   }
-  .pro-app:has(.quote-workspace) .pro-nav .pro-nav-end .account-link {
+  .pro-nav:hover .nav-pin,
+  .pro-nav:has(:focus-visible) .nav-pin,
+  .pro-nav.is-pinned .nav-pin {
+    opacity: 1;
+  }
+  .nav-pin:hover,
+  .nav-pin[aria-pressed="true"] {
+    background: #e3e3e3;
+    color: var(--ink);
+  }
+  .pro-app .pro-nav.pro-nav .pro-new-quote {
+    margin: 0 0 12px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-new-quote button {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 12px;
+    gap: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-new-quote button::before {
+    content: "+";
+    flex: none;
+    width: 16px;
+    font-size: 18px;
+    text-align: center;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-links {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+  }
+  .pro-app .pro-nav.pro-nav .nav-icon {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-links > a {
+    justify-content: flex-start;
+    width: auto;
+    min-height: 34px;
+    padding: 0 12px;
+    gap: 12px;
+    border-radius: 8px;
+    background: none;
+    color: #303030;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
+  .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover {
+    background: #e3e3e3;
+    color: var(--ink);
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
+  .pro-app .pro-nav.pro-nav .nav-sub a.active {
+    background: #fff;
+    color: var(--ink);
+    font-weight: 650;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-links a.nav-account {
+    display: flex;
+  }
+  /* Fermée : libellés et sous-pages masqués, icônes à leur place. */
+  .pro-app .pro-nav.pro-nav .nav-label,
+  .pro-app .pro-nav.pro-nav .nav-new-suffix,
+  .pro-app .pro-nav.pro-nav .pro-new-quote button > span,
+  .pro-app .pro-nav.pro-nav .account-name {
+    transition: opacity 0.1s ease;
+  }
+  .pro-app .pro-nav.pro-nav:not(:hover):not(.is-pinned):not(:has(:focus-visible)):not(:has(.account-menu[open])) :is(.nav-label, .pro-new-quote button > span, .account-name) {
+    display: none;
+  }
+  .pro-app .pro-nav.pro-nav:not(:hover):not(.is-pinned):not(:has(:focus-visible)):not(:has(.account-menu[open])) .nav-pin {
+    visibility: hidden;
+  }
+  .pro-app .pro-nav.pro-nav:not(:hover):not(.is-pinned):not(:has(:focus-visible)):not(:has(.account-menu[open])) .nav-sub {
+    display: none;
+  }
+  .pro-app .pro-nav.pro-nav:not(:hover):not(.is-pinned):not(:has(:focus-visible)):not(:has(.account-menu[open])) .pro-brand .mk-wordmark {
+    width: 36px;
+    overflow: hidden;
+    color: transparent;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-end {
+    display: contents;
+  }
+  .pro-app .pro-nav.pro-nav .pro-nav-end .account-menu {
+    order: 5;
     margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid #e3e3e3;
+  }
+  .pro-app .pro-nav.pro-nav .account-menu > summary.account-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 36px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+  }
+  .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
+  .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
+    background: #e3e3e3;
+  }
+  .pro-app .pro-nav.pro-nav .account-initials {
+    flex: none;
+  }
+  .pro-app .pro-nav.pro-nav .account-name {
+    display: inline;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 550;
+    text-overflow: ellipsis;
   }
 }
 
-/* Choix des prix dans la colonne : le menu s'ouvre vers le haut, au-dessus du
-   bouton, et sort de la colonne au lieu d'y être coupé. */
-@media (min-width: 1181px) {
-  .pro-app .pro-nav,
-  .pro-app:has(.quote-workspace) .pro-nav.pro-nav {
-    overflow: visible;
-    z-index: 60;
-  }
-  .pro-app:has(.quote-workspace) .pro-nav .price-menu > summary::after {
-    display: none;
-  }
-  .pro-nav .price-menu > .price-menu-list,
-  .pro-nav .price-menu > .price-menu-list.flip {
-    top: auto;
-    bottom: calc(100% + 6px);
-    left: 0;
-    right: auto;
-  }
+/* Boutons et champs : des rectangles aux coins de 8 px, comme la page active du
+   menu, plus des pilules (Cyril, 07/12/2026). Les ronds (+, ×, pastilles)
+   gardent leur forme : ils ne passent pas par ces variables. */
+:root {
+  --pill: 8px;
+  --radius-pill: 8px;
+}
+
+/* Fiche produit, bloc « Ajouter à » : « Créer un devis avec ce produit » ne se
+   coupait pas et poussait la colonne hors de l'écran (48 px sur iPad portrait,
+   80 px sur téléphone de 320 px). Le bouton se replie sur deux lignes. */
+.product-info .product-add-row {
+  min-width: 0;
+}
+.product-info .product-add-row button.primary {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.2;
+}
+.product-info .product-add select {
+  min-width: 0;
+  max-width: 100%;
 }
