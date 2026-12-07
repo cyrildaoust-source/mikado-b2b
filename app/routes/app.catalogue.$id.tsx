@@ -46,6 +46,7 @@ import { sized } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
 import { SpecsBlock } from "../components/catalog/Specs";
 import { FinishPicker } from "../components/catalog/FinishPicker";
+import { PriceCategoriesTable } from "../components/catalog/PriceCategories";
 import { Models3dBlock } from "../components/catalog/Models3d";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
@@ -447,6 +448,12 @@ export default function Product() {
               setShown(null);
             }}
           />
+          {product.priceCategories && (
+            <PriceCategoriesTable
+              categories={product.priceCategories}
+              finish={variant?.title ?? ""}
+            />
+          )}
           {variant && (
             <SelectionToggle
               picked={{

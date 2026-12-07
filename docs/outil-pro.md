@@ -549,6 +549,12 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
   (`app/domain/lead-time.ts`), HKliving et Fermob au 05/12/2026. Les estimations
   générales par marque ne s'affichent pas. Pas d'« En stock » ; sinon, rien.
   « Livraison souhaitée » reste la date du client.
+- Tissus par catégorie de prix (Cyril, 07/12/2026) : quand `custom.product_features`
+  contient « Tissus par catégorie de prix : » ou « Revêtements par catégorie de prix : »
+  (canapés Develius de &Tradition), la fiche montre sous le choix de la finition un
+  tableau catégorie → tissus, ligne de la finition choisie en gras
+  (`app/domain/price-categories.ts`). Cette partie quitte le texte des
+  caractéristiques. L'importateur tient le champ à jour ; l'outil n'écrit rien.
 - Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
   avec ce compte de la base locale ou de préversion.
 - Page Marques : chaque carte montre le logo de la marque sur fond blanc, jamais une

@@ -5,6 +5,7 @@ import db from "../db.server";
 import { cents } from "../domain/quote";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
 import { productSpecs, type RawMetafield, type SpecGroup } from "../domain/specs";
+import { splitPriceCategories, type PriceCategories } from "../domain/price-categories";
 import { productModels3d, type Models3d } from "../domain/models3d";
 import { brandLibraries, type BrandRow } from "../domain/brand-page";
 import { leadTimeLabel } from "../domain/lead-time";
@@ -52,6 +53,8 @@ export type CatalogProduct = CatalogCard & {
   images: { url: string; alt: string }[];
   options: { name: string; values: string[] }[];
   productVariants: CatalogVariant[];
+  /** Tissus par catégorie de prix, tirés de custom.product_features. */
+  priceCategories: PriceCategories | null;
   /** Variantes écartées parce que leurs données Shopify sont illisibles. */
   hiddenVariants?: number;
 };
@@ -399,7 +402,7 @@ export async function getCatalogProduct(
     maxPrice: Number.isFinite(base.maxPrice) ? base.maxPrice : Math.max(...prices),
     hiddenVariants: (p.variants?.nodes.length ?? 0) - productVariants.length,
     description: p.description ?? "",
-    specs: productSpecs(specs.product?.metafields.nodes || []),
+    ...specsAndCategories(specs.product?.metafields.nodes || []),
     models3d: withSpecs
       ? productModels3d(specs.product?.metafields.nodes || [], p.vendor, brandLibraries(rules))
       : null,
@@ -409,6 +412,20 @@ export async function getCatalogProduct(
     options: (p.options ?? []).filter((o) => o.name !== "Title"),
     productVariants,
   };
+}
+
+/** Caractéristiques et tableau des tissus par catégorie de prix : la partie
+ * « par catégorie de prix » quitte le texte de custom.product_features pour ne
+ * pas s'afficher deux fois. */
+function specsAndCategories(fields: RawMetafield[]) {
+  let priceCategories: PriceCategories | null = null;
+  const kept = fields.map((m) => {
+    if (m.namespace !== "custom" || m.key !== "product_features" || priceCategories) return m;
+    const split = splitPriceCategories(m.value || "");
+    priceCategories = split.categories;
+    return { ...m, value: split.rest };
+  });
+  return { specs: productSpecs(kept), priceCategories };
 }
 
 /** Fiche dont aucune variante n'est lisible : erreur fournisseur explicite. */
@@ -465,7 +482,7 @@ function demo(
     variants: productVariants.length,
     leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
     description: `${title} de ${vendor}. Fiche fictive pour la démonstration : dimensions, matières et finitions viennent de Shopify en réel.`,
-    specs: productSpecs(demoSpecs(n)),
+    ...specsAndCategories(demoSpecs(n)),
     models3d: productModels3d(demoSpecs(n), vendor),
     images: [
       { url: swatch(color, title), alt: title },
@@ -492,6 +509,15 @@ function demoSpecs(n: number): RawMetafield[] {
     f("designer", "Designer", "Studio fictif"),
     f("origin", "Fabrication / Origine", "Fabriqué au Danemark"),
     f("warranty", "Garantie", "2 ans"),
+    ...(n === 109
+      ? [
+          f(
+            "product_features",
+            "Caractéristiques produit",
+            "Housse amovible, patins feutre. Tissus par catégorie de prix : Tissu catégorie 1 : Grain, Hot Madison, Re-wool, Remix. Tissu catégorie 2 : Asator, Barnum, Canvas, Fiord, Yoredale. Tissu catégorie 3 : Clay, Hallingdal, Mylla, Steelcut Trio, Tonus. Tissu catégorie 4 : Beda, Cifrado, Ecriture, Moss, Vidar. Tissu catégorie 5 : Gentle, Karakorum, Saxion, Sisu. Tissu catégorie 6 : Fuse.",
+          ),
+        ]
+      : []),
     f("product_fact_sheet_url", "Fiche technique", "https://example.com/fiche.pdf"),
     ...(n % 2
       ? [
@@ -528,6 +554,7 @@ export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE ===
   demo(106, "Canapé Basse", "Atelier Nord", "Canapés", "DRAFT", "#5a6e7d", [["3 places", 420000]]),
   demo(107, "Vase Galet", "Objets Calmes", "Décoration", "ACTIVE", "#9aa39a", [["Grès", 6500]]),
   demo(108, "Étagère Ligne", "Maison Exemple", "Rangement", "ACTIVE", "#3e4a3e", [["Frêne", 74000]]),
+  demo(109, "Élément de canapé Modulo 119 × 97 cm", "Atelier Nord", "Canapés", "ACTIVE", "#8a7f70", [["Moss 0014", 312000], ...[1, 2, 3, 4, 5, 6].map((c): [string, number] => [`Tissu catégorie ${c}`, 290000 + c * 11000])]),
 ];
 
 function demoList(
@@ -540,7 +567,7 @@ function demoList(
       .filter((p) => isVisible(p, rules))
       .filter((p) => !filters.vendors?.length || filters.vendors.includes(p.vendor))
       .filter((p) => !types.length || types.includes(p.productType))
-      .map(({ description: _d, images: _i, options: _o, specs: _s, models3d: _m, productVariants, ...c }) =>
+      .map(({ description: _d, images: _i, options: _o, specs: _s, models3d: _m, priceCategories: _pc, productVariants, ...c }) =>
         listedCard(c, productVariants[0]),
       )
       // Chaque mot cherché doit se trouver, comme dans la recherche Shopify.
