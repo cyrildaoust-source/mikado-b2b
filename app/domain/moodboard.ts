@@ -196,7 +196,10 @@ export function newId() {
 /**
  * Première disposition d'une planche : le titre en haut à gauche, les photos
  * en grille sous le titre, toutes visibles. La planche se modifie ensuite à la
- * main ; « Disposer automatiquement » refait cette mise en page.
+ * main ; « Disposer automatiquement » refait cette mise en page en gardant les
+ * ajouts de l'architecte (audit du 07/12/2026 : ils disparaissaient) : ses
+ * photos rejoignent la grille, ses matières et couleurs forment une rangée
+ * d'échantillons en bas, ses textes se rangent à droite du titre.
  */
 export function autoLayout(
   key: string,
@@ -204,6 +207,7 @@ export function autoLayout(
   subtitle: string,
   photos: { src: string; alt: string; ratio: number }[],
   background = "#ffffff",
+  extras: BoardItem[] = [],
 ): Board {
   const dark = isDark(background);
   const ink = dark ? "#ffffff" : "#16181a";
@@ -234,14 +238,38 @@ export function autoLayout(
       color: dark ? "#d6d3cc" : "#5f5d58",
       align: "left",
     });
-  const list = photos.slice(0, 12);
+  // Textes ajoutés : en colonne à droite du titre, à leur taille.
+  let textY = 0.05;
+  for (const t of extras.filter((i) => i.kind === "text")) {
+    const w = Math.min(t.w, 0.38),
+      h = Math.min(t.h, 0.16);
+    items.push({ ...t, x: 0.96 - w, y: textY, w, h });
+    textY = Math.min(textY + h + 0.01, 0.2);
+  }
+  // Échantillons ajoutés (matières, couleurs) : une rangée en bas.
+  const swatches = extras.filter((i) => i.kind === "material" || i.kind === "color");
+  const gap = 0.015;
+  let bottom = 0.96;
+  if (swatches.length) {
+    const w = Math.min(0.1, (0.92 - gap * (swatches.length - 1)) / swatches.length),
+      h = w * BOARD_RATIO;
+    bottom = 0.96 - h - gap * BOARD_RATIO;
+    swatches.forEach((it, i) =>
+      items.push({ ...it, x: 0.04 + i * (w + gap), y: 0.96 - h, w, h }),
+    );
+  }
+  // Photos des produits (12 au plus), puis celles ajoutées, toutes gardées.
+  const own = extras.filter((i): i is PhotoItem => i.kind === "photo");
+  const list: { src: string; alt: string; ratio: number; id?: string }[] = [
+    ...photos.slice(0, 12),
+    ...own,
+  ];
   if (list.length) {
-    // Zone des photos : sous le titre, marges de 4 %.
+    // Zone des photos : sous le titre, au-dessus des échantillons, marges de 4 %.
     const top = 0.24,
       left = 0.04,
       width = 0.92,
-      height = 0.72,
-      gap = 0.015;
+      height = bottom - top;
     const cols = Math.min(
       list.length,
       list.length <= 3 ? list.length : list.length <= 8 ? 4 : 6,
@@ -260,7 +288,7 @@ export function autoLayout(
         w = (h * p.ratio) / BOARD_RATIO;
       }
       items.push({
-        id: newId(),
+        id: p.id || newId(),
         kind: "photo",
         src: p.src,
         alt: p.alt,
@@ -273,6 +301,37 @@ export function autoLayout(
     });
   }
   return { key, background, items };
+}
+
+/**
+ * Place pour un nouvel élément : la première, de haut en bas puis de gauche à
+ * droite, qui ne recouvre rien (audit du 07/12/2026 : les matières ajoutées
+ * s'empilaient au centre). Planche pleine : là où il recouvre le moins.
+ */
+export function freeSpot(
+  items: { x: number; y: number; w: number; h: number }[],
+  w: number,
+  h: number,
+): { x: number; y: number } {
+  const m = 0.01;
+  const covered = (x: number, y: number) =>
+    items.reduce((n, i) => {
+      const dx = Math.min(x + w + m, i.x + i.w) - Math.max(x - m, i.x),
+        dy = Math.min(y + h + m, i.y + i.h) - Math.max(y - m, i.y);
+      return dx > 0 && dy > 0 ? n + dx * dy : n;
+    }, 0);
+  let best = { x: 0.5 - w / 2, y: 0.5 - h / 2 },
+    least = Infinity;
+  for (let y = 0.04; y + h <= 0.97; y += 0.02)
+    for (let x = 0.04; x + w <= 0.97; x += 0.01) {
+      const c = covered(x, y);
+      if (c === 0) return { x, y };
+      if (c < least - 1e-9) {
+        least = c;
+        best = { x, y };
+      }
+    }
+  return best;
 }
 
 export function isDark(hexColor: string) {

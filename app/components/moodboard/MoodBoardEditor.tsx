@@ -22,6 +22,7 @@ import {
   autoLayout,
   isDark,
   keepInside,
+  freeSpot,
   newId,
   photoHeight,
   resize,
@@ -359,20 +360,25 @@ export function MoodBoardEditor({
   );
 
   const layoutFor = useCallback(
-    async (s: BoardSection, background = "#ffffff") => {
+    async (s: BoardSection, background = "#ffffff", current: BoardItem[] = []) => {
       // Produits retenus et options d'abord ; à défaut, les photos d'ambiance.
       let pick = s.photos.filter((p) => p.tag === "produit" || p.tag === "option");
       if (!pick.length) pick = s.photos.slice(0, 6);
       const photos = await Promise.all(
         pick.map(async (p) => ({ src: p.src, alt: p.alt, ratio: await measure(p.src) })),
       );
-      return autoLayout(
-        s.key,
-        s.key === WHOLE_PROJECT ? project : s.title,
-        s.key === WHOLE_PROJECT ? client : project,
-        photos,
-        background,
+      const title = s.key === WHOLE_PROJECT ? project : s.title,
+        subtitle = s.key === WHOLE_PROJECT ? client : project;
+      // Ce que l'architecte a ajouté reste : tout sauf les photos des produits
+      // et le titre, que la mise en page refait.
+      const auto = new Set(pick.map((p) => p.src));
+      const extras = current.filter((i) =>
+        i.kind === "photo"
+          ? !auto.has(i.src)
+          : i.kind !== "text" ||
+            !((i.style === "title" && i.text === title) || (i.style === "small" && i.text === subtitle)),
       );
+      return autoLayout(s.key, title, subtitle, photos, background, extras);
     },
     [measure, project, client],
   );
@@ -400,12 +406,17 @@ export function MoodBoardEditor({
   // ——— Ajouts
   const place = (w: number, h: number, at?: { x: number; y: number }) => {
     if (at) return { x: at.x - w / 2, y: at.y - h / 2 };
-    const n = board.items.length % 8;
-    return { x: 0.5 - w / 2 + (n - 4) * 0.02, y: 0.5 - h / 2 + (n - 4) * 0.02 };
+    // Une place libre, sinon celle qui recouvre le moins.
+    return freeSpot(board.items, w, h);
   };
-  const addItem = (made: BoardItem) => {
+  const addItem = (made: BoardItem, free = false) => {
     const it = keepInside(made);
-    updateBoard((b) => ({ ...b, items: [...b.items, it] }));
+    // Ajouts rapides (photos, matières mesurées avant d'entrer) : la place
+    // libre se cherche sur la planche à jour, pas sur celle d'avant.
+    updateBoard((b) => {
+      const at = free ? freeSpot(b.items, it.w, it.h) : null;
+      return { ...b, items: [...b.items, at ? { ...it, ...at } : it] };
+    });
     setSelected(it.id);
     const r = boardRef.current?.getBoundingClientRect();
     if (r && (r.bottom < 120 || r.top > innerHeight - 120))
@@ -420,7 +431,7 @@ export function MoodBoardEditor({
       h = 0.55;
       w = (h * ratio) / BOARD_RATIO;
     }
-    addItem({ id: newId(), kind: "photo", src: p.src, alt: p.alt, ratio, w, h, ...place(w, h, at) });
+    addItem({ id: newId(), kind: "photo", src: p.src, alt: p.alt, ratio, w, h, ...place(w, h, at) }, !at);
   };
   const addText = () => {
     const it = addItem({
@@ -466,7 +477,7 @@ export function MoodBoardEditor({
       w,
       h,
       ...place(w, h, at),
-    });
+    }, !at);
   };
   /** Finition Shopify : sa photo d'échantillon, sinon sa couleur. */
   // Étagère de la bibliothèque : rappels stables, pour qu'elle ne se redessine pas à chaque geste.
@@ -508,7 +519,7 @@ export function MoodBoardEditor({
   };
   const relayout = async () => {
     if (!section) return;
-    const made = await layoutFor(section, board.background);
+    const made = await layoutFor(section, board.background, board.items);
     updateBoard(() => made);
     setSelected(null);
   };
