@@ -2117,3 +2117,39 @@ button.add-action {
   justify-content: flex-end;
   padding-right: 10px;
 }
+
+/* Volet catalogue du devis : le nom et la photo ouvrent un aperçu en fenêtre
+   par-dessus le devis (Cyril, 07/12/2026). */
+button.catalogue-sheet {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.quote-pane .catalogue-photo {
+  cursor: pointer;
+}
+.product-summary .product-summary-add {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.product-summary a.product-summary-more {
+  align-self: flex-start;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .product-summary .product-summary-add {
+    align-self: stretch;
+  }
+}
