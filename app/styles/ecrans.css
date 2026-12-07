@@ -1544,13 +1544,17 @@ button.mood-photo:not(:disabled) {
     display: none;
   }
 }
+/* Outils du mood board : une seule rangée qui défile, à toutes les largeurs.
+   Sur plusieurs rangées, la planche sautait au clic ou la barre recouvrait
+   l'élément choisi (troisième relecture, 07/12/2026). */
 .mood-tools,
 .mood-tools.has-more {
-  flex-wrap: wrap;
-  row-gap: 8px;
-  overflow-x: visible;
-  -webkit-mask-image: none;
-  mask-image: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mood-tools > * {
+  flex: none;
 }
 /* Rayon de photos : le nom sur deux lignes, pour distinguer deux produits
    qui commencent pareil. */
@@ -1646,21 +1650,12 @@ button.mood-photo:not(:disabled) {
   padding: 4px 0;
   margin: -4px 0;
 }
-/* Mood board sur ordinateur : la barre garde sa hauteur d'une rangée ; les
-   outils d'un élément choisi s'ouvrent par-dessus le haut de la planche, qui
-   ne saute plus au clic. */
+/* Mood board : la barre garde la hauteur d'une rangée, sélection ou non. */
+.mood-stage > .mood-toolbar {
+  min-height: 38px;
+}
 @media (min-width: 1001px) {
-  .mood-stage > .mood-toolbar {
-    position: relative;
-    z-index: 6;
-    height: 38px;
-    overflow: visible;
-  }
   .mood-toolbar > .mood-tools {
-    align-self: flex-start;
-    border-radius: 10px;
-    background: var(--surface);
-    outline: 6px solid var(--surface);
     margin-left: 0;
     padding-left: 0;
   }
@@ -1961,4 +1956,164 @@ button.mood-photo:not(:disabled) {
   min-height: 30px;
   color: var(--ink-2);
   font-size: 13px;
+}
+
+/* ---- Lot 4, troisième relecture à l'œil (07/12/2026) ---- */
+/* Fiche au doigt : sélecteur, quantité et bouton « Ajouter » à 44 px (la
+   quantité et le bouton restaient à 46). */
+@media (max-width: 1000px), (hover: none) {
+  .product-add .stepper,
+  .product-add .qty,
+  .product-add-row button.primary,
+  .product-add button.primary {
+    height: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 359px) {
+  .product-add-row button.primary {
+    padding-inline: 8px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+}
+/* Fiche : les cartes de caractéristiques partent du même bord que les cartes
+   de dimensions au-dessus (3 px d'écart), et celles d'une rangée ont la même
+   hauteur. */
+.spec-cards .spec-group {
+  padding-inline: 15px;
+}
+.spec-cards {
+  align-items: stretch;
+}
+/* Volet « Devis ouvert » : « + Ajouter ici » finit au bord droit du volet. */
+.quote-panel-room .text-button {
+  padding-right: 0;
+}
+/* Sélection : « Prix affichés » et « Imprimer » sur la même ligne. */
+@media (min-width: 1001px) {
+  .selection-page > .list-header > .selection-actions {
+    align-self: flex-start;
+    margin-top: -5px;
+  }
+}
+/* Parrainage à 320 : le simulateur tient dans sa carte. */
+.ref-sim-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 359px) {
+  .ref-sim-controls .price-switch button {
+    padding-inline: 6px;
+  }
+}
+/* À facturer au doigt : le champ de fichier à la hauteur de son bouton. */
+@media (hover: none), (max-width: 1000px) {
+  .invoice-tools form > label input[type="file"] {
+    height: 44px;
+    min-height: 44px;
+  }
+}
+/* Tiroir « Menu » : les sous-liens (Marques, Sélection, À facturer) ont la
+   hauteur des autres entrées. */
+@media (max-width: 1180px) {
+  .pro-nav.menu-open .nav-sub a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+/* Inscription : la liste sous le numéro de TVA au retrait des autres listes. */
+ul.signup-outcomes {
+  padding-left: 20px;
+}
+/* Accueil et activité : le même écart avant chaque section. */
+.dash-stats + .dash-section,
+.dash-stats {
+  margin-bottom: 0;
+}
+.dash-stats + .dash-section {
+  margin-top: 40px;
+}
+/* Devis sur téléphone : le titre du projet prend la largeur de l'en-tête. */
+@media (max-width: 700px) {
+  .quote-header .quote-title,
+  .quote-header .quote-title input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+/* Devis : « Organiser » et « Modifier » à la hauteur de leurs voisins. */
+.group-footer > details > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+}
+@media (min-width: 1001px) and (hover: hover) {
+  .coords-band > summary .button,
+  .coords-band > summary button {
+    min-height: 36px;
+  }
+}
+@media (hover: none), (max-width: 1000px) {
+  .group-footer > details > summary {
+    min-height: 44px;
+  }
+}
+/* Boutons d'ajout du devis : une seule taille de texte. */
+button.add-action {
+  font-size: 13px;
+}
+/* Récapitulatif à 320 : la ligne du prix pro se replie au lieu de dépasser. */
+.summary-pro {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* Marques : mêmes gouttières dans la fenêtre « Modifier », et liens de la
+   carte à la hauteur de « Modifier » au doigt. */
+.brand-edit-pair {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+@media (pointer: coarse) {
+  .brand-link,
+  .brand-fact {
+    min-height: 44px;
+  }
+  .account-tabs a,
+  .selection-card .text-button,
+  .selection-actions .text-button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+@media (max-width: 700px) {
+  .quote-header > div:has(> .quote-title),
+  .quote-header .quote-title.quote-title,
+  .quote-header .quote-title.quote-title input {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+}
+/* « Organiser » prend la hauteur de la rangée de ses voisins. */
+.quote-lot .group-footer > details {
+  align-self: stretch;
+  display: flex;
+}
+.quote-lot .quote-lot .group-footer > details > summary,
+.quote-lot .group-footer.group-footer > details > summary {
+  height: auto;
+  min-height: 100%;
+}
+@media (min-width: 1001px) and (hover: hover) {
+  .coords-band > summary > .coords-action.coords-action {
+    min-height: 36px;
+  }
+}
+/* Ligne produit : le prix se cale à droite de sa colonne, comme la quantité,
+   la remise et le total. */
+.product-row > .line-fixed-price > span:nth-child(2) {
+  justify-content: flex-end;
+  padding-right: 10px;
 }
