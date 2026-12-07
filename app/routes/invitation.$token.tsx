@@ -17,6 +17,7 @@ import {
 } from "../services/auth.server";
 import { MIKADO_CONTACT } from "../domain/seller";
 import { pageTitle, APP_NAME } from "../domain/brand";
+import { PasswordField } from "../components/PasswordField";
 
 export const meta = () => [{ title: pageTitle("Invitation") }];
 
@@ -64,9 +65,8 @@ export default function Invitation() {
             </p>
             <label>
               Mot de passe (10 caractères au moins)
-              <input
+              <PasswordField
                 name="password"
-                type="password"
                 autoComplete="new-password"
                 minLength={10}
                 required
@@ -74,9 +74,8 @@ export default function Invitation() {
             </label>
             <label>
               Confirmer le mot de passe
-              <input
+              <PasswordField
                 name="confirm"
-                type="password"
                 autoComplete="new-password"
                 minLength={10}
                 required
