@@ -287,7 +287,17 @@ export function ClientProposal({
                           : `${g.items.length} propositions, choisissez celle qui vous convient`}
                       </legend>
                       {g.items.map((item) => {
-                        const diff = lineTotal(item) - lineTotal(chosen);
+                        // Effet du choix sur le total TVAC, livraison au pourcentage
+                        // comprise : c'est le montant que le client paie (audit du 07/12/2026).
+                        const diff =
+                          item.id === g.selected
+                            ? 0
+                            : fiscalTotals(
+                                applyChoices(state, {
+                                  ...choices,
+                                  groups: { ...choices.groups, [g.id]: item.id },
+                                }),
+                              ).gross - f.gross;
                         return (
                           <label
                             key={item.id}
@@ -313,7 +323,7 @@ export function ClientProposal({
                                 {item.id !== g.selected && diff !== 0 && (
                                   <small>
                                     {diff > 0 ? "+" : "−"}
-                                    {money(Math.abs(diff))} HTVA par rapport à votre choix
+                                    {money(Math.abs(diff))} TVAC sur votre total
                                   </small>
                                 )}
                               </span>
@@ -450,6 +460,11 @@ export function ClientProposal({
                 <span>{money(st.amount)}</span>
               </div>
             ))}
+            {!locked && (
+              <p className="cp-until">
+                Prix garantis jusqu'au {longDate(expiresAt)}
+              </p>
+            )}
             {!locked && (
               <a
                 className="cp-to-feedback"
@@ -618,7 +633,8 @@ export function ClientProposal({
             <strong>{money(f.gross)} TVAC</strong>. Pour vérifier qu'il s'agit
             bien de vous, un lien de confirmation part à {confirmTo} ; l'accord
             est enregistré quand vous le suivez. {from} confirme ensuite la
-            commande.
+            commande. Votre exemplaire signé (PDF) se télécharge ensuite sur
+            cette page.
           </p>
           <Form method="post" className="cp-form">
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
