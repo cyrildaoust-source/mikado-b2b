@@ -972,6 +972,31 @@ export function quoteSections(s: QuoteState, { empty = false }: { empty?: boolea
     .map(({ x }) => x);
 }
 
+/** Déplace une pièce entière, avec ses produits, lots et alternatives, d'un
+ *  rang vers le haut (-1) ou le bas (+1) (audit du 07/12/2026 : il fallait
+ *  déplacer les produits un par un). L'ordre des pièces est celui de `rooms`,
+ *  qui reçoit toutes les pièces ; les produits suivent l'ordre des pièces. */
+export function moveRoom(s: QuoteState, id: string, step: -1 | 1): QuoteState {
+  const list = quoteSections(s, { empty: true });
+  const from = list.findIndex((x) => x.id === id);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= list.length || list.length > 50) return s;
+  [list[from], list[to]] = [list[to], list[from]];
+  // Pièce d'un ancien devis, sans identifiant : elle en reçoit un.
+  const rooms = list.map((x) => ({
+    ...x,
+    id: x.id.startsWith("legacy:") ? crypto.randomUUID() : x.id,
+  }));
+  return {
+    ...s,
+    rooms: rooms.map((x) => ({
+      id: x.id,
+      title: (x.groups[0]?.section ?? x.title).slice(0, 150),
+    })),
+    groups: rooms.flatMap((x) => x.groups.map((g) => ({ ...g, sectionId: x.id }))),
+  };
+}
+
 /** Ajoute une pièce vide à la fin du devis. */
 export function addRoom(s: QuoteState, title: string, id: string = crypto.randomUUID()): QuoteState {
   return { ...s, rooms: [...(s.rooms ?? []), { id, title: title.trim().slice(0, 150) }] };

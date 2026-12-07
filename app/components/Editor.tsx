@@ -32,6 +32,7 @@ import {
   lineSchema,
   quoteSections,
   addRoom,
+  moveRoom,
   fillRoom,
   removeLine,
   setChargeMode,
@@ -823,7 +824,7 @@ export default function Editor({
           </button>
         </div>
       )}
-      {sections.map((section) => (
+      {sections.map((section, sectionIndex) => (
         <div
           className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}${
             catalogueTarget?.mode === "room" &&
@@ -872,6 +873,30 @@ export default function Editor({
                     })
               }
             />
+            {sections.length > 1 && !locked && (
+              <span className="room-move">
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={sectionIndex === 0}
+                  aria-label={`Monter la pièce ${section.title}`}
+                  title="Monter la pièce, avec ses produits"
+                  onClick={() => change(moveRoom(s, section.id, -1), true)}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={sectionIndex === sections.length - 1}
+                  aria-label={`Descendre la pièce ${section.title}`}
+                  title="Descendre la pièce, avec ses produits"
+                  onClick={() => change(moveRoom(s, section.id, 1), true)}
+                >
+                  ↓
+                </button>
+              </span>
+            )}
             {section.groups.length === 0 && (
               <button
                 type="button"

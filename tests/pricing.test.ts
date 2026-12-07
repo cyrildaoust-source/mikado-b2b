@@ -814,3 +814,18 @@ test("version client : sans les remises de l'architecte, au choix", () => {
   // Le devis lui-même garde les remises.
   assert.equal(s.groups[0].items[0].discount, 20);
 });
+
+test("déplacer une pièce emporte tous ses produits", async () => {
+  const { moveRoom, addRoom } = await import("../app/domain/quote");
+  let s = fixture();
+  const first = quoteSections(s, { empty: true })[0];
+  s = addRoom(s, "Cuisine", "cuisine");
+  const ids = s.groups.map((g) => g.id);
+  s = moveRoom(s, "cuisine", -1);
+  const after = quoteSections(s, { empty: true });
+  assert.deepEqual(after.map((x) => x.title), ["Cuisine", first.title]);
+  assert.deepEqual(after[1].groups.map((g) => g.id), ids);
+  assert.equal(moveRoom(s, "cuisine", -1), s);
+  s = moveRoom(s, after[1].id, -1);
+  assert.deepEqual(quoteSections(s, { empty: true }).map((x) => x.title), [first.title, "Cuisine"]);
+});
