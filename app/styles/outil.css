@@ -621,17 +621,64 @@ details > summary::-webkit-details-marker {
   left: 0;
   right: auto;
 }
-.brand-picker-list .picker-search {
+.brand-picker-list .picker-find {
   position: sticky;
   top: -4px;
   z-index: 1;
   margin: -4px -4px 4px;
-  width: calc(100% + 8px);
-  min-height: 44px;
-  border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+}
+.brand-picker-list .picker-search {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   box-shadow: none;
+}
+/* La croix est dans le champ, à droite ; le texte s'arrête avant elle. */
+.brand-picker-list .picker-find:has(.picker-clear) .picker-search {
+  padding-right: 44px;
+}
+.brand-picker-list .picker-find:has(.picker-clear-all) .picker-search {
+  padding-right: 120px;
+}
+/* La croix du champ remplace celle du navigateur. */
+.brand-picker-list .picker-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.brand-picker-list .picker-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  min-width: 32px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 400;
+  white-space: nowrap;
+  justify-content: center;
+  box-shadow: none;
+}
+.brand-picker-list .picker-clear span {
+  font-size: 18px;
+  line-height: 1;
+}
+.brand-picker-list .picker-clear:hover {
+  background: var(--ground);
+  color: var(--ink);
 }
 .brand-picker-list label {
   display: flex;
