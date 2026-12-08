@@ -34,7 +34,8 @@ export function useAutoDismiss(
     onMouseLeave: () => setHover(false),
     onFocus: () => setFocus(true),
     onBlur: (e: FocusEvent<HTMLElement>) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus(false);
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+        setFocus(false);
     },
   };
 }
