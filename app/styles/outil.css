@@ -621,17 +621,64 @@ details > summary::-webkit-details-marker {
   left: 0;
   right: auto;
 }
-.brand-picker-list .picker-search {
+.brand-picker-list .picker-find {
   position: sticky;
   top: -4px;
   z-index: 1;
   margin: -4px -4px 4px;
-  width: calc(100% + 8px);
-  min-height: 44px;
-  border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+}
+.brand-picker-list .picker-search {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   box-shadow: none;
+}
+/* La croix est dans le champ, à droite ; le texte s'arrête avant elle. */
+.brand-picker-list .picker-find:has(.picker-clear) .picker-search {
+  padding-right: 44px;
+}
+.brand-picker-list .picker-find:has(.picker-clear-all) .picker-search {
+  padding-right: 120px;
+}
+/* La croix du champ remplace celle du navigateur. */
+.brand-picker-list .picker-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.brand-picker-list .picker-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  min-width: 32px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 400;
+  white-space: nowrap;
+  justify-content: center;
+  box-shadow: none;
+}
+.brand-picker-list .picker-clear span {
+  font-size: 18px;
+  line-height: 1;
+}
+.brand-picker-list .picker-clear:hover {
+  background: var(--ground);
+  color: var(--ink);
 }
 .brand-picker-list label {
   display: flex;
@@ -3130,7 +3177,9 @@ html:has(.quote-workspace) {
 }
 .quote-workspace {
   display: grid;
-  grid-template-columns: clamp(340px, 33vw, 500px) minmax(0, 1fr);
+  /* Grand écran : le catalogue s'élargit jusqu'à 640 px au lieu de rester à
+     500 px, ses cartes passaient à 145 px de large (Cyril, 08/12/2026). */
+  grid-template-columns: clamp(340px, 33vw, 640px) minmax(0, 1fr);
   height: calc(100dvh - 57px);
 }
 .catalogue-pane {
@@ -3188,6 +3237,12 @@ html:has(.quote-workspace) {
   gap: 20px 12px;
   padding-top: 16px;
 }
+/* Grand écran : trois cartes de 180 px et plus plutôt que quatre étroites. */
+@media (min-width: 1600px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  }
+}
 .catalogue-pane .catalogue-item {
   cursor: grab;
 }
@@ -3222,6 +3277,25 @@ html:has(.quote-workspace) {
   color: #fff;
   font-size: 18px;
 }
+/* « + Alternative » et « + Option » en bas de la photo, pas en haut : en haut,
+   la pilule passait sur le cœur des favoris et cachait le produit sur les
+   cartes étroites (Cyril, 08/12/2026). La carte sert de conteneur : 100cqw
+   est la largeur de la carte, donc la hauteur de sa photo carrée. */
+.catalogue-pane .catalogue-item:has(> button.catalogue-add.as-alternative) {
+  container-type: inline-size;
+}
+.catalogue-pane button.catalogue-add.as-alternative {
+  --add-h: 32px;
+  top: calc(100cqw - var(--add-h) - 6px);
+  min-height: var(--add-h);
+  max-width: calc(100% - 12px);
+  font-size: 16px;
+}
+@media (pointer: coarse) {
+  .catalogue-pane button.catalogue-add.as-alternative {
+    --add-h: var(--touch);
+  }
+}
 .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);
@@ -3251,6 +3325,24 @@ html:has(.quote-workspace) {
   gap: 0 8px;
   padding-top: 6px;
   border-top: 1px solid rgba(138, 106, 61, 0.25);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+/* Même produit, autre finition (Cyril, 08/12/2026) : le geste le plus
+   courant d'une alternative, en tête du bandeau. */
+.alternative-banner .banner-finish {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(138, 106, 61, 0.25);
+}
+.alternative-banner .banner-finish small {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--ink-2);
   font-size: var(--t-small);
 }

@@ -6,6 +6,11 @@
  * largeur et poussait ses voisins. Au moment de l'appui, on fixe sa
  * largeur actuelle comme minimum ; elle est relâchée quand le libellé
  * d'origine revient, ou au bout de 20 secondes.
+ *
+ * Un bouton qui change de classe change de rôle, pas seulement de libellé :
+ * la largeur est relâchée aussi. Sans cela, « + Alternative » choisi dans le
+ * catalogue du devis restait une large pilule vide autour du « + » rond
+ * (Cyril, 08/12/2026).
  */
 const HOLD_MS = 20_000;
 
@@ -14,6 +19,7 @@ function hold(el: HTMLElement) {
   const width = el.getBoundingClientRect().width;
   if (!width) return;
   const label = el.textContent;
+  const kind = el.className;
   el.dataset.steady = "1";
   el.style.minWidth = `${Math.ceil(width)}px`;
   let timer = 0;
@@ -24,9 +30,15 @@ function hold(el: HTMLElement) {
     el.style.minWidth = "";
   };
   const observer = new MutationObserver(() => {
-    if (!el.isConnected || el.textContent === label) release();
+    if (!el.isConnected || el.textContent === label || el.className !== kind) release();
   });
-  observer.observe(el, { childList: true, characterData: true, subtree: true });
+  observer.observe(el, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class"],
+  });
   timer = window.setTimeout(release, HOLD_MS);
 }
 

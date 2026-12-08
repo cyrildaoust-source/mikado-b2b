@@ -36,6 +36,9 @@ export type CatalogueTarget = {
   family?: string;
   /** Variantes déjà proposées pour ce produit (identifiant ou désignation). */
   taken: string[];
+  /** Produit d'origine (alternative, option) : ses autres finitions se
+   *  proposent en un geste, sans toucher aux filtres du catalogue. */
+  product?: { numericId: string; title: string; variants: number };
   /** Complément (famille retrouvée) d'une cible déjà ouverte. */
   refine?: boolean;
   /** Cible posée sans ouvrir le catalogue (pièce qu'on vient de créer) :
@@ -113,21 +116,10 @@ export function CatalogueBrowser({
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pane = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  // Alternative ou option : le catalogue s'ouvre sur la famille du produit,
-  // puis revient à tout le catalogue quand on a choisi.
-  const auto = useRef(false);
+  // Alternative ou option : le catalogue garde ses filtres tels quels
+  // (Cyril, 08/12/2026 : « ne change pas les filtres »). La famille du
+  // produit se propose en un bouton du bandeau, sans s'appliquer seule.
   const family = alternative?.family || "";
-  useEffect(() => {
-    if (family) {
-      form.current?.reset();
-      setQuery(new URLSearchParams([["famille", family]]));
-      auto.current = true;
-    } else if (auto.current) {
-      form.current?.reset();
-      setQuery(new URLSearchParams());
-      auto.current = false;
-    }
-  }, [family, alternative?.group, alternative?.mode]);
   const taken = new Set(alternative?.taken || []);
   const roomList = alternative?.rooms?.length ? alternative.rooms : savedRooms;
   // Pièce visée, ou produit dont on choisit une alternative ou une option.
@@ -321,6 +313,38 @@ export function CatalogueBrowser({
           >
             Annuler
           </button>
+          {/* Même produit, autre finition : la Plia laquée, puis la Plia en
+              rotin (Cyril, 08/12/2026). La fenêtre des finitions grise
+              celles déjà au devis. */}
+          {pair.product && pair.product.variants > 1 && (
+            <p className="banner-finish">
+              <button
+                type="button"
+                className="banner-finish-button"
+                onClick={() => {
+                  const base = pair.product!;
+                  window.dispatchEvent(
+                    new CustomEvent<CatalogueCard>(CATALOGUE_ADD, {
+                      detail: {
+                        id: "",
+                        numericId: base.numericId,
+                        title: base.title,
+                        variants: base.variants,
+                        group: pair.group,
+                        mode: pair.mode,
+                      },
+                    }),
+                  );
+                  onCancelAlternative?.();
+                }}
+              >
+                {pair.mode === "option"
+                  ? "Même produit, autre finition en option"
+                  : "Même produit, autre finition"}
+              </button>
+              <small>{tidy(pair.product.title)} · {pair.product.variants} finitions</small>
+            </p>
+          )}
           {family && (
             <p className="banner-family">
               {types.length === 1 && types[0] === family ? (
@@ -342,11 +366,15 @@ export function CatalogueBrowser({
                   type="button"
                   className="text-button"
                   onClick={() => {
-                    form.current?.reset();
-                    setQuery(new URLSearchParams([["famille", family]]));
+                    // Les autres filtres (marque, recherche, favoris) restent.
+                    clearTimeout(timer.current);
+                    const p = new URLSearchParams(query);
+                    p.delete("famille");
+                    p.set("famille", family);
+                    setQuery(p);
                   }}
                 >
-                  Revenir à la famille {family}
+                  Voir la même famille : {family}
                 </button>
               )}
             </p>

@@ -1,4 +1,5 @@
 import { SharePanel } from "./quote/SharePanel";
+import { useAutoDismiss } from "./useAutoDismiss";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
 import type {
@@ -191,6 +192,7 @@ export default function Editor({
       String(q.updatedAt),
     ),
     { state: s, dirty, change } = draft;
+  const undoPause = useAutoDismiss(draft.undoToken, draft.dismissUndo);
   // Constat 59 : saisie récupérée dans ce nouveau devis, la copie locale de
   // l'ancien n'a plus lieu d'être.
   useEffect(() => {
@@ -547,16 +549,20 @@ export default function Editor({
         ),
       };
     onCatalogueTarget(target);
-    if (target.family || (!base.variantId && !base.sku)) return;
+    // Famille et produit d'origine : le bandeau propose ses autres finitions
+    // avant les autres produits (Cyril, 08/12/2026).
+    if (!base.variantId && !base.sku) return;
     const url = new URL("/app/catalog", location.origin);
     url.searchParams.set("kind", "family");
     if (base.variantId) url.searchParams.set("variante", base.variantId);
     else url.searchParams.set("sku", base.sku);
     fetch(url)
       .then((r) => r.json())
-      .then((d: { family?: string }) => {
-        if (d.family)
-          onCatalogueTarget({ ...target, family: d.family, refine: true });
+      .then((d: { family?: string; product?: CatalogueTarget["product"] }) => {
+        const family = target.family || d.family || undefined;
+        const product = d.product || undefined;
+        if (family !== target.family || product)
+          onCatalogueTarget({ ...target, family, product, refine: true });
       })
       .catch(() => {});
   }
@@ -1854,7 +1860,7 @@ export default function Editor({
         </p>
       )}
       {draft.undo && (
-        <div role="status" className="undo-notice">
+        <div role="status" className="undo-notice" {...undoPause}>
           Modification appliquée.
           <button className="text-button" onClick={draft.undo}>
             Annuler

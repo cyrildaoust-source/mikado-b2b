@@ -1,4 +1,5 @@
 import { tidy } from "../domain/typography";
+import { useAutoDismiss } from "../components/useAutoDismiss";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -247,11 +248,11 @@ export default function Catalogue() {
   useEffect(() => {
     if (undoer.data?.ok) setAdded(null);
   }, [undoer.data]);
-  useEffect(() => {
-    if (!added || adder.state !== "idle" || !adder.data?.ok) return;
-    const t = setTimeout(() => setAdded(null), 8000);
-    return () => clearTimeout(t);
-  }, [added, adder.state, adder.data]);
+  // Le bandeau « … ajouté · Annuler » reste 10 s, en pause sous la souris.
+  const addedPause = useAutoDismiss(
+    added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
+    () => setAdded(null),
+  );
   // Chaque filtre s'applique tout de suite : pas de bouton « Afficher ».
   const submit = useSubmit(),
     timer = useRef<ReturnType<typeof setTimeout>>();
@@ -670,7 +671,7 @@ export default function Catalogue() {
               </div>
             </details>
           )}
-          <span className="dock-status" role="status">
+          <span className="dock-status" role="status" {...addedPause}>
             {dragCard && openQuote ? (
               <span className="dock-hint">
                 Déposez <b>{dragCard.title}</b> dans une pièce, en alternative
