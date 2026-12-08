@@ -3130,7 +3130,9 @@ html:has(.quote-workspace) {
 }
 .quote-workspace {
   display: grid;
-  grid-template-columns: clamp(340px, 33vw, 500px) minmax(0, 1fr);
+  /* Grand écran : le catalogue s'élargit jusqu'à 640 px au lieu de rester à
+     500 px, ses cartes passaient à 145 px de large (Cyril, 08/12/2026). */
+  grid-template-columns: clamp(340px, 33vw, 640px) minmax(0, 1fr);
   height: calc(100dvh - 57px);
 }
 .catalogue-pane {
@@ -3188,6 +3190,12 @@ html:has(.quote-workspace) {
   gap: 20px 12px;
   padding-top: 16px;
 }
+/* Grand écran : trois cartes de 180 px et plus plutôt que quatre étroites. */
+@media (min-width: 1600px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  }
+}
 .catalogue-pane .catalogue-item {
   cursor: grab;
 }
@@ -3221,6 +3229,25 @@ html:has(.quote-workspace) {
   background: var(--brass);
   color: #fff;
   font-size: 18px;
+}
+/* « + Alternative » et « + Option » en bas de la photo, pas en haut : en haut,
+   la pilule passait sur le cœur des favoris et cachait le produit sur les
+   cartes étroites (Cyril, 08/12/2026). La carte sert de conteneur : 100cqw
+   est la largeur de la carte, donc la hauteur de sa photo carrée. */
+.catalogue-pane .catalogue-item:has(> button.catalogue-add.as-alternative) {
+  container-type: inline-size;
+}
+.catalogue-pane button.catalogue-add.as-alternative {
+  --add-h: 32px;
+  top: calc(100cqw - var(--add-h) - 6px);
+  min-height: var(--add-h);
+  max-width: calc(100% - 12px);
+  font-size: 16px;
+}
+@media (pointer: coarse) {
+  .catalogue-pane button.catalogue-add.as-alternative {
+    --add-h: var(--touch);
+  }
 }
 .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
   background: var(--ink);
