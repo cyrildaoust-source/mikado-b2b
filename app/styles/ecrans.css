@@ -2535,3 +2535,11 @@ label > .field-hint,
 .quote-lot ~ button.add-action {
   border-color: var(--line);
 }
+
+/* Carte de produit du devis au survol : le trait reste celui des autres
+   cartes et de « Ajouter un produit ». Un trait plus foncé au survol rendait
+   le bas de la carte plus gras que la carte voisine (Cyril, 08/12/2026). Le
+   survol se lit déjà aux actions qui apparaissent en bas de la carte. */
+.quote-lot .alternative-group:hover:not(.is-target):not(.drop-over) {
+  border-color: var(--line);
+}
