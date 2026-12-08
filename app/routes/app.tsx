@@ -206,12 +206,16 @@ function AccountMenu({
   demo,
   account,
   active,
+  onOpen,
 }: {
   user: NavUser;
   demo: boolean;
   /** L'architecte a une page « Mon compte » : la pastille y mène. */
   account: boolean;
   active: boolean;
+  /** Appelé quand le menu s'ouvre : la barre réduite aux icônes se déplie
+   * (Cyril, 08/12/2026). */
+  onOpen?: () => void;
 }) {
   // Le menu se referme dès qu'on choisit une entrée, et à chaque changement
   // de page ; Échap et le clic en dehors passent par useMenus (Cyril,
@@ -248,7 +252,13 @@ function AccountMenu({
     );
   return (
     <details ref={menu} className="action-menu account-menu">
-      <summary className={cls} title={user.name}>
+      <summary
+        className={cls}
+        title={user.name}
+        onClick={() => {
+          if (!menu.current?.open) onOpen?.();
+        }}
+      >
         {identity}
       </summary>
       <div
@@ -595,6 +605,7 @@ function ProNav({
           demo={demo}
           account={!!user && !admin}
           active={within("/app/compte", "/app/cabinet")}
+          onOpen={collapsed ? () => collapse(false) : undefined}
         />
         <button
           ref={toggle}
