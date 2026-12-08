@@ -547,16 +547,20 @@ export default function Editor({
         ),
       };
     onCatalogueTarget(target);
-    if (target.family || (!base.variantId && !base.sku)) return;
+    // Famille et produit d'origine : le bandeau propose ses autres finitions
+    // avant les autres produits (Cyril, 08/12/2026).
+    if (!base.variantId && !base.sku) return;
     const url = new URL("/app/catalog", location.origin);
     url.searchParams.set("kind", "family");
     if (base.variantId) url.searchParams.set("variante", base.variantId);
     else url.searchParams.set("sku", base.sku);
     fetch(url)
       .then((r) => r.json())
-      .then((d: { family?: string }) => {
-        if (d.family)
-          onCatalogueTarget({ ...target, family: d.family, refine: true });
+      .then((d: { family?: string; product?: CatalogueTarget["product"] }) => {
+        const family = target.family || d.family || undefined;
+        const product = d.product || undefined;
+        if (family !== target.family || product)
+          onCatalogueTarget({ ...target, family, product, refine: true });
       })
       .catch(() => {});
   }

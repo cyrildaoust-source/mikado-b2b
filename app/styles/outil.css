@@ -3281,6 +3281,24 @@ html:has(.quote-workspace) {
   color: var(--ink-2);
   font-size: var(--t-small);
 }
+/* Même produit, autre finition (Cyril, 08/12/2026) : le geste le plus
+   courant d'une alternative, en tête du bandeau. */
+.alternative-banner .banner-finish {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(138, 106, 61, 0.25);
+}
+.alternative-banner .banner-finish small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
 .catalogue-pane .catalogue-item.is-taken {
   cursor: default;
 }
