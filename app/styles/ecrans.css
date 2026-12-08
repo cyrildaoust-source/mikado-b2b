@@ -37,8 +37,12 @@
 }
 .quote-lot + .add-action,
 .quote-lot ~ button.add-action {
-  margin-top: 12px;
+  margin-top: 24px;
 }
+/* 24 px et non 12 : pendant un glisser-déposer, le contour de la pièce passe
+   6 px sous « Ajouter un produit ». À 12 px, il frôlait aussi « Ajouter une
+   ligne personnalisée » : trois traits serrés, un bas de contour bien plus
+   gras que les côtés (Cyril, 08/12/2026). */
 
 /* Devis sur téléphone : « Total HTVA … Pro … Marge … » tenait sur une rangée
    sans retour et sortait de la carte (« (10 %) » coupé à 390 px). La rangée
@@ -2514,4 +2518,20 @@ label > .field-hint,
 .product-row + .selected-row {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
+}
+
+/* Glisser-déposer sur une carte de produit : un trait bleu de 2 px, la même
+   épaisseur que le contour en pointillés de la pièce. Le bord noir de 1 px
+   plus l'ombre bleue de 2 px faisaient un cadre de 3 px, bien plus gras que
+   le reste (Cyril, 08/12/2026). */
+.quote-lot .alternative-group.drop-over {
+  border-color: var(--brass);
+  box-shadow: inset 0 0 0 1px var(--brass);
+}
+/* « Ajouter un produit » et « Ajouter une ligne personnalisée » prennent le
+   trait des cartes au-dessus : leur trait plus foncé alourdissait le bas de
+   la pièce (Cyril, 08/12/2026). */
+.quote-lot .lot-footer > button.add-action,
+.quote-lot ~ button.add-action {
+  border-color: var(--line);
 }
