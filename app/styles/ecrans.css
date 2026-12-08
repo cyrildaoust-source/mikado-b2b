@@ -2477,3 +2477,20 @@ label > .field-hint,
   border-color: var(--ink);
   background: var(--ink);
 }
+
+/* Glisser-déposer : le contour en pointillés suit l'arrondi des cartes. Une
+   pièce du devis n'avait pas d'arrondi, son contour avait des angles droits,
+   alors que tout le reste de l'outil est arrondi (Cyril, 08/12/2026). Rayon
+   des cartes qu'elle contient (10 px) ; le contour s'écarte de 6 px pour
+   laisser respirer le titre de la pièce et prend 16 px d'arrondi. L'état vide
+   garde 8 px à l'intérieur de son contour de -8 px. */
+.quote-lot {
+  border-radius: 10px;
+}
+.is-dragging-card .quote-lot,
+.quote-lot.drop-over {
+  outline-offset: 6px;
+}
+.empty-state.drop-over {
+  border-radius: 16px;
+}
