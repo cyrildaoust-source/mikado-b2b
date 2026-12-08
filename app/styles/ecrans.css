@@ -2524,10 +2524,18 @@ label > .field-hint,
    épaisseur que le contour en pointillés de la pièce. Le bord noir de 1 px
    plus l'ombre bleue de 2 px faisaient un cadre de 3 px, bien plus gras que
    le reste (Cyril, 08/12/2026). */
-.quote-lot .alternative-group.drop-over {
+.quote-lot .alternative-group.drop-over,
+.quote-lot .alternative-group.is-target {
   border-color: var(--brass);
-  box-shadow: inset 0 0 0 1px var(--brass);
+  box-shadow: none;
+  outline: 1px solid var(--brass);
+  outline-offset: 0;
 }
+/* Le second pixel du cadre est un contour posé à l'extérieur de la bordure :
+   tracé à l'intérieur (ancien outline-offset -2px, ou ombre intérieure), il
+   passait sous le fond des lignes de la carte et ne restait visible qu'en
+   haut et en bas, en morceaux décalés, avec 3 px au bas de la carte (bord
+   noir + contour bleu ; Cyril, 08/12/2026). */
 /* « Ajouter un produit » et « Ajouter une ligne personnalisée » prennent le
    trait des cartes au-dessus : leur trait plus foncé alourdissait le bas de
    la pièce (Cyril, 08/12/2026). */
@@ -2542,4 +2550,10 @@ label > .field-hint,
    survol se lit déjà aux actions qui apparaissent en bas de la carte. */
 .quote-lot .alternative-group:hover:not(.is-target):not(.drop-over) {
   border-color: var(--line);
+}
+/* Produit visé : « Retenu dans le devis » et « Choisissez l'alternative dans
+   le catalogue » en bleu, la couleur de la sélection, plus en orange. */
+.quote-lot .alternative-group.is-target .selection-label,
+.quote-lot .alternative-group.is-target .alternative-hint {
+  color: var(--primary);
 }
