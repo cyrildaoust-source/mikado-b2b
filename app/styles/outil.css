@@ -3280,23 +3280,31 @@ html:has(.quote-workspace) {
   color: #fff;
   font-size: 18px;
 }
-/* « + Alternative » et « + Option » en bas de la photo, pas en haut : en haut,
-   la pilule passait sur le cœur des favoris et cachait le produit sur les
-   cartes étroites (Cyril, 08/12/2026). La carte sert de conteneur : 100cqw
-   est la largeur de la carte, donc la hauteur de sa photo carrée. */
+/* « + Alternative » et « + Option » sous la fiche, sur toute la largeur de
+   la carte, plus jamais sur la photo (Cyril, 08/12/2026). Les boutons d'une
+   même ligne restent alignés en bas des cartes. */
 .catalogue-pane .catalogue-item:has(> button.catalogue-add.as-alternative) {
-  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+.catalogue-pane .catalogue-item:has(> button.catalogue-add.as-alternative) > .catalogue-card {
+  order: 1;
+  margin-bottom: 10px;
 }
 .catalogue-pane button.catalogue-add.as-alternative {
-  --add-h: 32px;
-  top: calc(100cqw - var(--add-h) - 6px);
-  min-height: var(--add-h);
-  max-width: calc(100% - 12px);
+  position: static;
+  order: 2;
+  justify-content: center;
+  align-self: stretch;
+  width: auto;
+  min-height: 36px;
+  margin-top: auto;
   font-size: 16px;
+  box-shadow: none;
 }
 @media (pointer: coarse) {
   .catalogue-pane button.catalogue-add.as-alternative {
-    --add-h: var(--touch);
+    min-height: var(--touch);
   }
 }
 .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
