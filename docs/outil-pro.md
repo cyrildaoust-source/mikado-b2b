@@ -563,7 +563,16 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
   `/app/catalogue?favoris=1` : le catalogue réduit aux favoris, avec ses filtres, son
   « + » et sa barre de devis pour l'ajout en un clic. Le catalogue ouvert à côté du
   devis a un filtre « Favoris ». Pas de cœur en mode présentation ni pour le compte
-  Mikado Deco. Les listes par projet viendront plus tard.
+  Mikado Deco.
+- Dossiers de favoris (Cyril, 08/12/2026) : le cœur plein ouvre un menu qui range le
+  produit dans un ou plusieurs dossiers (tables `FavoriteFolder` et
+  `FavoriteFolderItem`), en crée un, ou le retire des favoris (il quitte alors ses
+  dossiers). La finition vue au rangement est gardée. « Mes favoris » a un onglet par
+  dossier ; le dossier ouvert propose « Tout ajouter au devis » (devis et pièce de la
+  barre du bas ; la finition manquante se choisit produit par produit ; « Annuler »
+  retire les lignes ajoutées) et, dans « Autres actions », renommer ou supprimer le
+  dossier (ses produits restent favoris). Le filtre « Favoris » du devis montre les
+  mêmes dossiers. 50 dossiers par compte, 250 produits par dossier.
 - Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
   avec ce compte de la base locale ou de préversion.
 - Page Marques : chaque carte montre le logo de la marque sur fond blanc, jamais une

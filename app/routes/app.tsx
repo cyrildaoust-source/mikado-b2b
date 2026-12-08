@@ -29,7 +29,7 @@ import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
-import { favoritesOwner, listFavorites } from "../services/favorites.server";
+import { favoritesOwner, listFavorites, listFolders } from "../services/favorites.server";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -46,6 +46,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return {
     favorites:
       owner === null ? null : await listFavorites(owner).catch(() => [] as string[]),
+    favoriteFolders: owner === null ? [] : await listFolders(owner).catch(() => []),
     presentation: showing,
     apiKey: process.env.SHOPIFY_API_KEY || "",
     demo: c.demo,
@@ -632,9 +633,20 @@ function useMenus() {
       const pop = d.querySelector<HTMLElement>(":scope > div");
       if (!pop) return;
       pop.classList.remove("flip");
+      // Bornes : l'écran, ou le volet qui défile et rognerait le menu
+      // (catalogue à côté du devis, cœur des favoris).
+      let left = 8,
+        right = window.innerWidth - 8;
+      for (let el = d.parentElement; el && el !== document.body; el = el.parentElement) {
+        const o = getComputedStyle(el);
+        if (!/auto|scroll/.test(o.overflowX + o.overflowY)) continue;
+        const b = el.getBoundingClientRect();
+        left = Math.max(left, b.left);
+        right = Math.min(right, b.right);
+        break;
+      }
       const r = pop.getBoundingClientRect();
-      if (r.right > window.innerWidth - 8 || r.left < 8)
-        pop.classList.add("flip");
+      if (r.right > right || r.left < left) pop.classList.add("flip");
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);

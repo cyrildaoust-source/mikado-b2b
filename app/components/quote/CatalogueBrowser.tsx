@@ -189,6 +189,7 @@ export function CatalogueBrowser({
       const p = new URLSearchParams();
       const f = new FormData(form);
       if (f.get("favoris") === "1") p.set("favoris", "1");
+      if (f.get("favoris") === "1" && f.get("dossier")) p.set("dossier", String(f.get("dossier")));
       const q = String(f.get("q") || "").trim();
       if (q) p.set("q", q);
       f.getAll("marque").forEach((v) => p.append("marque", String(v)));
@@ -212,8 +213,10 @@ export function CatalogueBrowser({
   const toggleFavorites = () => {
     clearTimeout(timer.current);
     const p = new URLSearchParams(query);
-    if (onlyFavorites) p.delete("favoris");
-    else p.set("favoris", "1");
+    if (onlyFavorites) {
+      p.delete("favoris");
+      p.delete("dossier");
+    } else p.set("favoris", "1");
     setQuery(p);
   };
   const families = data?.families.length
@@ -412,6 +415,30 @@ export function CatalogueBrowser({
             Tout effacer
           </button>
         )}
+        {/* Dossiers de favoris (08/12/2026) : un dossier à la fois, comme les
+            onglets de la page « Mes favoris ». */}
+        {onlyFavorites && favorites.folders.length > 0 && (
+          <nav className="favorite-folder-tabs pane-folder-tabs" aria-label="Dossiers">
+            {[{ id: 0, name: "Tous", items: [] as unknown[] }, ...favorites.folders].map((f) => {
+              const current = (query.get("dossier") || "0") === String(f.id);
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={current}
+                  onClick={() => {
+                    const p = new URLSearchParams(query);
+                    if (f.id) p.set("dossier", String(f.id));
+                    else p.delete("dossier");
+                    setQuery(p);
+                  }}
+                >
+                  {f.name}
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </form>
       <div className="pane-scroll">
         {data?.error && (
@@ -468,7 +495,12 @@ export function CatalogueBrowser({
                     );
                   }}
                 >
-                  <FavoriteButton product={p.numericId} title={p.title} className="catalogue-fav" />
+                  <FavoriteButton
+                product={p.numericId}
+                title={p.title}
+                variant={p.variants <= 1 || p.variantTitle ? p.id : undefined}
+                className="catalogue-fav"
+              />
                   {already ? (
                     <span className="catalogue-taken">Déjà proposé</span>
                   ) : (
