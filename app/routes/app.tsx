@@ -213,6 +213,14 @@ function AccountMenu({
   account: boolean;
   active: boolean;
 }) {
+  // Le menu se referme dès qu'on choisit une entrée, et à chaque changement
+  // de page ; Échap et le clic en dehors passent par useMenus (Cyril,
+  // 08/12/2026).
+  const menu = useRef<HTMLDetailsElement>(null);
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    if (menu.current) menu.current.open = false;
+  }, [pathname, search]);
   if (!user) return null;
   const identity = (
     <>
@@ -239,11 +247,17 @@ function AccountMenu({
       </div>
     );
   return (
-    <details className="action-menu account-menu">
+    <details ref={menu} className="action-menu account-menu">
       <summary className={cls} title={user.name}>
         {identity}
       </summary>
-      <div className="account-menu-panel">
+      <div
+        className="account-menu-panel"
+        onClick={(e) => {
+          if ((e.target as Element).closest("a, button") && menu.current)
+            menu.current.open = false;
+        }}
+      >
         <div className="account-menu-links">
           {account && <Link to="/app/compte">Mon compte</Link>}
           <Form method="post" action="/deconnexion">
@@ -316,7 +330,7 @@ function ProNav({
   const favorites =
     pathname === "/app/catalogue" && new URLSearchParams(search).get("favoris") === "1";
   const toggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => setOpen(false), [pathname, search]);
   // Menu ouvert : la page derrière ne défile pas.
   useEffect(() => {
     if (!open) return;
