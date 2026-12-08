@@ -33,23 +33,34 @@ export async function loader({ request }: LoaderFunctionArgs) {
       { headers: { "Cache-Control": "no-store" } },
     );
   if (u.searchParams.get("kind") === "family") {
-    // Famille d'un produit déjà au devis (lignes ajoutées avant qu'on l'enregistre).
+    // Famille d'un produit déjà au devis (lignes ajoutées avant qu'on l'enregistre),
+    // et le produit lui-même : « Alternative » propose d'abord ses autres
+    // finitions (Cyril, 08/12/2026, la Plia laquée puis la Plia en rotin).
     const variant = u.searchParams.get("variante") || "",
       sku = (u.searchParams.get("sku") || "").slice(0, 150);
-    let family = "";
+    let family = "",
+      product: { numericId: string; title: string; variants: number } | null =
+        null;
     try {
-      if (c.admin && /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variant))
+      const numericId = await productOfVariant(c.admin, variant, sku);
+      const found = numericId
+        ? await getCatalogProduct(c.admin, numericId, { specs: false })
+        : null;
+      if (found) {
+        family = found.productType || "";
+        product = {
+          numericId: found.numericId,
+          title: found.title,
+          variants: found.productVariants.length,
+        };
+      } else if (c.admin && /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variant))
         family =
           (await productsByIds(c.admin, [variant])).items[0]?.family || "";
-      else if (!c.admin && sku)
-        family =
-          demoProducts.find((p) => p.productVariants.some((v) => v.sku === sku))
-            ?.productType || "";
     } catch {
-      family = "";
+      // Shopify muet : le catalogue s'ouvre sans proposer de finition.
     }
     return Response.json(
-      { family },
+      { family, product },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -59,23 +70,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const variant = u.searchParams.get("variante") || "",
       sku = (u.searchParams.get("sku") || "").slice(0, 150);
     try {
-      let numericId = "";
-      if (c.admin && /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variant)) {
-        const r = await gql<{
-          productVariant: { product: { legacyResourceId: string } } | null;
-        }>(
-          c.admin,
-          `query VariantProduct($id: ID!) { productVariant(id: $id) { product { legacyResourceId } } }`,
-          { id: variant },
-        );
-        numericId = r.productVariant?.product.legacyResourceId || "";
-      } else if (!c.admin)
-        numericId =
-          demoProducts.find((p) =>
-            p.productVariants.some(
-              (v) => v.id === variant || (sku && v.sku === sku),
-            ),
-          )?.numericId || "";
+      const numericId = await productOfVariant(c.admin, variant, sku);
       const product = numericId
         ? await getCatalogProduct(c.admin, numericId)
         : null;
@@ -199,4 +194,29 @@ export async function loader({ request }: LoaderFunctionArgs) {
       { status: 502 },
     );
   }
+}
+
+/** Produit (identifiant numérique) d'une variante du devis, ou d'une
+ * référence en démonstration. Vide si on ne le retrouve pas. */
+async function productOfVariant(
+  admin: Awaited<ReturnType<typeof context>>["admin"],
+  variant: string,
+  sku: string,
+): Promise<string> {
+  if (admin && /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variant)) {
+    const r = await gql<{
+      productVariant: { product: { legacyResourceId: string } } | null;
+    }>(
+      admin,
+      `query VariantProduct($id: ID!) { productVariant(id: $id) { product { legacyResourceId } } }`,
+      { id: variant },
+    );
+    return r.productVariant?.product.legacyResourceId || "";
+  }
+  if (admin) return "";
+  return (
+    demoProducts.find((p) =>
+      p.productVariants.some((v) => v.id === variant || (sku && v.sku === sku)),
+    )?.numericId || ""
+  );
 }
