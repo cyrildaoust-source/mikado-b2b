@@ -3307,6 +3307,22 @@ html:has(.quote-workspace) {
     min-height: var(--touch);
   }
 }
+/* Ordinateur : un bouton discret sous le prix, à gauche, au lieu de la large
+   barre bleue (Cyril, 08/12/2026). Au doigt, la barre pleine largeur reste. */
+@media (pointer: fine) {
+  .catalogue-pane button.catalogue-add.as-alternative {
+    align-self: flex-start;
+    min-height: 30px;
+    padding: 0 12px 0 10px;
+    border: 1px solid var(--brass);
+    background: transparent;
+    color: var(--brass);
+    font-size: 15px;
+  }
+  .catalogue-pane .catalogue-item:has(> button.catalogue-add.as-alternative) > .catalogue-card {
+    margin-bottom: 8px;
+  }
+}
 .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);
