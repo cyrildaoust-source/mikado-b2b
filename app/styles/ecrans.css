@@ -2317,11 +2317,15 @@ label > .field-hint,
   margin-top: 0;
   margin-bottom: 0;
 }
-/* Quand un bloc ouvre un nouveau groupe, l'air en plus est dans le bloc. */
+/* Logo du menu : ni marge ni marge intérieure en bas. Sa hauteur est fixe
+   (28 px ouvert, 40 px en barre du haut) et son contenu est centré : un
+   padding-bottom de 16 px remontait le logo de 8 px au-dessus de l'icône du
+   panneau, et du « Nouveau devis » sur iPad et téléphone (Cyril, 08/12/2026).
+   L'écart avec le bloc suivant est le gap du menu. */
 .pro-app .pro-nav.pro-nav .pro-brand,
 .pro-app .pro-nav.is-collapsed .pro-brand {
   margin-bottom: 0;
-  padding-bottom: 16px;
+  padding-bottom: 0;
 }
 .pro-app .pro-nav.pro-nav .nav-section {
   margin: 0;

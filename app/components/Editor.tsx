@@ -1,4 +1,5 @@
 import { SharePanel } from "./quote/SharePanel";
+import { useAutoDismiss } from "./useAutoDismiss";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
 import type {
@@ -191,6 +192,7 @@ export default function Editor({
       String(q.updatedAt),
     ),
     { state: s, dirty, change } = draft;
+  const undoPause = useAutoDismiss(draft.undoToken, draft.dismissUndo);
   // Constat 59 : saisie récupérée dans ce nouveau devis, la copie locale de
   // l'ancien n'a plus lieu d'être.
   useEffect(() => {
@@ -1858,7 +1860,7 @@ export default function Editor({
         </p>
       )}
       {draft.undo && (
-        <div role="status" className="undo-notice">
+        <div role="status" className="undo-notice" {...undoPause}>
           Modification appliquée.
           <button className="text-button" onClick={draft.undo}>
             Annuler
