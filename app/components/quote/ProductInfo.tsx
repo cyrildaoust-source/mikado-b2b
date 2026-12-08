@@ -102,7 +102,11 @@ export function ProductInfo({
             <div className="product-summary-head">
               <p className="product-summary-vendor">{info.vendor}</p>
               {favorite && !admin && (
-                <FavoriteButton product={info.numericId} title={info.title} />
+                <FavoriteButton
+                  product={info.numericId}
+                  title={info.title}
+                  variant={line.variantId || undefined}
+                />
               )}
             </div>
           )}

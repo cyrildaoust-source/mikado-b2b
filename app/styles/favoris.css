@@ -17,7 +17,7 @@
 }
 
 /* Bouton cœur seul (fiche, aperçu) : même rond que les boutons d'icône. */
-button.favorite-toggle {
+.favorite-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -32,43 +32,51 @@ button.favorite-toggle {
   color: var(--ink);
   box-shadow: none;
 }
-button.favorite-toggle:hover:not(:disabled) {
+.favorite-toggle:hover:not(:disabled) {
   border-color: var(--ink);
   background: #fff;
   color: var(--ink);
 }
-button.favorite-toggle .favorite-icon {
+.favorite-toggle .favorite-icon {
   width: 18px;
   height: 18px;
 }
 
 /* Sur une carte : en haut à gauche de la photo, le pendant exact du « + »
    (même taille, même retrait, même ombre), dans le catalogue comme dans le
-   volet du devis. */
-.catalogue-item > button.favorite-toggle.catalogue-fav {
+   volet du devis. Cœur plein : le menu des dossiers prend la même place. */
+.catalogue-item > .favorite-toggle.catalogue-fav,
+.catalogue-item > .favorite-menu.catalogue-fav-menu {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   top: 8px;
   left: 8px;
+}
+.catalogue-item .favorite-toggle.catalogue-fav {
   width: 40px;
   height: 40px;
   min-height: 40px;
+  padding: 0;
   border: 0;
+  border-radius: 50%;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 1px 3px rgba(22, 24, 26, 0.12);
 }
-.catalogue-item > button.favorite-toggle.catalogue-fav:hover:not(:disabled) {
+.catalogue-item .favorite-toggle.catalogue-fav:hover {
   background: #fff;
   box-shadow: 0 2px 8px rgba(17, 17, 17, 0.14);
 }
-.catalogue-pane .catalogue-item > button.favorite-toggle.catalogue-fav {
+.catalogue-pane .catalogue-item > .favorite-toggle.catalogue-fav,
+.catalogue-pane .catalogue-item > .favorite-menu.catalogue-fav-menu {
   top: 6px;
   left: 6px;
+}
+.catalogue-pane .catalogue-item .favorite-toggle.catalogue-fav {
   width: 36px;
   height: 36px;
   min-height: 36px;
 }
-.catalogue-pane .catalogue-item > button.favorite-toggle.catalogue-fav .favorite-icon {
+.catalogue-pane .catalogue-item .favorite-toggle.catalogue-fav .favorite-icon {
   width: 16px;
   height: 16px;
 }
@@ -117,11 +125,244 @@ button.favorites-filter.is-on {
 }
 
 @media (pointer: coarse) {
-  button.favorite-toggle,
-  .catalogue-item > button.favorite-toggle.catalogue-fav,
-  .catalogue-pane .catalogue-item > button.favorite-toggle.catalogue-fav {
+  .favorite-toggle,
+  .catalogue-item .favorite-toggle.catalogue-fav,
+  .catalogue-pane .catalogue-item .favorite-toggle.catalogue-fav {
     width: var(--touch);
     height: var(--touch);
     min-height: var(--touch);
   }
+}
+
+/* Cœur plein : il ouvre le menu des dossiers (08/12/2026). Le résumé garde
+   l'allure du bouton cœur, sans la pilule ni la flèche des autres menus. */
+.favorite-menu {
+  position: relative;
+  flex: none;
+}
+.favorite-menu > summary.favorite-toggle {
+  display: inline-flex;
+  list-style: none;
+  cursor: pointer;
+}
+.favorite-menu > summary.favorite-toggle::-webkit-details-marker {
+  display: none;
+}
+.favorite-menu > summary.favorite-toggle::after {
+  content: none;
+}
+.favorite-menu > summary.favorite-toggle {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+}
+.favorite-menu > summary.favorite-toggle:hover,
+.favorite-menu[open] > summary.favorite-toggle {
+  border-color: var(--ink);
+}
+.favorite-menu > .favorite-menu-list {
+  min-width: 240px;
+  max-width: 280px;
+}
+.favorite-menu-title {
+  margin: 0;
+  padding: 8px 12px 4px;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.favorite-menu-list > button {
+  gap: 8px;
+}
+.favorite-check {
+  display: inline-flex;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  color: var(--ink);
+}
+.favorite-menu-list > button > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.favorite-menu-new {
+  display: flex;
+  gap: 8px;
+  padding: 4px;
+}
+.favorite-menu-new input {
+  flex: 1;
+  min-width: 0;
+}
+.action-menu > div.favorite-menu-list .favorite-menu-new button {
+  width: auto;
+  justify-content: center;
+}
+.favorite-menu-error {
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--error);
+  font-size: var(--t-small);
+}
+.action-menu > div.favorite-menu-list button.favorite-menu-remove {
+  position: relative;
+  margin-top: 9px;
+}
+.action-menu > div.favorite-menu-list button.favorite-menu-remove::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: -5px;
+  border-top: 1px solid var(--line);
+}
+
+/* Onglets des dossiers, comme ceux des commandes. */
+/* Une rangée : les onglets à gauche, les actions du dossier ouvert à droite. */
+.favorite-folders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+.favorite-folders > .favorite-folder-tabs {
+  flex: 1 1 auto;
+}
+.favorite-folders > .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.favorite-folder-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.favorite-folder-tabs > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.favorite-folder-tabs > a span {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.favorite-folder-tabs > a[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.favorite-folder-tabs > a[aria-current="page"] span {
+  color: rgba(255, 255, 255, 0.7);
+}
+.favorite-folder-tabs > button.favorite-folder-new {
+  min-height: 36px;
+  border-style: dashed;
+}
+.favorite-folder-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.favorite-folder-name input {
+  width: 240px;
+  max-width: 100%;
+}
+.favorite-folder-bar {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.favorite-folder-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-2);
+}
+.favorite-folder-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.favorite-folder-menu > div {
+  right: 0;
+}
+
+/* Dossiers dans le catalogue du devis : les mêmes pilules, plus petites. */
+.catalogue-filters > .pane-folder-tabs {
+  flex-basis: 100%;
+}
+.favorite-folder-tabs > button[aria-pressed] {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 400;
+}
+.favorite-folder-tabs > button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.favorite-menu-list {
+  scroll-margin-bottom: 96px;
+}
+@media (max-width: 600px) {
+  .favorite-folder-bar {
+    flex-basis: 100%;
+  }
+  .favorite-folder-bar > button,
+  .favorite-folder-bar > details {
+    flex: 1;
+    margin-left: 0;
+  }
+  .favorite-folder-bar > details > summary {
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (pointer: coarse) {
+  .favorite-folder-tabs > button[aria-pressed] {
+    min-height: var(--touch);
+  }
+}
+
+/* Menu d'une carte : il s'ouvre vers la droite, au-dessus des cartes voisines,
+   et passe à gauche seulement s'il sortirait de l'écran ou du volet. */
+.catalogue-item > .favorite-menu.catalogue-fav-menu[open] {
+  z-index: 41;
+}
+.catalogue-item > .action-menu.catalogue-fav-menu > div {
+  left: 0;
+  right: auto;
+}
+.catalogue-item > .action-menu.catalogue-fav-menu > div.flip {
+  left: auto;
+  right: 0;
 }

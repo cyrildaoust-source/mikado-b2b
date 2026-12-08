@@ -424,7 +424,7 @@ export default function Product() {
             </span>
             <div className="product-title-row">
               <h1>{tidy(product.title)}</h1>
-              <FavoriteButton product={product.numericId} title={product.title} />
+              <FavoriteButton product={product.numericId} title={product.title} variant={variant?.id} />
             </div>
           </div>
           {variant && (

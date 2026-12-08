@@ -198,6 +198,7 @@ model User {
   visits             ProVisit[]
   events             ProEvent[]
   favorites          Favorite[]
+  favoriteFolders    FavoriteFolder[]
 
   @@index([officeId])
 }
@@ -215,6 +216,32 @@ model Favorite {
 
   @@unique([userId, productId])
   @@index([userId, createdAt])
+}
+
+/// Dossiers de favoris (Cyril, 08/12/2026) : un architecte range ses favoris
+/// par projet ou par thème, puis ajoute tout un dossier à un devis. Un produit
+/// peut être dans plusieurs dossiers ; il reste dans les favoris du compte.
+model FavoriteFolder {
+  id        Int                  @id @default(autoincrement())
+  userId    Int
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime             @default(now())
+  items     FavoriteFolderItem[]
+
+  @@index([userId, createdAt])
+}
+
+/// Produit rangé dans un dossier, avec la finition vue au moment du
+/// rangement (null : à choisir à l'ajout au devis).
+model FavoriteFolderItem {
+  folderId  Int
+  folder    FavoriteFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  productId String
+  variantId String?
+  createdAt DateTime       @default(now())
+
+  @@id([folderId, productId])
 }
 
 /// Suivi d'usage de l'outil pro par les architectes (Cyril, 02/12/2026) :

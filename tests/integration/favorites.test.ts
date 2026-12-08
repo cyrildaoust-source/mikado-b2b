@@ -40,3 +40,44 @@ test("favoris : plafond par compte", async () => {
   await setFavorite(u.id, "99", true);
   assert.equal((await listFavorites(u.id))[0], "99");
 });
+
+// Dossiers de favoris (Cyril, 08/12/2026).
+test("dossiers : création, rangement avec finition, retrait, suppression", async () => {
+  const { createFolder, renameFolder, deleteFolder, setFolderItem, listFolders } = await import(
+    "../../app/services/favorites.server"
+  );
+  const ana = await account("AnaDossier");
+  const ben = await account("BenDossier");
+  const villa = await createFolder(ana.id, "  Villa   Lune ");
+  await assert.rejects(createFolder(ana.id, "villa lune"), /déjà un dossier/);
+  await assert.rejects(createFolder(ana.id, "   "), /nom/);
+  // Ranger un produit le met aussi dans les favoris, avec la finition vue.
+  await setFolderItem(ana.id, villa, "201", "gid://shopify/ProductVariant/9", true);
+  await setFolderItem(ana.id, villa, "202", "pas une finition", true);
+  assert.deepEqual((await listFavorites(ana.id)).sort(), ["201", "202"]);
+  let [f] = await listFolders(ana.id);
+  assert.equal(f.name, "Villa Lune");
+  assert.deepEqual(
+    f.items.map((i) => [i.productId, i.variantId]).sort(),
+    [
+      ["201", "gid://shopify/ProductVariant/9"],
+      ["202", null],
+    ],
+  );
+  // Un autre compte ne touche pas au dossier.
+  await assert.rejects(setFolderItem(ben.id, villa, "203", null, true), /n'existe plus/);
+  await assert.rejects(renameFolder(ben.id, villa, "Pris"), /n'existe plus/);
+  await deleteFolder(ben.id, villa);
+  assert.equal((await listFolders(ana.id)).length, 1);
+  // Sorti du dossier : reste favori. Retiré des favoris : quitte le dossier.
+  await setFolderItem(ana.id, villa, "201", null, false);
+  assert.deepEqual((await listFavorites(ana.id)).sort(), ["201", "202"]);
+  await setFavorite(ana.id, "202", false);
+  [f] = await listFolders(ana.id);
+  assert.equal(f.items.length, 0);
+  await renameFolder(ana.id, villa, "Maison Uccle");
+  assert.equal((await listFolders(ana.id))[0].name, "Maison Uccle");
+  await deleteFolder(ana.id, villa);
+  assert.equal((await listFolders(ana.id)).length, 0);
+  assert.deepEqual(await listFavorites(ana.id), ["201"]);
+});

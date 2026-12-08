@@ -26,3 +26,13 @@ test("catalogue des favoris : recherche limitée aux produits gardés", () => {
   // Sans favoris demandés, la requête ne change pas.
   assert.doesNotMatch(catalogQuery([], {}), /id:/);
 });
+
+test("dossier : nom nettoyé, finition Shopify seulement", async () => {
+  const { folderName, variantGid, FOLDER_NAME_MAX } = await import("../app/domain/favorites");
+  assert.equal(folderName("  Villa \n Lune "), "Villa Lune");
+  assert.equal(folderName(""), null);
+  assert.equal(folderName("x".repeat(FOLDER_NAME_MAX + 1)), null);
+  assert.equal(variantGid("gid://shopify/ProductVariant/12"), "gid://shopify/ProductVariant/12");
+  assert.equal(variantGid("gid://shopify/Product/12"), null);
+  assert.equal(variantGid("12"), null);
+});
