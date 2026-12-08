@@ -29,6 +29,7 @@ import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
+import { favoritesOwner, listFavorites } from "../services/favorites.server";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -39,7 +40,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const showing = !c.embedded && presentation(request);
   if (showing && presentationBlocks(new URL(request.url).pathname))
     throw redirect("/app/catalogue");
+  // Favoris du compte ; null : pas de favoris ici (présentation au client,
+  // compte Mikado Deco, admin Shopify).
+  const owner = showing ? null : favoritesOwner(c);
   return {
+    favorites:
+      owner === null ? null : await listFavorites(owner).catch(() => [] as string[]),
     presentation: showing,
     apiKey: process.env.SHOPIFY_API_KEY || "",
     demo: c.demo,
@@ -306,6 +312,9 @@ function ProNav({
   // Section ouverte : ses sous-pages s'affichent dessous, comme dans Shopify.
   const within = (...roots: string[]) =>
     roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+  // « Mes favoris » est le catalogue réduit aux produits gardés.
+  const favorites =
+    pathname === "/app/catalogue" && new URLSearchParams(search).get("favoris") === "1";
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [pathname]);
   // Menu ouvert : la page derrière ne défile pas.
@@ -446,10 +455,11 @@ function ProNav({
           <NavLink
             to={canQuote ? "/app/catalogue" : "/app/marques"}
             title="Catalogue"
+            aria-current={favorites ? "false" : "page"}
             className={({ isActive }) =>
-              isActive || within("/app/catalogue")
+              (isActive || within("/app/catalogue")) && !favorites
                 ? "active"
-                : within("/app/marques", "/app/matieres", "/app/selection")
+                : favorites || within("/app/marques", "/app/matieres", "/app/selection")
                   ? "parent-active"
                   : undefined
             }
@@ -466,6 +476,15 @@ function ProNav({
         {user && within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") && (
           <div className="nav-sub" role="group" aria-label="Catalogue">
             <NavLink to="/app/marques">Marques</NavLink>
+            {canQuote && (
+              <Link
+                to="/app/catalogue?favoris=1"
+                className={favorites ? "active" : undefined}
+                aria-current={favorites ? "page" : undefined}
+              >
+                Favoris
+              </Link>
+            )}
             {canQuote && <NavLink to="/app/selection">Sélection</NavLink>}
             {admin && <NavLink to="/app/matieres">Matières</NavLink>}
           </div>

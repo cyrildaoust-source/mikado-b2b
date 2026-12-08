@@ -1,0 +1,127 @@
+/* Favoris des architectes (Cyril, 07/12/2026) : un cœur sur les cartes du
+   catalogue, la fiche et l'aperçu d'un produit, et le filtre « Favoris » du
+   catalogue ouvert à côté du devis. Le cœur reste noir : le bleu est réservé
+   aux actions. */
+
+.favorite-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.favorite-toggle.is-on .favorite-icon,
+.favorites-filter.is-on .favorite-icon {
+  fill: currentColor;
+}
+
+/* Bouton cœur seul (fiche, aperçu) : même rond que les boutons d'icône. */
+button.favorite-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: none;
+}
+button.favorite-toggle:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: #fff;
+  color: var(--ink);
+}
+button.favorite-toggle .favorite-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Sur une carte : en haut à gauche de la photo, le pendant exact du « + »
+   (même taille, même retrait, même ombre), dans le catalogue comme dans le
+   volet du devis. */
+.catalogue-item > button.favorite-toggle.catalogue-fav {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 3px rgba(22, 24, 26, 0.12);
+}
+.catalogue-item > button.favorite-toggle.catalogue-fav:hover:not(:disabled) {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(17, 17, 17, 0.14);
+}
+.catalogue-pane .catalogue-item > button.favorite-toggle.catalogue-fav {
+  top: 6px;
+  left: 6px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+}
+.catalogue-pane .catalogue-item > button.favorite-toggle.catalogue-fav .favorite-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Fiche produit : le cœur à droite du nom. */
+.product-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.product-title-row h1 {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Aperçu d'un produit : le cœur au bout de la ligne de la marque. */
+.product-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.product-summary-head > p {
+  margin: 0;
+}
+
+/* Filtre « Favoris » du catalogue du devis : une pilule comme les menus voisins. */
+button.favorites-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-body);
+}
+button.favorites-filter.is-on {
+  border-color: var(--ink);
+}
+
+/* Cœur dans une phrase (page vide). */
+.favorite-inline {
+  display: inline-flex;
+  vertical-align: -2px;
+}
+.favorite-inline .favorite-icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (pointer: coarse) {
+  button.favorite-toggle,
+  .catalogue-item > button.favorite-toggle.catalogue-fav,
+  .catalogue-pane .catalogue-item > button.favorite-toggle.catalogue-fav {
+    width: var(--touch);
+    height: var(--touch);
+    min-height: var(--touch);
+  }
+}

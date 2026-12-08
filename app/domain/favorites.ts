@@ -1,0 +1,18 @@
+/**
+ * Favoris des architectes (Cyril, 07/12/2026) : chaque compte garde les
+ * produits du catalogue qu'il veut retrouver d'un projet à l'autre. Le
+ * favori vise le produit (le modèle), pas une finition : la finition se
+ * choisit à l'ajout au devis, comme depuis le catalogue.
+ */
+
+/** Au-delà, la recherche Shopify des favoris deviendrait trop longue. */
+export const FAVORITES_MAX = 250;
+
+/** Adresse des ajouts et retraits (réponses JSON). */
+export const FAVORITES_API = "/app/favoris/api";
+
+/** Identifiant numérique d'un produit Shopify, ou null s'il n'en est pas un. */
+export function favoriteId(value: unknown): string | null {
+  const s = String(value ?? "").trim();
+  return /^\d{1,20}$/.test(s) ? s : null;
+}

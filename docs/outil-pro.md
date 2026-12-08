@@ -555,6 +555,15 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
   tableau catégorie → tissus, ligne de la finition choisie en gras
   (`app/domain/price-categories.ts`). Cette partie quitte le texte des
   caractéristiques. L'importateur tient le champ à jour ; l'outil n'écrit rien.
+- Favoris (Cyril, 07/12/2026) : chaque compte architecte garde sa propre liste de
+  produits (table `Favorite`, un produit Shopify par ligne, 250 au plus, effacée avec le
+  compte ; un collègue de bureau a la sienne). Un cœur en haut à gauche de chaque carte
+  du catalogue (pendant du « + »), à droite du nom sur la fiche et à côté de la marque
+  dans l'aperçu d'un produit du devis. « Favoris » dans le menu du catalogue ouvre
+  `/app/catalogue?favoris=1` : le catalogue réduit aux favoris, avec ses filtres, son
+  « + » et sa barre de devis pour l'ajout en un clic. Le catalogue ouvert à côté du
+  devis a un filtre « Favoris ». Pas de cœur en mode présentation ni pour le compte
+  Mikado Deco. Les listes par projet viendront plus tard.
 - Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
   avec ce compte de la base locale ou de préversion.
 - Page Marques : chaque carte montre le logo de la marque sur fond blanc, jamais une

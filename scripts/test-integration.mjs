@@ -48,6 +48,7 @@ try {
       "tests/integration/archive-paid.test.ts",
       "tests/integration/catalog-product.test.ts",
       "tests/integration/jobs.test.ts",
+      "tests/integration/favorites.test.ts",
       "tests/integration/sessions.test.ts",
       "tests/integration/signup-neutral.test.ts",
       "tests/integration/retention.test.ts",

@@ -22,6 +22,7 @@ import charteCss from "./styles/charte.css?url";
 import adresseCss from "./styles/adresse.css?url";
 import delaisCss from "./styles/delais.css?url";
 import ecransCss from "./styles/ecrans.css?url";
+import favorisCss from "./styles/favoris.css?url";
 import {
   Links,
   Meta,
@@ -76,6 +77,8 @@ const STYLES = {
     delaisCss,
     // Revue écran par écran (06/12/2026) : défauts de mise en page, en dernier.
     ecransCss,
+    // Favoris des architectes (07/12/2026) : cœurs et filtre.
+    favorisCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss],
 };
