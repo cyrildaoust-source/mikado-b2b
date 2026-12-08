@@ -3280,23 +3280,24 @@ html:has(.quote-workspace) {
   color: #fff;
   font-size: 18px;
 }
-/* « + Alternative » et « + Option » en bas de la photo, pas en haut : en haut,
-   la pilule passait sur le cœur des favoris et cachait le produit sur les
-   cartes étroites (Cyril, 08/12/2026). La carte sert de conteneur : 100cqw
-   est la largeur de la carte, donc la hauteur de sa photo carrée. */
-.catalogue-pane .catalogue-item:has(> button.catalogue-add.as-alternative) {
-  container-type: inline-size;
-}
-.catalogue-pane button.catalogue-add.as-alternative {
-  --add-h: 32px;
-  top: calc(100cqw - var(--add-h) - 6px);
-  min-height: var(--add-h);
-  max-width: calc(100% - 12px);
+/* « + Alternative » et « + Option » : un bouton pleine largeur sous la photo,
+   dans le flux de la carte. Posé dans le coin de la photo, la pilule cachait
+   le produit et son contour de sélection ne suivait pas l'arrondi de la photo
+   (Cyril, 08/12/2026). */
+.catalogue-pane .catalogue-card > button.catalogue-add.as-alternative {
+  position: static;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  min-height: 36px;
+  margin: 8px 0 0;
+  border-radius: 10px;
+  box-shadow: none;
   font-size: 16px;
 }
 @media (pointer: coarse) {
-  .catalogue-pane button.catalogue-add.as-alternative {
-    --add-h: var(--touch);
+  .catalogue-pane .catalogue-card > button.catalogue-add.as-alternative {
+    min-height: var(--touch);
   }
 }
 .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {

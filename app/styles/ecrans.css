@@ -2494,3 +2494,24 @@ label > .field-hint,
 .empty-state.drop-over {
   border-radius: 16px;
 }
+
+/* Produit retenu dans un groupe d'alternatives : un fond bleu léger qui suit
+   l'arrondi de la carte, à la place d'une barre bleue de 2 px collée au bord
+   gauche, coupée net dans le coin arrondi (Cyril, 08/12/2026). Le bouton
+   radio et « Retenu dans le devis » disent déjà lequel est choisi. */
+.product-row.selected-row,
+.selected-row {
+  box-shadow: none;
+  background: var(--mikado-soft);
+  border-radius: 9px;
+}
+/* Contre une autre ligne du groupe, le bord reste droit : seul le contour de
+   la carte est arrondi. */
+.selected-row:has(+ .product-row) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.product-row + .selected-row {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}

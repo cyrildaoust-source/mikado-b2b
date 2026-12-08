@@ -501,6 +501,47 @@ export function CatalogueBrowser({
                 // Une pièce reçoit plusieurs produits : la cible reste jusqu'à « Terminé ».
                 if (pair) onCancelAlternative?.();
               };
+              // Alternative ou option : un bouton pleine largeur sous la photo,
+              // pas une pilule posée dans son coin (Cyril, 08/12/2026). Sinon,
+              // le « + » rond reste dans le coin de la photo.
+              const addButton = (
+                <button
+                  type="button"
+                  className={`catalogue-add${pair ? " as-alternative" : ""}`}
+                  aria-label={
+                    lot
+                      ? `Ajouter ${p.title} au lot ${lot.name}`
+                      : room
+                      ? `Ajouter ${p.title} dans ${room.name}`
+                      : alternative?.mode === "option"
+                      ? `Ajouter ${p.title} en option de ${alternative.name}`
+                      : alternative
+                        ? `Proposer ${p.title} en alternative à ${alternative.name}`
+                        : `Ajouter ${p.title} au devis`
+                  }
+                  title={
+                    lot
+                      ? "Ajouter au lot"
+                      : room
+                      ? "Ajouter dans la pièce"
+                      : alternative?.mode === "option"
+                      ? "Ajouter en option"
+                      : alternative
+                        ? "Proposer en alternative"
+                        : "Ajouter à la dernière pièce"
+                  }
+                  onClick={() => add(p)}
+                >
+                  <span aria-hidden="true">+</span>
+                  {pair && (
+                    <span className="add-label">
+                      {pair.mode === "option"
+                        ? "Option"
+                        : "Alternative"}
+                    </span>
+                  )}
+                </button>
+              );
               return (
                 <li
                   key={p.id}
@@ -532,42 +573,7 @@ export function CatalogueBrowser({
                   {already ? (
                     <span className="catalogue-taken">Déjà proposé</span>
                   ) : (
-                    <button
-                      type="button"
-                      className={`catalogue-add${pair ? " as-alternative" : ""}`}
-                      aria-label={
-                        lot
-                          ? `Ajouter ${p.title} au lot ${lot.name}`
-                          : room
-                          ? `Ajouter ${p.title} dans ${room.name}`
-                          : alternative?.mode === "option"
-                          ? `Ajouter ${p.title} en option de ${alternative.name}`
-                          : alternative
-                            ? `Proposer ${p.title} en alternative à ${alternative.name}`
-                            : `Ajouter ${p.title} au devis`
-                      }
-                      title={
-                        lot
-                          ? "Ajouter au lot"
-                          : room
-                          ? "Ajouter dans la pièce"
-                          : alternative?.mode === "option"
-                          ? "Ajouter en option"
-                          : alternative
-                            ? "Proposer en alternative"
-                            : "Ajouter à la dernière pièce"
-                      }
-                      onClick={() => add(p)}
-                    >
-                      <span aria-hidden="true">+</span>
-                      {pair && (
-                        <span className="add-label">
-                          {pair.mode === "option"
-                            ? "Option"
-                            : "Alternative"}
-                        </span>
-                      )}
-                    </button>
+                    !pair && addButton
                   )}
                   <div className="catalogue-card">
                     <div
@@ -588,6 +594,7 @@ export function CatalogueBrowser({
                         </span>
                       )}
                     </div>
+                    {pair && !already && addButton}
                     <div className="catalogue-meta">
                       <small>{p.vendor}</small>
                       {/* Le nom ouvre un aperçu par-dessus le devis : ni nouvel
