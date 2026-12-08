@@ -197,8 +197,24 @@ model User {
   referralCreditUses ReferralCreditUse[]
   visits             ProVisit[]
   events             ProEvent[]
+  favorites          Favorite[]
 
   @@index([officeId])
+}
+
+/// Favoris (Cyril, 07/12/2026) : les produits du catalogue qu'un architecte
+/// garde pour les retrouver d'un projet à l'autre. Propres à chaque compte,
+/// même dans un bureau partagé. Un produit par ligne (identifiant Shopify
+/// numérique), effacé avec le compte.
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
 }
 
 /// Suivi d'usage de l'outil pro par les architectes (Cyril, 02/12/2026) :

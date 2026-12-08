@@ -2054,6 +2054,7 @@ export default function Editor({
         <ProductInfo
           line={infoLine}
           admin={admin}
+          favorite
           onClose={() => setInfoLine(null)}
         />
       )}

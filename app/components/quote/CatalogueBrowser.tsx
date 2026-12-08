@@ -7,6 +7,7 @@ import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
 import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
+import { FavoriteButton, HeartIcon, useFavorites } from "../catalog/Favorite";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -187,6 +188,7 @@ export function CatalogueBrowser({
     timer.current = setTimeout(() => {
       const p = new URLSearchParams();
       const f = new FormData(form);
+      if (f.get("favoris") === "1") p.set("favoris", "1");
       const q = String(f.get("q") || "").trim();
       if (q) p.set("q", q);
       f.getAll("marque").forEach((v) => p.append("marque", String(v)));
@@ -204,10 +206,20 @@ export function CatalogueBrowser({
   };
   const vendors = query.getAll("marque");
   const types = query.getAll("famille");
+  // Filtre « Favoris » (Cyril, 07/12/2026) : seulement les produits gardés.
+  const favorites = useFavorites();
+  const onlyFavorites = query.get("favoris") === "1";
+  const toggleFavorites = () => {
+    clearTimeout(timer.current);
+    const p = new URLSearchParams(query);
+    if (onlyFavorites) p.delete("favoris");
+    else p.set("favoris", "1");
+    setQuery(p);
+  };
   const families = data?.families.length
     ? data.families
     : (data?.facets.types || []).map((type) => ({ type, count: 0 }));
-  const filtered = !!(query.get("q") || vendors.length || types.length);
+  const filtered = !!(query.get("q") || vendors.length || types.length || onlyFavorites);
   const busy = first.state !== "idle";
 
   return (
@@ -383,6 +395,18 @@ export function CatalogueBrowser({
             onChange={(form) => apply(form)}
           />
         )}
+        {favorites.enabled && (
+          <button
+            type="button"
+            className={`favorites-filter${onlyFavorites ? " is-on" : ""}`}
+            aria-pressed={onlyFavorites}
+            onClick={toggleFavorites}
+          >
+            <HeartIcon />
+            Favoris
+          </button>
+        )}
+        {onlyFavorites && <input type="hidden" name="favoris" value="1" />}
         {filtered && (
           <button type="button" className="text-button" onClick={clear}>
             Tout effacer
@@ -444,6 +468,7 @@ export function CatalogueBrowser({
                     );
                   }}
                 >
+                  <FavoriteButton product={p.numericId} title={p.title} className="catalogue-fav" />
                   {already ? (
                     <span className="catalogue-taken">Déjà proposé</span>
                   ) : (
@@ -544,11 +569,17 @@ export function CatalogueBrowser({
         {/* Seulement une fois la recherche terminée : jamais pendant qu'elle tourne. */}
         {!busy && data && !items.length && !data.error && (
           <div className="empty-state" role="status">
-            <h3>Aucun produit trouvé</h3>
+            <h3>
+              {onlyFavorites && !favorites.count()
+                ? "Aucun favori pour le moment"
+                : "Aucun produit trouvé"}
+            </h3>
             <p>
-              {filtered
-                ? "Retirez un filtre ou cherchez un autre mot."
-                : "Le catalogue est vide pour le moment."}
+              {onlyFavorites && !favorites.count()
+                ? "Touchez le cœur d'un produit pour le retrouver ici."
+                : filtered
+                  ? "Retirez un filtre ou cherchez un autre mot."
+                  : "Le catalogue est vide pour le moment."}
             </p>
             {filtered && (
               <button type="button" onClick={clear}>
@@ -582,6 +613,7 @@ export function CatalogueBrowser({
             detail: "",
           }}
           admin={false}
+          favorite
           onClose={() => setPreview(null)}
           lead={preview.card.leadTime}
           price={

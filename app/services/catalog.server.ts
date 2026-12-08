@@ -82,10 +82,19 @@ export const CATALOG_PAGE = Math.min(
 
 export function catalogQuery(
   rules: BrandRule[],
-  filters: { vendors?: string[]; type?: string; types?: string[]; q?: string },
+  filters: {
+    vendors?: string[];
+    type?: string;
+    types?: string[];
+    q?: string;
+    /** Favoris : seulement ces produits (identifiants numériques). */
+    ids?: string[];
+  },
   status = "status",
 ) {
   const parts = [visibilityQuery(rules, status)];
+  const ids = (filters.ids || []).filter((i) => /^\d{1,20}$/.test(i));
+  if (filters.ids) parts.push(`(${ids.map((i) => `id:${i}`).join(" OR ") || "id:0"})`);
   const vendors = (filters.vendors || []).filter(Boolean);
   if (vendors.length)
     parts.push(`(${vendors.map((v) => `vendor:${quoted(v)}`).join(" OR ")})`);
@@ -186,8 +195,11 @@ export async function listCatalog(
     types?: string[];
     q?: string;
     after?: string;
+    /** Favoris : seulement ces produits. Liste vide : aucun produit. */
+    ids?: string[];
   },
 ) {
+  if (filters.ids && !filters.ids.length) return { items: [], next: null as string | null };
   const rules = await brandRules();
   if (!admin) return demoList(filters, rules);
   const info = await shopInfo(admin);
@@ -580,13 +592,14 @@ export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE ===
 ];
 
 function demoList(
-  filters: { vendors?: string[]; type?: string; types?: string[]; q?: string; after?: string },
+  filters: { vendors?: string[]; type?: string; types?: string[]; q?: string; after?: string; ids?: string[] },
   rules: BrandRule[],
 ) {
   const q = (filters.q || "").toLowerCase().trim();
   const types = chosenTypes(filters);
   const all = demoProducts
       .filter((p) => isVisible(p, rules))
+      .filter((p) => !filters.ids || filters.ids.includes(p.numericId))
       .filter((p) => !filters.vendors?.length || filters.vendors.includes(p.vendor))
       .filter((p) => !types.length || types.includes(p.productType))
       // Chaque mot cherché doit se trouver, comme dans la recherche Shopify

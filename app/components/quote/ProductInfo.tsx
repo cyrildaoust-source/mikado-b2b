@@ -5,6 +5,7 @@ import { publicUnitPrice } from "../../domain/pro";
 import type { SpecGroup } from "../../domain/specs";
 import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
+import { FavoriteButton } from "../catalog/Favorite";
 
 type Info = {
   numericId: string;
@@ -33,7 +34,10 @@ export function ProductInfo({
   price,
   action,
   lead,
+  favorite = false,
 }: {
+  /** Cœur des favoris à côté de la marque (aperçu d'un produit du catalogue). */
+  favorite?: boolean;
   /** Délai habituel de la marque : montré ici, pas dans la liste du volet. */
   lead?: string | null;
   /** Une ligne du devis, ou une carte du catalogue réduite à ces champs. */
@@ -94,7 +98,14 @@ export function ProductInfo({
           )}
         </div>
         <div className="product-summary-body">
-          {info?.vendor && <p className="product-summary-vendor">{info.vendor}</p>}
+          {info?.vendor && (
+            <div className="product-summary-head">
+              <p className="product-summary-vendor">{info.vendor}</p>
+              {favorite && !admin && (
+                <FavoriteButton product={info.numericId} title={info.title} />
+              )}
+            </div>
+          )}
           {/* Le titre de la fenêtre porte déjà le nom : on ne le répète que
               s'il diffère (ligne renommée, finition dans le nom). */}
           {line.name !== (info?.title || line.name) && (

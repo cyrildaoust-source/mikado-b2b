@@ -42,6 +42,7 @@ import db from "../db.server";
 import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
 import { leadInfo, leadRequest, type LeadInfo } from "../domain/lead-source";
 import { addPicked, readSelection, removePicked } from "../lib/selection";
+import { FavoriteButton } from "../components/catalog/Favorite";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
@@ -421,7 +422,10 @@ export default function Product() {
               {product.vendor}
               {product.productType ? ` · ${product.productType}` : ""}
             </span>
-            <h1>{tidy(product.title)}</h1>
+            <div className="product-title-row">
+              <h1>{tidy(product.title)}</h1>
+              <FavoriteButton product={product.numericId} title={product.title} />
+            </div>
           </div>
           {variant && (
             <div className="product-price-row">

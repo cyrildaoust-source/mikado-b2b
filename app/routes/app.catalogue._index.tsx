@@ -35,8 +35,17 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
+import { FavoriteButton, HeartIcon, useFavorites } from "../components/catalog/Favorite";
+import { favoritesOwner, listFavorites } from "../services/favorites.server";
+import { presentation } from "../services/pro-price.server";
 
-export const meta = () => [{ title: pageTitle("Catalogue") }];
+export const meta = ({ location }: { location: { search: string } }) => [
+  {
+    title: pageTitle(
+      new URLSearchParams(location.search).get("favoris") === "1" ? "Mes favoris" : "Catalogue",
+    ),
+  },
+];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -55,13 +64,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
         .slice(0, 30),
       q: (u.searchParams.get("q") || "").slice(0, 150),
       after: u.searchParams.get("apres") || undefined,
+      // « Mes favoris » (Cyril, 07/12/2026) : le catalogue réduit aux
+      // produits gardés par ce compte, avec les mêmes filtres et le même ajout.
+      favorites: u.searchParams.get("favoris") === "1",
     };
+  // En présentation au client, les favoris de l'architecte restent privés.
+  const owner = presentation(request) ? null : favoritesOwner(c);
+  const ids =
+    filters.favorites && owner !== null
+      ? await listFavorites(owner).catch(() => [] as string[])
+      : filters.favorites
+        ? []
+        : undefined;
   try {
     // Devis ouvert : permet l'ajout rapide depuis une carte (action de la fiche produit).
     // Page suivante du défilement : seule la liste sert, le reste est déjà affiché.
     const page = !!filters.after;
     const [list, facets, families, quotes, openQuote] = await Promise.all([
-      listCatalog(c.admin, filters),
+      listCatalog(c.admin, { ...filters, ids }),
       page ? { vendors: [], types: [] } : catalogFacets(c.admin),
       page ? [] : brandFamilies(c.admin, filters.vendors).catch(() => []),
       page ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
@@ -233,6 +253,7 @@ export default function Catalogue() {
   };
   const query = (apres?: string) => {
     const p = new URLSearchParams();
+    if (filters.favorites) p.set("favoris", "1");
     if (filters.q) p.set("q", filters.q);
     filters.vendors.forEach((v) => p.append("marque", v));
     filters.types.forEach((t) => p.append("famille", t));
@@ -240,6 +261,8 @@ export default function Catalogue() {
     return `?${p}`;
   };
   const busy = useNavigation().state === "loading";
+  const favorites = useFavorites();
+  const home = filters.favorites ? "/app/catalogue?favoris=1" : "/app/catalogue";
   const filtered = !!(filters.q || filters.vendors.length || filters.types.length);
   // Familles des marques choisies (avec leur nombre), sinon toutes.
   const familyList = families.length
@@ -305,11 +328,12 @@ export default function Catalogue() {
   return (
     <main className="workspace catalogue">
       <header className="catalogue-head">
-        <h1>Catalogue</h1>
+        <h1>{filters.favorites ? "Mes favoris" : "Catalogue"}</h1>
         <PriceViewMenu />
       </header>
       {demo && <p className="demo-ribbon">Démonstration · catalogue fictif</p>}
       <Form method="get" className="catalogue-filters">
+        {filters.favorites && <input type="hidden" name="favoris" value="1" />}
         <input
           name="q"
           type="search"
@@ -343,7 +367,7 @@ export default function Catalogue() {
           />
         )}
         {filtered && (
-          <Link to="/app/catalogue" reloadDocument className="catalogue-reset">
+          <Link to={home} reloadDocument className="catalogue-reset">
             Tout effacer
           </Link>
         )}
@@ -375,6 +399,7 @@ export default function Catalogue() {
                 setDropKey("");
               }}
             >
+              <FavoriteButton product={p.numericId} title={p.title} className="catalogue-fav" />
               {openQuote && (
                 <button
                   type="button"
@@ -425,17 +450,38 @@ export default function Catalogue() {
           ))}
         </ul>
       ) : (
-        !error && (
+        !error &&
+        (filters.favorites && !filtered ? (
+          <div className="empty-state">
+            <h2>Aucun favori pour le moment</h2>
+            <p>
+              {favorites.enabled ? (
+                <>
+                  Touchez le cœur{" "}
+                  <span className="favorite-inline">
+                    <HeartIcon />
+                  </span>{" "}
+                  d'un produit du catalogue pour le retrouver ici, d'un projet à l'autre.
+                </>
+              ) : (
+                "Les favoris se gardent dans un compte architecte."
+              )}
+            </p>
+            <Link to="/app/catalogue" className="button">
+              Voir le catalogue
+            </Link>
+          </div>
+        ) : (
           <div className="empty-state">
             <h2>Aucun produit trouvé</h2>
             <p>Retirez un filtre ou cherchez un autre mot.</p>
             {filtered && (
-              <Link to="/app/catalogue" reloadDocument className="button">
-                Voir tout le catalogue
+              <Link to={home} reloadDocument className="button">
+                {filters.favorites ? "Voir tous mes favoris" : "Voir tout le catalogue"}
               </Link>
             )}
           </div>
-        )
+        ))
       )}
       {openQuote && (
         <aside
