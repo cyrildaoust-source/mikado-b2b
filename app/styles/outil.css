@@ -3237,10 +3237,13 @@ html:has(.quote-workspace) {
   gap: 20px 12px;
   padding-top: 16px;
 }
-/* Grand écran : trois cartes de 180 px et plus plutôt que quatre étroites. */
-@media (min-width: 1600px) {
+/* Ordinateur : toujours trois cartes par ligne dans le volet du catalogue,
+   jamais deux (Cyril, 08/12/2026). Sous 1200 px (iPad, petit portable), la
+   grille reste libre : deux cartes larges plutôt que trois trop étroites
+   pour la pilule « + Alternative ». */
+@media (min-width: 1200px) {
   .catalogue-pane .catalogue-grid {
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .catalogue-pane .catalogue-item {
