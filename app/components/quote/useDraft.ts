@@ -105,6 +105,9 @@ export function useDraft(
     reversible = false,
   ) {
     if (start.current === null) start.current = version;
+    // Un autre geste après une suppression : « Annuler » le défairait aussi,
+    // le bandeau s'en va.
+    if (!reversible) setUndo(null);
     setState((s) => {
       if (reversible) setUndo(s);
       return repriceExtras(typeof next === "function" ? next(s) : next);
@@ -142,7 +145,9 @@ export function useDraft(
     saved: () => {
       start.current = null;
       setDirty(false);
-      setUndo(null);
+      // Le bandeau « Annuler » survit à l'enregistrement automatique, qui
+      // part 0,7 s après le geste : il disparaissait presque aussitôt
+      // (Cyril, 08/12/2026). Il se ferme seul, voir useAutoDismiss.
       setLastSync(new Date().toISOString());
       dropOwn();
     },
@@ -159,5 +164,8 @@ export function useDraft(
           setUndo(null);
         }
       : null,
+    /** Instantané que « Annuler » rétablirait ; change à chaque suppression. */
+    undoToken: undo,
+    dismissUndo: () => setUndo(null),
   };
 }

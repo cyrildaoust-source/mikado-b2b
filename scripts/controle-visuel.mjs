@@ -12,6 +12,8 @@
 //   debord-page     la page défile de côté
 //   hauteurs        des boutons alignés sur une même ligne n'ont pas la même hauteur
 //   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
+//   rangee          deux commandes côte à côte ont la même boîte, mais le texte ou
+//                   l'icône de l'une est plus haut ou plus bas que chez l'autre
 //   survol-choisi   sous la souris, un choix sélectionné perd son marquage (sur ordinateur)
 //   champ-style     des champs à remplir d'une même page n'ont pas le même fond
 //   texte-deborde   le libellé d'un bouton dépasse du bouton et passe sur ses voisins
@@ -340,6 +342,38 @@ function inspect() {
     const boxTop = r.top + parseFloat(cs.borderTopWidth), boxBottom = r.bottom - parseFloat(cs.borderBottomWidth);
     const gap = (top - boxTop) - (boxBottom - bottom);
     if (Math.abs(gap) > 4) out.push(["decentre", `${label(e)} : libellé ${gap > 0 ? "trop bas" : "trop haut"} de ${Math.round(Math.abs(gap) / 2)}px`]);
+  }
+
+  // 7. contenus décalés sur une rangée : deux commandes dont les cadres sont
+  // centrés sur la même ligne, mais dont le contenu visible (texte, icône) ne
+  // l'est pas. Le logo du menu et l'icône du panneau avaient la même boîte,
+  // mais une marge intérieure basse remontait le logo de 8 px (Cyril,
+  // 08/12/2026) : ni « hauteurs » ni « decentre » ne le voyaient, le logo
+  // n'ayant ni cadre ni fond.
+  const inner = (e) => {
+    const parts = textRects(e).filter(({ node }) => !node.closest("svg")).map(({ r }) => r);
+    for (const g of e.querySelectorAll("svg, img")) if (visible(g)) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
+    if (!parts.length) return null;
+    return (Math.min(...parts.map((r) => r.top)) + Math.max(...parts.map((r) => r.bottom))) / 2;
+  };
+  const ctrls = [...document.querySelectorAll("button, a[href], summary")].filter((e) => visible(e) && e.getBoundingClientRect().height <= 64)
+    .map((e) => { const r = e.getBoundingClientRect(); return { e, r, mid: (r.top + r.bottom) / 2, c: inner(e) }; })
+    .filter((x) => x.c !== null);
+  const seenRow = new Set();
+  for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
+    const a = ctrls[i], b = ctrls[j];
+    if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    if (Math.abs(a.mid - b.mid) > 1 || Math.abs(a.r.height - b.r.height) > 16) continue;
+    if (a.r.right > b.r.left && b.r.right > a.r.left) continue; // pas côte à côte
+    const d = Math.abs(a.c - b.c);
+    if (d <= 2) continue;
+    // Seul celui dont le contenu s'écarte du centre de sa boîte est en cause.
+    const off = [a, b].filter((x) => Math.abs(x.c - x.mid) > 2);
+    for (const x of off) {
+      if (seenRow.has(x.e)) continue;
+      seenRow.add(x.e);
+      out.push(["rangee", `${label(x.e)} : contenu ${x.c < x.mid ? "trop haut" : "trop bas"} de ${Math.round(Math.abs(x.c - x.mid))}px par rapport à ${label((x === a ? b : a).e)} sur la même rangée`]);
+    }
   }
   return out;
 }
