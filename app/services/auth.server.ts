@@ -307,6 +307,43 @@ export async function logoutEverywhere(request: Request, userId: number) {
   return logout(request);
 }
 
+/**
+ * Changement de mot de passe une fois connecté (Cyril, 09/12/2026). Le
+ * mot de passe actuel est exigé, avec les mêmes limites d'essais que la
+ * connexion. Les autres appareils sont déconnectés ; celui-ci garde sa
+ * session, renouvelée à la nouvelle version.
+ */
+export async function changePassword(
+  request: Request,
+  userId: number,
+  current: string,
+  next: string,
+) {
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  if (await lockedOut(request, user.email))
+    throw new TooManyAttempts(
+      "Trop d'essais. Réessayez dans un quart d'heure.",
+    );
+  if (!(await verifyPassword(current, user.passwordHash))) {
+    await recordFailure(request, user.email);
+    throw Error("Le mot de passe actuel n'est pas le bon.");
+  }
+  const problem = passwordProblem(next);
+  if (problem) throw Error(problem);
+  if (next === current)
+    throw Error("Le nouveau mot de passe est le même que l'actuel.");
+  await db.user.update({
+    where: { id: userId },
+    data: {
+      passwordHash: await hashPassword(next),
+      sessionVersion: { increment: 1 },
+    },
+  });
+  await db.authThrottle.deleteMany({ where: { key: pseudonym("email", user.email) } });
+  await audit({ kind: "password.change", ref: userId });
+  return startSession(request, userId, "/app/compte?mot-de-passe=change");
+}
+
 export function safeNext(next: string) {
   return /^\/app(\/|\?|$)/.test(next) ? next : "/app";
 }

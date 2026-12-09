@@ -1,9 +1,16 @@
+import { useState } from "react";
 import {
   Form,
   redirect,
+  useActionData,
   useLoaderData,
+  useNavigation,
+  type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { changePassword } from "../services/auth.server";
+import { isStandalone } from "../services/mode.server";
+import { PasswordField } from "../components/PasswordField";
 import db from "../db.server";
 import { context } from "../services/context.server";
 import { architectStatus } from "../services/classes.server";
@@ -15,7 +22,7 @@ import { AccountHero } from "../components/account/AccountHero";
 import { pageTitle } from "../domain/brand";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
-// profil ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
+// profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
 // dans le menu, le journal « Ce qui se passe » est sur l'accueil.
 
 export const meta = () => [{ title: pageTitle("Mon compte") }];
@@ -44,7 +51,106 @@ export async function loader({ request }: LoaderFunctionArgs) {
     admin: !architect,
     demo: c.demo,
     tier,
+    // Mot de passe changé : la page le dit une fois, au retour.
+    changed: url.searchParams.get("mot-de-passe") === "change",
   };
+}
+
+/** Changement de mot de passe (Cyril, 09/12/2026). */
+export async function action({ request }: ActionFunctionArgs) {
+  const c = await context(request);
+  if (c.embedded || !c.user || !isStandalone()) throw redirect("/app");
+  if (c.demo)
+    return { error: "Démonstration : le mot de passe ne se change pas ici." };
+  const form = await request.formData();
+  const current = String(form.get("current") || "").slice(0, 250);
+  const next = String(form.get("password") || "").slice(0, 250);
+  if (next !== String(form.get("confirm") || "").slice(0, 250))
+    return { error: "Les deux nouveaux mots de passe ne sont pas identiques." };
+  try {
+    return await changePassword(request, c.user.id, current, next);
+  } catch (e) {
+    if (e instanceof Response) throw e;
+    return {
+      error: e instanceof Error ? e.message : "Le mot de passe n'a pas changé.",
+    };
+  }
+}
+
+function PasswordBlock({ email, changed }: { email: string; changed: boolean }) {
+  const result = useActionData<typeof action>();
+  const busy = useNavigation().state === "submitting";
+  const [open, setOpen] = useState(Boolean(result?.error));
+  return (
+    <section className="account-block account-password" aria-labelledby="password-title">
+      <h2 id="password-title">Mot de passe</h2>
+      {changed && !open && (
+        <p role="status" className="success">
+          Mot de passe changé. Vos autres appareils sont déconnectés.
+        </p>
+      )}
+      {open ? (
+        <Form method="post" className="account-password-form">
+          {/* Pour le gestionnaire de mots de passe du navigateur. */}
+          <input
+            type="email"
+            name="username"
+            autoComplete="username"
+            value={email}
+            readOnly
+            style={{ display: "none" }}
+          />
+          <label>
+            Mot de passe actuel
+            <PasswordField
+              name="current"
+              autoComplete="current-password"
+              required
+              autoFocus
+            />
+          </label>
+          <label>
+            Nouveau mot de passe (10 caractères au moins)
+            <PasswordField
+              name="password"
+              autoComplete="new-password"
+              minLength={10}
+              required
+            />
+          </label>
+          <label>
+            Confirmer le nouveau mot de passe
+            <PasswordField
+              name="confirm"
+              autoComplete="new-password"
+              minLength={10}
+              required
+            />
+          </label>
+          {result?.error && (
+            <p role="alert" className="error">
+              {result.error}
+            </p>
+          )}
+          <p className="muted">
+            Vos autres appareils seront déconnectés. Celui-ci reste connecté.
+          </p>
+          <div className="account-password-actions">
+            <button className="primary" disabled={busy}>
+              Enregistrer le mot de passe
+            </button>
+            <button type="button" onClick={() => setOpen(false)}>
+              Annuler
+            </button>
+          </div>
+        </Form>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)}>
+          Changer le mot de passe
+        </button>
+      )}
+    </section>
+  );
 }
 
 export default function Account() {
@@ -70,6 +176,8 @@ export default function Account() {
             <strong>{d.email}</strong>
           </p>
         </section>
+
+        <PasswordBlock email={d.email} changed={d.changed} />
 
         {d.tier && (
           <section className="account-block account-class">
