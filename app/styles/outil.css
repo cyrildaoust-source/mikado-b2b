@@ -3268,53 +3268,6 @@ html:has(.quote-workspace) {
   min-height: 36px;
   font-size: 18px;
 }
-.catalogue-pane button.catalogue-add.as-alternative {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: auto;
-  padding: 0 12px 0 10px;
-  border-radius: var(--radius-pill);
-  border-color: var(--brass);
-  background: var(--brass);
-  color: #fff;
-  font-size: 18px;
-}
-/* « + Alternative » et « + Option » sous la fiche, sur toute la largeur de
-   la carte, plus jamais sur la photo (Cyril, 08/12/2026). Les boutons d'une
-   même ligne restent alignés en bas des cartes. */
-.catalogue-pane .catalogue-item:has(> button.catalogue-add.as-alternative) {
-  display: flex;
-  flex-direction: column;
-}
-.catalogue-pane .catalogue-item:has(> button.catalogue-add.as-alternative) > .catalogue-card {
-  order: 1;
-  margin-bottom: 10px;
-}
-.catalogue-pane button.catalogue-add.as-alternative {
-  position: static;
-  order: 2;
-  justify-content: center;
-  align-self: stretch;
-  width: auto;
-  min-height: 36px;
-  margin-top: auto;
-  font-size: 16px;
-  box-shadow: none;
-}
-@media (pointer: coarse) {
-  .catalogue-pane button.catalogue-add.as-alternative {
-    min-height: var(--touch);
-  }
-}
-.catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.add-label {
-  font-size: var(--t-small);
-  font-weight: 500;
-}
 .alternative-banner {
   display: flex;
   align-items: center;
