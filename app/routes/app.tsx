@@ -16,6 +16,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { canCreateQuotes, context } from "../services/context.server";
@@ -306,6 +307,26 @@ function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   return out;
 }
 
+// Sous-menu d'une rubrique (Cyril, 09/12/2026) : à l'ouverture de la
+// rubrique, ses sous-pages se déplient en glissant sous elle, comme dans
+// l'admin Shopify. Pas d'animation au chargement de la page : seulement quand
+// la rubrique s'ouvre d'un clic.
+let navReady = false;
+function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": string }) {
+  const [animate, setAnimate] = useState(() => navReady);
+  return (
+    <div
+      className={`nav-sub${animate ? " nav-sub-opening" : ""}`}
+      role="group"
+      // Dépliée : plus de masque, le contour de focus des liens reste entier.
+      onAnimationEnd={(e) => e.target === e.currentTarget && setAnimate(false)}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
 function ProNav({
   demo,
   user,
@@ -334,9 +355,24 @@ function ProNav({
     } catch {}
   };
   // Section ouverte : ses sous-pages s'affichent dessous, comme dans Shopify.
+  // Dès le clic, sans attendre la page : la rubrique visée s'ouvre et prend le
+  // fond de la rubrique choisie pendant le chargement (Cyril, 09/12/2026).
+  // Un envoi de formulaire (création, enregistrement) ne compte pas : seule une
+  // page ouverte d'un lien.
+  const moving = useNavigation();
+  const going =
+    moving.location &&
+    moving.location.pathname.startsWith("/app") &&
+    (!moving.formMethod || moving.formMethod.toUpperCase() === "GET")
+      ? moving.location
+      : undefined;
+  const here = going ? going.pathname : pathname;
   const within = (...roots: string[]) =>
-    roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+    roots.some((r) => here === r || here.startsWith(`${r}/`));
   const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    navReady = true;
+  }, []);
   useEffect(() => setOpen(false), [pathname, search]);
   // Menu ouvert : la page derrière ne défile pas.
   useEffect(() => {
@@ -427,7 +463,7 @@ function ProNav({
         </button>
       )}
       <div className="pro-nav-links" id="pro-nav-links">
-        <NavLink to="/app" end title="Accueil">
+        <NavLink to="/app" end title="Accueil" className={() => (here === "/app" ? "active" : undefined)}>
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
           </svg>
@@ -436,9 +472,7 @@ function ProNav({
         <NavLink
           to="/app/devis"
           title={admin ? "Devis" : "Mes devis"}
-          className={({ isActive }) =>
-            isActive || within("/app/quotes") ? "active" : undefined
-          }
+          className={() => (within("/app/devis", "/app/quotes") ? "active" : undefined)}
         >
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
@@ -451,8 +485,8 @@ function ProNav({
             <NavLink
               to="/app/commandes"
               title="Commandes"
-              className={({ isActive }) =>
-                isActive
+              className={() =>
+                within("/app/commandes")
                   ? "active"
                   : within("/app/a-facturer")
                     ? "parent-active"
@@ -466,9 +500,9 @@ function ProNav({
               <span className="nav-label">Commandes</span>
             </NavLink>
             {within("/app/commandes", "/app/a-facturer") && (
-              <div className="nav-sub" role="group" aria-label="Commandes">
-                <NavLink to="/app/a-facturer">À facturer</NavLink>
-              </div>
+              <NavSub aria-label="Commandes">
+                <NavLink to="/app/a-facturer" className={() => (within("/app/a-facturer") ? "active" : undefined)}>À facturer</NavLink>
+              </NavSub>
             )}
           </>
         )}
@@ -476,8 +510,8 @@ function ProNav({
           <NavLink
             to={canQuote ? "/app/catalogue" : "/app/marques"}
             title="Catalogue"
-            className={({ isActive }) =>
-              isActive || within("/app/catalogue")
+            className={() =>
+              within(canQuote ? "/app/catalogue" : "/app/marques")
                 ? "active"
                 : within("/app/marques", "/app/matieres", "/app/selection")
                   ? "parent-active"
@@ -494,29 +528,29 @@ function ProNav({
           </NavLink>
         )}
         {user && within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") && (
-          <div className="nav-sub" role="group" aria-label="Catalogue">
-            <NavLink to="/app/marques">Marques</NavLink>
-            {canQuote && <NavLink to="/app/selection">Sélection</NavLink>}
-            {admin && <NavLink to="/app/matieres">Matières</NavLink>}
-          </div>
+          <NavSub aria-label="Catalogue">
+            <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>Marques</NavLink>
+            {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>Sélection</NavLink>}
+            {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>Matières</NavLink>}
+          </NavSub>
         )}
         {admin && (
           <>
             <span className="nav-section">Gestion</span>
-            <NavLink to="/app/activite" title="Activité">
+            <NavLink to="/app/activite" title="Activité" className={() => (within("/app/activite") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />
               </svg>
               <span className="nav-label">Activité</span>
             </NavLink>
-            <NavLink to="/app/utilisateurs" title="Accès">
+            <NavLink to="/app/utilisateurs" title="Accès" className={() => (within("/app/utilisateurs") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="6" cy="5.5" r="2.5" />
                 <path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6" />
               </svg>
               <span className="nav-label">Accès</span>
             </NavLink>
-            <NavLink to="/app/parrainage" title="Parrainage">
+            <NavLink to="/app/parrainage" title="Parrainage" className={() => (within("/app/parrainage") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="2" y="6" width="12" height="8" rx="1" />
                 <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
@@ -541,12 +575,12 @@ function ProNav({
               <span className="nav-label">Mon compte</span>
             </NavLink>
             {within("/app/compte", "/app/cabinet") && (
-              <div className="nav-sub" role="group" aria-label="Mon compte">
+              <NavSub aria-label="Mon compte">
                 <NavLink
                   to="/app/compte"
                   end
                   className={() =>
-                    pathname === "/app/compte" && !search.includes("onglet=parrainage")
+                    here === "/app/compte" && !(going ?? { search }).search.includes("onglet=parrainage")
                       ? "active"
                       : undefined
                   }
@@ -556,13 +590,15 @@ function ProNav({
                 <NavLink
                   to="/app/compte?onglet=parrainage"
                   className={() =>
-                    search.includes("onglet=parrainage") ? "active" : undefined
+                    here === "/app/compte" && (going ?? { search }).search.includes("onglet=parrainage")
+                      ? "active"
+                      : undefined
                   }
                 >
                   Parrainage
                 </NavLink>
-                <NavLink to="/app/cabinet">Mon bureau</NavLink>
-              </div>
+                <NavLink to="/app/cabinet" className={() => (within("/app/cabinet") ? "active" : undefined)}>Mon bureau</NavLink>
+              </NavSub>
             )}
           </>
         )}
