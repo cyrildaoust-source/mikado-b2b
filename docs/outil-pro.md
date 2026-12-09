@@ -555,24 +555,11 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
   tableau catégorie → tissus, ligne de la finition choisie en gras
   (`app/domain/price-categories.ts`). Cette partie quitte le texte des
   caractéristiques. L'importateur tient le champ à jour ; l'outil n'écrit rien.
-- Favoris (Cyril, 07/12/2026) : chaque compte architecte garde sa propre liste de
-  produits (table `Favorite`, un produit Shopify par ligne, 250 au plus, effacée avec le
-  compte ; un collègue de bureau a la sienne). Un cœur en haut à gauche de chaque carte
-  du catalogue (pendant du « + »), à droite du nom sur la fiche et à côté de la marque
-  dans l'aperçu d'un produit du devis. « Favoris » dans le menu du catalogue ouvre
-  `/app/catalogue?favoris=1` : le catalogue réduit aux favoris, avec ses filtres, son
-  « + » et sa barre de devis pour l'ajout en un clic. Le catalogue ouvert à côté du
-  devis a un filtre « Favoris ». Pas de cœur en mode présentation ni pour le compte
-  Mikado Deco.
-- Dossiers de favoris (Cyril, 08/12/2026) : le cœur plein ouvre un menu qui range le
-  produit dans un ou plusieurs dossiers (tables `FavoriteFolder` et
-  `FavoriteFolderItem`), en crée un, ou le retire des favoris (il quitte alors ses
-  dossiers). La finition vue au rangement est gardée. « Mes favoris » a un onglet par
-  dossier ; le dossier ouvert propose « Tout ajouter au devis » (devis et pièce de la
-  barre du bas ; la finition manquante se choisit produit par produit ; « Annuler »
-  retire les lignes ajoutées) et, dans « Autres actions », renommer ou supprimer le
-  dossier (ses produits restent favoris). Le filtre « Favoris » du devis montre les
-  mêmes dossiers. 50 dossiers par compte, 250 produits par dossier.
+- Favoris retirés (Cyril, 09/12/2026) : les cœurs, la page « Mes favoris », ses
+  dossiers et le filtre « Favoris » du devis (ajoutés les 07 et 08/12/2026) sont
+  retirés. Son architecte n'y voyait pas de sens. Les tables `Favorite`,
+  `FavoriteFolder` et `FavoriteFolderItem` restent dans la base, sans écran qui les
+  lise ni les écrive : aucune migration destructive.
 - Captures côté architecte en démo : `APP_DEMO_AS=<adresse d'un compte>` montre l'outil
   avec ce compte de la base locale ou de préversion.
 - Page Marques : chaque carte montre le logo de la marque sur fond blanc, jamais une

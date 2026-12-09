@@ -45,7 +45,6 @@ const PAGES = {
     "/app",
     "/app/devis",
     "/app/catalogue",
-    "/app/catalogue?favoris=1",
     "/app/catalogue/:fiche",
     "/app/selection",
     "/app/quotes/:devis",

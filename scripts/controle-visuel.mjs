@@ -54,7 +54,6 @@ const PAGES_ARCHI = [
   "/app",
   "/app/devis",
   "/app/catalogue",
-  "/app/catalogue?favoris=1",
   "/app/catalogue/:fiche",
   "/app/quotes/:devis",
   "/app/quotes/:devis/moodboard",

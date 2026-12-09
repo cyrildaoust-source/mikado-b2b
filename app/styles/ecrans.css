@@ -2557,3 +2557,40 @@ label > .field-hint,
 .quote-lot .alternative-group.is-target .alternative-hint {
   color: var(--primary);
 }
+
+/* « Client et conditions » au survol : le fond du titre suit le coin arrondi
+   de la carte. Il gardait le rayon des champs (10 px) dans une carte de 14 px :
+   ses coins carrés dépassaient du cadre et les coins semblaient disparaître
+   (Cyril, 09/12/2026). Ouverte, la carte continue sous le titre : coins du bas
+   droits. */
+.coords-band > summary {
+  border-radius: calc(var(--radius-card) - 1px);
+}
+.coords-band[open] > summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Menu de gauche : la rubrique choisie et le survol foncent le fond, ils ne
+   l'éclaircissent plus (Cyril, 09/12/2026). Le survol est un ton plus foncé
+   que la colonne, la rubrique choisie deux tons, sans cadre blanc. */
+.pro-app .pro-nav.pro-nav .nav-collapse:hover,
+.pro-app .pro-nav.pro-nav .pro-brand:hover,
+.pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
+.pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover,
+.pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
+.pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
+.pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link,
+.pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
+.pro-nav.menu-open .nav-sub a:not(.active):hover {
+  background: rgba(24, 24, 20, 0.05);
+}
+.pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
+.pro-app .pro-nav.pro-nav .nav-sub a.active,
+.pro-app .pro-nav.pro-nav .account-menu > .account-link.active,
+.pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active,
+.pro-nav.menu-open .pro-nav-links > a.active,
+.pro-nav.menu-open .nav-sub a.active {
+  background: rgba(24, 24, 20, 0.09);
+  box-shadow: none;
+}
