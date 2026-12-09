@@ -120,13 +120,6 @@ body:has(.mbe) {
   width: 36px;
   padding: 0;
 }
-.mbe button.mbe-library-toggle {
-  margin-left: 8px;
-}
-.mbe button.mbe-library-toggle.active {
-  border-color: var(--line-strong);
-  background: var(--ground);
-}
 .mbe .mbe-status {
   display: inline-flex;
   flex: none;
@@ -215,8 +208,10 @@ body:has(.mbe) {
 
 /* ——— Corps : planche et bibliothèque ——— */
 .mbe .mbe-body {
+  --mbe-lib-w: 280px;
+  position: relative;
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: var(--mbe-lib-w) minmax(0, 1fr);
   grid-template-areas: "library stage";
   min-height: 0;
 }
@@ -268,6 +263,53 @@ body:has(.mbe) {
 }
 .mbe.mbe-library-closed button.mbe-library-close svg {
   transform: rotate(180deg);
+}
+/* Poignée sur le bord de la colonne : replie ou ouvre la bibliothèque,
+   comme dans Figma ou Canva. Sur ordinateur, elle remplace le chevron. */
+.mbe button.mbe-library-edge {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: var(--mbe-lib-w);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 56px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--surface);
+  box-shadow: 2px 0 6px rgba(22, 24, 26, 0.05);
+  color: var(--ink-3);
+  transform: translateY(-50%);
+}
+.mbe button.mbe-library-edge:hover {
+  background: var(--ground);
+  color: var(--ink);
+}
+.mbe button.mbe-library-edge:focus-visible {
+  box-shadow: var(--focus);
+}
+.mbe.mbe-library-closed button.mbe-library-edge {
+  left: 0;
+}
+.mbe button.mbe-library-edge svg {
+  transition: transform 0.15s;
+}
+.mbe.mbe-library-closed button.mbe-library-edge svg {
+  transform: rotate(180deg);
+}
+@media (min-width: 1001px) {
+  .mbe button.mbe-library-close {
+    display: none;
+  }
+  .mbe .mbe-body > .mbe-stage {
+    padding-left: 32px;
+  }
 }
 .mbe .mbe-library-content {
   display: grid;
@@ -795,7 +837,7 @@ body:has(.mbe) {
     padding: 0;
   }
   .mbe .mbe-body {
-    grid-template-columns: 260px minmax(0, 1fr);
+    --mbe-lib-w: 260px;
   }
   .mbe .mbe-stage {
     padding: 10px 16px;
@@ -810,7 +852,7 @@ body:has(.mbe) {
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas: "stage" "library";
   }
-  .mbe button.mbe-library-toggle {
+  .mbe button.mbe-library-edge {
     display: none;
   }
   .mbe .mbe-library,
@@ -1034,9 +1076,6 @@ body:has(.mbe) {
 }
 
 /* ——— Tout le projet : les pages des pièces ——— */
-.mbe.mbe-overview-mode button.mbe-library-toggle {
-  display: none;
-}
 .mbe .mbe-overview {
   display: grid;
   align-content: start;

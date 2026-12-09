@@ -1293,22 +1293,6 @@ export function MoodBoardEditor({
         </div>
         {sections.length > 0 && (
           <>
-            <button
-              type="button"
-              hidden={overview}
-              className={`mbe-icon mbe-library-toggle${libraryOpen ? " active" : ""}`}
-              aria-pressed={libraryOpen}
-              aria-controls="mbe-library"
-              onClick={() => toggleLibrary()}
-              title={
-                libraryOpen
-                  ? "Replier la bibliothèque"
-                  : "Ouvrir la bibliothèque"
-              }
-            >
-              <PanelIcon />
-              <span className="mbe-label">Bibliothèque</span>
-            </button>
             <span className="mbe-spacer" />
             <span
               className={`mbe-status ${status}`}
@@ -2225,6 +2209,28 @@ export function MoodBoardEditor({
               )}
             </div>
           </aside>
+          {sections.length > 0 && !overview && (
+            <button
+              type="button"
+              className="mbe-library-edge"
+              data-no-steady=""
+              aria-controls="mbe-library"
+              aria-expanded={libraryOpen}
+              title={
+                libraryOpen
+                  ? "Replier la bibliothèque"
+                  : "Ouvrir la bibliothèque"
+              }
+              onClick={() => toggleLibrary()}
+            >
+              <ChevronIcon />
+              <span className="mbe-sr">
+                {libraryOpen
+                  ? "Replier la bibliothèque"
+                  : "Ouvrir la bibliothèque"}
+              </span>
+            </button>
+          )}
         </div>
       )}
       {(toast || undoToast) && (
@@ -2496,12 +2502,6 @@ const PlayIcon = () => (
 const ExportIcon = () => (
   <Icon>
     <path d="M8 10V2.5M5 5.5l3-3 3 3M3 9.5v3.5h10V9.5" />
-  </Icon>
-);
-const PanelIcon = () => (
-  <Icon>
-    <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
-    <path d="M6 2.5v11" />
   </Icon>
 );
 const CropIcon = () => (
