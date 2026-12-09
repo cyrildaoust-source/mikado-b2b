@@ -8,7 +8,7 @@ const monthYear = new Intl.DateTimeFormat("fr-BE", {
 
 /**
  * En-tête de « Mon compte » : la pastille, le nom et l'ancienneté. Le même
- * sur les trois onglets (Cyril, 03/12/2026 : « Mon bureau » le perdait).
+ * sur les deux onglets (Cyril, 03/12/2026 : « Mon bureau » le perdait).
  */
 export function AccountHero({
   name,

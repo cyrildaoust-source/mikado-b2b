@@ -16,6 +16,8 @@ import { DashboardView } from "../components/dashboard/Dashboard";
 import Quotes, { loader as quotesLoader, action } from "./app.devis";
 import { pageTitle } from "../domain/brand";
 import { firmMissing, getFirm } from "../services/firm.server";
+import { loadFeed } from "../services/account.server";
+import { isFeedActor } from "../domain/account";
 
 // Accueil. Outil pro : le tableau de bord du compte. Dans l'admin Shopify,
 // l'accueil reste la liste des devis, comme avant.
@@ -27,6 +29,8 @@ export async function loader(args: LoaderFunctionArgs) {
   if (c.embedded)
     return { kind: "list" as const, ...(await quotesLoader(args)) };
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
+  const url = new URL(args.request.url);
+  const who = url.searchParams.get("qui");
   return {
     kind: "dashboard" as const,
     dashboard: await loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),
@@ -48,6 +52,17 @@ export async function loader(args: LoaderFunctionArgs) {
         : [],
     // Compte Mikado Studio : pas de parrainage entre comptes de la boutique.
     house: Boolean(c.user?.team),
+    // « Ce qui se passe » quitte « Mon compte » pour l'accueil (Cyril,
+    // 09/12/2026) : le compte ne garde que ses réglages.
+    feed: architect
+      ? await loadFeed(
+          c.shop,
+          ownerScope(c),
+          new Date(),
+          Number(url.searchParams.get("page")) || 1,
+          isFeedActor(who) ? who : null,
+        )
+      : null,
   };
 }
 
@@ -74,6 +89,7 @@ export default function Home() {
       canQuote={data.canQuote}
       firmMissing={data.firmMissing}
       house={data.house}
+      feed={data.feed}
       error={result && "error" in result ? result.error : undefined}
     />
   );

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import {
+  changePassword,
   completePasswordReset,
   currentUser,
   hashPassword,
@@ -48,6 +49,33 @@ test("déconnecter tous les appareils : toutes les sessions tombent", async () =
   assert.equal(await currentUser(asReq(a)), null);
   assert.equal(await currentUser(asReq(b)), null);
   assert.equal(await db.auditLog.count({ where: { kind: "session.logout-all", ref: String(u.id) } }), 1);
+});
+
+// Mon compte (Cyril, 09/12/2026) : changer son mot de passe une fois connecté.
+test("changement de mot de passe connecté : l'autre appareil tombe, celui-ci reste", async () => {
+  const u = await account(`s3-${Date.now()}@test.be`);
+  const tablette = await cookieOf(await startSession(new Request("https://pro.example/connexion"), u.id, "/app"));
+  const ici = await cookieOf(await startSession(new Request("https://pro.example/connexion"), u.id, "/app"));
+  const post = () => new Request("https://pro.example/app/compte", { method: "POST", headers: { cookie: ici } });
+
+  await assert.rejects(changePassword(post(), u.id, "pas-le-bon-mot", "nouveau-mot-de-passe-solide"), /actuel/);
+  await assert.rejects(changePassword(post(), u.id, "ancien-mot-de-passe", "court"), /10 caractères/);
+  await assert.rejects(changePassword(post(), u.id, "ancien-mot-de-passe", "ancien-mot-de-passe"), /même/);
+  assert.equal((await currentUser(asReq(tablette)))?.id, u.id, "rien n'a changé après un refus");
+
+  const res = await changePassword(post(), u.id, "ancien-mot-de-passe", "nouveau-mot-de-passe-solide");
+  assert.equal(res.headers.get("Location"), "/app/compte?mot-de-passe=change");
+  assert.equal(await currentUser(asReq(tablette)), null, "l'autre appareil est déconnecté");
+  assert.equal((await currentUser(asReq(await cookieOf(res))))?.id, u.id, "cet appareil reste connecté");
+  assert.equal(await db.auditLog.count({ where: { kind: "password.change", ref: String(u.id) } }), 1);
+});
+
+test("changement de mot de passe connecté : cinq erreurs bloquent un quart d'heure", async () => {
+  const u = await account(`s5-${Date.now()}@test.be`);
+  const req = () => new Request("https://pro.example/app/compte", { method: "POST" });
+  for (let i = 0; i < 5; i++)
+    await assert.rejects(changePassword(req(), u.id, `faux-${i}`, "nouveau-mot-de-passe-solide"), /actuel/);
+  await assert.rejects(changePassword(req(), u.id, "ancien-mot-de-passe", "nouveau-mot-de-passe-solide"), /Trop d'essais/);
 });
 
 // Audit, constat 22 : un compte connecté qui ouvre le lien (aperçu interne)

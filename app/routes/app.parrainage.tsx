@@ -12,10 +12,12 @@ import {
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
 import { readForm } from "../services/form.server";
+import { audit } from "../services/audit-log.server";
 import {
   dismissRequest,
   inviteFromRequest,
   referralAdmin,
+  referralForReferrer,
   referralOverview,
   ReferralRefused,
   createStatements,
@@ -44,8 +46,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (c.embedded || !c.user) throw redirect("/app");
   const admin = c.user.role === "admin";
-  // L'architecte trouve son parrainage dans « Mon compte » (Cyril, 03/12/2026).
-  if (!admin) throw redirect("/app/compte?onglet=parrainage");
+  // Le parrainage a sa propre entrée dans le menu (Cyril, 09/12/2026). Pas de
+  // parrainage entre comptes de la boutique.
+  if (!admin && c.user.team) throw redirect("/app");
   const asked = Number(new URL(request.url).searchParams.get("compte"));
   if (!admin || (Number.isInteger(asked) && asked > 0)) {
     const id = admin ? asked : c.user.id;
@@ -55,7 +58,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
     });
     if (!u || (admin && u.role === "admin"))
       throw new Response("Architecte introuvable", { status: 404 });
-    const overview = await referralOverview(c.shop, u.id);
+    const full = await referralOverview(c.shop, u.id);
+    // Constat 41 : le navigateur du parrain ne reçoit que le résumé.
+    const overview = admin ? full : referralForReferrer(full);
+    if (!admin)
+      await audit({
+        kind: "referral.view",
+        shop: c.shop,
+        actor: c.actor,
+        ref: u.id,
+      });
     return {
       kind: "architect" as const,
       link: `${origin(request)}/parrainage/${overview.code}`,
@@ -263,7 +275,7 @@ function ArchitectView({ data }: { data: ArchitectData }) {
           <h1>Parrainage</h1>
           <p>
             Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez.
-            Vous touchez {REFERRAL_RATE} % de leurs commandes pendant{" "}
+            Vous touchez {REFERRAL_RATE}&nbsp;% de leurs commandes pendant{" "}
             {REFERRAL_MONTHS} mois.
           </p>
         </div>
@@ -291,7 +303,7 @@ function AdminView({ data }: { data: AdminData }) {
           <h1>Parrainage</h1>
           <p>
             Les demandes d'accès laissées sur les liens des architectes, et les
-            commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls
+            commissions de {REFERRAL_RATE}&nbsp;% sur les commandes de leurs filleuls
             ({REFERRAL_MONTHS} mois).
           </p>
         </div>
