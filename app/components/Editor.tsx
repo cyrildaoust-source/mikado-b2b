@@ -1035,8 +1035,12 @@ export default function Editor({
                   />
                 </div>
               ))}
-              <div className="group-footer">
-                {catalogueTarget?.group === g.id ? (
+              <div
+                className={
+                  catalogueTarget?.group === g.id ? "group-footer is-aiming" : "group-footer"
+                }
+              >
+                {catalogueTarget?.group === g.id && (
                   <p className="alternative-hint" role="status">
                     {catalogueTarget.mode === "option"
                       ? "Choisissez l’option dans le catalogue"
@@ -1065,8 +1069,10 @@ export default function Editor({
                       Annuler
                     </button>
                   </p>
-                ) : (
-                  <>
+                )}
+                {/* Visée en cours : les actions restent en place, cachées sous la
+                    consigne, pour que le pied de ligne garde sa hauteur. */}
+                <>
                     <button
                       type="button"
                       className="add-action"
@@ -1115,8 +1121,7 @@ export default function Editor({
                         </span>
                       </button>
                     )}
-                  </>
-                )}
+                </>
                 <details>
                   <summary>Organiser</summary>
                   <div className="group-settings">
