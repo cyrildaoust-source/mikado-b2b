@@ -74,9 +74,10 @@ export default function App() {
     presentation,
   } = useLoaderData<typeof loader>();
   useActivity(track);
-  // Éditeur plein écran (mood board) : la page prend toute la fenêtre.
-  const fullscreen = useMatches().some(
-    (m) => (m.handle as { fullscreen?: boolean } | undefined)?.fullscreen,
+  // Éditeur (mood board) : la page prend toute la place à côté du menu,
+  // sans pied de page.
+  const editor = useMatches().some(
+    (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
   );
   if (embedded)
     return (
@@ -86,8 +87,8 @@ export default function App() {
       </AppProvider>
     );
   return (
-    <div className={fullscreen ? "pro-app pro-app-fullscreen" : "pro-app"}>
-      {fullscreen ? null : presentation ? (
+    <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
+      {presentation ? (
         <PresentationBar />
       ) : (
         <ProNav
@@ -97,7 +98,7 @@ export default function App() {
         />
       )}
       <Outlet />
-      {!fullscreen && <ProFooter vat={vat} />}
+      {!editor && <ProFooter vat={vat} />}
       <FinishChooserHost />
     </div>
   );

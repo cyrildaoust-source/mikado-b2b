@@ -3,28 +3,24 @@
 /* Chargée en dernier ; chaque règle commence par .mbe ou .mbe-…        */
 /* ================================================================== */
 
-/* Page sans navigation générale : l'éditeur prend toute la fenêtre. */
-.pro-app.pro-app-fullscreen {
-  display: block;
-  min-height: 100dvh;
-  padding: 0;
-}
+/* Éditeur à côté du menu de l'outil (colonne sur ordinateur, barre en
+   haut sur tablette et téléphone), sans pied de page : il prend toute la
+   place qui reste et ne défile pas. */
 html:has(.mbe),
 body:has(.mbe) {
   overflow: hidden;
   scrollbar-gutter: auto;
 }
-.pro-app.pro-app-fullscreen::before,
-.pro-app.pro-app-fullscreen::after {
-  display: none;
+.pro-app.pro-app-editor {
+  min-height: 100dvh;
 }
-.pro-app.pro-app-fullscreen > main.mbe {
+.pro-app.pro-app-editor > main.mbe {
   width: auto;
   margin: 0;
 }
 .mbe {
   position: fixed;
-  inset: 0;
+  inset: var(--nav-h) 0 0 var(--side);
   z-index: 30;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -35,6 +31,14 @@ body:has(.mbe) {
   border-radius: 0;
   background: var(--paper);
   box-shadow: none;
+}
+/* Ordinateur : dans le panneau blanc aux coins arrondis, comme les autres pages. */
+@media (min-width: 1181px) {
+  .pro-app .mbe {
+    inset: 8px 8px 8px var(--side);
+    overflow: hidden;
+    border-radius: 12px;
+  }
 }
 .mbe:not(:has(.mbe-rooms)) {
   grid-template-rows: auto minmax(0, 1fr);
@@ -292,7 +296,31 @@ body:has(.mbe) {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  /* Hauteur fixe : choisir un élément ne fait jamais bouger la planche. */
+  height: 44px;
   min-height: 44px;
+}
+.mbe .mbe-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.mbe .mbe-toolbar label.mbe-color-field {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+}
+.mbe .mbe-toolbar .mbe-color-field input[type="color"] {
+  width: 44px;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
 }
 .mbe .mbe-tools {
   display: flex;
@@ -497,12 +525,13 @@ body:has(.mbe) {
   container-type: size;
 }
 .mbe .mbe-canvas-area {
-  grid-template-rows: auto auto;
+  grid-template-rows: auto auto auto;
   align-content: start;
-  gap: 8px;
+  gap: 10px;
 }
 .mbe .mood-board.mbe-board {
-  width: min(100cqw, (100cqh - 28px) * 16 / 9);
+  /* Place gardée sous la planche : vignettes des pages et aide. */
+  width: min(100cqw, (100cqh - 112px) * 16 / 9);
   min-width: 0;
   max-width: none;
 }
@@ -874,5 +903,195 @@ body:has(.mbe) {
     left: auto;
     max-height: 60dvh;
     overflow: auto;
+  }
+}
+
+/* ——— Pages de la pièce : vignettes sous la planche ——— */
+.mbe .mbe-pages {
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.mbe .mbe-pages > ol {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.mbe .mbe-pages > ol::-webkit-scrollbar {
+  display: none;
+}
+.mbe .mbe-pages li {
+  flex: none;
+}
+.mbe button.mbe-page {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 54px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  box-shadow: none;
+}
+.mbe button.mbe-page.active,
+.mbe button.mbe-page.active:hover {
+  border-color: var(--mikado, var(--brass));
+  box-shadow: 0 0 0 1px var(--mikado, var(--brass));
+}
+.mbe .mbe-page-thumb {
+  pointer-events: none;
+}
+.mbe .mbe-page-number {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(22, 24, 26, 0.72);
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+.mbe button.mbe-page-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 96px;
+  height: 54px;
+  min-height: 0;
+  border: 1px dashed var(--line-hover);
+  border-radius: var(--radius-small);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+.mbe .mbe-page-menu > summary {
+  height: 36px;
+  min-height: 36px;
+}
+.mbe .mbe-page-menu > div {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.mbe .mbe-more > div button.danger {
+  color: var(--error);
+}
+
+/* ——— Tout le projet : les pages des pièces ——— */
+.mbe.mbe-overview-mode button.mbe-library-toggle {
+  display: none;
+}
+.mbe .mbe-overview {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+}
+.mbe .mbe-overview-room h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: var(--t-section);
+  font-weight: 500;
+}
+.mbe .mbe-overview-room h2 .muted {
+  font-size: var(--t-small);
+  font-weight: 400;
+}
+.mbe .mbe-overview-room ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mbe button.mbe-overview-page {
+  display: grid;
+  grid-template-columns: 100%;
+  justify-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 400;
+  text-align: left;
+}
+.mbe button.mbe-overview-page:hover:not(:disabled) {
+  background: transparent;
+}
+.mbe button.mbe-overview-page .mbe-page-thumb {
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.mbe button.mbe-overview-page:hover .mbe-page-thumb,
+.mbe button.mbe-overview-page:focus-visible .mbe-page-thumb {
+  box-shadow: 0 0 0 2px var(--mikado, var(--brass));
+}
+@media (max-width: 700px) {
+  .mbe .mbe-overview {
+    padding: 16px 12px;
+  }
+  .mbe .mbe-overview-room ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .mbe button.mbe-page,
+  .mbe button.mbe-page-add {
+    width: 80px;
+    height: 45px;
+  }
+}
+/* Tablette et téléphone : l'aide est masquée, moins de place à garder sous
+   la planche ; sur téléphone, la planche prend toute la largeur. */
+@media (max-width: 1000px) {
+  .mbe .mood-board.mbe-board {
+    width: min(100cqw, (100cqh - 72px) * 16 / 9);
+  }
+}
+@media (max-width: 700px) {
+  .mbe .mbe-canvas-area {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    overflow-y: auto;
+    container-type: normal;
+  }
+  .mbe .mood-board.mbe-board {
+    flex: none;
+    width: 100%;
+  }
+  .mbe .mbe-library,
+  .mbe.mbe-library-closed .mbe-library {
+    /* Par défaut, la planche et ses pages restent entières au-dessus. */
+    height: var(--mbe-sheet, max(140px, calc(100dvh - var(--nav-h) - 52px - 45px - 130px - 56.25vw)));
+  }
+  .mbe.mbe-library-closed .mbe-library {
+    height: auto;
   }
 }

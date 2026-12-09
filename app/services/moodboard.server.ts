@@ -358,6 +358,87 @@ export async function moodPdf(quoteId: number, boards: Board[]) {
   );
 }
 
+/** Images des planches, une par page, dans un seul navigateur. */
+async function moodImages(quoteId: number, boards: Board[], scale = 1) {
+  const out: Buffer[] = [];
+  const browser = await launchBrowser();
+  const deadline = setTimeout(() => void browser.close().catch(() => {}), 55000);
+  try {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
+    await page.route("**/*", (route) => route.abort());
+    for (const board of boards) {
+      await page.setContent(await boardsHtml(quoteId, [board]), { waitUntil: "load", timeout: 20000 });
+      await page.evaluate(() => document.fonts.ready);
+      out.push(await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 1920, height: 1080 } }));
+    }
+    return out;
+  } finally {
+    clearTimeout(deadline);
+    await browser.close();
+  }
+}
+
+const xml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * Word (Cyril, 09/12/2026) : un document A4 paysage, une page par planche,
+ * avec le nom de la pièce au-dessus de l'image. S'ouvre dans Word, Pages et
+ * Google Docs ; le texte autour se modifie librement.
+ */
+export async function moodDocx(
+  quoteId: number,
+  boards: { board: Board; title: string }[],
+  project: string,
+) {
+  const { default: JSZip } = await import("jszip");
+  const images = await moodImages(quoteId, boards.map((b) => b.board));
+  // A4 paysage, marges de 1,27 cm ; l'image prend toute la largeur utile.
+  const pageW = 16838,
+    pageH = 11906,
+    margin = 720;
+  const cx = (pageW - 2 * margin) * 635,
+    cy = Math.round(cx / BOARD_RATIO);
+  const body = boards
+    .map(({ title }, i) => {
+      const n = i + 1;
+      const heading = `<w:p><w:pPr>${i ? '<w:pageBreakBefore/>' : ""}<w:spacing w:after="160"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Inter" w:hAnsi="Inter" w:cs="Arial"/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${xml(title || project)}</w:t></w:r></w:p>`;
+      const picture = `<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Planche ${n}" descr="${xml(title)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="planche-${n}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="img${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+      return heading + picture;
+    })
+    .join("");
+  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="${pageW}" w:h="${pageH}" w:orient="landscape"/><w:pgMar w:top="${margin}" w:right="${margin}" w:bottom="${margin}" w:left="${margin}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const zip = new JSZip();
+  // Sans entrées de dossier : Word est strict sur le contenu du paquet.
+  const put = (path: string, data: string | Buffer) => zip.file(path, data, { createFolders: false });
+  put(
+    "[Content_Types].xml",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+  );
+  put(
+    "_rels/.rels",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
+  );
+  put(
+    "docProps/core.xml",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xml(project)}</dc:title><dc:creator>Mikado Deco</dc:creator></cp:coreProperties>`,
+  );
+  put(
+    "word/_rels/document.xml.rels",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${images
+      .map((_, i) => `<Relationship Id="img${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/planche-${i + 1}.png"/>`)
+      .join("")}</Relationships>`,
+  );
+  put("word/document.xml", document);
+  images.forEach((png, i) => put(`word/media/planche-${i + 1}.png`, png));
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
 /** Image HD d'une planche : 3840 × 2160 pixels. */
 export async function moodPng(quoteId: number, board: Board) {
   const html = await boardsHtml(quoteId, [board]);

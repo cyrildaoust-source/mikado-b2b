@@ -47,7 +47,9 @@ export function installSteadyButtons(): () => void {
     const t = e.target;
     if (!(t instanceof Element)) return;
     const el = t.closest<HTMLElement>("button, a.button, label.button");
-    if (el && !el.classList.contains("text-button")) hold(el);
+    // Vignettes (bibliothèque du mood board) : leur libellé ne change pas,
+    // et le figer le recentrait pendant 20 secondes (Cyril, 09/12/2026).
+    if (el && !el.classList.contains("text-button") && !el.closest("[data-no-steady]")) hold(el);
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") onDown(e);

@@ -2,10 +2,11 @@ import type { LoaderFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, getQuote } from "../services/quotes.server";
 import { reference } from "../domain/quote";
-import { fileName } from "../domain/moodboard";
+import { fileName, projectPages, roomOf } from "../domain/moodboard";
 import {
   boardSections,
   getMood,
+  moodDocx,
   moodPdf,
   moodPng,
   moodPptx,
@@ -16,6 +17,7 @@ const TYPES = {
   pdf: "application/pdf",
   png: "image/png",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 } as const;
 
 /** Export du mood board enregistré : PowerPoint, PDF ou image HD d'une planche. */
@@ -31,14 +33,16 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // Ordre des pièces du devis ; les titres viennent des pièces.
   const sections = await boardSections(state, null).catch(() => []);
   const mood = await getMood(id);
-  const order = sections.map((s) => s.key);
-  const boards = mood.boards
-    .filter((b) => b.items.length && (order.includes(b.key) || !order.length))
-    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
-    .map((board) => ({
-      board,
-      title: sections.find((s) => s.key === board.key)?.title || "",
-    }));
+  // Pages des pièces dans l'ordre du devis, puis des pages de chaque pièce.
+  const pages = (
+    sections.length ? projectPages(mood.boards, sections.map((s) => s.key)) : mood.boards
+  ).filter((b) => b.items.length);
+  const boards = pages.map((board) => {
+    const room = roomOf(board);
+    const same = pages.filter((b) => roomOf(b) === room);
+    const title = sections.find((s) => s.key === room)?.title || "";
+    return { board, title: same.length > 1 ? `${title} ${same.indexOf(board) + 1}` : title };
+  });
   const key = url.searchParams.get("board");
   const chosen = key ? boards.filter((b) => b.board.key === key) : boards;
   if (!chosen.length) throw new Response("Planche vide", { status: 404 });
@@ -53,7 +57,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       ? await moodPdf(id, chosen.map((b) => b.board))
       : format === "png"
         ? await moodPng(id, chosen[0].board)
-        : await moodPptx(id, chosen, state.project);
+        : format === "docx"
+          ? await moodDocx(id, chosen, state.project)
+          : await moodPptx(id, chosen, state.project);
   return new Response(new Uint8Array(bytes), {
     headers: {
       "Content-Type": TYPES[format],
