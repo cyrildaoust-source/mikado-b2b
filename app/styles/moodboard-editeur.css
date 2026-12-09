@@ -1,0 +1,878 @@
+/* ================================================================== */
+/* Éditeur de mood board plein écran (audit du 09/12/2026)              */
+/* Chargée en dernier ; chaque règle commence par .mbe ou .mbe-…        */
+/* ================================================================== */
+
+/* Page sans navigation générale : l'éditeur prend toute la fenêtre. */
+.pro-app.pro-app-fullscreen {
+  display: block;
+  min-height: 100dvh;
+  padding: 0;
+}
+html:has(.mbe),
+body:has(.mbe) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.pro-app.pro-app-fullscreen::before,
+.pro-app.pro-app-fullscreen::after {
+  display: none;
+}
+.pro-app.pro-app-fullscreen > main.mbe {
+  width: auto;
+  margin: 0;
+}
+.mbe {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: none;
+}
+.mbe:not(:has(.mbe-rooms)) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* ——— Barre du haut ——— */
+.mbe .mbe-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 56px;
+  padding: 0 16px 0 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.mbe .mbe-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: var(--touch);
+  padding: 0 10px 0 6px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  text-decoration: none;
+}
+.mbe .mbe-back:hover {
+  background: var(--ground);
+  color: var(--ink);
+}
+.mbe .mbe-title {
+  display: grid;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.mbe .mbe-title h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.mbe .mbe-project {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mbe .mbe-spacer {
+  flex: 1 1 auto;
+}
+.mbe .mbe-top > button,
+.mbe .mbe-top > details > summary,
+.mbe .mbe-history > button {
+  flex: none;
+  min-height: 36px;
+  height: 36px;
+}
+.mbe button.mbe-icon,
+.mbe .mbe-export > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  padding: 0 10px;
+}
+.mbe .mbe-history {
+  display: inline-flex;
+  gap: 4px;
+}
+.mbe .mbe-history > button.mbe-icon {
+  width: 36px;
+  padding: 0;
+}
+.mbe button.mbe-library-toggle {
+  margin-left: 8px;
+}
+.mbe button.mbe-library-toggle.active {
+  border-color: var(--line-strong);
+  background: var(--ground);
+}
+.mbe .mbe-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.mbe .mbe-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--ok);
+}
+.mbe .mbe-status.saving .mbe-status-dot {
+  background: var(--line-hover);
+}
+.mbe .mbe-status.error {
+  color: var(--error);
+}
+.mbe .mbe-status.error .mbe-status-dot {
+  background: var(--error);
+}
+.mbe .mbe-export > summary {
+  list-style: none;
+}
+.mbe .mbe-export > summary::-webkit-details-marker {
+  display: none;
+}
+.mbe .mbe-export > div {
+  right: 0;
+  left: auto;
+}
+.mbe button.mbe-present {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+/* ——— Pièces : navigation principale, soulignement laiton ——— */
+.mbe .mbe-rooms {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.mbe .mbe-rooms > div {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mbe .mbe-rooms > div::-webkit-scrollbar {
+  display: none;
+}
+.mbe .mbe-rooms button {
+  flex: none;
+  max-width: 260px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mbe .mbe-rooms button:hover:not(.active) {
+  background: transparent;
+  color: var(--ink);
+}
+.mbe .mbe-rooms button.active,
+.mbe .mbe-rooms button.active:hover {
+  border-bottom-color: var(--brass);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* ——— Corps : planche et bibliothèque ——— */
+.mbe .mbe-body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-areas: "library stage";
+  min-height: 0;
+}
+.mbe.mbe-library-closed .mbe-body {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+.mbe .mbe-stage {
+  grid-area: stage;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 24px 12px;
+}
+.mbe .mbe-library {
+  grid-area: library;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+.mbe.mbe-library-closed .mbe-library {
+  visibility: hidden;
+  border: 0;
+}
+.mbe .mbe-library-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 12px 8px;
+}
+.mbe .mbe-library-head .mood-shelf-tabs {
+  flex: 1 1 auto;
+}
+.mbe button.mbe-library-close {
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+  box-shadow: none;
+}
+.mbe button.mbe-library-close svg {
+  transition: transform 0.15s;
+}
+.mbe.mbe-library-closed button.mbe-library-close svg {
+  transform: rotate(180deg);
+}
+.mbe .mbe-library-content {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  padding: 4px 12px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mbe .mbe-library-content .mood-materials > .mood-add-photo,
+.mbe button.mbe-import {
+  width: 100%;
+  min-height: var(--control);
+}
+.mbe .mbe-sheet-handle {
+  display: none;
+}
+.mbe .mbe-library.replacing {
+  box-shadow: inset 0 0 0 2px var(--brass);
+}
+
+/* ——— Barre d'outils contextuelle : une rangée, sans défilement ——— */
+.mbe .mbe-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+}
+.mbe .mbe-tools {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mbe .mbe-tools > *,
+.mbe .mbe-toolbar-end > * {
+  flex: none;
+}
+.mbe .mbe-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mbe .mbe-tools > .mood-sep {
+  display: block;
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.mbe .mbe-toolbar button,
+.mbe .mbe-toolbar select,
+.mbe .mbe-toolbar input[type="text"],
+.mbe .mbe-toolbar details > summary {
+  height: 36px;
+  min-height: 36px;
+  white-space: nowrap;
+}
+.mbe .mbe-tools > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+.mbe .mbe-tools > button.active {
+  border-color: var(--brass);
+  background: var(--brass-bg);
+  color: var(--ink);
+}
+.mbe .mbe-toolbar button.mood-swatch {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+}
+.mbe .mbe-toolbar button.mbe-icon.mood-icon {
+  width: 36px;
+  padding: 0;
+}
+.mbe .mbe-toolbar select {
+  flex: none;
+  width: auto;
+  min-width: 104px;
+  margin: 0;
+}
+.mbe .mbe-toolbar input.mood-color-name {
+  width: 200px;
+}
+.mbe .mbe-toolbar-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.mbe button.mbe-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  color: var(--error);
+}
+.mbe button.mbe-remove:hover:not(:disabled) {
+  border-color: var(--error);
+  background: var(--error-bg);
+}
+.mbe .mbe-more > summary,
+.mbe .mbe-caption > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 10px;
+  list-style: none;
+}
+.mbe .mbe-more > summary::-webkit-details-marker,
+.mbe .mbe-caption > summary::-webkit-details-marker {
+  display: none;
+}
+.mbe .mbe-more > div {
+  min-width: 220px;
+}
+.mbe .mbe-more > div button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  white-space: normal;
+}
+.mbe .mbe-more > div button small {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.mbe .mbe-more > div button[aria-pressed="true"] {
+  font-weight: 500;
+}
+.mbe .mbe-more > div button.mbe-menu-swatch {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.mbe .mbe-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.mbe .mbe-caption > div {
+  display: grid;
+  gap: 10px;
+  width: 260px;
+  padding: 12px;
+}
+.mbe .mbe-field {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.mbe .mbe-field input {
+  width: 100%;
+  min-height: 36px;
+}
+/* Ce qui ne sert que sur téléphone, et ce qui n'y tient pas. */
+.mbe .mbe-narrow {
+  display: none;
+}
+.mbe .mbe-more > div > .mbe-narrow {
+  display: none;
+}
+
+/* ——— Bandeaux : posés sur la planche, ils ne la font pas sauter ——— */
+.mbe .mbe-stage {
+  position: relative;
+}
+.mbe .mbe-stage > .mbe-replace,
+.mbe .mbe-stage > .mbe-message {
+  position: absolute;
+  z-index: 6;
+  top: 60px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-float);
+}
+.mbe .mbe-replace,
+.mbe .mbe-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: var(--t-body);
+}
+.mbe .mbe-replace {
+  border: 1px solid var(--brass);
+  background: var(--brass-bg);
+  color: var(--ink);
+}
+.mbe .mbe-replace .text-button {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ——— Planche : la plus grande possible dans la place qui reste ——— */
+.mbe .mbe-stage > * {
+  flex: none;
+}
+.mbe .mbe-stage > .mbe-canvas-area {
+  flex: 1 1 0;
+}
+.mbe .mbe-canvas-area {
+  display: grid;
+  place-items: start center;
+  min-height: 0;
+  container-type: size;
+}
+.mbe .mbe-canvas-area {
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: 8px;
+}
+.mbe .mood-board.mbe-board {
+  width: min(100cqw, (100cqh - 28px) * 16 / 9);
+  min-width: 0;
+  max-width: none;
+}
+.mbe .mbe-hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  text-align: center;
+}
+.mbe-toast.mbe-toast {
+  z-index: 40;
+}
+
+/* ——— Confirmation « Recomposer » et recadrage ——— */
+.mbe-confirm {
+  display: grid;
+  gap: 12px;
+  max-width: 520px;
+}
+.mbe-confirm p {
+  margin: 0;
+  line-height: 1.5;
+}
+.mbe-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mbe-crop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mbe-crop {
+  display: grid;
+  gap: 14px;
+}
+.mbe-crop-frame {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: #2b2e31;
+}
+.mbe-crop-area {
+  position: relative;
+  width: min(100%, calc(58dvh * var(--r, 1)));
+  max-height: 58dvh;
+  touch-action: none;
+  user-select: none;
+}
+.mbe-crop-area img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.mbe-crop-box {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgba(22, 24, 26, 0.55);
+  outline: 2px solid #fff;
+  cursor: move;
+  touch-action: none;
+}
+.mbe-crop-frame {
+  overflow: hidden;
+}
+.mbe-crop-handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  touch-action: none;
+}
+.mbe-crop-handle::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 2px solid var(--brass);
+  border-radius: var(--radius-pill);
+  background: #fff;
+}
+.mbe-crop-handle.nw {
+  top: -22px;
+  left: -22px;
+  cursor: nwse-resize;
+}
+.mbe-crop-handle.ne {
+  top: -22px;
+  right: -22px;
+  cursor: nesw-resize;
+}
+.mbe-crop-handle.sw {
+  bottom: -22px;
+  left: -22px;
+  cursor: nesw-resize;
+}
+.mbe-crop-handle.se {
+  right: -22px;
+  bottom: -22px;
+  cursor: nwse-resize;
+}
+.mbe-crop-ratios {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.mbe-crop-ratios button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+}
+.mbe-crop-ratios button.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.mbe-crop-note {
+  margin: 0;
+  text-align: center;
+}
+.mbe-crop .mbe-crop-reset {
+  margin-right: auto;
+}
+
+/* ——— Présenter : diaporama verrouillé ——— */
+.mbe-present-view {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: #1c1d1f;
+  color: #fff;
+  outline: none;
+  touch-action: pan-y;
+  user-select: none;
+}
+.mbe-present-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 24px 24px 0;
+  container-type: size;
+}
+.mbe-present-board {
+  width: min(100cqw, 100cqh * 16 / 9) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+.mbe-present-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 64px;
+  transition: opacity 0.3s;
+}
+.mbe-present-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 15px;
+}
+.mbe-present-count {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: var(--t-small);
+}
+.pro-app .mbe-present-view button.mbe-present-nav,
+.pro-app .mbe-present-view button.mbe-present-quit {
+  min-height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+}
+.pro-app .mbe-present-view button.mbe-present-nav {
+  width: 44px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+.pro-app .mbe-present-view button.mbe-present-nav:disabled {
+  opacity: 0.3;
+}
+.pro-app .mbe-present-view button.mbe-present-quit {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 0 16px;
+  transition: opacity 0.3s;
+}
+.pro-app .mbe-present-view button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+.mbe-present-view.idle .mbe-present-bar,
+.mbe-present-view.idle .mbe-present-quit {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mbe-present-bar,
+  .mbe-present-view button.mbe-present-quit {
+    transition: none;
+  }
+}
+
+/* ——— Ordinateur moyen et iPad paysage : libellés courts ——— */
+@media (max-width: 1279px) {
+  .mbe .mbe-export .mbe-label,
+  .mbe .mbe-status .mbe-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .mbe .mbe-export > summary {
+    width: 36px;
+    padding: 0;
+  }
+  .mbe .mbe-body {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .mbe .mbe-stage {
+    padding: 10px 16px;
+  }
+}
+
+/* ——— iPad portrait et téléphone : bibliothèque en panneau bas ——— */
+@media (max-width: 1000px) {
+  .mbe .mbe-body,
+  .mbe.mbe-library-closed .mbe-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "stage" "library";
+  }
+  .mbe button.mbe-library-toggle {
+    display: none;
+  }
+  .mbe .mbe-library,
+  .mbe.mbe-library-closed .mbe-library {
+    visibility: visible;
+    height: var(--mbe-sheet, 42dvh);
+    border-top: 1px solid var(--line);
+    border-right: 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -6px 20px rgba(22, 24, 26, 0.06);
+  }
+  .mbe.mbe-library-closed .mbe-library {
+    height: auto;
+  }
+  .mbe.mbe-library-closed .mbe-library-content {
+    display: none;
+  }
+  /* Panneau bas : le chevron pointe vers le bas (replier) ou le haut (déplier). */
+  .mbe button.mbe-library-close svg {
+    transform: rotate(-90deg);
+  }
+  .mbe.mbe-library-closed button.mbe-library-close svg {
+    transform: rotate(90deg);
+  }
+  .mbe .mbe-sheet-handle {
+    display: grid;
+    place-items: center;
+    height: 20px;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .mbe.mbe-library-closed .mbe-sheet-handle {
+    visibility: hidden;
+    height: 8px;
+  }
+  .mbe .mbe-sheet-handle > span {
+    width: 40px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--line-strong);
+  }
+  .mbe .mbe-sheet-handle:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus);
+  }
+  .mbe .mbe-library-head {
+    padding-top: 0;
+  }
+  .mbe .mbe-library-content .mood-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    overflow: visible;
+  }
+  .mbe .mbe-hint {
+    display: none;
+  }
+}
+
+/* ——— Téléphone ——— */
+@media (max-width: 700px) {
+  .mbe .mbe-top {
+    gap: 4px;
+    height: 52px;
+    padding: 0 8px 0 4px;
+  }
+  .mbe .mbe-back-label,
+  .mbe .mbe-project,
+  .mbe .mbe-present .mbe-label,
+  .mbe .mbe-remove .mbe-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .mbe .mbe-back {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .mbe .mbe-title {
+    padding-left: 4px;
+    border-left: 0;
+  }
+  .mbe button.mbe-present {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .mbe .mbe-rooms > div {
+    padding: 0 8px;
+  }
+  .mbe .mbe-stage {
+    gap: 8px;
+    padding: 8px;
+  }
+  .mbe .mbe-wide {
+    display: none;
+  }
+  .mbe .mbe-narrow,
+  .mbe .mbe-more > div > .mbe-narrow {
+    display: flex;
+  }
+  .mbe .mbe-more > div > span.mbe-narrow {
+    display: block;
+  }
+  .mbe .mbe-tools {
+    gap: 4px;
+  }
+  .mbe .mbe-tools > button {
+    padding: 0 10px;
+  }
+  .mbe button.mbe-remove {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .mbe .mbe-toolbar input.mood-color-name {
+    width: 110px;
+  }
+  .mbe .mbe-toolbar .mood-color-field .mood-label {
+    display: none;
+  }
+  .mbe .mbe-more > div {
+    right: 0;
+    left: auto;
+    max-height: 60dvh;
+    overflow: auto;
+  }
+}

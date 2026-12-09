@@ -10,8 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import { Link } from "react-router";
-import { Breadcrumb } from "../Breadcrumb";
 import { BoardView } from "./BoardView";
+import { Modal } from "../quote/Modal";
+import { CropDialog } from "./CropDialog";
+import { Presenter } from "./Presenter";
 import { TEXTURE_GROUPS, textureUrl } from "../../domain/materials";
 import { groupLibrary, libraryLabel, matchLibrary, type LibraryEntry } from "../../domain/library";
 import {
@@ -19,8 +21,12 @@ import {
   BOARD_RATIO,
   TEXT_STYLES,
   WHOLE_PROJECT,
+  applyCrop,
   autoLayout,
+  frameRatio,
   isDark,
+  replacePhoto,
+  sourceRatio,
   keepInside,
   freeSpot,
   newId,
@@ -32,6 +38,7 @@ import {
   type Board,
   type BoardItem,
   type BoardSection,
+  type Crop,
   type MoodState,
   type PaletteItem,
   type TextStyle,
@@ -59,6 +66,8 @@ type Gesture = {
   moved: boolean;
   wasSelected: boolean;
   snapshot: Board[];
+  /** Seuil avant de déplacer : 8 px au doigt, 4 à la souris. */
+  slop: number;
 };
 
 const TAGS: Record<PaletteItem["tag"], string> = {
@@ -188,29 +197,51 @@ export function MoodBoardEditor({
   const ratios = useRef(new Map<string, number>());
   const fileInput = useRef<HTMLInputElement>(null);
   const exportMenu = useRef<HTMLDetailsElement>(null);
-  const tools = useRef<HTMLDivElement>(null);
-  const [moreTools, setMoreTools] = useState(false);
+  // Bibliothèque : colonne repliable (ordinateur, iPad paysage), panneau bas
+  // réglable (iPad portrait, téléphone).
+  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [sheet, setSheet] = useState<number | null>(null);
+  const [presenting, setPresenting] = useState(false);
+  const [confirmRecompose, setConfirmRecompose] = useState(false);
+  const [cropping, setCropping] = useState<string | null>(null);
+  // Remplacement : la prochaine photo ou matière choisie prend la place de cet élément.
+  const [replacing, setReplacing] = useState<string | null>(null);
+  const [undoToast, setUndoToast] = useState<string | null>(null);
+  const libraryRef = useRef<HTMLElement>(null);
 
   const section = sections.find((s) => s.key === key);
   const board = boards.find((b) => b.key === key) || { key, background: "#ffffff", items: [] };
   const item = board.items.find((i) => i.id === selected) || null;
   const toolsKind = item?.kind || "board";
 
-  // Barre d'outils : sur un écran étroit elle défile, un fondu signale la suite.
+  // Préférences d'affichage gardées sur l'appareil.
   useEffect(() => {
-    const el = tools.current;
-    if (!el) return;
-    el.scrollLeft = 0;
-    const check = () => setMoreTools(el.scrollWidth - el.clientWidth - el.scrollLeft > 2);
-    check();
-    el.addEventListener("scroll", check, { passive: true });
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
-    ro?.observe(el);
-    return () => {
-      el.removeEventListener("scroll", check);
-      ro?.disconnect();
-    };
-  }, [toolsKind, key]);
+    try {
+      const open = localStorage.getItem("mood-library");
+      setLibraryOpen(open ? open === "1" : innerWidth >= 1280 || innerWidth <= 1000);
+      const h = Number(localStorage.getItem("mood-sheet"));
+      if (h > 0) setSheet(h);
+    } catch {
+      /* stockage indisponible : réglages par défaut */
+    }
+  }, []);
+  const toggleLibrary = (open = !libraryOpen) => {
+    setLibraryOpen(open);
+    try {
+      localStorage.setItem("mood-library", open ? "1" : "0");
+    } catch {
+      /* rien */
+    }
+  };
+  useEffect(() => {
+    if (!undoToast) return;
+    const t = setTimeout(() => setUndoToast(null), 8000);
+    return () => clearTimeout(t);
+  }, [undoToast]);
+  // Remplacement en cours : il s'arrête si l'élément n'est plus choisi.
+  useEffect(() => {
+    if (replacing && selected !== replacing) setReplacing(null);
+  }, [selected, replacing]);
 
   // Un message de réussite s'efface tout seul ; une erreur reste affichée.
   useEffect(() => {
@@ -297,11 +328,14 @@ export function MoodBoardEditor({
     },
     [scheduleSave],
   );
+  // Toujours sur les planches à jour : plusieurs photos importées d'un coup
+  // s'ajoutent l'une après l'autre au lieu de se remplacer.
   const updateBoard = (fn: (b: Board) => Board) => {
-    const exists = boards.some((b) => b.key === key);
+    const cur = latest.current;
+    const exists = cur.some((b) => b.key === key);
     const next = exists
-      ? boards.map((b) => (b.key === key ? fn(b) : b))
-      : [...boards, fn(board)];
+      ? cur.map((b) => (b.key === key ? fn(b) : b))
+      : [...cur, fn(cur.find((b) => b.key === key) || board)];
     commit(next);
   };
   const replaceItem = (next: BoardItem) =>
@@ -423,7 +457,24 @@ export function MoodBoardEditor({
       setToast(`Ajouté à la planche${section ? ` « ${section.title} »` : ""}.`);
     return it;
   };
+  /** Remplace la photo d'un cadre : place et taille gardées. */
+  const replaceWith = async (
+    itemId: string,
+    next: { src: string; alt?: string; name?: string; maker?: string; reference?: string },
+  ) => {
+    setReplacing(null);
+    const ratio = await measure(next.src);
+    updateBoard((b) => ({
+      ...b,
+      items: b.items.map((i) =>
+        i.id === itemId && (i.kind === "photo" || i.kind === "material") ? replacePhoto(i, { ...next, ratio }) : i,
+      ),
+    }));
+    setSelected(itemId);
+    setMessage({ tone: "ok", text: "Photo remplacée, dans le même cadre." });
+  };
   const addPhoto = async (p: { src: string; alt: string }, at?: { x: number; y: number }) => {
+    if (replacing) return replaceWith(replacing, { src: p.src, alt: p.alt });
     const ratio = await measure(p.src);
     let w = 0.24,
       h = photoHeight(w, ratio);
@@ -462,7 +513,14 @@ export function MoodBoardEditor({
   const addMaterial = async (
     m: { src: string; name: string; maker?: string; reference?: string },
     at?: { x: number; y: number },
+    fromLibrary = false,
   ) => {
+    if (replacing)
+      return replaceWith(replacing, {
+        src: m.src,
+        alt: m.name,
+        ...(fromLibrary ? { name: m.name, maker: m.maker, reference: m.reference } : {}),
+      });
     const ratio = await measure(m.src);
     const w = 0.12,
       h = w * BOARD_RATIO;
@@ -486,7 +544,8 @@ export function MoodBoardEditor({
   const libraryThumb = useCallback((f: PaletteItem) => `/app/matieres/image/${f.src.slice(8)}?w=240`, []);
   const addFinish = (f: PaletteItem, at?: { x: number; y: number }) => {
     if (f.src)
-      return void addMaterial({ src: f.src, name: f.name ?? f.alt, maker: f.maker, reference: f.reference }, at);
+      return void addMaterial({ src: f.src, name: f.name ?? f.alt, maker: f.maker, reference: f.reference }, at, true);
+    if (replacing) return;
     if (f.color)
       addItem({
         id: newId(),
@@ -517,12 +576,16 @@ export function MoodBoardEditor({
     if (!item) return;
     addItem({ ...item, id: newId(), x: item.x + 0.02, y: item.y + 0.03 });
   };
-  const relayout = async () => {
+  /** Recomposer depuis le devis : après confirmation, et « Annuler » reste proposé. */
+  const recompose = async () => {
+    setConfirmRecompose(false);
     if (!section) return;
     const made = await layoutFor(section, board.background, board.items);
     updateBoard(() => made);
     setSelected(null);
+    setUndoToast(`Planche « ${section.title} » recomposée depuis le devis.`);
   };
+  const cropItem = board.items.find((i) => i.id === cropping);
 
   // ——— Glisser dans la planche (souris, doigt, stylet)
   const frame = useRef(0);
@@ -543,6 +606,7 @@ export function MoodBoardEditor({
       moved: false,
       wasSelected: selected === it.id,
       snapshot: boards,
+      slop: e.pointerType === "mouse" ? 4 : 8,
     };
     setSelected(it.id);
     if (editing && editing !== it.id) setEditing(null);
@@ -552,7 +616,7 @@ export function MoodBoardEditor({
     if (!g) return;
     const dx = (e.clientX - g.startX) / g.rect.width,
       dy = (e.clientY - g.startY) / g.rect.height;
-    if (!g.moved && Math.abs(e.clientX - g.startX) + Math.abs(e.clientY - g.startY) < 4) return;
+    if (!g.moved && Math.abs(e.clientX - g.startX) + Math.abs(e.clientY - g.startY) < g.slop) return;
     g.moved = true;
     const next =
       g.mode === "move"
@@ -603,9 +667,10 @@ export function MoodBoardEditor({
         else undo();
         return;
       }
-      if (typing || !item) return;
+      if (typing || !item || presenting || cropping) return;
       if (e.key === "Escape") {
-        setSelected(null);
+        if (replacing) setReplacing(null);
+        else setSelected(null);
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") {
@@ -821,34 +886,111 @@ export function MoodBoardEditor({
   // Première ouverture : la planche de la pièce se dispose encore.
   const preparing = !!section && !boards.some((b) => b.key === key);
   const exporting = busy && busy !== "upload";
+  const quoteLink = `/app/quotes/${id}`;
+  // Menus « ⋯ » et « Exporter » : un choix les referme.
+  const closeMenus = () =>
+    document.querySelectorAll<HTMLDetailsElement>(".mbe details[open]").forEach((d) => (d.open = false));
+  const act = (fn: () => void) => () => {
+    closeMenus();
+    fn();
+  };
+  const startReplace = () => {
+    if (!item) return;
+    setReplacing(item.id);
+    setShelf(item.kind === "material" ? "matieres" : "photos");
+    toggleLibrary(true);
+    // Panneau bas (tablette, téléphone) : la bibliothèque vient à l'écran.
+    requestAnimationFrame(() => libraryRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  };
+  const presentable = sections.filter((s) => boards.find((b) => b.key === s.key)?.items.length);
+
+  /** Actions rangées dans « ⋯ » : rares, ou de mise au point. */
+  const arrange = item && (
+    <>
+      <span className="mood-menu-label">Disposition</span>
+      <button type="button" onClick={act(() => reorder(true))}>
+        Premier plan
+      </button>
+      <button type="button" onClick={act(() => reorder(false))}>
+        Arrière-plan
+      </button>
+      <button type="button" onClick={act(duplicate)}>
+        Dupliquer
+      </button>
+      {/* Constat 20 : taille et position par pas, sans geste fin. */}
+      <button type="button" onClick={() => replaceItem(stepSize(item, 1 / 1.1))}>
+        Réduire
+      </button>
+      <button type="button" onClick={() => replaceItem(stepSize(item, 1.1))}>
+        Agrandir
+      </button>
+      <button type="button" onClick={act(() => replaceItem(snapToGrid(item)))}>
+        Aligner sur la grille
+      </button>
+    </>
+  );
+  const more = (children: ReactNode) => (
+    <details className="action-menu mbe-more">
+      <summary aria-label="Autres actions" title="Autres actions">
+        <DotsIcon />
+      </summary>
+      <div>{children}</div>
+    </details>
+  );
+  const historyButtons = (
+    <>
+      <button type="button" className="mbe-icon" disabled={!past.length} onClick={undo} title="Annuler (Ctrl Z)" aria-label="Annuler">
+        <HistoryIcon />
+      </button>
+      <button
+        type="button"
+        className="mbe-icon"
+        disabled={!future.length}
+        onClick={redo}
+        title="Rétablir (Ctrl Maj Z)"
+        aria-label="Rétablir"
+      >
+        <HistoryIcon redo />
+      </button>
+    </>
+  );
 
   return (
-    <main className="workspace mood-page">
-      <Breadcrumb
-        items={[
-          { label: "Devis", to: "/app/devis" },
-          { label: `${number} · ${project}`, to: `/app/quotes/${id}` },
-          { label: "Mood board" },
-        ]}
-      />
-      <header className="quote-header mood-header">
-        <div>
-          <div className="eyebrow">{number}</div>
+    <main className={`mbe${libraryOpen ? "" : " mbe-library-closed"}`}>
+      <header className="mbe-top">
+        <Link className="mbe-back" to={quoteLink} title={`Retour au devis ${number}`}>
+          <ChevronIcon />
+          <span className="mbe-back-label">Devis</span>
+        </Link>
+        <div className="mbe-title">
           <h1>Mood board</h1>
-          <div className="status-line">
-            {sections.length > 0 && (
-              <s-badge tone={status === "error" ? "critical" : status === "saving" ? "info" : "success"}>
-                {saveLabel}
-              </s-badge>
-            )}
-            <span className="muted">{project}</span>
-          </div>
+          <span className="mbe-project" title={`${number} · ${project}`}>
+            {number} · {project}
+          </span>
         </div>
         {sections.length > 0 && (
-          <div className="header-actions">
-            <details ref={exportMenu} className="action-menu mood-export">
-              <summary aria-busy={exporting ? true : undefined}>
-                {exporting ? "Préparation…" : "Exporter"}
+          <>
+            <button
+              type="button"
+              className={`mbe-icon mbe-library-toggle${libraryOpen ? " active" : ""}`}
+              aria-pressed={libraryOpen}
+              aria-controls="mbe-library"
+              onClick={() => toggleLibrary()}
+              title={libraryOpen ? "Replier la bibliothèque" : "Ouvrir la bibliothèque"}
+            >
+              <PanelIcon />
+              <span className="mbe-label">Bibliothèque</span>
+            </button>
+            <span className="mbe-spacer" />
+            <span className={`mbe-status ${status}`} role="status" title={saveLabel}>
+              <span className="mbe-status-dot" aria-hidden="true" />
+              <span className="mbe-label">{saveLabel}</span>
+            </span>
+            <span className="mbe-history">{historyButtons}</span>
+            <details ref={exportMenu} className="action-menu mood-export mbe-export">
+              <summary aria-busy={exporting ? true : undefined} title="Exporter">
+                <ExportIcon />
+                <span className="mbe-label">{exporting ? "Préparation…" : "Exporter"}</span>
               </summary>
               <div>
                 <span className="mood-menu-label">Toutes les pièces</span>
@@ -871,108 +1013,413 @@ export function MoodBoardEditor({
                 </button>
               </div>
             </details>
-          </div>
+            <button
+              type="button"
+              className="primary mbe-present"
+              disabled={!presentable.length}
+              onClick={() => {
+                setSelected(null);
+                setEditing(null);
+                setPresenting(true);
+              }}
+              title="Présenter au client, en plein écran"
+            >
+              <PlayIcon />
+              <span className="mbe-label">Présenter</span>
+            </button>
+          </>
         )}
       </header>
 
-      {message && (
-        <p
-          role={message.tone === "error" ? "alert" : "status"}
-          className={`mood-message ${message.tone === "error" ? "error" : "success"}`}
-        >
-          <span>{message.text}</span>
-          {message.tone === "error" && (
-            <span className="mood-message-actions">
-              {message.save && (
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    setStatus("saving");
-                    void flush();
-                  }}
-                >
-                  Réessayer
-                </button>
-              )}
-              <button type="button" className="text-button" onClick={() => setMessage(null)}>
-                Fermer
+      {sections.length > 1 && (
+        <nav className="mbe-rooms" aria-label="Pièces">
+          <div role="tablist" aria-label="Planches">
+            {sections.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                role="tab"
+                aria-selected={s.key === key}
+                className={s.key === key ? "active" : ""}
+                title={s.title}
+                onClick={() => {
+                  setKey(s.key);
+                  setSelected(null);
+                  setEditing(null);
+                }}
+              >
+                {s.title}
               </button>
-            </span>
-          )}
-        </p>
+            ))}
+          </div>
+        </nav>
       )}
 
       {sections.length === 0 ? (
-        <section className="empty-state mood-empty">
+        <section className="empty-state mood-empty mbe-empty">
           <h2>Aucun produit dans ce devis</h2>
           <p>Ajoutez des produits au devis : chaque pièce aura sa planche, avec les photos déjà posées.</p>
-          <Link className="button primary" to={`/app/quotes/${id}`}>
+          <Link className="button primary" to={quoteLink}>
             Ouvrir le devis
           </Link>
         </section>
       ) : (
-        <>
-          {sections.length > 1 && (
-            <div className="mood-tabs" role="tablist" aria-label="Planches">
-              {sections.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={s.key === key}
-                  className={s.key === key ? "active" : ""}
-                  title={s.title}
-                  onClick={() => {
-                    setKey(s.key);
+        <div className="mbe-body">
+          <section className="mbe-stage" aria-label={`Planche ${section?.title || ""}`}>
+            <div className="mbe-toolbar" role="toolbar" aria-label="Mise en forme">
+              <div className="mbe-tools" key={toolsKind}>
+                {!item && (
+                  <>
+                    <button type="button" onClick={addText} disabled={preparing}>
+                      <PlusIcon /> Texte
+                    </button>
+                    <button type="button" onClick={addColor} disabled={preparing}>
+                      <PlusIcon /> Couleur
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy === "upload" || preparing}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      <PlusIcon /> {busy === "upload" ? "Envoi…" : "Photo"}
+                    </button>
+                    <span className="mood-sep mbe-wide" aria-hidden="true" />
+                    <span className="mbe-wide mbe-inline">
+                      <span className="mood-label" id="mood-bg-label">
+                        Fond
+                      </span>
+                      <span className="mood-swatches" role="group" aria-labelledby="mood-bg-label">
+                        {BACKGROUNDS.map((bg) => (
+                          <button
+                            key={bg.value}
+                            type="button"
+                            className={`mood-swatch${board.background === bg.value ? " active" : ""}`}
+                            aria-label={`Fond ${bg.label}`}
+                            title={bg.label}
+                            aria-pressed={board.background === bg.value}
+                            disabled={preparing}
+                            onClick={() => updateBoard((b) => withBackground(b, bg.value))}
+                          >
+                            <span style={{ background: bg.value }} />
+                          </button>
+                        ))}
+                      </span>
+                    </span>
+                    {more(
+                      <>
+                        <span className="mood-menu-label mbe-narrow">Fond</span>
+                        {BACKGROUNDS.map((bg) => (
+                          <button
+                            key={bg.value}
+                            type="button"
+                            className="mbe-narrow mbe-menu-swatch"
+                            aria-pressed={board.background === bg.value}
+                            disabled={preparing}
+                            onClick={act(() => updateBoard((b) => withBackground(b, bg.value)))}
+                          >
+                            <span className="mbe-dot" style={{ background: bg.value }} aria-hidden="true" />
+                            {bg.label}
+                          </button>
+                        ))}
+                        <span className="mood-menu-label">Planche</span>
+                        <button type="button" disabled={preparing} onClick={act(() => setConfirmRecompose(true))}>
+                          Recomposer depuis le devis…
+                          <small>Replace les photos des produits en grille</small>
+                        </button>
+                      </>,
+                    )}
+                  </>
+                )}
+                {(item?.kind === "photo" || item?.kind === "material") && (
+                  <>
+                    <button type="button" onClick={() => setCropping(item.id)}>
+                      <CropIcon /> Recadrer
+                    </button>
+                    <button
+                      type="button"
+                      className={replacing === item.id ? "active" : ""}
+                      aria-pressed={replacing === item.id}
+                      onClick={() => (replacing ? setReplacing(null) : startReplace())}
+                    >
+                      <SwapIcon /> Remplacer
+                    </button>
+                  </>
+                )}
+                {item?.kind === "material" && (
+                  <details className="action-menu mbe-caption">
+                    <summary>Légende</summary>
+                    <div>
+                      <label className="mbe-field">
+                        <span>Nom</span>
+                        <input
+                          type="text"
+                          placeholder="Ex. Hallingdal 65"
+                          maxLength={120}
+                          value={item.name}
+                          onChange={(e) => updateItem(item.id, { name: e.target.value })}
+                        />
+                      </label>
+                      <label className="mbe-field">
+                        <span>Éditeur</span>
+                        <input
+                          type="text"
+                          placeholder="Ex. Kvadrat"
+                          maxLength={120}
+                          value={item.maker}
+                          onChange={(e) => updateItem(item.id, { maker: e.target.value })}
+                        />
+                      </label>
+                      <label className="mbe-field">
+                        <span>Référence</span>
+                        <input
+                          type="text"
+                          placeholder="Ex. 130"
+                          maxLength={120}
+                          value={item.reference}
+                          onChange={(e) => updateItem(item.id, { reference: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                  </details>
+                )}
+                {item?.kind === "text" && (
+                  <>
+                    <button type="button" onClick={() => setEditing(item.id)}>
+                      Modifier
+                    </button>
+                    <select
+                      aria-label="Style du texte"
+                      value={item.style}
+                      onChange={(e) => updateItem(item.id, { style: e.target.value as TextStyle })}
+                    >
+                      {Object.entries(TEXT_STYLES).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="mood-group mbe-wide" role="group" aria-label="Alignement">
+                      {ALIGNS.map((a) => (
+                        <button
+                          key={a.value}
+                          type="button"
+                          className={`mood-icon mbe-icon${item.align === a.value ? " active" : ""}`}
+                          aria-label={a.label}
+                          title={a.label}
+                          aria-pressed={item.align === a.value}
+                          onClick={() => updateItem(item.id, { align: a.value })}
+                        >
+                          <AlignIcon align={a.value} />
+                        </button>
+                      ))}
+                    </span>
+                    <span className="mood-swatches mbe-wide" role="group" aria-label="Couleur du texte">
+                      {INKS.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          className={`mood-swatch${item.color === c ? " active" : ""}`}
+                          aria-label={`Texte ${INK_NAMES[c]}`}
+                          title={INK_NAMES[c]}
+                          aria-pressed={item.color === c}
+                          onClick={() => updateItem(item.id, { color: c })}
+                        >
+                          <span style={{ background: c }} />
+                        </button>
+                      ))}
+                    </span>
+                  </>
+                )}
+                {item?.kind === "color" && (
+                  <>
+                    <label className="mood-color-field">
+                      <span className="mood-label">Teinte</span>
+                      <input
+                        type="color"
+                        value={item.color}
+                        onChange={(e) => updateItem(item.id, { color: e.target.value })}
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      className="mood-color-name"
+                      aria-label="Nom de la couleur"
+                      placeholder="Nom (ex. chêne fumé)"
+                      maxLength={80}
+                      value={item.label}
+                      onChange={(e) => updateItem(item.id, { label: e.target.value })}
+                    />
+                  </>
+                )}
+                {item &&
+                  more(
+                    <>
+                      {item.kind === "text" && (
+                        <>
+                          <span className="mood-menu-label mbe-narrow">Alignement</span>
+                          {ALIGNS.map((a) => (
+                            <button
+                              key={a.value}
+                              type="button"
+                              className="mbe-narrow"
+                              aria-pressed={item.align === a.value}
+                              onClick={act(() => updateItem(item.id, { align: a.value }))}
+                            >
+                              {a.label}
+                            </button>
+                          ))}
+                          <span className="mood-menu-label mbe-narrow">Couleur du texte</span>
+                          {INKS.map((c) => (
+                            <button
+                              key={c}
+                              type="button"
+                              className="mbe-narrow mbe-menu-swatch"
+                              aria-pressed={item.color === c}
+                              onClick={act(() => updateItem(item.id, { color: c }))}
+                            >
+                              <span className="mbe-dot" style={{ background: c }} aria-hidden="true" />
+                              {INK_NAMES[c][0].toUpperCase() + INK_NAMES[c].slice(1)}
+                            </button>
+                          ))}
+                        </>
+                      )}
+                      {arrange}
+                    </>,
+                  )}
+              </div>
+              <span className="mbe-toolbar-end">
+                {item && (
+                  <button
+                    type="button"
+                    className="mbe-remove"
+                    onClick={removeSelected}
+                    title="Retirer de la planche (Suppr)"
+                  >
+                    <TrashIcon />
+                    <span className="mbe-label">Retirer</span>
+                  </button>
+                )}
+              </span>
+            </div>
+
+            {replacing && (
+              <p className="mbe-replace" role="status">
+                <span>
+                  Choisissez dans la bibliothèque la photo qui prendra ce cadre, ou{" "}
+                  <button type="button" className="text-button" onClick={() => fileInput.current?.click()}>
+                    importez-en une
+                  </button>
+                  .
+                </span>
+                <button type="button" className="text-button" onClick={() => setReplacing(null)}>
+                  Annuler
+                </button>
+              </p>
+            )}
+            {message && (
+              <p
+                role={message.tone === "error" ? "alert" : "status"}
+                className={`mood-message mbe-message ${message.tone === "error" ? "error" : "success"}`}
+              >
+                <span>{message.text}</span>
+                {message.tone === "error" && (
+                  <span className="mood-message-actions">
+                    {message.save && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          setStatus("saving");
+                          void flush();
+                        }}
+                      >
+                        Réessayer
+                      </button>
+                    )}
+                    <button type="button" className="text-button" onClick={() => setMessage(null)}>
+                      Fermer
+                    </button>
+                  </span>
+                )}
+              </p>
+            )}
+
+            <div className="mbe-canvas-area">
+              <div
+                ref={boardRef}
+                className={`mood-board mbe-board${dropping ? " drop-over" : ""}`}
+                aria-busy={preparing || undefined}
+                onPointerDown={(e) => {
+                  if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("mood-canvas")) {
                     setSelected(null);
                     setEditing(null);
-                  }}
-                >
-                  <span className="mood-tab-label">{s.title}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="mood-layout">
-            <aside className="mood-palette" aria-label="Photos et éléments">
-              <div className="mood-palette-actions">
-                <button type="button" onClick={addText} disabled={preparing}>
-                  Texte
-                </button>
-                <button type="button" onClick={addColor} disabled={preparing}>
-                  Couleur
-                </button>
-                <button
-                  type="button"
-                  className="mood-add-photo"
-                  disabled={busy === "upload" || preparing}
-                  onClick={() => fileInput.current?.click()}
-                >
-                  {busy === "upload" ? "Envoi en cours…" : "Ajouter une photo"}
-                </button>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  style={{ display: "none" }}
-                  aria-label="Photos à ajouter"
-                  onChange={(e) => {
-                    const files = [...(e.target.files || [])];
-                    e.target.value = "";
-                    if (files.length) void upload(files);
-                  }}
-                />
+                    closeMenus();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                  setDropping(true);
+                }}
+                onDragLeave={() => setDropping(false)}
+                onDrop={onDrop}
+              >
+                <BoardView board={board} resolve={resolve} renderItem={renderItem} className="mood-canvas" />
+                {preparing ? (
+                  <div className="mood-board-state" role="status">
+                    <span className="mood-spinner" aria-hidden="true" />
+                    Mise en page de la planche…
+                  </div>
+                ) : (
+                  !board.items.length && (
+                    <div className="mood-board-state">
+                      <span>
+                        Planche vide. Ajoutez une photo de la bibliothèque, une matière ou un texte.
+                      </span>
+                    </div>
+                  )
+                )}
               </div>
-              <div className="mood-shelf-tabs" role="tablist" aria-label="Contenu de la colonne">
+            <p className="muted mbe-hint">
+                <span className="hint-fine">
+                  Glissez pour déplacer, tirez le rond du coin pour la taille, double-cliquez sur un texte pour l'écrire.
+                </span>
+                <span className="hint-coarse">
+                  Touchez pour choisir, glissez pour déplacer, touchez à nouveau un texte pour l'écrire.
+                </span>
+              </p>
+            </div>
+
+          </section>
+
+          <aside
+            id="mbe-library"
+            ref={libraryRef}
+            className={`mbe-library${replacing ? " replacing" : ""}`}
+            aria-label="Bibliothèque"
+            style={sheet ? ({ "--mbe-sheet": `${sheet}px` } as CSSProperties) : undefined}
+          >
+            <SheetHandle
+              onResize={(h) => setSheet(h)}
+              onDone={(h) => {
+                try {
+                  localStorage.setItem("mood-sheet", String(Math.round(h)));
+                } catch {
+                  /* rien */
+                }
+              }}
+            />
+            <div className="mbe-library-head">
+              <div className="mood-shelf-tabs" role="tablist" aria-label="Contenu de la bibliothèque">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={shelf === "photos"}
                   className={shelf === "photos" ? "active" : ""}
-                  onClick={() => setShelf("photos")}
+                  onClick={() => {
+                    setShelf("photos");
+                    toggleLibrary(true);
+                  }}
                 >
                   Photos
                 </button>
@@ -981,90 +1428,120 @@ export function MoodBoardEditor({
                   role="tab"
                   aria-selected={shelf === "matieres"}
                   className={shelf === "matieres" ? "active" : ""}
-                  onClick={() => setShelf("matieres")}
+                  onClick={() => {
+                    setShelf("matieres");
+                    toggleLibrary(true);
+                  }}
                 >
                   Matières
                 </button>
               </div>
+              <button
+                type="button"
+                className="mbe-icon mbe-library-close"
+                onClick={() => toggleLibrary()}
+                aria-expanded={libraryOpen}
+                aria-controls="mbe-library-content"
+                title={libraryOpen ? "Replier la bibliothèque" : "Déplier la bibliothèque"}
+              >
+                <ChevronIcon />
+              </button>
+            </div>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              style={{ display: "none" }}
+              aria-label="Photos à ajouter"
+              onChange={(e) => {
+                const files = [...(e.target.files || [])];
+                e.target.value = "";
+                if (files.length) void upload(replacing ? files.slice(0, 1) : files);
+              }}
+            />
+            <div className="mbe-library-content" id="mbe-library-content">
               {shelf === "photos" ? (
                 <>
-              {palette.length > 0 ? (
-                <>
-                  <p className="muted mood-hint">
-                    <span className="hint-fine">Cliquez sur une photo pour l'ajouter, ou glissez-la sur la planche.</span>
-                    <span className="hint-coarse">Touchez une photo pour l'ajouter à la planche.</span>
-                  </p>
-                  <ul className="mood-photos">
-                    {palette.map((p) => {
-                      const u = p.tag === "ajout" ? uploads.find((x) => `upload:${x.id}` === p.src) : null;
-                      return (
-                        <li key={p.src}>
-                          <button
-                            type="button"
-                            className="mood-photo"
-                            draggable
-                            disabled={preparing}
-                            onDragStart={(e) => {
-                              e.dataTransfer.setData("application/x-mood-photo", JSON.stringify({ src: p.src, alt: p.alt }));
-                              e.dataTransfer.effectAllowed = "copy";
-                            }}
-                            onClick={() => void addPhoto(p)}
-                            title={`Ajouter à la planche : ${p.alt || "photo"}`}
-                          >
-                            <img src={p.src.startsWith("upload:") ? resolve(p.src) : sized(p.src, 400)} alt="" loading="lazy" />
-                            <span className={`mood-tag tag-${p.tag}`}>{TAGS[p.tag]}</span>
-                            <span className="mood-photo-name">{p.alt || "Photo"}</span>
-                          </button>
-                          {u &&
-                            (confirmDelete === u.id ? (
-                              <span
-                                className="mood-remove-confirm"
-                                role="group"
-                                aria-label={`Supprimer la photo ${u.name} ?`}
-                                onKeyDown={(e) => {
-                                  if (e.key !== "Escape") return;
-                                  e.stopPropagation();
-                                  setConfirmDelete(null);
-                                }}
-                              >
-                                <button type="button" className="danger" onClick={() => void removeUpload(u)}>
-                                  Supprimer
+                  <button
+                    type="button"
+                    className="mood-add-photo mbe-import"
+                    disabled={busy === "upload" || preparing}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    {busy === "upload" ? "Envoi en cours…" : "Importer des photos"}
+                  </button>
+                  {palette.length > 0 ? (
+                    <ul className="mood-photos">
+                      {palette.map((p) => {
+                        const u = p.tag === "ajout" ? uploads.find((x) => `upload:${x.id}` === p.src) : null;
+                        return (
+                          <li key={p.src}>
+                            <button
+                              type="button"
+                              className="mood-photo"
+                              draggable
+                              disabled={preparing}
+                              onDragStart={(e) => {
+                                e.dataTransfer.setData("application/x-mood-photo", JSON.stringify({ src: p.src, alt: p.alt }));
+                                e.dataTransfer.effectAllowed = "copy";
+                              }}
+                              onClick={() => void addPhoto(p)}
+                              title={`${replacing ? "Remplacer par" : "Ajouter à la planche"} : ${p.alt || "photo"}`}
+                            >
+                              <img src={p.src.startsWith("upload:") ? resolve(p.src) : sized(p.src, 400)} alt="" loading="lazy" />
+                              <span className={`mood-tag tag-${p.tag}`}>{TAGS[p.tag]}</span>
+                              <span className="mood-photo-name">{p.alt || "Photo"}</span>
+                            </button>
+                            {u &&
+                              (confirmDelete === u.id ? (
+                                <span
+                                  className="mood-remove-confirm"
+                                  role="group"
+                                  aria-label={`Supprimer la photo ${u.name} ?`}
+                                  onKeyDown={(e) => {
+                                    if (e.key !== "Escape") return;
+                                    e.stopPropagation();
+                                    setConfirmDelete(null);
+                                  }}
+                                >
+                                  <button type="button" className="danger" onClick={() => void removeUpload(u)}>
+                                    Supprimer
+                                  </button>
+                                  <button type="button" autoFocus onClick={() => setConfirmDelete(null)}>
+                                    Garder
+                                  </button>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="mood-remove"
+                                  aria-label={`Supprimer la photo ${u.name}`}
+                                  title="Supprimer cette photo"
+                                  onClick={() => setConfirmDelete(u.id)}
+                                >
+                                  <span aria-hidden="true">×</span>
                                 </button>
-                                <button type="button" autoFocus onClick={() => setConfirmDelete(null)}>
-                                  Garder
-                                </button>
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                className="mood-remove"
-                                aria-label={`Supprimer la photo ${u.name}`}
-                                title="Supprimer cette photo"
-                                onClick={() => setConfirmDelete(u.id)}
-                              >
-                                <span aria-hidden="true">×</span>
-                              </button>
-                            ))}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              ) : (
-                <p className="mood-palette-empty">
-                  Aucune photo pour cette pièce. Ajoutez les vôtres : JPEG, PNG ou WebP.
-                </p>
-              )}
+                              ))}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="mood-palette-empty">
+                      Aucune photo pour cette pièce. Importez les vôtres : JPEG, PNG ou WebP.
+                    </p>
+                  )}
                 </>
               ) : (
                 <div className="mood-materials">
                   <button
                     type="button"
-                    className="mood-add-photo"
+                    className="mood-add-photo mbe-import"
                     disabled={busy === "upload" || preparing}
                     onClick={() => materialInput.current?.click()}
                   >
-                    {busy === "upload" ? "Envoi en cours…" : "Ajouter mon échantillon"}
+                    {busy === "upload" ? "Envoi en cours…" : "Photographier un échantillon"}
                   </button>
                   <input
                     ref={materialInput}
@@ -1076,13 +1553,9 @@ export function MoodBoardEditor({
                     onChange={(e) => {
                       const files = [...(e.target.files || [])];
                       e.target.value = "";
-                      if (files.length) void upload(files, undefined, true);
+                      if (files.length) void upload(replacing ? files.slice(0, 1) : files, undefined, true);
                     }}
                   />
-                  <p className="muted mood-hint">
-                    Un tissu, un marbre ou un bois absent de la liste : photographiez l'échantillon, puis indiquez
-                    son nom, l'éditeur et la référence.
-                  </p>
                   {(section?.finishes.length || 0) > 0 && (
                     <MaterialGroup
                       label="Finitions des produits"
@@ -1134,267 +1607,195 @@ export function MoodBoardEditor({
                   <p className="muted mood-hint">Textures génériques Poly Haven, libres de droits (CC0).</p>
                 </div>
               )}
-            </aside>
-
-            <section className="mood-stage" aria-label={`Planche ${section?.title || ""}`}>
-              <div className="mood-toolbar" role="toolbar" aria-label="Mise en forme">
-                <div
-                  ref={tools}
-                  key={toolsKind}
-                  className={`mood-tools${moreTools ? " has-more" : ""}`}
-                >
-                  {!item && (
-                    <>
-                      <span className="mood-label" id="mood-bg-label">
-                        Fond
-                      </span>
-                      <span className="mood-swatches" role="group" aria-labelledby="mood-bg-label">
-                        {BACKGROUNDS.map((bg) => (
-                          <button
-                            key={bg.value}
-                            type="button"
-                            className={`mood-swatch${board.background === bg.value ? " active" : ""}`}
-                            aria-label={`Fond ${bg.label}`}
-                            title={bg.label}
-                            aria-pressed={board.background === bg.value}
-                            disabled={preparing}
-                            onClick={() => updateBoard((b) => withBackground(b, bg.value))}
-                          >
-                            <span style={{ background: bg.value }} />
-                          </button>
-                        ))}
-                      </span>
-                      <span className="mood-sep" aria-hidden="true" />
-                      <button
-                        type="button"
-                        disabled={preparing}
-                        title="Disposer automatiquement"
-                        onClick={() => void relayout()}
-                      >
-                        Disposer<span className="mood-long"> automatiquement</span>
-                      </button>
-                    </>
-                  )}
-                  {item?.kind === "text" && (
-                    <>
-                      <select
-                        aria-label="Style du texte"
-                        value={item.style}
-                        onChange={(e) => updateItem(item.id, { style: e.target.value as TextStyle })}
-                      >
-                        {Object.entries(TEXT_STYLES).map(([k, v]) => (
-                          <option key={k} value={k}>
-                            {v.label}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="mood-group" role="group" aria-label="Alignement">
-                        {ALIGNS.map((a) => (
-                          <button
-                            key={a.value}
-                            type="button"
-                            className={`mood-icon${item.align === a.value ? " active" : ""}`}
-                            aria-label={a.label}
-                            title={a.label}
-                            aria-pressed={item.align === a.value}
-                            onClick={() => updateItem(item.id, { align: a.value })}
-                          >
-                            <AlignIcon align={a.value} />
-                          </button>
-                        ))}
-                      </span>
-                      <span className="mood-swatches" role="group" aria-label="Couleur du texte">
-                        {INKS.map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            className={`mood-swatch${item.color === c ? " active" : ""}`}
-                            aria-label={`Texte ${INK_NAMES[c]}`}
-                            title={INK_NAMES[c]}
-                            aria-pressed={item.color === c}
-                            onClick={() => updateItem(item.id, { color: c })}
-                          >
-                            <span style={{ background: c }} />
-                          </button>
-                        ))}
-                      </span>
-                      <button type="button" onClick={() => setEditing(item.id)}>
-                        Modifier le texte
-                      </button>
-                    </>
-                  )}
-                  {item?.kind === "color" && (
-                    <>
-                      <label className="mood-color-field">
-                        <span className="mood-label">Teinte</span>
-                        <input
-                          type="color"
-                          value={item.color}
-                          onChange={(e) => updateItem(item.id, { color: e.target.value })}
-                        />
-                      </label>
-                      <input
-                        type="text"
-                        className="mood-color-name"
-                        aria-label="Nom de la couleur"
-                        placeholder="Nom (ex. chêne fumé)"
-                        maxLength={80}
-                        value={item.label}
-                        onChange={(e) => updateItem(item.id, { label: e.target.value })}
-                      />
-                    </>
-                  )}
-                  {item?.kind === "material" && (
-                    <>
-                      <input
-                        type="text"
-                        className="mood-material-field"
-                        aria-label="Nom de la matière"
-                        placeholder="Nom (ex. Hallingdal 65)"
-                        maxLength={120}
-                        value={item.name}
-                        onChange={(e) => updateItem(item.id, { name: e.target.value })}
-                      />
-                      <input
-                        type="text"
-                        className="mood-material-field"
-                        aria-label="Éditeur"
-                        placeholder="Éditeur (ex. Kvadrat)"
-                        maxLength={120}
-                        value={item.maker}
-                        onChange={(e) => updateItem(item.id, { maker: e.target.value })}
-                      />
-                      <input
-                        type="text"
-                        className="mood-material-field mood-material-ref"
-                        aria-label="Référence"
-                        placeholder="Réf. (ex. 130)"
-                        maxLength={120}
-                        value={item.reference}
-                        onChange={(e) => updateItem(item.id, { reference: e.target.value })}
-                      />
-                    </>
-                  )}
-                  {item && (
-                    <>
-                      {item.kind !== "photo" && <span className="mood-sep" aria-hidden="true" />}
-                      <button type="button" onClick={() => reorder(true)}>
-                        Premier plan
-                      </button>
-                      <button type="button" onClick={() => reorder(false)}>
-                        Arrière-plan
-                      </button>
-                      <button type="button" onClick={duplicate}>
-                        Dupliquer
-                      </button>
-                      {/* Constat 20 : taille et position par pas, sans geste fin. */}
-                      <span className="mood-group" role="group" aria-label="Taille">
-                        <button type="button" onClick={() => replaceItem(stepSize(item, 1 / 1.1))}>
-                          Réduire
-                        </button>
-                        <button type="button" onClick={() => replaceItem(stepSize(item, 1.1))}>
-                          Agrandir
-                        </button>
-                      </span>
-                      <button type="button" onClick={() => replaceItem(snapToGrid(item))}>
-                        Aligner sur la grille
-                      </button>
-                    </>
-                  )}
-                </div>
-                <span className="mood-toolbar-end">
-                  {/* Hors de la zone qui défile : Retirer reste à portée de doigt sur téléphone. */}
-                  {item && (
-                    <button
-                      type="button"
-                      className="mood-history danger"
-                      onClick={removeSelected}
-                      title="Retirer de la planche (Suppr)"
-                    >
-                      <TrashIcon />
-                      <span className="mood-btn-label">Retirer</span>
-                    </button>
-                  )}
-                  <button type="button" className="mood-history" disabled={!past.length} onClick={undo} title="Annuler (Ctrl Z)">
-                    <HistoryIcon />
-                    <span className="mood-btn-label">Annuler</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="mood-history"
-                    disabled={!future.length}
-                    onClick={redo}
-                    title="Rétablir (Ctrl Maj Z)"
-                  >
-                    <HistoryIcon redo />
-                    <span className="mood-btn-label">Rétablir</span>
-                  </button>
-                </span>
-              </div>
-              <div
-                ref={boardRef}
-                className={`mood-board${dropping ? " drop-over" : ""}`}
-                aria-busy={preparing || undefined}
-                onPointerDown={(e) => {
-                  if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("mood-canvas")) {
-                    setSelected(null);
-                    setEditing(null);
-                  }
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "copy";
-                  setDropping(true);
-                }}
-                onDragLeave={() => setDropping(false)}
-                onDrop={onDrop}
-              >
-                <BoardView board={board} resolve={resolve} renderItem={renderItem} className="mood-canvas" />
-                {preparing ? (
-                  <div className="mood-board-state" role="status">
-                    <span className="mood-spinner" aria-hidden="true" />
-                    Mise en page de la planche…
-                  </div>
-                ) : (
-                  !board.items.length && (
-                    <div className="mood-board-state">
-                      <span>
-                        Planche vide. <span className="hint-fine">Cliquez sur</span>
-                        <span className="hint-coarse">Touchez</span> une photo pour la poser ici, ou ajoutez un
-                        texte.
-                      </span>
-                    </div>
-                  )
-                )}
-              </div>
-              <p className="muted mood-hint">
-                Glissez pour déplacer, tirez le rond du coin pour agrandir,{" "}
-                <span className="hint-fine">double-cliquez sur un texte</span>
-                <span className="hint-coarse">touchez à nouveau un texte</span> pour l'écrire. Le mood board
-                s'enregistre tout seul et ne change pas le devis.
-              </p>
-            </section>
-          </div>
-        </>
-      )}
-      {toast && (
-        <div className="catalogue-toast mood-toast" role="status">
-          <span>{toast}</span>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => {
-              setToast(null);
-              boardRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-            }}
-          >
-            Voir
-          </button>
+            </div>
+          </aside>
         </div>
+      )}
+      {(toast || undoToast) && (
+        <div className="catalogue-toast mood-toast mbe-toast" role="status">
+          <span>{undoToast || toast}</span>
+          {undoToast ? (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setUndoToast(null);
+                undo();
+              }}
+            >
+              Annuler
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setToast(null);
+                boardRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+              }}
+            >
+              Voir
+            </button>
+          )}
+        </div>
+      )}
+      {confirmRecompose && section && (
+        <Modal title="Recomposer depuis le devis" onClose={() => setConfirmRecompose(false)}>
+          <div className="mbe-confirm">
+            <p>
+              La planche « {section.title} » est refaite à partir du devis : les photos des produits retenus sont
+              replacées en grille et le titre en haut à gauche.
+            </p>
+            <p>
+              Vos textes, matières, couleurs et photos importées restent sur la planche, rangés autour. Leur place
+              actuelle est perdue, mais « Annuler » remet la planche telle qu'elle est maintenant.
+            </p>
+            <div className="mbe-confirm-actions">
+              <button type="button" autoFocus onClick={() => setConfirmRecompose(false)}>
+                Garder ma planche
+              </button>
+              <button type="button" className="primary" onClick={() => void recompose()}>
+                Recomposer
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {cropItem && (cropItem.kind === "photo" || cropItem.kind === "material") && (
+        <CropDialog
+          src={cropItem.src.startsWith("https://cdn.shopify.com/") ? sized(cropItem.src, 1600) : resolve(cropItem.src)}
+          source={sourceRatio(cropItem)}
+          crop={cropItem.crop}
+          frame={cropItem.kind === "material" ? frameRatio(cropItem) : undefined}
+          onClose={() => setCropping(null)}
+          onApply={(c: Crop) => {
+            setCropping(null);
+            replaceItem(applyCrop(cropItem, c));
+          }}
+        />
+      )}
+      {presenting && (
+        <Presenter
+          slides={presentable.map((s) => ({
+            key: s.key,
+            title: s.title,
+            board: boards.find((b) => b.key === s.key)!,
+          }))}
+          start={Math.max(0, presentable.findIndex((s) => s.key === key))}
+          resolve={resolve}
+          onClose={(last?: string) => {
+            setPresenting(false);
+            if (last) setKey(last);
+          }}
+        />
       )}
     </main>
   );
 }
+
+/** Poignée du panneau bas (tablette, téléphone) : on la tire pour régler sa hauteur. */
+function SheetHandle({ onResize, onDone }: { onResize: (h: number) => void; onDone: (h: number) => void }) {
+  const drag = useRef<{ y: number; h: number; last: number } | null>(null);
+  const limit = (h: number) => Math.min(innerHeight * 0.75, Math.max(96, h));
+  return (
+    <div
+      className="mbe-sheet-handle"
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Hauteur de la bibliothèque"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        const panel = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect().height;
+        const step = e.key === "ArrowUp" ? 40 : e.key === "ArrowDown" ? -40 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const h = limit(panel + step);
+        onResize(h);
+        onDone(h);
+      }}
+      onPointerDown={(e) => {
+        const panel = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect().height;
+        drag.current = { y: e.clientY, h: panel, last: panel };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        d.last = limit(d.h + d.y - e.clientY);
+        onResize(d.last);
+      }}
+      onPointerUp={() => {
+        if (drag.current) onDone(drag.current.last);
+        drag.current = null;
+      }}
+      onPointerCancel={() => (drag.current = null)}
+    >
+      <span aria-hidden="true" />
+    </div>
+  );
+}
+
+function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+const ChevronIcon = ({ down }: { down?: boolean }) => (
+  <Icon>
+    <path d={down ? "M4 6.5 8 10.5 12 6.5" : "M10 3.5 5.5 8l4.5 4.5"} />
+  </Icon>
+);
+const DotsIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <circle cx="3.5" cy="8" r="1.3" fill="currentColor" />
+    <circle cx="8" cy="8" r="1.3" fill="currentColor" />
+    <circle cx="12.5" cy="8" r="1.3" fill="currentColor" />
+  </svg>
+);
+const PlusIcon = () => (
+  <Icon size={14}>
+    <path d="M8 3v10M3 8h10" />
+  </Icon>
+);
+const PlayIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <path d="M4.5 2.8v10.4L13 8z" fill="currentColor" />
+  </svg>
+);
+const ExportIcon = () => (
+  <Icon>
+    <path d="M8 10V2.5M5 5.5l3-3 3 3M3 9.5v3.5h10V9.5" />
+  </Icon>
+);
+const PanelIcon = () => (
+  <Icon>
+    <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+    <path d="M6 2.5v11" />
+  </Icon>
+);
+const CropIcon = () => (
+  <Icon size={14}>
+    <path d="M4 1.5V12h10.5M1.5 4H12v10.5" />
+  </Icon>
+);
+const SwapIcon = () => (
+  <Icon size={14}>
+    <path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10L6 13" />
+  </Icon>
+);
 
 /** Vignettes affichées par éditeur avant de demander une recherche plus précise. */
 const LIBRARY_SHOWN = 36;

@@ -2,10 +2,16 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   BOARD_RATIO,
   TEXT_STYLES,
+  cropBox,
+  frameRatio,
   isDark,
   materialCaption,
+  sourceRatio,
+  visibleCrop,
   type Board,
   type BoardItem,
+  type MaterialItem,
+  type PhotoItem,
 } from "../../domain/moodboard";
 
 /*
@@ -84,20 +90,24 @@ function ItemContent({
     const caption = materialCaption(item);
     return (
       <>
-        <img
-          src={resolve(item.src, item)}
-          alt={item.name}
-          draggable={false}
-          style={{
-            display: "block",
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            userSelect: "none",
-            pointerEvents: "none",
-            boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)",
-          }}
-        />
+        {item.crop ? (
+          <CroppedImage item={item} src={resolve(item.src, item)} alt={item.name} />
+        ) : (
+          <img
+            src={resolve(item.src, item)}
+            alt={item.name}
+            draggable={false}
+            style={{
+              display: "block",
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              userSelect: "none",
+              pointerEvents: "none",
+              boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)",
+            }}
+          />
+        )}
         {(item.name || caption) && (
           <div
             style={{
@@ -124,6 +134,8 @@ function ItemContent({
       </>
     );
   }
+  if (item.kind === "photo" && item.crop)
+    return <CroppedImage item={item} src={resolve(item.src, item)} alt={item.alt} />;
   if (item.kind === "photo")
     return (
       <img
@@ -189,6 +201,37 @@ function ItemContent({
       }}
     >
       {item.text}
+    </div>
+  );
+}
+
+/**
+ * Photo recadrée : l'image entière, posée plus grande que le cadre qui n'en
+ * montre que la partie gardée. La photo d'origine n'est pas modifiée.
+ */
+function CroppedImage({ item, src, alt }: { item: PhotoItem | MaterialItem; src: string; alt: string }) {
+  const c = visibleCrop(item.crop, frameRatio(item), sourceRatio(item));
+  const b = cropBox(c);
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        style={{
+          position: "absolute",
+          left: `${b.left}%`,
+          top: `${b.top}%`,
+          width: `${b.width}%`,
+          height: `${b.height}%`,
+          maxWidth: "none",
+          userSelect: "none",
+          pointerEvents: "none",
+        }}
+      />
+      {item.kind === "material" && (
+        <div style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)" }} />
+      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   isRouteErrorResponse,
   useLocation,
   useLoaderData,
+  useMatches,
   useNavigation,
   useRouteError,
   useRouteLoaderData,
@@ -73,6 +74,10 @@ export default function App() {
     presentation,
   } = useLoaderData<typeof loader>();
   useActivity(track);
+  // Éditeur plein écran (mood board) : la page prend toute la fenêtre.
+  const fullscreen = useMatches().some(
+    (m) => (m.handle as { fullscreen?: boolean } | undefined)?.fullscreen,
+  );
   if (embedded)
     return (
       <AppProvider embedded apiKey={apiKey}>
@@ -81,8 +86,8 @@ export default function App() {
       </AppProvider>
     );
   return (
-    <div className="pro-app">
-      {presentation ? (
+    <div className={fullscreen ? "pro-app pro-app-fullscreen" : "pro-app"}>
+      {fullscreen ? null : presentation ? (
         <PresentationBar />
       ) : (
         <ProNav
@@ -92,7 +97,7 @@ export default function App() {
         />
       )}
       <Outlet />
-      <ProFooter vat={vat} />
+      {!fullscreen && <ProFooter vat={vat} />}
       <FinishChooserHost />
     </div>
   );
