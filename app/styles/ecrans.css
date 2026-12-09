@@ -2594,3 +2594,37 @@ label > .field-hint,
   background: rgba(24, 24, 20, 0.09);
   box-shadow: none;
 }
+
+/* Sous-menu qui s'ouvre d'un clic sur sa rubrique : il se déplie en glissant
+   sous elle, comme dans l'admin Shopify (Cyril, 09/12/2026). */
+@keyframes nav-sub-unfold {
+  from {
+    max-height: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: 240px;
+    opacity: 1;
+  }
+}
+@keyframes nav-sub-slide {
+  from {
+    transform: translateY(-6px);
+  }
+  to {
+    transform: none;
+  }
+}
+.pro-nav .nav-sub.nav-sub-opening {
+  overflow: hidden;
+  animation: nav-sub-unfold 0.24s cubic-bezier(0.2, 0, 0, 1) both;
+}
+.pro-nav .nav-sub.nav-sub-opening > * {
+  animation: nav-sub-slide 0.24s cubic-bezier(0.2, 0, 0, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-nav .nav-sub.nav-sub-opening,
+  .pro-nav .nav-sub.nav-sub-opening > * {
+    animation: none;
+  }
+}
