@@ -260,7 +260,7 @@ export function CatalogueBrowser({
                 Ajouter dans <strong>{alternative?.name}</strong>
               </>
             )}
-            <small>Choisissez des produits avec +, ou glissez-les dans la pièce.</small>
+            <small>Ajoutez avec +, ou glissez dans la pièce.</small>
           </p>
           {alternative && (
             <button type="button" className="text-button" onClick={onCancelAlternative}>
@@ -281,60 +281,52 @@ export function CatalogueBrowser({
         </div>
       )}
       {pair && (
-        <div className="alternative-banner" role="status">
+        // Même hauteur que le bandeau « Ajouter dans » qu'il remplace : le
+        // catalogue ne descend pas quand on propose une alternative (Cyril,
+        // 09/12/2026). Une ligne de titre, le produit visé dans la case de la
+        // pièce, puis les raccourcis sur la ligne du texte d'aide.
+        <div className="alternative-banner room-banner pair-banner" role="status">
           <p>
-            {pair.mode === "option" ? "Option pour" : "Alternative à"}{" "}
-            <strong>{pair.name}</strong>
-            <small>
-              {pair.mode === "option"
-                ? "Choisissez un produit avec +. Il reste hors total tant qu’il n’est pas coché."
-                : "Choisissez un produit avec +, ou glissez-le sur la ligne."}
-            </small>
-          </p>
-          <button
-            type="button"
-            className="text-button"
-            onClick={onCancelAlternative}
-          >
-            Annuler
-          </button>
-          {/* Même produit, autre finition : la Plia laquée, puis la Plia en
-              rotin (Cyril, 08/12/2026). La fenêtre des finitions grise
-              celles déjà au devis. */}
-          {pair.product && pair.product.variants > 1 && (
-            <p className="banner-finish">
-              <button
-                type="button"
-                className="banner-finish-button"
-                onClick={() => {
-                  const base = pair.product!;
-                  window.dispatchEvent(
-                    new CustomEvent<CatalogueCard>(CATALOGUE_ADD, {
-                      detail: {
-                        id: "",
-                        numericId: base.numericId,
-                        title: base.title,
-                        variants: base.variants,
-                        group: pair.group,
-                        mode: pair.mode,
-                      },
-                    }),
-                  );
-                  onCancelAlternative?.();
-                }}
-              >
-                {pair.mode === "option"
-                  ? "Même produit, autre finition en option"
-                  : "Même produit, autre finition"}
+            <span className="pair-head">
+              {pair.mode === "option" ? "Option pour" : "Alternative à"}
+              <button type="button" className="text-button" onClick={onCancelAlternative}>
+                Annuler
               </button>
-              <small>{tidy(pair.product.title)} · {pair.product.variants} finitions</small>
-            </p>
-          )}
-          {family && (
-            <p className="banner-family">
-              {types.length === 1 && types[0] === family ? (
-                <>
-                  Même famille : {family}
+            </span>
+            <strong className="pair-target" title={pair.name}>
+              {pair.name}
+            </strong>
+            <small className="pair-links">
+              {/* Même produit, autre finition : la Plia laquée, puis la Plia
+                  en rotin (Cyril, 08/12/2026). La fenêtre des finitions grise
+                  celles déjà au devis. */}
+              {pair.product && pair.product.variants > 1 && (
+                <button
+                  type="button"
+                  className="text-button"
+                  title={`${tidy(pair.product.title)} · ${pair.product.variants} finitions`}
+                  onClick={() => {
+                    const base = pair.product!;
+                    window.dispatchEvent(
+                      new CustomEvent<CatalogueCard>(CATALOGUE_ADD, {
+                        detail: {
+                          id: "",
+                          numericId: base.numericId,
+                          title: base.title,
+                          variants: base.variants,
+                          group: pair.group,
+                          mode: pair.mode,
+                        },
+                      }),
+                    );
+                    onCancelAlternative?.();
+                  }}
+                >
+                  Autre finition
+                </button>
+              )}
+              {family &&
+                (types.length === 1 && types[0] === family ? (
                   <button
                     type="button"
                     className="text-button"
@@ -345,25 +337,28 @@ export function CatalogueBrowser({
                   >
                     Tout le catalogue
                   </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    // Les autres filtres (marque, recherche) restent.
-                    clearTimeout(timer.current);
-                    const p = new URLSearchParams(query);
-                    p.delete("famille");
-                    p.set("famille", family);
-                    setQuery(p);
-                  }}
-                >
-                  Voir la même famille : {family}
-                </button>
-              )}
-            </p>
-          )}
+                ) : (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      // Les autres filtres (marque, recherche) restent.
+                      clearTimeout(timer.current);
+                      const p = new URLSearchParams(query);
+                      p.delete("famille");
+                      p.set("famille", family);
+                      setQuery(p);
+                    }}
+                  >
+                    Même famille : {family}
+                  </button>
+                ))}
+              {!(pair.product && pair.product.variants > 1) && !family &&
+                (pair.mode === "option"
+                  ? "Ajoutez avec + : hors total tant que non coché."
+                  : "Ajoutez avec +, ou glissez sur la ligne.")}
+            </small>
+          </p>
         </div>
       )}
       <form

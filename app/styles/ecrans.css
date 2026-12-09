@@ -2628,3 +2628,76 @@ label > .field-hint,
     animation: none;
   }
 }
+
+/* Bandeau « Alternative à » : même hauteur que « Ajouter dans » qu'il
+   remplace, pour que le catalogue ne descende pas (Cyril, 09/12/2026).
+   Titre et « Annuler » sur la ligne du libellé, le produit visé dans une case
+   de la taille de la liste des pièces, les raccourcis sur la ligne d'aide. */
+.catalogue-pane .pair-banner > p {
+  display: grid;
+  gap: 2px;
+}
+.catalogue-pane .pair-banner .pair-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  height: 20px;
+  margin-bottom: 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 400;
+}
+.catalogue-pane .pair-banner .pair-head > .text-button,
+.catalogue-pane .pair-banner .pair-links > .text-button {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+.catalogue-pane .pair-banner .pair-target {
+  display: block;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--field, #f4f4f3);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 34px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+.catalogue-pane .pair-banner .pair-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 18px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* « Ajouter dans » ouvert depuis une pièce : « Terminé » passe sur la ligne
+   du libellé, comme « Annuler » du bandeau d'alternative. La liste des pièces
+   garde toute la largeur et le texte d'aide sa seule ligne. */
+.catalogue-pane .room-banner:has(.room-switch) {
+  position: relative;
+}
+.catalogue-pane .room-banner:has(.room-switch) > .text-button {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+.catalogue-pane .pair-banner .pair-links > .text-button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
