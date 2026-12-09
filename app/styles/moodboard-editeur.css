@@ -929,8 +929,12 @@ body:has(.mbe) {
     padding: 0;
     justify-content: center;
   }
+  /* Le nom prend la place libre jusqu'à « Retirer » : l'exemple reste lisible. */
   .mbe .mbe-toolbar input.mood-color-name {
-    width: 110px;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 200px;
   }
   .mbe .mbe-toolbar .mood-color-field .mood-label {
     display: none;
