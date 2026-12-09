@@ -280,7 +280,7 @@ function AccountMenu({
   );
 }
 
-type NavUser = { name: string; role: string } | null | undefined;
+type NavUser = { name: string; role: string; team?: number[] } | null | undefined;
 
 /** Barre du haut. Sur téléphone, les liens passent dans un panneau qui
  * s'ouvre sous la barre, par-dessus la page : Échap, un clic en dehors ou
@@ -559,6 +559,17 @@ function ProNav({
             </NavLink>
           </>
         )}
+        {/* Le parrainage quitte « Mon compte » pour sa propre entrée (Cyril,
+            09/12/2026). Pas de parrainage entre comptes de la boutique. */}
+        {user && !admin && !user.team && (
+          <NavLink to="/app/parrainage" title="Parrainage" className={() => (within("/app/parrainage") ? "active" : undefined)}>
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="6" width="12" height="8" rx="1" />
+              <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
+            </svg>
+            <span className="nav-label">Parrainage</span>
+          </NavLink>
+        )}
         {user && !admin && (
           <>
             <NavLink
@@ -576,26 +587,8 @@ function ProNav({
             </NavLink>
             {within("/app/compte", "/app/cabinet") && (
               <NavSub aria-label="Mon compte">
-                <NavLink
-                  to="/app/compte"
-                  end
-                  className={() =>
-                    here === "/app/compte" && !(going ?? { search }).search.includes("onglet=parrainage")
-                      ? "active"
-                      : undefined
-                  }
-                >
-                  Activité
-                </NavLink>
-                <NavLink
-                  to="/app/compte?onglet=parrainage"
-                  className={() =>
-                    here === "/app/compte" && (going ?? { search }).search.includes("onglet=parrainage")
-                      ? "active"
-                      : undefined
-                  }
-                >
-                  Parrainage
+                <NavLink to="/app/compte" end className={() => (within("/app/compte") ? "active" : undefined)}>
+                  Profil
                 </NavLink>
                 <NavLink to="/app/cabinet" className={() => (within("/app/cabinet") ? "active" : undefined)}>Mon bureau</NavLink>
               </NavSub>

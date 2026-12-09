@@ -1,16 +1,12 @@
 import { Link } from "react-router";
 
-// Onglets de « Mon compte » (Cyril, 03/12/2026) : le parrainage et le cabinet
-// quittent le menu du haut, qui reste épuré.
-export type AccountTab = "activite" | "parrainage" | "cabinet";
+// Onglets de « Mon compte » : les réglages du compte et du bureau, rien
+// d'autre (Cyril, 09/12/2026). Le parrainage a sa propre entrée dans le menu,
+// le journal des devis est sur l'accueil.
+export type AccountTab = "profil" | "cabinet";
 
 const TABS: { key: AccountTab; label: string; to: string }[] = [
-  { key: "activite", label: "Activité", to: "/app/compte" },
-  {
-    key: "parrainage",
-    label: "Parrainage",
-    to: "/app/compte?onglet=parrainage",
-  },
+  { key: "profil", label: "Profil", to: "/app/compte" },
   { key: "cabinet", label: "Mon bureau", to: "/app/cabinet" },
 ];
 

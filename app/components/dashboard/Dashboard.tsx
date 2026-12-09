@@ -1,6 +1,7 @@
 import { tidy } from "../../domain/typography";
 import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
+import { ActivityFeed, type Feed } from "../account/ActivityFeed";
 import { money } from "../../domain/quote";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
@@ -358,8 +359,11 @@ export function DashboardView({
   canQuote = true,
   firmMissing = [],
   house = false,
+  feed = null,
 }: {
   firmMissing?: string[];
+  /** Journal « Ce qui se passe », venu de « Mon compte » (Cyril, 09/12/2026). */
+  feed?: Feed | null;
   house?: boolean;
   data: Dashboard;
   name: string;
@@ -464,7 +468,7 @@ export function DashboardView({
       )}
       {tier && <TierCard tier={tier} />}
       {!admin && !demo && !house && (
-        <Link to="/app/compte?onglet=parrainage" className="ref-teaser">
+        <Link to="/app/parrainage" className="ref-teaser">
           <span>
             <strong>Parrainez un confrère</strong>
             <span className="ref-teaser-sub">
@@ -797,6 +801,7 @@ export function DashboardView({
               Le tableau de bord compte les 300 devis les plus récents.
             </p>
           )}
+          {feed && <ActivityFeed feed={feed} admin={admin} />}
         </>
       )}
     </main>

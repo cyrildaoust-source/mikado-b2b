@@ -1686,7 +1686,8 @@ dialog::backdrop {
   }
 }
 
-/* Mon compte : le journal à gauche, le compte à droite */
+/* Mon compte : les réglages du compte, en une colonne (09/12/2026). Le
+   journal « Ce qui se passe » est sur l'accueil (.dash-feed). */
 .account-hero {
   display: flex;
   align-items: center;
@@ -1717,11 +1718,9 @@ dialog::backdrop {
   color: var(--ink-3);
   font-size: 13px;
 }
-.account-grid {
+.account-profile {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 48px;
-  align-items: start;
+  max-width: 560px;
 }
 .account-page h2 {
   margin: 0 0 12px;
@@ -1801,10 +1800,6 @@ dialog::backdrop {
 .account-empty {
   color: var(--ink-2);
 }
-.account-side {
-  display: grid;
-  gap: 0;
-}
 .account-block {
   padding: 20px 0;
   border-top: 1px solid var(--line);
@@ -1851,12 +1846,6 @@ dialog::backdrop {
 }
 .account-logout button {
   min-height: 36px;
-}
-@media (max-width: 1000px) {
-  .account-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
-  }
 }
 @media (max-width: 700px) {
   .feed-row {
@@ -2125,11 +2114,6 @@ dialog::backdrop {
 }
 .cabinet-page > .account-tabs {
   margin: 0 0 24px;
-}
-.account-referral {
-  display: grid;
-  gap: 24px;
-  padding: 0;
 }
 .account-referral-lead {
   margin: 0;
