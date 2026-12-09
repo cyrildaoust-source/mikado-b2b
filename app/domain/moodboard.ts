@@ -47,6 +47,18 @@ export const photoSource = z
     "Photo non reconnue.",
   );
 
+/**
+ * Recadrage non destructif : la partie de la photo d'origine montrée dans le
+ * cadre, en fractions de la photo (0 à 1). La photo d'origine reste entière.
+ */
+export const cropSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  w: z.number().min(0.02).max(1),
+  h: z.number().min(0.02).max(1),
+});
+export type Crop = z.infer<typeof cropSchema>;
+
 const base = {
   id: z.string().min(1).max(60),
   x: fraction,
@@ -59,9 +71,10 @@ export const itemSchema = z.discriminatedUnion("kind", [
     ...base,
     kind: z.literal("photo"),
     src: photoSource,
-    /** Largeur / hauteur de la photo : le cadre garde ses proportions. */
+    /** Largeur / hauteur du cadre (de la partie recadrée s'il y en a une). */
     ratio: z.number().min(0.1).max(10),
     alt: z.string().max(250).default(""),
+    crop: cropSchema.optional(),
   }),
   z.object({
     ...base,
@@ -80,6 +93,7 @@ export const itemSchema = z.discriminatedUnion("kind", [
     name: z.string().max(120).default(""),
     maker: z.string().max(120).default(""),
     reference: z.string().max(120).default(""),
+    crop: cropSchema.optional(),
   }),
   z.object({
     ...base,
@@ -134,6 +148,116 @@ export type BoardSection = {
   /** Finitions des produits (pastilles Shopify : tissus, bois, couleurs). */
   finishes: PaletteItem[];
 };
+
+/** Recadrage entier : toute la photo. */
+export const FULL_CROP: Crop = { x: 0, y: 0, w: 1, h: 1 };
+
+/**
+ * Partie de la photo d'origine affichée dans un cadre : le recadrage choisi,
+ * réduit au centre s'il le faut pour couvrir le cadre sans déformer la photo
+ * (un échantillon garde son cadre quand on l'étire).
+ * frame : largeur / hauteur du cadre ; source : largeur / hauteur de la photo.
+ */
+export function visibleCrop(crop: Crop | undefined, frame: number, source: number): Crop {
+  const c = clampCrop(crop || FULL_CROP);
+  const shown = (source * c.w) / c.h;
+  if (!(frame > 0) || !(source > 0) || Math.abs(shown - frame) < 1e-3) return c;
+  if (shown > frame) {
+    const w = (c.h * frame) / source;
+    return { ...c, x: c.x + (c.w - w) / 2, w };
+  }
+  const h = (c.w * source) / frame;
+  return { ...c, y: c.y + (c.h - h) / 2, h };
+}
+
+/** Recadrage ramené dans la photo. */
+export function clampCrop(c: Crop): Crop {
+  const w = clamp(c.w, 0.02, 1),
+    h = clamp(c.h, 0.02, 1);
+  return { x: clamp(c.x, 0, 1 - w), y: clamp(c.y, 0, 1 - h), w, h };
+}
+
+/**
+ * Boîte de l'image d'origine dans le cadre, en pour cent du cadre : l'image
+ * entière est posée plus grande que le cadre, qui n'en montre que la partie
+ * recadrée. Écran, PDF et image HD l'utilisent.
+ */
+export function cropBox(c: Crop) {
+  return {
+    left: (-c.x / c.w) * 100,
+    top: (-c.y / c.h) * 100,
+    width: 100 / c.w,
+    height: 100 / c.h,
+  };
+}
+
+/** Proportions de la photo d'origine d'un élément (le cadre d'une photo recadrée est plus étroit). */
+export function sourceRatio(item: PhotoItem | MaterialItem) {
+  if (item.kind === "material" || !item.crop) return item.ratio;
+  return (item.ratio * item.crop.h) / item.crop.w;
+}
+
+/** Largeur / hauteur d'un cadre posé sur la planche. */
+export function frameRatio(item: { w: number; h: number }) {
+  return (item.w * BOARD_RATIO) / item.h;
+}
+
+/**
+ * Remplace la photo d'un cadre en gardant sa place et sa taille : la nouvelle
+ * photo est recadrée au centre pour remplir le même cadre.
+ */
+export function replacePhoto<T extends PhotoItem | MaterialItem>(
+  item: T,
+  next: { src: string; ratio: number; alt?: string; name?: string; maker?: string; reference?: string },
+): T {
+  const frame = frameRatio(item);
+  const crop = visibleCrop(FULL_CROP, frame, next.ratio);
+  const whole = Math.abs(crop.w - 1) < 1e-3 && Math.abs(crop.h - 1) < 1e-3;
+  if (item.kind === "photo")
+    return {
+      ...item,
+      src: next.src,
+      alt: next.alt ?? item.alt,
+      ratio: frame,
+      crop: whole ? undefined : crop,
+    };
+  return {
+    ...item,
+    src: next.src,
+    ratio: next.ratio,
+    // Matière de la bibliothèque : sa légende remplace l'ancienne ; une photo
+    // importée garde la légende saisie.
+    ...(next.name !== undefined ? { name: next.name, maker: next.maker ?? "", reference: next.reference ?? "" } : {}),
+    crop: undefined,
+  };
+}
+
+/**
+ * Applique un recadrage : le cadre d'une photo prend les proportions de la
+ * partie gardée, à largeur égale ; celui d'un échantillon ne change pas.
+ */
+export function applyCrop<T extends PhotoItem | MaterialItem>(item: T, crop: Crop): T {
+  const c = clampCrop(crop);
+  const whole = c.w > 0.999 && c.h > 0.999;
+  if (item.kind === "material") return { ...item, crop: whole ? undefined : c };
+  const source = sourceRatio(item);
+  const ratio = (source * c.w) / c.h;
+  let w = item.w,
+    h = photoHeight(w, ratio);
+  if (h > 1) {
+    h = 1;
+    w = (h * ratio) / BOARD_RATIO;
+  }
+  return keepInside({
+    ...item,
+    ratio,
+    crop: whole ? undefined : c,
+    x: item.x + (item.w - w) / 2,
+    y: item.y + (item.h - h) / 2,
+    w,
+    h,
+  });
+}
 
 /** Hauteur (fraction de la planche) d'une photo de largeur w et de proportion ratio. */
 export function photoHeight(w: number, ratio: number) {

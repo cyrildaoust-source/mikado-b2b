@@ -23,6 +23,7 @@ import adresseCss from "./styles/adresse.css?url";
 import delaisCss from "./styles/delais.css?url";
 import ecransCss from "./styles/ecrans.css?url";
 import favorisCss from "./styles/favoris.css?url";
+import moodboardEditeurCss from "./styles/moodboard-editeur.css?url";
 import {
   Links,
   Meta,
@@ -79,6 +80,8 @@ const STYLES = {
     ecransCss,
     // Favoris des architectes (07/12/2026) : cœurs et filtre.
     favorisCss,
+    // Éditeur de mood board plein écran (09/12/2026).
+    moodboardEditeurCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss],
 };

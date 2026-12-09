@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState } from "react";
+import { BoardView } from "./BoardView";
+import type { Board, BoardItem } from "../../domain/moodboard";
+
+/*
+ * Mode Présenter (audit du 09/12/2026) : les planches en diaporama, en plein
+ * écran, sans aucune commande d'édition ni information commerciale. Flèches,
+ * glisser du doigt ou boutons pour passer d'une pièce à l'autre ; Échap ou
+ * « Quitter » pour revenir à l'éditeur. Rien ne peut bouger sur la planche.
+ */
+export function Presenter({
+  slides,
+  start,
+  resolve,
+  onClose,
+}: {
+  slides: { key: string; title: string; board: Board }[];
+  start: number;
+  resolve: (src: string, item: BoardItem) => string;
+  /** Pièce montrée en dernier : l'éditeur la rouvre. */
+  onClose: (lastKey?: string) => void;
+}) {
+  const [index, setIndex] = useState(Math.min(start, slides.length - 1));
+  const [idle, setIdle] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const current = slides[index];
+  const close = () => onClose(current?.key);
+  const go = (step: number) => setIndex((i) => Math.min(slides.length - 1, Math.max(0, i + step)));
+
+  // Plein écran du navigateur quand il est permis (iPad Safari : la vue
+  // remplit déjà la fenêtre). Quitter le plein écran referme la présentation.
+  useEffect(() => {
+    const el = root.current;
+    el?.focus();
+    const opener = document.activeElement as HTMLElement | null;
+    const wasFull = !!document.fullscreenElement;
+    if (!wasFull && el?.requestFullscreen) el.requestFullscreen().catch(() => {});
+    const onChange = () => {
+      if (!document.fullscreenElement && fullOnce.current) closeRef.current();
+      if (document.fullscreenElement) fullOnce.current = true;
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, []);
+  const fullOnce = useRef(false);
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
+  // Commandes discrètes : elles s'effacent après trois secondes sans geste.
+  useEffect(() => {
+    if (idle) return;
+    const t = setTimeout(() => setIdle(true), 3000);
+    return () => clearTimeout(t);
+  }, [idle, index]);
+
+  if (!current) return null;
+  return (
+    <div
+      ref={root}
+      className={`mbe-present-view${idle ? " idle" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Présentation, ${current.title}`}
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault();
+          go(1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          go(-1);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          close();
+        }
+        setIdle(false);
+      }}
+      onPointerMove={(e) => e.pointerType === "mouse" && setIdle(false)}
+      onPointerDown={(e) => {
+        swipe.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        const s = swipe.current;
+        swipe.current = null;
+        if (!s) return;
+        const dx = e.clientX - s.x,
+          dy = e.clientY - s.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+        else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && !(e.target as HTMLElement).closest("button"))
+          setIdle((v) => !v);
+      }}
+    >
+      <div className="mbe-present-stage">
+        <BoardView board={current.board} resolve={resolve} className="mbe-present-board" />
+      </div>
+      <div className="mbe-present-bar">
+        <button
+          type="button"
+          className="mbe-present-nav"
+          onClick={() => go(-1)}
+          disabled={index === 0}
+          aria-label="Pièce précédente"
+        >
+          ‹
+        </button>
+        <span className="mbe-present-title" aria-live="polite">
+          {current.title}
+          {slides.length > 1 && (
+            <span className="mbe-present-count">
+              {index + 1} / {slides.length}
+            </span>
+          )}
+        </span>
+        <button
+          type="button"
+          className="mbe-present-nav"
+          onClick={() => go(1)}
+          disabled={index === slides.length - 1}
+          aria-label="Pièce suivante"
+        >
+          ›
+        </button>
+      </div>
+      <button type="button" className="mbe-present-quit" onClick={close}>
+        Quitter
+      </button>
+    </div>
+  );
+}

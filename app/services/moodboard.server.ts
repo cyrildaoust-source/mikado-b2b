@@ -11,8 +11,13 @@ import {
   sized,
   isDark,
   materialCaption,
+  frameRatio,
+  sourceRatio,
+  visibleCrop,
   type Board,
   type BoardSection,
+  type MaterialItem,
+  type PhotoItem,
   type MoodState,
   type PaletteItem,
 } from "../domain/moodboard";
@@ -363,6 +368,52 @@ export async function moodPng(quoteId: number, board: Board) {
   );
 }
 
+type Box = { x: number; y: number; w: number; h: number };
+
+/**
+ * Photo recadrée dans PowerPoint : l'image entière à l'échelle du cadre, la
+ * diapositive n'en montre que la partie gardée (recadrage modifiable dans
+ * PowerPoint, Keynote et Canva).
+ */
+function croppedImage(item: PhotoItem | MaterialItem, box: Box) {
+  const c = visibleCrop(item.crop, frameRatio(item), sourceRatio(item));
+  const w = box.w / c.w,
+    h = box.h / c.h;
+  return {
+    x: box.x,
+    y: box.y,
+    w,
+    h,
+    sizing: { type: "crop" as const, x: c.x * w, y: c.y * h, w: box.w, h: box.h },
+  };
+}
+
+function addMaterialCaption(
+  slide: import("pptxgenjs").default.Slide,
+  item: MaterialItem,
+  box: Box,
+  background: string,
+  pt: (cqw: number) => number,
+) {
+  const caption = materialCaption(item);
+  const dark = isDark(background);
+  const lines = [
+    ...(item.name ? [{ text: item.name, options: { color: dark ? "FFFFFF" : "16181A", breakLine: !!caption } }] : []),
+    ...(caption ? [{ text: caption, options: { color: dark ? "D6D3CC" : "5F5D58" } }] : []),
+  ];
+  if (lines.length)
+    slide.addText(lines, {
+      x: box.x,
+      y: box.y + box.h + 0.03,
+      w: Math.max(box.w, 1.9),
+      h: 0.45,
+      fontFace: "Inter",
+      fontSize: pt(TEXT_STYLES.small.size),
+      margin: 0,
+      valign: "top",
+    });
+}
+
 /** PowerPoint : une diapositive 16:9 par planche. Canva et Keynote l'ouvrent aussi. */
 export async function moodPptx(
   quoteId: number,
@@ -385,7 +436,12 @@ export async function moodPptx(
       const box = { x: item.x * W, y: item.y * H, w: item.w * W, h: item.h * H };
       if (item.kind === "photo") {
         const e = images.get(item.src);
-        if (e) slide.addImage({ ...box, data: dataUrl(e), altText: item.alt });
+        if (e && item.crop) slide.addImage({ ...croppedImage(item, box), data: dataUrl(e), altText: item.alt });
+        else if (e) slide.addImage({ ...box, data: dataUrl(e), altText: item.alt });
+      } else if (item.kind === "material" && item.crop) {
+        const e = images.get(item.src);
+        if (e) slide.addImage({ ...croppedImage(item, box), data: dataUrl(e), altText: item.name });
+        addMaterialCaption(slide, item, box, board.background, pt);
       } else if (item.kind === "material") {
         const e = images.get(item.src);
         // Recadré en carré comme à l'écran : l'image garde ses proportions, la
@@ -400,23 +456,7 @@ export async function moodPptx(
             altText: item.name,
             sizing: { type: "cover", w: box.w, h: box.h },
           });
-        const caption = materialCaption(item);
-        const dark = isDark(board.background);
-        const lines = [
-          ...(item.name ? [{ text: item.name, options: { color: dark ? "FFFFFF" : "16181A", breakLine: !!caption } }] : []),
-          ...(caption ? [{ text: caption, options: { color: dark ? "D6D3CC" : "5F5D58" } }] : []),
-        ];
-        if (lines.length)
-          slide.addText(lines, {
-            x: box.x,
-            y: box.y + box.h + 0.03,
-            w: Math.max(box.w, 1.9),
-            h: 0.45,
-            fontFace: "Inter",
-            fontSize: pt(TEXT_STYLES.small.size),
-            margin: 0,
-            valign: "top",
-          });
+        addMaterialCaption(slide, item, box, board.background, pt);
       } else if (item.kind === "color") {
         slide.addShape("rect", {
           ...box,
