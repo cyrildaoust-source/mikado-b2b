@@ -114,8 +114,13 @@ export function materialCaption(m: { maker: string; reference: string }) {
 }
 
 export const boardSchema = z.object({
-  /** sectionId de la pièce, ou WHOLE_PROJECT. */
+  /**
+   * Page : sectionId de la pièce pour sa première page, « sectionId#pxxx »
+   * pour les suivantes (Cyril, 09/12/2026 : plusieurs pages par pièce).
+   */
   key: z.string().min(1).max(100),
+  /** Pièce de la page, quand ce n'est pas sa première page. */
+  room: z.string().min(1).max(100).optional(),
   background: hex.default("#ffffff"),
   // Ordre = superposition : le dernier est au premier plan.
   items: z.array(itemSchema).max(80),
@@ -123,9 +128,70 @@ export const boardSchema = z.object({
 export type Board = z.infer<typeof boardSchema>;
 
 export const moodSchema = z.object({
-  boards: z.array(boardSchema).max(201),
+  boards: z.array(boardSchema).max(400),
 });
 export type MoodState = z.infer<typeof moodSchema>;
+
+/** Clé d'une page ajoutée à une pièce. */
+export const pageKey = (room: string) => `${room}#p${newId()}`;
+
+/**
+ * Pièce d'une page. La clé suffit : une page enregistrée par une version
+ * plus ancienne de l'outil, qui ne connaît pas `room`, reste dans sa pièce.
+ */
+export function roomOf(b: { key: string; room?: string }) {
+  return b.room || /^(.*)#p[a-z0-9]+$/.exec(b.key)?.[1] || b.key;
+}
+
+/** Pages d'une pièce, dans l'ordre : la première, puis les ajoutées. */
+export function roomPages(boards: Board[], room: string) {
+  return boards.filter((b) => roomOf(b) === room);
+}
+
+/**
+ * Toutes les pages du projet, pièce après pièce dans l'ordre du devis.
+ * L'ancienne planche « Tout le projet » n'en fait plus partie : la vue
+ * d'ensemble montre les pages des pièces.
+ */
+export function projectPages(boards: Board[], rooms: string[]) {
+  return rooms.filter((r) => r !== WHOLE_PROJECT).flatMap((r) => roomPages(boards, r));
+}
+
+/** Nouvelle page vide d'une pièce, avec le titre de la pièce. */
+export function blankPage(room: string, title: string, background = "#ffffff"): Board {
+  return {
+    key: pageKey(room),
+    room,
+    background,
+    items: title
+      ? [
+          {
+            id: newId(),
+            kind: "text",
+            x: 0.04,
+            y: 0.05,
+            w: 0.5,
+            h: 0.09,
+            text: title,
+            style: "title",
+            color: isDark(background) ? "#ffffff" : "#16181a",
+            align: "left",
+          },
+        ]
+      : [],
+  };
+}
+
+/** Copie d'une page : mêmes éléments, nouveaux identifiants. */
+export function duplicatePage(b: Board): Board {
+  const room = roomOf(b);
+  return {
+    ...b,
+    key: pageKey(room),
+    room,
+    items: b.items.map((i) => ({ ...i, id: newId() })),
+  };
+}
 
 /** Une photo proposée dans la colonne de gauche. */
 export type PaletteItem = {

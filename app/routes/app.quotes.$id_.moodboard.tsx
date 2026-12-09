@@ -16,8 +16,11 @@ export const meta = ({ data }: { data?: { number?: string } }) => [
   { title: pageTitle(`Mood board ${data?.number || ""}`) },
 ];
 
-/** Éditeur plein écran : ni navigation générale ni pied de page (audit du 09/12/2026). */
-export const handle = { fullscreen: true };
+/**
+ * Éditeur : la page prend toute la place à côté du menu de l'outil, sans
+ * pied de page. Le menu reste, comme partout dans l'outil (Cyril, 09/12/2026).
+ */
+export const handle = { editor: true };
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
