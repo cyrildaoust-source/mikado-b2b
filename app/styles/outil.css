@@ -3268,6 +3268,26 @@ html:has(.quote-workspace) {
   min-height: 36px;
   font-size: 18px;
 }
+.catalogue-pane button.catalogue-add.as-alternative {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  padding: 0 12px 0 10px;
+  border-radius: var(--radius-pill);
+  border-color: var(--brass);
+  background: var(--brass);
+  color: #fff;
+  font-size: 18px;
+}
+.catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.add-label {
+  font-size: var(--t-small);
+  font-weight: 500;
+}
 .alternative-banner {
   display: flex;
   align-items: center;

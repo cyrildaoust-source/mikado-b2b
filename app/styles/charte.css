@@ -368,7 +368,8 @@ input[type="file"]::file-selector-button:hover {
   border-radius: var(--pill);
   font-weight: 500;
 }
-button.catalogue-add:hover:not(:disabled) {
+button.catalogue-add:hover:not(:disabled),
+.catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
   border-color: var(--primary);
   background: var(--primary);
   color: #fff;

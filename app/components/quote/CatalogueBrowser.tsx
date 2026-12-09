@@ -477,7 +477,7 @@ export function CatalogueBrowser({
                   ) : (
                     <button
                       type="button"
-                      className="catalogue-add"
+                      className={`catalogue-add${pair ? " as-alternative" : ""}`}
                       aria-label={
                         lot
                           ? `Ajouter ${p.title} au lot ${lot.name}`
@@ -503,6 +503,13 @@ export function CatalogueBrowser({
                       onClick={() => add(p)}
                     >
                       <span aria-hidden="true">+</span>
+                      {pair && (
+                        <span className="add-label">
+                          {pair.mode === "option"
+                            ? "Option"
+                            : "Alternative"}
+                        </span>
+                      )}
                     </button>
                   )}
                   <div className="catalogue-card">
