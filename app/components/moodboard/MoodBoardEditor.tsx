@@ -1665,6 +1665,11 @@ export function MoodBoardEditor({
                       title="Teinte"
                     >
                       <span className="mbe-sr">Teinte</span>
+                      <span
+                        className="mbe-color-chip"
+                        style={{ background: item.color }}
+                        aria-hidden="true"
+                      />
                       <input
                         type="color"
                         value={item.color}
