@@ -1232,8 +1232,8 @@ export function MoodBoardEditor({
                 )}
                 {item?.kind === "color" && (
                   <>
-                    <label className="mood-color-field">
-                      <span className="mood-label">Teinte</span>
+                    <label className="mood-color-field mbe-color-field" title="Teinte">
+                      <span className="mbe-sr">Teinte</span>
                       <input
                         type="color"
                         value={item.color}
@@ -1396,6 +1396,7 @@ export function MoodBoardEditor({
             id="mbe-library"
             ref={libraryRef}
             className={`mbe-library${replacing ? " replacing" : ""}`}
+            data-no-steady=""
             aria-label="Bibliothèque"
             style={sheet ? ({ "--mbe-sheet": `${sheet}px` } as CSSProperties) : undefined}
           >

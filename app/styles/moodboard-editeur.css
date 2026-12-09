@@ -292,7 +292,31 @@ body:has(.mbe) {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  /* Hauteur fixe : choisir un élément ne fait jamais bouger la planche. */
+  height: 44px;
   min-height: 44px;
+}
+.mbe .mbe-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.mbe .mbe-toolbar label.mbe-color-field {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+}
+.mbe .mbe-toolbar .mbe-color-field input[type="color"] {
+  width: 44px;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
 }
 .mbe .mbe-tools {
   display: flex;
