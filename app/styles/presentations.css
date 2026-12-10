@@ -418,6 +418,16 @@ img {
   -webkit-line-clamp: 4;
   font-size: 7.5pt;
 }
+.deck-product-ref {
+  margin-top: auto;
+  padding-top: 1.5mm;
+  font-size: 7.5pt;
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+.deck-product-ref + .deck-product-foot {
+  margin-top: 1mm;
+}
 .deck-product-foot {
   margin-top: auto;
   padding-top: 2mm;

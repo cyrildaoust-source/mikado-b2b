@@ -98,11 +98,11 @@ export function InspirationDocument({
                           {e.name}
                         </p>
                       ))}
+                      {o.references && line.sku && !line.parts?.length && (
+                        <p className="deck-product-ref">Réf. {line.sku}</p>
+                      )}
                       <p className="deck-product-foot">
-                        <span>
-                          {line.qty > 1 ? `Quantité ${line.qty}` : "Quantité 1"}
-                          {o.references && line.sku && !line.parts?.length ? ` · ${line.sku}` : ""}
-                        </span>
+                        <span>Quantité {line.qty}</span>
                         {o.prices === "lines" && (
                           <strong>
                             {line.priceConfirmed
