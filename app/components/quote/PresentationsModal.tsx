@@ -16,7 +16,14 @@ import {
 } from "../../domain/documents";
 
 const STORE = "mikado.presentations";
-const BOOLEANS: OptionKey[] = ["cover", "moodboard", "descriptions", "references", "alternatives", "subtotals"];
+const BOOLEANS: OptionKey[] = [
+  "cover",
+  "moodboard",
+  "descriptions",
+  "references",
+  "alternatives",
+  "subtotals",
+];
 
 /** Réglages gardés sur l'appareil, par modèle. */
 function remembered(): Partial<Record<DocumentKind, string>> {
@@ -82,17 +89,20 @@ export function PresentationsModal({
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<DocumentKind>("inspiration");
-  const [all, setAll] = useState<Record<DocumentKind, DocumentOptions>>(() =>
-    Object.fromEntries(DOCUMENT_KINDS.map((k) => [k, DOCUMENT_MODELS[k].defaults])) as Record<
-      DocumentKind,
-      DocumentOptions
-    >,
+  const [all, setAll] = useState<Record<DocumentKind, DocumentOptions>>(
+    () =>
+      Object.fromEntries(
+        DOCUMENT_KINDS.map((k) => [k, DOCUMENT_MODELS[k].defaults]),
+      ) as Record<DocumentKind, DocumentOptions>,
   );
   useEffect(() => {
     const saved = remembered();
     setAll(
       Object.fromEntries(
-        DOCUMENT_KINDS.map((k) => [k, readOptions(k, new URLSearchParams(saved[k] || ""))]),
+        DOCUMENT_KINDS.map((k) => [
+          k,
+          readOptions(k, new URLSearchParams(saved[k] || "")),
+        ]),
       ) as Record<DocumentKind, DocumentOptions>,
     );
   }, []);
@@ -104,7 +114,11 @@ export function PresentationsModal({
     try {
       localStorage.setItem(
         STORE,
-        JSON.stringify(Object.fromEntries(DOCUMENT_KINDS.map((k) => [k, optionsQuery(k, next[k])]))),
+        JSON.stringify(
+          Object.fromEntries(
+            DOCUMENT_KINDS.map((k) => [k, optionsQuery(k, next[k])]),
+          ),
+        ),
       );
     } catch {
       /* stockage indisponible : les réglages valent pour cette fenêtre */
@@ -119,7 +133,12 @@ export function PresentationsModal({
     values: readonly T[],
     labels: Record<T, string>,
   ) => (
-    <div className="presentation-option" key={key} role="radiogroup" aria-label={OPTION_LABELS[key]}>
+    <div
+      className="presentation-option"
+      key={key}
+      role="radiogroup"
+      aria-label={OPTION_LABELS[key]}
+    >
       <span>{OPTION_LABELS[key]}</span>
       <div className="segmented">
         {values.map((v) => (
@@ -137,80 +156,126 @@ export function PresentationsModal({
     </div>
   );
   return (
-    <Modal title="Présentations PDF" wide onClose={onClose}>
-      <p className="presentation-intro">
-        Trois documents depuis le même devis, d’après la {versionLabel.toLowerCase()}. Choisissez un
-        modèle, réglez-le, puis ouvrez l’aperçu.
-      </p>
-      {dirty && (
-        <p className="notice">
-          Des modifications ne sont pas enregistrées : le PDF reprend la dernière version enregistrée.
+    <Modal
+      title="Présentations PDF"
+      wide
+      className="presentation-dialog"
+      onClose={onClose}
+    >
+      <div className="presentation-body">
+        <p className="presentation-intro">
+          Trois documents depuis le même devis, d’après la{" "}
+          {versionLabel.toLowerCase()}. Choisissez un modèle, réglez-le, puis
+          ouvrez l’aperçu.
         </p>
-      )}
-      <div className="presentation-models" role="radiogroup" aria-label="Modèle">
-        {DOCUMENT_KINDS.map((k) => (
-          <label key={k} className={`presentation-model${k === kind ? " on" : ""}`}>
-            <input type="radio" name="presentation-model" checked={k === kind} onChange={() => setKind(k)} />
-            <Thumb kind={k} />
-            <strong>{DOCUMENT_MODELS[k].title}</strong>
-            <small>{DOCUMENT_MODELS[k].summary}</small>
-            <em>{DOCUMENT_MODELS[k].landscape ? "A4 paysage" : "A4 portrait"}</em>
-          </label>
-        ))}
-      </div>
-      <fieldset className="presentation-options">
-        <legend>Réglages · {model.title}</legend>
-        <div className="presentation-checks">
-          {model.options
-            .filter((k) => BOOLEANS.includes(k))
-            .map((k) => (
-              <label key={k} className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={Boolean(o[k])}
-                  disabled={k === "subtotals" && o.prices !== "lines"}
-                  onChange={(e) => set({ [k]: e.target.checked } as Partial<DocumentOptions>)}
-                />
-                {OPTION_LABELS[k]}
-              </label>
-            ))}
+        {dirty && (
+          <p className="notice">
+            Des modifications ne sont pas enregistrées : le PDF reprend la
+            dernière version enregistrée.
+          </p>
+        )}
+        <div
+          className="presentation-models"
+          role="radiogroup"
+          aria-label="Modèle"
+        >
+          {DOCUMENT_KINDS.map((k) => (
+            <label
+              key={k}
+              className={`presentation-model${k === kind ? " on" : ""}`}
+            >
+              <input
+                type="radio"
+                name="presentation-model"
+                checked={k === kind}
+                onChange={() => setKind(k)}
+              />
+              <Thumb kind={k} />
+              <strong>{DOCUMENT_MODELS[k].title}</strong>
+              <small>{DOCUMENT_MODELS[k].summary}</small>
+              <em>
+                {DOCUMENT_MODELS[k].landscape ? "A4 paysage" : "A4 portrait"}
+              </em>
+            </label>
+          ))}
         </div>
-        {model.options.includes("images") && choice("images", model.images, IMAGE_LABELS)}
-        {model.options.includes("prices") && choice("prices", model.prices, PRICE_LABELS)}
-        {model.options.includes("groupBy") && choice("groupBy", GROUPINGS, GROUPING_LABELS)}
-        {kind === "commercial" && (
-          <p className="presentation-note">
-            {changed
-              ? "Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée."
-              : "Réglages d’origine : c’est le PDF figé de la révision, celui de la page client."}
+        <fieldset className="presentation-options">
+          <legend>Réglages · {model.title}</legend>
+          <div className="presentation-checks">
+            {model.options
+              .filter((k) => BOOLEANS.includes(k))
+              .map((k) => (
+                <label key={k} className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(o[k])}
+                    disabled={k === "subtotals" && o.prices !== "lines"}
+                    onChange={(e) =>
+                      set({ [k]: e.target.checked } as Partial<DocumentOptions>)
+                    }
+                  />
+                  {OPTION_LABELS[k]}
+                </label>
+              ))}
+          </div>
+          {model.options.includes("images") &&
+            choice("images", model.images, IMAGE_LABELS)}
+          {model.options.includes("prices") &&
+            choice("prices", model.prices, PRICE_LABELS)}
+          {model.options.includes("groupBy") &&
+            choice("groupBy", GROUPINGS, GROUPING_LABELS)}
+          {kind === "commercial" && (
+            <p className="presentation-note">
+              {changed
+                ? "Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée."
+                : "Réglages d’origine : c’est le PDF figé de la révision, celui de la page client."}
+            </p>
+          )}
+          {kind === "fournisseur" && (
+            <p className="presentation-note">
+              Aucun prix sur ce document. Les lots sont dépliés en articles, les
+              prestations et la livraison n’y figurent pas.
+            </p>
+          )}
+          {kind === "inspiration" && (
+            <p className="presentation-note">
+              Seuls les produits retenus y figurent, sans alternatives. Les
+              planches viennent du mood board enregistré.
+            </p>
+          )}
+        </fieldset>
+        {blocked && (
+          <p className="notice">
+            Le devis commercial se prépare sur une version figée : utilisez
+            d’abord « Préparer le PDF ».
           </p>
         )}
-        {kind === "fournisseur" && (
-          <p className="presentation-note">
-            Aucun prix sur ce document. Les lots sont dépliés en articles, les prestations et la livraison n’y figurent pas.
-          </p>
-        )}
-        {kind === "inspiration" && (
-          <p className="presentation-note">
-            Seuls les produits retenus y figurent, sans alternatives. Les planches viennent du mood board enregistré.
-          </p>
-        )}
-      </fieldset>
-      {blocked && (
-        <p className="notice">Le devis commercial se prépare sur une version figée : utilisez d’abord « Préparer le PDF ».</p>
-      )}
+      </div>
       <footer className="modal-actions">
-        <button type="button" onClick={() => set(DOCUMENT_MODELS[kind].defaults)} disabled={!changed}>
+        <button
+          type="button"
+          onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
+          disabled={!changed}
+        >
           Réglages d’origine
         </button>
         {blocked ? (
           <>
-            <button type="button" disabled>Aperçu</button>
-            <button type="button" className="primary" disabled>Télécharger</button>
+            <button type="button" disabled>
+              Aperçu
+            </button>
+            <button type="button" className="primary" disabled>
+              Télécharger
+            </button>
           </>
         ) : (
           <>
-            <a className="button" href={`${href}&apercu=1`} target="_blank" rel="noopener">
+            <a
+              className="button"
+              href={`${href}&apercu=1`}
+              target="_blank"
+              rel="noopener"
+            >
               Aperçu
             </a>
             <a className="button primary" href={href} download>
