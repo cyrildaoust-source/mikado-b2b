@@ -2712,3 +2712,44 @@ label > .field-hint,
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Menus « Toutes les marques » et « Toutes les familles » : le champ
+   « Chercher… » est collé au haut du menu (coins de 14 px). Il gardait ses
+   propres coins (8 à 10 px), son cadre et son halo bleu : le coin du menu les
+   rognait en haut à gauche et à droite (Cyril, 10/12/2026, même défaut que
+   « Client et conditions » au devis). Le champ suit le coin du menu, sans cadre
+   ni halo ; le focus se lit sur le trait du bas, qui passe au bleu. */
+.brand-picker-list .picker-find {
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+}
+.brand-picker-list .picker-find:focus-within {
+  border-bottom-color: var(--primary);
+}
+.brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+.brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
+  border: 0;
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  box-shadow: none;
+  outline: none;
+}
+
+/* Menu des catégories : un intertitre par rayon du site (« Sièges »,
+   « Luminaires »…), comme le menu « Mobilier » de mikadodeco.be. */
+.brand-picker-list .picker-group {
+  margin: 10px 8px 2px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.brand-picker-list .picker-find + .picker-group {
+  margin-top: 4px;
+}
+/* Catégorie trouvée par un autre mot (« abat-jour ») : le mot, sous le nom. */
+.brand-picker-list .picker-hint {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-style: normal;
+}
