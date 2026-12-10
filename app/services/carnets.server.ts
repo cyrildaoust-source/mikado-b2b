@@ -1,0 +1,451 @@
+import type { Prisma } from "@prisma/client";
+import db from "../db.server";
+import type { Context } from "./context.server";
+import {
+  MAX_FILES,
+  MAX_PAGES,
+  PAGE_H,
+  PAGE_MAX_CHARS,
+  PAGE_W,
+  cleanTitle,
+  emptyPage,
+  newId,
+  parsePage,
+  photoIds,
+  readPage,
+  round1,
+  type Item,
+  type PageContent,
+  type Paper,
+} from "../domain/carnet";
+import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from "../domain/notebook";
+import { MAX_UPLOADS } from "../domain/moodboard";
+import { imageSize } from "./image-size";
+
+/**
+ * Carnets libres (Cyril, 10/12/2026). Qui voit un carnet : son auteur (et,
+ * pour un compte Mikado Studio, toute l'équipe, comme pour les devis), et
+ * celles et ceux qui voient le devis auquel il est rattaché. Le compte Mikado
+ * Deco ne lit pas les notes libres d'un architecte, seulement les carnets
+ * rattachés à un devis.
+ */
+export type Who = {
+  /** Compte connecté ; null en démonstration et dans l'admin Shopify. */
+  userId: number | null;
+  /** Comptes dont on voit les carnets ; null : tous. */
+  owners: number[] | null;
+  admin: boolean;
+};
+
+export function whoOf(c: Context): Who {
+  const u = c.user;
+  if (!u || u.id === 0) return { userId: null, owners: null, admin: true };
+  if (u.role === "admin") return { userId: u.id, owners: [u.id], admin: true };
+  return { userId: u.id, owners: u.team?.length ? u.team : [u.id], admin: false };
+}
+
+export function visibleWhere(who: Who): Prisma.NotebookWhereInput {
+  if (who.owners === null) return {};
+  if (who.admin) return { OR: [{ ownerId: { in: who.owners } }, { quoteId: { not: null } }] };
+  return { OR: [{ ownerId: { in: who.owners } }, { quote: { ownerId: { in: who.owners } } }] };
+}
+
+/** Devis auxquels on peut rattacher un carnet : ceux qu'on voit, hors corbeille. */
+function quoteWhere(who: Who, shop: string): Prisma.QuoteWhereInput {
+  const base: Prisma.QuoteWhereInput = { shop, status: { not: "deleted" } };
+  if (who.owners === null || who.admin) return base;
+  return { ...base, ownerId: { in: who.owners } };
+}
+
+const notFound = () => new Response("Carnet introuvable", { status: 404 });
+
+export async function assertNotebook(who: Who, id: string) {
+  const n = await db.notebook.findFirst({ where: { id, ...visibleWhere(who) }, select: { id: true } });
+  if (!n) throw notFound();
+}
+
+const quoteSelect = { id: true, number: true, title: true, customer: true, status: true } as const;
+
+/** Carnets visibles, le plus récent en tête, avec la première page pour l'aperçu. */
+export async function listNotebooks(who: Who, opts: { quoteId?: number; unattached?: boolean } = {}) {
+  const where: Prisma.NotebookWhereInput = { ...visibleWhere(who) };
+  if (opts.quoteId) where.quoteId = opts.quoteId;
+  if (opts.unattached) where.quoteId = null;
+  const rows = await db.notebook.findMany({
+    where,
+    orderBy: { updatedAt: "desc" },
+    take: 300,
+    select: {
+      id: true,
+      title: true,
+      createdAt: true,
+      updatedAt: true,
+      ownerId: true,
+      owner: { select: { name: true } },
+      quote: { select: quoteSelect },
+      _count: { select: { pages: true } },
+      pages: { orderBy: { position: "asc" }, take: 1, select: { content: true, updatedAt: true } },
+    },
+  });
+  return rows.map(({ pages, owner, _count, ...n }) => {
+    const first = pages[0];
+    // Aperçu : une première page très chargée ne part pas dans la liste.
+    const cover = first && first.content.length < 400_000 ? readPage(first.content) : emptyPage();
+    const last = first && first.updatedAt > n.updatedAt ? first.updatedAt : n.updatedAt;
+    return {
+      ...n,
+      author: owner?.name ?? "",
+      pageCount: _count.pages,
+      cover,
+      createdAt: n.createdAt.toISOString(),
+      updatedAt: last.toISOString(),
+    };
+  });
+}
+export type NotebookCard = Awaited<ReturnType<typeof listNotebooks>>[number];
+
+export async function createNotebook(who: Who, opts: { title?: unknown; quoteId?: number | null; shop: string }) {
+  let quoteId: number | null = null;
+  if (opts.quoteId) {
+    const q = await db.quote.findFirst({ where: { id: opts.quoteId, ...quoteWhere(who, opts.shop) }, select: { id: true } });
+    if (!q) throw Error("Ce devis n'est pas accessible.");
+    quoteId = q.id;
+  }
+  return db.notebook.create({
+    data: {
+      ownerId: who.userId,
+      quoteId,
+      title: cleanTitle(opts.title),
+      pages: { create: { position: 0, content: JSON.stringify(emptyPage()) } },
+    },
+    select: { id: true },
+  });
+}
+
+export async function getNotebook(who: Who, id: string) {
+  const n = await db.notebook.findFirst({
+    where: { id, ...visibleWhere(who) },
+    select: {
+      id: true,
+      title: true,
+      createdAt: true,
+      updatedAt: true,
+      ownerId: true,
+      owner: { select: { name: true } },
+      quote: { select: quoteSelect },
+      pages: { orderBy: { position: "asc" }, select: { id: true, content: true, version: true } },
+      files: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, kind: true, mime: true, name: true, size: true, width: true, height: true },
+      },
+    },
+  });
+  if (!n) throw notFound();
+  const { owner, pages, ...rest } = n;
+  return {
+    ...rest,
+    author: owner?.name ?? "",
+    createdAt: n.createdAt.toISOString(),
+    updatedAt: n.updatedAt.toISOString(),
+    pages: pages.map((p) => ({ id: p.id, version: p.version, content: readPage(p.content) })),
+  };
+}
+export type NotebookView = Awaited<ReturnType<typeof getNotebook>>;
+export type NotebookFileView = NotebookView["files"][number];
+
+const touch = (id: string) => db.notebook.update({ where: { id }, data: { updatedAt: new Date() } });
+
+export async function renameNotebook(who: Who, id: string, title: unknown) {
+  await assertNotebook(who, id);
+  await db.notebook.update({ where: { id }, data: { title: cleanTitle(title) } });
+}
+
+export async function attachNotebook(who: Who, id: string, quoteId: number | null, shop: string) {
+  await assertNotebook(who, id);
+  if (quoteId !== null) {
+    const q = await db.quote.findFirst({ where: { id: quoteId, ...quoteWhere(who, shop) }, select: { id: true } });
+    if (!q) throw Error("Ce devis n'est pas accessible.");
+  }
+  await db.notebook.update({ where: { id }, data: { quoteId } });
+}
+
+export async function deleteNotebook(who: Who, id: string) {
+  await assertNotebook(who, id);
+  await db.notebook.delete({ where: { id } });
+}
+
+/** Devis proposés au rattachement : les plus récents d'abord. */
+export async function attachableQuotes(who: Who, shop: string) {
+  const rows = await db.quote.findMany({
+    where: quoteWhere(who, shop),
+    orderBy: { updatedAt: "desc" },
+    take: 300,
+    select: { id: true, number: true, title: true, customer: true, updatedAt: true },
+  });
+  return rows.map((q) => ({ ...q, updatedAt: q.updatedAt.toISOString() }));
+}
+
+/* ——— Pages ——— */
+
+export async function addPage(who: Who, id: string, after: string | null, paper: Paper) {
+  await assertNotebook(who, id);
+  return db.$transaction(async (tx) => {
+    const pages = await tx.notebookPage.findMany({
+      where: { notebookId: id },
+      orderBy: { position: "asc" },
+      select: { id: true, position: true },
+    });
+    if (pages.length >= MAX_PAGES) throw Error(`${MAX_PAGES} pages au plus par carnet.`);
+    const at = after ? pages.findIndex((p) => p.id === after) + 1 : pages.length;
+    const index = at <= 0 ? pages.length : at;
+    // Les pages qui suivent descendent d'un cran.
+    for (const p of pages.slice(index).reverse())
+      await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
+    const content = emptyPage(paper);
+    const page = await tx.notebookPage.create({
+      data: { notebookId: id, position: index, content: JSON.stringify(content) },
+      select: { id: true, version: true },
+    });
+    await tx.notebook.update({ where: { id }, data: { updatedAt: new Date() } });
+    return { ...page, index, content };
+  });
+}
+
+export async function deletePage(who: Who, id: string, pageId: string) {
+  await assertNotebook(who, id);
+  const count = await db.notebookPage.count({ where: { notebookId: id } });
+  if (count <= 1) throw Error("Un carnet garde au moins une page.");
+  await db.notebookPage.deleteMany({ where: { id: pageId, notebookId: id } });
+  await touch(id);
+}
+
+export class Conflict extends Error {}
+
+/**
+ * Enregistre une page. `version` est celle que le navigateur a lue : si un
+ * autre appareil a enregistré entre-temps, rien n'est écrasé.
+ */
+export async function savePage(who: Who, id: string, pageId: string, version: number, raw: unknown) {
+  await assertNotebook(who, id);
+  const content = parsePage(raw);
+  const json = JSON.stringify(content);
+  if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
+  const photos = photoIds(content);
+  if (photos.length) {
+    const known = await db.notebookFile.count({ where: { notebookId: id, id: { in: [...new Set(photos)] } } });
+    if (known !== new Set(photos).size) throw Error("Une photo de la page n'existe plus. Rechargez le carnet.");
+  }
+  const done = await db.notebookPage.updateMany({
+    where: { id: pageId, notebookId: id, version },
+    data: { content: json, version: { increment: 1 } },
+  });
+  if (!done.count) {
+    const exists = await db.notebookPage.findFirst({ where: { id: pageId, notebookId: id }, select: { id: true } });
+    if (!exists) throw Error("Cette page a été supprimée. Rechargez le carnet.");
+    throw new Conflict("Cette page a été modifiée sur un autre appareil. Rechargez le carnet pour la voir.");
+  }
+  await touch(id);
+  return { version: version + 1 };
+}
+
+/* ——— Photos et documents ——— */
+
+const fileSelect = { id: true, kind: true, mime: true, name: true, size: true, width: true, height: true } as const;
+
+export async function addFile(who: Who, id: string, file: File) {
+  await assertNotebook(who, id);
+  const mime = acceptedType(file.name);
+  if (!mime)
+    throw Error("Format non accepté. Photos, PDF, Word, Excel, PowerPoint, DWG, DXF, SketchUp, texte ou zip.");
+  if (file.size > FILE_MAX_BYTES) throw Error(`« ${safeName(file.name)} » dépasse 4 Mo.`);
+  if (file.size === 0) throw Error(`« ${safeName(file.name)} » est vide.`);
+  if ((await db.notebookFile.count({ where: { notebookId: id } })) >= MAX_FILES)
+    throw Error(`Ce carnet est plein (${MAX_FILES} photos et documents).`);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!contentMatches(bytes, mime))
+    throw Error(`« ${safeName(file.name)} » est illisible ou n'est pas du format annoncé.`);
+  const kind = fileKind(mime);
+  const size = kind === "photo" ? imageSize(bytes, mime) : null;
+  if (kind === "photo" && !size) throw Error("Photo illisible.");
+  const created = await db.notebookFile.create({
+    data: {
+      notebookId: id,
+      kind,
+      mime,
+      name: safeName(file.name),
+      size: bytes.length,
+      data: bytes,
+      width: size?.width ?? null,
+      height: size?.height ?? null,
+    },
+    select: fileSelect,
+  });
+  await touch(id);
+  return created;
+}
+
+/** Retire un document joint. Une photo posée sur une page s'enlève de la page. */
+export async function deleteFile(who: Who, id: string, fileId: string) {
+  await assertNotebook(who, id);
+  const pages = await db.notebookPage.findMany({ where: { notebookId: id }, select: { content: true } });
+  if (pages.some((p) => photoIds(readPage(p.content)).includes(fileId)))
+    throw Error("Cette photo est encore sur une page : retirez-la de la page.");
+  await db.notebookFile.deleteMany({ where: { id: fileId, notebookId: id } });
+}
+
+export async function getFile(who: Who, id: string, fileId: string) {
+  await assertNotebook(who, id);
+  return db.notebookFile.findFirst({ where: { id: fileId, notebookId: id } });
+}
+
+/** Une photo du carnet rejoint les photos ajoutées du mood board du projet rattaché. */
+export async function photoToMoodBoard(who: Who, id: string, fileId: string) {
+  await assertNotebook(who, id);
+  const n = await db.notebook.findUnique({ where: { id }, select: { quoteId: true } });
+  if (!n?.quoteId) throw Error("Rattachez d'abord le carnet à un projet.");
+  const f = await db.notebookFile.findFirst({ where: { id: fileId, notebookId: id } });
+  if (!f || f.kind !== "photo") throw Error("Photo introuvable.");
+  if ((await db.moodImage.count({ where: { quoteId: n.quoteId } })) >= MAX_UPLOADS)
+    throw Error(`Le mood board a déjà ${MAX_UPLOADS} photos ajoutées.`);
+  await db.moodImage.create({
+    data: { quoteId: n.quoteId, mime: f.mime, data: f.data, width: f.width ?? 1, height: f.height ?? 1, name: f.name },
+  });
+}
+
+/* ——— Reprise de l'ancien carnet du devis ——— */
+
+const LEGACY_DATE = new Intl.DateTimeFormat("fr-BE", {
+  timeZone: "Europe/Brussels",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Hauteur approximative d'un texte posé, pour ranger la suite dessous. */
+function textHeight(text: string, size: number, width: number) {
+  const perLine = Math.max(10, Math.floor(width / (size * 0.52)));
+  const lines = text.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
+  return lines * size * 1.35;
+}
+
+type LegacyNote = {
+  text: string;
+  room: string;
+  createdAt: Date;
+  files: { id: string; kind: string; width: number | null; height: number | null }[];
+};
+
+/**
+ * Pages tirées des anciennes notes : la date et la pièce en tête, le texte,
+ * puis les photos deux par ligne. Une note qui ne tient plus passe à la page
+ * suivante. Fonction pure, testée à part.
+ */
+export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => string): PageContent[] {
+  const pages: PageContent[] = [];
+  let page = emptyPage("lines");
+  let y = 70;
+  const M = 70,
+    W = PAGE_W - 2 * M;
+  const flush = () => {
+    pages.push(page);
+    page = emptyPage("lines");
+    y = 70;
+  };
+  const put = (it: Item, h: number) => {
+    if (y + h > PAGE_H - 60 && page.items.length) flush();
+    page.items.push({ ...it, y: round1(y) } as Item);
+    y += h;
+  };
+  for (const n of [...notes].sort((a, b) => +a.createdAt - +b.createdAt)) {
+    const head = LEGACY_DATE.format(n.createdAt) + (n.room ? ` · ${n.room}` : "");
+    put({ t: "text", id: newId(), x: M, y: 0, w: W, size: 20, color: "#1a3f8e", text: head.charAt(0).toUpperCase() + head.slice(1) }, 40);
+    if (n.text) {
+      const size = 26;
+      const h = textHeight(n.text, size, W);
+      // Un texte plus haut qu'une page reste entier : il déborde plutôt que de se couper.
+      put({ t: "text", id: newId(), x: M, y: 0, w: W, size, color: "#1d1d1f", text: n.text }, h + 16);
+    }
+    const photos = n.files.filter((f) => f.kind === "photo");
+    for (let i = 0; i < photos.length; i += 2) {
+      const row = photos.slice(i, i + 2);
+      const cw = (W - 20) / 2;
+      const hs = row.map((f) => Math.min(cw * ((f.height || 3) / (f.width || 4)), 560));
+      const h = Math.max(...hs);
+      if (y + h > PAGE_H - 60 && page.items.length) flush();
+      row.forEach((f, k) => {
+        const w = hs[k] / ((f.height || 3) / (f.width || 4));
+        page.items.push({ t: "photo", id: newId(), file: photoId(f.id), x: round1(M + k * (cw + 20)), y: round1(y), w: round1(w), h: round1(hs[k]) });
+      });
+      y += h + 20;
+    }
+    y += 30;
+  }
+  if (page.items.length || !pages.length) pages.push(page);
+  return pages;
+}
+
+/**
+ * Les notes de l'ancien carnet d'un devis (ProjectNote, 10/12/2026) sont
+ * recopiées une fois dans un carnet rattaché à ce devis. Les anciennes lignes
+ * restent en base, intactes : l'ancien code continue de les lire.
+ */
+export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) {
+  const quotes = await db.quote.findMany({
+    where: {
+      ...(quoteIds ? { id: { in: quoteIds } } : {}),
+      shop,
+      ...(who.owners === null || who.admin ? {} : { ownerId: { in: who.owners } }),
+      notes: { some: {} },
+    },
+    select: { id: true, title: true, ownerId: true },
+    take: 50,
+  });
+  if (!quotes.length) return 0;
+  const done = new Set(
+    (
+      await db.notebook.findMany({
+        where: { legacyQuoteId: { in: quotes.map((q) => q.id) } },
+        select: { legacyQuoteId: true },
+      })
+    ).map((n) => n.legacyQuoteId),
+  );
+  let made = 0;
+  for (const q of quotes) {
+    if (done.has(q.id)) continue;
+    const notes = await db.projectNote.findMany({
+      where: { quoteId: q.id },
+      select: {
+        text: true,
+        room: true,
+        createdAt: true,
+        files: { orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mime: true, name: true, size: true, data: true, width: true, height: true } },
+      },
+    });
+    try {
+      await db.$transaction(async (tx) => {
+        const nb = await tx.notebook.create({
+          data: { ownerId: q.ownerId, quoteId: q.id, legacyQuoteId: q.id, title: cleanTitle(`Notes · ${q.title || "projet"}`) },
+          select: { id: true },
+        });
+        const ids = new Map<string, string>();
+        for (const f of notes.flatMap((n) => n.files)) {
+          const c = await tx.notebookFile.create({
+            data: { notebookId: nb.id, kind: f.kind, mime: f.mime, name: f.name, size: f.size, data: f.data, width: f.width, height: f.height },
+            select: { id: true },
+          });
+          ids.set(f.id, c.id);
+        }
+        const pages = legacyPages(notes, (old) => ids.get(old) ?? old);
+        for (const [i, p] of pages.entries())
+          await tx.notebookPage.create({ data: { notebookId: nb.id, position: i, content: JSON.stringify(p) } });
+      });
+      made++;
+    } catch (e) {
+      // Un autre onglet a fait la reprise en même temps : l'index unique l'a arrêtée ici.
+      if (!(e instanceof Error && /Unique constraint/i.test(e.message))) throw e;
+    }
+  }
+  return made;
+}

@@ -1,0 +1,938 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import {
+  MARKER_COLORS,
+  MARKER_SIZES,
+  PAPERS,
+  PEN_COLORS,
+  PEN_SIZES,
+  TEXT_SIZES,
+  displayTitle,
+  emptyPage,
+  newId,
+  placePhoto,
+  type PageContent,
+  type Paper,
+} from "../../domain/carnet";
+import { FILE_ACCEPT, FILE_MAX_BYTES, PHOTO_MAX_SIDE, acceptedType, formatLabel, formatSize } from "../../domain/notebook";
+import type { NotebookFileView, NotebookView } from "../../services/carnets.server";
+import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
+import { SheetEditor, type Selection, type Tool } from "./SheetEditor";
+
+/**
+ * Carnet libre (Cyril, 10/12/2026) : pages blanches, stylo, surligneur,
+ * gomme, texte et photos. Chaque page s'enregistre seule, peu après le
+ * dernier trait ; hors réseau, elle reste gardée sur l'appareil et repart
+ * au retour de la connexion.
+ */
+
+type Page = { id: string; version: number; content: PageContent };
+type Quote = { id: number; number: string | null; title: string; customer: string; updatedAt: string };
+type Status = { kind: "saved" | "saving" | "offline" | "error" | "conflict"; text?: string };
+type Step = { page: string; before: PageContent; after: PageContent };
+
+const STASH = (page: string) => `mikado-carnet-page:${page}`;
+const FINGER = "mikado-carnet-doigt";
+
+function errorText(e: unknown, fallback: string) {
+  if (e instanceof TypeError) return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
+  return e instanceof Error && e.message ? e.message : fallback;
+}
+
+async function api(id: string, body: Record<string, unknown> | FormData) {
+  const isForm = body instanceof FormData;
+  const res = await fetch(`/app/carnets/${id}/api`, {
+    method: "POST",
+    headers: isForm ? undefined : { "Content-Type": "application/json" },
+    body: isForm ? body : JSON.stringify(body),
+    credentials: "same-origin",
+  });
+  const data = await res.json().catch(() => ({ error: "Réponse illisible du serveur." }));
+  if (!res.ok || data.error) {
+    const err = Error(data.error || "Action impossible.") as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+/** Photo ramenée à 2 000 px de côté au plus, avant l'envoi. */
+async function shrink(file: File): Promise<File> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return file;
+  }
+  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const png = file.type === "image/png";
+  const known = /\.(jpe?g|png|webp)$/i.test(file.name);
+  if (scale === 1 && file.size < 2_500_000 && known) return file;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const type = png && file.size < FILE_MAX_BYTES ? "image/png" : "image/jpeg";
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.86));
+  if (!blob) throw Error("Photo illisible.");
+  const base = file.name && !/^image\.\w+$/i.test(file.name) ? file.name.replace(/\.\w+$/, "") : photoName();
+  return new File([blob], base + (type === "image/png" ? ".png" : ".jpg"), { type });
+}
+
+function photoName() {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `Photo ${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}h${p(d.getMinutes())}`;
+}
+
+function Svg({ children, size = 18 }: { children: ReactNode; size?: number }) {
+  return (
+    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" className="cn-svg">
+      {children}
+    </svg>
+  );
+}
+const icons: Record<Tool | "photo" | "undo" | "redo" | "finger" | "more" | "back" | "plus" | "minus", ReactNode> = {
+  select: <path d="M5 3l10 6-4.5 1.2L13 16l-2 1-2.4-5.6L5 14z" />,
+  pen: <path d="M13.5 3.5l3 3L7 16H4v-3zM11.5 5.5l3 3" />,
+  marker: <path d="M12 3l5 5-6.5 6.5H6v-4.5zM6 14.5L3.5 17h4" />,
+  eraser: <path d="M8 16h9M3.5 12.5l7-7a1.4 1.4 0 0 1 2 0l3 3a1.4 1.4 0 0 1 0 2L11 15H6z M7 9l4.5 4.5" />,
+  text: <path d="M4 5V3.5h12V5M10 3.5v13M7.5 16.5h5" />,
+  photo: <path d="M3 6.5h3l1.5-2h5l1.5 2h3v9.5H3zM10 13.8a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6z" />,
+  undo: <path d="M7 5L3.5 8.5 7 12M3.5 8.5H12a4.5 4.5 0 0 1 0 9H9" />,
+  redo: <path d="M13 5l3.5 3.5L13 12M16.5 8.5H8a4.5 4.5 0 0 0 0 9h3" />,
+  finger: <path d="M8 10V4.5a1.5 1.5 0 0 1 3 0V9l3.6.8a2 2 0 0 1 1.5 2.3L15.3 17H8.5L5.2 12.6a1.4 1.4 0 0 1 2.2-1.7z" />,
+  more: <path d="M5 10h.01M10 10h.01M15 10h.01" strokeWidth={3} />,
+  back: <path d="M12.5 4.5L7 10l5.5 5.5" />,
+  plus: <path d="M10 4v12M4 10h12" />,
+  minus: <path d="M4 10h12" />,
+};
+
+const TOOLS: { key: Tool; label: string }[] = [
+  { key: "select", label: "Sélection" },
+  { key: "pen", label: "Stylo" },
+  { key: "marker", label: "Surligneur" },
+  { key: "eraser", label: "Gomme" },
+  { key: "text", label: "Texte" },
+];
+const ZOOMS = [1, 1.25, 1.5, 2, 2.5];
+
+export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quotes: Quote[] }) {
+  const id = notebook.id;
+  const navigate = useNavigate();
+  const fileUrl = useMemo(() => fileUrlOf(id), [id]);
+  const [pages, setPages] = useState<Page[]>(notebook.pages);
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+  const [files, setFiles] = useState<NotebookFileView[]>(notebook.files);
+  const [title, setTitle] = useState(notebook.title);
+  const [quote, setQuote] = useState(notebook.quote);
+  const [tool, setTool] = useState<Tool>("pen");
+  const [penColor, setPenColor] = useState<string>(PEN_COLORS[0].value);
+  const [markerColor, setMarkerColor] = useState<string>(MARKER_COLORS[0].value);
+  const [penSize, setPenSize] = useState(1);
+  const [markerSize, setMarkerSize] = useState(1);
+  const [textSize, setTextSize] = useState(1);
+  const [finger, setFinger] = useState(true);
+  const [touchy, setTouchy] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [selection, setSelection] = useState<Selection>(null);
+  const [status, setStatus] = useState<Status>({ kind: "saved" });
+  const [notice, setNotice] = useState("");
+  const [panel, setPanel] = useState<"" | "attach" | "files" | "style">("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [uploading, setUploading] = useState("");
+  const [, setTick] = useState(0);
+  const undo = useRef<Step[]>([]);
+  const redo = useRef<Step[]>([]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const sheets = useRef(new Map<string, HTMLDivElement>());
+  const camera = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
+  const docs = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const photoMenu = useRef<HTMLDetailsElement>(null);
+
+  /* ——— Enregistrement ——— */
+  const dirty = useRef(new Set<string>());
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const saving = useRef(false);
+  const halted = useRef(false);
+
+  const flush = useCallback(async () => {
+    if (saving.current || halted.current) return;
+    saving.current = true;
+    try {
+      while (dirty.current.size) {
+        const pageId = dirty.current.values().next().value as string;
+        dirty.current.delete(pageId);
+        const page = pagesRef.current.find((p) => p.id === pageId);
+        if (!page) continue;
+        setStatus({ kind: "saving" });
+        try {
+          const { version } = await api(id, { intent: "save-page", page: pageId, version: page.version, content: page.content });
+          setPages((all) => all.map((p) => (p.id === pageId ? { ...p, version } : p)));
+          pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, version } : p));
+          if (!dirty.current.has(pageId)) {
+            try {
+              localStorage.removeItem(STASH(pageId));
+            } catch {}
+          }
+        } catch (e) {
+          dirty.current.add(pageId);
+          const status = (e as { status?: number }).status;
+          if (e instanceof TypeError || !status || status >= 500) {
+            setStatus({ kind: "offline", text: "Hors ligne : gardé sur cet appareil" });
+            clearTimeout(timer.current);
+            timer.current = setTimeout(flush, 5000);
+          } else {
+            halted.current = true;
+            setStatus({ kind: status === 409 ? "conflict" : "error", text: errorText(e, "Enregistrement impossible.") });
+          }
+          return;
+        }
+      }
+      setStatus({ kind: "saved" });
+    } finally {
+      saving.current = false;
+    }
+  }, [id]);
+
+  const schedule = useCallback(
+    (pageId: string) => {
+      dirty.current.add(pageId);
+      setStatus((s) => (s.kind === "conflict" || s.kind === "error" ? s : { kind: "saving" }));
+      clearTimeout(timer.current);
+      timer.current = setTimeout(flush, 700);
+    },
+    [flush],
+  );
+
+  // Copie sur l'appareil : une page pas encore partie survit à une coupure.
+  const stash = (page: Page, content: PageContent) => {
+    try {
+      localStorage.setItem(STASH(page.id), JSON.stringify({ base: page.version, content }));
+    } catch {}
+  };
+
+  // À l'ouverture : une page restée sur l'appareil (réseau coupé) repart.
+  useEffect(() => {
+    const restored: Page[] = [];
+    for (const p of notebook.pages) {
+      try {
+        const raw = localStorage.getItem(STASH(p.id));
+        if (!raw) continue;
+        const s = JSON.parse(raw);
+        if (s.base === p.version) restored.push({ ...p, content: s.content });
+        else localStorage.removeItem(STASH(p.id));
+      } catch {}
+    }
+    if (restored.length) {
+      setPages((all) => all.map((p) => restored.find((r) => r.id === p.id) ?? p));
+      pagesRef.current = pagesRef.current.map((p) => restored.find((r) => r.id === p.id) ?? p);
+      restored.forEach((p) => schedule(p.id));
+      setNotice("Des traits pris hors ligne ont été repris de cet appareil.");
+    }
+    const onOnline = () => {
+      if (dirty.current.size) flush();
+    };
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (dirty.current.size || saving.current) e.preventDefault();
+    };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("beforeunload", onLeave);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("beforeunload", onLeave);
+      clearTimeout(timer.current);
+      if (dirty.current.size) flush();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Page affichée sans l'enregistrer (geste en cours). */
+  const preview = useCallback((pageId: string, content: PageContent) => {
+    setPages((all) => all.map((p) => (p.id === pageId ? { ...p, content } : p)));
+  }, []);
+
+  /** Page modifiée : gardée dans l'historique, puis enregistrée. */
+  const commit = useCallback(
+    (pageId: string, content: PageContent, before?: PageContent) => {
+      const page = pagesRef.current.find((p) => p.id === pageId);
+      if (!page) return;
+      undo.current.push({ page: pageId, before: before ?? page.content, after: content });
+      if (undo.current.length > 80) undo.current.shift();
+      redo.current = [];
+      pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, content } : p));
+      setPages(pagesRef.current);
+      stash(page, content);
+      schedule(pageId);
+      setTick((t) => t + 1);
+    },
+    [schedule],
+  );
+
+  const travel = (from: typeof undo, to: typeof undo, key: "before" | "after") => {
+    const step = from.current.pop();
+    if (!step) return;
+    to.current.push(step);
+    const page = pagesRef.current.find((p) => p.id === step.page);
+    if (!page) return;
+    pagesRef.current = pagesRef.current.map((p) => (p.id === step.page ? { ...p, content: step[key] } : p));
+    setPages(pagesRef.current);
+    setSelection(null);
+    stash(page, step[key]);
+    schedule(step.page);
+    setTick((t) => t + 1);
+  };
+  const doUndo = () => travel(undo, redo, "before");
+  const doRedo = () => travel(redo, undo, "after");
+
+  /* ——— Doigt et stylet ——— */
+  useEffect(() => {
+    const coarse = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+    setTouchy(coarse);
+    try {
+      const saved = localStorage.getItem(FINGER);
+      if (saved) setFinger(saved === "oui");
+    } catch {}
+  }, []);
+  const chooseFinger = (on: boolean) => {
+    setFinger(on);
+    try {
+      localStorage.setItem(FINGER, on ? "oui" : "non");
+    } catch {}
+  };
+  // Premier trait au stylet : le doigt fait défiler la page, comme dans
+  // GoodNotes. Le réglage reste au choix (bouton « Doigt »).
+  const onPen = useCallback(() => {
+    let chosen: string | null = null;
+    try {
+      chosen = localStorage.getItem(FINGER);
+    } catch {}
+    if (chosen) return;
+    chooseFinger(false);
+    setNotice("Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.");
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  /* ——— Clavier ——— */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, [contenteditable]")) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) doRedo();
+        else doUndo();
+      } else if (mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        doRedo();
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selection) {
+        e.preventDefault();
+        removeSelected();
+      } else if (e.key === "Escape") setSelection(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
+  const removeSelected = () => {
+    if (!selection) return;
+    const page = pagesRef.current.find((p) => p.id === selection.page);
+    if (!page) return;
+    commit(page.id, { ...page.content, items: page.content.items.filter((i) => i.id !== selection.item) });
+    setSelection(null);
+  };
+
+  /* ——— Pages ——— */
+  /** Page au milieu de l'écran : elle reçoit les photos et la page ajoutée. */
+  const currentPage = () => {
+    const box = scroller.current?.getBoundingClientRect();
+    if (!box) return pagesRef.current[0]?.id;
+    const mid = box.top + box.height / 2;
+    let best = pagesRef.current[0]?.id,
+      dist = Infinity;
+    for (const p of pagesRef.current) {
+      const r = sheets.current.get(p.id)?.getBoundingClientRect();
+      if (!r) continue;
+      const d = mid < r.top ? r.top - mid : mid > r.bottom ? mid - r.bottom : 0;
+      if (d < dist) {
+        dist = d;
+        best = p.id;
+      }
+    }
+    return best;
+  };
+
+  const addPage = async (after: string | null, paper?: Paper) => {
+    const ref = pagesRef.current.find((p) => p.id === after) ?? pagesRef.current[pagesRef.current.length - 1];
+    try {
+      const { page } = await api(id, { intent: "add-page", after, paper: paper ?? ref?.content.paper ?? "blank" });
+      const next = [...pagesRef.current];
+      next.splice(page.index, 0, { id: page.id, version: page.version, content: page.content ?? emptyPage() });
+      pagesRef.current = next;
+      setPages(next);
+      requestAnimationFrame(() =>
+        sheets.current.get(page.id)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
+    } catch (e) {
+      setNotice(errorText(e, "Page non ajoutée."));
+    }
+  };
+
+  const deletePage = async (pageId: string) => {
+    try {
+      await api(id, { intent: "delete-page", page: pageId });
+      dirty.current.delete(pageId);
+      try {
+        localStorage.removeItem(STASH(pageId));
+      } catch {}
+      undo.current = undo.current.filter((s) => s.page !== pageId);
+      redo.current = redo.current.filter((s) => s.page !== pageId);
+      pagesRef.current = pagesRef.current.filter((p) => p.id !== pageId);
+      setPages(pagesRef.current);
+    } catch (e) {
+      setNotice(errorText(e, "Page non supprimée."));
+    }
+  };
+
+  const setPaper = (pageId: string, paper: Paper) => {
+    const page = pagesRef.current.find((p) => p.id === pageId);
+    if (page && page.content.paper !== paper) commit(pageId, { ...page.content, paper });
+  };
+
+  /* ——— Photos et documents ——— */
+  const uploadOne = async (file: File) => {
+    const body = new FormData();
+    body.set("intent", "upload");
+    body.set("file", file);
+    return (await api(id, body)).file as NotebookFileView;
+  };
+
+  const addPhotos = async (list: FileList | null) => {
+    const chosen = Array.from(list ?? []);
+    if (!chosen.length) return;
+    const target = currentPage();
+    let done = 0;
+    for (const [n, raw] of chosen.entries()) {
+      setUploading(chosen.length > 1 ? `Envoi des photos ${n + 1}/${chosen.length}…` : "Envoi de la photo…");
+      try {
+        const file = await shrink(raw);
+        if (!acceptedType(file.name) || !/^image\//.test(file.type || "image/"))
+          throw Error(`« ${file.name} » n'est pas une photo lisible (JPEG, PNG ou WebP).`);
+        if (file.size > FILE_MAX_BYTES) throw Error(`« ${file.name} » dépasse 4 Mo.`);
+        const f = await uploadOne(file);
+        setFiles((all) => [...all, f]);
+        const page = pagesRef.current.find((p) => p.id === target);
+        if (page) {
+          const spot = placePhoto(f.width ?? 4, f.height ?? 3, page.content.items.filter((i) => i.t === "photo").length);
+          const item = { t: "photo" as const, id: newId(), file: f.id, ...spot };
+          commit(page.id, { ...page.content, items: [...page.content.items, item] });
+          setTool("select");
+          setSelection({ page: page.id, item: item.id });
+        }
+        done++;
+      } catch (e) {
+        setNotice(errorText(e, "Photo non envoyée."));
+      }
+    }
+    setUploading("");
+    if (done && target) sheets.current.get(target)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const addDocs = async (list: FileList | null) => {
+    for (const raw of Array.from(list ?? [])) {
+      setUploading(`Envoi de « ${raw.name} »…`);
+      try {
+        if (!acceptedType(raw.name)) throw Error(`« ${raw.name} » : format non accepté.`);
+        if (raw.size > FILE_MAX_BYTES) throw Error(`« ${raw.name} » dépasse 4 Mo.`);
+        const f = await uploadOne(raw);
+        setFiles((all) => [...all, f]);
+      } catch (e) {
+        setNotice(errorText(e, "Document non envoyé."));
+      }
+    }
+    setUploading("");
+  };
+
+  const removeFile = async (fileId: string) => {
+    try {
+      await api(id, { intent: "delete-file", file: fileId });
+      setFiles((all) => all.filter((f) => f.id !== fileId));
+    } catch (e) {
+      setNotice(errorText(e, "Document non retiré."));
+    }
+  };
+
+  const toMoodBoard = async (fileId: string) => {
+    try {
+      await api(id, { intent: "to-moodboard", file: fileId });
+      setNotice("Photo ajoutée au mood board du projet.");
+    } catch (e) {
+      setNotice(errorText(e, "Photo non ajoutée au mood board."));
+    }
+  };
+
+  /* ——— Titre, projet, suppression ——— */
+  const saveTitle = async (value: string) => {
+    if (value.trim() === notebook.title.trim() && value === title) return;
+    try {
+      await api(id, { intent: "rename", title: value });
+    } catch (e) {
+      setNotice(errorText(e, "Titre non enregistré."));
+    }
+  };
+
+  const attach = async (quoteId: number | null) => {
+    try {
+      await api(id, { intent: "attach", quote: quoteId });
+      const q = quotes.find((x) => x.id === quoteId);
+      setQuote(q ? { id: q.id, number: q.number, title: q.title, customer: q.customer, status: "draft" } : null);
+      setPanel("");
+      setNotice(q ? `Carnet rattaché à ${projectLabel(q)}.` : "Carnet détaché du projet.");
+    } catch (e) {
+      setNotice(errorText(e, "Rattachement impossible."));
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await api(id, { intent: "delete" });
+      dirty.current.clear();
+      pagesRef.current.forEach((p) => {
+        try {
+          localStorage.removeItem(STASH(p.id));
+        } catch {}
+      });
+      navigate(quote ? `/app/quotes/${quote.id}/carnet` : "/app/carnets", { replace: true });
+    } catch (e) {
+      setNotice(errorText(e, "Carnet non supprimé."));
+    }
+  };
+
+  /* ——— Rendu ——— */
+  const style = {
+    pen: { color: penColor, size: PEN_SIZES[penSize] },
+    marker: { color: markerColor, size: MARKER_SIZES[markerSize] },
+    text: { color: penColor, size: TEXT_SIZES[textSize] },
+  };
+  const colors = tool === "marker" ? MARKER_COLORS : PEN_COLORS;
+  const color = tool === "marker" ? markerColor : penColor;
+  const setColor = tool === "marker" ? setMarkerColor : setPenColor;
+  const sizes = tool === "marker" ? MARKER_SIZES : tool === "text" ? TEXT_SIZES : PEN_SIZES;
+  const size = tool === "marker" ? markerSize : tool === "text" ? textSize : penSize;
+  const setSize = tool === "marker" ? setMarkerSize : tool === "text" ? setTextSize : setPenSize;
+  const styled = tool === "pen" || tool === "marker" || tool === "text";
+  const documents = files.filter((f) => f.kind === "file");
+  const statusText =
+    status.kind === "saved" ? "Enregistré" : status.kind === "saving" ? "Enregistrement…" : status.text || "";
+  const shownTitle = title.trim() || displayTitle("", notebook.createdAt);
+
+  const styleControls = styled && (
+    <>
+      <span className="cn-swatches" role="group" aria-label="Couleur">
+        {colors.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            className="cn-swatch"
+            aria-label={c.label}
+            aria-pressed={color === c.value}
+            title={c.label}
+            onClick={() => setColor(c.value)}
+          >
+            <span style={{ background: c.value }} />
+          </button>
+        ))}
+      </span>
+      <span className="cn-sizes" role="group" aria-label="Épaisseur">
+        {sizes.map((s, n) => (
+          <button
+            key={s}
+            type="button"
+            className="cn-size"
+            aria-label={tool === "text" ? ["Petit", "Moyen", "Grand"][n] : ["Fin", "Moyen", "Épais"][n]}
+            title={tool === "text" ? ["Petit", "Moyen", "Grand"][n] : ["Fin", "Moyen", "Épais"][n]}
+            aria-pressed={size === n}
+            onClick={() => setSize(n)}
+          >
+            {tool === "text" ? (
+              <span className="cn-size-letter" style={{ fontSize: 11 + n * 4 }}>
+                A
+              </span>
+            ) : (
+              <span className="cn-size-dot" style={{ width: 4 + n * 4, height: 4 + n * 4 }} />
+            )}
+          </button>
+        ))}
+      </span>
+    </>
+  );
+
+  return (
+    <main className="cn-editor" style={{ ["--zoom" as string]: zoom }}>
+      <header className="cn-top">
+        <Link className="cn-back" to={quote ? `/app/quotes/${quote.id}/carnet` : "/app/carnets"} title="Retour aux carnets">
+          <Svg>{icons.back}</Svg>
+          <span className="cn-back-label">Carnets</span>
+        </Link>
+        <div className="cn-title">
+          <h1 className="cn-sr">{shownTitle}</h1>
+          <input
+            className="cn-title-input"
+            value={title}
+            placeholder={displayTitle("", notebook.createdAt)}
+            aria-label="Titre du carnet"
+            maxLength={120}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={(e) => saveTitle(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          />
+          <button type="button" className={`cn-project${quote ? "" : " none"}`} onClick={() => setPanel("attach")}>
+            {quote ? projectLabel(quote) : "Sans projet · Rattacher à un projet"}
+          </button>
+        </div>
+        <span className="cn-spacer" />
+        <span className={`cn-status ${status.kind}`} role="status" title={statusText}>
+          <span className="cn-status-dot" aria-hidden="true" />
+          <span className="cn-status-label">{statusText}</span>
+        </span>
+        {status.kind === "conflict" && (
+          <button type="button" className="button compact" onClick={() => location.reload()}>
+            Recharger
+          </button>
+        )}
+        <span className="cn-history">
+          <button type="button" className="cn-icon" onClick={doUndo} disabled={!undo.current.length} aria-label="Annuler" title="Annuler">
+            <Svg>{icons.undo}</Svg>
+          </button>
+          <button type="button" className="cn-icon" onClick={doRedo} disabled={!redo.current.length} aria-label="Rétablir" title="Rétablir">
+            <Svg>{icons.redo}</Svg>
+          </button>
+        </span>
+        <details ref={menu} className="action-menu cn-more">
+          <summary className="cn-icon" aria-label="Autres actions" title="Autres actions">
+            <Svg>{icons.more}</Svg>
+          </summary>
+          <div>
+            <button
+              type="button"
+              onClick={() => {
+                setPanel("files");
+                menu.current?.removeAttribute("open");
+              }}
+            >
+              Documents joints{documents.length ? ` (${documents.length})` : ""}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPanel("attach");
+                menu.current?.removeAttribute("open");
+              }}
+            >
+              {quote ? "Changer de projet" : "Rattacher à un projet"}
+            </button>
+            {quote && <Link to={`/app/quotes/${quote.id}`}>Ouvrir le devis</Link>}
+            {confirmDelete ? (
+              <button type="button" className="danger" onClick={remove}>
+                Confirmer : supprimer « {shownTitle} »
+              </button>
+            ) : (
+              <button type="button" className="danger" onClick={() => setConfirmDelete(true)}>
+                Supprimer le carnet
+              </button>
+            )}
+          </div>
+        </details>
+      </header>
+
+      <div className="cn-toolbar-row">
+        <div className="cn-tools" role="toolbar" aria-label="Outils">
+          {TOOLS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              className="cn-tool"
+              aria-pressed={tool === t.key}
+              aria-label={t.label}
+              title={t.label}
+              onClick={() => {
+                setTool(t.key);
+                if (t.key !== "select") setSelection(null);
+              }}
+            >
+              <Svg size={20}>{icons[t.key]}</Svg>
+            </button>
+          ))}
+          <details ref={photoMenu} className="action-menu cn-photo-menu">
+            <summary className="cn-tool" aria-label="Ajouter une photo" title="Photo">
+              <Svg size={20}>{icons.photo}</Svg>
+            </summary>
+            <div>
+              {touchy && (
+                <button type="button" onClick={() => {
+                    photoMenu.current?.removeAttribute("open");
+                    camera.current?.click();
+                  }}>
+                  Prendre une photo
+                </button>
+              )}
+              <button type="button" onClick={() => {
+                  photoMenu.current?.removeAttribute("open");
+                  gallery.current?.click();
+                }}>
+                {touchy ? "Choisir dans les photos" : "Choisir des photos"}
+              </button>
+            </div>
+          </details>
+        </div>
+        <div className="cn-style">{styleControls}</div>
+        {styled && (
+          <button
+            type="button"
+            className="cn-style-toggle"
+            aria-expanded={panel === "style"}
+            aria-label="Couleur et épaisseur"
+            onClick={() => setPanel(panel === "style" ? "" : "style")}
+          >
+            <span className="cn-style-chip" style={{ background: color }} />
+          </button>
+        )}
+        <span className="cn-spacer" />
+        {touchy && (
+          <button
+            type="button"
+            className="cn-tool cn-finger"
+            aria-pressed={finger}
+            title={finger ? "Le doigt dessine (deux doigts font défiler)" : "Le doigt fait défiler, le stylet dessine"}
+            onClick={() => chooseFinger(!finger)}
+          >
+            <Svg size={20}>{icons.finger}</Svg>
+            <span className="cn-finger-label">Doigt</span>
+          </button>
+        )}
+        <span className="cn-zoom" role="group" aria-label="Zoom">
+          <button
+            type="button"
+            className="cn-icon"
+            aria-label="Dézoomer"
+            disabled={zoom <= ZOOMS[0]}
+            onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
+          >
+            <Svg>{icons.minus}</Svg>
+          </button>
+          <span className="cn-zoom-value">{Math.round(zoom * 100)} %</span>
+          <button
+            type="button"
+            className="cn-icon"
+            aria-label="Zoomer"
+            disabled={zoom >= ZOOMS[ZOOMS.length - 1]}
+            onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
+          >
+            <Svg>{icons.plus}</Svg>
+          </button>
+        </span>
+      </div>
+      {panel === "style" && styled && <div className="cn-style-pop">{styleControls}</div>}
+
+      {(notice || uploading) && (
+        <p className="cn-notice" role="status">
+          {uploading || notice}
+        </p>
+      )}
+
+      <div ref={scroller} className="cn-scroller">
+        {pages.map((p, n) => (
+          <section key={p.id} className="cn-page" aria-label={`Page ${n + 1}`}>
+            <SheetEditor
+              page={p}
+              tool={tool}
+              style={style}
+              finger={finger}
+              scroller={scroller}
+              selection={selection?.page === p.id ? selection : null}
+              onSelect={setSelection}
+              onPreview={preview}
+              onCommit={commit}
+              onPen={onPen}
+              fileUrl={fileUrl}
+              sheetRef={(el) => {
+                if (el) sheets.current.set(p.id, el);
+                else sheets.current.delete(p.id);
+              }}
+              selectionActions={(item) => (
+                <>
+                  {item.t === "photo" && quote && (
+                    <button type="button" onClick={() => toMoodBoard(item.file)}>
+                      Mood board
+                    </button>
+                  )}
+                  {item.t === "photo" && (
+                    <a href={`${fileUrl(item.file)}?telecharger`} download>
+                      Télécharger
+                    </a>
+                  )}
+                  <button type="button" className="danger" onClick={removeSelected}>
+                    Retirer
+                  </button>
+                </>
+              )}
+            />
+            <footer className="cn-page-foot">
+              <span className="cn-page-number">
+                Page {n + 1} / {pages.length}
+              </span>
+              <details className="action-menu cn-page-menu">
+                <summary className="cn-icon" aria-label={`Page ${n + 1} : papier, ajouter, supprimer`}>
+                  <Svg>{icons.more}</Svg>
+                </summary>
+                <div>
+                  <span className="cn-menu-label">Papier</span>
+                  {PAPERS.map((paper) => (
+                    <button
+                      key={paper.value}
+                      type="button"
+                      aria-pressed={p.content.paper === paper.value}
+                      onClick={() => setPaper(p.id, paper.value)}
+                    >
+                      {paper.label}
+                    </button>
+                  ))}
+                  <span className="cn-menu-sep" />
+                  <button type="button" onClick={() => addPage(p.id)}>
+                    Insérer une page après
+                  </button>
+                  {pages.length > 1 && (
+                    <button type="button" className="danger" onClick={() => deletePage(p.id)}>
+                      Supprimer la page
+                    </button>
+                  )}
+                </div>
+              </details>
+            </footer>
+          </section>
+        ))}
+        <button type="button" className="cn-add-page" onClick={() => addPage(null)}>
+          <Svg>{icons.plus}</Svg> Nouvelle page
+        </button>
+      </div>
+
+      <input ref={camera} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
+      <input ref={gallery} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple style={{ display: "none" }} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
+      <input ref={docs} type="file" accept={FILE_ACCEPT} multiple style={{ display: "none" }} onChange={(e) => { addDocs(e.target.files); e.target.value = ""; }} />
+
+      {panel === "attach" && (
+        <AttachDialog quotes={quotes} current={quote?.id ?? null} onPick={attach} onClose={() => setPanel("")} />
+      )}
+      {panel === "files" && (
+        <div className="cn-dialog-backdrop" onClick={(e) => e.target === e.currentTarget && setPanel("")}>
+          <div className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby="cn-files-title">
+            <header>
+              <h2 id="cn-files-title">Documents joints</h2>
+              <button type="button" className="button compact" onClick={() => setPanel("")}>
+                Fermer
+              </button>
+            </header>
+            <p className="cn-dialog-lede">Plans, relevés, devis d'artisans : 4 Mo au plus par fichier.</p>
+            {documents.length ? (
+              <ul className="cn-docs">
+                {documents.map((f) => (
+                  <li key={f.id}>
+                    <span className="cn-doc-badge">{formatLabel(f.name)}</span>
+                    <a href={fileUrl(f.id)} target="_blank" rel="noreferrer" className="cn-doc-name">
+                      {f.name}
+                    </a>
+                    <span className="cn-doc-size">{formatSize(f.size)}</span>
+                    <button type="button" className="button compact" onClick={() => removeFile(f.id)}>
+                      Retirer
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="cn-none">Aucun document joint.</p>
+            )}
+            <button type="button" className="button primary" onClick={() => docs.current?.click()}>
+              Joindre un document
+            </button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function AttachDialog({
+  quotes,
+  current,
+  onPick,
+  onClose,
+}: {
+  quotes: Quote[];
+  current: number | null;
+  onPick: (id: number | null) => void;
+  onClose: () => void;
+}) {
+  const [q, setQ] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const term = q.trim().toLowerCase();
+  const shown = quotes.filter((x) => !term || `${x.number} ${x.title} ${x.customer}`.toLowerCase().includes(term)).slice(0, 60);
+  return (
+    <div className="cn-dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby="cn-attach-title">
+        <header>
+          <h2 id="cn-attach-title">Rattacher à un projet</h2>
+          <button type="button" className="button compact" onClick={onClose}>
+            Fermer
+          </button>
+        </header>
+        <p className="cn-dialog-lede">
+          Le carnet suit alors le projet : on le retrouve depuis le devis. Rien n'en paraît dans le devis ni chez le client.
+        </p>
+        <input
+          ref={input}
+          type="search"
+          className="cn-search"
+          placeholder="Numéro, projet ou client"
+          aria-label="Chercher un projet"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <ul className="cn-quotes">
+          {current !== null && (
+            <li>
+              <button type="button" onClick={() => onPick(null)}>
+                <strong>Sans projet</strong>
+                <span>Détacher le carnet du projet actuel</span>
+              </button>
+            </li>
+          )}
+          {shown.map((x) => (
+            <li key={x.id}>
+              <button type="button" aria-pressed={x.id === current} onClick={() => onPick(x.id)}>
+                <strong>{x.title || "Projet sans nom"}</strong>
+                <span>{[x.number, x.customer].filter(Boolean).join(" · ")}</span>
+              </button>
+            </li>
+          ))}
+          {!shown.length && <li className="cn-none">Aucun projet trouvé.</li>}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
