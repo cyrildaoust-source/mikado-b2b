@@ -54,6 +54,7 @@ model Quote {
   moodBoard       MoodBoard?
   moodImages      MoodImage[]
   notes           ProjectNote[]
+  notebooks       Notebook[]
   shares          QuoteShare[]
   decisions       QuoteDecision[]
   brandOrders     BrandOrder[]
@@ -200,6 +201,7 @@ model User {
   events             ProEvent[]
   favorites          Favorite[]
   projectNotes       ProjectNote[]
+  notebooks          Notebook[]
   favoriteFolders    FavoriteFolder[]
 
   @@index([officeId])
@@ -784,4 +786,59 @@ model AuditLog {
   detail String   @default("{}")
 
   @@index([kind, at])
+}
+
+/// Carnet libre (Cyril, 10/12/2026) : des pages où l'on écrit, dessine au doigt
+/// ou au stylet et pose des photos. Il naît sans projet et se rattache plus
+/// tard à un devis, ou jamais. Remplace le carnet par devis (ProjectNote), dont
+/// les notes sont recopiées une fois dans un carnet rattaché (legacyQuoteId).
+model Notebook {
+  id            String         @id @default(cuid())
+  /// Compte qui l'a créé ; null en démonstration et dans l'admin Shopify.
+  ownerId       Int?
+  owner         User?          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Projet rattaché ; le devis supprimé pour de bon laisse le carnet sans projet.
+  quoteId       Int?
+  quote         Quote?         @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  title         String         @default("")
+  /// Devis dont les anciennes notes ont été recopiées ici (une seule fois).
+  legacyQuoteId Int?           @unique
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  pages         NotebookPage[]
+  files         NotebookFile[]
+
+  @@index([ownerId, updatedAt])
+  @@index([quoteId])
+}
+
+/// Une page : papier, traits, textes et photos posés, en JSON (domain/carnet.ts).
+model NotebookPage {
+  id         String   @id @default(cuid())
+  notebookId String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  position   Int
+  content    String   @default("")
+  /// Augmente à chaque enregistrement : deux appareils ne s'écrasent pas.
+  version    Int      @default(0)
+  updatedAt  DateTime @updatedAt
+
+  @@index([notebookId, position])
+}
+
+/// Photo posée sur une page, ou document joint au carnet (plan, devis d'artisan).
+model NotebookFile {
+  id         String   @id @default(cuid())
+  notebookId String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  kind       String
+  mime       String
+  name       String
+  size       Int
+  data       Bytes
+  width      Int?
+  height     Int?
+  createdAt  DateTime @default(now())
+
+  @@index([notebookId])
 }

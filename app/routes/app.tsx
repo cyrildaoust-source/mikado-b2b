@@ -480,6 +480,21 @@ function ProNav({
           </svg>
           <span className="nav-label">{admin ? "Devis" : "Mes devis"}</span>
         </NavLink>
+        {/* Carnets libres (Cyril, 10/12/2026) : des notes prises à la volée,
+            rattachées à un projet plus tard, ou jamais. */}
+        {canQuote && (
+          <NavLink
+            to="/app/carnets"
+            title="Carnets"
+            className={() => (within("/app/carnets") ? "active" : undefined)}
+          >
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3.5 1.5h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8z" />
+              <path d="M3.5 1.5v13M2 4.5h3M2 8h3M2 11.5h3M7 5h3.5" />
+            </svg>
+            <span className="nav-label">Carnets</span>
+          </NavLink>
+        )}
         {admin && (
           <>
             <NavLink

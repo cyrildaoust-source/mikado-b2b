@@ -1,41 +1,123 @@
-import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Form, Link, redirect, useLoaderData, useNavigation, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, getQuote } from "../services/quotes.server";
-import { quoteSections, reference } from "../domain/quote";
-import { quoteState } from "../services/moodboard.server";
-import { listNotes } from "../services/notebook.server";
-import { Notebook } from "../components/notebook/Notebook";
+import { reference } from "../domain/quote";
+import { displayTitle, updatedLabel } from "../domain/carnet";
+import { attachNotebook, createNotebook, importLegacy, listNotebooks, whoOf } from "../services/carnets.server";
+import { CarnetGrid } from "../components/carnet/CarnetGrid";
+import { Breadcrumb } from "../components/Breadcrumb";
 import { pageTitle } from "../domain/brand";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
-  { title: pageTitle(`Carnet ${data?.number || ""}`) },
+  { title: pageTitle(`Carnets ${data?.number || ""}`) },
 ];
 
 /**
- * Carnet du projet (Cyril, 10/12/2026) : notes, photos prises sur place et
- * documents. À part du devis : rien n'entre dans le devis, son PDF ni la page
- * du client.
+ * Carnets rattachés à un projet (Cyril, 10/12/2026). Le carnet vit à part
+ * (menu « Carnets ») ; d'ici on en ouvre un pour ce projet, ou on y rattache
+ * une note prise avant. Rien n'entre dans le devis, son PDF ni la page du client.
  */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
   const q = await getQuote(c.shop, id);
-  if (q.status === "deleted")
-    throw new Response("Ce devis est à la corbeille.", { status: 404 });
-  const state = await quoteState(q.state);
+  if (q.status === "deleted") throw new Response("Ce devis est à la corbeille.", { status: 404 });
+  const who = whoOf(c);
+  await importLegacy(who, c.shop, [id]).catch((e) => console.error("Reprise de l'ancien carnet", e));
+  const [attached, free] = await Promise.all([
+    listNotebooks(who, { quoteId: id }),
+    listNotebooks(who, { unattached: true }),
+  ]);
   return {
     id,
     number: q.number || reference(id, q.createdAt),
-    project: state.project,
-    rooms: [...new Set(quoteSections(state, { empty: true }).map((s) => s.title))],
-    notes: await listNotes(id),
-    me: c.user?.id || null,
+    project: q.title,
+    attached,
+    free: free.map((n) => ({
+      id: n.id,
+      label: displayTitle(n.title, n.createdAt),
+      when: updatedLabel(n.updatedAt, new Date()),
+    })),
+    me: who.userId,
     now: new Date().toISOString(),
   };
 }
 
-export default function NotebookPage() {
-  const data = useLoaderData<typeof loader>();
-  return <Notebook key={data.id} {...data} />;
+export async function action({ request, params }: ActionFunctionArgs) {
+  const c = await context(request);
+  const id = Number(params.id);
+  await assertQuoteAccess(c.shop, id, ownerScope(c));
+  const who = whoOf(c);
+  const form = await request.formData();
+  const intent = form.get("intent");
+  if (intent === "create") {
+    const n = await createNotebook(who, { shop: c.shop, quoteId: id });
+    return redirect(`/app/carnets/${n.id}`);
+  }
+  if (intent === "attach") {
+    await attachNotebook(who, String(form.get("notebook")), id, c.shop);
+    return { ok: true };
+  }
+  throw new Response("Action inconnue", { status: 400 });
+}
+
+export default function QuoteCarnets() {
+  const { id, number, project, attached, free, me, now } = useLoaderData<typeof loader>();
+  const nav = useNavigation();
+  const busy = nav.state !== "idle" && nav.formMethod === "POST";
+  return (
+    <main className="workspace cn-list-page">
+      <Breadcrumb
+        items={[
+          { label: "Devis", to: "/app/devis" },
+          { label: `${number} · ${project || "Projet"}`, to: `/app/quotes/${id}` },
+          { label: "Carnets" },
+        ]}
+      />
+      <header className="cn-head">
+        <div>
+          <h1>Carnets du projet</h1>
+          <p className="cn-lede">
+            Notes, croquis et photos de ce projet. Rien n'en paraît dans le devis ni chez le client.
+          </p>
+        </div>
+        <div className="cn-head-actions">
+          {free.length > 0 && (
+            <details className="action-menu cn-attach-menu">
+              <summary className="button">Rattacher un carnet</summary>
+              <div>
+                <span className="cn-menu-label">Carnets sans projet</span>
+                <Form method="post">
+                  <input type="hidden" name="intent" value="attach" />
+                  {free.map((n) => (
+                    <button key={n.id} name="notebook" value={n.id} disabled={busy}>
+                      {n.label}
+                      <small className="cn-menu-when">{n.when}</small>
+                    </button>
+                  ))}
+                </Form>
+              </div>
+            </details>
+          )}
+          <Form method="post">
+            <button className="button primary" name="intent" value="create" disabled={busy}>
+              Nouveau carnet
+            </button>
+          </Form>
+        </div>
+      </header>
+      {attached.length ? (
+        <CarnetGrid notebooks={attached} now={now} me={me} showProject={false} />
+      ) : (
+        <div className="cn-empty">
+          <h2>Aucun carnet rattaché</h2>
+          <p>
+            Ouvrez un carnet pour ce projet, ou rattachez une note prise avant, quand le projet n'existait pas
+            encore. Tous vos carnets sont dans <Link to="/app/carnets">Carnets</Link>.
+          </p>
+        </div>
+      )}
+    </main>
+  );
 }

@@ -188,33 +188,44 @@ une requête par clic. Le navigateur ouvre l'archive (`app/domain/zip.ts`) et re
 l'envoi. Un zip téléchargé à la main se dépose de la même façon. Accord de Cyril, partenaire
 Kvadrat, le 26/11/2026.
 
-## Le carnet
+## Les carnets
 
-« Carnet », à côté de « Mood board » en haut du devis (Cyril, 10/12/2026), garde les notes
-du projet : ce qu'on mesure et ce qu'on entend sur place, les photos de visite, les plans et
-les devis d'artisans reçus. Rien du carnet n'entre dans le devis, son PDF ni la page du
-client ; il est visible des personnes qui voient le devis (le bureau, Mikado Deco).
+Un carnet de notes libre, façon carnet papier (Cyril, 10/12/2026) : des pages où l'on écrit,
+dessine au doigt ou à l'Apple Pencil, pose des photos et les annote. Il remplace le carnet par
+devis du matin, jugé trop proche d'une simple ligne de texte. Un carnet naît **sans projet** :
+beaucoup de projets n'aboutissent pas, la note prise à la volée reste. Il se rattache plus tard
+à un devis (projet et client), ou jamais. L'IA (notes vers mood board et devis) est repoussée
+par Cyril.
 
-- Une note : un texte, des photos, des documents, et la pièce du devis qu'elle concerne
-  (« Tout le projet » par défaut). Les notes se rangent par jour, la plus récente en tête,
-  avec l'heure de Bruxelles et le nom de l'auteur quand c'est un collègue.
-- « Prendre une photo » ouvre l'appareil du téléphone ou de la tablette (bouton absent à la
-  souris). « Photos » prend la galerie, « Document » un PDF, Word, Excel, PowerPoint,
-  OpenDocument, DWG, DXF, SketchUp, texte, CSV ou zip. À l'ordinateur, on peut aussi déposer
-  les fichiers sur la note.
-- Les photos sont réduites à 2 000 px dans le navigateur. Chaque fichier part seul et pèse
-  4 Mo au plus (limite d'une requête Vercel) ; 20 fichiers par note, 200 par projet. Un
-  fichier qui n'est pas parti reste dans la note en préparation avec sa raison, et
-  « Réessayer l'envoi » le rattache à la note déjà enregistrée.
-- Filtres : tout, photos, documents, ou une pièce. Une photo s'agrandit d'un toucher ; de
-  là, « Mettre sur le mood board » la copie dans les photos ajoutées du mood board (60 au
-  plus), « Télécharger » la récupère.
-- Photos et PDF s'ouvrent dans l'onglet, les autres formats se téléchargent. Le serveur
-  vérifie l'extension et, pour les photos, les PDF et les formats en archive, le début du
-  fichier. Une photo est servie sous `Content-Security-Policy: sandbox`.
-- Données : tables `ProjectNote` et `ProjectNoteFile` (fichiers en base, comme le mood
-  board). Supprimer le devis supprime son carnet. Code : `app/domain/notebook.ts`,
-  `app/services/notebook.server.ts`, `app/components/notebook/Notebook.tsx`.
+- Entrée « Carnets » du menu (comptes qui font des devis). Filtres : tous, sans projet,
+  rattachés ; recherche sur le titre, le projet et le client. Chaque carte montre la première
+  page.
+- Depuis un devis, « Carnet » ouvre les carnets de ce projet : « Nouveau carnet » en crée un
+  déjà rattaché, « Rattacher un carnet » y range une note prise avant.
+- Outils : sélection (déplacer, agrandir une photo, élargir un texte, retirer), stylo (quatre
+  encres, trois épaisseurs, pression du stylet), surligneur, gomme (efface un trait entier),
+  texte, photo (appareil ou galerie, réduite à 2 000 px avant l'envoi). Papier par page :
+  blanc, lignes, quadrillé, points. Zoom de 100 à 250 %. Annuler et rétablir (aussi au
+  clavier).
+- Doigt et stylet : au départ le doigt dessine (deux doigts font défiler). Au premier trait
+  au stylet, le doigt passe au défilement, comme dans GoodNotes ; le bouton « Doigt » change
+  ce réglage, gardé sur l'appareil.
+- Une photo d'un carnet rattaché se verse au mood board du projet. Les documents (PDF, plans,
+  devis d'artisans) se joignent au carnet, 4 Mo au plus par fichier.
+- Enregistrement page par page, peu après le dernier trait. Hors réseau, la page reste sur
+  l'appareil et part au retour de la connexion. Deux appareils ne s'écrasent pas : la page
+  porte une version, et le second est invité à recharger.
+- Qui voit un carnet : son auteur (l'équipe Mikado Studio entre elle, comme pour les devis),
+  et qui voit le devis rattaché. Le compte Mikado Deco ne lit pas une note libre d'un
+  architecte. Rien n'entre dans le devis, son PDF ni la page du client. Fermé en mode
+  présentation.
+- Un devis supprimé pour de bon laisse ses carnets, sans projet.
+- Reprise : les notes de l'ancien carnet d'un devis (`ProjectNote`) sont recopiées une fois
+  dans un carnet rattaché à ce devis (date et pièce en tête, texte, photos, documents joints),
+  à la première ouverture des carnets. Les anciennes lignes restent en base, intactes.
+- Données : tables `Notebook`, `NotebookPage` (contenu JSON, `app/domain/carnet.ts`),
+  `NotebookFile`. Code : `app/services/carnets.server.ts`, `app/components/carnet/`.
+  Traits : `perfect-freehand` (MIT).
 
 ## Vérification du devis
 
