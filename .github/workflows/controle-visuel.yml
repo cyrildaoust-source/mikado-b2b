@@ -1,0 +1,53 @@
+# Contrôle visuel sur chaque PR (Cyril, 10/12/2026 : « des micro-erreurs comme ça,
+# j'en vois beaucoup »). Ouvre chaque écran de l'outil pro sur téléphone (320 et
+# 390 px), iPad (820 et 1180 px), ordinateur (1024, 1280, 1440 et 1920 px), avec
+# une base de démo aux noms longs, et refuse la PR s'il trouve un nom coupé par
+# « … », un texte qui en chevauche un autre, un mot coupé, un bouton recouvert ou
+# hors de l'écran. Le rapport est joint à l'exécution (« controle-visuel »).
+name: Contrôle visuel
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: controle-visuel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mikado_controle
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/mikado_controle
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@127.0.0.1:5432/mikado_controle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Navigateur du contrôle
+        run: npx playwright install --with-deps chromium
+      - name: Tests
+        run: npm test
+      - name: Contrôle visuel (toutes les largeurs, noms longs)
+        run: bash scripts/controle-visuel-complet.sh
+      - name: Rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: controle-visuel
+          path: controle-visuel.txt
+          if-no-files-found: ignore

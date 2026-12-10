@@ -1783,7 +1783,7 @@ button.catalogue-add:hover:not(:disabled) {
   flex: 1;
   min-width: 0;
 }
-.quote-title input:not([type="checkbox"]) {
+.quote-title :is(input, textarea):not([type="checkbox"]) {
   width: min(640px, 100%);
   min-height: 44px;
   margin: 0 0 0 -9px;
@@ -1795,12 +1795,12 @@ button.catalogue-add:hover:not(:disabled) {
   letter-spacing: inherit;
   color: var(--ink);
 }
-.quote-title input:not([type="checkbox"]):hover,
-.lot-heading input:not([type="checkbox"]):hover {
+.quote-title :is(input, textarea):not([type="checkbox"]):hover,
+.lot-heading :is(input, textarea):not([type="checkbox"]):hover {
   border-color: var(--line);
 }
-.quote-title input:not([type="checkbox"]):focus,
-.lot-heading input:not([type="checkbox"]):focus {
+.quote-title :is(input, textarea):not([type="checkbox"]):focus,
+.lot-heading :is(input, textarea):not([type="checkbox"]):focus {
   border-color: var(--ink);
   background: var(--surface);
 }
@@ -1927,7 +1927,7 @@ s-section > small {
   border-bottom: 1px solid var(--line);
   border-radius: var(--radius) var(--radius) 0 0;
 }
-.lot-heading input:not([type="checkbox"]) {
+.lot-heading :is(input, textarea):not([type="checkbox"]) {
   flex: 1;
   max-width: 420px;
   margin: 0 0 0 -8px;
@@ -3000,7 +3000,7 @@ dialog > p {
     padding: 16px;
     margin-inline: calc(-1 * var(--gutter) / 2);
   }
-  .lot-heading input:not([type="checkbox"]) {
+  .lot-heading :is(input, textarea):not([type="checkbox"]) {
     min-width: 0;
   }
   .product-row > label input:not([type="checkbox"]):not([type="radio"]) {

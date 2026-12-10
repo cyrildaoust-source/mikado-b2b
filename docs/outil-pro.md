@@ -666,8 +666,8 @@ noms n'apparaissent qu'avec lui (06/12/2026). Le contrôle prend la première fi
 catalogue servi, quel qu'il soit.
 
 `npm run controle:visuel` ouvre chaque page (vue architecte, vue Mikado Deco, pages
-publiques) sur ordinateur (1440), portable 13 pouces (1280), petit écran (1024), iPad
-portrait et paysage, téléphone, ouvre les menus et la
+publiques) sur grand écran (1920), ordinateur (1440), portable 13 pouces (1280), petit
+écran (1024), iPad portrait et paysage, téléphone (390 et 320), ouvre les menus et la
 visionneuse photo, fait défiler chaque page et relève :
 
 - `coin-coupe` : un texte rogné par le coin arrondi d'un cadre ;
@@ -690,6 +690,35 @@ style ou un composant d'écran le lance et le joint à sa description. Sans devi
 la base de démo, le contrôle en crée un de sept lignes depuis le catalogue
 (`--sans-devis` l'en empêche) : sans devis ouvert, le volet de la fiche produit et les
 pages du devis n'étaient pas contrôlés, et le recouvrement de la PR 91 est passé.
+
+### Contrôle visuel sur chaque PR (10/12/2026)
+
+Cyril voyait beaucoup de « micro-erreurs » : un nom de devis coupé, un titre de pièce
+qui passe sur la légende, un menu hors de l'écran. Elles ne se voient qu'avec des noms
+longs et sur certaines largeurs. Depuis le 10/12/2026 :
+
+- `scripts/demo-donnees-longues.ts` (`npm run demo:noms-longs`) remplit une base de
+  démo aux noms longs mais plausibles : architecte, bureau, client, trois projets,
+  pièces, produits aux titres et finitions les plus longs du catalogue réaliste.
+- `npm run controle:visuel:complet` remplit cette base, construit l'application, lance
+  les deux serveurs de démo et passe le contrôle sur huit largeurs : téléphone 320 et
+  390, iPad 820 et 1180, ordinateur 1024, 1280, 1440 et 1920 px.
+- `.github/workflows/controle-visuel.yml` le lance sur chaque PR, avec `npm test`. Une
+  PR qui laisse un défaut est marquée en échec ; le rapport est joint à l'exécution.
+
+Le contrôle relève en plus :
+
+- `tronque` : un texte coupé par des points de suspension ou limité en lignes. Un nom,
+  une adresse, un montant se lisent en entier. Seule une barre compacte qui garde le
+  nom entier dans un menu et une infobulle peut couper, marquée
+  `data-coupe-admise="raison"` (barre du bas du catalogue) ;
+- `chevauche` : deux textes d'une même couche posés l'un sur l'autre (un bandeau collant
+  ou un menu ouvert au-dessus de la page ne compte pas) ;
+- `mot-coupe` : un mot partagé sur deux lignes.
+
+Les titres modifiables sur place (nom du projet, nom de pièce) passent par
+`app/components/TitreChamp.tsx` : un champ qui grandit avec son texte au lieu de finir
+en « … ».
 
 ### Noms de classe (06/12/2026)
 
