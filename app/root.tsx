@@ -24,6 +24,7 @@ import delaisCss from "./styles/delais.css?url";
 import ecransCss from "./styles/ecrans.css?url";
 import moodboardEditeurCss from "./styles/moodboard-editeur.css?url";
 import carnetCss from "./styles/carnet.css?url";
+import presentationsEcranCss from "./styles/presentations-ecran.css?url";
 import {
   Links,
   Meta,
@@ -82,6 +83,7 @@ const STYLES = {
     moodboardEditeurCss,
     // Carnet du projet : notes, photos et documents (10/12/2026).
     carnetCss,
+    presentationsEcranCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss],
 };

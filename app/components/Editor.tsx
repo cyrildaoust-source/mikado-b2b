@@ -63,6 +63,7 @@ import {
 } from "./quote/CatalogueBrowser";
 import { chooseFinish } from "./catalog/FinishChooser";
 import { Modal } from "./quote/Modal";
+import { PresentationsModal } from "./quote/PresentationsModal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
 import { fetchPdf } from "../lib/pdf-download";
@@ -228,6 +229,7 @@ export default function Editor({
       | "archive"
       | "policy"
       | "convert"
+      | "documents"
       | null
     >(null),
     [policy, setPolicy] = useState<QuoteState | null>(null),
@@ -1660,6 +1662,13 @@ export default function Editor({
               Carnet
             </Link>
           )}
+          {/* Présentations PDF : inspiration, devis commercial, fiche
+              fournisseur, depuis la version enregistrée (Cyril, 10/12/2026). */}
+          {!embedded && !legacy && q.status !== "deleted" && (
+            <button disabled={busy} onClick={() => setModal("documents")}>
+              Présentations
+            </button>
+          )}
           {q.status === "draft" && ready && !current?.sentAt && (
             <button disabled={busy || dirty} onClick={() => send("sent")}>
               Marquer comme envoyé
@@ -2349,6 +2358,24 @@ export default function Editor({
             </footer>
           </form>
         </Modal>
+      )}
+      {modal === "documents" && (
+        <PresentationsModal
+          quoteId={q.id}
+          version={q.version}
+          versionLabel={
+            current?.publishedNumber
+              ? `Révision ${current.publishedNumber}`
+              : "Version de travail"
+          }
+          published={Boolean(current?.publishedNumber)}
+          dirty={dirty}
+          onPrepare={() => {
+            setModal(null);
+            prepare();
+          }}
+          onClose={() => setModal(null)}
+        />
       )}
       {modal === "pdf" && (
         <Modal title="Préparer le PDF" wide onClose={() => setModal(null)}>

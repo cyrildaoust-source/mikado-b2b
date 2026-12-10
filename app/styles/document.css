@@ -469,3 +469,21 @@
   color: #666;
   font-size: 8px;
 }
+
+/* Présentations PDF (10/12/2026) : réglages du devis commercial. Sans réglage,
+   aucune de ces classes n'est posée et le PDF reste celui d'avant. */
+.b2b-paper.doc-images-large .doc-product {
+  gap: 14px;
+}
+.b2b-paper.doc-images-large .doc-product img {
+  width: 104px;
+  height: 104px;
+  border-color: #ececec;
+}
+.b2b-paper .line-description {
+  color: #444;
+  max-width: 62ch;
+}
+.b2b-paper.doc-images-large table td:nth-child(2) {
+  width: 54%;
+}
