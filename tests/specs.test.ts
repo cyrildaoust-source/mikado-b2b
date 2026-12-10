@@ -75,3 +75,16 @@ test("aucun métachamp, ou « Non renseigné » : aucune section", () => {
     [],
   );
 });
+
+test("une référence vide (objet supprimé ou non publié) ne fait pas tomber la fiche", () => {
+  const m: RawMetafield = {
+    namespace: "shopify",
+    key: "upholstery-material",
+    value: "[]",
+    type: "list.metaobject_reference",
+    definition: { name: "Matériau du revêtement" },
+    references: { nodes: [null, { displayName: "Noir" }] },
+  };
+  const groups = productSpecs([m]);
+  assert.equal(groups.flatMap((g) => g.specs).find((s) => s.label === "Matériau du revêtement")?.value, "Noir");
+});
