@@ -48,5 +48,29 @@ test("les nombres s'additionnent par catégorie, dans l'ordre du menu du site", 
     { type: "Chaises", count: 4 },
     { type: "Vases", count: 2 },
   ]);
-  assert.ok(CATEGORY_NAMES.length <= 41);
+  assert.ok(CATEGORY_NAMES.length <= 42);
+});
+
+test("une fiche au type vague se range d'après son titre", async () => {
+  const { categoryOfProduct } = await import("../app/domain/categories");
+  const a = (title: string) => categoryOfProduct({ productType: "Accessoire", title });
+  assert.equal(a("Accessoire Type 75 Mini jeu de ressorts"), "Accessoires de luminaires");
+  assert.equal(a("Butées de chaise Bistro (Lot de 8)"), "Pièces & accessoires de mobilier");
+  assert.equal(a("Nuancier Velvet"), "Échantillons & nuanciers");
+  assert.equal(a("Photophore Molly Marie (Lot de 3)"), "Bougeoirs, bougies & photophores");
+  assert.equal(a("Accessoire Bonbonnière 02 Josephine"), "Vaisselle & assiettes");
+  assert.equal(a("Serre-livres Compile"), "Étagères et bibliothèques");
+  assert.equal(a("Socle pour Edison The Giant"), "Accessoires de luminaires");
+  assert.equal(a("Accessoire Moving Chain"), OTHER_CATEGORY);
+  // Un type précis l'emporte sur le titre.
+  assert.equal(categoryOfProduct({ productType: "Vase", title: "Accessoire pied" }), "Vases");
+});
+
+test("la recherche du menu passe par les mots de la catégorie, sans accents", async () => {
+  const { categoryKeywords, keywordMatch } = await import("../app/domain/categories");
+  const kw = categoryKeywords(["Cuillère à moka"]);
+  assert.equal(keywordMatch("Couverts", kw["Couverts"], "cuillere a moka"), "cuillère à moka");
+  assert.equal(keywordMatch("Accessoires de luminaires", kw["Accessoires de luminaires"], "abat"), "abat-jour");
+  assert.equal(keywordMatch("Chaises", kw["Chaises"], "chai"), "");
+  assert.equal(keywordMatch("Chaises", kw["Chaises"], "vase"), null);
 });

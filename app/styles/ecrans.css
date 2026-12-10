@@ -2735,3 +2735,10 @@ label > .field-hint,
 .brand-picker-list .picker-find + .picker-group {
   margin-top: 4px;
 }
+/* Catégorie trouvée par un autre mot (« abat-jour ») : le mot, sous le nom. */
+.brand-picker-list .picker-hint {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-style: normal;
+}

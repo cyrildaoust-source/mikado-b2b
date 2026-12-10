@@ -10,7 +10,8 @@
  * Les types listés ci-dessous sont ceux des collections du site (règles
  * « Type de produit égal à », relevées le 10/12/2026). Les autres types
  * passent par REGLES, dans l'ordre ; ce qui ne correspond à rien va dans
- * « Autres ». Rien n'est écrit dans Shopify : le type de chaque fiche reste
+ * « Autres ». Une fiche au type vague (« Accessoire », « Mobilier ») se
+ * range d'après son titre (categoryOfProduct). Rien n'est écrit dans Shopify : le type de chaque fiche reste
  * le même, seul le regroupement change dans l'outil.
  */
 
@@ -93,6 +94,7 @@ export const CATEGORY_GROUPS: { group: string; categories: { name: string; types
       { name: "Salle de bain", types: [] },
       { name: "Enfants & jeux", types: [] },
       { name: "Pièces & accessoires de mobilier", types: [] },
+      { name: "Échantillons & nuanciers", types: [] },
     ],
   },
 ];
@@ -112,6 +114,7 @@ export function foldType(type: string) {
 
 /** Types hors collections du site : premier motif qui correspond, sur le type replié. */
 const REGLES: [RegExp, string][] = [
+  [/echantillon|nuancier/, "Échantillons & nuanciers"],
   [/entretoise de luminaire|abat-jour|ampoule|pied de lampe|rosace|rail d'eclairage|spot|kit led|multiprise|socle lumineux|cordon|cable/, "Accessoires de luminaires"],
   [/borne d'eclairage|mat d'eclairage|lampe solaire|lampe portable/, "Lampes nomades"],
   [/lit de jour|canape/, "Canapés"],
@@ -161,6 +164,8 @@ const EXACT = new Map<string, string>(
   ),
 );
 
+const EXACT_BY_LENGTH = [...EXACT].sort((a, b) => b[0].length - a[0].length);
+
 /** Toutes les catégories, dans l'ordre du menu du site, « Autres » en dernier. */
 export const CATEGORY_NAMES = [
   ...CATEGORY_GROUPS.flatMap((g) => g.categories.map((c) => c.name)),
@@ -175,6 +180,54 @@ export function categoryOf(type: string): string {
   if (exact) return exact;
   for (const [rule, name] of REGLES) if (rule.test(folded)) return name;
   return OTHER_CATEGORY;
+}
+
+/** Titre d'une fiche au type vague : pièces détachées d'abord, puis les
+ * mêmes règles que les types. « Accessoire Type 75 jeu de ressorts »
+ * (Anglepoise) va aux accessoires de luminaires, « Butées de chaise Bistro »
+ * (Fermob) aux pièces de mobilier, « Photophore Molly » aux bougeoirs. */
+const REGLES_TITRE: [RegExp, string][] = [
+  [/echantillon|nuancier/, "Échantillons & nuanciers"],
+  [/parfum|bougie|bobeche|photophore|meche/, "Bougeoirs, bougies & photophores"],
+  [/candles?/, "Bougeoirs, bougies & photophores"],
+  [/\bsofa\b/, "Canapés"],
+  [/footstool/, "Tabourets et bancs"],
+  [/trolley/, "Dessertes et chariots"],
+  [/goblet|bottle|pailles/, "Verres & carafes"],
+  [/breadbasket/, "Vaisselle & assiettes"],
+  [/plant (pot|rack)|\bpot\b/, "Cache-pots & jardinières"],
+  [/flower/, "Vases"],
+  [/wall niche/, "Étagères et bibliothèques"],
+  [/\bbook\b|ceramiques|cartes postales|outils d'architecte/, "Objets décoratifs & cadres"],
+  [/balai|pelle outdoor/, "Accessoires jardin"],
+  [/tapette|filtre|induction/, "Ustensiles & cuisine"],
+  [/flacon distributeur/, "Salle de bain"],
+  [/cache-cables|guide-cables|goulotte|remontee de cables|bloc de prises/, "Pièces & accessoires de mobilier"],
+  [/ressort|joints? toriques?|adaptateur|alimentation|batterie|module (d'eclairage|lumineux|electrique|interieur|led)|diffuseur|\bcables?\b|cordon|interrupteur|driver|fiche de branchement|chargeur|socle de charge|base de chargement|ampoule|lampe de rechange|abat-jour|rosace|douille|bulb|panneau solaire|carte de controle|\\bpiles?\\b|telecommande|socle pour|verre de rechange|ecrou|screw|hex key|kit de cablage|bouton-poussoir|biellette|pivot|pince de bureau|insert de bureau|fixation pour suspension|kit de reparation (electronique|optique|interrupteur|batterie|led)|plateau de charge/, "Accessoires de luminaires"],
+  [/\bpieds?\b|patins?|butees?|embouts?|bouchons de banc|\bvis\b|visserie|clips?|kit de (fixation|vis|raccordement|remplacement)|jeu de vis|plinthe|accoudoirs?|dossier|housse|rallonges?|separateurs?|tiroirs?|couvercle|roulettes|crochets?|insert|connecteurs?|cales|compensateurs|mecanisme|barre frontale|panneau|porte coulissante|ecran de separation|piquet|mats|toile de rechange|fanion|\btubes?\b|repair|reparation|piece|plateau superieur|chariot (de transport|d'empilage)|retouche|aerosol|nettoyant|manchons|protections|lacet|rehausseur|extension|habillage|support mural|pneus|roues|molette|brosse pour|pions d'arret|logo|etiquette pour|systeme de|recharge microbilles|beanbase|protection cover|tabletop/, "Pièces & accessoires de mobilier"],
+];
+
+const VAGUE = new Set(["accessoire", "accessoires", "mobilier", "divers", "autre", "autres"]);
+
+/** Catégorie d'une fiche : son type d'abord ; un type vague ou inconnu se
+ * lit dans le titre. Ce qui reste sans catégorie va dans « Autres ». */
+export function categoryOfProduct(p: { productType: string; title?: string }): string {
+  const byType = categoryOf(p.productType);
+  if (byType && byType !== OTHER_CATEGORY) return byType;
+  if (!p.title) return byType;
+  const title = foldType(p.title).replace(/^accessoires?\s+/, "");
+  // Titre qui commence par un type connu : « Bonbonnière 02 », « Vase Suspendu ».
+  const start = EXACT_BY_LENGTH.find(([t]) => title === t || title.startsWith(`${t} `));
+  if (start) return start[1];
+  for (const [rule, name] of REGLES_TITRE) if (rule.test(title)) return name;
+  for (const [rule, name] of REGLES) if (rule.test(title)) return name;
+  return byType;
+}
+
+/** Un type qui ne dit rien de la fiche : il faut lire son titre. */
+export function isVagueType(type: string) {
+  const folded = foldType(type || "");
+  return !!folded && (VAGUE.has(folded) || categoryOf(type) === OTHER_CATEGORY);
 }
 
 export function isCategory(name: string) {
@@ -207,4 +260,72 @@ export function categoryCounts(typeCounts: { type: string; count: number }[]) {
 /** Groupe du menu (« Sièges », « Luminaires »…) d'une catégorie. */
 export function groupOf(name: string) {
   return CATEGORY_GROUPS.find((g) => g.categories.some((c) => c.name === name))?.group ?? "";
+}
+
+/** Mots de la vie courante qui mènent à une catégorie dans la recherche du
+ * menu (Cyril, 10/12/2026 : « précis mais aussi facilement trouvable »). Les
+ * types de produit de la catégorie s'y ajoutent d'office. */
+const SYNONYMES: Record<string, string[]> = {
+  Chaises: ["chaise", "chaise de bar", "chaise haute"],
+  Canapés: ["sofa", "méridienne", "divan", "lit de jour"],
+  "Sièges de bureau": ["chaise de bureau", "fauteuil de bureau", "siège de travail"],
+  "Chaises longues": ["transat", "bain de soleil", "hamac", "lounge"],
+  "Tabourets et bancs": ["pouf", "tabouret de bar", "repose-pieds", "banquette"],
+  "Tables de salle à manger": ["table à manger", "table de repas", "table extérieure"],
+  "Tables basses et tables d'appoint": ["table de salon", "bout de canapé", "guéridon", "table de nuit"],
+  Bureaux: ["secrétaire", "table de travail"],
+  Suspensions: ["lustre", "plafonnier", "luminaire"],
+  "Lampes de table": ["lampe", "lampe de chevet", "luminaire"],
+  Lampadaires: ["lampe sur pied", "luminaire"],
+  Appliques: ["applique murale", "luminaire"],
+  "Lampes nomades": ["lampe portable", "lampe rechargeable", "lampe sans fil", "lampe solaire"],
+  "Accessoires de luminaires": ["abat-jour", "ampoule", "pied de lampe", "câble", "batterie", "pièce de luminaire", "rechange"],
+  Vases: ["soliflore", "fleurs"],
+  "Bougeoirs, bougies & photophores": ["bougie", "lanterne", "parfum", "diffuseur", "senteur"],
+  "Coussins, plaids & tapis": ["coussin", "plaid", "tapis", "textile"],
+  "Cache-pots & jardinières": ["pot", "plante", "jardinière"],
+  "Objets décoratifs & cadres": ["déco", "décoration", "cadre", "horloge", "affiche", "noël", "sculpture", "papeterie"],
+  "Parasols & ombrages": ["parasol", "ombrage", "extérieur", "jardin"],
+  "Brasero & barbecue": ["barbecue", "grill", "extérieur", "jardin"],
+  "Accessoires jardin": ["jardin", "extérieur", "arrosoir"],
+  "Étagères et bibliothèques": ["étagère", "bibliothèque", "console", "rangement"],
+  "Commodes et buffets": ["armoire", "meuble tv", "rangement", "enfilade"],
+  "Paniers et corbeilles": ["panier", "boîte", "sac", "rangement"],
+  "Patères et porte-manteaux": ["portemanteau", "crochet", "cintre", "entrée"],
+  "Dessertes et chariots": ["chariot", "trolley", "table roulante"],
+  "Vaisselle & assiettes": ["assiette", "bol", "plat", "nappe", "service de table"],
+  "Verres & carafes": ["verre", "carafe", "bar", "vin", "cocktail"],
+  Couverts: ["cuillère", "fourchette", "couteau"],
+  "Mugs, tasses & café": ["tasse", "mug", "café", "thé", "théière"],
+  "Ustensiles & cuisine": ["cuisine", "casserole", "poêle", "planche"],
+  "Lits & linge de maison": ["lit", "matelas", "linge de lit", "drap", "serviette de bain", "rideau"],
+  "Salle de bain": ["salle de bain", "savon", "wc", "porte-serviettes"],
+  "Enfants & jeux": ["enfant", "bébé", "jouet", "jeu", "billard", "baby-foot", "ping-pong"],
+  "Pièces & accessoires de mobilier": ["pièce détachée", "rechange", "piètement", "pied", "patin", "plateau", "kit de montage", "housse"],
+  "Échantillons & nuanciers": ["échantillon", "nuancier", "tissu", "finition", "couleur"],
+};
+
+/** Texte de recherche de chaque catégorie : son nom, ses synonymes et tous
+ * les types de produit qu'elle regroupe (« cuillère à moka » → Couverts). */
+export function categoryKeywords(allTypes: string[]): Record<string, string[]> {
+  const out: Record<string, Set<string>> = {};
+  const add = (name: string, word: string) => (out[name] ||= new Set()).add(word.toLowerCase());
+  for (const g of CATEGORY_GROUPS)
+    for (const c of g.categories) {
+      c.types.forEach((t) => add(c.name, t));
+      (SYNONYMES[c.name] || []).forEach((w) => add(c.name, w));
+    }
+  for (const t of allTypes) {
+    const name = categoryOf(t);
+    if (name && name !== OTHER_CATEGORY) add(name, t);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
+}
+
+/** Le mot de la catégorie qui répond à la recherche, ou "" si c'est le nom
+ * lui-même (ou rien). Comparaison sans accents ni majuscules. */
+export function keywordMatch(name: string, keywords: string[] | undefined, find: string) {
+  const f = foldType(find);
+  if (!f || foldType(name).includes(f)) return "";
+  return (keywords || []).find((k) => foldType(k).includes(f)) ?? null;
 }

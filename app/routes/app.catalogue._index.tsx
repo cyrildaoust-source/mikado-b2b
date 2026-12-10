@@ -64,7 +64,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const page = !!filters.after;
     const [list, facets, families, quotes, openQuote] = await Promise.all([
       listCatalog(c.admin, filters),
-      page ? { vendors: [], types: [] } : catalogFacets(c.admin),
+      page ? { vendors: [], types: [], keywords: {} as Record<string, string[]> } : catalogFacets(c.admin),
       page ? [] : brandFamilies(c.admin, filters.vendors).catch(() => []),
       page ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
       page
@@ -85,7 +85,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return {
       items: [],
       next: null,
-      facets: { vendors: [], types: [] },
+      facets: { vendors: [], types: [], keywords: {} as Record<string, string[]> },
       families: [] as { type: string; count: number }[],
       filters,
       openQuote: null,
@@ -339,7 +339,12 @@ export default function Catalogue() {
             name="famille"
             all="Toutes les catégories"
             plural="catégories"
-            options={familyList.map((f) => ({ value: f.type, count: f.count, group: groupOf(f.type) }))}
+            options={familyList.map((f) => ({
+              value: f.type,
+              count: f.count,
+              group: groupOf(f.type),
+              keywords: facets.keywords?.[f.type],
+            }))}
             selected={filters.types}
             onChange={(form) => apply(form)}
           />

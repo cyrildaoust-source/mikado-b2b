@@ -1,4 +1,4 @@
-import { categoryOf, groupOf } from "../../domain/categories";
+import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/quote";
 import { useEffect, useRef, useState } from "react";
@@ -71,7 +71,7 @@ type Page = {
     imageAlt: string;
   })[];
   next: string | null;
-  facets: { vendors: string[]; types: string[] };
+  facets: { vendors: string[]; types: string[]; keywords?: Record<string, string[]> };
   families: { type: string; count: number }[];
   error: string | null;
 };
@@ -121,7 +121,9 @@ export function CatalogueBrowser({
   // produit se propose en un bouton du bandeau, sans s'appliquer seule.
   // Le bouton propose la catégorie du produit (« Chaises » pour une chaise
   // de bar), comme le menu des catégories.
-  const family = categoryOf(alternative?.family || "");
+  // « Autres » ne dit rien : pas de bouton pour une fiche au type vague.
+  const familyName = categoryOf(alternative?.family || "");
+  const family = familyName === OTHER_CATEGORY ? "" : familyName;
   const taken = new Set(alternative?.taken || []);
   const roomList = alternative?.rooms?.length ? alternative.rooms : savedRooms;
   // Pièce visée, ou produit dont on choisit une alternative ou une option.
@@ -404,7 +406,12 @@ export function CatalogueBrowser({
             name="famille"
             all="Catégories"
             plural="catégories"
-            options={families.map((f) => ({ value: f.type, count: f.count, group: groupOf(f.type) }))}
+            options={families.map((f) => ({
+              value: f.type,
+              count: f.count,
+              group: groupOf(f.type),
+              keywords: data?.facets.keywords?.[f.type],
+            }))}
             selected={types}
             onChange={(form) => apply(form)}
           />

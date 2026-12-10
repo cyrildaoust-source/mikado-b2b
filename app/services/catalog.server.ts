@@ -1,7 +1,15 @@
 import { DEMO_REEL } from "./demo-catalogue-reel";
 import { dashed } from "../domain/quote";
 import { memo } from "./memo.server";
-import { categoryCounts, categoryOf, typesOfCategories } from "../domain/categories";
+import {
+  CATEGORY_NAMES,
+  categoryCounts,
+  categoryKeywords,
+  categoryOf,
+  categoryOfProduct,
+  isVagueType,
+  typesOfCategories,
+} from "../domain/categories";
 import db from "../db.server";
 import { cents } from "../domain/quote";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
@@ -83,7 +91,7 @@ export const CATALOG_PAGE = Math.min(
 
 export function catalogQuery(
   rules: BrandRule[],
-  filters: { vendors?: string[]; type?: string; types?: string[]; q?: string },
+  filters: { vendors?: string[]; type?: string; types?: string[]; ids?: string[]; q?: string },
   status = "status",
 ) {
   const parts = [visibilityQuery(rules, status)];
@@ -91,8 +99,13 @@ export function catalogQuery(
   if (vendors.length)
     parts.push(`(${vendors.map((v) => `vendor:${quoted(v)}`).join(" OR ")})`);
   const types = chosenTypes(filters);
-  if (types.length)
-    parts.push(`(${types.map((t) => `product_type:${quoted(t)}`).join(" OR ")})`);
+  // Une catégorie : ses types, plus les fiches au type vague rangées d'après
+  // leur titre (par identifiant).
+  const ids = filters.ids || [];
+  if (types.length || ids.length)
+    parts.push(
+      `(${[...types.map((t) => `product_type:${quoted(t)}`), ...ids.map((id) => `id:${id}`)].join(" OR ")})`,
+    );
   if (filters.q?.trim()) parts.push(`(${searchPrefix(filters.q)})`);
   return parts.join(" AND ");
 }
@@ -254,6 +267,7 @@ export async function catalogFacets(admin: Admin | null) {
       types: categoryCounts(demoProducts.map((p) => ({ type: p.productType, count: 0 }))).map(
         (c) => c.type,
       ),
+      keywords: categoryKeywords(demoProducts.map((p) => p.productType)),
     };
   const [data, types] = await Promise.all([
     memo("facets", 300000, () =>
@@ -268,8 +282,21 @@ export async function catalogFacets(admin: Admin | null) {
   return {
     vendors: data.productVendors.nodes.filter((v) => v && !hidden.has(v)),
     // Catégories du site (Cyril, 10/12/2026), pas les 700 types Shopify.
-    types: categoryCounts(types.map((type) => ({ type, count: 0 }))).map((c) => c.type),
+    types: await presentCategories(admin, types),
+    keywords: categoryKeywords(types),
   };
+}
+
+/** Catégories qui ont au moins une fiche : par leurs types précis, et par
+ * les fiches au type vague rangées d'après leur titre. */
+async function presentCategories(admin: Admin, types: string[]) {
+  const names = new Set(
+    categoryCounts(types.filter((t) => !isVagueType(t)).map((type) => ({ type, count: 0 }))).map(
+      (c) => c.type,
+    ),
+  );
+  for (const name of (await vagueProducts(admin, types)).keys()) names.add(name);
+  return CATEGORY_NAMES.filter((n) => names.has(n));
 }
 
 /** Tous les types de produit de la boutique (plus de 700 : quatre pages et
@@ -307,9 +334,54 @@ export async function withCategoryTypes<
 >(admin: Admin | null, filters: F): Promise<F> {
   const chosen = chosenTypes(filters);
   if (!chosen.length) return filters;
-  const types = typesOfCategories(chosen, await allProductTypes(admin));
-  // Une catégorie sans aucun type connu ne doit pas ouvrir tout le catalogue.
-  return { ...filters, type: undefined, types: types.length ? types : ["\u0000"] };
+  const all = await allProductTypes(admin);
+  const types = typesOfCategories(chosen, all.filter((t) => !isVagueType(t)));
+  const index = admin ? await vagueProducts(admin, all) : new Map<string, string[]>();
+  const ids = chosen.flatMap((c) => index.get(c) || []);
+  // Une catégorie sans aucune fiche ne doit pas ouvrir tout le catalogue.
+  return {
+    ...filters,
+    type: undefined,
+    types: types.length || ids.length ? types : ["\u0000"],
+    ids,
+  };
+}
+
+/** Fiches au type vague (« Accessoire », « Mobilier », type inconnu des
+ * règles) rangées d'après leur titre : catégorie → identifiants. Gardé une
+ * heure ; quelques centaines de fiches, lues par pages de 250. */
+async function vagueProducts(admin: Admin, all: string[]): Promise<Map<string, string[]>> {
+  const vague = all.filter(isVagueType);
+  if (!vague.length) return new Map();
+  return memo(`vague:${vague.join("|")}`, 3600000, async () => {
+    const out = new Map<string, string[]>();
+    const query = `(status:active OR status:draft) AND (${vague.map((t) => `product_type:${quoted(t)}`).join(" OR ")})`;
+    let after: string | null = null;
+    for (let page = 0; page < 8; page++) {
+      const data: {
+        products: {
+          nodes: { id: string; title: string; productType: string }[];
+          pageInfo: { hasNextPage: boolean; endCursor: string };
+        };
+      } = await gql(
+        admin,
+        `query Vague($query: String!, $after: String) {
+          products(first: 250, after: $after, query: $query) {
+            nodes { id title productType }
+            pageInfo { hasNextPage endCursor }
+          }
+        }`,
+        { query, after },
+      );
+      for (const p of data.products.nodes) {
+        const name = categoryOfProduct(p);
+        out.set(name, [...(out.get(name) || []), p.id.split("/").pop()!]);
+      }
+      if (!data.products.pageInfo.hasNextPage) break;
+      after = data.products.pageInfo.endCursor;
+    }
+    return out;
+  });
 }
 
 /** Catégories des marques choisies, avec le nombre de fiches visibles (jusqu'à 1 000 fiches lues). */
@@ -320,11 +392,17 @@ export async function brandFamilies(
   if (!vendors.length) return [];
   const rules = await brandRules();
   const counts = new Map<string, number>();
-  const add = (t: string) => t && counts.set(t, (counts.get(t) || 0) + 1);
+  // Chaque fiche compte dans sa catégorie (type, ou titre si le type est vague).
+  const add = (p: { productType: string; title?: string }) => {
+    const name = categoryOfProduct(p);
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  };
+  const ordered = () =>
+    CATEGORY_NAMES.filter((n) => counts.has(n)).map((n) => ({ type: n, count: counts.get(n)! }));
   if (!admin) {
     demoProducts
       .filter((p) => vendors.includes(p.vendor) && isVisible(p, rules))
-      .forEach((p) => add(p.productType));
+      .forEach(add);
   } else {
     // Jusqu'à quatre pages de 250 fiches : gardé 5 minutes par choix de marques.
     const query = catalogQuery(rules, { vendors });
@@ -333,14 +411,14 @@ export async function brandFamilies(
       for (let page = 0; page < 4; page++) {
         const data: {
           products: {
-            nodes: { productType: string; vendor: string; status: string }[];
+            nodes: { productType: string; title: string; vendor: string; status: string }[];
             pageInfo: { hasNextPage: boolean; endCursor: string };
           };
         } = await gql(
           admin,
           `query Families($query: String!, $after: String) {
             products(first: 250, after: $after, query: $query) {
-              nodes { productType vendor status }
+              nodes { productType title vendor status }
               pageInfo { hasNextPage endCursor }
             }
           }`,
@@ -348,14 +426,14 @@ export async function brandFamilies(
         );
         data.products.nodes
           .filter((p) => isVisible(p, rules))
-          .forEach((p) => add(p.productType));
+          .forEach(add);
         if (!data.products.pageInfo.hasNextPage) break;
         after = data.products.pageInfo.endCursor;
       }
-      return categoryCounts(sortedCounts(counts));
+      return ordered();
     });
   }
-  return categoryCounts(sortedCounts(counts));
+  return ordered();
 }
 function sortedCounts(counts: Map<string, number>) {
   return [...counts]
@@ -637,7 +715,7 @@ function demoList(
         (p) =>
           !types.length ||
           types.includes(p.productType) ||
-          types.includes(categoryOf(p.productType)),
+          types.includes(categoryOfProduct(p)),
       )
       // Chaque mot cherché doit se trouver, comme dans la recherche Shopify
       // (qui cherche aussi dans les références).
