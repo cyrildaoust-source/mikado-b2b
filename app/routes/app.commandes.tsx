@@ -138,8 +138,10 @@ export default function Orders() {
                 {rows.map(({ p, b }) => (
                   <li key={p.quoteId}>
                     <ProjectName p={p} />
-                    <BrandLines brand={b} quoteId={p.quoteId} editable />
-                    <BrandSchedule brand={b} />
+                    <div className="orders-detail">
+                      <BrandLines brand={b} quoteId={p.quoteId} editable />
+                      {brandStep(b) !== "ordered" && <BrandSchedule brand={b} />}
+                    </div>
                     <BrandControls quoteId={p.quoteId} brand={b} />
                   </li>
                 ))}
