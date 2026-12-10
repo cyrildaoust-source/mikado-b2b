@@ -746,44 +746,6 @@
   color: inherit;
   text-decoration: underline;
 }
-/* Suivi des commandes : réception partielle, délais, motif (constats 36 et 72) */
-.orders-received {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 8px;
-  font-size: 13px;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-.orders-received input[type="number"] {
-  width: 3.6em;
-  min-height: 0;
-  padding: 2px 4px;
-}
-.orders-partial {
-  color: var(--warn, #9a5b00);
-}
-.orders-schedule {
-  margin: 4px 0 0;
-  font-size: 13px;
-}
-.orders-schedule-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px 12px;
-  margin-top: 8px;
-}
-.orders-schedule-form label,
-.orders-reason {
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-}
-.orders-reason {
-  flex: 1 1 260px;
-}
 /* Constat 60 : période du journal et pages. */
 .feed-scope {
   margin: 0 0 12px;
