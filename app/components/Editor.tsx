@@ -10,6 +10,11 @@ import type {
 import type { QuoteFeedbackView } from "../services/feedback.server";
 import type { ProjectOrders } from "../services/orders.server";
 import { FeedbackPanel } from "./quote/FeedbackPanel";
+import {
+  QuoteCheckBanner,
+  QuoteCheckDialog,
+  useQuoteCheck,
+} from "./quote/QuoteCheck";
 import { ProjectOrdersPanel } from "./orders/OrderControls";
 import type { ActiveShare } from "../services/share.server";
 import { ProPrice, usePresentation } from "./ProPrice";
@@ -228,6 +233,7 @@ export default function Editor({
       | "archive"
       | "policy"
       | "convert"
+      | "check"
       | null
     >(null),
     [policy, setPolicy] = useState<QuoteState | null>(null),
@@ -253,6 +259,15 @@ export default function Editor({
         q.conversion?.status || "",
       ),
     sections = quoteSections(s, { empty: true });
+  // Vérification du devis (Cyril, 10/12/2026) : prix du catalogue relus à
+  // l'ouverture d'un devis modifiable ; le bandeau dit ce qui a changé.
+  const checker = useQuoteCheck(q.id, s, !locked);
+  const [checkNote, setCheckNote] = useState("");
+  useEffect(() => {
+    if (!checkNote) return;
+    const t = setTimeout(() => setCheckNote(""), 12000);
+    return () => clearTimeout(t);
+  }, [checkNote]);
   const current = q.revisions.find(
       (r) => r.version === q.version && r.publishedNumber,
     ),
@@ -1685,6 +1700,16 @@ export default function Editor({
                   {legacy ? "Créer une copie B2B" : "Dupliquer le devis"}
                 </button>
               )}
+              {!locked && (
+                <button
+                  onClick={() => {
+                    checker.refresh();
+                    setModal("check");
+                  }}
+                >
+                  Vérifier le devis
+                </button>
+              )}
               {ready && !locked && (
                 <button
                   disabled={busy || dirty}
@@ -1764,6 +1789,17 @@ export default function Editor({
       {q.status === "draft" && ready && !dirty && current?.sentAt && (
         <p className="muted">
           {`Envoi déclaré le ${new Date(current.sentAt).toLocaleDateString("fr-BE")}.`}
+        </p>
+      )}
+      {!locked && (
+        <QuoteCheckBanner
+          check={checker.check}
+          onOpen={() => setModal("check")}
+        />
+      )}
+      {checkNote && (
+        <p role="status" className="quote-check-done">
+          {checkNote}
         </p>
       )}
       {decision && (
@@ -2478,6 +2514,31 @@ export default function Editor({
             </button>
           </footer>
         </Modal>
+      )}
+      {modal === "check" && (
+        <QuoteCheckDialog
+          state={s}
+          checker={checker}
+          locked={locked}
+          frozen={ready}
+          onClose={() => setModal(null)}
+          onApply={(next, summary) => {
+            change(next, true);
+            setModal(null);
+            setCheckNote(
+              `${summary} ${ready ? "Préparez le PDF de la nouvelle version pour l’envoyer." : ""}`.trim(),
+            );
+          }}
+          onReplace={
+            onCatalogueTarget
+              ? (item) => {
+                  const g = s.groups.find((x) => x.id === item.groupId);
+                  setModal(null);
+                  if (g) aim(g, "alternative");
+                }
+              : undefined
+          }
+        />
       )}
       {modal === "archive" && (
         <Modal title="Archiver ce devis ?" onClose={() => setModal(null)}>
