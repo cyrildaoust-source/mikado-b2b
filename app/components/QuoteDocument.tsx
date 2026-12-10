@@ -20,6 +20,12 @@ import { safeImage } from "./LegacyQuoteDocument";
 import { SALES_TERMS_NOTICE, SALES_TERMS_URL } from "../domain/legal";
 import type { Seller } from "../domain/seller";
 import { sellerLines, safeLogo, sellerVatLabel } from "../domain/seller";
+import {
+  DOCUMENT_MODELS,
+  plainText,
+  showsSubtotals,
+  type DocumentOptions,
+} from "../domain/documents";
 export function QuoteDocument({
   state: raw,
   number,
@@ -28,7 +34,10 @@ export function QuoteDocument({
   issuedAt,
   seller,
   logoSrc,
+  layout = DOCUMENT_MODELS.commercial.defaults,
 }: {
+  /** Réglages du devis commercial (présentations PDF) ; par défaut, le PDF figé. */
+  layout?: DocumentOptions;
   seller?: Seller;
   /** Adresse du logo quand il n'est pas lu dans la révision (page en ligne). */
   logoSrc?: string;
@@ -40,8 +49,14 @@ export function QuoteDocument({
   calculation?: Calculation | null;
 }) {
   const s = raw.schemaVersion === 1 ? raw : clientView(raw),
-    showDiscount = !s.hideDiscounts,
-    cols = showDiscount ? 6 : 5;
+    linePrices = layout.prices === "lines",
+    showDiscount = !s.hideDiscounts && linePrices,
+    // Prix par produit : prix unitaire, remise, montant. Total par pièce : une
+    // colonne de montant pour les sous-totaux. Total seul : aucune colonne de prix.
+    cols = linePrices ? (showDiscount ? 6 : 5) : layout.prices === "rooms" ? 4 : 3,
+    subtotals = showsSubtotals(layout),
+    roomAmounts = layout.prices !== "total",
+    showAll = layout.alternatives;
   if (s.schemaVersion === 1)
     return (
       <LegacyQuoteDocument
@@ -97,24 +112,34 @@ export function QuoteDocument({
     selected: boolean,
     caption: string,
     alone = false,
-  ) => (
+  ) =>
+    !selected && !showAll ? null : (
     <Fragment key={i.id}>
     <tr className={`${selected ? "retained" : "excluded"}${i.parts?.length ? " lot-head" : ""}`}>
       <td>{rep}</td>
       <td>
         <div className="doc-product">
-          {safeImage(i.image) && <img src={safeImage(i.image)} alt="" />}
+          {layout.images !== "none" && safeImage(i.image) && (
+            <img src={safeImage(i.image)} alt="" />
+          )}
           <div>
             <strong>{i.name}</strong>
-            <small>
-              {i.parts?.length
-                ? `Lot de ${i.parts.length} produit${i.parts.length > 1 ? "s" : ""}`
-                : i.sku}
-            </small>
+            {(i.parts?.length || layout.references) && (
+              <small>
+                {i.parts?.length
+                  ? `Lot de ${i.parts.length} produit${i.parts.length > 1 ? "s" : ""}`
+                  : i.sku}
+              </small>
+            )}
             {!i.variantId && i.detail && (
               <p className="preline line-detail">{i.detail}</p>
             )}
-            {!alone && (
+            {layout.descriptions && i.variantId && plainText(i.detail) && (
+              <p className="preline line-detail line-description">
+                {plainText(i.detail)}
+              </p>
+            )}
+            {!alone && showAll && (
               <>
                 <small className="choice-label">
                   {selected
@@ -128,6 +153,9 @@ export function QuoteDocument({
         </div>
       </td>
       <td>{i.qty}</td>
+      {layout.prices === "rooms" && <td />}
+      {linePrices && (
+      <>
       <td>{i.priceConfirmed ? money(i.price) : "À vérifier"}</td>
       {showDiscount && <td>{i.discount ? `${i.discount} %` : "—"}</td>}
       <td>
@@ -144,21 +172,25 @@ export function QuoteDocument({
           </>
         )}
       </td>
+      </>
+      )}
     </tr>
     {/* Lot : ses produits en sous-lignes grises, sans prix propre. */}
-    {i.parts?.map((p) => (
+    {i.parts?.map((p) => (!selected && !showAll ? null :
       <tr key={p.id} className={`lot-part-row ${selected ? "retained" : "excluded"}`}>
         <td />
         <td colSpan={cols - 1}>
           {p.qty * i.qty} × {p.name}
-          {p.sku && <> · {p.sku}</>}
+          {layout.references && p.sku && <> · {p.sku}</>}
         </td>
       </tr>
     ))}
     </Fragment>
   );
   return (
-    <article className="paper b2b-paper">
+    <article
+      className={`paper b2b-paper${layout.images === "large" ? " doc-images-large" : ""}`}
+    >
       <div className="paperheader">
         <div>
           {(logoSrc || safeLogo(seller?.logo)) && (
@@ -224,11 +256,11 @@ export function QuoteDocument({
         </span>
       </div>
       <p className="doc-tax-note">
-        {showDiscount ? "Devis B2B : tous" : "Tous"} les prix sont exprimés hors TVA, sauf le total TVAC et
+        {!s.hideDiscounts ? "Devis B2B : tous" : "Tous"} les prix sont exprimés hors TVA, sauf le total TVAC et
         les échéances de paiement. Seuls les produits et options retenus entrent
         dans le total.
       </p>
-      {sections.length > 1 && (
+      {sections.length > 1 && subtotals && (
         <nav className="doc-lot-summary" aria-label="Sommaire des pièces">
           <strong>Sommaire des pièces</strong>
           {sections.map((section, index) => (
@@ -258,9 +290,9 @@ export function QuoteDocument({
             <th>POS.</th>
             <th>PRODUIT / DESCRIPTION</th>
             <th>QTÉ</th>
-            <th>PRIX UNITAIRE</th>
+            {linePrices && <th>PRIX UNITAIRE</th>}
             {showDiscount && <th>REMISE</th>}
-            <th>MONTANT</th>
+            {layout.prices !== "total" && <th>MONTANT</th>}
           </tr>
         </thead>
         <tbody>
@@ -283,7 +315,7 @@ export function QuoteDocument({
                       `${sectionIndex + 1}.${index + 1}${n ? String.fromCharCode(64 + n) : ""}`,
                       g.selected === i.id,
                       n
-                        ? `Alternative à ${g.items[0].name} · Écart ${signedMoney(lineTotal(i) - lineTotal(g.items[0]))}${i.qty !== g.items[0].qty ? " · Quantité différente" : ""}`
+                        ? `Alternative à ${g.items[0].name}${linePrices ? ` · Écart ${signedMoney(lineTotal(i) - lineTotal(g.items[0]))}` : ""}${i.qty !== g.items[0].qty ? " · Quantité différente" : ""}`
                         : "Proposition de base",
                       g.items.length === 1,
                     ),
@@ -300,6 +332,7 @@ export function QuoteDocument({
                     )}
                 </Fragment>
               ))}
+              {subtotals && (
               <tr className="section-total">
                 <td colSpan={cols - 1}>Sous-total {section.title}</td>
                 <td>
@@ -313,6 +346,7 @@ export function QuoteDocument({
                   )}
                 </td>
               </tr>
+              )}
             </Fragment>
           ))}
           {prestations.length > 0 && (
@@ -329,7 +363,7 @@ export function QuoteDocument({
               e.selected,
               e.chargePercent === null
                 ? "Prestation"
-                : `Frais ${e.chargePercent} % sur les produits retenus${showDiscount ? " après remises" : ""}`,
+                : `Frais ${e.chargePercent} % sur les produits retenus${!s.hideDiscounts ? " après remises" : ""}`,
             ),
           )}
         </tbody>
@@ -364,7 +398,7 @@ export function QuoteDocument({
         </div>
         <div className="docsummary">
           <h3>RÉCAPITULATIF DU PROJET</h3>
-          {sections.map((section) => (
+          {roomAmounts && sections.map((section) => (
             <div key={section.id}>
               <span>{section.title}</span>
               <span>

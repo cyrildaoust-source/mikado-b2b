@@ -1,0 +1,261 @@
+// Présentations PDF d'un devis (Cyril, 10/12/2026) : inspiration, devis
+// commercial personnalisé et fiche de commande fournisseur, rendues à la
+// demande depuis une version enregistrée. Rien n'est conservé en base : la
+// révision figée garde son PDF d'origine, intact.
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement, type ReactElement } from "react";
+import inter400 from "../../public/fonts/inter-400.woff2?inline";
+import inter700 from "../../public/fonts/inter-700.woff2?inline";
+import presentationsCss from "../styles/presentations.css?raw";
+import db from "../db.server";
+import { getQuote } from "./quotes.server";
+import { documentSeller } from "./seller.server";
+import { launchBrowser } from "./browser.server";
+import { documentChrome, documentCss } from "./pdf.server";
+import { getMood, moodImages } from "./moodboard.server";
+import { quoteSchema, quoteSections, reference, type QuoteState } from "../domain/quote";
+import type { Seller } from "../domain/seller";
+import { projectPages, roomOf } from "../domain/moodboard";
+import {
+  DOCUMENT_MODELS,
+  coverPhotos,
+  type DocumentKind,
+  type DocumentOptions,
+} from "../domain/documents";
+import { QuoteDocument } from "../components/QuoteDocument";
+import { DocumentCover } from "../components/documents/DocumentCover";
+import { InspirationDocument, type BoardImage } from "../components/documents/InspirationDocument";
+import { SupplierDocument } from "../components/documents/SupplierDocument";
+
+const fonts = (css: string) =>
+  css.replaceAll("/fonts/inter-400.woff2", inter400).replaceAll("/fonts/inter-700.woff2", inter700);
+const PRESENTATIONS_CSS = fonts(presentationsCss);
+
+const esc = (v: string) =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Réponse d'image servie au navigateur de rendu à la place du CDN (essais hors réseau). */
+export type Fulfill = (url: string) => Promise<{ body: Buffer; contentType: string } | null>;
+
+export type DocumentSource = {
+  state: QuoteState;
+  seller: Seller | null;
+  number: string;
+  /** « R2 » ou « v7 », pour le nom de fichier. */
+  fileVersion: string;
+  /** « Révision 2 » ou « Version de travail ». */
+  versionLabel: string;
+  issuedAt: Date | null;
+  published: boolean;
+  quoteId: number;
+};
+
+/** Version enregistrée d'un devis, telle que le PDF la lit. */
+export async function documentSource(shop: string, id: number, version: number): Promise<DocumentSource> {
+  const q = await getQuote(shop, id);
+  const r = await db.revision.findUnique({ where: { quoteId_version: { quoteId: id, version } } });
+  if (!r) throw new Response("Version introuvable", { status: 404 });
+  const state = quoteSchema.parse(JSON.parse(r.state));
+  if (state.schemaVersion !== 2)
+    throw new Response("Ancien devis : seul son PDF d’origine est disponible.", { status: 409 });
+  const seller: Seller | null = r.documentMeta
+    ? JSON.parse(r.documentMeta)
+    : await documentSeller(q.ownerId).catch(() => null);
+  return {
+    state,
+    seller,
+    number: q.number || reference(id, q.createdAt),
+    fileVersion: r.publishedNumber ? `R${r.publishedNumber}` : `v${version}`,
+    versionLabel: r.publishedNumber ? `Révision ${r.publishedNumber}` : "Version de travail",
+    issuedAt: r.issuedAt,
+    published: !!r.publishedNumber,
+    quoteId: id,
+  };
+}
+
+/** Planches non vides du mood board, dans l'ordre des pièces, en JPEG intégré. */
+async function boardImages(quoteId: number, state: QuoteState): Promise<BoardImage[]> {
+  const mood = await getMood(quoteId);
+  const rooms = new Set(quoteSections(state).map((s) => s.id));
+  const pages = projectPages(mood.boards, [...rooms]).filter((b) => b.items.length && rooms.has(roomOf(b)));
+  if (!pages.length) return [];
+  const shots = await moodImages(quoteId, pages, 1);
+  const { default: sharp } = await import("sharp");
+  return Promise.all(
+    shots.map(async (png, i) => {
+      const jpeg = await sharp(png).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+      return { room: roomOf(pages[i]), src: `data:image/jpeg;base64,${jpeg.toString("base64")}` };
+    }),
+  );
+}
+
+const html = (css: string, body: ReactElement, page: string) =>
+  `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${css}@page{${page}}</style></head><body>${renderToStaticMarkup(body)}</body></html>`;
+
+/** Pied de la présentation inspiration : projet et émetteur à gauche, page à droite. */
+function deckChrome(src: DocumentSource) {
+  const left = [src.state.project, src.seller?.name || "Mikado Deco"].filter(Boolean).map(esc).join(" · ");
+  return {
+    headerTemplate: "<span></span>",
+    footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;color:#8d8a83;width:100%;margin:0 16mm;display:flex;justify-content:space-between;gap:12px;letter-spacing:.04em"><span>${left}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+  };
+}
+
+async function render(
+  pages: { html: string; pdf: Parameters<import("playwright").Page["pdf"]>[0] }[],
+  fulfill?: Fulfill,
+) {
+  const browser = await launchBrowser();
+  const deadline = setTimeout(() => void browser.close().catch(() => {}), 50000);
+  try {
+    const page = await browser.newPage();
+    // Photos du CDN Shopify seulement ; tout le reste est intégré au document.
+    await page.route("**/*", async (route) => {
+      try {
+        const u = new URL(route.request().url());
+        if (u.protocol !== "https:" || u.hostname !== "cdn.shopify.com") return route.abort();
+        if (!fulfill) return route.continue();
+        const r = await fulfill(u.toString());
+        return r ? route.fulfill({ body: r.body, contentType: r.contentType }) : route.abort();
+      } catch {
+        return route.abort();
+      }
+    });
+    const parts: Uint8Array[] = [];
+    for (const p of pages) {
+      await page.setContent(p.html, { waitUntil: "networkidle", timeout: 25000 });
+      await page.evaluate(() => document.fonts.ready);
+      parts.push(await page.pdf({ printBackground: true, ...p.pdf }));
+    }
+    if (parts.length === 1) return Buffer.from(parts[0]);
+    const { PDFDocument } = await import("pdf-lib");
+    const out = await PDFDocument.create();
+    for (const bytes of parts) {
+      const doc = await PDFDocument.load(bytes);
+      for (const pg of await out.copyPages(doc, doc.getPageIndices())) out.addPage(pg);
+    }
+    return Buffer.from(await out.save());
+  } finally {
+    clearTimeout(deadline);
+    await browser.close();
+  }
+}
+
+/** Le PDF d'une présentation, à partir d'une version déjà lue. */
+export async function renderDocument(
+  src: DocumentSource,
+  kind: DocumentKind,
+  o: DocumentOptions,
+  opts: { fulfill?: Fulfill; boards?: BoardImage[] } = {},
+): Promise<Buffer> {
+  const model = DOCUMENT_MODELS[kind];
+  const landscape = model.landscape;
+  const boards =
+    kind === "inspiration" && o.moodboard ? (opts.boards ?? (await boardImages(src.quoteId, src.state))) : [];
+  const cover = o.cover
+    ? {
+        html: html(
+          PRESENTATIONS_CSS,
+          createElement(DocumentCover, {
+            state: src.state,
+            title: kind === "commercial" ? "Devis" : "Présentation du projet",
+            number: src.number,
+            versionLabel: src.versionLabel,
+            issuedAt: src.issuedAt,
+            seller: src.seller,
+            photos: coverPhotos(src.state, 3),
+            hero: boards[0]?.src,
+            landscape,
+            validity: kind === "commercial",
+          }),
+          `size:A4 ${landscape ? "landscape" : "portrait"};margin:0`,
+        ),
+        pdf: { format: "A4", landscape, margin: { top: "0", right: "0", bottom: "0", left: "0" } },
+      }
+    : null;
+  let body: { html: string; pdf: Parameters<import("playwright").Page["pdf"]>[0] };
+  if (kind === "commercial") {
+    body = {
+      html: html(
+        documentCss,
+        createElement(QuoteDocument, {
+          state: src.state,
+          seller: src.seller ?? undefined,
+          issuedAt: src.issuedAt,
+          number: src.number,
+          version: Number(src.fileVersion.slice(1)) || 1,
+          layout: o,
+        }),
+        "size:A4",
+      ),
+      pdf: {
+        format: "A4",
+        displayHeaderFooter: true,
+        ...documentChrome(src.number, src.seller),
+        margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+      },
+    };
+  } else if (kind === "inspiration") {
+    body = {
+      html: html(
+        PRESENTATIONS_CSS,
+        createElement(InspirationDocument, {
+          state: src.state,
+          options: o,
+          boards,
+          number: src.number,
+          versionLabel: src.versionLabel,
+        }),
+        "size:A4 landscape",
+      ),
+      pdf: {
+        format: "A4",
+        landscape: true,
+        displayHeaderFooter: true,
+        ...deckChrome(src),
+        margin: { top: "14mm", bottom: "15mm", left: "16mm", right: "16mm" },
+      },
+    };
+  } else {
+    body = {
+      html: html(
+        PRESENTATIONS_CSS,
+        createElement(SupplierDocument, {
+          state: src.state,
+          options: o,
+          number: src.number,
+          versionLabel: src.versionLabel,
+          issuedAt: src.issuedAt,
+          seller: src.seller,
+        }),
+        "size:A4",
+      ),
+      pdf: {
+        format: "A4",
+        displayHeaderFooter: true,
+        ...documentChrome(`Fiche fournisseur · ${src.number}`, src.seller),
+        margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+      },
+    };
+  }
+  return render(cover ? [cover, body] : [body], opts.fulfill);
+}
+
+// Un rendu à la fois par instance, quatre demandes en attente au plus.
+let tail: Promise<unknown> = Promise.resolve();
+let waiting = 0;
+export async function presentationPdf(src: DocumentSource, kind: DocumentKind, o: DocumentOptions) {
+  if (waiting >= 4)
+    throw new Response("Plusieurs PDF sont en cours. Réessayez dans quelques instants.", {
+      status: 503,
+      headers: { "Retry-After": "5" },
+    });
+  waiting += 1;
+  const job = tail.catch(() => {}).then(() => renderDocument(src, kind, o));
+  tail = job;
+  try {
+    return await job;
+  } finally {
+    waiting -= 1;
+  }
+}

@@ -1,0 +1,701 @@
+/*
+ * Présentations PDF (Cyril, 10/12/2026) : couverture, présentation inspiration
+ * et fiche de commande fournisseur. Feuille propre au rendu Chromium des PDF,
+ * jamais chargée dans l'outil. Le devis commercial garde document.css.
+ *
+ * Ton des documents d'un bureau d'architecture : encre, papier légèrement
+ * chaud derrière les photos, filets fins. Pas de bleu Mikado : le document
+ * porte l'identité de l'émetteur (bureau ou Mikado Deco).
+ */
+@font-face {
+  font-family: MikadoInter;
+  src: url(/fonts/inter-400.woff2) format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: MikadoInter;
+  src: url(/fonts/inter-700.woff2) format("woff2");
+  font-weight: 700;
+}
+:root {
+  --ink: #16181a;
+  --soft: #5f5d58;
+  --faint: #8d8a83;
+  --rule: #dcd8d0;
+  --paper: #f4f2ee;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: MikadoInter, Arial, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+img {
+  display: block;
+}
+.preline {
+  white-space: pre-line;
+}
+.muted {
+  color: var(--soft);
+}
+.eyebrow {
+  font-size: 9pt;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+/* ------------------------------------------------------------------ */
+/* Couverture : page entière, sans marge                               */
+/* ------------------------------------------------------------------ */
+.cover {
+  display: grid;
+  overflow: hidden;
+  background: #fff;
+}
+.cover-portrait {
+  width: 210mm;
+  height: 297mm;
+  grid-template-rows: 170mm 1fr;
+}
+/* Paysage : l'image en 16:9 sur toute la largeur, le texte en bandeau dessous. */
+.cover-landscape {
+  width: 297mm;
+  height: 210mm;
+  grid-template-rows: 167mm 1fr;
+}
+.cover-photos {
+  display: grid;
+  gap: 0.3mm;
+  overflow: hidden;
+  min-height: 0;
+}
+.cover-photos > * {
+  min-height: 0;
+  min-width: 0;
+}
+/* Photos de produit : entières, sur fond blanc, séparées par un filet. */
+.cover-photos {
+  background: var(--rule);
+}
+.cover-photos img,
+.cover-blank {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 8mm;
+  background: #fff;
+}
+.cover-blank {
+  background: var(--paper);
+}
+.cover-photos-hero img {
+  object-fit: cover;
+  padding: 0;
+}
+.cover-photos-2 {
+  grid-template-columns: 1fr 1fr;
+}
+.cover-photos-3 {
+  grid-template-columns: 1.5fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.cover-photos-3 img:first-child {
+  grid-row: span 2;
+}
+.cover-landscape .cover-photos-3 {
+  grid-template-columns: 1.6fr 1fr 1fr;
+  grid-template-rows: 1fr;
+}
+.cover-landscape .cover-photos-3 img:first-child {
+  grid-row: auto;
+}
+.cover-text {
+  display: flex;
+  flex-direction: column;
+  padding: 13mm 16mm 12mm;
+  min-height: 0;
+}
+.cover-landscape .cover-text {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "title brand"
+    "title meta"
+    "title seller";
+  column-gap: 12mm;
+  padding: 8mm 16mm 7mm;
+}
+.cover-brand strong {
+  font-size: 11pt;
+  letter-spacing: 0.04em;
+}
+.cover-landscape .cover-brand {
+  grid-area: brand;
+  justify-self: end;
+}
+.cover-landscape .cover-brand strong {
+  font-size: 9pt;
+}
+.cover-logo {
+  max-width: 48mm;
+  max-height: 16mm;
+  object-fit: contain;
+}
+.cover-landscape .cover-logo {
+  max-height: 9mm;
+  max-width: 40mm;
+}
+.cover-title {
+  margin: auto 0;
+  padding: 6mm 0;
+}
+.cover-landscape .cover-title {
+  grid-area: title;
+  margin: 0;
+  padding: 0;
+  align-self: center;
+}
+.cover-title h1 {
+  margin-top: 3mm;
+  font-size: 30pt;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.cover-landscape .cover-title h1 {
+  margin-top: 2mm;
+  font-size: 24pt;
+}
+.cover-place {
+  margin-top: 3mm;
+  font-size: 11pt;
+  color: var(--soft);
+}
+.cover-landscape .cover-place {
+  margin-top: 1.5mm;
+  font-size: 9.5pt;
+}
+.cover-meta {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: 4mm 8mm;
+  padding-top: 5mm;
+  border-top: 0.3mm solid var(--ink);
+  font-size: 9pt;
+}
+.cover-landscape .cover-meta {
+  grid-area: meta;
+  align-self: center;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  padding-top: 3mm;
+  font-size: 8pt;
+}
+.cover-meta dt {
+  font-size: 7pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 1mm;
+}
+.cover-meta dd {
+  overflow-wrap: anywhere;
+}
+.cover-seller {
+  margin-top: 7mm;
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  font-size: 7.5pt;
+  color: var(--soft);
+}
+.cover-landscape .cover-seller {
+  grid-area: seller;
+  margin-top: 0;
+  font-size: 6.5pt;
+}
+.cover-landscape .cover-seller strong {
+  display: none;
+}
+.cover-seller strong {
+  color: var(--ink);
+  font-size: 8pt;
+}
+
+/* ------------------------------------------------------------------ */
+/* Présentation inspiration : A4 paysage                               */
+/* ------------------------------------------------------------------ */
+.deck {
+  font-size: 9pt;
+  line-height: 1.4;
+}
+.deck-room + .deck-room {
+  break-before: page;
+}
+.deck-room-head {
+  display: flex;
+  align-items: baseline;
+  gap: 5mm;
+  padding-bottom: 3.5mm;
+  margin-bottom: 5mm;
+  border-bottom: 0.3mm solid var(--ink);
+  break-after: avoid;
+}
+.deck-room-index {
+  font-size: 10pt;
+  letter-spacing: 0.12em;
+  color: var(--faint);
+}
+.deck-room-head h2 {
+  font-size: 21pt;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  flex: 1;
+}
+.deck-room-budget {
+  display: flex;
+  align-items: baseline;
+  gap: 2mm;
+  white-space: nowrap;
+}
+.deck-room-budget small {
+  font-size: 7.5pt;
+  color: var(--soft);
+  letter-spacing: 0.06em;
+}
+.deck-room-budget small:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-right: 1mm;
+}
+.deck-room-budget strong {
+  font-size: 13pt;
+  font-variant-numeric: tabular-nums;
+}
+.deck-board {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 148mm;
+  break-inside: avoid;
+  background: var(--paper);
+}
+.deck-board img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.deck-board + .deck-board {
+  break-before: page;
+}
+.deck-products {
+  display: grid;
+  gap: 7mm 7mm;
+}
+.deck-products.deck-after-board {
+  break-before: page;
+}
+/* Grandes photos : deux fiches par ligne, photo à gauche, texte à droite ;
+   deux lignes tiennent sur une page, avec l'en-tête de la pièce. */
+.images-large .deck-products {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7mm 9mm;
+}
+.images-large .deck-product {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 6mm;
+  height: 76mm;
+}
+.images-large .deck-product-photo {
+  aspect-ratio: auto;
+  height: 76mm;
+}
+.images-large .deck-product-text {
+  padding-top: 1mm;
+  min-height: 0;
+  overflow: hidden;
+}
+.images-large .deck-product h3 {
+  font-size: 12.5pt;
+}
+.images-large .deck-product-description {
+  -webkit-line-clamp: 7;
+}
+.images-small .deck-products {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6mm 5mm;
+}
+.deck-product {
+  break-inside: avoid;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* Fond blanc : les photos détourées des marques s'y fondent (Chromium
+   n'applique pas les modes de fusion à l'impression). */
+.deck-product-photo {
+  aspect-ratio: 4 / 3;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.images-small .deck-product-photo {
+  aspect-ratio: 1;
+}
+.deck-product-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.deck-product-photo span {
+  font-size: 8pt;
+  color: var(--faint);
+}
+.deck-product-text {
+  padding-top: 3mm;
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  flex: 1;
+}
+.deck-product-brand {
+  font-size: 7pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.deck-product h3 {
+  font-size: 11pt;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.images-small .deck-product h3 {
+  font-size: 9pt;
+}
+.deck-product-finish {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.deck-product-parts,
+.deck-product-option {
+  font-size: 8pt;
+  color: var(--soft);
+}
+.deck-product-description {
+  margin-top: 1mm;
+  font-size: 8pt;
+  line-height: 1.45;
+  color: #3e3d3a;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.images-small .deck-product-description {
+  -webkit-line-clamp: 4;
+  font-size: 7.5pt;
+}
+.deck-product-foot {
+  margin-top: auto;
+  padding-top: 2mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 3mm;
+  align-items: baseline;
+  font-size: 8pt;
+  color: var(--soft);
+  border-top: 0.2mm solid var(--rule);
+}
+.deck-product-foot strong {
+  color: var(--ink);
+  font-size: 9pt;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.deck-budget-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 14mm;
+  align-items: start;
+}
+.deck-budget-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+.deck-budget-table th,
+.deck-budget-table td {
+  padding: 3.2mm 0;
+  border-bottom: 0.2mm solid var(--rule);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: baseline;
+}
+.deck-budget-table th {
+  font-weight: 700;
+}
+.deck-budget-table td:nth-child(2) {
+  color: var(--soft);
+  font-size: 8.5pt;
+  padding-left: 4mm;
+  padding-right: 4mm;
+}
+.deck-budget-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.deck-budget-total {
+  background: var(--paper);
+  padding: 7mm 8mm;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5mm;
+}
+.deck-budget-total p {
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-size: 10pt;
+  font-variant-numeric: tabular-nums;
+}
+.deck-budget-total .deck-budget-gross {
+  padding-top: 3mm;
+  border-top: 0.3mm solid var(--ink);
+  font-size: 13pt;
+}
+.deck-budget-total small {
+  margin-top: 3mm;
+  font-size: 7.5pt;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fiche de commande fournisseur : A4 portrait                         */
+/* ------------------------------------------------------------------ */
+.sheet {
+  font-size: 8.5pt;
+  line-height: 1.4;
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10mm;
+  padding-bottom: 5mm;
+  border-bottom: 0.4mm solid var(--ink);
+}
+.sheet-logo {
+  max-width: 45mm;
+  max-height: 14mm;
+  object-fit: contain;
+  margin-bottom: 4mm;
+}
+.sheet-seller {
+  display: block;
+  margin-bottom: 4mm;
+  font-size: 10pt;
+}
+.sheet-head h1 {
+  font-size: 19pt;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.sheet-project {
+  margin-top: 1.5mm;
+  font-size: 11pt;
+  color: var(--soft);
+}
+.sheet-head dl {
+  display: grid;
+  gap: 2mm;
+  text-align: right;
+  align-content: end;
+  white-space: nowrap;
+}
+.sheet-head dt,
+.sheet-info h3 {
+  font-size: 6.5pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+  font-weight: 400;
+}
+.sheet-head dd {
+  font-weight: 700;
+}
+.sheet-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8mm;
+  padding: 5mm 0;
+  border-bottom: 0.2mm solid var(--rule);
+}
+.sheet-info h3 {
+  margin-bottom: 1.2mm;
+}
+.sheet-info h3 ~ h3 {
+  margin-top: 3mm;
+}
+.sheet-info p {
+  overflow-wrap: anywhere;
+}
+.sheet-info small {
+  display: block;
+  margin-top: 1mm;
+  font-size: 7pt;
+  color: var(--soft);
+}
+.sheet-count {
+  margin: 5mm 0 2mm;
+  font-size: 8pt;
+  color: var(--soft);
+}
+.sheet-group {
+  margin-top: 6mm;
+}
+.sheet-group h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4mm;
+  padding: 2.5mm 3mm;
+  background: var(--paper);
+  font-size: 11pt;
+  break-after: avoid;
+}
+.sheet-group h2 small {
+  font-size: 7.5pt;
+  font-weight: 400;
+  color: var(--soft);
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sheet thead {
+  display: table-header-group;
+}
+.sheet th {
+  font-size: 6.5pt;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+  font-weight: 400;
+  text-align: left;
+  padding: 2.5mm 2mm 1.5mm;
+  border-bottom: 0.2mm solid var(--ink);
+}
+.sheet td {
+  padding: 2.5mm 2mm;
+  vertical-align: top;
+  border-bottom: 0.2mm solid var(--rule);
+}
+.sheet tr {
+  break-inside: avoid;
+}
+.sheet td strong {
+  display: block;
+  font-size: 9pt;
+}
+.sheet-finish {
+  display: block;
+  margin-top: 0.5mm;
+}
+.sheet td small {
+  display: block;
+  margin-top: 1mm;
+  font-size: 7.5pt;
+  color: var(--soft);
+}
+.sheet-description {
+  white-space: pre-line;
+}
+.sheet .c-pos {
+  width: 9mm;
+  color: var(--faint);
+  padding-left: 3mm;
+}
+.sheet .c-img {
+  width: 17mm;
+  padding-right: 0;
+}
+.sheet .c-img img {
+  width: 14mm;
+  height: 14mm;
+  object-fit: contain;
+}
+.sheet .c-ref {
+  width: 30mm;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.sheet .c-where {
+  width: 28mm;
+  overflow-wrap: anywhere;
+}
+.sheet .c-qty {
+  width: 12mm;
+  text-align: right;
+  font-weight: 700;
+  font-size: 10pt;
+}
+.sheet th.c-qty {
+  font-size: 6.5pt;
+  font-weight: 400;
+}
+.sheet .c-check {
+  width: 13mm;
+  text-align: center;
+}
+.sheet .box {
+  display: inline-block;
+  width: 3.6mm;
+  height: 3.6mm;
+  border: 0.25mm solid var(--soft);
+  border-radius: 0.6mm;
+}
+.sheet-empty {
+  margin: 10mm 0;
+  color: var(--soft);
+}
+.sheet-notes {
+  margin-top: 9mm;
+  break-inside: avoid;
+}
+.sheet-notes h3 {
+  font-size: 8pt;
+}
+.sheet-lines span {
+  display: block;
+  height: 8mm;
+  border-bottom: 0.2mm solid var(--rule);
+}
+.sheet-notes p {
+  margin-top: 4mm;
+  font-size: 7.5pt;
+  color: var(--soft);
+}

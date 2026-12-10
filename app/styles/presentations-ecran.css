@@ -1,0 +1,218 @@
+/*
+ * Fenêtre « Présentations PDF » de l'éditeur de devis (10/12/2026). Toutes les
+ * règles sont limitées aux classes presentation-* de la fenêtre.
+ */
+.presentation-intro {
+  margin: 0 0 14px;
+  color: var(--muted, #5f5d58);
+}
+.presentation-models {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.presentation-model {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid #dedad3;
+  border-radius: var(--radius-card, 14px);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.presentation-model:hover {
+  border-color: #b9b4aa;
+}
+.presentation-model.on {
+  border-color: var(--mikado, #1a3f8e);
+  box-shadow: 0 0 0 3px var(--mikado-ring, rgba(26, 63, 142, 0.18));
+}
+.presentation-model input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.presentation-model:has(input:focus-visible) {
+  outline: 2px solid var(--mikado, #1a3f8e);
+  outline-offset: 2px;
+}
+.presentation-model strong {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.presentation-model small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted, #5f5d58);
+}
+.presentation-model em {
+  margin-top: auto;
+  padding-top: 6px;
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8d8a83;
+}
+
+/* Maquettes de première page */
+.presentation-thumb {
+  display: grid;
+  gap: 4px;
+  height: 86px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #f4f2ee;
+  overflow: hidden;
+}
+.presentation-thumb i,
+.presentation-thumb b,
+.presentation-thumb em,
+.presentation-thumb u {
+  display: block;
+  border-radius: 2px;
+}
+.presentation-thumb.thumb-inspiration {
+  grid-template-columns: 1.4fr 1fr;
+  grid-template-rows: 1fr 1fr 6px;
+}
+.presentation-thumb.thumb-inspiration .t-photo {
+  background: linear-gradient(135deg, #cfc6b8, #a99b86);
+}
+.presentation-thumb.thumb-inspiration .t-photo:first-child {
+  grid-row: span 2;
+  background: linear-gradient(135deg, #b9ad9b, #7f735f);
+}
+.presentation-thumb.thumb-inspiration b {
+  grid-column: span 2;
+  width: 55%;
+  background: #16181a;
+}
+.presentation-thumb.thumb-commercial,
+.presentation-thumb.thumb-fournisseur {
+  grid-auto-rows: 1fr;
+  background: #fff;
+  border: 1px solid #ebe8e2;
+  padding: 10px 12px;
+  gap: 5px;
+}
+.presentation-thumb.thumb-commercial b,
+.presentation-thumb.thumb-fournisseur b {
+  width: 45%;
+  background: #16181a;
+}
+.presentation-thumb.thumb-commercial i,
+.presentation-thumb.thumb-fournisseur i {
+  background: linear-gradient(90deg, #d9d4cb 0 12%, transparent 12% 16%, #e9e5de 16% 70%, transparent 70% 82%, #d9d4cb 82%);
+}
+.presentation-thumb.thumb-commercial u {
+  width: 38%;
+  justify-self: end;
+  background: #16181a;
+}
+.presentation-thumb.thumb-fournisseur em {
+  background: #ebe7df;
+}
+
+.presentation-options {
+  border: 0;
+  margin: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid #ebe8e2;
+  display: grid;
+  gap: 14px;
+}
+.presentation-options legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.presentation-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+}
+.presentation-checks label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.presentation-checks label:has(input:disabled) {
+  color: #9a968e;
+}
+.presentation-option {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.presentation-option .segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.presentation-option .segmented label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--compact, 30px);
+  padding: 0 var(--compact-pad, 12px);
+  border: 1px solid #dedad3;
+  border-radius: var(--pill, 999px);
+  background: #fff;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.presentation-option .segmented label.on {
+  background: #16181a;
+  border-color: #16181a;
+  color: #fff;
+}
+.presentation-option .segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--mikado, #1a3f8e);
+  outline-offset: 2px;
+}
+.presentation-option .segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.presentation-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted, #5f5d58);
+}
+@media (max-width: 760px) {
+  .presentation-models {
+    grid-template-columns: 1fr;
+  }
+  .presentation-model {
+    display: grid;
+    grid-template-columns: 88px 1fr;
+    column-gap: 12px;
+    align-items: start;
+  }
+  .presentation-model .presentation-thumb {
+    grid-row: span 3;
+    height: 72px;
+  }
+  .presentation-model strong {
+    margin-top: 0;
+  }
+  .presentation-model em {
+    padding-top: 2px;
+  }
+  .presentation-checks {
+    grid-template-columns: 1fr;
+  }
+  .presentation-option {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

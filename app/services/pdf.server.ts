@@ -25,6 +25,21 @@ const escapeHtml = (value: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+/** En-tête (numéro du devis) et pied (émetteur, page) des PDF A4 portrait. */
+export function documentChrome(head: string, seller?: Seller | null) {
+  return {
+    headerTemplate: `<div style="font-family:Arial,sans-serif;font-size:8px;width:100%;margin:0 55px;text-align:right">${escapeHtml(head)}</div>`,
+    footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;width:100%;margin:0 55px;display:flex;justify-content:space-between;gap:12px"><span>${[
+      seller?.name || "Mikado Deco",
+      sellerLines(seller).address.replace(/\s*\n\s*/g, ", "),
+      ...sellerLines(seller).contact,
+    ]
+      .filter(Boolean)
+      .map((value) => escapeHtml(String(value)))
+      .join(" · ")}</span><span><span class="pageNumber"></span> sur <span class="totalPages"></span></span></div>`,
+  };
+}
+export { embeddedCss as documentCss };
 async function generatePdf(
   shop: string,
   id: number,
@@ -96,15 +111,7 @@ async function generatePdf(
       format: "A4",
       printBackground: true,
       displayHeaderFooter: true,
-      headerTemplate: `<div style="font-family:Arial,sans-serif;font-size:8px;width:100%;margin:0 55px;text-align:right">${number}</div>`,
-      footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;width:100%;margin:0 55px;display:flex;justify-content:space-between;gap:12px"><span>${[
-        seller?.name || "Mikado Deco",
-        sellerLines(seller).address.replace(/\s*\n\s*/g, ", "),
-        ...sellerLines(seller).contact,
-      ]
-        .filter(Boolean)
-        .map((value) => escapeHtml(String(value)))
-        .join(" · ")}</span><span><span class="pageNumber"></span> sur <span class="totalPages"></span></span></div>`,
+      ...documentChrome(number, seller),
       margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
     });
     await db.revision.updateMany({

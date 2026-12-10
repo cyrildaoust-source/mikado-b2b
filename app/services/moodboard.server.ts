@@ -360,7 +360,7 @@ export async function moodPdf(quoteId: number, boards: Board[]) {
 }
 
 /** Images des planches, une par page, dans un seul navigateur. */
-async function moodImages(quoteId: number, boards: Board[], scale = 1) {
+export async function moodImages(quoteId: number, boards: Board[], scale = 1) {
   const out: Buffer[] = [];
   const browser = await launchBrowser();
   const deadline = setTimeout(() => void browser.close().catch(() => {}), 55000);
