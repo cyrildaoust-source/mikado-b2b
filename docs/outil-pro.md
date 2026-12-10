@@ -115,6 +115,17 @@ Les fiches sont lues dans Shopify côté serveur. Rien n'est publié ni modifié
   par option (taille, couleur…), comme sur la fiche ; une finition déjà proposée pour ce
   produit du devis est barrée. La fiche montre la photo de la variante puis les photos
   d'ambiance du produit. Rien ne change dans Shopify.
+- Pièces détachées (Cyril, 10/12/2026) : un rayon à part, « Pièces détachées », sous
+  `/app/catalogue?rayon=pieces`, ouvert par les onglets du catalogue et par le menu. Une
+  fiche y va quand l'importateur lui a posé l'étiquette `piece-de-rechange`,
+  `piece-detachee` ou `rechange`. Les cas douteux restent au catalogue principal
+  (« fais ce dont tu es sûr ») : table AO d'Airborne, housses Vitra et Fatboy, coussins
+  Carl Hansen & Søn, abat-jour HKliving et Pols Potten, accessoires RS Barcelona,
+  commode Relief de String, pieds de lampe, produits d'entretien. Règle et liste :
+  `app/domain/spare-parts.ts`. Une recherche signale les fiches de l'autre rayon qui
+  correspondent ; l'éditeur de devis trouve toujours les pièces, et leur fiche les
+  ajoute au devis comme un autre produit. Relevé du 10/12/2026 : 735 pièces, 20 430
+  fiches au catalogue.
 - Une fiche archivée n'apparaît jamais. Une fiche masquée renvoie une page introuvable,
   même si on devine son adresse.
 - Modèles 3D : la fiche montre les fichiers du produit (métachamp `custom.models_3d`,

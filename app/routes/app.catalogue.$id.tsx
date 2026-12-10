@@ -350,16 +350,19 @@ export default function Product() {
     <main className="workspace product-page">
       <Breadcrumb
         items={[
-          { label: "Catalogue", to: "/app/catalogue" },
+          // Une pièce détachée ramène à son rayon (Cyril, 10/12/2026).
+          product.sparePart
+            ? { label: "Pièces détachées", to: "/app/catalogue?rayon=pieces" }
+            : { label: "Catalogue", to: "/app/catalogue" },
           {
             label: product.vendor,
-            to: `/app/catalogue?marque=${encodeURIComponent(product.vendor)}`,
+            to: `/app/catalogue?${product.sparePart ? "rayon=pieces&" : ""}marque=${encodeURIComponent(product.vendor)}`,
           },
           ...(product.productType
             ? [
                 {
                   label: categoryOfProduct(product),
-                  to: `/app/catalogue?marque=${encodeURIComponent(product.vendor)}&famille=${encodeURIComponent(categoryOfProduct(product))}`,
+                  to: `/app/catalogue?${product.sparePart ? "rayon=pieces&" : ""}marque=${encodeURIComponent(product.vendor)}&famille=${encodeURIComponent(categoryOfProduct(product))}`,
                 },
               ]
             : []),

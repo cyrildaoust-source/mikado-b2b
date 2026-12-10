@@ -18,6 +18,7 @@ import { splitPriceCategories, type PriceCategories } from "../domain/price-cate
 import { productModels3d, type Models3d } from "../domain/models3d";
 import { brandLibraries, type BrandRow } from "../domain/brand-page";
 import { leadTimeLabel } from "../domain/lead-time";
+import { isSparePart, shelfOf, shelfQuery, type Shelf } from "../domain/spare-parts";
 
 // Catalogue pro : lecture côté serveur des fiches Shopify, actives et en brouillon
 // (gold ou non), avec les marques que Mikado Deco masque. Rien n'est publié.
@@ -37,6 +38,8 @@ export type CatalogCard = {
   variants: number;
   /** Délai de la marque posé sur la fiche (« Délai marque : 4-5 semaines »), ou null. */
   leadTime: string | null;
+  /** Pièce détachée : rangée dans le catalogue à part (`app/domain/spare-parts.ts`). */
+  sparePart: boolean;
   /** Fiche du catalogue = une variante : identifiant numérique et nom de finition. */
   variantNumericId?: string;
   variantTitle?: string;
@@ -89,12 +92,23 @@ export const CATALOG_PAGE = Math.min(
   100,
 );
 
+export type CatalogFilters = {
+  vendors?: string[];
+  type?: string;
+  types?: string[];
+  q?: string;
+  /** Fiches au type vague rangées dans la catégorie choisie, par identifiant. */
+  ids?: string[];
+  /** Rayon : le catalogue principal (par défaut) ou les pièces détachées. */
+  rayon?: Shelf;
+};
+
 export function catalogQuery(
   rules: BrandRule[],
-  filters: { vendors?: string[]; type?: string; types?: string[]; ids?: string[]; q?: string },
+  filters: CatalogFilters,
   status = "status",
 ) {
-  const parts = [visibilityQuery(rules, status)];
+  const parts = [visibilityQuery(rules, status), shelfQuery(shelfOf(filters.rayon))];
   const vendors = (filters.vendors || []).filter(Boolean);
   if (vendors.length)
     parts.push(`(${vendors.map((v) => `vendor:${quoted(v)}`).join(" OR ")})`);
@@ -129,7 +143,7 @@ export async function brandRules(): Promise<BrandRule[]> {
   return db.brandSetting.findMany({ orderBy: { vendor: "asc" }, omit: { logo: true } });
 }
 
-const cardFields = `id title vendor productType status
+const cardFields = `id title vendor productType status tags
   featuredMedia { preview { image { url altText } } }
   priceRangeV2 { minVariantPrice { amount } maxVariantPrice { amount } }
   variantsCount { count }
@@ -141,6 +155,7 @@ type RawCard = {
   vendor: string;
   productType: string;
   status: string;
+  tags?: string[];
   featuredMedia: {
     preview: { image: { url: string; altText: string | null } | null } | null;
   } | null;
@@ -166,6 +181,7 @@ function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
     maxPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.maxVariantPrice.amount, taxesIncluded) : NaN,
     variants: p.variantsCount?.count ?? 1,
     leadTime: leadTimeLabel(p.leadTime?.value, p.vendor),
+    sparePart: isSparePart(p),
   };
 }
 
@@ -194,16 +210,11 @@ export function searchedVariant<V extends { sku?: string | null }>(
  * et ses finitions à choisir au moment de l'ajout. Rien ne change dans Shopify. */
 export async function listCatalog(
   admin: Admin | null,
-  filters: {
-    vendors?: string[];
-    type?: string;
-    types?: string[];
-    q?: string;
-    after?: string;
-  },
+  filters: CatalogFilters & { after?: string },
 ) {
   const rules = await brandRules();
   if (!admin) return demoList(filters, rules);
+  const pieces = shelfOf(filters.rayon) === "pieces";
   filters = await withCategoryTypes(admin, filters);
   const info = await shopInfo(admin);
   const data = await gql<{
@@ -230,7 +241,14 @@ export async function listCatalog(
   );
   return {
     items: data.products.nodes
-      .filter((p) => isVisible(p, rules) && p.variants.nodes.length)
+      // La requête trie déjà les rayons ; ce filtre garde la même règle si
+      // Shopify lisait la recherche autrement.
+      .filter(
+        (p) =>
+          isVisible(p, rules) &&
+          p.variants.nodes.length &&
+          isSparePart(p) === pieces,
+      )
       .map((p) => {
         const { variant, exact } = searchedVariant(p.variants.nodes, filters.q);
         return listedCard(card(p, info.taxesIncluded), variant, exact);
@@ -255,6 +273,31 @@ function listedCard(
     variantNumericId: numeric(first.id),
     variantTitle: c.variants > 1 && !exact ? "" : finish(first.title),
   };
+}
+
+/**
+ * Fiches de l'autre rayon qui répondent à la même recherche : le catalogue
+ * signale « 12 pièces détachées correspondent aussi » (et l'inverse), pour qu'une
+ * pièce cherchée par son nom ou sa référence ne paraisse pas introuvable.
+ */
+export async function otherShelfCount(
+  admin: Admin | null,
+  filters: CatalogFilters,
+): Promise<number> {
+  if (!filters.q?.trim()) return 0;
+  const rules = await brandRules();
+  const other: CatalogFilters = {
+    q: filters.q,
+    vendors: filters.vendors,
+    rayon: shelfOf(filters.rayon) === "pieces" ? "catalogue" : "pieces",
+  };
+  if (!admin) return demoMatches(other, rules).length;
+  const data = await gql<{ productsCount: { count: number } | null }>(
+    admin,
+    `query OtherShelf($query: String!) { productsCount(query: $query, limit: 1000) { count } }`,
+    { query: catalogQuery(rules, other) },
+  );
+  return data.productsCount?.count ?? 0;
 }
 
 export async function catalogFacets(admin: Admin | null) {
@@ -388,7 +431,9 @@ async function vagueProducts(admin: Admin, all: string[]): Promise<Map<string, s
 export async function brandFamilies(
   admin: Admin | null,
   vendors: string[],
+  rayon: Shelf = "catalogue",
 ): Promise<{ type: string; count: number }[]> {
+  const pieces = rayon === "pieces";
   if (!vendors.length) return [];
   const rules = await brandRules();
   const counts = new Map<string, number>();
@@ -402,30 +447,31 @@ export async function brandFamilies(
   if (!admin) {
     demoProducts
       .filter((p) => vendors.includes(p.vendor) && isVisible(p, rules))
+      .filter((p) => p.sparePart === pieces)
       .forEach(add);
   } else {
     // Jusqu'à quatre pages de 250 fiches : gardé 5 minutes par choix de marques.
-    const query = catalogQuery(rules, { vendors });
+    const query = catalogQuery(rules, { vendors, rayon });
     return memo(`families:${query}`, 300000, async () => {
       let after: string | null = null;
       for (let page = 0; page < 4; page++) {
         const data: {
           products: {
-            nodes: { productType: string; title: string; vendor: string; status: string }[];
+            nodes: { title: string; productType: string; vendor: string; status: string; tags: string[] }[];
             pageInfo: { hasNextPage: boolean; endCursor: string };
           };
         } = await gql(
           admin,
           `query Families($query: String!, $after: String) {
             products(first: 250, after: $after, query: $query) {
-              nodes { productType title vendor status }
+              nodes { title productType vendor status tags }
               pageInfo { hasNextPage endCursor }
             }
           }`,
           { query, after },
         );
         data.products.nodes
-          .filter((p) => isVisible(p, rules))
+          .filter((p) => isVisible(p, rules) && isSparePart(p) === pieces)
           .forEach(add);
         if (!data.products.pageInfo.hasNextPage) break;
         after = data.products.pageInfo.endCursor;
@@ -603,6 +649,7 @@ function demo(
   status: "ACTIVE" | "DRAFT",
   color: string,
   variants: [string, number, string?][],
+  tags: string[] = [],
 ): CatalogProduct {
   const productVariants = variants.map(([t, price, sku], i) => ({
     id: `gid://shopify/ProductVariant/9${n}0${i}`,
@@ -626,6 +673,7 @@ function demo(
     maxPrice: Math.max(...prices),
     variants: productVariants.length,
     leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
+    sparePart: isSparePart({ title, vendor, productType, tags }),
     description: `${title} de ${vendor}. Fiche fictive pour la démonstration : dimensions, matières et finitions viennent de Shopify en réel.`,
     ...specsAndCategories(demoSpecs(n)),
     models3d: productModels3d(demoSpecs(n), vendor),
@@ -700,16 +748,20 @@ export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE ===
   demo(107, "Vase Galet", "Objets Calmes", "Décoration", "ACTIVE", "#9aa39a", [["Grès", 6500]]),
   demo(108, "Étagère Ligne", "Maison Exemple", "Rangement", "ACTIVE", "#3e4a3e", [["Frêne", 74000]]),
   demo(109, "Élément de canapé Modulo 119 × 97 cm", "Atelier Nord", "Canapés", "ACTIVE", "#8a7f70", [["Moss 0014", 312000], ...[1, 2, 3, 4, 5, 6].map((c): [string, number] => [`Tissu catégorie ${c}`, 290000 + c * 11000])]),
+  // Pièces détachées : rangées dans le catalogue à part.
+  demo(110, "Patins de chaise Noma (Lot de 4)", "Maison Exemple", "Patin de meuble", "ACTIVE", "#a89f91", [["Feutre", 1800], ["Plastique", 1200]], ["piece-de-rechange"]),
+  demo(111, "Pièce de rechange Abat-jour verre pour Suspension Halo", "Lumière Douce", "Pièce de rechange", "ACTIVE", "#c9b27a", [["Opale", 9500]], ["piece-de-rechange"]),
+  demo(112, "Visserie de table Épure", "Maison Exemple", "Vis de table", "DRAFT", "#55606b", [["Inox", 2400]], ["piece-de-rechange"]),
 ];
 
-function demoList(
-  filters: { vendors?: string[]; type?: string; types?: string[]; q?: string; after?: string },
-  rules: BrandRule[],
-) {
+/** Fiches fictives du rayon, avant les filtres de marque, famille et recherche. */
+function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
   const q = (filters.q || "").toLowerCase().trim();
   const types = chosenTypes(filters);
-  const all = demoProducts
+  const pieces = shelfOf(filters.rayon) === "pieces";
+  return demoProducts
       .filter((p) => isVisible(p, rules))
+      .filter((p) => p.sparePart === pieces)
       .filter((p) => !filters.vendors?.length || filters.vendors.includes(p.vendor))
       .filter(
         (p) =>
@@ -722,7 +774,12 @@ function demoList(
       .filter((p) => {
         const text = `${p.title} ${p.vendor} ${p.productType} ${p.productVariants.map((v) => v.sku).join(" ")}`.toLowerCase();
         return q.split(/\s+/).filter(Boolean).every((w) => text.includes(w));
-      })
+      });
+}
+
+function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule[]) {
+  const q = (filters.q || "").toLowerCase().trim();
+  const all = demoMatches(filters, rules)
       .map(({ description: _d, images: _i, options: _o, specs: _s, models3d: _m, priceCategories: _pc, productVariants, ...c }) => {
         const { variant, exact } = searchedVariant(productVariants, q);
         return listedCard(c, variant, exact);
