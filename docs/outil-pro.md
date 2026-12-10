@@ -242,6 +242,38 @@ finitions n'en fait pas partie : le choix de finition l'affiche déjà.
   reste ; seul son prix source suit. Les lignes libres ne sont pas jugées. Calcul :
   `app/domain/quote-check.ts`, tests `tests/quote-check.test.ts`.
 
+## Les présentations PDF (Cyril, 10/12/2026)
+
+« Présentations », à côté de « Carnet » dans l'en-tête du devis, prépare trois documents
+depuis la dernière version enregistrée du même devis. L'écart de prix entre finitions n'en
+fait pas partie (écarté par Cyril).
+
+| Modèle | Format | Contenu |
+|---|---|---|
+| Présentation inspiration | A4 paysage | couverture (première planche du mood board, sinon photos des produits), une partie par pièce avec ses planches et les produits retenus en photo, budget du projet |
+| Devis commercial | A4 portrait | le devis habituel, avec couverture et mise en page au choix |
+| Fiche de commande fournisseur | A4 portrait | articles retenus par marque ou par pièce, lots dépliés, références, finitions, quantités, dimensions, case « Reçu » ; aucun prix |
+
+Réglages, selon le modèle : page de couverture, planches du mood board, photos (sans,
+petites, grandes), descriptions Shopify (texte seul, coupé au mot), références, alternatives
+et options non retenues, sous-totaux par pièce, détail des prix (par produit, par pièce,
+total seul, sans prix), classement par marque ou par pièce. Les réglages sont gardés sur
+l'appareil (`localStorage`), par modèle. « Aperçu » ouvre le PDF dans un nouvel onglet,
+« Télécharger » l'enregistre.
+
+- Rien n'est conservé en base. Le devis commercial aux réglages d'origine est le PDF figé
+  de la révision, celui de la page client ; avec d'autres réglages, il est préparé à la
+  demande sur les mêmes montants. Il demande une révision figée. Une révision acceptée garde
+  sa page d'acceptation en tête.
+- L'inspiration et la fiche fournisseur se préparent aussi sur une version non figée
+  (« Version de travail »). Seuls les produits retenus y figurent.
+- Adresse : `GET /app/quotes/<id>/documents?modele=inspiration|commercial|fournisseur&version=<v>`
+  et les réglages qui diffèrent du défaut (`apercu=1` pour l'ouvrir dans l'onglet). Chaque
+  préparation laisse la trace `project.document` dans le journal d'audit.
+- Code : `app/domain/documents.ts` (modèles, réglages, articles), `app/components/documents/`,
+  `app/services/documents.server.ts` (rendu Chromium, couverture sans marge fusionnée par
+  pdf-lib), `app/styles/presentations.css` (PDF) et `presentations-ecran.css` (fenêtre).
+
 ## Les accès
 
 Pas d'envoi d'e-mail : Mikado Deco crée l'accès dans « Accès » et transmet lui-même le

@@ -864,6 +864,10 @@ dialog::backdrop {
   margin: 0 0 6px;
   font-size: 17px;
 }
+/* Groupe sans titre (À livrer, Livrés) : pas de filet au-dessus du premier projet. */
+.orders-group > .orders-list:first-child > li:first-child {
+  border-top: 0;
+}
 .orders-empty {
   padding: 18px 20px;
 }
@@ -872,12 +876,15 @@ dialog::backdrop {
   padding: 0;
   list-style: none;
 }
+/* Trois colonnes de largeur fixe d'un projet à l'autre : projet, lignes,
+   actions. La colonne des actions a toujours la même largeur, pour que les
+   boutons tombent les uns sous les autres (Cyril, 10/12/2026). */
 .orders-list > li {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(260px, auto);
-  gap: 8px 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 360px;
+  gap: 12px 28px;
   align-items: start;
-  padding: 14px 0;
+  padding: 16px 0;
   border-top: 1px solid var(--line);
 }
 .orders-project {
@@ -887,9 +894,16 @@ dialog::backdrop {
 .orders-project a {
   font-weight: 600;
 }
+.orders-detail {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Lignes d'une marque */
 .orders-lines {
   display: grid;
-  gap: 2px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -903,35 +917,121 @@ dialog::backdrop {
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
+.orders-line-name {
+  min-width: 0;
+}
+/* Réception : nom à gauche, « Reçu [ ] / n Noter » dans une colonne de
+   largeur fixe à droite, alignée d'une ligne à l'autre. */
+.orders-lines.is-receiving > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: center;
+  min-height: var(--control);
+}
+.orders-received {
+  display: grid;
+  grid-template-columns: auto 56px 4ch auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.orders-received input[type="number"] {
+  width: 56px;
+  min-height: 0;
+  height: 32px;
+  padding: 0 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.orders-received-of {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.orders-received-error {
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+.orders-partial {
+  color: var(--warn, #9a5b00);
+}
+.orders-schedule {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Actions d'une marque ou de la livraison : un bloc qui remplit sa colonne,
+   l'action principale toujours au bord droit. */
 .orders-controls {
   display: grid;
-  gap: 6px;
-  justify-items: start;
-}
-.orders-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  gap: 12px;
+  min-width: 0;
   margin: 0;
 }
-.orders-form {
-  flex-wrap: nowrap;
-}
-.orders-form input {
-  flex: 1 1 180px;
+.orders-controls label {
+  display: grid;
+  gap: 6px;
   min-width: 0;
-  width: auto;
+  font-size: 13px;
+  color: var(--ink-2);
 }
-.orders-form button {
+.orders-controls input:not([type="hidden"]) {
+  width: 100%;
+  min-width: 0;
+}
+.orders-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: var(--control);
+  margin: 0;
+}
+/* État et lien seuls (arrivé, livré) : alignés sur la première ligne de
+   texte, comme le nom du projet en face. */
+.orders-row:not(:has(> button:not(.text-button))) {
+  min-height: 0;
+  align-items: baseline;
+}
+.orders-row.is-end {
+  justify-content: flex-end;
+}
+.orders-row button {
   flex: none;
   white-space: nowrap;
 }
-.orders-controls form:not(.orders-form) {
+.orders-order-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
   margin: 0;
+}
+.orders-order-form button {
+  white-space: nowrap;
+}
+.orders-schedule-form {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+.orders-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.orders-missing {
+  margin: 0;
+  font-size: 13px;
+  color: var(--warn, #9a5b00);
 }
 .orders-state {
   display: inline-grid;
+  gap: 2px;
   font-size: 13px;
   color: var(--ink-2);
 }
@@ -941,9 +1041,41 @@ dialog::backdrop {
 .orders-state.is-done {
   color: var(--ok);
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .orders-list > li {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+  }
+  .orders-list .orders-lines.is-receiving > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .orders-list .orders-received {
+    justify-self: start;
+  }
+  .orders-list > li > .orders-detail,
+  .orders-list > li > .orders-lines {
+    grid-column: 1;
+  }
+  .orders-list > li > .orders-controls {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+@media (max-width: 700px) {
+  .orders-list > li {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .orders-list > li > .orders-controls {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .orders-lines.is-receiving > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orders-received {
+    justify-self: start;
   }
 }
 
@@ -972,23 +1104,38 @@ dialog::backdrop {
   padding: 0;
   list-style: none;
 }
+/* Même colonne d'actions pour chaque marque et pour la livraison. */
 .orders-brands > li,
 .orders-delivery {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 20px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 12px 28px;
   align-items: start;
-  padding: 10px 0;
+  padding: 14px 0;
   border-top: 1px solid var(--line);
+}
+.orders-brands > li > .orders-state,
+.orders-delivery > .orders-state {
+  justify-self: end;
+  text-align: right;
+}
+.orders-delivery > strong {
+  font-weight: 600;
 }
 .orders-brand {
   display: grid;
-  gap: 4px;
+  gap: 6px;
+  min-width: 0;
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .orders-brands > li,
   .orders-delivery {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orders-brands > li > .orders-state,
+  .orders-delivery > .orders-state {
+    justify-self: start;
+    text-align: left;
   }
 }
 
