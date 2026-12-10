@@ -57,7 +57,7 @@ export function clearSelection() {
   return write([]);
 }
 
-/** Demande d'échantillons à Mikado Deco, avec la date de réponse souhaitée. */
+/** Demande d'échantillons à Mikado Deco, avec la date avant laquelle les recevoir. */
 export function sampleRequest(
   items: Picked[],
   before: string,
@@ -75,6 +75,6 @@ export function sampleRequest(
   return `mailto:shop@mikadodeco.be?subject=${encodeURIComponent(
     `Échantillons${project ? ` · ${project}` : ""}`,
   )}&body=${encodeURIComponent(
-    `Bonjour,\n\nPouvez-vous me faire parvenir les échantillons suivants${project ? ` pour le projet ${project}` : ""} :\n${lines.join("\n")}\n${when ? `\nRetour souhaité avant le ${when}.\n` : ""}\nMerci.`,
+    `Bonjour,\n\nPouvez-vous me faire parvenir les échantillons suivants${project ? ` pour le projet ${project}` : ""} :\n${lines.join("\n")}\n${when ? `\nJ'aimerais les recevoir avant le ${when}.\n` : ""}\nMerci.`,
   )}`;
 }

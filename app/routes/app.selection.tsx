@@ -46,11 +46,11 @@ export default function Selection() {
     <main className="workspace selection-page">
       <header className="list-header">
         <div>
-          <h1>Sélection à comparer</h1>
+          <h1>Ma sélection</h1>
           <p className="muted">
-            Les finitions mises de côté depuis le catalogue, telles qu'elles
-            étaient à l'ajout. Gardées dans ce navigateur. Les prix suivent
-            l'affichage choisi ici.
+            Les finitions que vous avez mises de côté depuis le catalogue,
+            côte à côte pour les comparer, et d'où demander des échantillons.
+            Gardée sur cet appareil.
           </p>
         </div>
         <PriceViewMenu />
@@ -72,11 +72,13 @@ export default function Selection() {
       {items.length === 0 ? (
         <section className="list-card empty-state">
           <p>
-            <strong>Rien à comparer pour l'instant.</strong>
+            <strong>Votre sélection est vide.</strong>
           </p>
           <p className="muted">
             Sur une fiche du <Link to="/app/catalogue">catalogue</Link>,
-            choisissez une finition puis « Ajouter à la sélection à comparer ».
+            choisissez une finition puis « Ajouter à ma sélection ». Vos
+            finitions s'affichent ensuite ici, côte à côte, et vous pouvez en
+            demander des échantillons.
           </p>
         </section>
       ) : (
@@ -124,7 +126,7 @@ export default function Selection() {
                           setSamples(next);
                         }}
                       />
-                      Échantillon
+                      Je veux un échantillon
                     </label>
                     <button
                       type="button"
@@ -144,12 +146,13 @@ export default function Selection() {
           >
             <h2 id="samples-title">Demander des échantillons</h2>
             <p className="muted">
-              Cochez « Échantillon » sur les finitions voulues. La demande part
-              par e-mail à Mikado Pro, avec la date de retour souhaitée.
+              Cochez « Je veux un échantillon » sur les finitions voulues. Le
+              bouton ouvre votre messagerie avec un e-mail prêt pour
+              Mikado Pro, qu'il vous reste à envoyer.
             </p>
             <div className="invoice-form">
               <label>
-                Projet
+                Projet (facultatif)
                 <input
                   value={project}
                   maxLength={120}
@@ -157,10 +160,11 @@ export default function Selection() {
                 />
               </label>
               <label>
-                Retour souhaité avant le
+                À recevoir avant le (facultatif)
                 <input
                   type="date"
                   value={before}
+                  aria-describedby="samples-date-hint"
                   onChange={(e) => setBefore(e.target.value)}
                 />
               </label>
@@ -176,6 +180,10 @@ export default function Selection() {
                 <span className="muted">Aucune finition cochée.</span>
               )}
             </div>
+            <p className="muted field-hint" id="samples-date-hint">
+              La date n'est utile que si vous avez une échéance, par exemple un
+              rendez-vous client.
+            </p>
           </section>
         </>
       )}
