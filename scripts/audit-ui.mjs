@@ -50,6 +50,7 @@ const PAGES = {
     "/app/quotes/:devis",
     "/app/quotes/:devis/moodboard",
     "/app/quotes/:devis/carnet",
+    "/app/carnets",
     "/app/marques",
     "/app/compte",
     "/app/compte?onglet=parrainage",
@@ -383,6 +384,9 @@ function inspect(CHARTE) {
     const offFont = new Map();
     for (const { el, c } of texts) {
       if (!inView(c)) continue;
+      // Page d'un carnet : le texte de l'architecte suit la taille de la page
+      // (aperçu ou zoom), ce n'est pas une taille de l'interface.
+      if (el.closest(".cn-sheet")) continue;
       const f = parseFloat(styleOf(el).fontSize);
       if (!CHARTE.fonts.includes(f)) offFont.set(f, offFont.get(f) ?? el);
     }

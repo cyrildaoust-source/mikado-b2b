@@ -556,7 +556,9 @@ export default function Catalogue() {
           <details className="action-menu dock-menu dock-pick dock-pick-quote">
             <summary title="Changer de devis">
               <small>Devis</small>
-              <strong title={openQuote?.title}>{openQuote ? openQuote.title : "Choisir…"}</strong>
+              {/* Barre compacte : un nom long finit en « … », le nom entier est dans
+                  l'infobulle et dans le menu (contrôle visuel, coupe admise). */}
+              <strong title={openQuote?.title} data-coupe-admise="barre du catalogue">{openQuote ? openQuote.title : "Choisir…"}</strong>
             </summary>
             <div>
               {openQuote && (
@@ -613,7 +615,7 @@ export default function Catalogue() {
             <details className="action-menu dock-menu dock-pick dock-pick-room">
               <summary title="Changer de pièce">
                 <small>Pièce</small>
-                <strong title={room.title}>{room.title}</strong>
+                <strong title={room.title} data-coupe-admise="barre du catalogue">{room.title}</strong>
               </summary>
               <div>
                 {openQuote.sections.map((section) => (

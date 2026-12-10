@@ -85,13 +85,12 @@ body:has(.mbe) {
   font-weight: 500;
   line-height: 1.2;
 }
+/* Numéro et nom du projet en entier, à la ligne au besoin (10/12/2026). */
 .mbe .mbe-project {
-  overflow: hidden;
   color: var(--ink-3);
   font-size: var(--t-small);
   line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 .mbe .mbe-spacer {
   flex: 1 1 auto;
@@ -177,13 +176,17 @@ body:has(.mbe) {
 .mbe .mbe-rooms > div::-webkit-scrollbar {
   display: none;
 }
+/* Un nom de pièce long passe sur deux lignes : en « … », le texte centré
+   était coupé des deux côtés (« n côté jardin avec cheminée et bibliothèqu »,
+   10/12/2026). */
 .mbe .mbe-rooms button {
   flex: none;
   max-width: 260px;
-  height: 44px;
+  height: auto;
   min-height: 44px;
-  padding: 0 12px;
-  overflow: hidden;
+  padding: 4px 12px;
+  line-height: 1.25;
+  text-wrap: balance;
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
@@ -191,8 +194,6 @@ body:has(.mbe) {
   box-shadow: none;
   color: var(--ink-2);
   font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .mbe .mbe-rooms button:hover:not(.active) {
   background: transparent;
@@ -392,10 +393,13 @@ body:has(.mbe) {
   opacity: 0;
   cursor: pointer;
 }
+/* Les outils passent à la ligne plutôt que de sortir de l'écran : à 320 px,
+   le menu « … » tombait hors de l'écran (10/12/2026). */
 .mbe .mbe-tools {
   display: flex;
   flex: 1 1 auto;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  row-gap: 6px;
   align-items: center;
   gap: 6px;
   min-width: 0;
