@@ -79,6 +79,7 @@ export function PresentationsModal({
   versionLabel,
   published,
   dirty,
+  onPrepare,
   onClose,
 }: {
   quoteId: number;
@@ -86,6 +87,8 @@ export function PresentationsModal({
   versionLabel: string;
   published: boolean;
   dirty: boolean;
+  /** Ouvre « Préparer le PDF » de l'éditeur, pour figer une révision. */
+  onPrepare: () => void;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<DocumentKind>("inspiration");
@@ -168,12 +171,6 @@ export function PresentationsModal({
           {versionLabel.toLowerCase()}. Choisissez un modèle, réglez-le, puis
           ouvrez l’aperçu.
         </p>
-        {dirty && (
-          <p className="notice">
-            Des modifications ne sont pas enregistrées : le PDF reprend la
-            dernière version enregistrée.
-          </p>
-        )}
         <div
           className="presentation-models"
           role="radiogroup"
@@ -226,9 +223,11 @@ export function PresentationsModal({
             choice("groupBy", GROUPINGS, GROUPING_LABELS)}
           {kind === "commercial" && (
             <p className="presentation-note">
-              {changed
-                ? "Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée."
-                : "Réglages d’origine : c’est le PDF figé de la révision, celui de la page client."}
+              {blocked
+                ? "Ces réglages s’appliqueront à la révision figée par « Préparer le PDF »."
+                : changed
+                  ? "Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée."
+                  : "Réglages d’origine : c’est le PDF figé de la révision, celui de la page client."}
             </p>
           )}
           {kind === "fournisseur" && (
@@ -244,14 +243,22 @@ export function PresentationsModal({
             </p>
           )}
         </fieldset>
-        {blocked && (
-          <p className="notice">
-            Le devis commercial se prépare sur une version figée : utilisez
-            d’abord « Préparer le PDF ».
-          </p>
-        )}
       </div>
       <footer className="modal-actions">
+        {/* Avis courts dans la barre des boutons : la fenêtre ne grandit
+            pas et rien ne passe sous le pli (Cyril, 10/12/2026). */}
+        {blocked ? (
+          <span className="presentation-status warn">
+            Le devis commercial part d’une révision figée.
+          </span>
+        ) : dirty ? (
+          <span className="presentation-status warn">
+            Modifications non enregistrées : le PDF reprend la dernière version
+            enregistrée.
+          </span>
+        ) : (
+          <span className="presentation-status" />
+        )}
         <button
           type="button"
           onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
@@ -264,8 +271,8 @@ export function PresentationsModal({
             <button type="button" disabled>
               Aperçu
             </button>
-            <button type="button" className="primary" disabled>
-              Télécharger
+            <button type="button" className="primary" onClick={onPrepare}>
+              Préparer le PDF
             </button>
           </>
         ) : (

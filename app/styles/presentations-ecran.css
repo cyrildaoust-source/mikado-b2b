@@ -10,7 +10,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .presentation-model {
   position: relative;
@@ -63,7 +63,7 @@
 .presentation-thumb {
   display: grid;
   gap: 4px;
-  height: 86px;
+  height: 72px;
   padding: 8px;
   border-radius: 8px;
   background: #f4f2ee;
@@ -226,7 +226,7 @@ dialog.presentation-dialog[open] {
   display: flex;
   flex-direction: column;
   width: min(1050px, calc(100vw - 32px));
-  height: min(var(--presentation-height, 720px), calc(100dvh - 32px));
+  height: min(var(--presentation-height, 690px), calc(100dvh - 32px));
   max-height: none;
   overflow: hidden;
 }
@@ -246,4 +246,14 @@ dialog.presentation-dialog > .modal-actions {
   flex: none;
   position: static;
   margin-top: 0;
+}
+dialog.presentation-dialog .presentation-status {
+  flex: 1 1 260px;
+  margin-right: auto;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted, #5f5d58);
+}
+dialog.presentation-dialog .presentation-status.warn {
+  color: #8a4b0f;
 }

@@ -2370,6 +2370,10 @@ export default function Editor({
           }
           published={Boolean(current?.publishedNumber)}
           dirty={dirty}
+          onPrepare={() => {
+            setModal(null);
+            prepare();
+          }}
           onClose={() => setModal(null)}
         />
       )}
