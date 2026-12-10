@@ -50,6 +50,7 @@ export function pageLabel(path: string): string {
   if (p === "/app/catalogue") return "Catalogue";
   if (p.startsWith("/app/catalogue/")) return "Fiche produit";
   if (/^\/app\/quotes\/\d+\/moodboard/.test(p)) return "Mood board";
+  if (/^\/app\/quotes\/\d+\/carnet/.test(p)) return "Carnet";
   if (/^\/app\/quotes\/\d+/.test(p)) return "Devis";
   if (p.startsWith("/app/cabinet")) return "Mon cabinet";
   if (p.startsWith("/app/parrainage")) return "Parrainage";

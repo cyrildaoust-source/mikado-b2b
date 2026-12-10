@@ -55,6 +55,7 @@ try {
       "tests/integration/project-export.test.ts",
   "tests/integration/outbox.test.ts",
   "tests/integration/reminders.test.ts",
+      "tests/integration/notebook.test.ts",
       "tests/integration/reset.test.ts",
     ],
   ]) {

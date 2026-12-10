@@ -2,6 +2,9 @@ import { z } from "zod";
 import { TEXTURE_SOURCE } from "./materials";
 import { LIBRARY_SOURCE } from "./library";
 
+/** Photos ajoutées par l'architecte, par devis (mood board ; le carnet y en verse). */
+export const MAX_UPLOADS = 60;
+
 /*
  * Mood board d'un devis : une planche par pièce (et une pour tout le projet
  * quand il y a plusieurs pièces). La planche est au format 16:9, celui d'une

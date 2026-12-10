@@ -1644,6 +1644,22 @@ export default function Editor({
               Mood board
             </Link>
           )}
+          {/* Carnet du projet : notes, photos et documents (Cyril, 10/12/2026). */}
+          {!embedded && q.status !== "deleted" && (
+            <Link
+              to={`/app/quotes/${q.id}/carnet`}
+              className="button"
+              onClick={(e) => {
+                if (dirty) {
+                  e.preventDefault();
+                  setLeaveTo(`/app/quotes/${q.id}/carnet`);
+                  setModal("leave");
+                }
+              }}
+            >
+              Carnet
+            </Link>
+          )}
           {q.status === "draft" && ready && !current?.sentAt && (
             <button disabled={busy || dirty} onClick={() => send("sent")}>
               Marquer comme envoyé
