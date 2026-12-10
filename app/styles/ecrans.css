@@ -256,10 +256,22 @@
   }
 }
 
-/* Catalogue : un nom de fiche coupé à deux lignes perdait ce qui distingue
-   les modèles (« Develius Mellow EV8H méridienne gauche… ») : quatre lignes. */
+/* Catalogue : un nom de fiche coupé perdait ce qui distingue les modèles
+   (« Develius Mellow EV8H méridienne gauche… »). Quatre lignes ne suffisaient
+   pas dans le catalogue à côté du devis : le nom s'affiche en entier
+   (Cyril, 10/12/2026), la carte grandit. */
 .catalogue-meta strong {
-  -webkit-line-clamp: 4;
+  display: block;
+  -webkit-line-clamp: none;
+  overflow: visible;
+  overflow-wrap: break-word;
+}
+/* La finition aussi, en entier : à côté du prix, elle passe à la ligne
+   (« Hallingdal 1… » sur un écran de 1024 px). */
+.catalogue-row .catalogue-finish {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* Téléphone : l'index « Aller à » reste collé en haut. Une pièce, le total ou
@@ -1560,14 +1572,13 @@ button.mood-photo:not(:disabled) {
 .mood-tools > * {
   flex: none;
 }
-/* Rayon de photos : le nom sur deux lignes, pour distinguer deux produits
-   qui commencent pareil. */
+/* Rayon de photos : le nom en entier, pour distinguer deux produits qui
+   commencent pareil (deux lignes coupaient la finition, 10/12/2026). */
 .mood-photo-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
   white-space: normal;
-  overflow: hidden;
+  overflow: visible;
+  overflow-wrap: break-word;
   min-height: 2.6em;
 }
 @media (max-width: 700px) {
@@ -1831,7 +1842,7 @@ button.mood-photo:not(:disabled) {
 }
 
 /* Titre de pièce : son texte part du même bord que les cartes en dessous. */
-.lot-heading.lot-heading input:not([type="checkbox"]) {
+.lot-heading.lot-heading :is(input, textarea):not([type="checkbox"]) {
   margin-left: -7px;
 }
 
@@ -2041,7 +2052,7 @@ ul.signup-outcomes {
 /* Devis sur téléphone : le titre du projet prend la largeur de l'en-tête. */
 @media (max-width: 700px) {
   .quote-header .quote-title,
-  .quote-header .quote-title input {
+  .quote-header .quote-title :is(input, textarea) {
     width: 100%;
     box-sizing: border-box;
   }
@@ -2094,7 +2105,7 @@ button.add-action {
 @media (max-width: 700px) {
   .quote-header > div:has(> .quote-title),
   .quote-header .quote-title.quote-title,
-  .quote-header .quote-title.quote-title input {
+  .quote-header .quote-title.quote-title :is(input, textarea) {
     width: 100%;
     max-width: none;
     box-sizing: border-box;
@@ -2281,8 +2292,8 @@ body,
 }
 /* Les titres qui s'écrivent en place (projet, pièce) restent sans cadre au
    repos. */
-.pro-app main .quote-title input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:hover):not(:focus),
-.pro-app main .lot-heading input:not([type="checkbox"]):not(:hover):not(:focus) {
+.pro-app main .quote-title :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:hover):not(:focus),
+.pro-app main .lot-heading :is(input, textarea):not([type="checkbox"]):not(:hover):not(:focus) {
   border-color: transparent;
 }
 /* Le panneau de la page se détache du menu par un filet. */

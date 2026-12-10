@@ -513,7 +513,7 @@ s-section,
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-.quote-title input:not([type="checkbox"]) {
+.quote-title :is(input, textarea):not([type="checkbox"]) {
   padding-inline: 0;
   border-color: transparent;
   background: none;
@@ -521,7 +521,7 @@ s-section,
   font-weight: 500;
   letter-spacing: -0.02em;
 }
-.quote-title input:not([type="checkbox"]):hover {
+.quote-title :is(input, textarea):not([type="checkbox"]):hover {
   border-color: transparent;
   background: var(--ground);
 }
@@ -550,7 +550,7 @@ s-section[heading]::before {
   border-radius: 0;
   background: none;
 }
-.lot-heading input:not([type="checkbox"]) {
+.lot-heading :is(input, textarea):not([type="checkbox"]) {
   margin-left: -6px;
   padding-inline: 6px;
   background: none;

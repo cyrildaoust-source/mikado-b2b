@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { autoLayout, freeSpot, type BoardItem } from "../app/domain/moodboard";
+import { autoLayout, freeSpot, titleHeight, type BoardItem } from "../app/domain/moodboard";
 
 const overlap = (a: BoardItem, b: BoardItem) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -29,4 +29,14 @@ test("un nouvel élément prend une place libre, puis celle qui recouvre le moin
   assert.ok(b.x >= 0.16 || b.y >= 0.25);
   const full = freeSpot([{ x: 0, y: 0, w: 1, h: 1 }], 0.1, 0.1);
   assert.ok(full.x >= 0 && full.y >= 0);
+});
+
+test("un titre de page long ne passe pas sur la légende ni sur les photos", () => {
+  const title = "Grand salon côté jardin avec cheminée et bibliothèque intégrée, côté rue et véranda";
+  const b = autoLayout("k", title, "MD-2026-0003 · Rénovation", [{ src: "a", alt: "a", ratio: 1 }]);
+  const [t, sub, photo] = b.items;
+  assert.ok(t.h > 0.09, "le cadre du titre grandit avec ses lignes");
+  assert.ok(sub.y >= t.y + t.h - 1e-9, "la légende commence sous le titre");
+  assert.ok(photo.y >= sub.y + sub.h, "les photos commencent sous la légende");
+  assert.equal(titleHeight("Salon", 0.92), 0.09, "un titre court garde une ligne");
 });
