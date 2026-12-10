@@ -369,6 +369,10 @@ function ProNav({
   const here = going ? going.pathname : pathname;
   const within = (...roots: string[]) =>
     roots.some((r) => here === r || here.startsWith(`${r}/`));
+  // Rayon des pièces détachées : une sous-page du catalogue dans le menu.
+  const hereSearch = going ? going.search : search;
+  const inPieces =
+    here === "/app/catalogue" && new URLSearchParams(hereSearch).get("rayon") === "pieces";
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     navReady = true;
@@ -511,9 +515,9 @@ function ProNav({
             to={canQuote ? "/app/catalogue" : "/app/marques"}
             title="Catalogue"
             className={() =>
-              within(canQuote ? "/app/catalogue" : "/app/marques")
+              within(canQuote ? "/app/catalogue" : "/app/marques") && !inPieces
                 ? "active"
-                : within("/app/marques", "/app/matieres", "/app/selection")
+                : inPieces || within("/app/marques", "/app/matieres", "/app/selection")
                   ? "parent-active"
                   : undefined
             }
@@ -529,6 +533,7 @@ function ProNav({
         )}
         {user && within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") && (
           <NavSub aria-label="Catalogue">
+            {canQuote && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>Pièces détachées</NavLink>}
             <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>Marques</NavLink>
             {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>Sélection</NavLink>}
             {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>Matières</NavLink>}

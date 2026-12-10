@@ -27,7 +27,9 @@ import {
   brandFamilies,
   catalogFacets,
   listCatalog,
+  otherShelfCount,
 } from "../services/catalog.server";
+import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
@@ -37,7 +39,15 @@ import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
 
-export const meta = () => [{ title: pageTitle("Catalogue") }];
+export const meta = ({ location }: { location: { search: string } }) => [
+  {
+    title: pageTitle(
+      shelfOf(new URLSearchParams(location.search).get("rayon")) === "pieces"
+        ? "Pièces détachées"
+        : "Catalogue",
+    ),
+  },
+];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -56,19 +66,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
         .slice(0, 30),
       q: (u.searchParams.get("q") || "").slice(0, 150),
       after: u.searchParams.get("apres") || undefined,
+      // Pièces détachées : un catalogue à part (Cyril, 10/12/2026).
+      rayon: shelfOf(u.searchParams.get("rayon")),
     };
   try {
     // Devis ouvert : permet l'ajout rapide depuis une carte (action de la fiche produit).
     // Page suivante du défilement : seule la liste sert, le reste est déjà affiché.
     const page = !!filters.after;
-    const [list, facets, families, quotes, openQuote] = await Promise.all([
+    const [list, facets, families, quotes, openQuote, elsewhere] = await Promise.all([
       listCatalog(c.admin, filters),
       page ? { vendors: [], types: [] } : catalogFacets(c.admin),
-      page ? [] : brandFamilies(c.admin, filters.vendors).catch(() => []),
+      page ? [] : brandFamilies(c.admin, filters.vendors, filters.rayon).catch(() => []),
       page ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
       page
         ? null
         : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
+      page ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
     ]);
     return {
       ...list,
@@ -77,6 +90,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       filters,
       openQuote,
       quotes: quotes.slice(0, 8),
+      elsewhere,
       demo: c.demo,
       error: null,
     };
@@ -89,6 +103,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       filters,
       openQuote: null,
       quotes: [] as { id: number; title: string; customer: string; number: string }[],
+      elsewhere: 0,
       demo: c.demo,
       error: "Catalogue indisponible pour le moment. Réessayez dans un instant.",
     };
@@ -131,8 +146,18 @@ export function shouldRevalidate({
   return !fetcher && defaultShouldRevalidate;
 }
 export default function Catalogue() {
-  const { items, next, facets, families, filters, openQuote, quotes, demo, error } =
+  const { items, next, facets, families, filters, openQuote, quotes, elsewhere, demo, error } =
     useLoaderData<typeof loader>();
+  const pieces = filters.rayon === "pieces";
+  const home = pieces ? "/app/catalogue?rayon=pieces" : "/app/catalogue";
+  // Même recherche dans l'autre rayon.
+  const otherShelf = (() => {
+    const p = new URLSearchParams();
+    if (!pieces) p.set("rayon", "pieces");
+    if (filters.q) p.set("q", filters.q);
+    filters.vendors.forEach((v) => p.append("marque", v));
+    return `/app/catalogue?${p}`;
+  })();
   const chooser = useFetcher<{ ok: boolean; error?: string }>();
   const chooseQuote = (id: number | null) =>
     chooser.submit(
@@ -234,6 +259,7 @@ export default function Catalogue() {
   };
   const query = (apres?: string) => {
     const p = new URLSearchParams();
+    if (pieces) p.set("rayon", "pieces");
     if (filters.q) p.set("q", filters.q);
     filters.vendors.forEach((v) => p.append("marque", v));
     filters.types.forEach((t) => p.append("famille", t));
@@ -306,16 +332,34 @@ export default function Catalogue() {
   return (
     <main className="workspace catalogue">
       <header className="catalogue-head">
-        <h1>Catalogue</h1>
+        <h1>{pieces ? "Pièces détachées" : "Catalogue"}</h1>
         <PriceViewMenu />
       </header>
+      {/* Deux rayons : le catalogue et les pièces détachées, à part (Cyril, 10/12/2026). */}
+      <nav className="catalogue-shelves" aria-label="Rayons du catalogue">
+        <Link
+          to="/app/catalogue"
+          aria-current={pieces ? undefined : "page"}
+          prefetch="intent"
+        >
+          Produits
+        </Link>
+        <Link
+          to="/app/catalogue?rayon=pieces"
+          aria-current={pieces ? "page" : undefined}
+          prefetch="intent"
+        >
+          Pièces détachées
+        </Link>
+      </nav>
       {demo && <p className="demo-ribbon">Démonstration · catalogue fictif</p>}
       <Form method="get" className="catalogue-filters">
+        {pieces && <input type="hidden" name="rayon" value="pieces" />}
         <input
           name="q"
           type="search"
-          aria-label="Rechercher"
-          placeholder="Produit, designer, référence…"
+          aria-label={pieces ? "Rechercher une pièce détachée" : "Rechercher"}
+          placeholder={pieces ? "Pièce, produit concerné, référence…" : "Produit, designer, référence…"}
           defaultValue={filters.q}
           onChange={(e) => apply(e.currentTarget.form!, 400)}
         />
@@ -344,11 +388,19 @@ export default function Catalogue() {
           />
         )}
         {filtered && (
-          <Link to="/app/catalogue" reloadDocument className="catalogue-reset">
+          <Link to={home} reloadDocument className="catalogue-reset">
             Tout effacer
           </Link>
         )}
       </Form>
+      {elsewhere > 0 && (
+        <p className="catalogue-elsewhere" role="status">
+          {pieces
+            ? `${elsewhere >= 1000 ? "Plus de 1 000" : elsewhere} produit${elsewhere > 1 ? "s" : ""} du catalogue correspond${elsewhere > 1 ? "ent" : ""} aussi à « ${filters.q} ».`
+            : `${elsewhere >= 1000 ? "Plus de 1 000" : elsewhere} pièce${elsewhere > 1 ? "s" : ""} détachée${elsewhere > 1 ? "s" : ""} correspond${elsewhere > 1 ? "ent" : ""} aussi à « ${filters.q} ».`}{" "}
+          <Link to={otherShelf}>{pieces ? "Voir dans le catalogue" : "Voir les pièces détachées"}</Link>
+        </p>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -431,8 +483,8 @@ export default function Catalogue() {
             <h2>Aucun produit trouvé</h2>
             <p>Retirez un filtre ou cherchez un autre mot.</p>
             {filtered && (
-              <Link to="/app/catalogue" reloadDocument className="button">
-                Voir tout le catalogue
+              <Link to={home} reloadDocument className="button">
+                {pieces ? "Voir toutes les pièces détachées" : "Voir tout le catalogue"}
               </Link>
             )}
           </div>

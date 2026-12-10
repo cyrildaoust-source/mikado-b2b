@@ -385,3 +385,58 @@
 .price-categories tr[aria-current] td {
   border-radius: 0 var(--radius) var(--radius) 0;
 }
+
+/* Rayons du catalogue : produits et pièces détachées (Cyril, 10/12/2026). Même
+   dessin que les onglets de Mon compte, entre le titre et les filtres. */
+.catalogue > .catalogue-shelves {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 4px;
+  width: max-content;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.catalogue > .catalogue-shelves a {
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-2);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.catalogue > .catalogue-shelves a:hover {
+  color: var(--ink);
+}
+.catalogue > .catalogue-shelves a[aria-current="page"] {
+  background: var(--ink);
+  color: #fff;
+}
+@media (pointer: coarse) {
+  .catalogue > .catalogue-shelves a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+.catalogue > .catalogue-elsewhere {
+  margin: -4px 0 16px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.catalogue > .catalogue-elsewhere a {
+  color: var(--primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .catalogue > .catalogue-shelves {
+    width: 100%;
+  }
+  .catalogue > .catalogue-shelves a {
+    flex: 1;
+    text-align: center;
+  }
+}
