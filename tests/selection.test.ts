@@ -41,5 +41,5 @@ test("demande d'échantillons : références, projet, date de retour", () => {
     /- Vitra · Eames DSW - Blanc - Érable \(réf\. VIT-DSW-1\)/,
   );
   assert.match(body, /- HAY · AAC 22\n/);
-  assert.match(body, /Retour souhaité avant le 20\/12\/2026/);
+  assert.match(body, /J'aimerais les recevoir avant le 20\/12\/2026/);
 });

@@ -768,7 +768,7 @@ export default function Product() {
 }
 
 /** Demande de prix préremplie : la référence de la fiche, rien d'autre. */
-/** Constat 49 : ajouter la finition choisie à la sélection à comparer. */
+/** Constat 49 : ajouter la finition choisie à la sélection (comparer, échantillons). */
 function SelectionToggle({
   picked,
 }: {
@@ -787,7 +787,7 @@ function SelectionToggle({
     <p className="product-selection">
       {inside ? (
         <>
-          Dans la sélection · <Link to="/app/selection">Comparer</Link> ·{" "}
+          Dans votre sélection · <Link to="/app/selection">Voir ma sélection</Link> ·{" "}
           <button
             type="button"
             className="text-button"
@@ -808,8 +808,13 @@ function SelectionToggle({
             )
           }
         >
-          Ajouter à la sélection à comparer
+          Ajouter à ma sélection
         </button>
+      )}
+      {!inside && (
+        <small className="muted field-hint selection-hint">
+          Pour la comparer à d'autres finitions ou en demander un échantillon.
+        </small>
       )}
       {error && <span className="error"> {error}</span>}
     </p>

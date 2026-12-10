@@ -939,3 +939,8 @@
 .presentation-exit label {
   color: rgba(255, 255, 255, 0.85);
 }
+
+/* Fiche : à quoi sert « Ajouter à ma sélection ». */
+.product-selection .selection-hint {
+  display: block;
+}
