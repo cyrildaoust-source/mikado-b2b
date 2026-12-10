@@ -49,6 +49,7 @@ const PAGES = {
     "/app/selection",
     "/app/quotes/:devis",
     "/app/quotes/:devis/moodboard",
+    "/app/quotes/:devis/carnet",
     "/app/marques",
     "/app/compte",
     "/app/compte?onglet=parrainage",

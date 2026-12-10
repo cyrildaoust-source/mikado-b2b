@@ -20,6 +20,7 @@ import {
   type PhotoItem,
   type MoodState,
   type PaletteItem,
+  MAX_UPLOADS,
 } from "../domain/moodboard";
 import { BoardView } from "../components/moodboard/BoardView";
 import { TEXTURE_SOURCE } from "../domain/materials";
@@ -33,7 +34,7 @@ export { imageSize };
 
 /** Taille maximale d'une photo ajoutée, après redimensionnement dans le navigateur. */
 export const MAX_UPLOAD = 3_000_000;
-export const MAX_UPLOADS = 60;
+export { MAX_UPLOADS };
 const MIMES = ["image/jpeg", "image/png", "image/webp"];
 
 export async function getMood(quoteId: number): Promise<MoodState> {

@@ -188,6 +188,34 @@ une requête par clic. Le navigateur ouvre l'archive (`app/domain/zip.ts`) et re
 l'envoi. Un zip téléchargé à la main se dépose de la même façon. Accord de Cyril, partenaire
 Kvadrat, le 26/11/2026.
 
+## Le carnet
+
+« Carnet », à côté de « Mood board » en haut du devis (Cyril, 10/12/2026), garde les notes
+du projet : ce qu'on mesure et ce qu'on entend sur place, les photos de visite, les plans et
+les devis d'artisans reçus. Rien du carnet n'entre dans le devis, son PDF ni la page du
+client ; il est visible des personnes qui voient le devis (le bureau, Mikado Deco).
+
+- Une note : un texte, des photos, des documents, et la pièce du devis qu'elle concerne
+  (« Tout le projet » par défaut). Les notes se rangent par jour, la plus récente en tête,
+  avec l'heure de Bruxelles et le nom de l'auteur quand c'est un collègue.
+- « Prendre une photo » ouvre l'appareil du téléphone ou de la tablette (bouton absent à la
+  souris). « Photos » prend la galerie, « Document » un PDF, Word, Excel, PowerPoint,
+  OpenDocument, DWG, DXF, SketchUp, texte, CSV ou zip. À l'ordinateur, on peut aussi déposer
+  les fichiers sur la note.
+- Les photos sont réduites à 2 000 px dans le navigateur. Chaque fichier part seul et pèse
+  4 Mo au plus (limite d'une requête Vercel) ; 20 fichiers par note, 200 par projet. Un
+  fichier qui n'est pas parti reste dans la note en préparation avec sa raison, et
+  « Réessayer l'envoi » le rattache à la note déjà enregistrée.
+- Filtres : tout, photos, documents, ou une pièce. Une photo s'agrandit d'un toucher ; de
+  là, « Mettre sur le mood board » la copie dans les photos ajoutées du mood board (60 au
+  plus), « Télécharger » la récupère.
+- Photos et PDF s'ouvrent dans l'onglet, les autres formats se téléchargent. Le serveur
+  vérifie l'extension et, pour les photos, les PDF et les formats en archive, le début du
+  fichier. Une photo est servie sous `Content-Security-Policy: sandbox`.
+- Données : tables `ProjectNote` et `ProjectNoteFile` (fichiers en base, comme le mood
+  board). Supprimer le devis supprime son carnet. Code : `app/domain/notebook.ts`,
+  `app/services/notebook.server.ts`, `app/components/notebook/Notebook.tsx`.
+
 ## Les accès
 
 Pas d'envoi d'e-mail : Mikado Deco crée l'accès dans « Accès » et transmet lui-même le

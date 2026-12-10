@@ -1,0 +1,610 @@
+/*
+ * Carnet du projet (Cyril, 10/12/2026) : notes, photos de visite et
+ * documents, une colonne de lecture rangée par jour. Boutons, champs et
+ * couleurs viennent de la charte ; cette feuille ne fait que la mise en page.
+ */
+.nb-page {
+  --nb-col: 820px;
+  max-width: calc(var(--nb-col) + 2 * var(--gutter, 24px));
+}
+
+/* ——— En-tête */
+.nb-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 4px 0 20px;
+}
+.nb-head h1 {
+  margin: 0;
+  font-size: var(--t-title, 28px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.nb-lede {
+  max-width: 52ch;
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.nb-head-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.nb-head-actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ——— Saisie d'une note */
+.nb-composer,
+.nb-note {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card, 14px);
+  background: var(--surface);
+}
+.nb-composer {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.nb-composer:focus-within {
+  border-color: var(--line-hover);
+}
+.nb-composer.is-drag {
+  border-color: var(--mikado);
+  box-shadow: 0 0 0 3px var(--mikado-ring);
+}
+.nb-page textarea {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  margin: 0;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: none;
+}
+.nb-drop-hint {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  margin: 0;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--mikado);
+  font-weight: 500;
+  pointer-events: none;
+}
+.nb-composer.is-drag .nb-drop-hint {
+  display: grid;
+}
+.nb-retry-note {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Barre du bas : ajouts à gauche, pièce et enregistrement à droite. */
+.nb-composer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.nb-add,
+.nb-composer-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.nb-page .nb-add label.button.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.nb-page .nb-add label.button svg {
+  flex: none;
+  color: var(--ink-2);
+}
+.nb-page .nb-add label.button:focus-within {
+  outline: 2px solid var(--mikado);
+  outline-offset: 2px;
+}
+.nb-page .nb-add label.button.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.nb-page .nb-add input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+/* L'appareil photo s'ouvre d'un toucher sur téléphone et tablette ; à la
+   souris, « Photos » suffit. */
+.nb-page .nb-add label.button.nb-add-camera {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .nb-page .nb-add label.button.nb-add-camera {
+    display: inline-flex;
+  }
+}
+.nb-page .nb-room {
+  display: block;
+}
+.nb-page .nb-room select {
+  min-height: var(--control);
+  max-width: 220px;
+  margin: 0;
+  padding-block: 0;
+  border-radius: var(--pill);
+}
+.nb-save {
+  min-width: 120px;
+}
+
+/* Fichiers choisis, avant l'envoi. */
+.nb-pending {
+  display: grid;
+  gap: 10px;
+}
+.nb-pending-photos,
+.nb-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nb-pending-photos li,
+.nb-photos li {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-field, 10px);
+  background: var(--ground, #f4f4f3);
+}
+.nb-pending-photos li.has-error {
+  outline: 2px solid var(--danger);
+  outline-offset: -2px;
+}
+.nb-pending-photos img,
+.nb-photos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nb-pending-files,
+.nb-files {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nb-pending-files li,
+.nb-files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field, 10px);
+}
+.nb-pending-files li.has-error {
+  border-color: var(--danger);
+}
+.nb-file-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--mikado-soft);
+  color: var(--mikado);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.nb-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-file-size {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.nb-files .nb-file-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.nb-files .nb-file-link:hover .nb-file-name {
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+.nb-files .nb-file-download {
+  flex: none;
+  padding: 0 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Croix pour retirer un fichier : un rond de 28 px, 44 px au doigt. */
+.nb-page button.nb-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-color: var(--line);
+  font-size: 17px;
+  line-height: 1;
+}
+.nb-pending-photos .nb-remove,
+.nb-photos .nb-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+@media (pointer: coarse) {
+  .nb-page button.nb-remove {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+  .nb-page button.nb-remove::after {
+    position: absolute;
+    inset: -6px;
+    content: "";
+  }
+  .nb-pending-files .nb-remove,
+  .nb-files .nb-remove {
+    position: relative;
+  }
+}
+.nb-error,
+.nb-pending-errors {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.nb-pending-errors {
+  padding: 0;
+  list-style: none;
+}
+
+/* ——— Filtres */
+.nb-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 28px 0 0;
+}
+.nb-page .nb-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--compact);
+  padding: 0 var(--compact-pad);
+  font-size: 13px;
+}
+.nb-page .nb-filters button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.nb-count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.nb-filters button[aria-pressed="true"] .nb-count {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ——— Journal, par jour */
+.nb-day {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+.nb-filters + .nb-day {
+  margin-top: 20px;
+}
+.nb-day h2 {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.nb-note {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+.nb-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+}
+.nb-note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.nb-note-meta time {
+  font-variant-numeric: tabular-nums;
+}
+.nb-room-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--pill);
+  background: var(--ground, #f4f4f3);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.nb-author {
+  color: var(--ink-2);
+}
+.nb-note-actions {
+  display: flex;
+  flex: none;
+  gap: 14px;
+}
+.nb-page button.nb-text-action {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+.nb-page button.nb-text-action:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+}
+/* Au doigt, Modifier et Supprimer gardent une cible de 44 px sans grossir la ligne. */
+@media (pointer: coarse) {
+  .nb-page button.nb-text-action {
+    position: relative;
+  }
+  .nb-page button.nb-text-action::after {
+    position: absolute;
+    inset: -10px -7px;
+    content: "";
+  }
+}
+.nb-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Photos d'une note : une seule s'affiche en grand, plusieurs en mosaïque. */
+.nb-note .nb-photos {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+.nb-note .nb-photos.is-single {
+  grid-template-columns: minmax(0, 420px);
+}
+.nb-photos.is-single li {
+  aspect-ratio: var(--nb-ratio, 4 / 3);
+  max-height: 420px;
+}
+.nb-page button.nb-photo-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.nb-page button.nb-photo-open:hover img {
+  opacity: 0.92;
+}
+.nb-page button.nb-photo-open:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Confirmation de suppression, dans la note. */
+.nb-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 14px;
+  border-radius: var(--radius-field, 10px);
+  background: var(--danger-soft);
+}
+.nb-confirm p {
+  margin: 0;
+  font-size: 14px;
+}
+.nb-confirm div {
+  display: flex;
+  gap: 8px;
+}
+.nb-note.is-editing {
+  border-color: var(--line-hover);
+}
+
+/* ——— Carnet vide */
+.nb-empty {
+  margin: 40px auto 0;
+  max-width: 46ch;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+}
+.nb-empty p {
+  margin: 0;
+}
+.nb-empty .nb-empty-title {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* ——— Photo en grand : télécharger, mettre sur le mood board */
+.photo-viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.photo-viewer-actions .button {
+  display: inline-flex;
+  align-items: center;
+}
+.nb-viewer-notice {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* ——— Téléphone */
+@media (max-width: 700px) {
+  .nb-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .nb-head-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .nb-composer {
+    padding: 12px;
+  }
+  .nb-composer-bar,
+  .nb-composer-end {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .nb-add {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-column: 1 / -1;
+  }
+  .nb-page .nb-add label.button.nb-add-camera {
+    grid-column: 1 / -1;
+  }
+  .nb-composer-end {
+    grid-column: 1 / -1;
+  }
+  .nb-page .nb-room,
+  .nb-page .nb-room select {
+    width: 100%;
+    max-width: none;
+  }
+  /* Sans pièce à choisir, « Enregistrer » prend toute la ligne. */
+  .nb-composer-end > :only-child {
+    grid-column: 1 / -1;
+  }
+  .nb-note {
+    padding: 12px 12px 14px;
+  }
+  .nb-note .nb-photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .nb-note .nb-photos.is-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nb-confirm div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .photo-viewer-actions .nb-viewer-notice {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .nb-composer-end > .nb-room,
+  .nb-composer-end > .nb-save {
+    grid-column: 1 / -1;
+  }
+  .photo-viewer > header:has(.photo-viewer-actions) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .photo-viewer > header .photo-viewer-actions {
+    order: 3;
+    width: 100%;
+  }
+  .photo-viewer > header .photo-viewer-actions > * {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* ——— Téléphone : le nom du document garde la place ; toucher la ligne l'ouvre. */
+@media (max-width: 700px) {
+  .nb-files .nb-file-download {
+    display: none;
+  }
+}
+
+/* En-tête du devis : Mood board et Carnet côte à côte, « Autres actions »
+   sur toute la ligne, puis le PDF (rien ne reste seul sur une demi-ligne). */
+@media (max-width: 700px) {
+  .quote-header .header-actions:has(> a + a) > .action-menu {
+    grid-column: 1 / -1;
+  }
+}

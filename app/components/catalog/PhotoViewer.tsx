@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { sized } from "./image";
 
 type Photo = { url: string; alt?: string | null };
@@ -13,12 +13,15 @@ export function PhotoViewer({
   onIndex,
   onClose,
   title,
+  actions,
 }: {
   images: Photo[];
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;
   title: string;
+  /** Boutons en plus de « Fermer » (carnet : télécharger, mood board). */
+  actions?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const start = useRef<number | null>(null);
@@ -68,6 +71,7 @@ export function PhotoViewer({
             {index + 1} / {count}
           </span>
         )}
+        {actions && <div className="photo-viewer-actions">{actions}</div>}
         <button type="button" onClick={onClose}>
           Fermer
         </button>

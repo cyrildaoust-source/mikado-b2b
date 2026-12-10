@@ -53,6 +53,7 @@ model Quote {
   owner           User?            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   moodBoard       MoodBoard?
   moodImages      MoodImage[]
+  notes           ProjectNote[]
   shares          QuoteShare[]
   decisions       QuoteDecision[]
   brandOrders     BrandOrder[]
@@ -198,6 +199,7 @@ model User {
   visits             ProVisit[]
   events             ProEvent[]
   favorites          Favorite[]
+  projectNotes       ProjectNote[]
   favoriteFolders    FavoriteFolder[]
 
   @@index([officeId])
@@ -498,6 +500,46 @@ model MoodImage {
   name      String   @default("")
   createdAt DateTime @default(now())
 
+  @@index([quoteId])
+}
+
+// Carnet du projet (Cyril, 10/12/2026) : notes, photos prises sur place et
+// pièces jointes. À part du devis : rien n'entre dans le devis, le PDF ni la
+// page du client.
+model ProjectNote {
+  id        String            @id @default(cuid())
+  quoteId   Int
+  quote     Quote             @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  /// Auteur, pour un bureau à plusieurs. Le compte retiré garde ses notes.
+  authorId  Int?
+  author    User?             @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  text      String            @default("")
+  /// Pièce du devis concernée, par son nom ; vide : tout le projet.
+  room      String            @default("")
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  files     ProjectNoteFile[]
+
+  @@index([quoteId, createdAt])
+}
+
+// Photo (réduite dans le navigateur) ou document joint à une note du carnet.
+model ProjectNoteFile {
+  id        String      @id @default(cuid())
+  noteId    String
+  note      ProjectNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  /// Copie du devis de la note : la lecture vérifie l'accès au devis en une requête.
+  quoteId   Int
+  kind      String
+  mime      String
+  name      String
+  size      Int
+  data      Bytes
+  width     Int?
+  height    Int?
+  createdAt DateTime    @default(now())
+
+  @@index([noteId])
   @@index([quoteId])
 }
 

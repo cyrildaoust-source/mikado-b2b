@@ -57,6 +57,7 @@ const PAGES_ARCHI = [
   "/app/catalogue/:fiche",
   "/app/quotes/:devis",
   "/app/quotes/:devis/moodboard",
+  "/app/quotes/:devis/carnet",
   "/app/marques",
   "/app/compte?onglet=parrainage",
   "/app/cabinet",
