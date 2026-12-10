@@ -46,9 +46,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (c.embedded || !c.user) throw redirect("/app");
   const admin = c.user.role === "admin";
-  // Le parrainage a sa propre entrée dans le menu (Cyril, 09/12/2026). Pas de
-  // parrainage entre comptes de la boutique.
-  if (!admin && c.user.team) throw redirect("/app");
+  // Le parrainage a sa propre entrée dans le menu, pour tous les comptes
+  // architectes (Cyril, 09 et 10/12/2026).
   const asked = Number(new URL(request.url).searchParams.get("compte"));
   if (!admin || (Number.isInteger(asked) && asked > 0)) {
     const id = admin ? asked : c.user.id;
