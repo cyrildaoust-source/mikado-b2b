@@ -560,8 +560,9 @@ function ProNav({
           </>
         )}
         {/* Le parrainage quitte « Mon compte » pour sa propre entrée (Cyril,
-            09/12/2026). Pas de parrainage entre comptes de la boutique. */}
-        {user && !admin && !user.team && (
+            09/12/2026), sur tous les comptes architectes, comptes de la
+            boutique compris (Cyril, 10/12/2026). */}
+        {user && !admin && (
           <NavLink to="/app/parrainage" title="Parrainage" className={() => (within("/app/parrainage") ? "active" : undefined)}>
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
               <rect x="2" y="6" width="12" height="8" rx="1" />
