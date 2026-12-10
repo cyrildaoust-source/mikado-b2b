@@ -256,10 +256,22 @@
   }
 }
 
-/* Catalogue : un nom de fiche coupé à deux lignes perdait ce qui distingue
-   les modèles (« Develius Mellow EV8H méridienne gauche… ») : quatre lignes. */
+/* Catalogue : un nom de fiche coupé perdait ce qui distingue les modèles
+   (« Develius Mellow EV8H méridienne gauche… »). Quatre lignes ne suffisaient
+   pas dans le catalogue à côté du devis : le nom s'affiche en entier
+   (Cyril, 10/12/2026), la carte grandit. */
 .catalogue-meta strong {
-  -webkit-line-clamp: 4;
+  display: block;
+  -webkit-line-clamp: none;
+  overflow: visible;
+  overflow-wrap: break-word;
+}
+/* La finition aussi, en entier : à côté du prix, elle passe à la ligne
+   (« Hallingdal 1… » sur un écran de 1024 px). */
+.catalogue-row .catalogue-finish {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* Téléphone : l'index « Aller à » reste collé en haut. Une pièce, le total ou
@@ -1560,14 +1572,13 @@ button.mood-photo:not(:disabled) {
 .mood-tools > * {
   flex: none;
 }
-/* Rayon de photos : le nom sur deux lignes, pour distinguer deux produits
-   qui commencent pareil. */
+/* Rayon de photos : le nom en entier, pour distinguer deux produits qui
+   commencent pareil (deux lignes coupaient la finition, 10/12/2026). */
 .mood-photo-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
   white-space: normal;
-  overflow: hidden;
+  overflow: visible;
+  overflow-wrap: break-word;
   min-height: 2.6em;
 }
 @media (max-width: 700px) {
@@ -1831,7 +1842,7 @@ button.mood-photo:not(:disabled) {
 }
 
 /* Titre de pièce : son texte part du même bord que les cartes en dessous. */
-.lot-heading.lot-heading input:not([type="checkbox"]) {
+.lot-heading.lot-heading :is(input, textarea):not([type="checkbox"]) {
   margin-left: -7px;
 }
 
@@ -2041,7 +2052,7 @@ ul.signup-outcomes {
 /* Devis sur téléphone : le titre du projet prend la largeur de l'en-tête. */
 @media (max-width: 700px) {
   .quote-header .quote-title,
-  .quote-header .quote-title input {
+  .quote-header .quote-title :is(input, textarea) {
     width: 100%;
     box-sizing: border-box;
   }
@@ -2094,7 +2105,7 @@ button.add-action {
 @media (max-width: 700px) {
   .quote-header > div:has(> .quote-title),
   .quote-header .quote-title.quote-title,
-  .quote-header .quote-title.quote-title input {
+  .quote-header .quote-title.quote-title :is(input, textarea) {
     width: 100%;
     max-width: none;
     box-sizing: border-box;
@@ -2281,8 +2292,8 @@ body,
 }
 /* Les titres qui s'écrivent en place (projet, pièce) restent sans cadre au
    repos. */
-.pro-app main .quote-title input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:hover):not(:focus),
-.pro-app main .lot-heading input:not([type="checkbox"]):not(:hover):not(:focus) {
+.pro-app main .quote-title :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:hover):not(:focus),
+.pro-app main .lot-heading :is(input, textarea):not([type="checkbox"]):not(:hover):not(:focus) {
   border-color: transparent;
 }
 /* Le panneau de la page se détache du menu par un filet. */
@@ -2700,4 +2711,45 @@ label > .field-hint,
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Menus « Toutes les marques » et « Toutes les familles » : le champ
+   « Chercher… » est collé au haut du menu (coins de 14 px). Il gardait ses
+   propres coins (8 à 10 px), son cadre et son halo bleu : le coin du menu les
+   rognait en haut à gauche et à droite (Cyril, 10/12/2026, même défaut que
+   « Client et conditions » au devis). Le champ suit le coin du menu, sans cadre
+   ni halo ; le focus se lit sur le trait du bas, qui passe au bleu. */
+.brand-picker-list .picker-find {
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+}
+.brand-picker-list .picker-find:focus-within {
+  border-bottom-color: var(--primary);
+}
+.brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+.brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
+  border: 0;
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  box-shadow: none;
+  outline: none;
+}
+
+/* Menu des catégories : un intertitre par rayon du site (« Sièges »,
+   « Luminaires »…), comme le menu « Mobilier » de mikadodeco.be. */
+.brand-picker-list .picker-group {
+  margin: 10px 8px 2px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.brand-picker-list .picker-find + .picker-group {
+  margin-top: 4px;
+}
+/* Catégorie trouvée par un autre mot (« abat-jour ») : le mot, sous le nom. */
+.brand-picker-list .picker-hint {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-style: normal;
 }

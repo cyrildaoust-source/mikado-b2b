@@ -1,5 +1,6 @@
 import { SharePanel } from "./quote/SharePanel";
 import { useAutoDismiss } from "./useAutoDismiss";
+import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
 import type {
@@ -864,18 +865,18 @@ export default function Editor({
           })}
         >
           <div className="lot-heading">
-            <input
+            <TitreChamp
               aria-label={`Nom de la pièce ${section.title}`}
               value={section.groups[0]?.section ?? section.title}
               placeholder="Produits"
               maxLength={150}
-              onChange={(e) =>
+              onChange={(value) =>
                 section.groups.length === 0
                   ? change({
                       ...s,
                       rooms: s.rooms?.map((r) =>
                         r.id === section.id
-                          ? { ...r, title: e.target.value }
+                          ? { ...r, title: value }
                           : r,
                       ),
                     })
@@ -886,12 +887,12 @@ export default function Editor({
                           ? {
                               ...g,
                               sectionId: section.id,
-                              section: e.target.value,
+                              section: value,
                             }
                           : g,
                       ),
                       rooms: s.rooms?.map((r) =>
-                        r.id === section.id ? { ...r, title: e.target.value } : r,
+                        r.id === section.id ? { ...r, title: value } : r,
                       ),
                     })
               }
@@ -1609,7 +1610,9 @@ export default function Editor({
                 }
               },
             },
-            { label: `${q.number} · ${s.project}` },
+            // Le nom du projet s'affiche en entier juste dessous, en titre :
+            // le fil d'Ariane garde le numéro, qu'il ne coupe plus (10/12/2026).
+            { label: q.number ?? s.project },
           ]}
         />
       )}
@@ -1617,12 +1620,12 @@ export default function Editor({
         <div>
           <div className="eyebrow">{q.number}</div>
           <h1 className="quote-title">
-            <input
+            <TitreChamp
               aria-label="Nom du projet"
               value={s.project}
               maxLength={150}
               disabled={busy || locked}
-              onChange={(e) => field("project", e.target.value)}
+              onChange={(v) => field("project", v)}
             />
           </h1>
           <div className="status-line">

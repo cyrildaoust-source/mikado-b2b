@@ -21,6 +21,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:integration": "node scripts/test-integration.mjs",
     "controle:visuel": "node scripts/controle-visuel.mjs",
+    "controle:visuel:complet": "bash scripts/controle-visuel-complet.sh",
+    "demo:noms-longs": "tsx scripts/demo-donnees-longues.ts",
     "audit:ui": "node scripts/audit-ui.mjs",
     "odoo:check": "node scripts/check-odoo-connection.mjs",
     "format": "prettier --write app tests scripts",

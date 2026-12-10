@@ -19,6 +19,10 @@
 //   texte-deborde   le libellé d'un bouton dépasse du bouton et passe sur ses voisins
 //   hors-ecran      un bouton, un lien ou un champ sort de l'écran sur le côté, même
 //                   quand la page masque ce qui dépasse (barre du haut coupée à 1280 px)
+//   tronque         un texte est coupé par des points de suspension ou limité en lignes
+//                   (sauf data-coupe-admise="raison" : barre compacte, nom entier ailleurs)
+//   chevauche       deux textes d'une même couche sont posés l'un sur l'autre
+//   mot-coupe       un mot est partagé sur deux lignes
 //   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
 //   redirection     la page renvoie ailleurs (rôle erroné, session absente)
 //   attendu         un contenu attendu manque (titre, message du lien expiré)
@@ -28,6 +32,9 @@
 // Un contrôle qui saute une vue échoue (audit, constat 85). Pour vérifier le
 // contrôle lui-même : --ajouter <page,…> ajoute des pages, --etat <page,sélecteur>
 // ajoute un état à ouvrir ; une page en erreur ou un bouton absent le fait échouer.
+//
+// Base aux noms longs et deux serveurs de démo en une commande, comme sur chaque
+// PR : npm run controle:visuel:complet (scripts/controle-visuel-complet.sh).
 //
 // Le serveur doit tourner en mode démo (APP_DEMO_MODE=true). --base sert la vue
 // architecte (APP_DEMO_AS), --admin la vue Mikado Deco ; l'un ou l'autre peut manquer.
@@ -48,6 +55,9 @@ const FORMATS = {
   portable: { viewport: { width: 1280, height: 800 } },
   "petit-ordi": { viewport: { width: 1024, height: 768 } },
   tel: devices["iPhone 13"],
+  // Les cinq largeurs demandées par Cyril (10/12/2026) : petit téléphone, grand écran.
+  "tel-320": { ...devices["iPhone SE"], viewport: { width: 320, height: 568 } },
+  "grand-ecran": { viewport: { width: 1920, height: 1080 } },
 };
 
 const PAGES_ARCHI = [
@@ -59,7 +69,7 @@ const PAGES_ARCHI = [
   "/app/quotes/:devis/moodboard",
   "/app/quotes/:devis/carnet",
   "/app/marques",
-  "/app/compte?onglet=parrainage",
+  "/app/parrainage",
   "/app/cabinet",
   "/app/compte",
 ];
@@ -67,7 +77,7 @@ const PAGES_ARCHI = [
 const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-passe/lien-expire", "/inscription", "/conditions", ...(args.partage ? [`/d/${args.partage}`] : [])];
 // États à ouvrir en plus de la page telle qu'elle arrive : [page, formats, clic].
 const ETATS = [
-  ["/app", ["tel", "ipad"], ".pro-nav-toggle"],
+  ["/app", ["tel", "tel-320", "ipad"], ".pro-nav-toggle"],
   ["/app/catalogue/:fiche", null, ".product-photo-open"],
   ["/app/catalogue", null, ".dock-pick-quote > summary"],
   ["/app/catalogue", null, ".dock-pick-room > summary"],
@@ -238,7 +248,10 @@ function inspect() {
     // défilement : il recouvre toujours la même commande. Seuls les bandeaux qui
     // occupent presque toute la largeur sont excusés (PR 91, fiche produit), et
     // le pied collant d'un volet qui défile lui-même (le volet les dégage).
-    const band = pinned && pinned.getBoundingClientRect().width >= vw * 0.6;
+    // Une barre basse posée au bord de l'écran (barre du catalogue, centrée et
+    // moins large que la page à 1920 px) compte aussi comme bandeau.
+    const pr0 = pinned?.getBoundingClientRect();
+    const band = pinned && (pr0.width >= vw * 0.6 || (pr0.height < vh * 0.3 && (pr0.top < 24 || pr0.bottom > vh - 24)));
     if (pinned && !pinned.contains(e)) {
       // tout conteneur qui défile entre la commande et la page peut la dégager
       const scrollers = [];
@@ -373,6 +386,98 @@ function inspect() {
       if (seenRow.has(x.e)) continue;
       seenRow.add(x.e);
       out.push(["rangee", `${label(x.e)} : contenu ${x.c < x.mid ? "trop haut" : "trop bas"} de ${Math.round(Math.abs(x.c - x.mid))}px par rapport à ${label((x === a ? b : a).e)} sur la même rangée`]);
+    }
+  }
+
+  // 8. noms coupés par des points de suspension. Le nom du devis tronqué dans le
+  // sélecteur du catalogue (Cyril, 10/12/2026) passait : un texte qui finit en
+  // « … » était tenu pour voulu. Un nom, une adresse, un montant se lisent en
+  // entier ; seul un élément marqué data-coupe-admise="raison" peut couper.
+  for (const e of document.querySelectorAll("body *")) {
+    if (!visible(e) || e.closest("[data-coupe-admise]")) continue;
+    const cs = getComputedStyle(e);
+    const ellipsis = cs.textOverflow === "ellipsis" && [cs.overflowX].some((v) => v === "hidden" || v === "clip");
+    const clamp = cs.webkitLineClamp !== "none" && cs.webkitLineClamp !== "" && cs.overflowY !== "visible";
+    if (!ellipsis && !clamp) continue;
+    // Chrome borne aussi scrollHeight d'un bloc limité en lignes : on mesure
+    // sa hauteur sans la limite, puis on la remet.
+    const fullHeight = () => {
+      const before = e.style.webkitLineClamp, h = e.clientHeight;
+      e.style.webkitLineClamp = "none";
+      const free = e.scrollHeight;
+      e.style.webkitLineClamp = before;
+      return free > h + 1;
+    };
+    const cut = (ellipsis && e.scrollWidth > e.clientWidth + 1) || (clamp && (e.scrollHeight > e.clientHeight + 1 || fullHeight()));
+    if (cut) out.push(["tronque", `${label(e)} : texte coupé par des points de suspension (« ${(e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 70)} »)`]);
+  }
+
+  // 9. textes qui se chevauchent : deux textes de blocs différents posés l'un
+  // sur l'autre (un titre long qui passe sous un total, une étiquette sur un prix).
+  // Un texte masqué par son cadre (points de suspension, défilement) ne compte
+  // que pour sa partie visible : on rogne chaque rectangle aux cadres qui masquent.
+  const clipRect = (r, node) => {
+    let { left, top, right, bottom } = r;
+    for (let p = node; p && p !== document.body; p = p.parentElement) {
+      const c = getComputedStyle(p);
+      if (![c.overflowX, c.overflowY].some((v) => v !== "visible")) continue;
+      const b = p.getBoundingClientRect();
+      if (c.overflowX !== "visible") { left = Math.max(left, b.left); right = Math.min(right, b.right); }
+      if (c.overflowY !== "visible") { top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom); }
+    }
+    return { left, top, right, bottom, width: right - left, height: Math.min(r.height, bottom - top) };
+  };
+  const vis = textRects(document.body)
+    .map(({ r, node }) => ({ r: clipRect(r, node), node }))
+    .filter(({ r, node }) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < vh && !node.closest("svg, [data-coupe-admise]"));
+  const seenOver = new Set();
+  // Un bandeau collant passe au-dessus de ce qui défile dessous : c'est voulu,
+  // seuls deux textes d'une même couche comptent.
+  const layer = new Map();
+  const layerOf = (e) => {
+    // Couche : bandeau collant, ou panneau posé par-dessus (menu ouvert, info-bulle).
+    const over = (p) => { const c = getComputedStyle(p); return ["fixed", "sticky"].includes(c.position) || (c.position === "absolute" && c.zIndex !== "auto") || p.matches("dialog[open], [popover]"); };
+    if (!layer.has(e)) { let p = e; while (p && !over(p)) p = p.parentElement; layer.set(e, p); }
+    return layer.get(e);
+  };
+  for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+    const a = vis[i], b = vis[j];
+    if (a.node === b.node || a.node.contains(b.node) || b.node.contains(a.node)) continue;
+    if (a.r.right < b.r.left || b.r.right < a.r.left || a.r.bottom < b.r.top || b.r.bottom < a.r.top) continue;
+    if (layerOf(a.node) !== layerOf(b.node)) continue;
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+    const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    // Recouvrement net : au moins un tiers de la hauteur de ligne et 4 px de large.
+    if (w < 4 || h < Math.min(a.r.height, b.r.height) / 3) continue;
+    // Les deux sont-ils vraiment visibles à cet endroit (pas l'un caché sous un fond) ?
+    const x = Math.max(a.r.left, b.r.left) + w / 2, y = Math.max(a.r.top, b.r.top) + h / 2;
+    const top = document.elementFromPoint(x, y);
+    if (!top || !(a.node.contains(top) || top.contains(a.node) || b.node.contains(top) || top.contains(b.node))) continue;
+    const k = `${label(a.node)}|${label(b.node)}`;
+    if (seenOver.has(k)) continue;
+    seenOver.add(k);
+    out.push(["chevauche", `${label(a.node)} passe sur ${label(b.node)}`]);
+  }
+
+  // 10. mots coupés en fin de ligne (« Ouvrir le de/vis ») : colonne trop étroite
+  // ou césure forcée. Un mot sur deux lignes sans trait d'union est un défaut.
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seenWord = new Set();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!el || !n.textContent.trim() || !visible(el) || el.closest("svg, script, style, [data-coupe-admise]")) continue;
+    const r0 = el.getBoundingClientRect();
+    if (r0.bottom < 0 || r0.top > vh) continue;
+    for (const m of n.textContent.matchAll(/[\p{L}\p{N}]{4,}/gu)) {
+      const range = document.createRange();
+      range.setStart(n, m.index);
+      range.setEnd(n, m.index + m[0].length);
+      const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0.5).map((r) => Math.round(r.top)));
+      if (tops.size < 2) continue;
+      const k = `${label(el)}|${m[0]}`;
+      if (seenWord.has(k)) continue;
+      seenWord.add(k);
+      out.push(["mot-coupe", `« ${m[0]} » est coupé sur deux lignes dans ${label(el)}`]);
     }
   }
   return out;

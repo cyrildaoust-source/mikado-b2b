@@ -160,6 +160,34 @@ export function projectPages(boards: Board[], rooms: string[]) {
   return rooms.filter((r) => r !== WHOLE_PROJECT).flatMap((r) => roomPages(boards, r));
 }
 
+/** Largeur du titre d'une page : toute la page, ou la moitié gauche quand
+ *  des textes ajoutés se rangent à sa droite. */
+const TITLE_WIDE = 0.92,
+  TITLE_HALF = 0.54;
+
+/**
+ * Hauteur du cadre d'un titre de page, en fraction de la hauteur de la planche,
+ * d'après le nombre de lignes qu'il prend. Un cadre fixe d'une ligne laissait un
+ * nom de pièce long passer sur la légende du dessous (« Grand salon côté jardin
+ * avec cheminée et bibliothèque intégrée », 10/12/2026).
+ */
+export function titleHeight(text: string, width: number) {
+  const em = TEXT_STYLES.title.size / 100; // taille du texte, en largeur de planche
+  const perLine = Math.max(1, Math.floor(width / (em * 0.55)));
+  const words = text.trim().split(/\s+/);
+  let lines = 1,
+    used = 0;
+  for (const w of words) {
+    const len = w.length + (used ? 1 : 0);
+    if (used && used + len > perLine) {
+      lines++;
+      used = w.length;
+    } else used += len;
+  }
+  // Hauteur de ligne 1,2 em, ramenée à la hauteur de la planche (16:9).
+  return Math.min(0.3, Math.max(0.09, lines * em * 1.2 * BOARD_RATIO + 0.02));
+}
+
 /** Nouvelle page vide d'une pièce, avec le titre de la pièce. */
 export function blankPage(room: string, title: string, background = "#ffffff"): Board {
   return {
@@ -173,8 +201,8 @@ export function blankPage(room: string, title: string, background = "#ffffff"): 
             kind: "text",
             x: 0.04,
             y: 0.05,
-            w: 0.5,
-            h: 0.09,
+            w: TITLE_WIDE,
+            h: titleHeight(title, TITLE_WIDE),
             text: title,
             style: "title",
             color: isDark(background) ? "#ffffff" : "#16181a",
@@ -404,14 +432,18 @@ export function autoLayout(
 ): Board {
   const dark = isDark(background);
   const ink = dark ? "#ffffff" : "#16181a";
+  const sideTexts = extras.some((i) => i.kind === "text");
+  const titleW = sideTexts ? TITLE_HALF : TITLE_WIDE,
+    titleH = titleHeight(title, titleW),
+    subtitleY = 0.05 + titleH;
   const items: BoardItem[] = [
     {
       id: newId(),
       kind: "text",
       x: 0.04,
       y: 0.05,
-      w: 0.5,
-      h: 0.09,
+      w: titleW,
+      h: titleH,
       text: title,
       style: "title",
       color: ink,
@@ -423,8 +455,8 @@ export function autoLayout(
       id: newId(),
       kind: "text",
       x: 0.04,
-      y: 0.14,
-      w: 0.5,
+      y: subtitleY,
+      w: titleW,
       h: 0.06,
       text: subtitle,
       style: "small",
@@ -459,7 +491,7 @@ export function autoLayout(
   ];
   if (list.length) {
     // Zone des photos : sous le titre, au-dessus des échantillons, marges de 4 %.
-    const top = 0.24,
+    const top = Math.max(0.24, subtitleY + (subtitle ? 0.1 : 0.04)),
       left = 0.04,
       width = 0.92,
       height = bottom - top;

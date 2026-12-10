@@ -779,7 +779,7 @@ s-badge[tone="warning"] {
   color: var(--ink-3);
   letter-spacing: 0;
 }
-.quote-title input:not([type="checkbox"]) {
+.quote-title :is(input, textarea):not([type="checkbox"]) {
   font-weight: 700;
   letter-spacing: -0.022em;
 }
@@ -818,7 +818,7 @@ s-section:has(> .section-toolbar) {
   padding: 10px 16px;
   background: var(--surface);
 }
-.lot-heading input:not([type="checkbox"]) {
+.lot-heading :is(input, textarea):not([type="checkbox"]) {
   font-weight: 600;
 }
 .lot-heading > span {

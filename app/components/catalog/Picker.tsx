@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { keywordMatch } from "../../domain/categories";
 
 /** Menu déroulant à choix multiples, avec recherche au-delà de huit choix.
  * Chaque case s'applique tout de suite ; le menu se ferme au clic dehors
@@ -8,7 +9,11 @@ import { useRef, useState } from "react";
  * champ sur ordinateur ; sur écran tactile, pas de clavier imposé. Le champ
  * porte à droite une croix qui efface le texte tapé, puis, champ vide,
  * « Effacer (n) » qui décoche tout. Ce bouton remplace l'ancien pied
- * « Tout désélectionner ». */
+ * « Tout désélectionner ».
+ *
+ * Catégories (10/12/2026) : la recherche ignore accents et majuscules et
+ * passe aussi par les mots de chaque catégorie (`keywords`) : « abat-jour »
+ * trouve « Accessoires de luminaires », avec le mot trouvé sous le nom. */
 export function Picker({
   name,
   all,
@@ -20,7 +25,9 @@ export function Picker({
   name: string;
   all: string;
   plural: string;
-  options: { value: string; count: number }[];
+  /** `group` : intertitre posé avant le premier choix de chaque groupe
+   * (« Sièges », « Luminaires »…), masqué pendant une recherche. */
+  options: { value: string; count: number; group?: string; keywords?: string[] }[];
   selected: string[];
   onChange: (form: HTMLFormElement) => void;
 }) {
@@ -102,8 +109,13 @@ export function Picker({
             )}
           </div>
         )}
-        {options.map((o) => (
-          <label key={o.value} hidden={!!f && !o.value.toLowerCase().includes(f)}>
+        {options.map((o, i) => [
+          o.group && o.group !== options[i - 1]?.group && !f ? (
+            <p key={`g-${o.group}`} className="picker-group" aria-hidden="true">
+              {o.group}
+            </p>
+          ) : null,
+          <label key={o.value} hidden={!!f && keywordMatch(o.value, o.keywords, find) === null}>
             <input
               type="checkbox"
               name={name}
@@ -111,10 +123,16 @@ export function Picker({
               defaultChecked={selected.includes(o.value)}
               onChange={(e) => onChange(e.currentTarget.form!)}
             />
-            <span>{o.value}</span>
+            <span>
+              {o.value}
+              {/* Trouvée par un autre mot (« abat-jour ») : il s'affiche dessous. */}
+              {f && keywordMatch(o.value, o.keywords, find) ? (
+                <em className="picker-hint">{keywordMatch(o.value, o.keywords, find)}</em>
+              ) : null}
+            </span>
             {o.count > 0 && <small>{o.count}</small>}
-          </label>
-        ))}
+          </label>,
+        ])}
         {!searchable && selected.length > 0 && (
           <div className="picker-foot">
             <button
