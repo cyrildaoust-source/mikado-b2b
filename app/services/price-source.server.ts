@@ -1,6 +1,7 @@
 import { cents, type QuoteState } from "../domain/quote";
 import { demoProducts } from "./catalog.server";
 import { gql, shopInfo, type Admin } from "./shopify-api.server";
+import { catalogueKeys, type Snapshot } from "../domain/quote-check";
 
 /**
  * Source tarifaire de confiance (audit, constat 66). Le prix d'une ligne du
@@ -27,7 +28,7 @@ type AnyLine = {
 };
 
 /** Ligne qui se réclame du catalogue : une variante Shopify, ou en démo un SKU du catalogue fictif. */
-const demoSkus = () => new Set(demoProducts.flatMap((p) => p.productVariants.map((v) => v.sku)));
+export const demoSkus = () => new Set(demoProducts.flatMap((p) => p.productVariants.map((v) => v.sku)));
 function catalogueKey(l: AnyLine, demo: boolean) {
   if (l.variantId) return l.variantId;
   if (demo && l.sku && demoSkus().has(l.sku)) return `sku:${l.sku}`;
@@ -130,4 +131,50 @@ export async function assertFrozenPricesTrusted(admin: Admin | null, state: Quot
     throw new PriceUnverified(
       "Les prix de cette version ne correspondent plus au catalogue. Préparez une nouvelle version avant de vous engager.",
     );
+}
+
+/**
+ * Vérification du devis (Cyril, 10/12/2026) : le prix du catalogue de chaque
+ * ligne, relu maintenant, et null pour un article qui n'y est plus (variante
+ * supprimée ou fiche archivée). Une fiche en brouillon reste au catalogue
+ * pro (décision du 25/11/2026). Rien n'est écrit : le vendeur décide ensuite
+ * dans l'éditeur. Le calcul des écarts est dans app/domain/quote-check.ts.
+ */
+export async function catalogueSnapshot(admin: Admin | null, state: QuoteState): Promise<Snapshot> {
+  const demo = !admin;
+  const keys = catalogueKeys(state, demo ? demoSkus() : undefined);
+  const out: Snapshot = {};
+  if (!keys.length) return out;
+  if (!admin) {
+    const known = await lookup(null, keys);
+    for (const k of keys) out[k] = known.get(k) ?? null;
+    return out;
+  }
+  const { taxesIncluded } = await shopInfo(admin);
+  for (let i = 0; i < keys.length; i += 100) {
+    const ids = keys.slice(i, i + 100);
+    const r = await gql<{
+      nodes: ({ id: string; price: string; taxable: boolean; product?: { status: string } | null } | null)[];
+    }>(
+      admin,
+      `query QuoteCheck($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id price taxable product { status } } } }`,
+      { ids },
+    );
+    const found = new Map(r.nodes.filter((n): n is NonNullable<typeof n> => !!n?.id).map((n) => [n.id, n]));
+    for (const id of ids) {
+      const n = found.get(id);
+      if (!n || n.product?.status === "ARCHIVED") {
+        out[id] = null;
+        continue;
+      }
+      // Prix illisible : la ligne n'est pas jugée (ni à jour, ni retirée).
+      if (!/^\d+(\.\d{1,2})?$/.test(n.price ?? "")) continue;
+      out[id] = {
+        sourcePrice: cents(n.price),
+        sourceIncludesTax: taxesIncluded,
+        sourceVatRate: taxesIncluded && n.taxable ? 21 : null,
+      };
+    }
+  }
+  return out;
 }

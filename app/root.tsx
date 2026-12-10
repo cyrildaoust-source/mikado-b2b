@@ -24,6 +24,7 @@ import delaisCss from "./styles/delais.css?url";
 import ecransCss from "./styles/ecrans.css?url";
 import moodboardEditeurCss from "./styles/moodboard-editeur.css?url";
 import carnetCss from "./styles/carnet.css?url";
+import verificationCss from "./styles/verification.css?url";
 import presentationsEcranCss from "./styles/presentations-ecran.css?url";
 import {
   Links,
@@ -83,9 +84,11 @@ const STYLES = {
     moodboardEditeurCss,
     // Carnet du projet : notes, photos et documents (10/12/2026).
     carnetCss,
+    // Vérification du devis : ce qui a changé au catalogue (10/12/2026).
+    verificationCss,
     presentationsEcranCss,
   ],
-  admin: [appCss, documentCss, refonteCss, proCss, adresseCss],
+  admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss],
 };
 
 export async function loader(_: LoaderFunctionArgs) {

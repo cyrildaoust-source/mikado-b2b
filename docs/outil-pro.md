@@ -216,6 +216,32 @@ client ; il est visible des personnes qui voient le devis (le bureau, Mikado Dec
   board). Supprimer le devis supprime son carnet. Code : `app/domain/notebook.ts`,
   `app/services/notebook.server.ts`, `app/components/notebook/Notebook.tsx`.
 
+## Vérification du devis
+
+Un devis ouvert depuis quelque temps peut ne plus suivre le catalogue : un prix a bougé, une
+finition a été retirée. À l'ouverture d'un devis modifiable, l'éditeur relit le prix de chaque
+article (`/app/quotes/<id>/verification`, `catalogueSnapshot` dans
+`app/services/price-source.server.ts`). S'il y a quelque chose à décider, un bandeau le dit au-dessus
+du devis, avec l'effet sur le total HTVA. « Vérifier le devis » ouvre la fenêtre (aussi dans
+« Autres actions »). Origine : audit d'OSC Pro de Vitra, Cyril, 10/12/2026. L'écart de prix entre
+finitions n'en fait pas partie : le choix de finition l'affiche déjà.
+
+- Trois chiffres : articles à jour, prix modifiés, articles plus au catalogue (variante supprimée ou
+  fiche archivée ; une fiche en brouillon reste au catalogue pro). À côté, le total HTVA avant et
+  après, qui suit les choix du vendeur.
+- Prix modifié : ancien et nouveau prix unitaire HTVA, écart de la ligne. Pour une hausse sur un
+  article retenu, le vendeur peut garder le prix annoncé au client : la ligne prend le nouveau prix
+  et une remise client qui ramène son total à celui d'avant (au centime près, jamais au-dessus). Une
+  alternative ou une option non cochée est signalée « Hors total ».
+- Plus au catalogue : retirer l'article, décider plus tard, ou « Proposer un remplaçant », qui ouvre
+  le catalogue en mode alternative sur ce produit. Tant qu'il reste, « Préparer le PDF » le refuse,
+  comme avant.
+- « Appliquer au devis » modifie le brouillon en un geste, et « Annuler » le rétablit. Une révision
+  déjà envoyée ne change pas : le prochain PDF en fait une nouvelle.
+- Lecture seule côté serveur : rien n'est écrit dans Shopify. Un prix saisi à la main par Mikado Deco
+  reste ; seul son prix source suit. Les lignes libres ne sont pas jugées. Calcul :
+  `app/domain/quote-check.ts`, tests `tests/quote-check.test.ts`.
+
 ## Les présentations PDF (Cyril, 10/12/2026)
 
 « Présentations », à côté de « Carnet » dans l'en-tête du devis, prépare trois documents
