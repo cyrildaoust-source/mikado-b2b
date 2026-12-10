@@ -1,3 +1,4 @@
+import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
 import { Breadcrumb } from "../components/Breadcrumb";
@@ -360,8 +361,8 @@ export default function Product() {
           ...(product.productType
             ? [
                 {
-                  label: product.productType,
-                  to: `/app/catalogue?${product.sparePart ? "rayon=pieces&" : ""}marque=${encodeURIComponent(product.vendor)}&famille=${encodeURIComponent(product.productType)}`,
+                  label: categoryOfProduct(product),
+                  to: `/app/catalogue?${product.sparePart ? "rayon=pieces&" : ""}marque=${encodeURIComponent(product.vendor)}&famille=${encodeURIComponent(categoryOfProduct(product))}`,
                 },
               ]
             : []),

@@ -1,3 +1,4 @@
+import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/quote";
 import { useEffect, useRef, useState } from "react";
@@ -70,7 +71,7 @@ type Page = {
     imageAlt: string;
   })[];
   next: string | null;
-  facets: { vendors: string[]; types: string[] };
+  facets: { vendors: string[]; types: string[]; keywords?: Record<string, string[]> };
   families: { type: string; count: number }[];
   error: string | null;
 };
@@ -118,7 +119,11 @@ export function CatalogueBrowser({
   // Alternative ou option : le catalogue garde ses filtres tels quels
   // (Cyril, 08/12/2026 : « ne change pas les filtres »). La famille du
   // produit se propose en un bouton du bandeau, sans s'appliquer seule.
-  const family = alternative?.family || "";
+  // Le bouton propose la catégorie du produit (« Chaises » pour une chaise
+  // de bar), comme le menu des catégories.
+  // « Autres » ne dit rien : pas de bouton pour une fiche au type vague.
+  const familyName = categoryOf(alternative?.family || "");
+  const family = familyName === OTHER_CATEGORY ? "" : familyName;
   const taken = new Set(alternative?.taken || []);
   const roomList = alternative?.rooms?.length ? alternative.rooms : savedRooms;
   // Pièce visée, ou produit dont on choisit une alternative ou une option.
@@ -350,7 +355,7 @@ export function CatalogueBrowser({
                       setQuery(p);
                     }}
                   >
-                    Même famille : {family}
+                    Même catégorie : {family}
                   </button>
                 ))}
               {!(pair.product && pair.product.variants > 1) && !family &&
@@ -399,9 +404,14 @@ export function CatalogueBrowser({
           <Picker
             key={`f-${vendors.join("|")}-${types.join("|")}`}
             name="famille"
-            all="Familles"
-            plural="familles"
-            options={families.map((f) => ({ value: f.type, count: f.count }))}
+            all="Catégories"
+            plural="catégories"
+            options={families.map((f) => ({
+              value: f.type,
+              count: f.count,
+              group: groupOf(f.type),
+              keywords: data?.facets.keywords?.[f.type],
+            }))}
             selected={types}
             onChange={(form) => apply(form)}
           />

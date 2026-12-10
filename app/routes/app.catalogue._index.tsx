@@ -33,6 +33,7 @@ import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
+import { groupOf } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
@@ -75,7 +76,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const page = !!filters.after;
     const [list, facets, families, quotes, openQuote, elsewhere] = await Promise.all([
       listCatalog(c.admin, filters),
-      page ? { vendors: [], types: [] } : catalogFacets(c.admin),
+      page ? { vendors: [], types: [], keywords: {} as Record<string, string[]> } : catalogFacets(c.admin),
       page ? [] : brandFamilies(c.admin, filters.vendors, filters.rayon).catch(() => []),
       page ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
       page
@@ -98,7 +99,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return {
       items: [],
       next: null,
-      facets: { vendors: [], types: [] },
+      facets: { vendors: [], types: [], keywords: {} as Record<string, string[]> },
       families: [] as { type: string; count: number }[],
       filters,
       openQuote: null,
@@ -268,7 +269,7 @@ export default function Catalogue() {
   };
   const busy = useNavigation().state === "loading";
   const filtered = !!(filters.q || filters.vendors.length || filters.types.length);
-  // Familles des marques choisies (avec leur nombre), sinon toutes.
+  // Catégories des marques choisies (avec leur nombre), sinon toutes.
   const familyList = families.length
     ? families
     : facets.types.map((type) => ({ type, count: 0 }));
@@ -380,9 +381,14 @@ export default function Catalogue() {
         {familyList.length > 1 && (
           <Picker
             name="famille"
-            all="Toutes les familles"
-            plural="familles"
-            options={familyList.map((f) => ({ value: f.type, count: f.count }))}
+            all="Toutes les catégories"
+            plural="catégories"
+            options={familyList.map((f) => ({
+              value: f.type,
+              count: f.count,
+              group: groupOf(f.type),
+              keywords: facets.keywords?.[f.type],
+            }))}
             selected={filters.types}
             onChange={(form) => apply(form)}
           />
