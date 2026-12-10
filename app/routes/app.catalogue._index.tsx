@@ -31,6 +31,7 @@ import {
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
+import { groupOf } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
@@ -242,7 +243,7 @@ export default function Catalogue() {
   };
   const busy = useNavigation().state === "loading";
   const filtered = !!(filters.q || filters.vendors.length || filters.types.length);
-  // Familles des marques choisies (avec leur nombre), sinon toutes.
+  // Catégories des marques choisies (avec leur nombre), sinon toutes.
   const familyList = families.length
     ? families
     : facets.types.map((type) => ({ type, count: 0 }));
@@ -336,9 +337,9 @@ export default function Catalogue() {
         {familyList.length > 1 && (
           <Picker
             name="famille"
-            all="Toutes les familles"
-            plural="familles"
-            options={familyList.map((f) => ({ value: f.type, count: f.count }))}
+            all="Toutes les catégories"
+            plural="catégories"
+            options={familyList.map((f) => ({ value: f.type, count: f.count, group: groupOf(f.type) }))}
             selected={filters.types}
             onChange={(form) => apply(form)}
           />

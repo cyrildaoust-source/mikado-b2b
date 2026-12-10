@@ -1,3 +1,4 @@
+import { categoryOf, groupOf } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/quote";
 import { useEffect, useRef, useState } from "react";
@@ -118,7 +119,9 @@ export function CatalogueBrowser({
   // Alternative ou option : le catalogue garde ses filtres tels quels
   // (Cyril, 08/12/2026 : « ne change pas les filtres »). La famille du
   // produit se propose en un bouton du bandeau, sans s'appliquer seule.
-  const family = alternative?.family || "";
+  // Le bouton propose la catégorie du produit (« Chaises » pour une chaise
+  // de bar), comme le menu des catégories.
+  const family = categoryOf(alternative?.family || "");
   const taken = new Set(alternative?.taken || []);
   const roomList = alternative?.rooms?.length ? alternative.rooms : savedRooms;
   // Pièce visée, ou produit dont on choisit une alternative ou une option.
@@ -350,7 +353,7 @@ export function CatalogueBrowser({
                       setQuery(p);
                     }}
                   >
-                    Même famille : {family}
+                    Même catégorie : {family}
                   </button>
                 ))}
               {!(pair.product && pair.product.variants > 1) && !family &&
@@ -399,9 +402,9 @@ export function CatalogueBrowser({
           <Picker
             key={`f-${vendors.join("|")}-${types.join("|")}`}
             name="famille"
-            all="Familles"
-            plural="familles"
-            options={families.map((f) => ({ value: f.type, count: f.count }))}
+            all="Catégories"
+            plural="catégories"
+            options={families.map((f) => ({ value: f.type, count: f.count, group: groupOf(f.type) }))}
             selected={types}
             onChange={(form) => apply(form)}
           />

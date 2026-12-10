@@ -1,6 +1,7 @@
 import { DEMO_REEL } from "./demo-catalogue-reel";
 import { dashed } from "../domain/quote";
 import { memo } from "./memo.server";
+import { categoryCounts, categoryOf, typesOfCategories } from "../domain/categories";
 import db from "../db.server";
 import { cents } from "../domain/quote";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
@@ -190,6 +191,7 @@ export async function listCatalog(
 ) {
   const rules = await brandRules();
   if (!admin) return demoList(filters, rules);
+  filters = await withCategoryTypes(admin, filters);
   const info = await shopInfo(admin);
   const data = await gql<{
     products: {
@@ -249,25 +251,68 @@ export async function catalogFacets(admin: Admin | null) {
       vendors: [...new Set(demoProducts.map((p) => p.vendor))]
         .filter((v) => rules.find((r) => r.vendor === v)?.visible !== false)
         .sort(byName),
-      types: [...new Set(demoProducts.map((p) => p.productType))].sort(byName),
+      types: categoryCounts(demoProducts.map((p) => ({ type: p.productType, count: 0 }))).map(
+        (c) => c.type,
+      ),
     };
-  const data = await memo("facets", 300000, () =>
-    gql<{
-      productVendors: { nodes: string[] };
-      productTypes: { nodes: string[] };
-    }>(
-      admin,
-      `query Facets { productVendors(first: 250) { nodes } productTypes(first: 250) { nodes } }`,
+  const [data, types] = await Promise.all([
+    memo("facets", 300000, () =>
+      gql<{ productVendors: { nodes: string[] } }>(
+        admin,
+        `query Facets { productVendors(first: 250) { nodes } }`,
+      ),
     ),
-  );
+    allProductTypes(admin),
+  ]);
   const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
   return {
     vendors: data.productVendors.nodes.filter((v) => v && !hidden.has(v)),
-    types: data.productTypes.nodes.filter(Boolean).sort(byName),
+    // Catégories du site (Cyril, 10/12/2026), pas les 700 types Shopify.
+    types: categoryCounts(types.map((type) => ({ type, count: 0 }))).map((c) => c.type),
   };
 }
 
-/** Familles des marques choisies, avec le nombre de fiches visibles (jusqu'à 1 000 fiches lues). */
+/** Tous les types de produit de la boutique (plus de 700 : quatre pages et
+ * plus), gardés 5 minutes. Ils servent à traduire une catégorie choisie en
+ * types pour la recherche Shopify. */
+export async function allProductTypes(admin: Admin | null): Promise<string[]> {
+  if (!admin) return [...new Set(demoProducts.map((p) => p.productType))];
+  return memo("product-types", 300000, async () => {
+    const out: string[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < 12; page++) {
+      const data: {
+        productTypes: {
+          nodes: string[];
+          pageInfo: { hasNextPage: boolean; endCursor: string };
+        };
+      } = await gql(
+        admin,
+        `query Types($after: String) {
+          productTypes(first: 250, after: $after) { nodes pageInfo { hasNextPage endCursor } }
+        }`,
+        { after },
+      );
+      out.push(...data.productTypes.nodes.filter(Boolean));
+      if (!data.productTypes.pageInfo.hasNextPage) break;
+      after = data.productTypes.pageInfo.endCursor;
+    }
+    return out;
+  });
+}
+
+/** Filtres du catalogue avec les catégories choisies traduites en types Shopify. */
+export async function withCategoryTypes<
+  F extends { type?: string; types?: string[] },
+>(admin: Admin | null, filters: F): Promise<F> {
+  const chosen = chosenTypes(filters);
+  if (!chosen.length) return filters;
+  const types = typesOfCategories(chosen, await allProductTypes(admin));
+  // Une catégorie sans aucun type connu ne doit pas ouvrir tout le catalogue.
+  return { ...filters, type: undefined, types: types.length ? types : ["\u0000"] };
+}
+
+/** Catégories des marques choisies, avec le nombre de fiches visibles (jusqu'à 1 000 fiches lues). */
 export async function brandFamilies(
   admin: Admin | null,
   vendors: string[],
@@ -307,10 +352,10 @@ export async function brandFamilies(
         if (!data.products.pageInfo.hasNextPage) break;
         after = data.products.pageInfo.endCursor;
       }
-      return sortedCounts(counts);
+      return categoryCounts(sortedCounts(counts));
     });
   }
-  return sortedCounts(counts);
+  return categoryCounts(sortedCounts(counts));
 }
 function sortedCounts(counts: Map<string, number>) {
   return [...counts]
@@ -588,7 +633,12 @@ function demoList(
   const all = demoProducts
       .filter((p) => isVisible(p, rules))
       .filter((p) => !filters.vendors?.length || filters.vendors.includes(p.vendor))
-      .filter((p) => !types.length || types.includes(p.productType))
+      .filter(
+        (p) =>
+          !types.length ||
+          types.includes(p.productType) ||
+          types.includes(categoryOf(p.productType)),
+      )
       // Chaque mot cherché doit se trouver, comme dans la recherche Shopify
       // (qui cherche aussi dans les références).
       .filter((p) => {

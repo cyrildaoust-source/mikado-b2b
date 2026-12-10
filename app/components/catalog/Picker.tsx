@@ -20,7 +20,9 @@ export function Picker({
   name: string;
   all: string;
   plural: string;
-  options: { value: string; count: number }[];
+  /** `group` : intertitre posé avant le premier choix de chaque groupe
+   * (« Sièges », « Luminaires »…), masqué pendant une recherche. */
+  options: { value: string; count: number; group?: string }[];
   selected: string[];
   onChange: (form: HTMLFormElement) => void;
 }) {
@@ -102,7 +104,12 @@ export function Picker({
             )}
           </div>
         )}
-        {options.map((o) => (
+        {options.map((o, i) => [
+          o.group && o.group !== options[i - 1]?.group && !f ? (
+            <p key={`g-${o.group}`} className="picker-group" aria-hidden="true">
+              {o.group}
+            </p>
+          ) : null,
           <label key={o.value} hidden={!!f && !o.value.toLowerCase().includes(f)}>
             <input
               type="checkbox"
@@ -113,8 +120,8 @@ export function Picker({
             />
             <span>{o.value}</span>
             {o.count > 0 && <small>{o.count}</small>}
-          </label>
-        ))}
+          </label>,
+        ])}
         {!searchable && selected.length > 0 && (
           <div className="picker-foot">
             <button
