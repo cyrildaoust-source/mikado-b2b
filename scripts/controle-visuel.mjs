@@ -72,7 +72,7 @@ const PAGES_ARCHI = [
   "/app/marques",
   "/app/selection",
   "/app/echantillons",
-  "/app/showroom",
+  // /app/showroom : masqué le 11/12/2026 (SHOWROOM_ENABLED), à remettre avec lui.
   "/app/parrainage",
   "/app/cabinet",
   "/app/compte",
