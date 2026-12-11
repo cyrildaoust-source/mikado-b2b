@@ -18,7 +18,14 @@ import {
   type Stage,
 } from "../domain/dashboard";
 import { gql, type Admin } from "./shopify-api.server";
-import { leadTimeLabel } from "../domain/lead-time";
+import {
+  leadLabel,
+  quoteDelivery,
+  productLead,
+  type DeliveryEstimate,
+  type ProductLead,
+} from "../domain/lead-time";
+import { loadUsualLeadTimes } from "./lead-times.server";
 import { demoProducts } from "./catalog.server";
 import { loadOrders, type ProjectOrders } from "./orders.server";
 
@@ -124,61 +131,82 @@ async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
 }
 
 /**
- * Délais de la marque des produits d'un devis, pour l'éditeur (Cyril,
- * 05/12/2026) : variante → « Délai marque : 4-5 semaines », seulement pour
- * une marque qui publie ses délais (domain/lead-time.ts). Sinon, rien. Shopify indisponible : rien, le devis s'ouvre.
+ * Délais des produits d'un devis, pour l'éditeur et la page client :
+ * variante → « Délai marque : 4-5 semaines » pour une marque qui publie ses
+ * délais (Cyril, 05/12/2026), sinon « Estimation : 3-5 semaines », le délai
+ * habituel de la marque (Cyril, 11/12/2026). Avec la livraison estimée du
+ * devis : le délai le plus long des produits retenus, compté depuis aujourd'hui.
+ * Shopify indisponible : rien, le devis s'ouvre.
  * Clé : la variante Shopify, ou la référence en démonstration.
  */
+export type QuoteLeads = {
+  labels: Record<string, string>;
+  /** Délai de chaque produit du catalogue (null : inconnu), pour recalculer la livraison estimée pendant la saisie. */
+  leads: Record<string, ProductLead | null>;
+  delivery: DeliveryEstimate | null;
+};
+
 export async function quoteLeadTimes(
   admin: Admin | null,
   demo: boolean,
   stateJson: string,
-): Promise<Record<string, string>> {
+  today: Date = new Date(),
+): Promise<QuoteLeads> {
+  const none: QuoteLeads = { labels: {}, leads: {}, delivery: null };
   let state;
   try {
     state = quoteSchema.parse(JSON.parse(stateJson));
   } catch {
-    return {};
+    return none;
   }
   const lines = [
     ...state.groups.flatMap((g) => g.items.flatMap((i) => [i, ...(i.parts ?? [])])),
     ...state.extras,
   ];
-  const out: Record<string, string> = {};
+  const usual = await loadUsualLeadTimes();
+  const leads = new Map<string, ProductLead | null>();
   // Démonstration : les lignes du catalogue fictif n'ont pas de variante
   // Shopify, seulement leur référence (DEMO-102-1).
+  const key = (l: { variantId?: string | null; sku: string }) => l.variantId || l.sku;
   if (!admin) {
-    if (!demo) return out;
+    if (!demo) return none;
     for (const l of lines) {
       const p = demoProducts.find((d) => d.productVariants.some((v) => v.sku === l.sku));
-      if (l.sku && p?.leadTime) out[l.sku] = p.leadTime;
+      if (!l.sku || !p) continue;
+      const own = p.leadTime?.startsWith("Délai marque : ")
+        ? p.leadTime.slice("Délai marque : ".length)
+        : null;
+      leads.set(key(l), productLead(own, p.vendor, usual[p.vendor], new Set([p.vendor])));
     }
-    return out;
-  }
-  const ids = [
-    ...new Set(
-      lines
-        .map((l) => l.variantId)
-        .filter((v): v is string => !!v),
-    ),
-  ];
-  try {
-    for (const part of chunks(ids, 100)) {
-      const data = await gql<{
-        nodes: ({
-          id: string;
-          product: { vendor: string; leadTime: { value: string } | null } | null;
-        } | null)[];
-      }>(admin, quoteLeadTimeQuery, { ids: part });
-      for (const n of data.nodes) {
-        const label = n?.id ? leadTimeLabel(n.product?.leadTime?.value, n.product?.vendor) : null;
-        if (n?.id && label) out[n.id] = label;
+  } else {
+    const ids = [
+      ...new Set(lines.map((l) => l.variantId).filter((v): v is string => !!v)),
+    ];
+    try {
+      for (const part of chunks(ids, 100)) {
+        const data = await gql<{
+          nodes: ({
+            id: string;
+            product: { vendor: string; leadTime: { value: string } | null } | null;
+          } | null)[];
+        }>(admin, quoteLeadTimeQuery, { ids: part });
+        for (const n of data.nodes) {
+          if (!n?.id || !n.product) continue;
+          const v = n.product.vendor;
+          leads.set(n.id, productLead(n.product.leadTime?.value, v, usual[v]));
+        }
       }
+    } catch {
+      return none;
     }
-  } catch {
-    return {};
   }
-  return out;
+  const labels: Record<string, string> = {};
+  for (const [k, l] of leads) {
+    const label = leadLabel(l);
+    if (label) labels[k] = label;
+  }
+  const byKey = Object.fromEntries(leads);
+  return { labels, leads: byKey, delivery: quoteDelivery(state, byKey, today) };
 }
 
 async function orders(admin: Admin | null, ids: string[]) {

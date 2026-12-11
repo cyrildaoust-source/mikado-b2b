@@ -1,6 +1,6 @@
 import { tidy } from "../domain/typography";
 import { useEffect, useState } from "react";
-import { Link, redirect, type LoaderFunctionArgs } from "react-router";
+import { Form, Link, redirect, useNavigation, type LoaderFunctionArgs } from "react-router";
 import { canCreateQuotes, context } from "../services/context.server";
 import { pageTitle } from "../domain/brand";
 import { PriceViewMenu } from "../components/PriceViewMenu";
@@ -10,7 +10,6 @@ import {
   clearSelection,
   readSelection,
   removePicked,
-  sampleRequest,
   type Picked,
 } from "../lib/selection";
 
@@ -34,6 +33,7 @@ export default function Selection() {
   const [samples, setSamples] = useState<Set<string>>(new Set());
   const [before, setBefore] = useState("");
   const [project, setProject] = useState("");
+  const sending = useNavigation().state === "submitting";
   useEffect(() => {
     const sync = () => setItems(readSelection());
     sync();
@@ -146,14 +146,43 @@ export default function Selection() {
           >
             <h2 id="samples-title">Demander des échantillons</h2>
             <p className="muted">
-              Cochez « Je veux un échantillon » sur les finitions voulues. Le
-              bouton ouvre votre messagerie avec un e-mail prêt pour
-              Mikado Pro, qu'il vous reste à envoyer.
+              Cochez « Je veux un échantillon » sur les finitions voulues, puis
+              envoyez la demande. Vous la suivez dans{" "}
+              <Link to="/app/echantillons">Échantillons</Link>, et un e-mail vous
+              prévient quand ils sont prêts ou envoyés.
             </p>
-            <div className="invoice-form">
+            <Form method="post" action="/app/echantillons" className="invoice-form">
+              <input type="hidden" name="intent" value="create" />
+              <input
+                type="hidden"
+                name="items"
+                value={JSON.stringify(
+                  chosen.map(({ variantId, productId, vendor, title, finish, sku, image }) => ({
+                    variantId,
+                    productId,
+                    vendor,
+                    title,
+                    finish,
+                    sku,
+                    image,
+                  })),
+                )}
+              />
+              <fieldset className="samples-delivery">
+                <legend>Remise</legend>
+                <label className="check">
+                  <input type="radio" name="delivery" value="magasin" defaultChecked />
+                  Je passe au magasin d'Uccle
+                </label>
+                <label className="check">
+                  <input type="radio" name="delivery" value="envoi" />
+                  À m'envoyer
+                </label>
+              </fieldset>
               <label>
                 Projet (facultatif)
                 <input
+                  name="project"
                   value={project}
                   maxLength={120}
                   onChange={(e) => setProject(e.target.value)}
@@ -163,23 +192,25 @@ export default function Selection() {
                 À recevoir avant le (facultatif)
                 <input
                   type="date"
+                  name="before"
                   value={before}
                   aria-describedby="samples-date-hint"
                   onChange={(e) => setBefore(e.target.value)}
                 />
               </label>
+              <label>
+                Message (facultatif)
+                <input name="note" maxLength={1000} placeholder="Ex. pour un rendez-vous client mardi" />
+              </label>
               {chosen.length ? (
-                <a
-                  className="button"
-                  href={sampleRequest(chosen, before, project)}
-                >
+                <button type="submit" className="button" disabled={sending}>
                   Demander {chosen.length} échantillon
                   {chosen.length > 1 ? "s" : ""}
-                </a>
+                </button>
               ) : (
                 <span className="muted">Aucune finition cochée.</span>
               )}
-            </div>
+            </Form>
             <p className="muted field-hint" id="samples-date-hint">
               La date n'est utile que si vous avez une échéance, par exemple un
               rendez-vous client.

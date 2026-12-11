@@ -45,6 +45,8 @@ export type CatalogCard = {
   sparePart: boolean;
   /** Pièces en stock au magasin, toutes finitions (stock Shopify), ou null si inconnu. */
   stock?: number | null;
+  /** Designer (métachamp custom.designer), quand la lecture l'a demandé. */
+  designer?: string;
   /** Fiche du catalogue = une variante : identifiant numérique et nom de finition. */
   variantNumericId?: string;
   variantTitle?: string;
@@ -176,14 +178,14 @@ export async function brandRules(): Promise<BrandRule[]> {
   return db.brandSetting.findMany({ orderBy: { vendor: "asc" }, omit: { logo: true } });
 }
 
-const cardFields = `id title vendor productType status tags
+export const cardFields = `id title vendor productType status tags
   featuredMedia { preview { image { url altText } } }
   priceRangeV2 { minVariantPrice { amount } maxVariantPrice { amount } }
   variantsCount { count }
   totalInventory
   leadTime: metafield(namespace: "custom", key: "lead_time") { value }`;
 
-type RawCard = {
+export type RawCard = {
   id: string;
   title: string;
   vendor: string;
@@ -202,7 +204,7 @@ type RawCard = {
   leadTime?: { value: string } | null;
 };
 
-function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
+export function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
   return {
     id: p.id,
     numericId: p.id.split("/").pop() || "",
@@ -225,7 +227,7 @@ const numeric = (gid: string) => gid.split("/").pop() || "";
 export const finish = (title: string) =>
   title === "Default Title" ? "" : dashed(title);
 
-type RawListed = RawCard & {
+export type RawListed = RawCard & {
   variants: {
     nodes: { id: string; title: string; sku?: string | null; inventoryQuantity?: number | null }[];
   };
@@ -326,7 +328,7 @@ export async function listCatalog(
 /** Carte du catalogue : l'identifiant est celui de la première variante, ajoutée
  * telle quelle quand le produit n'a qu'une finition. Une référence cherchée
  * exactement donne sa variante, nommée sur la carte et présélectionnée. */
-function listedCard(
+export function listedCard(
   c: CatalogCard,
   first: { id: string; title: string },
   exact = false,
