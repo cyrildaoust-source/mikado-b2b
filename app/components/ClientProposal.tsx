@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { liste } from "../lib/liste";
 import { Form, useNavigation } from "react-router";
 import {
   fiscalTotals,
@@ -595,9 +596,14 @@ export function ClientProposal({
           <h2>Accord de principe</h2>
           <p className="cp-note">
             Cette proposition n'est pas encore une offre ferme :{" "}
-            {missing.join(", ")} {missing.length > 1 ? "restent" : "reste"} à
-            confirmer. Si elle vous convient, dites-le avec « Envoyer une
-            remarque sans accepter » ci-dessus. {from} vous enverra ensuite la
+            {liste(missing)} {missing.length > 1 ? "restent" : "reste"} à
+            confirmer. Si elle vous convient, dites-le avec{" "}
+            <a
+              href="#remarques"
+              onClick={() => setFeedbackOpen(true)}
+            >
+              « Envoyer une remarque sans accepter »
+            </a>. {from} vous enverra ensuite la
             version complète, que vous pourrez accepter.
           </p>
         </section>
@@ -609,8 +615,13 @@ export function ClientProposal({
           <p className="cp-note">
             L'accord ferme en ligne se confirme par un lien envoyé à votre
             adresse e-mail, qui ne figure pas sur cette proposition. Demandez à{" "}
-            {from} de l'ajouter, ou dites que la proposition vous convient avec
-            « Envoyer une remarque sans accepter » ci-dessus.
+            {from} de l'ajouter, ou dites que la proposition vous convient avec{" "}
+            <a
+              href="#remarques"
+              onClick={() => setFeedbackOpen(true)}
+            >
+              « Envoyer une remarque sans accepter »
+            </a>.
           </p>
         </section>
       )}

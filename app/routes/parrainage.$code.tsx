@@ -48,10 +48,12 @@ export default function ReferralLanding() {
       <main className="auth-page">
         <div className="auth-card">
           <p className="auth-brand">{APP_NAME}</p>
-          <h1>Lien expiré</h1>
+          {/* Un code inconnu ou retiré n'est pas une invitation expirée (audit du 11/12/2026). */}
+          <h1>Lien de parrainage inconnu</h1>
           <p className="muted">
-            Ce lien d'invitation n'est plus valable.{" "}
-            <a href="/inscription">Créez votre accès ici</a>.
+            Ce lien ne correspond à aucun parrain actif. Vérifiez-le auprès de la
+            personne qui vous l'a envoyé, ou{" "}
+            <a href="/inscription">créez votre accès sans parrain</a>.
           </p>
         </div>
       </main>

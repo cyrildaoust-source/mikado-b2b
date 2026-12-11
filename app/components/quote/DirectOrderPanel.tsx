@@ -41,7 +41,7 @@ export function DirectOrderPanel({
         <strong>Commande directe</strong>
         <span className="muted">
           Vous commandez sans faire signer le client · {money(p.net)} HTVA au
-          prix pro
+          prix pro{p.deliveryPercent > 0 ? ", livraison comprise" : ""}
         </span>
       </div>
       {!open && (

@@ -8,6 +8,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { liste } from "../lib/liste";
 import { useEffect, useRef, useState } from "react";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
@@ -250,15 +251,15 @@ export default function Cabinet() {
           <p>
             <strong>Le PDF de « {back.title} » attend votre fiche.</strong>{" "}
             {readOnly
-              ? `Il manque ${missing.join(", ")}. Demandez à ${team.members.find((m) => m.owner)?.name} de compléter la fiche du bureau.`
-              : `Il manque ${missing.join(", ")}. Enregistrez, et vous revenez au devis pour préparer le PDF.`}
+              ? `Il manque ${liste(missing)}. Demandez à ${team.members.find((m) => m.owner)?.name} de compléter la fiche du bureau.`
+              : `Il manque ${liste(missing)}. Enregistrez, et vous revenez au devis pour préparer le PDF.`}
           </p>
           <Link to={back.to}>Revenir au devis</Link>
         </div>
       ) : (
         missing.length > 0 && (
           <p className="notice" role="status">
-            À compléter pour partager une proposition : {missing.join(", ")}.
+            À compléter pour partager une proposition : {liste(missing)}.
           </p>
         )
       )}

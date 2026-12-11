@@ -252,14 +252,18 @@ label textarea {
 
 /* Champ figé (identité du bureau) : la valeur se lit comme un texte, sans
    cadre, pour ne pas ressembler à un champ à remplir. */
-.cabinet-form input[readonly] {
+/* « .pro-app main » : la règle des champs de ecrans.css, plus précise, remettait
+   le cadre (audit du 11/12/2026). */
+.cabinet-form input[readonly],
+.pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
   border-color: transparent;
   background: transparent;
   padding-inline: 0;
   color: var(--ink);
   cursor: default;
 }
-.cabinet-form input[readonly]:focus {
+.cabinet-form input[readonly]:focus,
+.pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus {
   box-shadow: none;
   border-color: transparent;
 }
