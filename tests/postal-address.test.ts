@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { firmProblem, firmSchema } from "../app/services/firm.server";
+import { firmIssue, firmProblem, firmSchema, storedFirmIssue } from "../app/services/firm.server";
 import { formatAddress, parseLegacyAddress } from "../app/domain/postal-address";
 import { citiesFor } from "../app/services/postcodes.server";
 
@@ -41,6 +41,18 @@ test("adresse du bureau : contrôles avant l'enregistrement", () => {
   assert.equal(p({ country: "FR", postalCode: "75011", city: "Paris" }), null);
   assert.equal(firmSchema.parse({ ...base, country: "NL", postalCode: "1017ab" }).postalCode, "1017 AB");
   assert.throws(() => firmSchema.parse({ ...base, country: "XX" }));
+});
+
+test("adresse du bureau : « s/n » et champ visé (audit du 11/12/2026)", () => {
+  const i = (patch: object) => firmIssue(firmSchema.parse({ ...base, ...patch }));
+  assert.equal(i({ street: "Château de la Hulpe, s/n" }), null);
+  assert.equal(i({ street: "Ferme du Moulin S/N" }), null);
+  assert.equal(i({ street: "Avenue Brugmann" })?.field, "street");
+  assert.match(i({ street: "Avenue Brugmann" })!.message, /s\/n/);
+  assert.equal(i({ postalCode: "118" })?.field, "postalCode");
+  assert.equal(i({ city: "" })?.field, "city");
+  assert.equal(storedFirmIssue({ ...base, street: "Avenue Brugmann" })?.field, "street");
+  assert.equal(storedFirmIssue({ ...base }), null);
 });
 
 test("ancienne adresse libre : découpée seulement si elle se lit", () => {

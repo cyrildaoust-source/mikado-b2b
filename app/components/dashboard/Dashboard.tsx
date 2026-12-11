@@ -1,4 +1,5 @@
 import { tidy } from "../../domain/typography";
+import { liste } from "../../lib/liste";
 import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
@@ -462,7 +463,7 @@ export function DashboardView({
       {firmMissing.length > 0 && (
         <p className="notice firm-notice">
           Vos PDF portent le nom de votre bureau. Il manque{" "}
-          {firmMissing.join(", ")}.{" "}
+          {liste(firmMissing)}.{" "}
           <Link to="/app/cabinet">Compléter Mon bureau</Link>
         </p>
       )}
