@@ -102,12 +102,14 @@ export const CATEGORY_GROUPS: { group: string; categories: { name: string; types
 export const OTHER_CATEGORY = "Autres";
 
 /**
- * Deux univers du catalogue (Cyril, 11/12/2026) : le mobilier (sièges, tables,
- * luminaires, meubles de rangement, parasols) et les objets (décoration, arts de
- * la table, petits rangements, linge, accessoires). Ce qui n'est pas du
- * mobilier est un objet, « Autres » compris.
+ * Trois univers du catalogue (Cyril, 11/12/2026) : le mobilier (sièges, tables,
+ * meubles de rangement, parasols), les luminaires (toutes les lampes et leurs
+ * accessoires, abat-jour compris) et les objets (décoration, arts de la table,
+ * petits rangements, linge, accessoires). Le reste est un objet, « Autres » compris.
  */
-export type Universe = "mobilier" | "objets";
+export type Universe = "mobilier" | "luminaires" | "objets";
+
+export const UNIVERSES: Universe[] = ["mobilier", "luminaires", "objets"];
 
 export const MOBILIER_CATEGORIES = [
   "Chaises",
@@ -120,27 +122,34 @@ export const MOBILIER_CATEGORIES = [
   "Tables de café",
   "Tables basses et tables d'appoint",
   "Bureaux",
-  "Suspensions",
-  "Lampes de table",
-  "Lampes de bureau",
-  "Lampadaires",
-  "Appliques",
-  "Lampes nomades",
   "Étagères et bibliothèques",
   "Commodes et buffets",
   "Dessertes et chariots",
   "Parasols & ombrages",
 ];
 
-export const UNIVERSE_LABELS: Record<Universe, string> = { mobilier: "Mobilier", objets: "Objets" };
+export const LUMINAIRES_CATEGORIES = CATEGORY_GROUPS.find((g) => g.group === "Luminaires")!.categories.map(
+  (c) => c.name,
+);
+
+/** Catégories d'un univers défini par sa liste (le mobilier, les luminaires). */
+export const UNIVERSE_CATEGORIES = { mobilier: MOBILIER_CATEGORIES, luminaires: LUMINAIRES_CATEGORIES };
+
+export const UNIVERSE_LABELS: Record<Universe, string> = {
+  mobilier: "Mobilier",
+  luminaires: "Luminaires",
+  objets: "Objets",
+};
 
 /** Valeur du paramètre d'adresse `univers`, ou undefined (tout le catalogue). */
 export const universeOf = (v: string | null | undefined): Universe | undefined =>
-  v === "mobilier" || v === "objets" ? v : undefined;
+  UNIVERSES.find((u) => u === v);
 
 /** Univers d'une catégorie. */
 export function universeOfCategory(name: string): Universe {
-  return MOBILIER_CATEGORIES.includes(name) ? "mobilier" : "objets";
+  if (MOBILIER_CATEGORIES.includes(name)) return "mobilier";
+  if (LUMINAIRES_CATEGORIES.includes(name)) return "luminaires";
+  return "objets";
 }
 
 /** Minuscules, sans accents, apostrophe droite : « Cuillère à œuf » → « cuillere a oeuf ». */

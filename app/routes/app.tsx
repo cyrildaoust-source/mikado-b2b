@@ -373,10 +373,9 @@ function ProNav({
   const hereSearch = going ? going.search : search;
   const inPieces =
     here === "/app/catalogue" && new URLSearchParams(hereSearch).get("rayon") === "pieces";
-  // Mobilier et Objets (Cyril, 11/12/2026) : deux sous-pages du catalogue.
-  const hereUnivers =
-    here === "/app/catalogue" && !inPieces ? new URLSearchParams(hereSearch).get("univers") : null;
-  const inShelf = inPieces || hereUnivers === "mobilier" || hereUnivers === "objets";
+  // Mobilier, Luminaires et Objets sont des onglets du catalogue, pas du menu
+  // (Cyril, 11/12/2026) : le lien Catalogue reste actif sur ces pages.
+  const inShelf = inPieces;
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     navReady = true;
@@ -561,11 +560,9 @@ function ProNav({
         )}
         {user && (within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))) && (
           <NavSub aria-label="Catalogue">
-            {/* Ordre voulu par Cyril (11/12/2026) : Mobilier, Objets, Marques,
-                Sélection, puis les pièces détachées plus bas. « En stock » est une
-                case des filtres du catalogue. */}
-            {canQuote && <NavLink to="/app/catalogue?univers=mobilier" className={() => (hereUnivers === "mobilier" ? "active" : undefined)}>Mobilier</NavLink>}
-            {canQuote && <NavLink to="/app/catalogue?univers=objets" className={() => (hereUnivers === "objets" ? "active" : undefined)}>Objets</NavLink>}
+            {/* Ordre voulu par Cyril (11/12/2026) : Marques, Sélection, puis les
+                pièces détachées plus bas. Mobilier, Luminaires et Objets sont des
+                onglets du catalogue ; « En stock » est une case de ses filtres. */}
             <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>Marques</NavLink>
             {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>Sélection</NavLink>}
             {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>Échantillons</NavLink>}

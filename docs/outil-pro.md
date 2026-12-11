@@ -115,14 +115,16 @@ Les fiches sont lues dans Shopify côté serveur. Rien n'est publié ni modifié
   par option (taille, couleur…), comme sur la fiche ; une finition déjà proposée pour ce
   produit du devis est barrée. La fiche montre la photo de la variante puis les photos
   d'ambiance du produit. Rien ne change dans Shopify.
-- Sous-menu du catalogue (Cyril, 11/12/2026) : Mobilier, Objets, Marques, Sélection,
-  puis Pièces détachées plus bas. Onglets du catalogue : Tout, Mobilier, Objets,
-  Pièces détachées.
-- Mobilier et Objets (Cyril, 11/12/2026) : `?univers=mobilier|objets`. Le mobilier
-  regroupe les catégories de `MOBILIER_CATEGORIES` (`app/domain/categories.ts`) :
-  sièges, tables, luminaires (sans leurs accessoires), meubles de rangement,
-  dessertes, parasols. Tout le reste est un objet, « Autres » compris. Le menu des
-  catégories ne montre que celles de l'univers.
+- Sous-menu du catalogue (Cyril, 11/12/2026) : Marques, Sélection, puis Pièces
+  détachées plus bas. Les univers n'y figurent pas, pour garder le menu léger : ce
+  sont les onglets du haut du catalogue, Tout, Mobilier, Luminaires, Objets, Pièces
+  détachées.
+- Mobilier, Luminaires et Objets (Cyril, 11/12/2026) :
+  `?univers=mobilier|luminaires|objets`. Le mobilier regroupe les catégories de
+  `MOBILIER_CATEGORIES` (`app/domain/categories.ts`) : sièges, tables, meubles de
+  rangement, dessertes, parasols. Les luminaires regroupent tout le groupe
+  « Luminaires », accessoires et abat-jour compris. Tout le reste est un objet,
+  « Autres » compris. Le menu des catégories ne montre que celles de l'univers.
 - En stock (Cyril, 11/12/2026) : une case « En stock » dans les filtres
   (`stock=1`), valable partout sauf aux pièces détachées. Fiches dont le stock
   Shopify total est positif (`inventory_total:>0`, un seul lieu : le magasin). La
