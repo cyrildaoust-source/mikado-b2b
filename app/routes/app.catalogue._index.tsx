@@ -433,8 +433,8 @@ export default function Catalogue() {
       )}
       {stocked && !error && (
         <p className="catalogue-stock-note">
-          Pièces disponibles au magasin d'Uccle, d'après le stock de la boutique.
-          Confirmez la quantité avec Mikado Deco pour un projet.
+          Pièces disponibles en ce moment au magasin d'Uccle. Pour un projet, la
+          quantité se confirme au moment du devis.
         </p>
       )}
       {error && (
