@@ -667,7 +667,11 @@ const swatch = (color: string, label: string) =>
  * « Atelier Nord » joue une marque sans délai publié : rien ne s'affiche. */
 const DEMO_LEAD = ["3-4 semaines", "7-10 jours ouvrés", null];
 /** Stocks fictifs : quelques fiches au magasin, comme dans la boutique. */
-const DEMO_STOCK: Record<number, number> = { 101: 4, 103: 1, 107: 12, 108: 2, 110: 6 };
+const DEMO_STOCK: Record<number, number> = {
+  101: 4, 103: 1, 107: 12, 108: 2, 110: 6,
+  // Catalogue réaliste (APP_DEMO_CATALOGUE=reel).
+  204: 1, 206: 3, 211: 8, 214: 6, 226: 2, 234: 1,
+};
 const DEMO_SOURCED = new Set(["Maison Exemple", "Lumière Douce", "Objets Calmes"]);
 
 function demo(
