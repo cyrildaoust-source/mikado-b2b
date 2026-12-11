@@ -1702,6 +1702,12 @@ export default function Editor({
                     false;
               }}
             >
+              {/* Visite au showroom avec les produits du devis (11/12/2026). */}
+              {canQuote && !embedded && q.status !== "deleted" && (
+                <Link to={`/app/showroom?devis=${q.id}`} className="action-link">
+                  Visite au showroom
+                </Link>
+              )}
               {/* Le compte Mikado Deco ne crée pas de devis : le bouton menait
                   à une erreur 403 (07/12/2026). */}
               {canQuote && (

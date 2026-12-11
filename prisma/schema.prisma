@@ -59,6 +59,7 @@ model Quote {
   decisions       QuoteDecision[]
   brandOrders     BrandOrder[]
   feedbacks       QuoteFeedback[]
+  showroomVisits  ShowroomVisit[]
   /// Livré au client, coché par Mikado Deco (Cyril, 02/12/2026).
   deliveredAt     DateTime?
 
@@ -204,6 +205,7 @@ model User {
   notebooks          Notebook[]
   favoriteFolders    FavoriteFolder[]
   sampleRequests     SampleRequest[]
+  showroomVisits     ShowroomVisit[]
 
   @@index([officeId])
 }
@@ -886,4 +888,35 @@ model SampleRequestItem {
   image     String        @default("")
 
   @@index([requestId])
+}
+
+/// Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
+/// l'architecte propose un jour et un moment, Mikado Deco confirme l'heure et
+/// sort les produits retenus du devis. Statuts : requested (demandée),
+/// confirmed (confirmée), declined (autre jour à prévoir), done (faite),
+/// cancelled (annulée). `app/domain/showroom.ts`.
+model ShowroomVisit {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quoteId     Int?
+  quote       Quote?    @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  /// Jour souhaité, à midi UTC.
+  day         DateTime
+  /// « matin » ou « apres-midi ».
+  moment      String    @default("matin")
+  people      Int       @default(2)
+  note        String    @default("")
+  status      String    @default("requested")
+  /// Heure confirmée par Mikado Deco (« 14 h 30 »).
+  time        String    @default("")
+  answer      String    @default("")
+  /// Produits à sortir, figés à la demande (JSON : marque, produit, finition, référence, photo, pièce).
+  items       String    @default("[]")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  confirmedAt DateTime?
+
+  @@index([userId, day])
+  @@index([status, day])
 }

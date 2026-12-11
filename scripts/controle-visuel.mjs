@@ -72,6 +72,7 @@ const PAGES_ARCHI = [
   "/app/marques",
   "/app/selection",
   "/app/echantillons",
+  "/app/showroom",
   "/app/parrainage",
   "/app/cabinet",
   "/app/compte",

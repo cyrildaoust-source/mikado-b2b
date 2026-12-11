@@ -221,7 +221,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           </strong>
           {r.who && <span className="muted">{r.who}</span>}
         </div>
-        <span className={`badge samples-status is-${status}${r.overdue ? " is-overdue" : ""}`}>
+        <span className={`samples-status is-${status}${r.overdue ? " is-overdue" : ""}`}>
           {r.overdue ? "À rendre" : STATUS_LABELS[status] ?? status}
         </span>
       </header>

@@ -503,6 +503,15 @@ function ProNav({
             <span className="nav-label">Carnets</span>
           </NavLink>
         )}
+        {/* Visite au showroom d'Uccle depuis un devis (11/12/2026). */}
+        {canQuote && (
+          <NavLink to="/app/showroom" title="Showroom" className={() => (within("/app/showroom") ? "active" : undefined)}>
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
+            </svg>
+            <span className="nav-label">Showroom</span>
+          </NavLink>
+        )}
         {admin && (
           <>
             <NavLink
@@ -573,6 +582,12 @@ function ProNav({
                 <path d="M5 5V2.5h9V12h-4" />
               </svg>
               <span className="nav-label">Échantillons</span>
+            </NavLink>
+            <NavLink to="/app/showroom" title="Visites" className={() => (within("/app/showroom") ? "active" : undefined)}>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
+              </svg>
+              <span className="nav-label">Visites</span>
             </NavLink>
             <NavLink to="/app/activite" title="Activité" className={() => (within("/app/activite") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">

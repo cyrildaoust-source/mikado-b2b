@@ -250,6 +250,25 @@ e-mail préparé dans la messagerie, c'est une demande enregistrée et suivie.
   `20261211160000_sample_requests`). Code : `app/domain/samples.ts`,
   `app/services/samples.server.ts`, `app/routes/app.echantillons.tsx`.
 
+## La visite au showroom (11/12/2026)
+
+Feuille de route du 11/12/2026, chantier 7 : l'architecte vient au magasin d'Uccle avec son
+client, et les produits de son devis sont sortis avant son arrivée.
+
+- Entrée « Showroom » du menu, et « Visite au showroom » dans « Autres actions » d'un devis
+  (`/app/showroom?devis=<id>`). L'architecte choisit le devis à préparer (ou une simple visite),
+  un jour (de demain à trois mois), le matin ou l'après-midi, le nombre de personnes et un
+  message. Cinq visites prévues au plus.
+- Les produits retenus de la dernière version enregistrée du devis (lots dépliés, options
+  cochées) sont figés avec la demande : marque, pièce, finition, référence, photo.
+- Aucun horaire n'est inventé : Mikado Deco (menu « Gestion », « Visites ») confirme l'heure,
+  ou propose un autre jour avec un message. Une visite confirmée se note « faite » ou
+  s'annule. L'architecte annule la sienne tant qu'elle n'a pas eu lieu.
+- E-mails : la demande à `MIKADO_ALERT_EMAIL` avec la liste des produits ; la confirmation
+  (jour, heure, adresse), l'autre jour proposé et l'annulation à l'architecte.
+- Données : table `ShowroomVisit` (migration `20261211180000_showroom_visits`). Code :
+  `app/domain/showroom.ts`, `app/services/showroom.server.ts`, `app/routes/app.showroom.tsx`.
+
 ## Les carnets
 
 Un carnet de notes libre, façon carnet papier (Cyril, 10/12/2026) : des pages où l'on écrit,
