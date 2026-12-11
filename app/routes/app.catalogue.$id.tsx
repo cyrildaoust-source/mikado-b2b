@@ -54,6 +54,8 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom } from "../lib/room-choice";
+import { stockForProduct } from "../services/sample-stock.server";
+import { stockFor } from "../domain/sample-stock";
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -75,7 +77,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     },
   );
   if (!product) throw new Response("Produit introuvable", { status: 404 });
-  const [quotes, panel, brand] = await Promise.all([
+  const [quotes, panel, brand, samples] = await Promise.all([
     openQuotes(c.shop, ownerScope(c)),
     currentQuotePanel(request, c.shop, ownerScope(c)),
     db.brandSetting
@@ -84,6 +86,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         select: { leadTime: true, updatedAt: true },
       })
       .catch(() => null),
+    stockForProduct(product),
   ]);
   const lead = leadInfo(product, brand, DEFAULT_LEAD_TIMES);
   // Constat 13 : en présentation, la liste « Ajouter à » ne montre que le
@@ -101,6 +104,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     panel,
     initial,
     lead,
+    samples,
     demo: c.demo,
     canQuote: canCreateQuotes(c),
   };
@@ -181,7 +185,7 @@ type Target = {
 };
 
 export default function Product() {
-  const { product, quotes, panel, initial, lead, demo, canQuote } =
+  const { product, quotes, panel, initial, lead, samples, demo, canQuote } =
     useLoaderData<typeof loader>();
   const [quoteId, setQuoteId] = useState(
     String(panel?.id ?? quotes[0]?.id ?? "new"),
@@ -457,6 +461,12 @@ export default function Product() {
               setShown(null);
             }}
           />
+          {variant && stockFor(samples, product, variant.options).length > 0 && (
+            <p className="stock-badge">
+              Échantillon au magasin d'Uccle.{" "}
+              <Link to="/app/echantillons/magasin">Voir la liste</Link>
+            </p>
+          )}
           {product.priceCategories && (
             <PriceCategoriesTable
               categories={product.priceCategories}

@@ -139,11 +139,16 @@ export default function Echantillons() {
               : "Vos demandes d'échantillons, de la demande au retour."}
           </p>
         </div>
-        {!admin && (
-          <Link to="/app/selection" className="button">
-            Demander depuis ma sélection
+        <div className="samples-header-actions">
+          <Link to="/app/echantillons/magasin" className="button">
+            {admin ? "Échantillons en main" : "Au magasin"}
           </Link>
-        )}
+          {!admin && (
+            <Link to="/app/selection" className="button">
+              Demander depuis ma sélection
+            </Link>
+          )}
+        </div>
       </header>
       {created && (
         <p className="samples-flash" role="status">
