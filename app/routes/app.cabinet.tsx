@@ -22,6 +22,8 @@ import {
   saveLogo,
   getMarginAlert,
   saveMarginAlert,
+  storedFirmIssue,
+  FirmIssueError,
 } from "../services/firm.server";
 import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
@@ -97,6 +99,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     marginAlert,
     missing: firmMissing(firm),
     missingFields: firmMissingFields(firm),
+    // Problème déjà présent dans la fiche (adresse sans numéro, IBAN faux) :
+    // dit dès l'ouverture, pas seulement au refus (audit du 11/12/2026).
+    issue: t.own && !readOnly ? storedFirmIssue(firm) : null,
     who: t,
     since: c.demo ? null : since,
     locked,
@@ -191,6 +196,7 @@ export async function action({ request }: ActionFunctionArgs) {
       return redirect(`${back}?pdf=1`);
     return { ok: "Fiche enregistrée." };
   } catch (e) {
+    if (e instanceof FirmIssueError) return { error: e.message, field: e.field };
     const message =
       e instanceof OfficeRefused
         ? e.message
@@ -204,21 +210,47 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 
+const ISSUE_LABEL: Record<string, string> = {
+  street: "l'adresse",
+  postalCode: "le code postal",
+  city: "la commune",
+  iban: "l'IBAN",
+  bic: "le BIC",
+};
+
 export default function Cabinet() {
-  const { firm, marginAlert, missing, missingFields, who, since, locked, team, house, readOnly, back } =
+  const { firm, marginAlert, missing, missingFields, who, since, locked, team, house, readOnly, back, issue: stored } =
     useLoaderData<typeof loader>();
+  const result = useActionData<typeof action>();
+  // Le refus qui nomme un champ s'affiche sous ce champ ; sinon, celui déjà
+  // présent dans la fiche enregistrée.
+  const issue =
+    result && "field" in result && result.field
+      ? { field: result.field, message: result.error }
+      : result && "ok" in result
+        ? null
+        : stored;
+  const addressIssue = issue && ["street", "postalCode", "city"].includes(issue.field) ? issue : null;
+  const bankIssue = issue && (issue.field === "iban" || issue.field === "bic") ? issue : null;
   const [legalForm, setLegalForm] = useState(firm.legalForm);
   // Un indépendant signe de son nom : le nom commercial est facultatif.
   const individual = legalForm === INDIVIDUAL;
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
-  const focus = back && !readOnly ? (missingFields as string[])[0] : undefined;
+  const focus = back && !readOnly ? ((missingFields as string[])[0] ?? (addressIssue ? "street" : undefined)) : undefined;
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
-  const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   // Le message est en haut de page : on y revient après chaque envoi.
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (result) feedback.current?.scrollIntoView({ block: "center" });
+    if (!result) return;
+    // Refus sur un champ : on va au champ, le message est dessous.
+    const field = "field" in result && result.field
+      ? document.querySelector<HTMLInputElement>(`.cabinet-form [name="${result.field}"]`)
+      : null;
+    if (field) {
+      field.scrollIntoView({ block: "center" });
+      field.focus({ preventScroll: true });
+    } else feedback.current?.scrollIntoView({ block: "center" });
   }, [result]);
   const logoSrc = `/app/cabinet/logo?v=${firm.version}${who.own ? "" : `&compte=${who.id}`}`;
   return (
@@ -252,7 +284,7 @@ export default function Cabinet() {
             <strong>Le PDF de « {back.title} » attend votre fiche.</strong>{" "}
             {readOnly
               ? `Il manque ${liste(missing)}. Demandez à ${team.members.find((m) => m.owner)?.name} de compléter la fiche du bureau.`
-              : `Il manque ${liste(missing)}. Enregistrez, et vous revenez au devis pour préparer le PDF.`}
+              : `Il manque ${liste(missing)}.${issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : ""} Enregistrez, et vous revenez au devis pour préparer le PDF.`}
           </p>
           <Link to={back.to}>Revenir au devis</Link>
         </div>
@@ -264,7 +296,7 @@ export default function Cabinet() {
         )
       )}
       <div ref={feedback}>
-        {result && "error" in result && (
+        {result && "error" in result && !("field" in result && result.field) && (
           <p role="alert" className="error">
             {result.error}
           </p>
@@ -405,6 +437,11 @@ export default function Cabinet() {
             }}
             autoFocus={focus === "street"}
           />
+          {addressIssue && (
+            <p role="alert" className="error firm-field-issue">
+              {addressIssue.message}
+            </p>
+          )}
           {firm.address && !firm.street && (
             <p className="muted">
               Adresse enregistrée : « {firm.address.replace(/\n/g, ", ")} ».
@@ -460,6 +497,11 @@ export default function Cabinet() {
               />
             </label>
           </div>
+          {bankIssue && (
+            <p role="alert" className="error firm-field-issue">
+              {bankIssue.message}
+            </p>
+          )}
           <p className="muted">
             Imprimé en bas de vos propositions s'il est rempli, pour que le
             client sache où payer.
