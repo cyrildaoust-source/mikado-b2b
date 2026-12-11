@@ -1588,3 +1588,36 @@ p.payment-between {
     text-align: center;
   }
 }
+
+/* Livraison estimée du devis (11/12/2026) : au-dessus de la date souhaitée. */
+.delivery-estimate {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--mikado-soft);
+}
+.delivery-estimate > strong {
+  font-size: 1.05rem;
+}
+.delivery-estimate-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: none;
+}
+/* Livraison estimée sous le total des pièces, visible sans ouvrir les conditions. */
+.lot-delivery {
+  margin: 8px 2px 0;
+  color: var(--muted, #6b6b66);
+  font-size: 0.9rem;
+}
+.lot-delivery > strong {
+  color: inherit;
+  font-weight: 600;
+}

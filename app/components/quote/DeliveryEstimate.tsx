@@ -1,0 +1,51 @@
+import {
+  deliveryWindow,
+  type DeliveryEstimate,
+} from "../../domain/lead-time";
+
+/**
+ * Livraison estimée d'un devis (Cyril, 11/12/2026) : le délai le plus long
+ * des produits retenus, compté depuis aujourd'hui. Le délai habituel d'une
+ * marque sert de secours et l'estimation le dit. Pour le client, sans le nom
+ * des marques.
+ */
+export function deliveryText(d: DeliveryEstimate) {
+  return d.kind === "onRequest" ? "à confirmer" : deliveryWindow(d.from, d.to);
+}
+
+export function deliveryDetail(d: DeliveryEstimate, forClient = false) {
+  const missing =
+    d.missing > 0
+      ? ` ${d.missing === 1 ? "Un produit n'a" : `${d.missing} produits n'ont`} pas encore de délai connu.`
+      : "";
+  if (forClient && d.missing > 0)
+    return d.kind === "onRequest"
+      ? "Un délai est fixé sur demande par le fabricant et d'autres restent à confirmer : la date sera confirmée à la commande."
+      : "Estimation pour une commande passée aujourd'hui, sans engagement : certains délais restent à confirmer, la date est confirmée à la commande.";
+  if (d.kind === "onRequest")
+    return forClient
+      ? "Un produit a un délai fixé sur demande par son fabricant : la date sera confirmée à la commande."
+      : `${d.vendor} donne son délai sur demande : demandez-le avant de commander.${missing}`;
+  if (forClient)
+    return "Estimation pour une commande passée aujourd'hui, sans engagement : la date est confirmée à la commande.";
+  const source = d.estimated
+    ? "délai habituel de la marque, estimation"
+    : "délai publié par la marque";
+  return `Commande passée aujourd'hui, produit le plus long : ${d.vendor}, ${d.text} (${source}). Sans engagement, confirmée à la commande.${missing}`;
+}
+
+export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate | null }) {
+  if (!delivery) return null;
+  return (
+    <div className="delivery-estimate" role="status">
+      <span className="field-label">
+        Livraison estimée
+        {delivery.kind === "dates" && delivery.anyEstimated && (
+          <span className="delivery-estimate-tag">estimation</span>
+        )}
+      </span>
+      <strong>{deliveryText(delivery)}</strong>
+      <small className="muted">{deliveryDetail(delivery)}</small>
+    </div>
+  );
+}

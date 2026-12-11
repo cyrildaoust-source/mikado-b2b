@@ -17,6 +17,7 @@ import { useMemo } from "react";
 import { ZodError } from "zod";
 import { clientQuote, fromClientQuote } from "../domain/client-quote";
 import { feedbackForShare, sendFeedback } from "../services/feedback.server";
+import { shareDelivery } from "../services/lead-times.server";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -69,6 +70,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       feedback: await feedbackForShare(share.shareId),
       // Constat 23 : adresse masquée où partira le lien de confirmation.
       confirmTo: confirmTarget(share.state.email),
+      // Livraison estimée : délai le plus long des produits retenus (11/12/2026).
+      delivery: await shareDelivery(JSON.stringify(share.state)),
     },
     { headers: PRIVATE },
   );
@@ -162,6 +165,7 @@ export default function SharedQuote() {
         missing={d.quote.missing}
         feedback={d.feedback}
         confirmTo={d.confirmTo}
+        estimate={d.delivery}
         pending={result && result.ok && "pending" in result ? result.pending : null}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}

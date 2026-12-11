@@ -1,3 +1,5 @@
+import type { DeliveryEstimate } from "../../domain/lead-time";
+import { DeliveryEstimateNote } from "./DeliveryEstimate";
 import {
   type QuoteState,
   paymentText,
@@ -24,7 +26,10 @@ export function PaymentTerms({
   state: s,
   onChange,
   hint,
+  delivery = null,
 }: {
+  /** Livraison estimée, recalculée sur les produits retenus. */
+  delivery?: DeliveryEstimate | null;
   state: QuoteState;
   onChange: (s: QuoteState) => void;
   /** Pour un architecte : ces modalités valent entre lui et son client. */
@@ -179,6 +184,7 @@ export function PaymentTerms({
         )}
       </fieldset>
       {fee && <AccessFields state={s} onChange={onChange} />}
+      <DeliveryEstimateNote delivery={delivery} />
       <label>
         Livraison souhaitée
         <input

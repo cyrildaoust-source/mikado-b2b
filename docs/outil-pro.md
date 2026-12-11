@@ -578,9 +578,18 @@ restent simples.
 ### Livraison souhaitée (Cyril, 05/12/2026)
 
 Le champ de date du devis s'appelle « Livraison souhaitée » (éditeur, page client, PDF,
-note de la commande Shopify) : les délais des marques ne permettent pas encore d'estimer
-une date. **Plus tard**, quand chaque produit aura son délai, l'outil affichera une vraie
-« Livraison estimée », calculée sur le délai le plus long des produits retenus du devis.
+note de la commande Shopify) : c'est la date du client.
+
+### Livraison estimée (Cyril, 11/12/2026)
+
+Au-dessus de « Livraison souhaitée », l'éditeur montre la « Livraison estimée » : le délai
+le plus long des produits du catalogue retenus, compté en jours ouvrés depuis aujourd'hui
+(« entre le 22 janvier et le 5 février 2027 »). Elle se recalcule à chaque choix de
+produit. « Sur demande » l'emporte : la date est « à confirmer ». Le texte dit quelle
+marque fixe la date, si son délai est publié ou estimé, et combien de produits n'ont pas
+de délai connu. La page client montre la même date, sans nom de marque. Le PDF ne la
+porte pas encore. Calcul : `app/domain/lead-time.ts` (`deliveryEstimate`,
+`quoteDelivery`).
 
 ### Validité d'un mois (Cyril, 05/12/2026)
 
@@ -720,12 +729,15 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 - Fiche produit : la photo s'ouvre en grand (flèches, Échap, balayage au doigt) ;
   les dimensions s'affichent en chiffres, les autres caractéristiques en cartes, les
   documents en boutons.
-- Délai de la marque (Cyril, 05/12/2026) : seulement le délai que la marque publie
-  elle-même, posé par l'importateur sur la fiche Shopify (`custom.lead_time`), affiché
-  « Délai marque : 4-5 semaines » sur la carte du catalogue, sous le prix de la fiche et
-  sous chaque produit du devis. Marques concernées : `BRAND_SOURCED_LEAD_TIMES`
-  (`app/domain/lead-time.ts`), HKliving et Fermob au 05/12/2026. Les estimations
-  générales par marque ne s'affichent pas. Pas d'« En stock » ; sinon, rien.
+- Délai de la marque (Cyril, 05/12/2026, complété le 11/12/2026) : le délai que la
+  marque publie elle-même, posé par l'importateur sur la fiche Shopify
+  (`custom.lead_time`), affiché « Délai marque : 4-5 semaines » sur la carte du
+  catalogue, sous le prix de la fiche et sous chaque produit du devis. Marques
+  concernées : `BRAND_SOURCED_LEAD_TIMES` (`app/domain/lead-time.ts`), HKliving et Fermob
+  au 05/12/2026. À défaut, depuis le 11/12/2026 (choix « Délai habituel en secours »),
+  le délai habituel de la marque (page Marques, sinon `DEFAULT_LEAD_TIMES`), affiché
+  « Estimation : 3-5 semaines ». Cette règle remplace « les estimations générales par
+  marque ne s'affichent pas » du 05/12. Sans délai habituel lisible, rien.
   « Livraison souhaitée » reste la date du client.
 - Tissus par catégorie de prix (Cyril, 07/12/2026) : quand `custom.product_features`
   contient « Tissus par catégorie de prix : » ou « Revêtements par catégorie de prix : »

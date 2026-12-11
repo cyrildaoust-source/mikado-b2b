@@ -30,6 +30,7 @@ import {
   otherShelfCount,
 } from "../services/catalog.server";
 import { browseBrands, globalHint, type BrowseCard } from "../services/catalog-index.server";
+import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server";
 import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
@@ -118,7 +119,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       }
       return b;
     };
-    const [first, facets, families, quotes, openQuote, elsewhere] = await Promise.all([
+    const [first, facets, families, quotes, openQuote, elsewhere, usual] = await Promise.all([
       read(filters),
       page ? { vendors: [], types: [], keywords: {} as Record<string, string[]> } : catalogFacets(c.admin),
       page || browse
@@ -129,6 +130,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         ? null
         : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
       page || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
+      loadUsualLeadTimes(),
     ]);
     // Rien pour le mot tapé : le mot connu le plus proche (« nogushi » → « noguchi »)
     // est cherché à sa place, et la page le dit.
@@ -143,6 +145,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const corrected = hint && list.items.length ? hint : null;
     return {
       ...list,
+      // Sans délai publié par la marque : son délai habituel, en estimation
+      // (Cyril, 11/12/2026).
+      items: withUsualLead(list.items, usual),
       hint: corrected ? null : hint,
       corrected,
       facets,
