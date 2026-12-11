@@ -142,6 +142,18 @@ Les fiches sont lues dans Shopify côté serveur. Rien n'est publié ni modifié
   correspondent ; l'éditeur de devis trouve toujours les pièces, et leur fiche les
   ajoute au devis comme un autre produit. Relevé du 10/12/2026 : 735 pièces, 20 430
   fiches au catalogue.
+- Recherche tolérante (PR 97 du 05/12/2026, reprise le 11/12/2026) : quand une marque est
+  choisie, toutes ses fiches visibles sont lues une fois (titre, type, designer,
+  étiquettes, stock ; gardées dix minutes) et la recherche se fait dans l'outil. Elle
+  trouve sans accents, au pluriel, avec une faute (« pwan » trouve Pawn), par designer
+  (`custom.designer`) ou en anglais (« coffee table »). Les versions d'un même modèle (une
+  fiche par tissu chez Vitra) se rangent sous une carte « 7 versions » ; un clic les montre
+  (`?modele=`). Rayon, univers, catégorie et « En stock » s'appliquent pareil. Un sélecteur
+  « Designers » s'ajoute quand la marque en a plusieurs. Une référence que la liste ne
+  connaît pas passe par la recherche Shopify. Sans marque, la recherche reste celle de
+  Shopify ; un mot sans résultat est remplacé par le mot connu le plus proche, et la page
+  le dit (« Rien pour « vertgo ». Résultats pour vertigo »). Code :
+  `app/domain/catalog-search.ts`, `app/services/catalog-index.server.ts`.
 - Une fiche archivée n'apparaît jamais. Une fiche masquée renvoie une page introuvable,
   même si on devine son adresse.
 - Modèles 3D : la fiche montre les fichiers du produit (métachamp `custom.models_3d`,
@@ -214,6 +226,48 @@ une requête par clic. Le navigateur ouvre l'archive (`app/domain/zip.ts`) et re
 (`kvadratColour`). Cyril retire les photos d'ambiance et complète les coloris manquants avant
 l'envoi. Un zip téléchargé à la main se dépose de la même façon. Accord de Cyril, partenaire
 Kvadrat, le 26/11/2026.
+
+## Les échantillons (11/12/2026)
+
+Feuille de route du 11/12/2026, chantier 6 : la demande d'échantillons n'est plus un
+e-mail préparé dans la messagerie, c'est une demande enregistrée et suivie.
+
+- Dans « Ma sélection », l'architecte coche « Je veux un échantillon », choisit la remise
+  (« Je passe au magasin d'Uccle » ou « À m'envoyer »), ajoute s'il veut un projet, une date
+  « à recevoir avant le » et un message, puis « Demander ». Au plus 30 finitions par demande
+  et 10 demandes par jour.
+- Page « Échantillons » (`/app/echantillons`, sous-menu du catalogue) : ses demandes, numérotées
+  ECH-0001, avec leurs étapes (demandée, prête au magasin ou envoyée, rendue), les finitions et
+  le mot de Mikado Pro. Il retire une demande tant qu'elle n'est pas préparée.
+- Mikado Deco voit toutes les demandes (menu « Gestion ») et les fait avancer : « Prête au
+  magasin », « Envoyée », « Rendue », « Annuler la demande », avec un mot facultatif pour
+  l'architecte. Un échantillon remis depuis plus de 30 jours et pas rendu est marqué « À rendre ».
+- E-mails : la demande part à `MIKADO_ALERT_EMAIL` (réponse à l'architecte) ; « prête »,
+  « envoyée » et « annulée » partent à l'architecte. Rien n'est écrit dans Shopify.
+- La sélection elle-même reste sur l'appareil ; la demande, elle, est en base et se suit de
+  partout.
+- Données : tables `SampleRequest` et `SampleRequestItem` (migration
+  `20261211160000_sample_requests`). Code : `app/domain/samples.ts`,
+  `app/services/samples.server.ts`, `app/routes/app.echantillons.tsx`.
+
+## La visite au showroom (11/12/2026)
+
+Feuille de route du 11/12/2026, chantier 7 : l'architecte vient au magasin d'Uccle avec son
+client, et les produits de son devis sont sortis avant son arrivée.
+
+- Entrée « Showroom » du menu, et « Visite au showroom » dans « Autres actions » d'un devis
+  (`/app/showroom?devis=<id>`). L'architecte choisit le devis à préparer (ou une simple visite),
+  un jour (de demain à trois mois), le matin ou l'après-midi, le nombre de personnes et un
+  message. Cinq visites prévues au plus.
+- Les produits retenus de la dernière version enregistrée du devis (lots dépliés, options
+  cochées) sont figés avec la demande : marque, pièce, finition, référence, photo.
+- Aucun horaire n'est inventé : Mikado Deco (menu « Gestion », « Visites ») confirme l'heure,
+  ou propose un autre jour avec un message. Une visite confirmée se note « faite » ou
+  s'annule. L'architecte annule la sienne tant qu'elle n'a pas eu lieu.
+- E-mails : la demande à `MIKADO_ALERT_EMAIL` avec la liste des produits ; la confirmation
+  (jour, heure, adresse), l'autre jour proposé et l'annulation à l'architecte.
+- Données : table `ShowroomVisit` (migration `20261211180000_showroom_visits`). Code :
+  `app/domain/showroom.ts`, `app/services/showroom.server.ts`, `app/routes/app.showroom.tsx`.
 
 ## Les carnets
 
@@ -524,9 +578,18 @@ restent simples.
 ### Livraison souhaitée (Cyril, 05/12/2026)
 
 Le champ de date du devis s'appelle « Livraison souhaitée » (éditeur, page client, PDF,
-note de la commande Shopify) : les délais des marques ne permettent pas encore d'estimer
-une date. **Plus tard**, quand chaque produit aura son délai, l'outil affichera une vraie
-« Livraison estimée », calculée sur le délai le plus long des produits retenus du devis.
+note de la commande Shopify) : c'est la date du client.
+
+### Livraison estimée (Cyril, 11/12/2026)
+
+Au-dessus de « Livraison souhaitée », l'éditeur montre la « Livraison estimée » : le délai
+le plus long des produits du catalogue retenus, compté en jours ouvrés depuis aujourd'hui
+(« entre le 22 janvier et le 5 février 2027 »). Elle se recalcule à chaque choix de
+produit. « Sur demande » l'emporte : la date est « à confirmer ». Le texte dit quelle
+marque fixe la date, si son délai est publié ou estimé, et combien de produits n'ont pas
+de délai connu. La page client montre la même date, sans nom de marque. Le PDF ne la
+porte pas encore. Calcul : `app/domain/lead-time.ts` (`deliveryEstimate`,
+`quoteDelivery`).
 
 ### Validité d'un mois (Cyril, 05/12/2026)
 
@@ -666,12 +729,15 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 - Fiche produit : la photo s'ouvre en grand (flèches, Échap, balayage au doigt) ;
   les dimensions s'affichent en chiffres, les autres caractéristiques en cartes, les
   documents en boutons.
-- Délai de la marque (Cyril, 05/12/2026) : seulement le délai que la marque publie
-  elle-même, posé par l'importateur sur la fiche Shopify (`custom.lead_time`), affiché
-  « Délai marque : 4-5 semaines » sur la carte du catalogue, sous le prix de la fiche et
-  sous chaque produit du devis. Marques concernées : `BRAND_SOURCED_LEAD_TIMES`
-  (`app/domain/lead-time.ts`), HKliving et Fermob au 05/12/2026. Les estimations
-  générales par marque ne s'affichent pas. Pas d'« En stock » ; sinon, rien.
+- Délai de la marque (Cyril, 05/12/2026, complété le 11/12/2026) : le délai que la
+  marque publie elle-même, posé par l'importateur sur la fiche Shopify
+  (`custom.lead_time`), affiché « Délai marque : 4-5 semaines » sur la carte du
+  catalogue, sous le prix de la fiche et sous chaque produit du devis. Marques
+  concernées : `BRAND_SOURCED_LEAD_TIMES` (`app/domain/lead-time.ts`), HKliving et Fermob
+  au 05/12/2026. À défaut, depuis le 11/12/2026 (choix « Délai habituel en secours »),
+  le délai habituel de la marque (page Marques, sinon `DEFAULT_LEAD_TIMES`), affiché
+  « Estimation : 3-5 semaines ». Cette règle remplace « les estimations générales par
+  marque ne s'affichent pas » du 05/12. Sans délai habituel lisible, rien.
   « Livraison souhaitée » reste la date du client.
 - Tissus par catégorie de prix (Cyril, 07/12/2026) : quand `custom.product_features`
   contient « Tissus par catégorie de prix : » ou « Revêtements par catégorie de prix : »

@@ -491,3 +491,51 @@
   margin: 0;
   accent-color: var(--ink);
 }
+
+/* ---------- Recherche tolérante et modèles groupés (PR 97, repris le 11/12) ---------- */
+
+/* Nombre de modèles, suggestion de correction, en-tête d'un modèle. */
+.catalogue .catalogue-count,
+.catalogue .catalogue-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.catalogue .catalogue-hint a {
+  color: var(--mikado);
+  font-weight: 600;
+}
+.catalogue .catalogue-model {
+  margin: 0 0 16px;
+}
+.catalogue .catalogue-model h2 {
+  margin: 6px 0 2px;
+}
+.catalogue .catalogue-model p {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* Carte d'un modèle à plusieurs versions : leur nombre posé sur la photo. */
+.catalogue .catalogue-photo {
+  position: relative;
+}
+.catalogue .catalogue-versions {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 3px 10px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.catalogue .catalogue-card.is-group .catalogue-finish {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

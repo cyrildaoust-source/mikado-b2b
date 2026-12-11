@@ -1,3 +1,5 @@
+import type { DeliveryEstimate } from "../domain/lead-time";
+import { deliveryDetail, deliveryText } from "./quote/DeliveryEstimate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { liste } from "../lib/liste";
 import { Form, useNavigation } from "react-router";
@@ -153,7 +155,10 @@ export function ClientProposal({
   missing = [],
   confirmTo = null,
   pending = null,
+  estimate = null,
 }: {
+  /** Livraison estimée, calculée par le serveur sur les produits retenus. */
+  estimate?: DeliveryEstimate | null;
   /** Constat 23 : adresse masquée où part le lien de confirmation ; null si la proposition n'en a pas. */
   confirmTo?: string | null;
   /** Lien de confirmation envoyé : l'accord attend le clic du client. */
@@ -411,6 +416,17 @@ export function ClientProposal({
           <dl>
             <dt>Paiement</dt>
             <dd>{s.terms}</dd>
+            {estimate && (
+              <>
+                <dt>Livraison estimée</dt>
+                <dd>
+                  {deliveryText(estimate)}
+                  <small className="cp-delivery-note">
+                    {deliveryDetail(estimate, true)}
+                  </small>
+                </dd>
+              </>
+            )}
             <dt>Livraison souhaitée</dt>
             <dd>
               {s.delivery}

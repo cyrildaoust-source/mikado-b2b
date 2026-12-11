@@ -56,25 +56,3 @@ export function removePicked(variantId: string) {
 export function clearSelection() {
   return write([]);
 }
-
-/** Demande d'échantillons à Mikado Deco, avec la date avant laquelle les recevoir. */
-export function sampleRequest(
-  items: Picked[],
-  before: string,
-  project: string,
-) {
-  const lines = items.map(
-    (p) =>
-      `- ${p.vendor} · ${p.title}${p.finish ? ` - ${p.finish}` : ""}${p.sku ? ` (réf. ${p.sku})` : ""}`,
-  );
-  const when = before
-    ? new Date(`${before}T12:00:00Z`).toLocaleDateString("fr-BE", {
-        timeZone: "Europe/Brussels",
-      })
-    : "";
-  return `mailto:shop@mikadodeco.be?subject=${encodeURIComponent(
-    `Échantillons${project ? ` · ${project}` : ""}`,
-  )}&body=${encodeURIComponent(
-    `Bonjour,\n\nPouvez-vous me faire parvenir les échantillons suivants${project ? ` pour le projet ${project}` : ""} :\n${lines.join("\n")}\n${when ? `\nJ'aimerais les recevoir avant le ${when}.\n` : ""}\nMerci.`,
-  )}`;
-}

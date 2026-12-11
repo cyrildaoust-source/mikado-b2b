@@ -29,6 +29,8 @@ import {
   listCatalog,
   otherShelfCount,
 } from "../services/catalog.server";
+import { browseBrands, globalHint, type BrowseCard } from "../services/catalog-index.server";
+import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server";
 import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
@@ -68,6 +70,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
         .map((t) => t.slice(0, 150))
         .filter(Boolean)
         .slice(0, 30),
+      designers: [...new Set(u.searchParams.getAll("designer"))]
+        .map((d) => d.slice(0, 150))
+        .filter(Boolean)
+        .slice(0, 30),
+      model: (u.searchParams.get("modele") || "").slice(0, 200),
       q: (u.searchParams.get("q") || "").slice(0, 150),
       after: u.searchParams.get("apres") || undefined,
       // Pièces détachées : un catalogue à part (Cyril, 10/12/2026).
@@ -86,20 +93,65 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // Devis ouvert : permet l'ajout rapide depuis une carte (action de la fiche produit).
     // Page suivante du défilement : seule la liste sert, le reste est déjà affiché.
     const page = !!filters.after;
-    const [list, facets, families, quotes, openQuote, elsewhere] = await Promise.all([
-      listCatalog(c.admin, filters),
+    // Une marque choisie : sa liste entière est lue une fois, puis recherche
+    // tolérante (accents, pluriels, fautes, designer, mots anglais), catégories,
+    // designers et une carte par modèle (versions groupées). Sans marque, la
+    // recherche reste celle de Shopify.
+    const browse = filters.vendors.length > 0;
+    const shopify = (f: typeof filters) =>
+      listCatalog(c.admin, f).then((l) => ({
+        ...l,
+        items: l.items as BrowseCard[],
+        families: null as { type: string; count: number }[] | null,
+        designers: [] as { name: string; count: number }[],
+        model: null as { title: string; count: number } | null,
+        total: null as { models: number; products: number } | null,
+        hint: null as string | null,
+      }));
+    const read = async (f: typeof filters) => {
+      if (!browse) return shopify(f);
+      const b = await browseBrands(c.admin, f);
+      // Une référence (« 09-123-45 ») n'est pas dans la liste de la marque :
+      // la recherche Shopify, qui lit les références, prend le relais.
+      if (f.q && !b.items.length && !f.after && !f.model) {
+        const s = await shopify(f).catch(() => null);
+        if (s?.items.length) return { ...s, families: b.families, designers: b.designers };
+      }
+      return b;
+    };
+    const [first, facets, families, quotes, openQuote, elsewhere, usual] = await Promise.all([
+      read(filters),
       page ? { vendors: [], types: [], keywords: {} as Record<string, string[]> } : catalogFacets(c.admin),
-      page ? [] : brandFamilies(c.admin, filters.vendors, filters.rayon, filters.enStock).catch(() => []),
+      page || browse
+        ? null
+        : brandFamilies(c.admin, filters.vendors, filters.rayon, filters.enStock).catch(() => []),
       page ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
       page
         ? null
         : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
       page || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
+      loadUsualLeadTimes(),
     ]);
+    // Rien pour le mot tapé : le mot connu le plus proche (« nogushi » → « noguchi »)
+    // est cherché à sa place, et la page le dit.
+    const hint =
+      filters.q && !first.items.length && !page
+        ? (first.hint ??
+          (!browse
+            ? await globalHint(c.admin, filters.q, [...facets.vendors, ...facets.types]).catch(() => null)
+            : null))
+        : null;
+    const list = hint ? await read({ ...filters, q: hint }) : first;
+    const corrected = hint && list.items.length ? hint : null;
     return {
       ...list,
+      // Sans délai publié par la marque : son délai habituel, en estimation
+      // (Cyril, 11/12/2026).
+      items: withUsualLead(list.items, usual),
+      hint: corrected ? null : hint,
+      corrected,
       facets,
-      families,
+      families: list.families ?? families ?? [],
       filters,
       openQuote,
       quotes: quotes.slice(0, 8),
@@ -113,6 +165,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
       next: null,
       facets: { vendors: [], types: [], keywords: {} as Record<string, string[]> },
       families: [] as { type: string; count: number }[],
+      designers: [] as { name: string; count: number }[],
+      model: null as { title: string; count: number } | null,
+      total: null as { models: number; products: number } | null,
+      hint: null as string | null,
+      corrected: null as string | null,
       filters,
       openQuote: null,
       quotes: [] as { id: number; title: string; customer: string; number: string }[],
@@ -159,8 +216,23 @@ export function shouldRevalidate({
   return !fetcher && defaultShouldRevalidate;
 }
 export default function Catalogue() {
-  const { items, next, facets, families, filters, openQuote, quotes, elsewhere, demo, error } =
-    useLoaderData<typeof loader>();
+  const {
+    items,
+    next,
+    facets,
+    families,
+    designers,
+    model,
+    total,
+    hint,
+    corrected,
+    filters,
+    openQuote,
+    quotes,
+    elsewhere,
+    demo,
+    error,
+  } = useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
   const stocked = filters.enStock;
   const univers = filters.univers;
@@ -284,11 +356,36 @@ export default function Catalogue() {
     if (filters.q) p.set("q", filters.q);
     filters.vendors.forEach((v) => p.append("marque", v));
     filters.types.forEach((t) => p.append("famille", t));
+    filters.designers.forEach((d) => p.append("designer", d));
+    if (filters.model) p.set("modele", filters.model);
     if (apres) p.set("apres", apres);
     return `?${p}`;
   };
+  /** Adresse du catalogue avec une autre recherche ou un modèle ouvert. */
+  const link = (change: { q?: string; model?: string }) => {
+    const p = new URLSearchParams();
+    if (pieces) p.set("rayon", "pieces");
+    if (univers) p.set("univers", univers);
+    if (stocked) p.set("stock", "1");
+    const q = change.q ?? (change.model ? "" : filters.q);
+    if (q) p.set("q", q);
+    filters.vendors.forEach((v) => p.append("marque", v));
+    if (change.model === undefined || !change.model) {
+      filters.types.forEach((t) => p.append("famille", t));
+      filters.designers.forEach((d) => p.append("designer", d));
+    }
+    if (change.model) p.set("modele", change.model);
+    return `/app/catalogue?${p}`;
+  };
   const busy = useNavigation().state === "loading";
-  const filtered = !!(filters.q || filters.vendors.length || filters.types.length || stocked);
+  const filtered = !!(
+    filters.q ||
+    filters.vendors.length ||
+    filters.types.length ||
+    filters.designers.length ||
+    filters.model ||
+    stocked
+  );
   // Catégories des marques choisies (avec leur nombre), sinon toutes ; dans un
   // univers, les siennes seulement.
   const familyList = (
@@ -393,7 +490,7 @@ export default function Catalogue() {
           name="q"
           type="search"
           aria-label={pieces ? "Rechercher une pièce détachée" : "Rechercher"}
-          placeholder={pieces ? "Pièce, produit concerné, référence…" : "Produit, designer, référence…"}
+          placeholder={pieces ? "Pièce, produit concerné, référence…" : "Produit, designer, type, référence…"}
           defaultValue={filters.q}
           onChange={(e) => apply(e.currentTarget.form!, 400)}
         />
@@ -404,10 +501,15 @@ export default function Catalogue() {
           options={facets.vendors.map((v) => ({ value: v, count: 0 }))}
           selected={filters.vendors}
           onChange={(form) => {
-            // Les familles dépendent des marques : on repart de toutes.
+            // Catégories et designers dépendent des marques : on repart de tous.
             form
-              .querySelectorAll<HTMLInputElement>('input[name="famille"]')
+              .querySelectorAll<HTMLInputElement>(
+                'input[name="famille"], input[name="designer"]',
+              )
               .forEach((c) => (c.checked = false));
+            form
+              .querySelectorAll<HTMLInputElement>('input[name="modele"]')
+              .forEach((c) => (c.disabled = true));
             apply(form);
           }}
         />
@@ -426,6 +528,17 @@ export default function Catalogue() {
             onChange={(form) => apply(form)}
           />
         )}
+        {designers.length > 1 && (
+          <Picker
+            name="designer"
+            all="Tous les designers"
+            plural="designers"
+            options={designers.map((d) => ({ value: d.name, count: d.count }))}
+            selected={filters.designers}
+            onChange={(form) => apply(form)}
+          />
+        )}
+        {filters.model && <input type="hidden" name="modele" value={filters.model} />}
         {/* En stock : une case qui vaut pour tout le catalogue, le mobilier et
             les objets (Cyril, 11/12/2026). */}
         {!pieces && (
@@ -446,6 +559,32 @@ export default function Catalogue() {
           </Link>
         )}
       </Form>
+      {model && (
+        <nav className="catalogue-model" aria-label="Versions du modèle">
+          <Link to={link({ model: "" })} className="text-button">
+            ← Tous les modèles {filters.vendors.join(", ")}
+          </Link>
+          <h2>{tidy(model.title)}</h2>
+          <p>
+            {model.count} version{model.count > 1 ? "s" : ""}, une fiche chacune
+          </p>
+        </nav>
+      )}
+      {!model && total && items.length > 0 && total.products > total.models && (
+        <p className="catalogue-count" role="status">
+          {total.models} modèle{total.models > 1 ? "s" : ""} · {total.products} fiches
+        </p>
+      )}
+      {corrected && (
+        <p className="catalogue-hint" role="status">
+          Rien pour « {filters.q} ». Résultats pour <b>{corrected}</b>.
+        </p>
+      )}
+      {hint && (
+        <p className="catalogue-hint">
+          Vouliez-vous dire <Link to={link({ q: hint })}>{hint}</Link> ?
+        </p>
+      )}
       {elsewhere > 0 && (
         <p className="catalogue-elsewhere" role="status">
           {pieces
@@ -476,7 +615,7 @@ export default function Catalogue() {
               key={p.id}
               className={`catalogue-item${dragCard?.id === p.id ? " is-dragging" : ""}`}
               onDragStart={(e) => {
-                if (!openQuote) return;
+                if (!openQuote || p.group) return;
                 e.dataTransfer.effectAllowed = "copy";
                 dragRef.current = p;
                 setDragCard(p);
@@ -487,7 +626,7 @@ export default function Catalogue() {
                 setDropKey("");
               }}
             >
-              {openQuote && (
+              {openQuote && !p.group && (
                 <button
                   type="button"
                   className="catalogue-add"
@@ -500,10 +639,18 @@ export default function Catalogue() {
                 </button>
               )}
               <Link
-                to={`/app/catalogue/${p.numericId}${p.variants > 1 && !p.variantTitle ? "" : `?variante=${p.variantNumericId}`}`}
-                className="catalogue-card"
+                to={
+                  p.group
+                    ? link({ model: p.group.model })
+                    : `/app/catalogue/${p.numericId}${p.variants > 1 && !p.variantTitle ? "" : `?variante=${p.variantNumericId}`}`
+                }
+                className={p.group ? "catalogue-card is-group" : "catalogue-card"}
+                draggable={p.group ? false : undefined}
               >
                 <div className="catalogue-photo">
+                  {p.group && (
+                    <span className="catalogue-versions">{p.group.count} versions</span>
+                  )}
                   {p.image ? (
                     <img
                       src={sized(p.image, 600)}
@@ -521,8 +668,15 @@ export default function Catalogue() {
                   <small>{p.vendor}</small>
                   <strong title={p.title}>{tidy(p.title)}</strong>
                   <span className="catalogue-row">
-                    <span className="catalogue-finish">
-                      {p.variants > 1 && !p.variantTitle ? `${p.variants} finitions` : p.variantTitle}
+                    <span
+                      className="catalogue-finish"
+                      title={p.group ? p.group.versions.join(", ") : undefined}
+                    >
+                      {p.group
+                        ? p.group.versions.join(", ")
+                        : p.variants > 1 && !p.variantTitle
+                          ? `${p.variants} finitions`
+                          : p.variantTitle}
                     </span>
                     <span className="catalogue-price">
                       <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} />

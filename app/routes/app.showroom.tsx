@@ -1,0 +1,381 @@
+import { tidy } from "../domain/typography";
+import {
+  Form,
+  Link,
+  data,
+  redirect,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+  useSearchParams,
+  useSubmit,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import db from "../db.server";
+import { canCreateQuotes, context, ownerScope, ownerWhere } from "../services/context.server";
+import { pageTitle } from "../domain/brand";
+import { sized } from "../components/catalog/image";
+import {
+  canCancelVisit,
+  canMoveVisit,
+  isVisitStatus,
+  longDay,
+  MOMENT_LABELS,
+  parseMoment,
+  readVisitItems,
+  VISIT_LABELS,
+  visitNumber,
+  type VisitItem,
+  type VisitStatus,
+} from "../domain/showroom";
+import {
+  cancelOwnVisit,
+  listVisits,
+  moveVisit,
+  requestVisit,
+  visitItemsOf,
+} from "../services/showroom.server";
+
+// Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
+// l'architecte vient avec son client, les produits du devis sont sortis.
+
+export const meta = () => [{ title: pageTitle("Visite au showroom") }];
+
+const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
+  c.user?.role === "admin" && !canCreateQuotes(c);
+
+export async function loader({ request }: LoaderFunctionArgs) {
+  const c = await context(request);
+  if (!c.user) throw redirect("/app");
+  const admin = isAdmin(c);
+  if (!admin && !canCreateQuotes(c)) throw redirect("/app");
+  const u = new URL(request.url);
+  const quoteId = Number(u.searchParams.get("devis"));
+  const [rows, quotes, chosen] = await Promise.all([
+    listVisits({ id: c.user.id, admin }),
+    admin
+      ? []
+      : db.quote.findMany({
+          where: { shop: c.shop, status: { not: "deleted" }, ...ownerWhere(ownerScope(c)) },
+          orderBy: { updatedAt: "desc" },
+          take: 40,
+          select: { id: true, title: true, customer: true },
+        }),
+    !admin && Number.isSafeInteger(quoteId) && quoteId > 0
+      ? visitItemsOf(c.shop, quoteId, ownerScope(c))
+      : null,
+  ]);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  return {
+    admin,
+    tomorrow,
+    created: u.searchParams.get("demandee"),
+    quotes,
+    chosen,
+    visits: rows.map((v) => ({
+      id: v.id,
+      number: visitNumber(v.id),
+      status: v.status,
+      day: v.day.toISOString(),
+      moment: parseMoment(v.moment),
+      people: v.people,
+      note: v.note,
+      time: v.time,
+      answer: v.answer,
+      quote: v.quote ? { id: v.quote.id, title: v.quote.title } : null,
+      who: admin ? (v.user.firm?.name ? `${v.user.name} · ${v.user.firm.name}` : v.user.name) : "",
+      items: readVisitItems(v.items),
+    })),
+  };
+}
+
+export async function action({ request }: ActionFunctionArgs) {
+  const c = await context(request);
+  if (!c.user) throw new Response("Connexion requise", { status: 401 });
+  const form = await request.formData();
+  const intent = form.get("intent");
+  if (intent === "request") {
+    if (!canCreateQuotes(c) || c.user.id <= 0)
+      return data({ error: "Ce compte ne demande pas de visite." }, { status: 403 });
+    const r = await requestVisit(
+      { shop: c.shop, userId: c.user.id, owner: ownerScope(c) },
+      {
+        quote: form.get("quote"),
+        day: form.get("day"),
+        moment: form.get("moment"),
+        people: form.get("people"),
+        note: form.get("note"),
+      },
+    );
+    if (!r.ok) return data({ error: r.error }, { status: 400 });
+    return redirect(`/app/showroom?demandee=${visitNumber(r.id)}`);
+  }
+  const id = Number(form.get("id"));
+  if (!Number.isSafeInteger(id)) return data({ error: "Visite introuvable." }, { status: 400 });
+  if (intent === "withdraw") {
+    const r = await cancelOwnVisit(c.user.id, id);
+    return r.ok ? { ok: true } : data({ error: r.error }, { status: 409 });
+  }
+  if (intent === "move") {
+    if (!isAdmin(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
+    const to = form.get("to");
+    if (!isVisitStatus(to)) return data({ error: "État inconnu." }, { status: 400 });
+    const r = await moveVisit(id, to, { time: form.get("time"), answer: form.get("answer") });
+    return r.ok ? { ok: true } : data({ error: r.error }, { status: 409 });
+  }
+  throw new Response("Action inconnue", { status: 400 });
+}
+
+const OPEN: VisitStatus[] = ["requested", "confirmed"];
+
+export default function Showroom() {
+  const { admin, tomorrow, created, quotes, chosen, visits } = useLoaderData<typeof loader>();
+  const result = useActionData<{ error?: string; ok?: boolean }>();
+  const busy = useNavigation().state !== "idle";
+  const [params] = useSearchParams();
+  const submit = useSubmit();
+  const open = visits.filter((v) => OPEN.includes(v.status as VisitStatus));
+  const closed = visits.filter((v) => !OPEN.includes(v.status as VisitStatus));
+  const toConfirm = visits.filter((v) => v.status === "requested").length;
+  return (
+    <main className="workspace samples-page showroom-page">
+      <header className="list-header">
+        <div>
+          <h1>Visite au showroom</h1>
+          <p className="muted">
+            {admin
+              ? toConfirm
+                ? `${toConfirm} visite${toConfirm > 1 ? "s" : ""} à confirmer.`
+                : "Aucune visite à confirmer."
+              : "Venez avec votre client à Uccle : les produits de votre devis sont sortis avant votre arrivée."}
+          </p>
+        </div>
+      </header>
+      {created && (
+        <p className="samples-flash" role="status">
+          Visite {created} demandée. Mikado Pro vous confirme l'heure par e-mail.
+        </p>
+      )}
+      {result?.error && (
+        <p className="error" role="alert">
+          {result.error}
+        </p>
+      )}
+      {!admin && (
+        <section className="list-card samples-card" aria-labelledby="visit-new">
+          <h2 id="visit-new" className="samples-section">
+            Proposer une visite
+          </h2>
+          <Form method="get" className="showroom-quote">
+            <label>
+              Devis à préparer
+              <select
+                name="devis"
+                defaultValue={params.get("devis") ?? ""}
+                onChange={(e) => submit(e.currentTarget.form, { replace: true })}
+              >
+                <option value="">Sans devis, une simple visite</option>
+                {quotes.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.title}
+                    {q.customer ? ` · ${q.customer}` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </Form>
+          {chosen && (
+            <Items
+              items={chosen.items}
+              empty="Ce devis n'a pas encore de produit retenu : enregistrez-le d'abord."
+            />
+          )}
+          <Form method="post" className="showroom-form">
+            <input type="hidden" name="intent" value="request" />
+            {chosen && <input type="hidden" name="quote" value={chosen.id} />}
+            <label>
+              Jour souhaité
+              <input type="date" name="day" min={tomorrow} required />
+            </label>
+            <fieldset className="samples-delivery">
+              <legend>Moment</legend>
+              <label className="check">
+                <input type="radio" name="moment" value="matin" defaultChecked />
+                Matin
+              </label>
+              <label className="check">
+                <input type="radio" name="moment" value="apres-midi" />
+                Après-midi
+              </label>
+            </fieldset>
+            <label>
+              Personnes
+              <input type="number" name="people" min={1} max={10} defaultValue={2} />
+            </label>
+            <label className="showroom-note">
+              Message (facultatif)
+              <input name="note" maxLength={1000} placeholder="Ex. le client veut s'asseoir dans les deux canapés" />
+            </label>
+            <button type="submit" className="button" disabled={busy}>
+              Demander la visite
+            </button>
+          </Form>
+          <p className="muted field-hint">
+            Mikado Pro confirme l'heure, ou propose un autre jour, par e-mail.
+          </p>
+        </section>
+      )}
+      {open.length > 0 && (
+        <section aria-labelledby="visits-open">
+          <h2 id="visits-open" className="samples-section">
+            Prévues
+          </h2>
+          <div className="samples-list">
+            {open.map((v) => (
+              <Visit key={v.id} v={v} admin={admin} busy={busy} />
+            ))}
+          </div>
+        </section>
+      )}
+      {closed.length > 0 && (
+        <section aria-labelledby="visits-closed">
+          <h2 id="visits-closed" className="samples-section">
+            Passées et annulées
+          </h2>
+          <div className="samples-list">
+            {closed.map((v) => (
+              <Visit key={v.id} v={v} admin={admin} busy={busy} />
+            ))}
+          </div>
+        </section>
+      )}
+      {admin && !visits.length && (
+        <section className="list-card empty-state">
+          <p>
+            <strong>Aucune visite demandée pour l'instant.</strong>
+          </p>
+        </section>
+      )}
+    </main>
+  );
+}
+
+function Items({ items, empty }: { items: VisitItem[]; empty: string }) {
+  if (!items.length) return <p className="muted samples-meta">{empty}</p>;
+  return (
+    <ul className="samples-items">
+      {items.map((i, n) => (
+        <li key={n}>
+          {i.image ? <img src={sized(i.image, 120)} alt="" loading="lazy" /> : <span className="thumb" />}
+          <span>
+            <small className="muted">
+              {i.vendor}
+              {i.room ? ` · ${i.room}` : ""}
+            </small>
+            <strong>{tidy(i.title)}</strong>
+            {(i.finish || i.sku) && (
+              <small>
+                {i.finish}
+                {i.finish && i.sku ? " · " : ""}
+                {i.sku ? `réf. ${i.sku}` : ""}
+              </small>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type Row = ReturnType<typeof useLoaderData<typeof loader>>["visits"][number];
+
+function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
+  const status = v.status as VisitStatus;
+  return (
+    <article className="list-card samples-card" id={v.number}>
+      <header className="samples-head">
+        <div>
+          <strong>
+            {longDay(v.day)}
+            {v.time ? ` à ${v.time}` : `, ${MOMENT_LABELS[v.moment].toLowerCase()}`}
+          </strong>
+          <span className="muted">
+            {v.number} · {v.people} personne{v.people > 1 ? "s" : ""}
+            {v.quote ? ` · ${v.quote.title}` : ""}
+            {v.who ? ` · ${v.who}` : ""}
+          </span>
+        </div>
+        <span className={`samples-status is-${status === "confirmed" ? "ready" : status}`}>
+          {VISIT_LABELS[status] ?? status}
+        </span>
+      </header>
+      {v.items.length > 0 && <Items items={v.items} empty="" />}
+      {v.quote && !admin && (
+        <p className="samples-meta">
+          <Link to={`/app/quotes/${v.quote.id}`}>Ouvrir le devis</Link>
+        </p>
+      )}
+      {v.note && (
+        <blockquote className="samples-note">
+          <small className="muted">{admin ? "Message de l'architecte" : "Votre message"}</small>
+          {v.note}
+        </blockquote>
+      )}
+      {v.answer && (
+        <blockquote className="samples-note">
+          <small className="muted">Mikado Pro</small>
+          {v.answer}
+        </blockquote>
+      )}
+      {admin && status === "requested" && (
+        <Form method="post" className="samples-actions">
+          <input type="hidden" name="id" value={v.id} />
+          <input type="hidden" name="intent" value="move" />
+          <div className="showroom-confirm">
+            <label>
+              Heure
+              <input type="time" name="time" step={900} />
+            </label>
+            <label>
+              Message à l'architecte (requis pour un autre jour)
+              <input name="answer" maxLength={1000} placeholder="Ex. jeudi 17 à 10 h vous conviendrait ?" />
+            </label>
+          </div>
+          <div className="samples-buttons">
+            <button type="submit" name="to" value="confirmed" disabled={busy}>
+              Confirmer à cette heure
+            </button>
+            <button type="submit" name="to" value="declined" className="text-button" disabled={busy}>
+              Proposer un autre jour
+            </button>
+          </div>
+        </Form>
+      )}
+      {admin && status === "confirmed" && (
+        <Form method="post" className="samples-actions">
+          <input type="hidden" name="id" value={v.id} />
+          <input type="hidden" name="intent" value="move" />
+          <div className="samples-buttons">
+            {canMoveVisit(status, "done") && (
+              <button type="submit" name="to" value="done" disabled={busy}>
+                Visite faite
+              </button>
+            )}
+            <button type="submit" name="to" value="cancelled" className="text-button" disabled={busy}>
+              Annuler la visite
+            </button>
+          </div>
+        </Form>
+      )}
+      {!admin && canCancelVisit(status) && (
+        <Form method="post" className="samples-actions">
+          <input type="hidden" name="id" value={v.id} />
+          <button type="submit" name="intent" value="withdraw" className="text-button" disabled={busy}>
+            Annuler ma visite
+          </button>
+        </Form>
+      )}
+    </article>
+  );
+}
