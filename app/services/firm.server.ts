@@ -183,23 +183,58 @@ export function firmMissingFields(f: Required) {
     .map(([k]) => (k === "address" ? "street" : k));
 }
 
-/** Contrôle d'une fiche avant l'enregistrement ; renvoie le premier problème. */
-export function firmProblem(f: FirmInput): string | null {
+/** Refus d'enregistrement qui nomme le champ à corriger. */
+export class FirmIssueError extends Error {
+  constructor(
+    readonly field: FirmField,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Champ du formulaire « Mon bureau » visé par un problème de fiche. */
+export type FirmField = "iban" | "bic" | "street" | "postalCode" | "city";
+
+/**
+ * Contrôle d'une fiche avant l'enregistrement : le premier problème et le champ
+ * qu'il vise, pour l'afficher sous ce champ (audit du 11/12/2026 : l'erreur
+ * tombait en haut de page, sans dire où corriger).
+ */
+export function firmIssue(f: FirmInput): { field: FirmField; message: string } | null {
   const iban = ibanProblem(f.iban);
-  if (iban) return iban;
-  if (!bicValid(f.bic)) return "BIC : 8 ou 11 caractères, par exemple GEBABEBB.";
+  if (iban) return { field: "iban", message: iban };
+  if (!bicValid(f.bic)) return { field: "bic", message: "BIC : 8 ou 11 caractères, par exemple GEBABEBB." };
   if (f.street || f.postalCode || f.city) {
-    if (!f.street) return "Indiquez la rue et le numéro.";
-    if (!/\d/.test(f.street)) return "Ajoutez le numéro dans la rue.";
+    if (!f.street) return { field: "street", message: "Indiquez la rue et le numéro." };
+    // « s/n » (sans numéro) : lieu-dit, château, ferme (audit du 11/12/2026).
+    if (!/\d/.test(f.street) && !/(^|[\s,])s\/n\b/i.test(f.street))
+      return {
+        field: "street",
+        message: "Ajoutez le numéro dans la rue, ou « s/n » si l'adresse n'en a pas.",
+      };
     if (!postalCodeValid(f.country, f.postalCode))
-      return f.country === "BE"
-        ? "Le code postal belge a quatre chiffres."
-        : "Vérifiez le code postal.";
+      return {
+        field: "postalCode",
+        message:
+          f.country === "BE" ? "Le code postal belge a quatre chiffres." : "Vérifiez le code postal.",
+      };
     if (f.country === "BE" && !citiesFor(f.postalCode).length)
-      return `Le code postal ${f.postalCode} n'existe pas en Belgique.`;
-    if (!f.city) return "Indiquez la commune.";
+      return { field: "postalCode", message: `Le code postal ${f.postalCode} n'existe pas en Belgique.` };
+    if (!f.city) return { field: "city", message: "Indiquez la commune." };
   }
   return null;
+}
+
+/** Contrôle d'une fiche avant l'enregistrement ; renvoie le premier problème. */
+export function firmProblem(f: FirmInput): string | null {
+  return firmIssue(f)?.message ?? null;
+}
+
+/** Le problème d'une fiche déjà enregistrée, avant toute saisie. */
+export function storedFirmIssue(f: unknown) {
+  const parsed = firmSchema.safeParse(f);
+  return parsed.success ? firmIssue(parsed.data) : null;
 }
 
 /**
@@ -231,8 +266,8 @@ export async function saveFirm(
 ) {
   userId = await officeOwnerId(userId);
   const data: FirmInput & { vatActive?: boolean } = firmSchema.parse(raw);
-  const problem = firmProblem(data);
-  if (problem) throw Error(problem);
+  const issue = firmIssue(data);
+  if (issue) throw new FirmIssueError(issue.field, issue.message);
   // Seul Mikado Deco change ce drapeau, depuis la fiche ouverte par « Accès ».
   if (vatActive !== undefined) data.vatActive = vatActive;
   if (lockIdentity) {
