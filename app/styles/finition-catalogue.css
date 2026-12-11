@@ -452,3 +452,17 @@
   color: var(--ok, var(--ink));
   font-weight: 600;
 }
+/* Trois onglets sur un téléphone étroit (320 px) : chaque libellé peut passer
+   sur deux lignes plutôt que sortir de l'écran. */
+@media (max-width: 420px) {
+  .catalogue > .catalogue-shelves a {
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
