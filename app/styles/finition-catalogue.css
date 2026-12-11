@@ -440,3 +440,29 @@
     text-align: center;
   }
 }
+
+/* Onglet « En stock » (Cyril, 11/12/2026) : une ligne qui dit d'où vient le stock,
+   et la mention sous le prix de chaque carte. */
+.catalogue > .catalogue-stock-note {
+  margin: -4px 0 16px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.catalogue-lead.catalogue-instock {
+  color: var(--ok, var(--ink));
+  font-weight: 600;
+}
+/* Trois onglets sur un téléphone étroit (320 px) : chaque libellé peut passer
+   sur deux lignes plutôt que sortir de l'écran. */
+@media (max-width: 420px) {
+  .catalogue > .catalogue-shelves a {
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

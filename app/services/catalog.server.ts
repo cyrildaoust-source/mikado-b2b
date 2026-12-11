@@ -40,6 +40,8 @@ export type CatalogCard = {
   leadTime: string | null;
   /** Pièce détachée : rangée dans le catalogue à part (`app/domain/spare-parts.ts`). */
   sparePart: boolean;
+  /** Pièces en stock au magasin, toutes finitions (stock Shopify), ou null si inconnu. */
+  stock?: number | null;
   /** Fiche du catalogue = une variante : identifiant numérique et nom de finition. */
   variantNumericId?: string;
   variantTitle?: string;
@@ -101,7 +103,13 @@ export type CatalogFilters = {
   ids?: string[];
   /** Rayon : le catalogue principal (par défaut) ou les pièces détachées. */
   rayon?: Shelf;
+  /** Onglet « En stock » (Cyril, 11/12/2026) : fiches dont Shopify compte au
+   * moins une pièce au magasin. Le stock est celui de la caisse et des réceptions. */
+  enStock?: boolean;
 };
+
+/** Terme Shopify de l'onglet « En stock » : stock total de la fiche positif. */
+export const IN_STOCK_QUERY = "inventory_total:>0";
 
 export function catalogQuery(
   rules: BrandRule[],
@@ -120,6 +128,7 @@ export function catalogQuery(
     parts.push(
       `(${[...types.map((t) => `product_type:${quoted(t)}`), ...ids.map((id) => `id:${id}`)].join(" OR ")})`,
     );
+  if (filters.enStock) parts.push(IN_STOCK_QUERY);
   if (filters.q?.trim()) parts.push(`(${searchPrefix(filters.q)})`);
   return parts.join(" AND ");
 }
@@ -147,6 +156,7 @@ const cardFields = `id title vendor productType status tags
   featuredMedia { preview { image { url altText } } }
   priceRangeV2 { minVariantPrice { amount } maxVariantPrice { amount } }
   variantsCount { count }
+  totalInventory
   leadTime: metafield(namespace: "custom", key: "lead_time") { value }`;
 
 type RawCard = {
@@ -164,6 +174,7 @@ type RawCard = {
     maxVariantPrice: { amount: string };
   } | null;
   variantsCount: { count: number } | null;
+  totalInventory?: number | null;
   leadTime?: { value: string } | null;
 };
 
@@ -182,6 +193,7 @@ function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
     variants: p.variantsCount?.count ?? 1,
     leadTime: leadTimeLabel(p.leadTime?.value, p.vendor),
     sparePart: isSparePart(p),
+    stock: typeof p.totalInventory === "number" ? p.totalInventory : null,
   };
 }
 
@@ -190,8 +202,16 @@ export const finish = (title: string) =>
   title === "Default Title" ? "" : dashed(title);
 
 type RawListed = RawCard & {
-  variants: { nodes: { id: string; title: string; sku?: string | null }[] };
+  variants: {
+    nodes: { id: string; title: string; sku?: string | null; inventoryQuantity?: number | null }[];
+  };
 };
+
+/** Onglet « En stock » : la carte présente une finition qui est au magasin. */
+export function stockedFirst<V extends { inventoryQuantity?: number | null }>(variants: V[]) {
+  const i = variants.findIndex((v) => (v.inventoryQuantity ?? 0) > 0);
+  return i > 0 ? [variants[i], ...variants.slice(0, i), ...variants.slice(i + 1)] : variants;
+}
 
 /** Variante dont la référence est exactement celle cherchée : la carte la
  * présélectionne (audit du 07/12/2026). Sinon la première. */
@@ -226,7 +246,7 @@ export async function listCatalog(
     admin,
     `query Catalog($query: String!, $after: String, $sort: ProductSortKeys!, $first: Int!, $variants: Int!) {
       products(first: $first, after: $after, query: $query, sortKey: $sort) {
-        nodes { ${cardFields} variants(first: $variants) { nodes { id title sku } } }
+        nodes { ${cardFields} variants(first: $variants) { nodes { id title sku inventoryQuantity } } }
         pageInfo { hasNextPage endCursor }
       }
     }`,
@@ -236,7 +256,8 @@ export async function listCatalog(
       first: CATALOG_PAGE,
       sort: filters.q?.trim() ? "RELEVANCE" : "TITLE",
       // Une recherche peut viser une référence : il faut les variantes pour la trouver.
-      variants: filters.q?.trim() ? 100 : 1,
+      // En stock : toutes les finitions, pour présenter celle qui est au magasin.
+      variants: filters.q?.trim() || filters.enStock ? 100 : 1,
     },
   );
   return {
@@ -250,8 +271,13 @@ export async function listCatalog(
           isSparePart(p) === pieces,
       )
       .map((p) => {
-        const { variant, exact } = searchedVariant(p.variants.nodes, filters.q);
-        return listedCard(card(p, info.taxesIncluded), variant, exact);
+        const nodes = filters.enStock ? stockedFirst(p.variants.nodes) : p.variants.nodes;
+        const { variant, exact } = searchedVariant(nodes, filters.q);
+        // En stock, une seule finition au magasin : la carte la nomme.
+        const stocked = filters.enStock
+          ? nodes.filter((v) => (v.inventoryQuantity ?? 0) > 0).length
+          : 0;
+        return listedCard(card(p, info.taxesIncluded), variant, exact || stocked === 1);
       }),
     next: data.products.pageInfo.hasNextPage
       ? data.products.pageInfo.endCursor
@@ -432,6 +458,7 @@ export async function brandFamilies(
   admin: Admin | null,
   vendors: string[],
   rayon: Shelf = "catalogue",
+  enStock = false,
 ): Promise<{ type: string; count: number }[]> {
   const pieces = rayon === "pieces";
   if (!vendors.length) return [];
@@ -447,11 +474,11 @@ export async function brandFamilies(
   if (!admin) {
     demoProducts
       .filter((p) => vendors.includes(p.vendor) && isVisible(p, rules))
-      .filter((p) => p.sparePart === pieces)
+      .filter((p) => p.sparePart === pieces && (!enStock || (p.stock ?? 0) > 0))
       .forEach(add);
   } else {
     // Jusqu'à quatre pages de 250 fiches : gardé 5 minutes par choix de marques.
-    const query = catalogQuery(rules, { vendors, rayon });
+    const query = catalogQuery(rules, { vendors, rayon, enStock });
     return memo(`families:${query}`, 300000, async () => {
       let after: string | null = null;
       for (let page = 0; page < 4; page++) {
@@ -639,6 +666,12 @@ const swatch = (color: string, label: string) =>
 /** Délais fictifs : une fiche sur trois n'en a pas, comme dans Shopify.
  * « Atelier Nord » joue une marque sans délai publié : rien ne s'affiche. */
 const DEMO_LEAD = ["3-4 semaines", "7-10 jours ouvrés", null];
+/** Stocks fictifs : quelques fiches au magasin, comme dans la boutique. */
+const DEMO_STOCK: Record<number, number> = {
+  101: 4, 103: 1, 107: 12, 108: 2, 110: 6,
+  // Catalogue réaliste (APP_DEMO_CATALOGUE=reel).
+  204: 1, 206: 3, 211: 8, 214: 6, 226: 2, 234: 1,
+};
 const DEMO_SOURCED = new Set(["Maison Exemple", "Lumière Douce", "Objets Calmes"]);
 
 function demo(
@@ -674,6 +707,7 @@ function demo(
     variants: productVariants.length,
     leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
     sparePart: isSparePart({ title, vendor, productType, tags }),
+    stock: DEMO_STOCK[n] ?? 0,
     description: `${title} de ${vendor}. Fiche fictive pour la démonstration : dimensions, matières et finitions viennent de Shopify en réel.`,
     ...specsAndCategories(demoSpecs(n)),
     models3d: productModels3d(demoSpecs(n), vendor),
@@ -762,6 +796,7 @@ function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
   return demoProducts
       .filter((p) => isVisible(p, rules))
       .filter((p) => p.sparePart === pieces)
+      .filter((p) => !filters.enStock || (p.stock ?? 0) > 0)
       .filter((p) => !filters.vendors?.length || filters.vendors.includes(p.vendor))
       .filter(
         (p) =>
