@@ -466,3 +466,28 @@
     justify-content: center;
   }
 }
+
+/* Case « En stock » des filtres (Cyril, 11/12/2026) : une pilule de la hauteur
+   des menus Marques et Catégories. */
+.catalogue-filters .catalogue-instock-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 0 var(--control-pad);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.catalogue-filters .catalogue-instock-toggle:hover {
+  border-color: var(--line-hover);
+}
+.catalogue-filters .catalogue-instock-toggle:has(input:checked) {
+  border-color: var(--ink);
+}
+.catalogue-filters .catalogue-instock-toggle input {
+  margin: 0;
+  accent-color: var(--ink);
+}
