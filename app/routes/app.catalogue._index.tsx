@@ -33,7 +33,7 @@ import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
-import { groupOf } from "../domain/categories";
+import { groupOf, UNIVERSE_LABELS, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
@@ -47,9 +47,7 @@ export const meta = ({ location }: { location: { search: string } }) => {
       title: pageTitle(
         shelfOf(p.get("rayon")) === "pieces"
           ? "Pièces détachées"
-          : p.get("stock") === "1"
-            ? "En stock"
-            : "Catalogue",
+          : UNIVERSE_LABELS[universeOf(p.get("univers"))!] || "Catalogue",
       ),
     },
   ];
@@ -74,10 +72,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
       after: u.searchParams.get("apres") || undefined,
       // Pièces détachées : un catalogue à part (Cyril, 10/12/2026).
       rayon: shelfOf(u.searchParams.get("rayon")),
-      // En stock : un onglet du catalogue (Cyril, 11/12/2026), pièces détachées à part.
+      // En stock : une case des filtres (Cyril, 11/12/2026), pièces détachées à part.
       enStock:
         u.searchParams.get("stock") === "1" &&
         shelfOf(u.searchParams.get("rayon")) !== "pieces",
+      // Mobilier ou objets (Cyril, 11/12/2026) ; sans univers, tout le catalogue.
+      univers:
+        shelfOf(u.searchParams.get("rayon")) === "pieces"
+          ? undefined
+          : universeOf(u.searchParams.get("univers")),
     };
   try {
     // Devis ouvert : permet l'ajout rapide depuis une carte (action de la fiche produit).
@@ -160,10 +163,11 @@ export default function Catalogue() {
     useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
   const stocked = filters.enStock;
+  const univers = filters.univers;
   const home = pieces
     ? "/app/catalogue?rayon=pieces"
-    : stocked
-      ? "/app/catalogue?stock=1"
+    : univers
+      ? `/app/catalogue?univers=${univers}`
       : "/app/catalogue";
   // Même recherche dans l'autre rayon.
   const otherShelf = (() => {
@@ -275,6 +279,7 @@ export default function Catalogue() {
   const query = (apres?: string) => {
     const p = new URLSearchParams();
     if (pieces) p.set("rayon", "pieces");
+    if (univers) p.set("univers", univers);
     if (stocked) p.set("stock", "1");
     if (filters.q) p.set("q", filters.q);
     filters.vendors.forEach((v) => p.append("marque", v));
@@ -283,11 +288,12 @@ export default function Catalogue() {
     return `?${p}`;
   };
   const busy = useNavigation().state === "loading";
-  const filtered = !!(filters.q || filters.vendors.length || filters.types.length);
-  // Catégories des marques choisies (avec leur nombre), sinon toutes.
-  const familyList = families.length
-    ? families
-    : facets.types.map((type) => ({ type, count: 0 }));
+  const filtered = !!(filters.q || filters.vendors.length || filters.types.length || stocked);
+  // Catégories des marques choisies (avec leur nombre), sinon toutes ; dans un
+  // univers, les siennes seulement.
+  const familyList = (
+    families.length ? families : facets.types.map((type) => ({ type, count: 0 }))
+  ).filter((f) => !univers || universeOfCategory(f.type) === univers);
 
   // Défilement continu : la page suivante se charge en approchant du bas.
   const search = useLocation().search;
@@ -348,26 +354,29 @@ export default function Catalogue() {
   return (
     <main className="workspace catalogue">
       <header className="catalogue-head">
-        <h1>{pieces ? "Pièces détachées" : stocked ? "En stock" : "Catalogue"}</h1>
+        <h1>{pieces ? "Pièces détachées" : univers ? UNIVERSE_LABELS[univers] : "Catalogue"}</h1>
         <PriceViewMenu />
       </header>
-      {/* Rayons : le catalogue, ce qui est en stock au magasin (Cyril, 11/12/2026)
-          et les pièces détachées, à part (Cyril, 10/12/2026). */}
+      {/* Rayons : tout, le mobilier, les objets (Cyril, 11/12/2026) et les pièces
+          détachées, à part (Cyril, 10/12/2026). */}
       <nav className="catalogue-shelves" aria-label="Rayons du catalogue">
         <Link
           to="/app/catalogue"
-          aria-current={pieces || stocked ? undefined : "page"}
+          aria-current={pieces || univers ? undefined : "page"}
           prefetch="intent"
         >
-          Produits
+          Tout
         </Link>
-        <Link
-          to="/app/catalogue?stock=1"
-          aria-current={stocked ? "page" : undefined}
-          prefetch="intent"
-        >
-          En stock
-        </Link>
+        {(["mobilier", "objets"] as const).map((u) => (
+          <Link
+            key={u}
+            to={`/app/catalogue?univers=${u}`}
+            aria-current={univers === u ? "page" : undefined}
+            prefetch="intent"
+          >
+            {UNIVERSE_LABELS[u]}
+          </Link>
+        ))}
         <Link
           to="/app/catalogue?rayon=pieces"
           aria-current={pieces ? "page" : undefined}
@@ -379,7 +388,7 @@ export default function Catalogue() {
       {demo && <p className="demo-ribbon">Démonstration · catalogue fictif</p>}
       <Form method="get" className="catalogue-filters">
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
-        {stocked && <input type="hidden" name="stock" value="1" />}
+        {univers && <input type="hidden" name="univers" value={univers} />}
         <input
           name="q"
           type="search"
@@ -416,6 +425,20 @@ export default function Catalogue() {
             selected={filters.types}
             onChange={(form) => apply(form)}
           />
+        )}
+        {/* En stock : une case qui vaut pour tout le catalogue, le mobilier et
+            les objets (Cyril, 11/12/2026). */}
+        {!pieces && (
+          <label className="catalogue-instock-toggle">
+            <input
+              type="checkbox"
+              name="stock"
+              value="1"
+              defaultChecked={stocked}
+              onChange={(e) => apply(e.currentTarget.form!)}
+            />
+            En stock
+          </label>
         )}
         {filtered && (
           <Link to={home} reloadDocument className="catalogue-reset">
@@ -524,9 +547,11 @@ export default function Catalogue() {
               <Link to={home} reloadDocument className="button">
                 {pieces
                   ? "Voir toutes les pièces détachées"
-                  : stocked
-                    ? "Voir tout ce qui est en stock"
-                    : "Voir tout le catalogue"}
+                  : univers === "mobilier"
+                    ? "Voir tout le mobilier"
+                    : univers === "objets"
+                      ? "Voir tous les objets"
+                      : "Voir tout le catalogue"}
               </Link>
             )}
           </div>

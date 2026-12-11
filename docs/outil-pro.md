@@ -115,13 +115,22 @@ Les fiches sont lues dans Shopify côté serveur. Rien n'est publié ni modifié
   par option (taille, couleur…), comme sur la fiche ; une finition déjà proposée pour ce
   produit du devis est barrée. La fiche montre la photo de la variante puis les photos
   d'ambiance du produit. Rien ne change dans Shopify.
-- Sous-menu du catalogue (Cyril, 11/12/2026) : Marques, Sélection, En stock, puis
-  Pièces détachées plus bas.
-- En stock (Cyril, 11/12/2026) : `/app/catalogue?stock=1`, onglet du catalogue et
-  entrée du sous-menu. Fiches dont le stock Shopify total est positif
-  (`inventory_total:>0`, un seul lieu : le magasin), pièces détachées exclues. La carte
-  dit « En stock » sans quantité et présente une finition qui est au magasin. Le
-  stock est celui que Cyril tient en caisse et aux réceptions ; l'outil ne l'écrit pas.
+- Sous-menu du catalogue (Cyril, 11/12/2026) : Mobilier, Objets, Marques, Sélection,
+  puis Pièces détachées plus bas. Onglets du catalogue : Tout, Mobilier, Objets,
+  Pièces détachées.
+- Mobilier et Objets (Cyril, 11/12/2026) : `?univers=mobilier|objets`. Le mobilier
+  regroupe les catégories de `MOBILIER_CATEGORIES` (`app/domain/categories.ts`) :
+  sièges, tables, luminaires (sans leurs accessoires), meubles de rangement,
+  dessertes, parasols. Tout le reste est un objet, « Autres » compris. Le menu des
+  catégories ne montre que celles de l'univers.
+- En stock (Cyril, 11/12/2026) : une case « En stock » dans les filtres
+  (`stock=1`), valable partout sauf aux pièces détachées. Fiches dont le stock
+  Shopify total est positif (`inventory_total:>0`, un seul lieu : le magasin). La
+  carte dit « En stock » sans quantité et présente une finition qui est au magasin.
+  Le stock est celui que Cyril tient en caisse et aux réceptions ; l'outil ne
+  l'écrit pas.
+- « Caisse de rangement » se lit d'après le titre (Cyril, 11/12/2026) : les modules
+  Stacked de Muuto vont aux étagères, les caisses HAY et Vitra restent aux paniers.
 - Pièces détachées (Cyril, 10/12/2026) : un rayon à part, « Pièces détachées », sous
   `/app/catalogue?rayon=pieces`, ouvert par les onglets du catalogue et par le menu. Une
   fiche y va quand l'importateur lui a posé l'étiquette `piece-de-rechange`,

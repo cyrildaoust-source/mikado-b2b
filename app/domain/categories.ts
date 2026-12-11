@@ -101,6 +101,48 @@ export const CATEGORY_GROUPS: { group: string; categories: { name: string; types
 
 export const OTHER_CATEGORY = "Autres";
 
+/**
+ * Deux univers du catalogue (Cyril, 11/12/2026) : le mobilier (sièges, tables,
+ * luminaires, meubles de rangement, parasols) et les objets (décoration, arts de
+ * la table, petits rangements, linge, accessoires). Ce qui n'est pas du
+ * mobilier est un objet, « Autres » compris.
+ */
+export type Universe = "mobilier" | "objets";
+
+export const MOBILIER_CATEGORIES = [
+  "Chaises",
+  "Fauteuils",
+  "Canapés",
+  "Sièges de bureau",
+  "Chaises longues",
+  "Tabourets et bancs",
+  "Tables de salle à manger",
+  "Tables de café",
+  "Tables basses et tables d'appoint",
+  "Bureaux",
+  "Suspensions",
+  "Lampes de table",
+  "Lampes de bureau",
+  "Lampadaires",
+  "Appliques",
+  "Lampes nomades",
+  "Étagères et bibliothèques",
+  "Commodes et buffets",
+  "Dessertes et chariots",
+  "Parasols & ombrages",
+];
+
+export const UNIVERSE_LABELS: Record<Universe, string> = { mobilier: "Mobilier", objets: "Objets" };
+
+/** Valeur du paramètre d'adresse `univers`, ou undefined (tout le catalogue). */
+export const universeOf = (v: string | null | undefined): Universe | undefined =>
+  v === "mobilier" || v === "objets" ? v : undefined;
+
+/** Univers d'une catégorie. */
+export function universeOfCategory(name: string): Universe {
+  return MOBILIER_CATEGORIES.includes(name) ? "mobilier" : "objets";
+}
+
 /** Minuscules, sans accents, apostrophe droite : « Cuillère à œuf » → « cuillere a oeuf ». */
 export function foldType(type: string) {
   return type
@@ -188,6 +230,9 @@ export function categoryOf(type: string): string {
  * (Fermob) aux pièces de mobilier, « Photophore Molly » aux bougeoirs. */
 const REGLES_TITRE: [RegExp, string][] = [
   [/echantillon|nuancier/, "Échantillons & nuanciers"],
+  // Modules d'étagère (Stacked de Muuto) : des meubles, pas des caisses.
+  [/^module\b.*\bstacked\b/, "Étagères et bibliothèques"],
+  [/organisateur de tiroir|boite a outils/, "Paniers et corbeilles"],
   [/parfum|bougie|bobeche|photophore|meche/, "Bougeoirs, bougies & photophores"],
   [/candles?/, "Bougeoirs, bougies & photophores"],
   [/\bsofa\b/, "Canapés"],
@@ -209,11 +254,17 @@ const REGLES_TITRE: [RegExp, string][] = [
 
 const VAGUE = new Set(["accessoire", "accessoires", "mobilier", "divers", "autre", "autres"]);
 
+/** Types qui mélangent des objets et des meubles : la fiche se range d'après son
+ * titre. « Caisse de rangement » couvre les caisses HAY mais aussi les modules
+ * de l'étagère Stacked de Muuto (Cyril, 11/12/2026). */
+const READ_TITLE = new Set(["caisse de rangement"]);
+
 /** Catégorie d'une fiche : son type d'abord ; un type vague ou inconnu se
  * lit dans le titre. Ce qui reste sans catégorie va dans « Autres ». */
 export function categoryOfProduct(p: { productType: string; title?: string }): string {
   const byType = categoryOf(p.productType);
-  if (byType && byType !== OTHER_CATEGORY) return byType;
+  if (byType && byType !== OTHER_CATEGORY && !READ_TITLE.has(foldType(p.productType || "")))
+    return byType;
   if (!p.title) return byType;
   const title = foldType(p.title).replace(/^accessoires?\s+/, "");
   // Titre qui commence par un type connu : « Bonbonnière 02 », « Vase Suspendu ».
@@ -227,7 +278,10 @@ export function categoryOfProduct(p: { productType: string; title?: string }): s
 /** Un type qui ne dit rien de la fiche : il faut lire son titre. */
 export function isVagueType(type: string) {
   const folded = foldType(type || "");
-  return !!folded && (VAGUE.has(folded) || categoryOf(type) === OTHER_CATEGORY);
+  return (
+    !!folded &&
+    (VAGUE.has(folded) || READ_TITLE.has(folded) || categoryOf(type) === OTHER_CATEGORY)
+  );
 }
 
 export function isCategory(name: string) {

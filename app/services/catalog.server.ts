@@ -8,7 +8,10 @@ import {
   categoryOf,
   categoryOfProduct,
   isVagueType,
+  MOBILIER_CATEGORIES,
   typesOfCategories,
+  universeOfCategory,
+  type Universe,
 } from "../domain/categories";
 import db from "../db.server";
 import { cents } from "../domain/quote";
@@ -106,7 +109,26 @@ export type CatalogFilters = {
   /** Onglet « En stock » (Cyril, 11/12/2026) : fiches dont Shopify compte au
    * moins une pièce au magasin. Le stock est celui de la caisse et des réceptions. */
   enStock?: boolean;
+  /** Univers (Cyril, 11/12/2026) : mobilier ou objets ; sans univers, tout. */
+  univers?: Universe;
+  /** Types et fiches au type vague du mobilier, résolus par withUniverse. */
+  mobilierTypes?: string[];
+  mobilierIds?: string[];
 };
+
+/** Terme Shopify d'un univers : les types du mobilier (et ses fiches au type
+ * vague, rangées d'après leur titre), ou tout le reste pour les objets. Une
+ * catégorie choisie suffit : le terme n'est alors pas ajouté. */
+export function universeQuery(filters: CatalogFilters) {
+  if (!filters.univers || !filters.mobilierTypes || chosenTypes(filters).length) return "";
+  const types = filters.mobilierTypes, ids = filters.mobilierIds || [];
+  if (filters.univers === "mobilier")
+    return types.length || ids.length
+      ? `(${[...types.map((t) => `product_type:${quoted(t)}`), ...ids.map((id) => `id:${id}`)].join(" OR ")})`
+      : "id:0";
+  if (!types.length && !ids.length) return "";
+  return `(${[...types.map((t) => `-product_type:${quoted(t)}`), ...ids.map((id) => `-id:${id}`)].join(" AND ")})`;
+}
 
 /** Terme Shopify de l'onglet « En stock » : stock total de la fiche positif. */
 export const IN_STOCK_QUERY = "inventory_total:>0";
@@ -129,6 +151,8 @@ export function catalogQuery(
       `(${[...types.map((t) => `product_type:${quoted(t)}`), ...ids.map((id) => `id:${id}`)].join(" OR ")})`,
     );
   if (filters.enStock) parts.push(IN_STOCK_QUERY);
+  const u = universeQuery(filters);
+  if (u) parts.push(u);
   if (filters.q?.trim()) parts.push(`(${searchPrefix(filters.q)})`);
   return parts.join(" AND ");
 }
@@ -235,9 +259,9 @@ export async function listCatalog(
   const rules = await brandRules();
   if (!admin) return demoList(filters, rules);
   const pieces = shelfOf(filters.rayon) === "pieces";
-  filters = await withCategoryTypes(admin, filters);
+  filters = await withUniverse(admin, await withCategoryTypes(admin, filters));
   const info = await shopInfo(admin);
-  const data = await gql<{
+  const read = (f: typeof filters) => gql<{
     products: {
       nodes: RawListed[];
       pageInfo: { hasNextPage: boolean; endCursor: string };
@@ -251,17 +275,31 @@ export async function listCatalog(
       }
     }`,
     {
-      query: catalogQuery(rules, filters),
-      after: filters.after || null,
+      query: catalogQuery(rules, f),
+      after: f.after || null,
       first: CATALOG_PAGE,
-      sort: filters.q?.trim() ? "RELEVANCE" : "TITLE",
+      sort: f.q?.trim() ? "RELEVANCE" : "TITLE",
       // Une recherche peut viser une référence : il faut les variantes pour la trouver.
       // En stock : toutes les finitions, pour présenter celle qui est au magasin.
-      variants: filters.q?.trim() || filters.enStock ? 100 : 1,
+      variants: f.q?.trim() || f.enStock ? 100 : 1,
     },
   );
+  // Univers : si Shopify refusait la longue liste de types, la page se lit sans
+  // elle et se trie ici, d'après la catégorie de chaque fiche.
+  let data: Awaited<ReturnType<typeof read>>;
+  let sortHere = false;
+  try {
+    data = await read(filters);
+  } catch (e) {
+    if (!filters.univers || !filters.mobilierTypes) throw e;
+    data = await read({ ...filters, mobilierTypes: undefined });
+    sortHere = true;
+  }
   return {
     items: data.products.nodes
+      .filter(
+        (p) => !sortHere || universeOfCategory(categoryOfProduct(p)) === filters.univers,
+      )
       // La requête trie déjà les rayons ; ce filtre garde la même règle si
       // Shopify lisait la recherche autrement.
       .filter(
@@ -414,6 +452,20 @@ export async function withCategoryTypes<
     types: types.length || ids.length ? types : ["\u0000"],
     ids,
   };
+}
+
+/** Univers choisi : les types du mobilier et ses fiches au type vague. */
+export async function withUniverse<F extends CatalogFilters>(
+  admin: Admin | null,
+  filters: F,
+): Promise<F> {
+  if (!filters.univers || !admin) return filters;
+  const all = await allProductTypes(admin);
+  const mobilier = new Set(MOBILIER_CATEGORIES);
+  const types = all.filter((t) => !isVagueType(t) && mobilier.has(categoryOf(t)));
+  const index = await vagueProducts(admin, all);
+  const ids = MOBILIER_CATEGORIES.flatMap((c) => index.get(c) || []);
+  return { ...filters, mobilierTypes: types, mobilierIds: ids };
 }
 
 /** Fiches au type vague (« Accessoire », « Mobilier », type inconnu des
@@ -797,6 +849,7 @@ function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
       .filter((p) => isVisible(p, rules))
       .filter((p) => p.sparePart === pieces)
       .filter((p) => !filters.enStock || (p.stock ?? 0) > 0)
+      .filter((p) => !filters.univers || universeOfCategory(categoryOfProduct(p)) === filters.univers)
       .filter((p) => !filters.vendors?.length || filters.vendors.includes(p.vendor))
       .filter(
         (p) =>
