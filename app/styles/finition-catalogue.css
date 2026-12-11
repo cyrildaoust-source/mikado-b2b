@@ -440,3 +440,15 @@
     text-align: center;
   }
 }
+
+/* Onglet « En stock » (Cyril, 11/12/2026) : une ligne qui dit d'où vient le stock,
+   et la mention sous le prix de chaque carte. */
+.catalogue > .catalogue-stock-note {
+  margin: -4px 0 16px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.catalogue-lead.catalogue-instock {
+  color: var(--ok, var(--ink));
+  font-weight: 600;
+}

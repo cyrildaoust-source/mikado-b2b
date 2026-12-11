@@ -40,15 +40,20 @@ import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
 
-export const meta = ({ location }: { location: { search: string } }) => [
-  {
-    title: pageTitle(
-      shelfOf(new URLSearchParams(location.search).get("rayon")) === "pieces"
-        ? "Pièces détachées"
-        : "Catalogue",
-    ),
-  },
-];
+export const meta = ({ location }: { location: { search: string } }) => {
+  const p = new URLSearchParams(location.search);
+  return [
+    {
+      title: pageTitle(
+        shelfOf(p.get("rayon")) === "pieces"
+          ? "Pièces détachées"
+          : p.get("stock") === "1"
+            ? "En stock"
+            : "Catalogue",
+      ),
+    },
+  ];
+};
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -69,6 +74,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
       after: u.searchParams.get("apres") || undefined,
       // Pièces détachées : un catalogue à part (Cyril, 10/12/2026).
       rayon: shelfOf(u.searchParams.get("rayon")),
+      // En stock : un onglet du catalogue (Cyril, 11/12/2026), pièces détachées à part.
+      enStock:
+        u.searchParams.get("stock") === "1" &&
+        shelfOf(u.searchParams.get("rayon")) !== "pieces",
     };
   try {
     // Devis ouvert : permet l'ajout rapide depuis une carte (action de la fiche produit).
@@ -77,12 +86,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const [list, facets, families, quotes, openQuote, elsewhere] = await Promise.all([
       listCatalog(c.admin, filters),
       page ? { vendors: [], types: [], keywords: {} as Record<string, string[]> } : catalogFacets(c.admin),
-      page ? [] : brandFamilies(c.admin, filters.vendors, filters.rayon).catch(() => []),
+      page ? [] : brandFamilies(c.admin, filters.vendors, filters.rayon, filters.enStock).catch(() => []),
       page ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
       page
         ? null
         : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
-      page ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
+      page || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
     ]);
     return {
       ...list,
@@ -150,7 +159,12 @@ export default function Catalogue() {
   const { items, next, facets, families, filters, openQuote, quotes, elsewhere, demo, error } =
     useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
-  const home = pieces ? "/app/catalogue?rayon=pieces" : "/app/catalogue";
+  const stocked = filters.enStock;
+  const home = pieces
+    ? "/app/catalogue?rayon=pieces"
+    : stocked
+      ? "/app/catalogue?stock=1"
+      : "/app/catalogue";
   // Même recherche dans l'autre rayon.
   const otherShelf = (() => {
     const p = new URLSearchParams();
@@ -261,6 +275,7 @@ export default function Catalogue() {
   const query = (apres?: string) => {
     const p = new URLSearchParams();
     if (pieces) p.set("rayon", "pieces");
+    if (stocked) p.set("stock", "1");
     if (filters.q) p.set("q", filters.q);
     filters.vendors.forEach((v) => p.append("marque", v));
     filters.types.forEach((t) => p.append("famille", t));
@@ -333,17 +348,25 @@ export default function Catalogue() {
   return (
     <main className="workspace catalogue">
       <header className="catalogue-head">
-        <h1>{pieces ? "Pièces détachées" : "Catalogue"}</h1>
+        <h1>{pieces ? "Pièces détachées" : stocked ? "En stock" : "Catalogue"}</h1>
         <PriceViewMenu />
       </header>
-      {/* Deux rayons : le catalogue et les pièces détachées, à part (Cyril, 10/12/2026). */}
+      {/* Rayons : le catalogue, ce qui est en stock au magasin (Cyril, 11/12/2026)
+          et les pièces détachées, à part (Cyril, 10/12/2026). */}
       <nav className="catalogue-shelves" aria-label="Rayons du catalogue">
         <Link
           to="/app/catalogue"
-          aria-current={pieces ? undefined : "page"}
+          aria-current={pieces || stocked ? undefined : "page"}
           prefetch="intent"
         >
           Produits
+        </Link>
+        <Link
+          to="/app/catalogue?stock=1"
+          aria-current={stocked ? "page" : undefined}
+          prefetch="intent"
+        >
+          En stock
         </Link>
         <Link
           to="/app/catalogue?rayon=pieces"
@@ -356,6 +379,7 @@ export default function Catalogue() {
       {demo && <p className="demo-ribbon">Démonstration · catalogue fictif</p>}
       <Form method="get" className="catalogue-filters">
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
+        {stocked && <input type="hidden" name="stock" value="1" />}
         <input
           name="q"
           type="search"
@@ -405,6 +429,12 @@ export default function Catalogue() {
             ? `${elsewhere >= 1000 ? "Plus de 1 000" : elsewhere} produit${elsewhere > 1 ? "s" : ""} du catalogue correspond${elsewhere > 1 ? "ent" : ""} aussi à « ${filters.q} ».`
             : `${elsewhere >= 1000 ? "Plus de 1 000" : elsewhere} pièce${elsewhere > 1 ? "s" : ""} détachée${elsewhere > 1 ? "s" : ""} correspond${elsewhere > 1 ? "ent" : ""} aussi à « ${filters.q} ».`}{" "}
           <Link to={otherShelf}>{pieces ? "Voir dans le catalogue" : "Voir les pièces détachées"}</Link>
+        </p>
+      )}
+      {stocked && !error && (
+        <p className="catalogue-stock-note">
+          Pièces disponibles au magasin d'Uccle, d'après le stock de la boutique.
+          Confirmez la quantité avec Mikado Deco pour un projet.
         </p>
       )}
       {error && (
@@ -475,8 +505,10 @@ export default function Catalogue() {
                       <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} />
                     </span>
                   </span>
-                  {p.leadTime && (
-                    <small className="catalogue-lead">{p.leadTime}</small>
+                  {stocked ? (
+                    <small className="catalogue-lead catalogue-instock">En stock</small>
+                  ) : (
+                    p.leadTime && <small className="catalogue-lead">{p.leadTime}</small>
                   )}
                 </div>
               </Link>
@@ -490,7 +522,11 @@ export default function Catalogue() {
             <p>Retirez un filtre ou cherchez un autre mot.</p>
             {filtered && (
               <Link to={home} reloadDocument className="button">
-                {pieces ? "Voir toutes les pièces détachées" : "Voir tout le catalogue"}
+                {pieces
+                  ? "Voir toutes les pièces détachées"
+                  : stocked
+                    ? "Voir tout ce qui est en stock"
+                    : "Voir tout le catalogue"}
               </Link>
             )}
           </div>
