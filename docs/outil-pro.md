@@ -142,6 +142,18 @@ Les fiches sont lues dans Shopify côté serveur. Rien n'est publié ni modifié
   correspondent ; l'éditeur de devis trouve toujours les pièces, et leur fiche les
   ajoute au devis comme un autre produit. Relevé du 10/12/2026 : 735 pièces, 20 430
   fiches au catalogue.
+- Recherche tolérante (PR 97 du 05/12/2026, reprise le 11/12/2026) : quand une marque est
+  choisie, toutes ses fiches visibles sont lues une fois (titre, type, designer,
+  étiquettes, stock ; gardées dix minutes) et la recherche se fait dans l'outil. Elle
+  trouve sans accents, au pluriel, avec une faute (« pwan » trouve Pawn), par designer
+  (`custom.designer`) ou en anglais (« coffee table »). Les versions d'un même modèle (une
+  fiche par tissu chez Vitra) se rangent sous une carte « 7 versions » ; un clic les montre
+  (`?modele=`). Rayon, univers, catégorie et « En stock » s'appliquent pareil. Un sélecteur
+  « Designers » s'ajoute quand la marque en a plusieurs. Une référence que la liste ne
+  connaît pas passe par la recherche Shopify. Sans marque, la recherche reste celle de
+  Shopify ; un mot sans résultat est remplacé par le mot connu le plus proche, et la page
+  le dit (« Rien pour « vertgo ». Résultats pour vertigo »). Code :
+  `app/domain/catalog-search.ts`, `app/services/catalog-index.server.ts`.
 - Une fiche archivée n'apparaît jamais. Une fiche masquée renvoie une page introuvable,
   même si on devine son adresse.
 - Modèles 3D : la fiche montre les fichiers du produit (métachamp `custom.models_3d`,
