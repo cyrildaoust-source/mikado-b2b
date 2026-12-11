@@ -204,7 +204,8 @@ export function QuoteDocument({
           <p>Offre d’aménagement professionnel</p>
         </div>
         <div>
-          <strong>{number}</strong>
+          {/* Le numéro ne se coupe pas aux tirets (« MD-2026- / 0002 », audit du 11/12/2026). */}
+          <strong style={{ whiteSpace: "nowrap" }}>{number}</strong>
           <br />
           {issuedAt ? `Révision ${version}` : "BROUILLON"}
           <br />

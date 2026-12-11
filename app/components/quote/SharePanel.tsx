@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { liste } from "../../lib/liste";
 import { useFetcher } from "react-router";
 import type { ActiveShare } from "../../services/share.server";
 
@@ -83,7 +84,7 @@ export function SharePanel({
       {missing.length > 0 && (
         <p className="notice">
           Votre client ne pourra donner qu'un accord de principe : précisez{" "}
-          {missing.join(", ")} pour qu'il puisse accepter ferme.{" "}
+          {liste(missing)} pour qu'il puisse accepter ferme.{" "}
           {onComplete && (
             <button type="button" className="text-button" onClick={onComplete}>
               Compléter

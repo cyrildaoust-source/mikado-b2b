@@ -2287,13 +2287,9 @@ dialog::backdrop {
   color: var(--ink-2);
 }
 
-/* Fiche cabinet : identité figée (03/12/2026) */
-.cabinet-form input[readonly] {
-  background: transparent;
-  border: 1px dashed var(--line-hover);
-  color: var(--ink);
-  cursor: default;
-}
+/* Fiche cabinet : identité figée (03/12/2026). Le style est dans charte.css
+   (texte sans cadre) ; le cadre pointillé posé ici, sans marge intérieure,
+   collait le texte au bord (audit du 11/12/2026). */
 .cabinet-locked {
   display: flex;
   gap: 8px;
