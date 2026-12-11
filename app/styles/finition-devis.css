@@ -60,6 +60,11 @@ dialog .modal-head h2 {
 }
 
 /* ------------------------------------------------------------------ */
+/* Hors téléphone, les entrées doublées du menu restent cachées. */
+.quote-header .action-menu .menu-phone-only {
+  display: none;
+}
+
 /* Téléphone : boutons de même taille, côte à côte ou en pleine largeur */
 /* ------------------------------------------------------------------ */
 @media (max-width: 700px) {
@@ -82,6 +87,18 @@ dialog .modal-head h2 {
   }
   .quote-header .header-actions > button {
     grid-column: 1 / -1;
+  }
+  /* Audit du 11/12/2026 : Mood board, Carnet, Présentations et « Marquer
+     comme envoyé » passent dans « Autres actions » ; reste une rangée,
+     Autres actions et le PDF côte à côte. */
+  .quote-header .header-actions > .header-project-link {
+    display: none;
+  }
+  .quote-header .header-actions > button.pdf-action {
+    grid-column: auto;
+  }
+  .quote-header .action-menu .menu-phone-only {
+    display: contents;
   }
   .quote-header .action-menu > div button {
     min-height: var(--touch);

@@ -1658,7 +1658,7 @@ export default function Editor({
           {!embedded && q.status !== "deleted" && (
             <Link
               to={`/app/quotes/${q.id}/moodboard`}
-              className="button"
+              className="button header-project-link"
               onClick={(e) => {
                 if (dirty) {
                   e.preventDefault();
@@ -1674,7 +1674,7 @@ export default function Editor({
           {!embedded && q.status !== "deleted" && (
             <Link
               to={`/app/quotes/${q.id}/carnet`}
-              className="button"
+              className="button header-project-link"
               onClick={(e) => {
                 if (dirty) {
                   e.preventDefault();
@@ -1689,12 +1689,20 @@ export default function Editor({
           {/* Présentations PDF : inspiration, devis commercial, fiche
               fournisseur, depuis la version enregistrée (Cyril, 10/12/2026). */}
           {!embedded && !legacy && q.status !== "deleted" && (
-            <button disabled={busy} onClick={() => setModal("documents")}>
+            <button
+              className="header-project-link"
+              disabled={busy}
+              onClick={() => setModal("documents")}
+            >
               Présentations
             </button>
           )}
           {q.status === "draft" && ready && !current?.sentAt && (
-            <button disabled={busy || dirty} onClick={() => send("sent")}>
+            <button
+              className="header-project-link"
+              disabled={busy || dirty}
+              onClick={() => send("sent")}
+            >
               Marquer comme envoyé
             </button>
           )}
@@ -1708,6 +1716,37 @@ export default function Editor({
                     false;
               }}
             >
+              {/* Téléphone : Mood board, Carnet, Présentations et « Marquer
+                  comme envoyé » passent dans ce menu, pour que les produits
+                  du devis se voient au premier écran (audit du 11/12/2026). */}
+              {!embedded && q.status !== "deleted" && (
+                <div className="menu-phone-only">
+                  {(["moodboard", "carnet"] as const).map((k) => (
+                    <button
+                      key={k}
+                      onClick={() => {
+                        const to = `/app/quotes/${q.id}/${k}`;
+                        if (dirty) {
+                          setLeaveTo(to);
+                          setModal("leave");
+                        } else navigate(to);
+                      }}
+                    >
+                      {k === "moodboard" ? "Mood board" : "Carnet"}
+                    </button>
+                  ))}
+                  {!legacy && (
+                    <button disabled={busy} onClick={() => setModal("documents")}>
+                      Présentations
+                    </button>
+                  )}
+                  {q.status === "draft" && ready && !current?.sentAt && (
+                    <button disabled={busy || dirty} onClick={() => send("sent")}>
+                      Marquer comme envoyé
+                    </button>
+                  )}
+                </div>
+              )}
               {/* Visite au showroom avec les produits du devis (11/12/2026). */}
               {canQuote && !embedded && q.status !== "deleted" && (
                 <Link to={`/app/showroom?devis=${q.id}`} className="action-link">
@@ -1800,7 +1839,11 @@ export default function Editor({
           <button
             disabled={busy}
             onClick={ready && !dirty ? () => download(q.version) : prepare}
-            className="primary pdf-action"
+            // PDF prêt : « Créer le lien » devient la seule action bleue de
+            // l'écran (audit du 11/12/2026).
+            className={
+              ready && !dirty && q.status === "draft" ? "pdf-action" : "primary pdf-action"
+            }
           >
             {working
               ? "Préparation…"
@@ -1810,6 +1853,23 @@ export default function Editor({
           </button>
         </div>
       </header>
+      {/* Le résultat d'une action s'affiche sous les boutons qui l'ont lancée,
+          plus sous trois cartes (audit du 11/12/2026). */}
+      {(error || result?.error) && (
+        <p role="alert" className="error">
+          {error || result?.error}
+        </p>
+      )}
+      {result?.ok && !dirty && (
+        <p role="status" className="success">
+          {result.ok}
+        </p>
+      )}
+      {pdfWait && (
+        <p role="status" className="notice">
+          {pdfWait}
+        </p>
+      )}
       {q.status === "draft" && ready && !dirty && current?.sentAt && (
         <p className="muted">
           {`Envoi déclaré le ${new Date(current.sentAt).toLocaleDateString("fr-BE")}.`}
@@ -1891,21 +1951,6 @@ export default function Editor({
         <div className="demo-ribbon">
           Démonstration · catalogue fictif · aucune commande réelle
         </div>
-      )}
-      {(error || result?.error) && (
-        <p role="alert" className="error">
-          {error || result?.error}
-        </p>
-      )}
-      {result?.ok && !dirty && (
-        <p role="status" className="success">
-          {result.ok}
-        </p>
-      )}
-      {pdfWait && (
-        <p role="status" className="notice">
-          {pdfWait}
-        </p>
       )}
       {draft.recovery && (
         <div className="notice">
