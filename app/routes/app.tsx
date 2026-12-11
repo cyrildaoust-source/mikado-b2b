@@ -31,6 +31,7 @@ import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
+import { SHOWROOM_ENABLED } from "../domain/showroom";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -503,7 +504,7 @@ function ProNav({
           </NavLink>
         )}
         {/* Visite au showroom d'Uccle depuis un devis (11/12/2026). */}
-        {canQuote && (
+        {canQuote && SHOWROOM_ENABLED && (
           <NavLink to="/app/showroom" title="Showroom" className={() => (within("/app/showroom") ? "active" : undefined)}>
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
@@ -580,12 +581,14 @@ function ProNav({
               </svg>
               <span className="nav-label">Échantillons</span>
             </NavLink>
-            <NavLink to="/app/showroom" title="Visites" className={() => (within("/app/showroom") ? "active" : undefined)}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
-              </svg>
-              <span className="nav-label">Visites</span>
-            </NavLink>
+            {SHOWROOM_ENABLED && (
+              <NavLink to="/app/showroom" title="Visites" className={() => (within("/app/showroom") ? "active" : undefined)}>
+                <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
+                </svg>
+                <span className="nav-label">Visites</span>
+              </NavLink>
+            )}
             <NavLink to="/app/activite" title="Activité" className={() => (within("/app/activite") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />

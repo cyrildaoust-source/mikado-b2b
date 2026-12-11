@@ -85,6 +85,7 @@ import { deliveryText } from "./quote/DeliveryEstimate";
 import type { QuoteLeads } from "../services/dashboard.server";
 import { CustomerCard, AddressFields } from "./quote/CustomerCard";
 import { CustomerEmailAutocomplete } from "./quote/CustomerEmailAutocomplete";
+import { SHOWROOM_ENABLED } from "../domain/showroom";
 import {
   ProductPicker,
   nativeProducts,
@@ -1748,7 +1749,7 @@ export default function Editor({
                 </div>
               )}
               {/* Visite au showroom avec les produits du devis (11/12/2026). */}
-              {canQuote && !embedded && q.status !== "deleted" && (
+              {SHOWROOM_ENABLED && canQuote && !embedded && q.status !== "deleted" && (
                 <Link to={`/app/showroom?devis=${q.id}`} className="action-link">
                   Visite au showroom
                 </Link>

@@ -17,6 +17,7 @@ import { canCreateQuotes, context, ownerScope, ownerWhere } from "../services/co
 import { pageTitle } from "../domain/brand";
 import { sized } from "../components/catalog/image";
 import {
+  SHOWROOM_ENABLED,
   canCancelVisit,
   canMoveVisit,
   isVisitStatus,
@@ -46,6 +47,7 @@ const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
   c.user?.role === "admin" && !canCreateQuotes(c);
 
 export async function loader({ request }: LoaderFunctionArgs) {
+  if (!SHOWROOM_ENABLED) throw redirect("/app");
   const c = await context(request);
   if (!c.user) throw redirect("/app");
   const admin = isAdmin(c);
@@ -91,6 +93,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export async function action({ request }: ActionFunctionArgs) {
+  if (!SHOWROOM_ENABLED) throw new Response("Page indisponible", { status: 404 });
   const c = await context(request);
   if (!c.user) throw new Response("Connexion requise", { status: 401 });
   const form = await request.formData();
