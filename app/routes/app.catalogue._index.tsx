@@ -35,7 +35,7 @@ import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/quote";
 import { sized } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
-import { groupOf, UNIVERSE_LABELS, universeOf, universeOfCategory } from "../domain/categories";
+import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
@@ -83,7 +83,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       enStock:
         u.searchParams.get("stock") === "1" &&
         shelfOf(u.searchParams.get("rayon")) !== "pieces",
-      // Mobilier ou objets (Cyril, 11/12/2026) ; sans univers, tout le catalogue.
+      // Mobilier, luminaires ou objets (Cyril, 11/12/2026) ; sans univers, tout le catalogue.
       univers:
         shelfOf(u.searchParams.get("rayon")) === "pieces"
           ? undefined
@@ -454,8 +454,9 @@ export default function Catalogue() {
         <h1>{pieces ? "Pièces détachées" : univers ? UNIVERSE_LABELS[univers] : "Catalogue"}</h1>
         <PriceViewMenu />
       </header>
-      {/* Rayons : tout, le mobilier, les objets (Cyril, 11/12/2026) et les pièces
-          détachées, à part (Cyril, 10/12/2026). */}
+      {/* Rayons : tout, le mobilier, les luminaires, les objets (Cyril, 11/12/2026)
+          et les pièces détachées, à part (Cyril, 10/12/2026). Ils vivent ici, pas
+          dans le menu, pour garder le menu léger. */}
       <nav className="catalogue-shelves" aria-label="Rayons du catalogue">
         <Link
           to="/app/catalogue"
@@ -464,7 +465,7 @@ export default function Catalogue() {
         >
           Tout
         </Link>
-        {(["mobilier", "objets"] as const).map((u) => (
+        {UNIVERSES.map((u) => (
           <Link
             key={u}
             to={`/app/catalogue?univers=${u}`}
@@ -703,7 +704,9 @@ export default function Catalogue() {
                   ? "Voir toutes les pièces détachées"
                   : univers === "mobilier"
                     ? "Voir tout le mobilier"
-                    : univers === "objets"
+                    : univers === "luminaires"
+                      ? "Voir tous les luminaires"
+                      : univers === "objets"
                       ? "Voir tous les objets"
                       : "Voir tout le catalogue"}
               </Link>
