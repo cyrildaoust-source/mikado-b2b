@@ -1,0 +1,308 @@
+import { tidy } from "../domain/typography";
+import {
+  Form,
+  Link,
+  data,
+  redirect,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import { canCreateQuotes, context } from "../services/context.server";
+import { pageTitle } from "../domain/brand";
+import { sized } from "../components/catalog/image";
+import {
+  ACTION_LABELS,
+  canCancelOwn,
+  DELIVERY_LABELS,
+  isOverdue,
+  isStatus,
+  nextStatuses,
+  parseDelivery,
+  sampleNumber,
+  STATUS_LABELS,
+  type SampleStatus,
+} from "../domain/samples";
+import {
+  cancelOwnSampleRequest,
+  createSampleRequest,
+  listSampleRequests,
+  moveSampleRequest,
+} from "../services/samples.server";
+
+// Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
+// demande enregistrée, de la sélection au retour. L'architecte voit les
+// siennes ; Mikado Deco les voit toutes et les fait avancer.
+
+export const meta = () => [{ title: pageTitle("Échantillons") }];
+
+const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
+  c.user?.role === "admin" && !canCreateQuotes(c);
+
+export async function loader({ request }: LoaderFunctionArgs) {
+  const c = await context(request);
+  if (!c.user) throw redirect("/app");
+  const admin = isAdmin(c);
+  if (!admin && !canCreateQuotes(c)) throw redirect("/app");
+  const rows = await listSampleRequests({ id: c.user.id, admin });
+  const now = new Date();
+  return {
+    admin,
+    created: new URL(request.url).searchParams.get("envoyee"),
+    requests: rows.map((r) => ({
+      id: r.id,
+      number: sampleNumber(r.id),
+      status: r.status,
+      delivery: parseDelivery(r.delivery),
+      project: r.project,
+      note: r.note,
+      answer: r.answer,
+      neededBy: r.neededBy?.toISOString() ?? null,
+      createdAt: r.createdAt.toISOString(),
+      readyAt: r.readyAt?.toISOString() ?? null,
+      sentAt: r.sentAt?.toISOString() ?? null,
+      returnedAt: r.returnedAt?.toISOString() ?? null,
+      overdue: isOverdue(r, now),
+      who: admin ? r.user.firm?.name ? `${r.user.name} · ${r.user.firm.name}` : r.user.name : "",
+      items: r.items.map((i) => ({
+        id: i.id,
+        vendor: i.vendor,
+        title: i.title,
+        finish: i.finish,
+        sku: i.sku,
+        image: i.image,
+        productId: i.productId,
+        variantId: i.variantId,
+      })),
+    })),
+  };
+}
+
+export async function action({ request }: ActionFunctionArgs) {
+  const c = await context(request);
+  if (!c.user) throw new Response("Connexion requise", { status: 401 });
+  const form = await request.formData();
+  const intent = form.get("intent");
+  if (intent === "create") {
+    if (!canCreateQuotes(c) || c.user.id <= 0)
+      return data({ error: "Ce compte ne demande pas d'échantillons." }, { status: 403 });
+    const r = await createSampleRequest(c.user.id, {
+      items: form.get("items"),
+      project: form.get("project"),
+      neededBy: form.get("before"),
+      delivery: form.get("delivery"),
+      note: form.get("note"),
+    });
+    if (!r.ok) return data({ error: r.error }, { status: 400 });
+    return redirect(`/app/echantillons?envoyee=${sampleNumber(r.id)}`);
+  }
+  const id = Number(form.get("id"));
+  if (!Number.isSafeInteger(id)) return data({ error: "Demande introuvable." }, { status: 400 });
+  if (intent === "withdraw") {
+    const r = await cancelOwnSampleRequest(c.user.id, id);
+    return r.ok ? { ok: true } : data({ error: r.error }, { status: 409 });
+  }
+  if (intent === "move") {
+    if (!isAdmin(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
+    const to = form.get("to");
+    if (!isStatus(to)) return data({ error: "État inconnu." }, { status: 400 });
+    const r = await moveSampleRequest(id, to, String(form.get("answer") || ""));
+    return r.ok ? { ok: true } : data({ error: r.error }, { status: 409 });
+  }
+  throw new Response("Action inconnue", { status: 400 });
+}
+
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
+
+const OPEN: SampleStatus[] = ["requested", "ready", "sent"];
+
+export default function Echantillons() {
+  const { admin, created, requests } = useLoaderData<typeof loader>();
+  const result = useActionData<{ error?: string; ok?: boolean }>();
+  const busy = useNavigation().state !== "idle";
+  const open = requests.filter((r) => OPEN.includes(r.status as SampleStatus));
+  const closed = requests.filter((r) => !OPEN.includes(r.status as SampleStatus));
+  const toPrepare = requests.filter((r) => r.status === "requested").length;
+  return (
+    <main className="workspace samples-page">
+      <header className="list-header">
+        <div>
+          <h1>Échantillons</h1>
+          <p className="muted">
+            {admin
+              ? toPrepare
+                ? `${toPrepare} demande${toPrepare > 1 ? "s" : ""} à préparer.`
+                : "Aucune demande à préparer."
+              : "Vos demandes d'échantillons, de la demande au retour."}
+          </p>
+        </div>
+        {!admin && (
+          <Link to="/app/selection" className="button">
+            Demander depuis ma sélection
+          </Link>
+        )}
+      </header>
+      {created && (
+        <p className="samples-flash" role="status">
+          Demande {created} envoyée à Mikado Pro. Vous recevrez un e-mail quand
+          les échantillons seront prêts ou envoyés.
+        </p>
+      )}
+      {result?.error && (
+        <p className="error" role="alert">
+          {result.error}
+        </p>
+      )}
+      {!requests.length ? (
+        <section className="list-card empty-state">
+          <p>
+            <strong>Aucune demande pour l'instant.</strong>
+          </p>
+          {!admin && (
+            <p className="muted">
+              Sur une fiche du <Link to="/app/catalogue">catalogue</Link>,
+              choisissez une finition puis « Ajouter à ma sélection ». Dans{" "}
+              <Link to="/app/selection">Ma sélection</Link>, cochez « Je veux un
+              échantillon » et envoyez la demande.
+            </p>
+          )}
+        </section>
+      ) : (
+        <>
+          {open.length > 0 && (
+            <section aria-labelledby="samples-open">
+              <h2 id="samples-open" className="samples-section">
+                En cours
+              </h2>
+              <div className="samples-list">
+                {open.map((r) => (
+                  <Request key={r.id} r={r} admin={admin} busy={busy} />
+                ))}
+              </div>
+            </section>
+          )}
+          {closed.length > 0 && (
+            <section aria-labelledby="samples-closed">
+              <h2 id="samples-closed" className="samples-section">
+                Terminées
+              </h2>
+              <div className="samples-list">
+                {closed.map((r) => (
+                  <Request key={r.id} r={r} admin={admin} busy={busy} />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </main>
+  );
+}
+
+type Row = ReturnType<typeof useLoaderData<typeof loader>>["requests"][number];
+
+function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) {
+  const status = r.status as SampleStatus;
+  const steps: [string, string | null][] = [
+    ["Demandée", r.createdAt],
+    [r.delivery === "envoi" ? "Envoyée" : "Prête au magasin", r.delivery === "envoi" ? r.sentAt ?? r.readyAt : r.readyAt ?? r.sentAt],
+    ["Rendue", r.returnedAt],
+  ];
+  return (
+    <article className="list-card samples-card" id={r.number}>
+      <header className="samples-head">
+        <div>
+          <strong>
+            {r.number}
+            {r.project ? ` · ${r.project}` : ""}
+          </strong>
+          {r.who && <span className="muted">{r.who}</span>}
+        </div>
+        <span className={`badge samples-status is-${status}${r.overdue ? " is-overdue" : ""}`}>
+          {r.overdue ? "À rendre" : STATUS_LABELS[status] ?? status}
+        </span>
+      </header>
+      {status !== "cancelled" && (
+        <ol className="samples-steps" aria-label="Avancement">
+          {steps.map(([label, at]) => (
+            <li key={label} className={at ? "done" : undefined}>
+              <span>{label}</span>
+              {at && <small>{day(at)}</small>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="samples-meta muted">
+        {DELIVERY_LABELS[r.delivery]}
+        {r.neededBy ? ` · à recevoir avant le ${day(r.neededBy)}` : ""}
+      </p>
+      <ul className="samples-items">
+        {r.items.map((i) => (
+          <li key={i.id}>
+            {i.image ? <img src={sized(i.image, 120)} alt="" loading="lazy" /> : <span className="thumb" />}
+            <span>
+              <small className="muted">{i.vendor}</small>
+              <Link to={`/app/catalogue/${i.productId.split("/").pop()}?variante=${i.variantId.split("/").pop()}`}>
+                {tidy(i.title)}
+              </Link>
+              {(i.finish || i.sku) && (
+                <small>
+                  {i.finish}
+                  {i.finish && i.sku ? " · " : ""}
+                  {i.sku ? `réf. ${i.sku}` : ""}
+                </small>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {r.note && (
+        <blockquote className="samples-note">
+          <small className="muted">{admin ? "Message de l'architecte" : "Votre message"}</small>
+          {r.note}
+        </blockquote>
+      )}
+      {r.answer && (
+        <blockquote className="samples-note">
+          <small className="muted">Mikado Pro</small>
+          {r.answer}
+        </blockquote>
+      )}
+      {admin && nextStatuses(status).length > 0 && (
+        <Form method="post" className="samples-actions">
+          <input type="hidden" name="id" value={r.id} />
+          <input type="hidden" name="intent" value="move" />
+          <label>
+            Mot pour l'architecte (facultatif)
+            <input name="answer" maxLength={1000} placeholder="Ex. le Hallingdal 130 arrive jeudi" />
+          </label>
+          <div className="samples-buttons">
+            {nextStatuses(status).map((to) => (
+              <button
+                key={to}
+                type="submit"
+                name="to"
+                value={to}
+                disabled={busy}
+                className={to === "cancelled" ? "text-button" : undefined}
+              >
+                {ACTION_LABELS[to]}
+              </button>
+            ))}
+          </div>
+        </Form>
+      )}
+      {!admin && canCancelOwn(status) && (
+        <Form method="post" className="samples-actions">
+          <input type="hidden" name="id" value={r.id} />
+          <button type="submit" name="intent" value="withdraw" className="text-button" disabled={busy}>
+            Retirer ma demande
+          </button>
+        </Form>
+      )}
+    </article>
+  );
+}

@@ -70,6 +70,8 @@ const PAGES_ARCHI = [
   "/app/quotes/:devis/carnet",
   "/app/carnets",
   "/app/marques",
+  "/app/selection",
+  "/app/echantillons",
   "/app/parrainage",
   "/app/cabinet",
   "/app/compte",

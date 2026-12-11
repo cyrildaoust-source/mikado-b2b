@@ -227,6 +227,29 @@ une requête par clic. Le navigateur ouvre l'archive (`app/domain/zip.ts`) et re
 l'envoi. Un zip téléchargé à la main se dépose de la même façon. Accord de Cyril, partenaire
 Kvadrat, le 26/11/2026.
 
+## Les échantillons (11/12/2026)
+
+Feuille de route du 11/12/2026, chantier 6 : la demande d'échantillons n'est plus un
+e-mail préparé dans la messagerie, c'est une demande enregistrée et suivie.
+
+- Dans « Ma sélection », l'architecte coche « Je veux un échantillon », choisit la remise
+  (« Je passe au magasin d'Uccle » ou « À m'envoyer »), ajoute s'il veut un projet, une date
+  « à recevoir avant le » et un message, puis « Demander ». Au plus 30 finitions par demande
+  et 10 demandes par jour.
+- Page « Échantillons » (`/app/echantillons`, sous-menu du catalogue) : ses demandes, numérotées
+  ECH-0001, avec leurs étapes (demandée, prête au magasin ou envoyée, rendue), les finitions et
+  le mot de Mikado Pro. Il retire une demande tant qu'elle n'est pas préparée.
+- Mikado Deco voit toutes les demandes (menu « Gestion ») et les fait avancer : « Prête au
+  magasin », « Envoyée », « Rendue », « Annuler la demande », avec un mot facultatif pour
+  l'architecte. Un échantillon remis depuis plus de 30 jours et pas rendu est marqué « À rendre ».
+- E-mails : la demande part à `MIKADO_ALERT_EMAIL` (réponse à l'architecte) ; « prête »,
+  « envoyée » et « annulée » partent à l'architecte. Rien n'est écrit dans Shopify.
+- La sélection elle-même reste sur l'appareil ; la demande, elle, est en base et se suit de
+  partout.
+- Données : tables `SampleRequest` et `SampleRequestItem` (migration
+  `20261211160000_sample_requests`). Code : `app/domain/samples.ts`,
+  `app/services/samples.server.ts`, `app/routes/app.echantillons.tsx`.
+
 ## Les carnets
 
 Un carnet de notes libre, façon carnet papier (Cyril, 10/12/2026) : des pages où l'on écrit,

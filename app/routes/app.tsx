@@ -536,7 +536,7 @@ function ProNav({
             className={() =>
               within(canQuote ? "/app/catalogue" : "/app/marques") && !inShelf
                 ? "active"
-                : inShelf || within("/app/marques", "/app/matieres", "/app/selection")
+                : inShelf || within("/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))
                   ? "parent-active"
                   : undefined
             }
@@ -550,7 +550,7 @@ function ProNav({
             <span className="nav-label">Catalogue</span>
           </NavLink>
         )}
-        {user && within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") && (
+        {user && (within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))) && (
           <NavSub aria-label="Catalogue">
             {/* Ordre voulu par Cyril (11/12/2026) : Mobilier, Objets, Marques,
                 Sélection, puis les pièces détachées plus bas. « En stock » est une
@@ -559,6 +559,7 @@ function ProNav({
             {canQuote && <NavLink to="/app/catalogue?univers=objets" className={() => (hereUnivers === "objets" ? "active" : undefined)}>Objets</NavLink>}
             <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>Marques</NavLink>
             {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>Sélection</NavLink>}
+            {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>Échantillons</NavLink>}
             {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>Matières</NavLink>}
             {canQuote && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>Pièces détachées</NavLink>}
           </NavSub>
@@ -566,6 +567,13 @@ function ProNav({
         {admin && (
           <>
             <span className="nav-section">Gestion</span>
+            <NavLink to="/app/echantillons" title="Échantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="2" y="5" width="8" height="9" rx="1" />
+                <path d="M5 5V2.5h9V12h-4" />
+              </svg>
+              <span className="nav-label">Échantillons</span>
+            </NavLink>
             <NavLink to="/app/activite" title="Activité" className={() => (within("/app/activite") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />

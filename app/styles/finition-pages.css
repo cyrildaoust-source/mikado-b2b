@@ -944,3 +944,146 @@
 .product-selection .selection-hint {
   display: block;
 }
+
+/* Échantillons suivis (11/12/2026) : une carte par demande, ses étapes, ses finitions. */
+.samples-page .samples-flash {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.samples-page .samples-section {
+  margin: 24px 0 12px;
+  font-size: 15px;
+}
+.samples-page .samples-list {
+  display: grid;
+  gap: 16px;
+}
+.samples-page .samples-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.samples-page .samples-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.samples-page .samples-head > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.samples-page .samples-status.is-ready,
+.samples-page .samples-status.is-sent {
+  background: var(--ok-bg);
+  border-color: #c6e8b9;
+  color: var(--ok);
+}
+.samples-page .samples-status.is-overdue {
+  background: var(--warn-bg);
+  border-color: #f5dcb0;
+  color: var(--warn);
+}
+.samples-page .samples-steps {
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.samples-page .samples-steps li {
+  flex: 1 1 0;
+  display: grid;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 3px solid var(--line-strong);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.samples-page .samples-steps li + li {
+  margin-left: 6px;
+}
+.samples-page .samples-steps li.done {
+  border-top-color: var(--mikado);
+  color: var(--ink);
+}
+.samples-page .samples-meta {
+  margin: 0;
+  font-size: 13px;
+}
+.samples-page .samples-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.samples-page .samples-items li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.samples-page .samples-items img,
+.samples-page .samples-items .thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--ground);
+}
+.samples-page .samples-items li > span {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+}
+.samples-page .samples-note {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--mikado);
+  background: var(--ground);
+  font-size: 14px;
+}
+.samples-page .samples-actions {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.samples-page .samples-actions label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.samples-page .samples-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.selection-samples .samples-delivery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.selection-samples .samples-delivery legend {
+  width: 100%;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .samples-page .samples-steps li {
+    font-size: 12px;
+  }
+}
