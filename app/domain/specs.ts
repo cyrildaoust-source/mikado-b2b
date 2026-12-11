@@ -7,7 +7,7 @@ export type RawMetafield = {
   type: string;
   value: string;
   definition: { name: string } | null;
-  references?: { nodes: { displayName?: string }[] } | null;
+  references?: { nodes: ({ displayName?: string | null } | null)[] } | null;
 };
 
 export type Spec = { label: string; value: string; url?: string };
@@ -149,7 +149,9 @@ function format(m: RawMetafield): Spec | null {
   if (!raw || /^(non renseigné|inconnu|n\/a|-|—)$/i.test(raw)) return null;
   if (m.type.endsWith("metaobject_reference")) {
     const names = (m.references?.nodes || [])
-      .map((n) => n.displayName?.trim())
+      // Shopify renvoie null pour une référence vers un objet supprimé ou non
+      // publié : la fiche tombait en erreur (production, 10/12/2026).
+      .map((n) => n?.displayName?.trim())
       .filter(Boolean);
     return names.length ? { label: name, value: names.join(", ") } : null;
   }
