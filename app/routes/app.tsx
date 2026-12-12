@@ -272,6 +272,7 @@ function AccountMenu({
       >
         <div className="account-menu-links">
           {account && <Link to="/app/compte">Mon compte</Link>}
+          <SwitchView user={user} />
           <Form method="post" action="/deconnexion">
             <button>Se déconnecter</button>
           </Form>
@@ -281,7 +282,21 @@ function AccountMenu({
   );
 }
 
-type NavUser = { name: string; role: string; team?: number[] } | null | undefined;
+type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true } | null | undefined;
+
+/**
+ * Passage entre l'administration et le compte architecte de Mikado Deco
+ * (Cyril, 12/12/2026) : la seule entrée qui distingue ce compte d'une
+ * architecte, dans le menu du compte.
+ */
+function SwitchView({ user }: { user: NavUser }) {
+  if (!user || (user.role !== "admin" && !user.fromAdmin)) return null;
+  return (
+    <Form method="post" action="/app/changer-de-vue">
+      <button>{user.fromAdmin ? "Revenir à l'administration" : "Ouvrir le compte architecte"}</button>
+    </Form>
+  );
+}
 
 /** Barre du haut. Sur téléphone, les liens passent dans un panneau qui
  * s'ouvre sous la barre, par-dessus la page : Échap, un clic en dehors ou
@@ -651,6 +666,7 @@ function ProNav({
         {open && (
           <div className="pro-nav-account">
             <span className="muted">{account}</span>
+            {!demo && <SwitchView user={user} />}
             {!demo && (
               <Form method="post" action="/deconnexion">
                 <button>Se déconnecter</button>
