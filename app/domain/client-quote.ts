@@ -111,6 +111,7 @@ export function fromClientQuote({ proClient, ...c }: ClientQuote): QuoteState {
     ...c,
     contact: "",
     email: "",
+    phone: "",
     customerId: null,
     // Pas le numéro du client : seulement le fait qu'il en a un.
     customerVat: proClient ? "pro" : "",

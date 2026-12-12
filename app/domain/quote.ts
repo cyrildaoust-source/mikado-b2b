@@ -135,6 +135,9 @@ export const quoteSchema = z
     client: z.string().max(150),
     contact: z.string().max(150),
     email: z.union([z.literal(""), z.string().email()]),
+    // Téléphone pour la livraison : celui du client ou de la personne sur
+    // le chantier (audit architecte du 12/12/2026). Jamais sur la page client.
+    phone: z.string().max(40).default(""),
     customerId: z
       .string()
       .regex(/^gid:\/\/shopify\/Customer\/\d+$/)
@@ -727,6 +730,7 @@ export function emptyQuote(_taxesIncluded = false): QuoteState {
     client: "",
     contact: "",
     email: "",
+    phone: "",
     customerId: null,
     shipping: addressSchema.parse({}),
     billing: addressSchema.parse({}),

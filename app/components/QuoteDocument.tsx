@@ -241,6 +241,7 @@ export function QuoteDocument({
               ? addr(s.billingSame ? s.shipping : s.billing)
               : "Adresse à confirmer"}
           </div>
+          {s.phone && <p>Tél. {s.phone}</p>}
           {s.customerVat && <p>N° TVA client : {s.customerVat}</p>}
         </div>
         <div>

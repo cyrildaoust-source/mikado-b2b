@@ -1953,6 +1953,15 @@ export default function Editor({
             supplier={supplier}
             signerName={signerName}
             disabled={busy}
+            deliveryTo={!s.shipping.address1.trim() ? "" : [
+              s.shipping.address1,
+              s.shipping.address2,
+              `${s.shipping.zip} ${s.shipping.city}`.trim(),
+            ]
+              .map((x) => x.trim())
+              .filter(Boolean)
+              .join(", ")}
+            leadText={clientLeadText(delivery)}
           />
         )}
       {demo && (
@@ -2244,6 +2253,7 @@ export default function Editor({
                 client: d.client,
                 contact: d.contact,
                 email: d.email,
+                phone: d.phone.trim(),
                 customerId: d.customerId,
                 customerVat: d.customerVat,
                 shipping: d.shipping,
@@ -2295,6 +2305,20 @@ export default function Editor({
                     setClientDraft(fromCustomer(clientDraft, customer))
                   }
                 />
+                <label>
+                  Téléphone pour la livraison (facultatif)
+                  <input
+                    type="tel"
+                    name="phone"
+                    autoComplete="tel"
+                    maxLength={40}
+                    placeholder="Client ou personne sur le chantier"
+                    value={clientDraft.phone}
+                    onChange={(event) =>
+                      setClientDraft({ ...clientDraft, phone: event.target.value })
+                    }
+                  />
+                </label>
                 <label>
                   Numéro de TVA client
                   <input
