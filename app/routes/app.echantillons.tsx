@@ -180,7 +180,7 @@ export default function Echantillons() {
         </p>
       )}
       {!requests.length ? (
-        <section className="list-card empty-state">
+        <section className="list-card empty-state samples-empty">
           <p>
             <strong>Aucune demande pour l'instant.</strong>
           </p>
@@ -226,7 +226,7 @@ export default function Echantillons() {
           Échantillons en main
         </h2>
         {!inStore.length ? (
-          <section className="list-card empty-state">
+          <section className="list-card empty-state samples-empty">
             <p>
               <strong>La liste est vide.</strong>
             </p>
@@ -237,20 +237,19 @@ export default function Echantillons() {
             )}
           </section>
         ) : (
-          <div className="samples-list">
+          <div className="list-card stock-summary">
             {inStore.map((v) => (
-              <article key={v.vendor} className="list-card stock-summary">
-                <header>
-                  <h3>
-                    {v.vendor} <span className="muted">{v.total} en main</span>
-                  </h3>
+              <div key={v.vendor} className="stock-summary-row">
+                <div className="stock-summary-head">
+                  <h3>{v.vendor}</h3>
+                  <span className="muted">{v.total} en main</span>
                   <Link
                     to={`/app/echantillons/magasin${admin ? `?marque=${encodeURIComponent(v.vendor)}` : ""}`}
                     className="text-button"
                   >
                     {admin ? "Modifier" : "Voir le détail"}
                   </Link>
-                </header>
+                </div>
                 <p>
                   {v.groups.map((g, i) => (
                     <span key={g.name}>
@@ -259,7 +258,7 @@ export default function Echantillons() {
                     </span>
                   ))}
                 </p>
-              </article>
+              </div>
             ))}
           </div>
         )}

@@ -304,11 +304,12 @@ function AdminList({ d }: { d: AdminData }) {
             {sections.map((sec) => (
               <section key={sec.title} className="stock-section" aria-label={sec.title}>
                 {sections.length > 1 && <h2 className="stock-section-title">{sec.title}</h2>}
+                <div className="list-card stock-group-list">
                 {sec.groups.map(([group, rows]) => {
                   const all = rows.every((r) => checked.has(k(r)));
                   const some = rows.filter((r) => checked.has(k(r))).length;
                   return (
-                    <details key={group} className="list-card stock-group" open={sec.open || !!q || groups.length <= 3}>
+                    <details key={group} className="stock-group" open={sec.open || !!q || groups.length <= 3}>
                       <summary>
                         <strong>{group}</strong>
                         <span className="muted">
@@ -335,6 +336,7 @@ function AdminList({ d }: { d: AdminData }) {
                     </details>
                   );
                 })}
+                </div>
               </section>
             ))}
             {!groups.length && <p className="muted">Rien ne correspond à « {q} ».</p>}

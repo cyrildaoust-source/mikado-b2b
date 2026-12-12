@@ -1217,7 +1217,10 @@
   gap: 10px;
 }
 .stock-page .stock-group {
-  padding: 12px 16px;
+  padding: 12px 18px;
+}
+.stock-page .stock-group + .stock-group {
+  border-top: 1px solid var(--line, #e3e3e3);
 }
 .stock-page .stock-group summary {
   display: flex;
@@ -1317,7 +1320,7 @@
    visible sur chaque groupe, le résumé en flex masquant le triangle natif. */
 .stock-page .stock-section {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .stock-page .stock-section + .stock-section {
   margin-top: 14px;
@@ -1341,25 +1344,36 @@
 .stock-page .stock-group[open] summary strong::before {
   transform: rotate(90deg);
 }
-/* Page Échantillons : résumé des échantillons en main par marque (12/12/2026). */
-.samples-in-store {
-  margin-top: 24px;
+/* Échantillons en main (12/12/2026, Cyril : « mal cadré ») : une seule carte
+   par liste, des lignes séparées par un filet, comme les autres listes de
+   l'outil, au lieu d'une carte arrondie par marque ou par groupe. */
+.samples-page .samples-empty {
+  padding: 24px 16px;
 }
-.stock-summary {
+.samples-in-store {
+  margin-top: 8px;
+}
+.stock-summary-row {
   padding: 14px 18px;
 }
-.stock-summary header {
+.stock-summary-row + .stock-summary-row {
+  border-top: 1px solid var(--line, #e3e3e3);
+}
+.stock-summary-head {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 10px;
 }
-.stock-summary h3 {
+.stock-summary-head h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
 }
-.stock-summary p {
-  margin: 8px 0 0;
+.stock-summary-head .text-button {
+  margin-left: auto;
+}
+.stock-summary-row p {
+  margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.6;
 }
