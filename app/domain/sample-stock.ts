@@ -87,13 +87,38 @@ function splitOption(o: { name: string; values: string[] }) {
   }));
 }
 
+/**
+ * Tissus d'éditeur vendus en fiches séparées (« Fauteuil Amoebe Volo ») : la
+ * couleur de la fiche est celle du tissu, l'échantillon est une carte de ce
+ * tissu. Noms relevés sur les fiches Vitra du 12/12/2026, les plus longs d'abord.
+ */
+export const FABRICS: Record<string, string[]> = {
+  vitra: [
+    "Laser RE", "Cosy 2", "Iroko 2", "Fiord 2", "Volo", "Tonus", "Hola", "Cento", "Laser",
+    "Hopsak", "Twill", "Plano", "Track", "Flocca", "Checker", "Dumet", "Credo", "Mello",
+    "Dinamica", "Corsaro", "Nubia", "Rivo", "Aura", "Cura",
+  ],
+};
+
+const wordIn = (hay: string, word: string) =>
+  ` ${norm(hay).replace(/[^a-z0-9]+/g, " ")} `.includes(` ${norm(word).replace(/[^a-z0-9]+/g, " ")} `);
+
+/** Tissu nommé dans le titre d'une fiche de la marque, ou "" . */
+export function fabricOf(vendor: string, title: string) {
+  const list = [...(FABRICS[norm(vendor)] ?? [])].sort((a, b) => b.length - a.length);
+  return list.find((f) => wordIn(title, f)) ?? "";
+}
+
+/** Option qui porte la couleur du tissu : « Couleur », « Coloris », « Tissu »… */
+const FABRIC_COLOUR = /^(couleur|coloris|tissu|couleur (du )?tissu|revetement)$/;
+
 export const stockKey = (model: string, finish: string) => `${norm(model)}|${norm(finish)}`;
 
 /**
  * Liste à cocher d'une marque, tirée de ses fiches : une ligne par modèle et
  * couleur pour les tapis et tissus, une ligne par finition pour le reste.
  */
-export function proposalsOf(products: CatalogLike[]): Proposal[] {
+export function proposalsOf(products: CatalogLike[], vendor = ""): Proposal[] {
   const out = new Map<string, Proposal>();
   const add = (p: Proposal) => {
     const k = stockKey(p.model, p.finish);
@@ -109,9 +134,14 @@ export function proposalsOf(products: CatalogLike[]): Proposal[] {
       if (!colour) add({ model, finish: "—", group: model, kind });
       else for (const v of colour.values) add({ model, finish: v, group: model, kind });
     } else {
+      const fabric = fabricOf(vendor, p.title);
+      const colour = fabric ? options.find((o) => FABRIC_COLOUR.test(norm(o.name))) : undefined;
+      if (colour)
+        for (const v of colour.values) add({ model: fabric, finish: v, group: `Tissu ${fabric}`, kind: "carte" });
       for (const o of options)
-        for (const v of o.values)
-          if (v && v !== "Default Title") add({ model: "", finish: v, group: o.name, kind: "finition" });
+        if (o !== colour)
+          for (const v of o.values)
+            if (v && v !== "Default Title") add({ model: "", finish: v, group: o.name, kind: "finition" });
     }
   }
   return [...out.values()].sort(
@@ -125,6 +155,7 @@ export type StockRow = {
   vendor: string;
   model: string;
   finish: string;
+  kind?: string;
 };
 
 /**
@@ -145,7 +176,9 @@ export function stockFor<R extends StockRow>(
   return rows.filter(
     (r) =>
       norm(r.vendor) === vendor &&
-      (!r.model || norm(r.model) === model) &&
+      (!r.model ||
+        norm(r.model) === model ||
+        (r.kind === "carte" && fabricOf(product.vendor, product.title) !== "" && wordIn(product.title, r.model))) &&
       (values.has(norm(r.finish)) || (r.finish === "—" && norm(r.model) === model)),
   );
 }

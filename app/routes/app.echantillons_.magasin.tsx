@@ -16,6 +16,7 @@ import { pageTitle } from "../domain/brand";
 import { allVendors } from "../services/catalog.server";
 import {
   addStock,
+  applyPresets,
   listStock,
   removeStock,
   saveChecked,
@@ -73,6 +74,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     };
   }
   const url = new URL(request.url);
+  await applyPresets(c.admin).catch((e) => console.error("[échantillons] préréglage", e));
   const vendors = orderVendors(await allVendors(c.admin).catch(() => []));
   const asked = url.searchParams.get("marque") || "";
   const vendor = vendors.find((v) => v === asked) || vendors[0] || "";
@@ -267,6 +269,17 @@ function AdminList({ d }: { d: AdminData }) {
               <input type="checkbox" checked={onlyHeld} onChange={(e) => setOnlyHeld(e.target.checked)} />
               Seulement ceux que j'ai
             </label>
+            {shown.length > 0 && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => toggle(shown, !shown.every((r) => checked.has(k(r))))}
+              >
+                {shown.every((r) => checked.has(k(r)))
+                  ? `Tout décocher (${shown.length})`
+                  : `Tout cocher (${shown.length})`}
+              </button>
+            )}
           </div>
           <p className="muted stock-count">
             {checked.size} en main sur {d.list.length} {d.list.some((r) => r.model) ? "modèles et couleurs" : "finitions"}
