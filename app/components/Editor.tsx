@@ -1,5 +1,6 @@
 import { SharePanel } from "./quote/SharePanel";
 import { FranchiseContext } from "./quote/Margin";
+import { liste } from "../lib/liste";
 import { clientLeadText } from "../domain/lead-time";
 import { useAutoDismiss } from "./useAutoDismiss";
 import { TitreChamp } from "./TitreChamp";
@@ -1589,6 +1590,23 @@ export default function Editor({
       </fieldset>
     </>
   );
+  // Conditions essentielles : ouvre « Client et conditions » sur le premier champ qui manque.
+  const completeEssentials = () => {
+    // Les conditions s'ouvrent sur le premier champ qui manque (06/12/2026).
+    setCoordsOpen(true);
+    requestAnimationFrame(() => {
+      const band = document.querySelector<HTMLElement>(".coords-band");
+      band?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const field = [...(band?.querySelectorAll<HTMLInputElement>("input, select") ?? [])].find(
+        (e) =>
+          (missingEssentials(s)[0] === "la date de livraison souhaitée" &&
+            e.closest("label")?.textContent?.startsWith("Livraison souhaitée")) ||
+          (missingEssentials(s)[0] === "les modalités de paiement" && e.tagName === "SELECT"),
+      );
+      field?.focus({ preventScroll: true });
+      field?.select?.();
+    });
+  };
   return (
     <FranchiseContext.Provider value={s.vatFranchise}>
     <main className={embedded ? "workspace" : "workspace quote-editor"}>
@@ -1918,22 +1936,7 @@ export default function Editor({
           share={share}
           disabled={busy}
           missing={missingEssentials(s)}
-          onComplete={() => {
-            // Les conditions s'ouvrent sur le premier champ qui manque (06/12/2026).
-            setCoordsOpen(true);
-            requestAnimationFrame(() => {
-              const band = document.querySelector<HTMLElement>(".coords-band");
-              band?.scrollIntoView({ behavior: "smooth", block: "start" });
-              const field = [...(band?.querySelectorAll<HTMLInputElement>("input, select") ?? [])].find(
-                (e) =>
-                  (missingEssentials(s)[0] === "la date de livraison souhaitée" &&
-                    e.closest("label")?.textContent?.startsWith("Livraison souhaitée")) ||
-                  (missingEssentials(s)[0] === "les modalités de paiement" && e.tagName === "SELECT"),
-              );
-              field?.focus({ preventScroll: true });
-              field?.select?.();
-            });
-          }}
+          onComplete={completeEssentials}
         />
       )}
       {/* L'architecte peut aussi commander lui-même, sans signature du
@@ -2500,6 +2503,23 @@ export default function Editor({
             <p className="notice">
               Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu
               revient ensuite.
+            </p>
+          )}
+          {/* Audit architecte du 12/12/2026 : dit avant de figer, pas après. */}
+          {s.client.trim() && missingEssentials(s).length > 0 && (
+            <p className="notice">
+              Il manque {liste(missingEssentials(s))} : avec ce PDF, votre
+              client ne pourra donner qu'un accord de principe.{" "}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setModal(null);
+                  completeEssentials();
+                }}
+              >
+                Compléter d'abord
+              </button>
             </p>
           )}
           <div className="preview-scroll">

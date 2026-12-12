@@ -247,6 +247,13 @@ export function ClientProposal({
   const changed =
     !locked && JSON.stringify(choices) !== JSON.stringify(initialChoices(state));
   const from = seller?.name || "Mikado Deco";
+  // Audit architecte du 12/12/2026 : après l'accord, le client sait combien
+  // verser et où, sans attendre un autre message.
+  const firstPayment = decision ? paymentSchedule(s, f.gross)[0] ?? null : null;
+  const iban =
+    seller?.legal
+      ?.map((l) => l.match(/^IBAN ([A-Z0-9 ]+?)(?: · BIC .*)?$/)?.[1])
+      .find(Boolean) ?? null;
   const lines = sellerLines(seller);
   const logo = safeLogo(seller?.logo);
   const fixed = services(s).filter((e) => e.selected);
@@ -274,6 +281,16 @@ export function ClientProposal({
                 ? `${from} a confirmé la commande le ${stamp(decision.confirmedAt)}.`
                 : `${from} doit encore confirmer la commande.`}
             </p>
+            {firstPayment && (
+              <p>
+                <strong>Prochaine étape : {firstPayment.label.toLowerCase()}, {money(firstPayment.amount)}{s.vatFranchise ? "" : " TVAC"}.</strong>{" "}
+                {iban
+                  ? `À verser sur le compte ${iban} de ${from}, avec la référence ${number}, ${decision.confirmedAt ? "dès maintenant" : "dès que la commande est confirmée"}.`
+                  : decision.confirmedAt
+                    ? `${from} vous indique où le verser.`
+                    : `${from} vous indique où le verser en confirmant la commande.`}
+              </p>
+            )}
             <p>
               <a href={pdfHref} download>
                 Télécharger votre exemplaire signé (PDF)
@@ -674,7 +691,8 @@ export function ClientProposal({
           {pending ? (
             <p className="cp-pending" role="status" tabIndex={-1} ref={pendingNote}>
               <strong>Vérifiez votre boîte e-mail.</strong> Un lien de
-              confirmation vient d'être envoyé à {pending.sentTo}. Votre accord
+              confirmation vient d'être envoyé à {pending.sentTo}, dans un
+              e-mail au nom de {from}. Votre accord
               n'est enregistré qu'après un clic sur ce lien, valable jusqu'au{" "}
               {stamp(pending.expiresAt)} (heure de Bruxelles). Rien reçu ?
               Regardez dans les indésirables, ou renvoyez le formulaire
@@ -684,8 +702,9 @@ export function ClientProposal({
           <p className="cp-note">
             Vous acceptez la proposition telle que composée ci-dessus, pour{" "}
             <strong>{money(f.gross)}{s.vatFranchise ? "" : " TVAC"}</strong>. Pour vérifier qu'il s'agit
-            bien de vous, un lien de confirmation part à {confirmTo} ; l'accord
-            est enregistré quand vous le suivez. {from} confirme ensuite la
+            bien de vous, un lien de confirmation part à {confirmTo}, dans un
+            e-mail au nom de {from} ; l'accord est enregistré quand vous le
+            suivez. {from} confirme ensuite la
             commande. Votre exemplaire signé (PDF) se télécharge ensuite sur
             cette page.
           </p>

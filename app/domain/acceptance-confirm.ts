@@ -5,12 +5,14 @@
  */
 
 /** Durée de validité du lien de confirmation. */
-export const CONFIRM_HOURS = 24;
+// 72 h (audit architecte du 12/12/2026) : un client qui demande le lien un
+// vendredi soir peut encore le suivre le lundi.
+export const CONFIRM_HOURS = 72;
 /** Envois au plus par lien de proposition sur la fenêtre ci-dessous. */
 export const MAX_REQUESTS = 5;
 export const REQUEST_WINDOW_MINUTES = 60;
 
-/** Le lien expire au plus tôt de 24 h ou de la fin de validité de la proposition. */
+/** Le lien expire au plus tôt de CONFIRM_HOURS ou de la fin de validité de la proposition. */
 export function confirmExpiry(now: Date, shareExpiresAt: Date) {
   const limit = new Date(now.getTime() + CONFIRM_HOURS * 3600_000);
   return limit < shareExpiresAt ? limit : shareExpiresAt;

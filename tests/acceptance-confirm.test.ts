@@ -14,7 +14,7 @@ test("constat 23 : adresse masquée sur la page publique", () => {
   assert.equal(maskEmail("pas-une-adresse"), "");
 });
 
-test("constat 23 : le lien de confirmation expire au plus tôt de 24 h ou de la proposition", () => {
+test("constat 23 : le lien de confirmation expire au plus tôt de 72 h ou de la proposition", () => {
   const now = new Date("2026-12-06T10:00:00Z");
   const far = new Date("2027-01-06T10:00:00Z");
   assert.equal(confirmExpiry(now, far).getTime(), now.getTime() + CONFIRM_HOURS * 3600_000);
