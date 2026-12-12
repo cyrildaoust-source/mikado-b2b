@@ -496,3 +496,21 @@ s-badge[tone="info"] {
     padding-left: 12px;
   }
 }
+
+/* Commandes fournisseurs (13/12/2026) : un bon par ligne dans la cellule de la marque. */
+.supplier-orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.supplier-received {
+  margin-top: 0.75rem;
+}
+.supplier-received summary {
+  cursor: pointer;
+}
+.supplier-received .supplier-orders {
+  margin-top: 0.5rem;
+}

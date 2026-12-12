@@ -16,6 +16,11 @@ import type {
   Dashboard,
   DashboardQuote,
 } from "../../services/dashboard.server";
+import type {
+  ProjectPurchase,
+  SupplierBlock,
+} from "../../domain/supplier-orders";
+import { SupplierOrdersSection } from "./SupplierOrders";
 
 // Accueil de l'outil pro : « Bonjour », les chiffres du moment, ce qu'il y a à
 // faire, puis les devis en attente du client et les commandes en cours.
@@ -100,7 +105,11 @@ function todos(quotes: DashboardQuote[]): Todo[] {
       });
     // Constat 34 : la tâche vient de la décision, pas du libellé ni du marquage
     // d'envoi. Contresigné ou facturé : plus rien à signer.
-    if (q.stage === "accepted" && q.decision?.status === "accepted" && !q.decision.direct)
+    if (
+      q.stage === "accepted" &&
+      q.decision?.status === "accepted" &&
+      !q.decision.direct
+    )
       out.push({
         q,
         rank: 0,
@@ -147,9 +156,32 @@ function Who({ q, admin }: { q: DashboardQuote; admin: boolean }) {
  * Commandes chez les marques : Mikado Deco coche chaque marque, l'architecte
  * voit où en est son projet (Cyril, 02/12/2026).
  */
-function Progress({ q, admin }: { q: DashboardQuote; admin: boolean }) {
+function Progress({
+  q,
+  admin,
+  purchase,
+}: {
+  q: DashboardQuote;
+  admin: boolean;
+  purchase?: ProjectPurchase;
+}) {
   const p = q.progress;
-  if (!p) return <span className="muted">Dès la contresignature</span>;
+  // Repère pour l'équipe : des références du projet sont sur un bon commandé.
+  const hint = admin && purchase && (
+    <small>
+      {purchase.found}/{purchase.of} réf. sur un bon fournisseur (
+      {purchase.orders.join(", ")})
+      {purchase.received > 0 &&
+        ` · ${purchase.received} reçue${purchase.received > 1 ? "s" : ""}`}
+    </small>
+  );
+  if (!p)
+    return (
+      <>
+        <span className="muted">Dès la contresignature</span>
+        {hint}
+      </>
+    );
   const tone =
     p.step === "delivered" || p.step === "arrived"
       ? "success"
@@ -165,6 +197,7 @@ function Progress({ q, admin }: { q: DashboardQuote; admin: boolean }) {
           {p.total} arrivée{p.total > 1 ? "s" : ""}
         </small>
       )}
+      {hint}
       {admin && (
         <small>
           <Link to={`/app/commandes?projet=${q.id}`}>Suivre les marques</Link>
@@ -213,8 +246,8 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
         </p>
       ) : current && tier.earned ? (
         <p className="dash-tier-note">
-          Un statut atteint reste acquis 12 mois, même si votre chiffre
-          baisse ensuite.
+          Un statut atteint reste acquis 12 mois, même si votre chiffre baisse
+          ensuite.
         </p>
       ) : null}
       {tier.welcome === "counted" ? (
@@ -224,9 +257,13 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
         </p>
       ) : tier.welcome === "open" ? (
         <p className="dash-welcome">
-          <b className="dash-welcome-mark" aria-hidden="true">×2</b>
+          <b className="dash-welcome-mark" aria-hidden="true">
+            ×2
+          </b>
           <span>
-            <strong>Bonus de bienvenue : votre premier devis accepté compte double</strong>
+            <strong>
+              Bonus de bienvenue : votre premier devis accepté compte double
+            </strong>
             <span>
               {tier.welcomeUntil
                 ? `S'il est accepté au plus tard le ${longDate(tier.welcomeUntil)}, son montant compte deux fois pour atteindre le palier suivant. Il compte à la commande confirmée, ou à la facture de Mikado Deco pour une commande sans boutique.`
@@ -246,7 +283,10 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
  */
 const MATERIALS = ["lin", "chene", "travertin", "laiton", "marbre"];
 export function materialOf(name: string) {
-  const n = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const n = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
   return MATERIALS.find((m) => n.includes(m)) ?? null;
 }
 export function Swatch({ name, small }: { name: string; small?: boolean }) {
@@ -361,7 +401,10 @@ export function DashboardView({
   firmMissing = [],
   house = false,
   feed = null,
+  supplier = null,
 }: {
+  /** Commandes fournisseurs lues dans Shopify (équipe seule, 13/12/2026). */
+  supplier?: SupplierBlock | null;
   firmMissing?: string[];
   /** Journal « Ce qui se passe », venu de « Mon compte » (Cyril, 09/12/2026). */
   feed?: Feed | null;
@@ -385,14 +428,19 @@ export function DashboardView({
     .filter((q) => q.stage === "sent")
     .sort((a, b) => (a.sentAt || "").localeCompare(b.sentAt || ""));
   const ordered = quotes
-    .filter((q) => q.stage === "ordered" || q.stage === "accepted" || q.progress)
+    .filter(
+      (q) => q.stage === "ordered" || q.stage === "accepted" || q.progress,
+    )
     .slice(0, 12);
   const preparing = quotes
     .filter((q) => q.stage === "draft" || q.stage === "ready")
     .slice(0, 5);
   const todo = todos(quotes);
   const toSign = quotes.filter(
-    (q) => q.stage === "accepted" && q.decision?.status === "accepted" && !q.decision.direct,
+    (q) =>
+      q.stage === "accepted" &&
+      q.decision?.status === "accepted" &&
+      !q.decision.direct,
   ).length;
   const todayIso = new Date().toISOString().slice(0, 10);
   const today = new Date().toLocaleDateString("fr-BE", {
@@ -406,7 +454,8 @@ export function DashboardView({
       `${plural(counts.sent, "devis attend", "devis attendent")} la réponse ${counts.sent > 1 ? "des clients" : "du client"}`,
     data.followUps &&
       `${plural(data.followUps, "est à relancer", "sont à relancer")}`,
-    toSign && `${plural(toSign, "accord attend", "accords attendent")} votre contresignature`,
+    toSign &&
+      `${plural(toSign, "accord attend", "accords attendent")} votre contresignature`,
     counts.ordered &&
       `${plural(counts.ordered, "commande", "commandes")} en cours`,
   ].filter(Boolean);
@@ -462,9 +511,8 @@ export function DashboardView({
       )}
       {firmMissing.length > 0 && (
         <p className="notice firm-notice">
-          Vos PDF portent le nom de votre bureau. Il manque{" "}
-          {liste(firmMissing)}.{" "}
-          <Link to="/app/cabinet">Compléter Mon bureau</Link>
+          Vos PDF portent le nom de votre bureau. Il manque {liste(firmMissing)}
+          . <Link to="/app/cabinet">Compléter Mon bureau</Link>
         </p>
       )}
       {tier && <TierCard tier={tier} />}
@@ -476,7 +524,9 @@ export function DashboardView({
               {REFERRAL_RATE} % de ses commandes pendant {REFERRAL_MONTHS} mois
             </span>
           </span>
-          <span className="ref-teaser-go" aria-hidden="true">→</span>
+          <span className="ref-teaser-go" aria-hidden="true">
+            →
+          </span>
         </Link>
       )}
       {data.shopifyError && (
@@ -487,21 +537,24 @@ export function DashboardView({
       )}
 
       {!quotes.length ? (
-        <div className="list-card">
-          <div className="empty-state">
-            <h2>Votre premier projet commence ici</h2>
-            <p>
-              Choisissez des produits dans le catalogue, composez votre
-              proposition par pièce et préparez son PDF. Vos devis et leurs
-              statuts s'afficheront sur cette page.
-            </p>
-            <Form method="post" action="/app/devis">
-              <button className="primary" disabled={creating}>
-              Créer un devis
-            </button>
-            </Form>
+        <>
+          <div className="list-card">
+            <div className="empty-state">
+              <h2>Votre premier projet commence ici</h2>
+              <p>
+                Choisissez des produits dans le catalogue, composez votre
+                proposition par pièce et préparez son PDF. Vos devis et leurs
+                statuts s'afficheront sur cette page.
+              </p>
+              <Form method="post" action="/app/devis">
+                <button className="primary" disabled={creating}>
+                  Créer un devis
+                </button>
+              </Form>
+            </div>
           </div>
-        </div>
+          {supplier && <SupplierOrdersSection block={supplier} />}
+        </>
       ) : (
         <>
           <nav className="dash-stats" aria-label="Vos devis par statut">
@@ -560,10 +613,10 @@ export function DashboardView({
                       {t.tone === "success"
                         ? "À signer"
                         : t.tone === "info"
-                        ? "À envoyer"
-                        : t.tone === "critical"
-                          ? "Urgent"
-                          : "À suivre"}
+                          ? "À envoyer"
+                          : t.tone === "critical"
+                            ? "Urgent"
+                            : "À suivre"}
                     </s-badge>
                     <Link to={`/app/quotes/${t.q.id}`}>
                       <strong>{tidy(t.q.title)}</strong>
@@ -653,7 +706,9 @@ export function DashboardView({
             <div className="dash-section-head">
               <h2 id="dash-orders">Devis acceptés et commandes</h2>
               {counts.accepted + counts.ordered > 0 && (
-                <Link to="/app/devis?status=accepted">Voir les devis acceptés</Link>
+                <Link to="/app/devis?status=accepted">
+                  Voir les devis acceptés
+                </Link>
               )}
             </div>
             {ordered.length ? (
@@ -741,7 +796,15 @@ export function DashboardView({
                           )}
                         </td>
                         <td data-label="Suivi">
-                          <Progress q={q} admin={admin} />
+                          <Progress
+                            q={q}
+                            admin={admin}
+                            purchase={
+                              supplier?.state === "ok"
+                                ? supplier.projects[q.id]
+                                : undefined
+                            }
+                          />
                         </td>
                         <td data-label="Total HTVA" className="dash-num">
                           {money(q.total)}
@@ -764,6 +827,8 @@ export function DashboardView({
               </p>
             )}
           </section>
+
+          {supplier && <SupplierOrdersSection block={supplier} />}
 
           {preparing.length > 0 && (
             <section

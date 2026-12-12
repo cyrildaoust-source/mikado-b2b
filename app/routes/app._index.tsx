@@ -3,7 +3,11 @@ import {
   useActionData,
   type LoaderFunctionArgs,
 } from "react-router";
-import { canCreateQuotes, context, ownerScope } from "../services/context.server";
+import {
+  canCreateQuotes,
+  context,
+  ownerScope,
+} from "../services/context.server";
 import { loadDashboard } from "../services/dashboard.server";
 import {
   acceptedHistory,
@@ -18,6 +22,13 @@ import { pageTitle } from "../domain/brand";
 import { firmMissing, getFirm } from "../services/firm.server";
 import { loadFeed } from "../services/account.server";
 import { isFeedActor } from "../domain/account";
+import {
+  projectPurchase,
+  supplierOrders,
+  type ProjectPurchase,
+  type SupplierBlock,
+} from "../domain/supplier-orders";
+import type { Dashboard } from "../services/dashboard.server";
 
 // Accueil. Outil pro : le tableau de bord du compte. Dans l'admin Shopify,
 // l'accueil reste la liste des devis, comme avant.
@@ -31,9 +42,13 @@ export async function loader(args: LoaderFunctionArgs) {
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
   const url = new URL(args.request.url);
   const who = url.searchParams.get("qui");
+  const dashboard = await loadDashboard(c.shop, ownerScope(c), c.admin, c.demo);
   return {
     kind: "dashboard" as const,
-    dashboard: await loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),
+    dashboard,
+    // Commandes fournisseurs (Cyril, 13/12/2026) : l'équipe seule.
+    supplier:
+      c.user?.role === "admin" ? await loadSupplier(c.demo, dashboard) : null,
     // Classe et remise : pour une architecte, et en démo pour voir le bloc.
     tier: architect
       ? await architectStatus(c.shop, architect.id)
@@ -66,12 +81,46 @@ export async function loader(args: LoaderFunctionArgs) {
   };
 }
 
+/** Bons de commande Shopify, en lecture seule (version 2026-10 de l'API). */
+async function loadSupplier(
+  demo: boolean,
+  dashboard: Dashboard,
+): Promise<SupplierBlock> {
+  const { demoPurchaseOrders, readPurchaseOrders, PURCHASE_API_VERSION } =
+    await import("../services/supplier-orders.server");
+  let result;
+  if (demo)
+    result = {
+      state: "ok" as const,
+      orders: demoPurchaseOrders(),
+      truncated: false,
+    };
+  else {
+    const { standaloneAdmin } = await import("../services/admin-client.server");
+    result = await readPurchaseOrders(standaloneAdmin(PURCHASE_API_VERSION));
+  }
+  if (result.state !== "ok") return result;
+  const projects: Record<number, ProjectPurchase> = {};
+  for (const q of dashboard.quotes) {
+    const p = projectPurchase(q.skus, result.orders);
+    if (p) projects[q.id] = p;
+  }
+  return {
+    state: "ok",
+    summary: supplierOrders(result.orders),
+    truncated: result.truncated,
+    projects,
+  };
+}
+
 /** Démo : les classes de la base locale, avec le chiffre de tous les devis. */
 async function demoStatus(shop: string) {
   const classes = await listClasses();
   if (!classes.length) return null;
   const now = new Date();
-  const all = [...(await acceptedHistory(shop, null, now, true)).values()].flat();
+  const all = [
+    ...(await acceptedHistory(shop, null, now, true)).values(),
+  ].flat();
   return loyaltyStatus(classes, null, all, null, now);
 }
 
@@ -90,6 +139,7 @@ export default function Home() {
       firmMissing={data.firmMissing}
       house={data.house}
       feed={data.feed}
+      supplier={data.supplier}
       error={result && "error" in result ? result.error : undefined}
     />
   );

@@ -69,6 +69,8 @@ export type DashboardQuote = {
   progress: ProjectOrders["progress"] | null;
   /** Dernier retour du client sans acceptation, s'il est plus récent que la version. */
   feedbackAt: string | null;
+  /** Références retenues d'un devis accepté ou commandé, pour les bons fournisseurs. */
+  skus: string[];
 };
 
 export type Dashboard = {
@@ -287,7 +289,11 @@ export async function loadDashboard(
     const variants = selectedLines(state)
       .map((l) => l.variantId)
       .filter((v): v is string => !!v);
-    return [{ q, st, state, variants }];
+    const skus =
+      st === "accepted" || st === "ordered"
+        ? [...new Set(selectedLines(state).map((l) => l.sku.trim()).filter(Boolean))]
+        : [];
+    return [{ q, st, state, variants, skus }];
   });
 
   // Les délais ne servent qu'aux devis encore ouverts ou commandés.
@@ -334,7 +340,7 @@ export async function loadDashboard(
   let sentTotal = 0,
     orderedTotal = 0,
     followUps = 0;
-  const quotes = parsed.map(({ q, st, state, variants }): DashboardQuote => {
+  const quotes = parsed.map(({ q, st, state, variants, skus }): DashboardQuote => {
     counts[st]++;
     const total = totals(state).total;
     const released = q.revisions.find(
@@ -402,6 +408,7 @@ export async function loadDashboard(
         q.feedbacks[0] && q.feedbacks[0].revisionId === q.revisions[0]?.id
           ? q.feedbacks[0].createdAt.toISOString()
           : null,
+      skus,
     };
   });
   return {
