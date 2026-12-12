@@ -26,6 +26,7 @@ import moodboardEditeurCss from "./styles/moodboard-editeur.css?url";
 import carnetCss from "./styles/carnet.css?url";
 import verificationCss from "./styles/verification.css?url";
 import presentationsEcranCss from "./styles/presentations-ecran.css?url";
+import finitionUiCss from "./styles/finition-ui.css?url";
 import {
   Links,
   Meta,
@@ -87,6 +88,8 @@ const STYLES = {
     // Vérification du devis : ce qui a changé au catalogue (10/12/2026).
     verificationCss,
     presentationsEcranCss,
+    // Audit UI du 12/12/2026 : formes uniques (états vides, cartes, libellés).
+    finitionUiCss,
   ],
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss],
 };
