@@ -90,8 +90,9 @@ export default function ConfirmAcceptance() {
     <main className="confirm-page">
       <h1>Confirmer votre accord</h1>
       <p>
-        Votre accord ferme sera enregistré sur la proposition de {d.from}. La
-        commande ne peut ensuite être ni annulée ni modifiée.
+        {d.consumer
+          ? `Votre accord sera enregistré sur la proposition de ${d.from}. Les articles fabriqués à votre demande ne peuvent plus être annulés ; pour les autres, le droit de rétractation de 14 jours s'applique.`
+          : `Votre accord ferme sera enregistré sur la proposition de ${d.from}. La commande ne peut ensuite être ni annulée ni modifiée.`}
       </p>
       <dl>
         <dt>Référence</dt>

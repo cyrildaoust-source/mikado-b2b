@@ -37,6 +37,8 @@ export async function handleSignup(
   const form = Object.fromEntries(await request.formData());
   // Champ piège : invisible pour une personne, rempli par un robot.
   if (form.website) return { done: "received" };
+  if (form.terms !== "on")
+    return { error: "Acceptez les conditions d'utilisation pour créer votre accès." };
   try {
     await createReferralRequest(referrer, form, clientIp(request));
     return { done: "received" };

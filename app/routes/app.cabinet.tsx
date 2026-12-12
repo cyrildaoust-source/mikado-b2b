@@ -185,6 +185,7 @@ export async function action({ request }: ActionFunctionArgs) {
         phone: form.get("phone") ?? "",
         email: form.get("email") ?? "",
         website: form.get("website") ?? "",
+        salesTermsUrl: form.get("salesTermsUrl") ?? "",
       },
       t.own
         ? { lockIdentity: true }
@@ -472,6 +473,20 @@ export default function Cabinet() {
           <label>
             <Optional>Site web</Optional>
             <input name="website" defaultValue={firm.website} maxLength={250} />
+          </label>
+          <label>
+            <Optional>Lien vers vos conditions de vente</Optional>
+            <input
+              name="salesTermsUrl"
+              type="url"
+              defaultValue={firm.salesTermsUrl}
+              maxLength={300}
+              placeholder="https://"
+            />
+            <span className="muted">
+              Votre client les accepte en donnant son accord. Sans lien, il
+              accepte les conditions indiquées dans votre proposition.
+            </span>
           </label>
           <h2 className="cabinet-sub">Compte bancaire</h2>
           <div className="cabinet-row">

@@ -209,6 +209,16 @@ export function SignupPage({
                 Site web
                 <input name="website" tabIndex={-1} autoComplete="off" />
               </label>
+              <label className="signup-terms">
+                <input type="checkbox" name="terms" required />
+                <span>
+                  J'ai lu et j'accepte les{" "}
+                  <a href="/conditions" target="_blank" rel="noreferrer">
+                    conditions d'utilisation
+                  </a>{" "}
+                  de Mikado Pro, y compris le suivi de l'utilisation.
+                </span>
+              </label>
               {result && "error" in result && (
                 <p role="alert" className="error">
                   {result.error}

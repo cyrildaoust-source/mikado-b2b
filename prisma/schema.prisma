@@ -377,6 +377,10 @@ model ReferralRequest {
   status     String    @default("open")
   userId     Int?
   ip         String    @default("")
+  /// Conditions d'utilisation acceptées à l'inscription (case obligatoire,
+  /// Cyril, 12/12/2026) : version (TERMS_VERSION) et heure ; vides avant.
+  termsVersion    String    @default("")
+  termsAcceptedAt DateTime?
   createdAt  DateTime  @default(now())
   handledAt  DateTime?
 
@@ -394,6 +398,9 @@ model FirmProfile {
   phone       String   @default("")
   email       String   @default("")
   website     String   @default("")
+  /// Lien vers les conditions de vente du bureau (textes juridiques validés
+  /// par Cyril le 12/12/2026) ; vide : celles indiquées dans la proposition.
+  salesTermsUrl String @default("")
   /// Faux : numéro d'entreprise sans TVA active (indépendant en franchise,
   /// Cyril, 03/12/2026). Le PDF écrit alors « N° d'entreprise ».
   vatActive   Boolean  @default(true)

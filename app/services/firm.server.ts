@@ -60,6 +60,13 @@ export const firmSchema = z
     phone: z.string().trim().max(40),
     email: z.union([z.literal(""), z.string().trim().email().max(250)]),
     website: z.string().trim().max(250),
+    // Conditions de vente du bureau, montrées à son client à l'accord.
+    salesTermsUrl: z
+      .string()
+      .trim()
+      .max(300)
+      .default("")
+      .refine((v) => !v || /^https:\/\/[^\s]+\.[^\s]+$/i.test(v), "Lien des conditions de vente : une adresse en https://."),
   })
   .transform((f) => {
     const postalCode = normalizePostalCode(f.country, f.postalCode);
@@ -97,6 +104,7 @@ const empty = {
   phone: "",
   email: "",
   website: "",
+  salesTermsUrl: "",
 };
 
 /**
@@ -127,6 +135,7 @@ export async function getFirm(userId: number): Promise<Firm> {
       phone: true,
       email: true,
       website: true,
+      salesTermsUrl: true,
       vatActive: true,
       logoMime: true,
       updatedAt: true,
