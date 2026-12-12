@@ -50,7 +50,9 @@ function orderVendors(vendors: string[]) {
     const i = PRIORITY_VENDORS.findIndex((p) => norm(p) === norm(v));
     return i < 0 ? PRIORITY_VENDORS.length : i;
   };
-  return [...vendors].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "fr"));
+  return [...vendors].sort(
+    (a, b) => rank(a) - rank(b) || a.localeCompare(b, "fr"),
+  );
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -74,7 +76,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     };
   }
   const url = new URL(request.url);
-  await applyPresets(c.admin).catch((e) => console.error("[échantillons] préréglage", e));
+  await applyPresets(c.admin).catch((e) =>
+    console.error("[échantillons] préréglage", e),
+  );
   const vendors = orderVendors(await allVendors(c.admin).catch(() => []));
   const asked = url.searchParams.get("marque") || "";
   const vendor = vendors.find((v) => v === asked) || vendors[0] || "";
@@ -84,10 +88,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
     stockCounts(),
   ]);
   const held = new Map(stock.map((r) => [r.key, r]));
-  const shown = new Set((proposals ?? []).map((p) => stockKey(p.model, p.finish)));
+  const shown = new Set(
+    (proposals ?? []).map((p) => stockKey(p.model, p.finish)),
+  );
   const list = (proposals ?? []).map((p) => {
     const h = held.get(stockKey(p.model, p.finish));
-    return { ...p, held: !!h, reference: h?.reference ?? "", note: h?.note ?? "" };
+    return {
+      ...p,
+      held: !!h,
+      reference: h?.reference ?? "",
+      note: h?.note ?? "",
+    };
   });
   return {
     admin: true as const,
@@ -97,7 +108,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     list,
     manual: stock
       .filter((r) => !shown.has(r.key))
-      .map((r) => ({ id: r.id, model: r.model, finish: r.finish, kind: parseKind(r.kind), reference: r.reference, note: r.note })),
+      .map((r) => ({
+        id: r.id,
+        model: r.model,
+        finish: r.finish,
+        kind: parseKind(r.kind),
+        reference: r.reference,
+        note: r.note,
+      })),
   };
 }
 
@@ -108,21 +126,39 @@ export async function action({ request }: ActionFunctionArgs) {
   const intent = form.get("intent");
   const vendor = String(form.get("vendor") || "");
   if (intent === "save") {
-    if (!vendor) return data({ error: "Choisissez une marque." }, { status: 400 });
+    if (!vendor)
+      return data({ error: "Choisissez une marque." }, { status: 400 });
     const shown = await vendorProposals(c.admin, vendor).catch(() => null);
-    if (!shown) return data({ error: "Shopify n'a pas répondu. Réessayez dans un instant." }, { status: 503 });
-    const r = await saveChecked(vendor, shown, parseChecked(form.get("checked")));
-    return { ok: `Liste ${vendor} enregistrée : ${r.added} ajouté${r.added > 1 ? "s" : ""}, ${r.removed} retiré${r.removed > 1 ? "s" : ""}.` };
+    if (!shown)
+      return data(
+        { error: "Shopify n'a pas répondu. Réessayez dans un instant." },
+        { status: 503 },
+      );
+    const r = await saveChecked(
+      vendor,
+      shown,
+      parseChecked(form.get("checked")),
+    );
+    return {
+      ok: `Liste ${vendor} enregistrée : ${r.added} ajouté${r.added > 1 ? "s" : ""}, ${r.removed} retiré${r.removed > 1 ? "s" : ""}.`,
+    };
   }
   if (intent === "add") {
     const input = parseStockInput(Object.fromEntries(form));
-    if (!input) return data({ error: "Indiquez au moins la couleur ou la finition." }, { status: 400 });
+    if (!input)
+      return data(
+        { error: "Indiquez au moins la couleur ou la finition." },
+        { status: 400 },
+      );
     await addStock(input);
-    return { ok: `${input.model ? `${input.model} · ` : ""}${input.finish} ajouté.` };
+    return {
+      ok: `${input.model ? `${input.model} · ` : ""}${input.finish} ajouté.`,
+    };
   }
   if (intent === "remove") {
     const id = Number(form.get("id"));
-    if (!Number.isSafeInteger(id)) return data({ error: "Ligne introuvable." }, { status: 400 });
+    if (!Number.isSafeInteger(id))
+      return data({ error: "Ligne introuvable." }, { status: 400 });
     await removeStock(id);
     return { ok: "Échantillon retiré de la liste." };
   }
@@ -134,7 +170,10 @@ export default function SamplesInStore() {
   return d.admin ? <AdminList d={d} /> : <ArchitectList rows={d.rows} />;
 }
 
-type AdminData = Extract<ReturnType<typeof useLoaderData<typeof loader>>, { admin: true }>;
+type AdminData = Extract<
+  ReturnType<typeof useLoaderData<typeof loader>>,
+  { admin: true }
+>;
 type Row = AdminData["list"][number];
 
 function groupBy<T>(items: T[], key: (t: T) => string) {
@@ -148,7 +187,9 @@ function AdminList({ d }: { d: AdminData }) {
   const busy = useNavigation().state !== "idle";
   const submit = useSubmit();
   const k = (p: Proposal) => stockKey(p.model, p.finish);
-  const [checked, setChecked] = useState(() => new Set(d.list.filter((r) => r.held).map(k)));
+  const [checked, setChecked] = useState(
+    () => new Set(d.list.filter((r) => r.held).map(k)),
+  );
   const [base, setBase] = useState(d.vendor + d.list.length);
   // Nouvelle marque ou liste rechargée : les cases repartent de la base.
   if (base !== d.vendor + d.list.length) {
@@ -168,7 +209,8 @@ function AdminList({ d }: { d: AdminData }) {
   // Cartes de tissu et morceaux de tapis d'abord, ouverts ; les finitions
   // ensuite, repliées (12/12/2026 : les tissus Vitra se perdaient en bas).
   const isFabric = ([group, rows]: [string, Row[]]) =>
-    rows.some((r) => r.kind === "carte" || r.kind === "morceau") || /tissu|revetement|coussin/.test(norm(group));
+    rows.some((r) => r.kind === "carte" || r.kind === "morceau") ||
+    /tissu|revetement|coussin/.test(norm(group));
   const allGroups = groupBy(shown, (r) => r.group);
   const fabricGroups = allGroups.filter(isFabric);
   const otherGroups = allGroups.filter((g) => !isFabric(g));
@@ -186,16 +228,16 @@ function AdminList({ d }: { d: AdminData }) {
     rows.forEach((r) => (on ? next.add(k(r)) : next.delete(k(r))));
     setChecked(next);
   };
-  const changed =
-    d.list.some((r) => r.held !== checked.has(k(r)));
+  const changed = d.list.some((r) => r.held !== checked.has(k(r)));
   return (
     <main className="workspace samples-page stock-page">
       <header className="list-header">
         <div>
           <h1>Échantillons au magasin</h1>
           <p className="muted">
-            Cochez ce que vous avez en main. Les architectes voient la liste, et la fiche du
-            catalogue indique quand la finition choisie est au magasin.
+            Cochez ce que vous avez en main. Les architectes voient la liste, et
+            la fiche du catalogue indique quand la finition choisie est au
+            magasin.
           </p>
         </div>
         <Link to="/app/echantillons" className="button">
@@ -243,12 +285,15 @@ function AdminList({ d }: { d: AdminData }) {
       )}
       {d.unreadable ? (
         <p className="error" role="alert">
-          Shopify n'a pas répondu pour {d.vendor}. Rechargez la page dans un instant.
+          Shopify n'a pas répondu pour {d.vendor}. Rechargez la page dans un
+          instant.
         </p>
       ) : !d.list.length ? (
         <section className="list-card empty-state">
           <p>
-            <strong>Aucune couleur ni finition à proposer pour {d.vendor}.</strong>
+            <strong>
+              Aucune couleur ni finition à proposer pour {d.vendor}.
+            </strong>
           </p>
           <p className="muted">Ajoutez vos échantillons à la main, plus bas.</p>
         </section>
@@ -266,7 +311,12 @@ function AdminList({ d }: { d: AdminData }) {
               JSON.stringify(
                 d.list
                   .filter((r) => checked.has(k(r)))
-                  .map((r) => ({ model: r.model, finish: r.finish, group: r.group, kind: r.kind })),
+                  .map((r) => ({
+                    model: r.model,
+                    finish: r.finish,
+                    group: r.group,
+                    kind: r.kind,
+                  })),
               ),
             );
             submit(fd, { method: "post", preventScrollReset: true });
@@ -281,14 +331,20 @@ function AdminList({ d }: { d: AdminData }) {
               aria-label="Chercher un modèle ou une couleur"
             />
             <label className="check">
-              <input type="checkbox" checked={onlyHeld} onChange={(e) => setOnlyHeld(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={onlyHeld}
+                onChange={(e) => setOnlyHeld(e.target.checked)}
+              />
               Seulement ceux que j'ai
             </label>
             {shown.length > 0 && (
               <button
                 type="button"
                 className="text-button"
-                onClick={() => toggle(shown, !shown.every((r) => checked.has(k(r))))}
+                onClick={() =>
+                  toggle(shown, !shown.every((r) => checked.has(k(r))))
+                }
               >
                 {shown.every((r) => checked.has(k(r)))
                   ? `Tout décocher (${shown.length})`
@@ -297,73 +353,108 @@ function AdminList({ d }: { d: AdminData }) {
             )}
           </div>
           <p className="muted stock-count">
-            {checked.size} en main sur {d.list.length} {d.list.some((r) => r.model) ? "modèles et couleurs" : "finitions"}
+            {checked.size} en main sur {d.list.length}{" "}
+            {d.list.some((r) => r.model) ? "modèles et couleurs" : "finitions"}
             {changed ? " · pas encore enregistré" : ""}
           </p>
           <div className="stock-groups">
             {sections.map((sec) => (
-              <section key={sec.title} className="stock-section" aria-label={sec.title}>
-                {sections.length > 1 && <h2 className="stock-section-title">{sec.title}</h2>}
+              <section
+                key={sec.title}
+                className="stock-section"
+                aria-label={sec.title}
+              >
+                {sections.length > 1 && (
+                  <h2 className="stock-section-title">{sec.title}</h2>
+                )}
                 <div className="list-card stock-group-list">
-                {sec.groups.map(([group, rows]) => {
-                  const all = rows.every((r) => checked.has(k(r)));
-                  const some = rows.filter((r) => checked.has(k(r))).length;
-                  return (
-                    <details key={group} className="stock-group" open={sec.open || !!q || groups.length <= 3}>
-                      <summary>
-                        <strong>{group}</strong>
-                        <span className="muted">
-                          {some ? `${some} / ${rows.length}` : rows.length}
-                        </span>
-                      </summary>
-                      <button type="button" className="text-button" onClick={() => toggle(rows, !all)}>
-                        {all ? "Tout décocher" : "Tout cocher"}
-                      </button>
-                      <ul>
-                        {rows.map((r) => (
-                          <li key={k(r)}>
-                            <label className="check">
-                              <input
-                                type="checkbox"
-                                checked={checked.has(k(r))}
-                                onChange={(e) => toggle([r], e.target.checked)}
-                              />
-                              {r.finish}
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  );
-                })}
+                  {sec.groups.map(([group, rows]) => {
+                    const all = rows.every((r) => checked.has(k(r)));
+                    const some = rows.filter((r) => checked.has(k(r))).length;
+                    return (
+                      <details
+                        key={group}
+                        className="stock-group"
+                        open={sec.open || !!q || groups.length <= 3}
+                      >
+                        <summary>
+                          <strong>{group}</strong>
+                          <span className="muted">
+                            {some ? `${some} / ${rows.length}` : rows.length}
+                          </span>
+                        </summary>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => toggle(rows, !all)}
+                        >
+                          {all ? "Tout décocher" : "Tout cocher"}
+                        </button>
+                        <ul>
+                          {rows.map((r) => (
+                            <li key={k(r)}>
+                              <label className="check">
+                                <input
+                                  type="checkbox"
+                                  checked={checked.has(k(r))}
+                                  onChange={(e) =>
+                                    toggle([r], e.target.checked)
+                                  }
+                                />
+                                {r.finish}
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    );
+                  })}
                 </div>
               </section>
             ))}
-            {!groups.length && <p className="muted">Rien ne correspond à « {q} ».</p>}
+            {!groups.length && (
+              <p className="muted">Rien ne correspond à « {q} ».</p>
+            )}
           </div>
           <div className="stock-save">
             <button type="submit" disabled={busy || !changed}>
-              {busy ? "Enregistrement…" : changed ? "Enregistrer la liste" : "Liste enregistrée"}
+              {busy
+                ? "Enregistrement…"
+                : changed
+                  ? "Enregistrer la liste"
+                  : "Liste enregistrée"}
             </button>
           </div>
         </Form>
       )}
-      <section className="list-card stock-manual" aria-labelledby="stock-manual">
+      <section
+        className="list-card stock-manual"
+        aria-labelledby="stock-manual"
+      >
         <h2 id="stock-manual">Ajouter à la main</h2>
         <p className="muted">
-          Pour un échantillon absent de la liste : un nuancier, une liasse de tissus, une couleur
-          pas encore au catalogue.
+          Pour un échantillon absent de la liste : un nuancier, une liasse de
+          tissus, une couleur pas encore au catalogue.
         </p>
         <Form method="post" className="stock-add">
           <input type="hidden" name="intent" value="add" />
           <input type="hidden" name="vendor" value={d.vendor} />
           <label>
             Modèle ou collection
-            <input name="model" maxLength={150} placeholder="Ex. Lucens (vide : toute la marque)" />
+            <input
+              name="model"
+              maxLength={150}
+              placeholder="Ex. Lucens (vide : toute la marque)"
+            />
           </label>
           <label>
             Couleur ou finition
-            <input name="finish" required maxLength={200} placeholder="Ex. Acier" />
+            <input
+              name="finish"
+              required
+              maxLength={200}
+              placeholder="Ex. Acier"
+            />
           </label>
           <label>
             Type
@@ -381,7 +472,11 @@ function AdminList({ d }: { d: AdminData }) {
           </label>
           <label>
             Note
-            <input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
+            <input
+              name="note"
+              maxLength={300}
+              placeholder="Ex. dans le tiroir du bas"
+            />
           </label>
           <button type="submit" disabled={busy || !d.vendor}>
             Ajouter
@@ -417,7 +512,15 @@ function AdminList({ d }: { d: AdminData }) {
   );
 }
 
-type ArchRow = { id: number; vendor: string; model: string; finish: string; group: string; kind: StockKind; note: string };
+type ArchRow = {
+  id: number;
+  vendor: string;
+  model: string;
+  finish: string;
+  group: string;
+  kind: StockKind;
+  note: string;
+};
 
 function ArchitectList({ rows }: { rows: ArchRow[] }) {
   const [q, setQ] = useState("");
@@ -433,8 +536,9 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
         <div>
           <h1>Échantillons au magasin</h1>
           <p className="muted">
-            Ce que nous avons en main au magasin d'Uccle. Pour en emprunter, choisissez la finition sur la
-            fiche du catalogue, ajoutez-la à votre sélection et demandez l'échantillon.
+            Ce que nous avons en main au magasin d'Uccle. Pour en emprunter,
+            choisissez la finition sur la fiche du catalogue, ajoutez-la à votre
+            sélection et demandez l'échantillon.
           </p>
         </div>
         <Link to="/app/echantillons" className="button">
@@ -447,7 +551,8 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
             <strong>La liste est en préparation.</strong>
           </p>
           <p className="muted">
-            Écrivez à shop@mikadodeco.be pour savoir si un échantillon est au magasin.
+            Écrivez à shop@mikadodeco.be pour savoir si un échantillon est au
+            magasin.
           </p>
         </section>
       ) : (
@@ -461,30 +566,44 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
               aria-label="Chercher un échantillon"
             />
           </div>
-          {!vendors.length && <p className="muted">Rien ne correspond à « {q} ».</p>}
-          <div className="stock-groups">
-            {vendors.map(([vendor, list]) => (
-              <section key={vendor} className="list-card stock-vendor" aria-label={vendor}>
-                <h2>
-                  {vendor} <span className="muted">{list.length}</span>
-                </h2>
-                {groupBy(list, (r) => r.group || r.model || "Finitions").map(([group, items]) => (
-                  <div key={group} className="stock-line">
-                    <strong>
-                      {items[0].model && (items[0].kind === "morceau" || items[0].kind === "carte") ? (
-                        <Link to={`/app/catalogue?marque=${encodeURIComponent(vendor)}&q=${encodeURIComponent(items[0].model)}`}>
-                          {group}
-                        </Link>
-                      ) : (
-                        group
-                      )}
-                    </strong>
-                    <span>{items.map((i) => i.finish).join(" · ")}</span>
-                  </div>
-                ))}
-              </section>
-            ))}
-          </div>
+          {!vendors.length && (
+            <p className="muted">Rien ne correspond à « {q} ».</p>
+          )}
+          {vendors.length > 0 && (
+            <div className="list-card stock-vendors">
+              {vendors.map(([vendor, list]) => (
+                <section
+                  key={vendor}
+                  className="stock-vendor"
+                  aria-label={vendor}
+                >
+                  <h2>
+                    {vendor} <span className="muted">{list.length}</span>
+                  </h2>
+                  {groupBy(list, (r) => r.group || r.model || "Finitions").map(
+                    ([group, items]) => (
+                      <div key={group} className="stock-line">
+                        <strong>
+                          {items[0].model &&
+                          (items[0].kind === "morceau" ||
+                            items[0].kind === "carte") ? (
+                            <Link
+                              to={`/app/catalogue?marque=${encodeURIComponent(vendor)}&q=${encodeURIComponent(items[0].model)}`}
+                            >
+                              {group}
+                            </Link>
+                          ) : (
+                            group
+                          )}
+                        </strong>
+                        <span>{items.map((i) => i.finish).join(" · ")}</span>
+                      </div>
+                    ),
+                  )}
+                </section>
+              ))}
+            </div>
+          )}
         </>
       )}
     </main>
