@@ -1,3 +1,4 @@
+import { csvCell } from "./site-sheet";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
  * marque par marque. La liste se remplit depuis le catalogue : pour un tapis
@@ -238,11 +239,12 @@ export function stockCsv(
   vendor: string,
   rows: (Proposal & { held: boolean; reference?: string; note?: string })[],
 ) {
-  const cell = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   const head = ["Marque", "Collection / groupe", "Modèle", "Coloris / finition", "Type d'échantillon", "En main (oui/non)", "Référence", "Note"];
   const lines = rows.map((r) =>
     [vendor, r.group, r.model, r.finish, KIND_LABELS[r.kind], r.held ? "oui" : "", r.reference ?? "", r.note ?? ""]
-      .map(cell)
+      // Même cellule que le bordereau : une valeur qui commence par = + - @
+      // n'est pas lue comme une formule par Excel (audit du 12/12/2026).
+      .map(csvCell)
       .join(";"),
   );
   return "﻿" + [head.join(";"), ...lines].join("\r\n") + "\r\n";

@@ -70,3 +70,17 @@ test("page client : franchise et client professionnel passent, pas le numéro du
   assert.equal(JSON.stringify(c).includes("BE0123456749"), false);
   assert.equal(fromClientQuote(c).vatFranchise, true);
 });
+
+test("franchise : Shopify et la facture comptent la TVA belge (mikadoTotals)", async () => {
+  const { mikadoTotals } = await import("../app/domain/quote");
+  const { billingMilestones } = await import("../app/domain/billing");
+  const fr = quote(true);
+  const m = mikadoTotals(fr);
+  assert.deepEqual(m, fiscalTotals(quote(false)));
+  assert.equal(m.tax > 0, true);
+  // La ventilation par jalon reste possible, TVA comprise.
+  const ms = billingMilestones({ ...fr, payment: "deposit", depositPercent: 30, vatFranchise: false });
+  assert.equal(ms.length, 2);
+  assert.equal(ms.reduce((n, x) => n + x.amount, 0), m.gross);
+  assert.equal(ms.reduce((n, x) => n + x.tax, 0), m.tax);
+});

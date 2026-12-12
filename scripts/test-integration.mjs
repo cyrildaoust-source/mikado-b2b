@@ -2,6 +2,7 @@
 // supprimé à la fin. TEST_DATABASE_URL pointe vers une base de test, jamais la production.
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 
 const base = process.env.TEST_DATABASE_URL;
 if (!base) {
@@ -21,6 +22,11 @@ const env = {
 const run = (args) =>
   spawnSync(process.execPath, args, { env, stdio: "inherit" }).status;
 try {
+  // Tous les fichiers du dossier : un test ajouté tourne sans retoucher ce script.
+  const files = readdirSync("tests/integration")
+    .filter((f) => f.endsWith(".test.ts"))
+    .sort()
+    .map((f) => `tests/integration/${f}`);
   for (const args of [
     ["node_modules/prisma/build/index.js", "migrate", "deploy"],
     [
@@ -28,35 +34,7 @@ try {
       "tsx",
       "--test",
       "--test-concurrency=1",
-      "tests/integration/persistence.test.ts",
-      "tests/integration/pro-access.test.ts",
-      "tests/integration/share.test.ts",
-      "tests/integration/decision.test.ts",
-      "tests/integration/login-throttle.test.ts",
-      "tests/integration/referral.test.ts",
-      "tests/integration/referral-credit.test.ts",
-      "tests/integration/purge.test.ts",
-      "tests/integration/orders.test.ts",
-      "tests/integration/activity.test.ts",
-      "tests/integration/office.test.ts",
-      "tests/integration/admin-owner.test.ts",
-      "tests/integration/firm-lock.test.ts",
-      "tests/integration/password-reset.test.ts",
-      "tests/integration/invite-revocation.test.ts",
-      "tests/integration/referral-privacy.test.ts",
-      "tests/integration/price-source.test.ts",
-      "tests/integration/archive-paid.test.ts",
-      "tests/integration/catalog-product.test.ts",
-      "tests/integration/jobs.test.ts",
-      "tests/integration/sessions.test.ts",
-      "tests/integration/signup-neutral.test.ts",
-      "tests/integration/retention.test.ts",
-      "tests/integration/office-rights.test.ts",
-      "tests/integration/project-export.test.ts",
-  "tests/integration/outbox.test.ts",
-  "tests/integration/reminders.test.ts",
-      "tests/integration/carnets.test.ts",
-      "tests/integration/reset.test.ts",
+      ...files,
     ],
   ]) {
     const status = run(args);

@@ -132,10 +132,14 @@ test("constat 23 : un tiers qui a le lien de la proposition ne peut ni engager n
   assert.equal((await peekConfirmation(token, "x".repeat(43))).status, "invalid");
   // Le vrai client fait sa propre demande et la confirme : la demande du tiers ne bloque rien.
   await requestAcceptance(token, form());
+  // Audit du 12/12/2026 : une seule demande ouverte par lien, la plus récente.
+  // L'e-mail du tiers ne peut plus être cliqué par erreur par le client.
+  assert.equal((await peekConfirmation(token, box.secretOf(box.sent[0]))).status, "expired");
   const d = await confirmAcceptance(token, box.secretOf(box.sent[1]));
   assert.equal(d.clientLastName, "Dupont");
   // La demande du tiers, même suivie plus tard par le client, ne crée pas un second accord.
-  await assert.rejects(() => confirmAcceptance(token, box.secretOf(box.sent[0])), /déjà reçu une réponse/);
+  // (Depuis le 12/12/2026, elle a expiré dès la demande du client.)
+  await assert.rejects(() => confirmAcceptance(token, box.secretOf(box.sent[0])), /expiré/);
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 1);
 });
 

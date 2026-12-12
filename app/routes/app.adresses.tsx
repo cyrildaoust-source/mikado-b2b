@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { context } from "../services/context.server";
 import { placeAddress, placesEnabled, suggestAddresses } from "../services/places.server";
+import { publicMessage } from "../services/errors.server";
 
 /**
  * Recherche d'adresse (Google Places) pour les champs d'adresse de l'outil :
@@ -19,7 +20,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return Response.json({ enabled: true, suggestions });
   } catch (e) {
     return Response.json(
-      { enabled: true, suggestions: [], error: e instanceof Error ? e.message : "Recherche indisponible." },
+      { enabled: true, suggestions: [], error: publicMessage(e, "adresses", "Recherche indisponible.") },
       { status: 502 },
     );
   }

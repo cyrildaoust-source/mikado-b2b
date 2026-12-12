@@ -2,14 +2,28 @@ import { createCookieSessionStorage, redirect } from "react-router";
 import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 
-function scryptAsync(password: string, salt: Buffer, keylen: number) {
+/**
+ * Coût scrypt : « scrypt » = réglage par défaut de Node (N = 2^14), gardé pour
+ * lire les anciennes empreintes ; « scrypt17 » = N = 2^17, r = 8, p = 1, le
+ * minimum OWASP (audit du 12/12/2026). Une ancienne empreinte est refaite à
+ * la connexion suivante.
+ */
+const COST = { scrypt: 1 << 14, scrypt17: 1 << 17 } as const;
+type Kind = keyof typeof COST;
+
+function scryptAsync(password: string, salt: Buffer, keylen: number, kind: Kind) {
   return new Promise<Buffer>((resolve, reject) =>
-    scrypt(password, salt, keylen, (err, key) =>
-      err ? reject(err) : resolve(key),
+    scrypt(
+      password,
+      salt,
+      keylen,
+      { N: COST[kind], r: 8, p: 1, maxmem: 256 * 1024 * 1024 },
+      (err, key) => (err ? reject(err) : resolve(key)),
     ),
   );
 }
@@ -66,22 +80,26 @@ function sessions() {
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16),
-    key = await scryptAsync(password, salt, 64);
-  return `scrypt$${salt.toString("base64")}$${key.toString("base64")}`;
+    key = await scryptAsync(password, salt, 64, "scrypt17");
+  return `scrypt17$${salt.toString("base64")}$${key.toString("base64")}`;
 }
 
 export async function verifyPassword(password: string, stored: string | null) {
   if (!stored) return false;
   const [kind, salt, key] = stored.split("$");
-  if (kind !== "scrypt" || !salt || !key) return false;
+  if (!Object.hasOwn(COST, kind) || !salt || !key) return false;
   const expected = Buffer.from(key, "base64"),
     actual = await scryptAsync(
       password,
       Buffer.from(salt, "base64"),
       expected.length,
+      kind as Kind,
     );
   return timingSafeEqual(expected, actual);
 }
+
+/** Empreinte au coût d'avant : à refaire quand le mot de passe est connu. */
+export const weakHash = (stored: string | null) => !!stored?.startsWith("scrypt$");
 
 export function passwordProblem(password: string) {
   if (password.length < 10)
@@ -126,7 +144,7 @@ export async function retireOtherAdmins() {
   if (!owner) return 0;
   const done = await db.user.updateMany({
     where: { role: "admin", email: { not: owner }, active: true },
-    data: { active: false },
+    data: { active: false, sessionVersion: { increment: 1 } },
   });
   return done.count;
 }
@@ -175,7 +193,7 @@ export async function requireUser(request: Request) {
 // Empreinte factice : un e-mail inconnu coûte le même calcul qu'un vrai compte,
 // la durée de la réponse ne dit pas si l'adresse existe.
 const DUMMY_HASH =
-  "scrypt$" + Buffer.alloc(16).toString("base64") + "$" + Buffer.alloc(64).toString("base64");
+  "scrypt17$" + Buffer.alloc(16).toString("base64") + "$" + Buffer.alloc(64).toString("base64");
 
 /** Limitation des essais de connexion (fenêtre de 15 minutes). */
 export const THROTTLE = {
@@ -225,23 +243,39 @@ function throttleKeys(request: Request, email: string) {
   ];
 }
 
-async function lockedOut(request: Request, email: string) {
-  const rows = await db.authThrottle.findMany({
-    where: { key: { in: throttleKeys(request, email).map((k) => k.key) } },
+/**
+ * Compte l'essai AVANT de vérifier le mot de passe, sous verrou de ligne :
+ * cent essais envoyés en même temps ne passent plus tous le contrôle avant
+ * que le premier échec soit écrit (audit du 12/12/2026). Refuse sans compter
+ * si une clé est déjà verrouillée. Rend la fonction qui rend l'essai quand le
+ * mot de passe est bon.
+ */
+async function reserveAttempt(request: Request, email: string) {
+  const keys = throttleKeys(request, email);
+  const allowed = await db.$transaction(async (tx) => {
+    for (const { key } of keys)
+      await tx.$executeRaw`INSERT INTO "AuthThrottle" ("key", "failures", "windowStart") VALUES (${key}, 0, now()) ON CONFLICT ("key") DO NOTHING`;
+    const rows = await tx.$queryRaw<(Throttle & { key: string })[]>`
+      SELECT "key", "failures", "windowStart", "lockedUntil" FROM "AuthThrottle"
+      WHERE "key" IN (${Prisma.join(keys.map((k) => k.key))}) ORDER BY "key" FOR UPDATE`;
+    if (rows.some((r) => isLocked(r))) return false;
+    for (const { key, limit } of keys) {
+      const t = rows.find((r) => r.key === key) ?? null;
+      await tx.authThrottle.update({ where: { key }, data: nextThrottle(t, limit) });
+    }
+    return true;
   });
-  return rows.some((r) => isLocked(r));
+  return allowed;
 }
 
-async function recordFailure(request: Request, email: string) {
-  for (const { key, limit } of throttleKeys(request, email)) {
-    const t = await db.authThrottle.findUnique({ where: { key } });
-    const n = nextThrottle(t, limit);
-    await db.authThrottle.upsert({
-      where: { key },
-      create: { key, ...n },
-      update: n,
-    });
-  }
+/** Mot de passe bon : le compteur de l'adresse tombe, l'essai est rendu à l'IP. */
+async function releaseAttempt(request: Request, email: string) {
+  const [mail, ip] = throttleKeys(request, email);
+  await db.authThrottle.deleteMany({ where: { key: mail.key } });
+  if (ip)
+    await db.$executeRaw`UPDATE "AuthThrottle" SET "failures" = GREATEST("failures" - 1, 0),
+      "lockedUntil" = CASE WHEN "failures" - 1 < ${ip.limit} THEN NULL ELSE "lockedUntil" END
+      WHERE "key" = ${ip.key}`;
 }
 
 export class TooManyAttempts extends Error {}
@@ -253,23 +287,25 @@ export async function login(
   next: string,
 ) {
   const address = normalizeEmail(email);
-  if (await lockedOut(request, address))
+  if (!(await reserveAttempt(request, address)))
     throw new TooManyAttempts(
       "Trop d'essais. Réessayez dans un quart d'heure, ou cliquez sur « Mot de passe oublié ? ».",
     );
   const user = await db.user.findUnique({ where: { email: address } });
   const ok = await verifyPassword(password, user?.passwordHash || DUMMY_HASH);
   if (!user || !user.active || !user.passwordHash || !ok || refusedAdmin(user)) {
-    await recordFailure(request, address);
     // Suivi : un compte existant qui n'arrive pas à se connecter.
     if (user?.active && user.passwordHash)
       await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
   }
-  await db.authThrottle.deleteMany({ where: { key: pseudonym("email", address) } });
+  await releaseAttempt(request, address);
   await db.user.update({
     where: { id: user.id },
-    data: { lastLoginAt: new Date() },
+    data: {
+      lastLoginAt: new Date(),
+      ...(weakHash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {}),
+    },
   });
   await recordAccount(user.id, "login").catch(() => null);
   if (user.role === "admin") await retireOtherAdmins();
@@ -320,14 +356,13 @@ export async function changePassword(
   next: string,
 ) {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  if (await lockedOut(request, user.email))
+  if (!(await reserveAttempt(request, user.email)))
     throw new TooManyAttempts(
       "Trop d'essais. Réessayez dans un quart d'heure.",
     );
-  if (!(await verifyPassword(current, user.passwordHash))) {
-    await recordFailure(request, user.email);
+  if (!(await verifyPassword(current, user.passwordHash)))
     throw Error("Le mot de passe actuel n'est pas le bon.");
-  }
+  await releaseAttempt(request, user.email);
   const problem = passwordProblem(next);
   if (problem) throw Error(problem);
   if (next === current)
@@ -603,6 +638,12 @@ export async function completePasswordReset(token: string, password: string) {
     });
     if (claimed.count !== 1) throw Error(EXPIRED);
     await tx.passwordReset.updateMany({
+      where: { userId: reset.userId, usedAt: null },
+      data: { usedAt: now },
+    });
+    // Un lien d'invitation ou de secours encore ouvert remplacerait le
+    // nouveau mot de passe : il tombe aussi.
+    await tx.invite.updateMany({
       where: { userId: reset.userId, usedAt: null },
       data: { usedAt: now },
     });

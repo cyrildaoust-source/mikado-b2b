@@ -10,6 +10,7 @@ import {
 import { addLineToState } from "../app/services/catalog-quote.server";
 import {
   hashPassword,
+  weakHash,
   passwordProblem,
   safeNext,
   verifyPassword,
@@ -96,11 +97,19 @@ test("la démonstration a des brouillons pour tester le réglage des marques", (
 
 test("mot de passe haché et vérifié", async () => {
   const stored = await hashPassword("un-mot-de-passe-long");
-  assert.match(stored, /^scrypt\$/);
+  assert.match(stored, /^scrypt17\$/);
   assert.equal(await verifyPassword("un-mot-de-passe-long", stored), true);
   assert.equal(await verifyPassword("autre-mot-de-passe", stored), false);
   assert.equal(await verifyPassword("x", null), false);
   assert.equal(await verifyPassword("x", "bcrypt$a$b"), false);
+  assert.equal(await verifyPassword("x", "constructor$a$b"), false);
+  // Ancienne empreinte (coût par défaut de Node) : encore lue, signalée à refaire.
+  const { scryptSync, randomBytes } = await import("node:crypto");
+  const salt = randomBytes(16);
+  const old = `scrypt$${salt.toString("base64")}$${scryptSync("un-mot-de-passe-long", salt, 64).toString("base64")}`;
+  assert.equal(await verifyPassword("un-mot-de-passe-long", old), true);
+  assert.equal(weakHash(old), true);
+  assert.equal(weakHash(stored), false);
   assert.ok(passwordProblem("court"));
   assert.equal(passwordProblem("assez-long-ici"), null);
 });

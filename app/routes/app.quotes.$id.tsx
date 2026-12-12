@@ -85,6 +85,7 @@ import {
 import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
 import { loadOrders } from "../services/orders.server";
 import { pageTitle } from "../domain/brand";
+import { publicMessage } from "../services/errors.server";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -470,11 +471,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (isTransientDbError(e)) return { error: TRANSIENT_MESSAGE, retry: true };
     return {
       error:
-        e instanceof Error
-          ? e.name === "ZodError"
-            ? "Vérifiez les champs du devis."
-            : e.message
-          : "Action impossible.",
+        e instanceof Error && e.name === "ZodError"
+          ? "Vérifiez les champs du devis."
+          : publicMessage(e, "devis"),
     };
   }
 }

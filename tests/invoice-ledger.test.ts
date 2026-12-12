@@ -83,6 +83,11 @@ test("export comptable : lecture et écarts", () => {
   assert.equal(parseEuros("1 234,56 €"), 123456);
   assert.equal(parseEuros("1.234,56"), 123456);
   assert.equal(parseEuros("1,234.56"), 123456);
+  // Audit du 12/12/2026 : points de milliers seuls et négatif entre parenthèses.
+  assert.equal(parseEuros("1.234"), 123400);
+  assert.equal(parseEuros("12.345.678"), 1234567800);
+  assert.equal(parseEuros("12.50"), 1250);
+  assert.equal(parseEuros("(12,50)"), -1250);
   const en = parseAccountingCsv(
     '﻿"Number","Untaxed Amount","Status","Payment Status"\n"F2026-001","1,000.00","Posted","Paid"\n"F2026-002","500.00","Cancelled","Not Paid"\n"F2026-003","250.00","Posted","Not Paid"\n',
   );

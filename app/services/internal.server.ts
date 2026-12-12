@@ -26,7 +26,12 @@ export function bearerOk(
 export async function requireInternal(request: Request) {
   if (bearerOk(request, process.env.INTERNAL_TOKEN)) return;
   const { isStandalone } = await import("./mode.server");
-  if (isStandalone()) {
+  // La session admin ne vaut que pour une requête partie de l'outil lui-même :
+  // le cookie (SameSite=Lax) suit aussi un lien cliqué ailleurs, qui lancerait
+  // un import à l'insu de Mikado Deco (audit du 12/12/2026). Un navigateur
+  // ancien sans Sec-Fetch-Site reste admis.
+  const site = request.headers.get("sec-fetch-site");
+  if (isStandalone() && (!site || site === "same-origin" || site === "none")) {
     const { currentUser } = await import("./auth.server");
     const user = await currentUser(request);
     if (user?.role === "admin") return;

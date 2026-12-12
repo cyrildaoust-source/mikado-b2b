@@ -2,6 +2,7 @@ import type { ActionFunctionArgs } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
 import { addLibrary, deleteLibrary, updateLibrary } from "../services/library.server";
 import { LIBRARY_MAX_BYTES } from "../domain/library";
+import { isTechnicalError, publicMessage } from "../services/errors.server";
 
 /** Bibliothèque de matières : ajout, correction et retrait (réponses JSON, Mikado Deco seul). */
 export async function action({ request }: ActionFunctionArgs) {
@@ -32,8 +33,8 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (e) {
     if (e instanceof Response) throw e;
     return Response.json(
-      { error: e instanceof Error ? e.message : "Action impossible." },
-      { status: 400 },
+      { error: publicMessage(e, "matieres") },
+      { status: isTechnicalError(e) ? 500 : 400 },
     );
   }
 }

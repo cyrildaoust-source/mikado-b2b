@@ -299,10 +299,14 @@ export async function getFile(who: Who, id: string, fileId: string) {
 }
 
 /** Une photo du carnet rejoint les photos ajoutées du mood board du projet rattaché. */
-export async function photoToMoodBoard(who: Who, id: string, fileId: string) {
+export async function photoToMoodBoard(who: Who, id: string, fileId: string, shop: string) {
   await assertNotebook(who, id);
   const n = await db.notebook.findUnique({ where: { id }, select: { quoteId: true } });
   if (!n?.quoteId) throw Error("Rattachez d'abord le carnet à un projet.");
+  // Le devis a pu changer de main depuis le rattachement (transfert dans le
+  // bureau) : seul qui le voit encore écrit dans son mood board.
+  if (!(await db.quote.findFirst({ where: { id: n.quoteId, ...quoteWhere(who, shop) }, select: { id: true } })))
+    throw Error("Ce projet n'est plus accessible depuis ce carnet.");
   const f = await db.notebookFile.findFirst({ where: { id: fileId, notebookId: id } });
   if (!f || f.kind !== "photo") throw Error("Photo introuvable.");
   if ((await db.moodImage.count({ where: { quoteId: n.quoteId } })) >= MAX_UPLOADS)

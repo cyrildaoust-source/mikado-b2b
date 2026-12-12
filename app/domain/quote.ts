@@ -477,6 +477,16 @@ export function franchiseView(s: QuoteState): QuoteState {
     extras: s.extras.map(conv),
   };
 }
+/**
+ * Montants que Mikado Deco calcule, compare à Shopify et facture : toujours
+ * avec la TVA, même quand le bureau est en franchise. La franchise ne change
+ * que ce que le client lit (franchiseView) ; Shopify et Odoo comptent la TVA
+ * belge (audit du 12/12/2026 : sinon le devis d'un bureau en franchise ne se
+ * figeait plus dès qu'une adresse de livraison était saisie).
+ */
+export const mikadoTotals = (state: QuoteState) =>
+  fiscalTotals({ ...state, vatFranchise: false });
+
 export function fiscalTotals(state: QuoteState) {
   const s = franchiseView(state);
   const lines = selectedLines(s),
