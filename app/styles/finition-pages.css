@@ -1313,3 +1313,31 @@
   color: var(--ok);
   font-size: 14px;
 }
+/* Échantillons en main (12/12/2026) : sections Tissus / Finitions et flèche
+   visible sur chaque groupe, le résumé en flex masquant le triangle natif. */
+.stock-page .stock-section {
+  display: grid;
+  gap: 10px;
+}
+.stock-page .stock-section + .stock-section {
+  margin-top: 14px;
+}
+.stock-page .stock-section-title {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+.stock-page .stock-group summary {
+  list-style: none;
+}
+.stock-page .stock-group summary::-webkit-details-marker {
+  display: none;
+}
+.stock-page .stock-group summary strong::before {
+  content: "▸";
+  display: inline-block;
+  width: 1.1em;
+  transition: transform 0.15s;
+}
+.stock-page .stock-group[open] summary strong::before {
+  transform: rotate(90deg);
+}

@@ -165,7 +165,22 @@ function AdminList({ d }: { d: AdminData }) {
       return words.every((w) => hay.includes(w));
     });
   }, [q, onlyHeld, d.list, checked]);
-  const groups = groupBy(shown, (r) => r.group);
+  // Cartes de tissu et morceaux de tapis d'abord, ouverts ; les finitions
+  // ensuite, repliées (12/12/2026 : les tissus Vitra se perdaient en bas).
+  const isFabric = ([group, rows]: [string, Row[]]) =>
+    rows.some((r) => r.kind === "carte" || r.kind === "morceau") || /tissu|revetement|coussin/.test(norm(group));
+  const allGroups = groupBy(shown, (r) => r.group);
+  const fabricGroups = allGroups.filter(isFabric);
+  const otherGroups = allGroups.filter((g) => !isFabric(g));
+  const sections = [
+    { title: "Tissus et tapis", groups: fabricGroups, open: true },
+    {
+      title: "Finitions",
+      groups: otherGroups,
+      open: otherGroups.reduce((n, [, rows]) => n + rows.length, 0) <= 200,
+    },
+  ].filter((s) => s.groups.length);
+  const groups = allGroups;
   const toggle = (rows: Row[], on: boolean) => {
     const next = new Set(checked);
     rows.forEach((r) => (on ? next.add(k(r)) : next.delete(k(r))));
@@ -286,37 +301,42 @@ function AdminList({ d }: { d: AdminData }) {
             {changed ? " · pas encore enregistré" : ""}
           </p>
           <div className="stock-groups">
-            {groups.map(([group, rows]) => {
-              const all = rows.every((r) => checked.has(k(r)));
-              const some = rows.filter((r) => checked.has(k(r))).length;
-              return (
-                <details key={group} className="list-card stock-group" open={!!q || groups.length <= 3}>
-                  <summary>
-                    <strong>{group}</strong>
-                    <span className="muted">
-                      {some ? `${some} / ${rows.length}` : rows.length}
-                    </span>
-                  </summary>
-                  <button type="button" className="text-button" onClick={() => toggle(rows, !all)}>
-                    {all ? "Tout décocher" : "Tout cocher"}
-                  </button>
-                  <ul>
-                    {rows.map((r) => (
-                      <li key={k(r)}>
-                        <label className="check">
-                          <input
-                            type="checkbox"
-                            checked={checked.has(k(r))}
-                            onChange={(e) => toggle([r], e.target.checked)}
-                          />
-                          {r.finish}
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              );
-            })}
+            {sections.map((sec) => (
+              <section key={sec.title} className="stock-section" aria-label={sec.title}>
+                {sections.length > 1 && <h2 className="stock-section-title">{sec.title}</h2>}
+                {sec.groups.map(([group, rows]) => {
+                  const all = rows.every((r) => checked.has(k(r)));
+                  const some = rows.filter((r) => checked.has(k(r))).length;
+                  return (
+                    <details key={group} className="list-card stock-group" open={sec.open || !!q || groups.length <= 3}>
+                      <summary>
+                        <strong>{group}</strong>
+                        <span className="muted">
+                          {some ? `${some} / ${rows.length}` : rows.length}
+                        </span>
+                      </summary>
+                      <button type="button" className="text-button" onClick={() => toggle(rows, !all)}>
+                        {all ? "Tout décocher" : "Tout cocher"}
+                      </button>
+                      <ul>
+                        {rows.map((r) => (
+                          <li key={k(r)}>
+                            <label className="check">
+                              <input
+                                type="checkbox"
+                                checked={checked.has(k(r))}
+                                onChange={(e) => toggle([r], e.target.checked)}
+                              />
+                              {r.finish}
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  );
+                })}
+              </section>
+            ))}
             {!groups.length && <p className="muted">Rien ne correspond à « {q} ».</p>}
           </div>
           <div className="stock-save">
