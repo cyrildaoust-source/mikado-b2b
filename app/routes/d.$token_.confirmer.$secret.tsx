@@ -13,6 +13,7 @@ import {
   confirmAcceptance,
   peekConfirmation,
 } from "../services/acceptance-confirm.server";
+import { publicMessage } from "../services/errors.server";
 
 /**
  * Constat 23 : page ouverte depuis le message envoyé au client. L'ouvrir ne
@@ -55,7 +56,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     });
   } catch (e) {
     return data(
-      { error: e instanceof Error ? e.message : "Confirmation impossible." },
+      { error: publicMessage(e, "d.confirm") },
       { status: 400, headers: PRIVATE },
     );
   }

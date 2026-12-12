@@ -63,3 +63,24 @@ test("une même adresse IP qui essaie beaucoup d'e-mails est bloquée", async ()
     TooManyAttempts,
   );
 });
+
+test("cent essais envoyés en même temps ne passent pas le verrou (audit du 12/12/2026)", async () => {
+  await db.user.create({
+    data: { email: "rafale@test.be", name: "Rafale", passwordHash: await hashPassword("bon-mot-de-passe") },
+  });
+  const results = await Promise.allSettled(
+    Array.from({ length: 30 }, (_, i) => login(from(`10.7.${i}.1`), "rafale@test.be", "faux", "/app")),
+  );
+  // Seuls les cinq premiers essais vérifient un mot de passe ; les autres sont refusés d'office.
+  const tried = results.filter((r) => r.status === "fulfilled").length;
+  assert.equal(tried, THROTTLE.perEmail);
+  assert.ok(results.every((r) => r.status === "fulfilled" || r.reason instanceof TooManyAttempts));
+});
+
+test("le bon mot de passe rend l'essai à l'adresse IP d'un bureau", async () => {
+  await db.user.create({
+    data: { email: "bureau@test.be", name: "Bureau", passwordHash: await hashPassword("bon-mot-de-passe") },
+  });
+  for (let i = 0; i < THROTTLE.perIp + 5; i++)
+    assert.equal((await login(from("10.8.8.8"), "bureau@test.be", "bon-mot-de-passe", "/app"))?.status, 302);
+});

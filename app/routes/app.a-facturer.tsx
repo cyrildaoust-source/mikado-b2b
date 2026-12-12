@@ -19,6 +19,7 @@ import { releaseCredit, reserveCredit } from "../services/referral.server";
 import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/quote";
 import { pageTitle } from "../domain/brand";
+import { publicMessage } from "../services/errors.server";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -109,7 +110,7 @@ export async function action({ request }: ActionFunctionArgs) {
         : "Noté comme facturé.",
     };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Action impossible." };
+    return { error: publicMessage(e, "a-facturer") };
   }
 }
 

@@ -571,6 +571,7 @@ model LibraryMaterial {
   createdAt  DateTime @default(now())
 
   @@index([maker, collection])
+  @@index([remote])
 }
 
 /// Lien secret vers une révision figée d'un devis. Seule l'empreinte SHA-256
@@ -688,6 +689,8 @@ model QuoteDecision {
 
   @@index([quoteId])
   @@index([status])
+  @@index([status, deadline])
+  @@index([shareId])
 }
 
 /// Rappel de contresignature : une ligne par destinataire (architecte, Mikado

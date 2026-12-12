@@ -63,6 +63,13 @@ export async function requestAcceptance(
   }
   const secret = randomBytes(32).toString("base64url");
   const expiresAt = confirmExpiry(now, share.expiresAt);
+  // Une seule demande ouverte par lien : la plus récente. Un ancien e-mail de
+  // confirmation (autres choix, autre remarque, envoyé par quelqu'un d'autre
+  // qui a le lien) ne peut plus être cliqué par erreur (audit du 12/12/2026).
+  await db.acceptanceRequest.updateMany({
+    where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now } },
+    data: { expiresAt: now },
+  });
   const req = await db.acceptanceRequest.create({
     data: {
       shareId: share.shareId,

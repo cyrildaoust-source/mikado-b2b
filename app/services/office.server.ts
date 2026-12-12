@@ -236,7 +236,8 @@ export async function removeColleague(userId: number, colleagueId: number) {
   const owner = await ownerOnly(userId);
   const done = await db.user.updateMany({
     where: { id: colleagueId, officeId: owner.id, active: true },
-    data: { active: false },
+    // Les sessions ouvertes tombent : rouvrir le compte ne les ranime pas.
+    data: { active: false, sessionVersion: { increment: 1 } },
   });
   if (!done.count) throw new OfficeRefused("Ce collègue n'est plus dans le bureau.");
 }

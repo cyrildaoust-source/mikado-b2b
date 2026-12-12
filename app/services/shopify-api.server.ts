@@ -7,7 +7,7 @@ import {
   cents,
   selectedLines,
   totals,
-  fiscalTotals,
+  mikadoTotals,
   assertPriced,
   grossUnit,
   accessLines,
@@ -428,7 +428,7 @@ export async function calculate(
   s: QuoteState,
   input: ReturnType<typeof draftInput>,
 ): Promise<Calculation> {
-  const f = fiscalTotals(s);
+  const f = mikadoTotals(s);
   if (!admin)
     return {
       total: f.gross,
@@ -544,7 +544,7 @@ export async function prepareCalculation(
     throw Error("La devise Shopify a changé.");
   const input = draftInput(s, ref, tag, shop.taxesIncluded),
     calculation = await calculate(admin, s, input),
-    fiscal = fiscalTotals(s),
+    fiscal = mikadoTotals(s),
     adjustment = fiscal.gross - calculation.total;
   if (shop.taxesIncluded && adjustment !== 0 && Math.abs(adjustment) <= 100) {
     try {

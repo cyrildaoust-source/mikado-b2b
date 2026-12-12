@@ -27,6 +27,7 @@ import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/quote";
 import { pageTitle } from "../domain/brand";
 import { withFullName } from "../domain/person";
+import { publicMessage } from "../services/errors.server";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -143,12 +144,15 @@ export async function action({ request }: ActionFunctionArgs) {
       threshold: Math.round(parsed.data.threshold * 100),
     };
     if (intent === "class-create") {
-      await db.architectClass.create({ data });
+      const made = await db.architectClass.create({ data });
+      await audit({ kind: "class.create", actor: c.actor, ref: made.id, detail: { discount: data.discount, threshold: data.threshold } });
       return { ok: `Statut ${data.name} créé.` };
     }
     const id = Number(form.get("id"));
     if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
     const done = await db.architectClass.updateMany({ where: { id }, data });
+    if (done.count)
+      await audit({ kind: "class.update", actor: c.actor, ref: id, detail: { discount: data.discount, threshold: data.threshold } });
     return done.count
       ? { ok: `Statut ${data.name} enregistré.` }
       : { error: "Statut introuvable." };
@@ -157,6 +161,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const id = Number(form.get("id"));
     if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
     const done = await db.architectClass.deleteMany({ where: { id } });
+    if (done.count) await audit({ kind: "class.delete", actor: c.actor, ref: id });
     return done.count
       ? {
           ok: "Statut supprimé. Ses architectes suivent maintenant leur chiffre.",
@@ -188,7 +193,7 @@ export async function action({ request }: ActionFunctionArgs) {
         ok: `Effacé : ${r.quotes} devis${r.shopify ? ` (dont ${r.shopify} déjà passés en commande Shopify, qui restent dans Shopify)` : ""}, ${r.users} accès, ${r.firms} fiches bureau, ${r.requests} demandes d'accès. Il ne reste que le compte de l'équipe.`,
       };
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Effacement refusé." };
+      return { error: publicMessage(e, "reset") };
     }
   }
   if (intent === "user-class") {
@@ -202,6 +207,7 @@ export async function action({ request }: ActionFunctionArgs) {
     )
       return { error: "Statut ou accès introuvable." };
     const done = await db.user.updateMany({ where: { id }, data: { classId } });
+    if (done.count) await audit({ kind: "account.class", actor: c.actor, ref: id, detail: { classId } });
     return done.count
       ? { ok: "Statut enregistré." }
       : { error: "Accès introuvable." };
@@ -223,6 +229,7 @@ export async function action({ request }: ActionFunctionArgs) {
         identityVerifiedAt: new Date(),
       },
     });
+    await audit({ kind: "account.create", actor: c.actor, ref: user.id, detail: { house: user.house } });
     return {
       ok: `Accès créé pour ${user.name}.`,
       link: inviteUrl(request, await createInvite(user.id)),
@@ -235,15 +242,16 @@ export async function action({ request }: ActionFunctionArgs) {
   if (!user) return { error: "Accès introuvable." };
   if (intent === "invite" && refusedAdmin(user))
     return { error: "Aucun lien pour un autre compte administrateur." };
-  if (intent === "invite")
+  if (intent === "invite") {
+    const mode = user.passwordHash ? "recovery" : "activation";
+    // Compte déjà activé : lien de secours, qui remplace le mot de passe.
+    const link = inviteUrl(request, await createInvite(user.id, mode));
+    await audit({ kind: "account.invite-link", actor: c.actor, ref: user.id, detail: { mode } });
     return {
       ok: `Nouveau lien pour ${user.name}. Les liens précédents ne fonctionnent plus.`,
-      // Compte déjà activé : lien de secours, qui remplace le mot de passe.
-      link: inviteUrl(
-        request,
-        await createInvite(user.id, user.passwordHash ? "recovery" : "activation"),
-      ),
+      link,
     };
+  }
   // Type d'accès corrigé après coup (Cyril, 05/12/2026) : un compte créé en
   // architecte pour la boutique passe en compte boutique, et inversement. Les
   // devis déjà contresignés gardent leur facturation.
@@ -295,8 +303,13 @@ export async function action({ request }: ActionFunctionArgs) {
       };
     await db.user.update({
       where: { id },
-      data: { active: !user.active },
+      // Retirer l'accès fait tomber les sessions ouvertes : rouvrir le compte
+      // ne ranime pas un ancien cookie.
+      data: user.active
+        ? { active: false, sessionVersion: { increment: 1 } }
+        : { active: true },
     });
+    await audit({ kind: "account.active", actor: c.actor, ref: id, detail: { active: !user.active } });
     return {
       ok: user.active
         ? `Accès retiré à ${user.name}. Ses devis sont conservés.`

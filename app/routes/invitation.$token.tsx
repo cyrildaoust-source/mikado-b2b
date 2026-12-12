@@ -18,6 +18,7 @@ import {
 import { MIKADO_CONTACT } from "../domain/seller";
 import { pageTitle, APP_NAME } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
+import { publicMessage } from "../services/errors.server";
 
 export const meta = () => [{ title: pageTitle("Invitation") }];
 
@@ -45,7 +46,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const userId = await acceptInvite(String(params.token), password);
     return startSession(request, userId, "/app");
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Lien invalide." };
+    if (e instanceof Response) throw e;
+    return { error: publicMessage(e, "invitation") };
   }
 }
 

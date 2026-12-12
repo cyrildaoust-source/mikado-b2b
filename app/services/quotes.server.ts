@@ -4,6 +4,9 @@ import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 import { ownerVatFranchise } from "./seller.server";
+
+const brusselsYear = (d = new Date()) =>
+  Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
 /** Motif POSIX qui trouve le terme dans « sku », « name » ou « vendor » d'une ligne. */
 export function lineSearchPattern(search: string) {
   const t = search.trim();
@@ -191,7 +194,9 @@ export async function createQuote(
   const s = quoteSchema.parse({ ...state, validity: validityFrom() });
   const series = await numberSeries(ownerId);
   return db.$transaction(async (tx) => {
-    const year = new Date().getFullYear();
+    // Année à Bruxelles : un devis créé le 1er janvier à 0 h 30 est de la
+    // nouvelle année, même si le serveur compte en UTC.
+    const year = brusselsYear();
     let value: number;
     if (series.key === "*") {
       const priorCounter = await tx.quoteCounter.aggregate({

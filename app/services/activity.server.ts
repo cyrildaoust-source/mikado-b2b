@@ -122,11 +122,17 @@ export async function purgeActivity(now = new Date()) {
  * verrou en cours. L'empreinte d'IP d'une demande d'accès ne sert qu'au quota
  * d'une heure : vidée après 30 jours. Les demandes elles-mêmes restent (preuve
  * de l'ouverture d'un compte ou d'un refus) : leur durée est à fixer.
+ *
+ * Liens à usage unique (audit du 12/12/2026) : 30 jours après leur
+ * expiration, les demandes de confirmation d'accord (e-mail, IP, saisie du
+ * client final), les liens de mot de passe oublié et les invitations jamais
+ * utilisées sont effacés. L'accord lui-même garde sa preuve dans la décision ;
+ * une invitation utilisée reste (date d'activation du compte).
  */
-export const SECURITY_RETENTION = { throttleDays: 7, requestIpDays: 30 };
+export const SECURITY_RETENTION = { throttleDays: 7, requestIpDays: 30, linkDays: 30 };
 export async function purgeSecurityTraces(now = new Date()) {
   const days = (n: number) => new Date(now.getTime() - n * 86400_000);
-  const [throttles, ips] = await db.$transaction([
+  const [throttles, ips, accepts, resets, invites] = await db.$transaction([
     db.authThrottle.deleteMany({
       where: {
         windowStart: { lt: days(SECURITY_RETENTION.throttleDays) },
@@ -137,8 +143,17 @@ export async function purgeSecurityTraces(now = new Date()) {
       where: { createdAt: { lt: days(SECURITY_RETENTION.requestIpDays) }, ip: { not: "" } },
       data: { ip: "" },
     }),
+    db.acceptanceRequest.deleteMany({
+      where: { expiresAt: { lt: days(SECURITY_RETENTION.linkDays) } },
+    }),
+    db.passwordReset.deleteMany({
+      where: { expiresAt: { lt: days(SECURITY_RETENTION.linkDays) } },
+    }),
+    db.invite.deleteMany({
+      where: { usedAt: null, expiresAt: { lt: days(SECURITY_RETENTION.linkDays) } },
+    }),
   ]);
-  return throttles.count + ips.count;
+  return throttles.count + ips.count + accepts.count + resets.count + invites.count;
 }
 
 // --------------------------------------------------------------------------

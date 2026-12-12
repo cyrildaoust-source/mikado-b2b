@@ -1,3 +1,4 @@
+import { sniffImage } from "./firm.server";
 import db from "../db.server";
 import { LIBRARY_MAX_BYTES, type LibraryEntry } from "../domain/library";
 import { imageSize } from "./image-size";
@@ -24,14 +25,16 @@ export async function addLibrary(input: { maker: unknown; collection: unknown; c
   if (!MIMES.includes(f.type)) throw Error("Format accepté : JPEG, PNG ou WebP.");
   if (f.size > LIBRARY_MAX_BYTES) throw Error("Photo trop lourde.");
   const bytes = new Uint8Array(await f.arrayBuffer());
-  const size = imageSize(bytes, f.type);
-  if (!size) throw Error("Photo illisible.");
+  // Le type vient des octets, pas de ce que le navigateur annonce.
+  const mime = sniffImage(bytes);
+  const size = mime && MIMES.includes(mime) ? imageSize(bytes, mime) : null;
+  if (!mime || !size) throw Error("Photo illisible.");
   // Même éditeur, collection et coloris : la nouvelle photo remplace l'ancienne.
   const same = await db.libraryMaterial.findFirst({
     where: { maker: { equals: maker, mode: "insensitive" }, collection: { equals: collection, mode: "insensitive" }, colour: { equals: colour, mode: "insensitive" } },
     select: { id: true },
   });
-  const data = { maker, collection, colour, mime: f.type, data: bytes, width: size.width, height: size.height };
+  const data = { maker, collection, colour, mime, data: bytes, width: size.width, height: size.height };
   return same
     ? db.libraryMaterial.update({ where: { id: same.id }, data, select })
     : db.libraryMaterial.create({ data, select });

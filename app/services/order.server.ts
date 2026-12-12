@@ -1,7 +1,7 @@
 import db from "../db.server";
 import { getQuote } from "./quotes.server";
 import { billingMode } from "./billing-v2.server";
-import { quoteSchema, fiscalTotals, cents } from "../domain/quote";
+import { quoteSchema, mikadoTotals, cents } from "../domain/quote";
 import { gql, verifyCreatedDraft, type Admin } from "./shopify-api.server";
 export const orderOperations = {
   lookup: `query CompletedOrder($id: ID!) { draftOrder(id:$id) { id order { id name displayFinancialStatus cancelledAt totalPriceSet { presentmentMoney { amount currencyCode } } } } }`,
@@ -115,7 +115,7 @@ export async function acceptOrder(
         orderStatus: "uncertain",
       },
     });
-    await checkBillingOrder(admin, order.id, fiscalTotals(s).gross);
+    await checkBillingOrder(admin, order.id, mikadoTotals(s).gross);
     await db.conversion.update({
       where: { id: c.id },
       data: { orderStatus: "complete", acceptedAt: new Date(), error: null },

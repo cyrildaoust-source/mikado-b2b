@@ -276,7 +276,7 @@ export async function preflightBilling(
     throw Error("Le connecteur Odoo n’est pas activé pour cette boutique.");
   const quote = await getQuote(shop, id);
   const state = quoteSchema.parse(JSON.parse(quote.state));
-  const milestones = billingMilestones(state);
+  const milestones = billingMilestones({ ...state, vatFranchise: false });
   if (!milestones.length)
     throw Error(
       "Choisissez des modalités de paiement avec un acompte avant de confirmer le devis.",
@@ -310,7 +310,7 @@ export async function requestBilling(
     const existing = quote.billingRequests.find((request) => request.kind === kind);
     if (existing) return existing;
     const state = quoteSchema.parse(JSON.parse(quote.state));
-    const milestones = billingMilestones(state);
+    const milestones = billingMilestones({ ...state, vatFranchise: false });
     const index = milestones.findIndex((milestone) => milestone.kind === kind);
     if (index < 0)
       throw Error("Cette échéance ne correspond pas aux modalités du devis.");
@@ -404,7 +404,7 @@ export async function processBilling(
   )
     return;
   const state = quoteSchema.parse(JSON.parse(request.quote.state));
-  const milestone = billingMilestones(state).find(
+  const milestone = billingMilestones({ ...state, vatFranchise: false }).find(
     (candidate) => candidate.kind === request.kind,
   );
   if (!milestone) throw Error("Échéance absente du devis.");
