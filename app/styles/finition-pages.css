@@ -1287,10 +1287,20 @@
   align-items: center;
   gap: 12px;
 }
+/* Liste de l'architecte (audit UI du 12/12/2026) : une seule carte, une marque
+   par ligne séparée par un filet, comme le résumé « Échantillons en main ». */
+.stock-page .stock-vendors {
+  margin-top: 16px;
+  padding: 0;
+  overflow: hidden;
+}
 .stock-page .stock-vendor {
   display: grid;
   gap: 8px;
-  padding: 16px;
+  padding: 14px 18px;
+}
+.stock-page .stock-vendor + .stock-vendor {
+  border-top: 1px solid var(--line, #e3e3e3);
 }
 .stock-page .stock-vendor h2 {
   margin: 0;
