@@ -920,3 +920,27 @@ model ShowroomVisit {
   @@index([userId, day])
   @@index([status, day])
 }
+
+/// Échantillons en main au magasin d'Uccle (11/12/2026), marque par marque.
+/// `model` vide : finition valable pour toute la marque (Vitra : « Noyer
+/// naturel ») ; sinon modèle et couleur d'un tapis ou d'un tissu
+/// (« Lucens · Acier »). `app/domain/sample-stock.ts`.
+model SampleStock {
+  id        Int      @id @default(autoincrement())
+  vendor    String
+  model     String   @default("")
+  finish    String
+  /// morceau, carte, nuancier, finition, autre.
+  kind      String   @default("autre")
+  /// Titre de groupe dans la liste : modèle ou option (« Piètement »).
+  group     String   @default("")
+  reference String   @default("")
+  note      String   @default("")
+  /// Clé de comparaison (sans casse ni accents) : « modèle|finition ».
+  key       String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([vendor, key])
+  @@index([vendor])
+}

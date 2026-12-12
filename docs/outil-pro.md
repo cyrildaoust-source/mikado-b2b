@@ -252,6 +252,26 @@ e-mail préparé dans la messagerie, c'est une demande enregistrée et suivie.
   `20261211160000_sample_requests`). Code : `app/domain/samples.ts`,
   `app/services/samples.server.ts`, `app/routes/app.echantillons.tsx`.
 
+## Les échantillons en main (11/12/2026)
+
+Demande de Cyril du 11/12/2026 : tenir la liste des échantillons qu'il a au magasin, d'abord
+les tapis Linie Design, puis Vitra, puis Kvadrat.
+
+- Page « Échantillons au magasin » (`/app/echantillons/magasin`, bouton « Échantillons en
+  main » de la page Échantillons). Mikado Deco choisit une marque (Linie Design, Vitra et
+  Kvadrat en tête) et coche ce qu'il a. La liste vient des fiches Shopify, lues sans rien y
+  écrire : pour un tapis ou un tissu, une ligne par modèle et couleur, toutes tailles
+  confondues (« Lucens · Acier ») ; pour le reste, une ligne par finition, groupée par option
+  (« Couleur cuir · Cognac », « Piètement · Chromé »), sans les tailles, formes ni patins.
+- « Ajouter à la main » : un nuancier, une liasse, une couleur absente du catalogue, avec type,
+  référence et note. « Télécharger la liste (Excel) » donne la liste de la marque en CSV, avec
+  « oui » devant ce qui est en main, pour la remplir au magasin.
+- L'architecte voit la même page en lecture, par marque, avec une recherche. Sur la fiche du
+  catalogue, « Échantillon au magasin d'Uccle » s'affiche quand la finition choisie est en main.
+- Données : table `SampleStock` (migration `20261211200000_sample_stock`). Code :
+  `app/domain/sample-stock.ts`, `app/services/sample-stock.server.ts`,
+  `app/routes/app.echantillons_.magasin.tsx`, `app/routes/app.echantillons_.magasin_.csv.tsx`.
+
 ## La visite au showroom (11/12/2026)
 
 Feuille de route du 11/12/2026, chantier 7 : l'architecte vient au magasin d'Uccle avec son

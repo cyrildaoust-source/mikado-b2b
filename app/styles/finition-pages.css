@@ -1178,3 +1178,138 @@
 .showroom-page .samples-card > .samples-section:first-child {
   margin-top: 0;
 }
+
+/* Échantillons en main (11/12/2026) : liste à cocher par marque, vue des architectes. */
+.samples-page .samples-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stock-page .stock-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.stock-page .stock-brand label {
+  display: grid;
+  gap: 4px;
+  min-width: min(320px, 100%);
+}
+.stock-page .stock-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.stock-page .stock-tools input[type="search"] {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.stock-page .stock-count {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.stock-page .stock-groups {
+  display: grid;
+  gap: 10px;
+}
+.stock-page .stock-group {
+  padding: 12px 16px;
+}
+.stock-page .stock-group summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+.stock-page .stock-group[open] summary {
+  margin-bottom: 6px;
+}
+.stock-page .stock-group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stock-page .stock-group .check {
+  min-height: 32px;
+  font-size: 14px;
+}
+.stock-page .stock-save {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding: 12px 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.stock-page .stock-manual {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 16px;
+}
+.stock-page .stock-manual h2,
+.stock-page .stock-manual p {
+  margin: 0;
+}
+.stock-page .stock-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+.stock-page .stock-add label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.stock-page .stock-manual-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stock-page .stock-manual-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.stock-page .stock-vendor {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+.stock-page .stock-vendor h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.stock-page .stock-line {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) 1fr;
+  gap: 12px;
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .stock-page .stock-line {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+.stock-badge {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 14px;
+}

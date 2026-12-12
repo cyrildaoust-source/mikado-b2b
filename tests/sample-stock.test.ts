@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  modelOf,
+  parseChecked,
+  parseStockInput,
+  proposalsOf,
+  stockCsv,
+  stockFor,
+} from "../app/domain/sample-stock";
+
+test("échantillons en main : le modèle d'un tapis perd son type et ses dimensions", () => {
+  assert.equal(modelOf("Tapis Lucens 140 × 200 cm", "Tapis"), "Lucens");
+  assert.equal(modelOf("Tapis Lucens Ø 250 cm", "Tapis"), "Lucens");
+  assert.equal(modelOf("Tapis de couloir Adonic Mist 80 × 250 cm", "Tapis de couloir"), "Adonic Mist");
+  assert.equal(modelOf("Tapis Loop Kaze 200 x 300 cm", ""), "Loop Kaze");
+  assert.equal(modelOf("Chaise Panton", "Chaise"), "Panton");
+});
+
+test("échantillons en main : un tapis donne une ligne par modèle et couleur, toutes tailles confondues", () => {
+  const got = proposalsOf([
+    { title: "Tapis Lucens 140 × 200 cm", productType: "Tapis", options: [{ name: "Couleur", values: ["Acier", "Ambre"] }] },
+    { title: "Tapis Lucens 200 × 300 cm", productType: "Tapis", options: [{ name: "Couleur", values: ["Acier", "Rose"] }] },
+  ]);
+  assert.deepEqual(
+    got.map((p) => `${p.model}|${p.finish}|${p.kind}`),
+    ["Lucens|Acier|morceau", "Lucens|Ambre|morceau", "Lucens|Rose|morceau"],
+  );
+});
+
+test("échantillons en main : Vitra donne ses finitions par option, sans tailles ni patins", () => {
+  const got = proposalsOf([
+    {
+      title: "Fauteuil Eames Lounge Chair",
+      productType: "Fauteuil",
+      options: [
+        { name: "Couleur cuir", values: ["Neige", "Cognac"] },
+        { name: "Piètement", values: ["Aluminium poli"] },
+      ],
+    },
+    { title: "Chaise All Plastic", productType: "Chaise", options: [{ name: "Couleur", values: ["Blanc"] }, { name: "Patin", values: ["Patin sol dur"] }] },
+    { title: "Table Belleville", productType: "Table", options: [{ name: "Taille", values: ["Ø 79 cm"] }] },
+    { title: "Table Eames LTR", productType: "Table d'appoint", options: [{ name: "Plateau - Piètement", values: ["Marbre clair - Chromé"] }] },
+  ]);
+  const keys = got.map((p) => `${p.group}|${p.finish}`);
+  assert.deepEqual(keys, [
+    "Couleur|Blanc",
+    "Couleur cuir|Cognac",
+    "Couleur cuir|Neige",
+    "Piètement|Aluminium poli",
+    "Piètement|Chromé",
+    "Plateau|Marbre clair",
+  ]);
+  assert.ok(got.every((p) => p.model === "" && p.kind === "finition"));
+});
+
+test("échantillons en main : la fiche dit quand la finition choisie est au magasin", () => {
+  const rows = [
+    { vendor: "Linie Design", model: "Lucens", finish: "Acier" },
+    { vendor: "Vitra", model: "", finish: "Noyer naturel" },
+    { vendor: "Vitra", model: "", finish: "Chromé" },
+  ];
+  const rug = { vendor: "Linie Design", title: "Tapis Lucens 200 × 300 cm", productType: "Tapis" };
+  assert.equal(stockFor(rows, rug, [{ name: "Couleur", value: "acier" }]).length, 1);
+  assert.equal(stockFor(rows, rug, [{ name: "Couleur", value: "Ambre" }]).length, 0);
+  const other = { vendor: "Linie Design", title: "Tapis Margun 200 × 300 cm", productType: "Tapis" };
+  assert.equal(stockFor(rows, other, [{ name: "Couleur", value: "Acier" }]).length, 0);
+  const chair = { vendor: "Vitra", title: "Fauteuil Eames Lounge Chair", productType: "Fauteuil" };
+  assert.equal(stockFor(rows, chair, [{ name: "Placage bois", value: "Noyer naturel" }]).length, 1);
+  const ltr = { vendor: "Vitra", title: "Table d'appoint Eames LTR", productType: "Table d'appoint" };
+  assert.equal(stockFor(rows, ltr, [{ name: "Plateau - Piètement", value: "Marbre clair - Chromé" }]).length, 1);
+});
+
+test("échantillons en main : saisies relues, doublons retirés, CSV lisible par Excel", () => {
+  assert.equal(parseStockInput({ vendor: "Vitra", finish: "  " }), null);
+  assert.deepEqual(parseStockInput({ vendor: "Kvadrat", model: "Hallingdal 65", finish: "130", kind: "carte" }), {
+    vendor: "Kvadrat", model: "Hallingdal 65", finish: "130", kind: "carte", group: "", reference: "", note: "",
+  });
+  assert.equal(parseStockInput({ vendor: "Kvadrat", finish: "130", kind: "pirate" })?.kind, "autre");
+  const got = parseChecked(JSON.stringify([
+    { model: "Lucens", finish: "Acier", kind: "morceau" },
+    { model: "lucens", finish: "ACIER" },
+    { finish: "" },
+  ]));
+  assert.equal(got.length, 1);
+  assert.deepEqual(parseChecked("pas du json"), []);
+  const csv = stockCsv("Linie Design", [{ model: "Lucens", finish: "Acier; brossé", group: "Lucens", kind: "morceau", held: true }]);
+  assert.ok(csv.startsWith("﻿Marque;"));
+  assert.ok(csv.includes('Linie Design;Lucens;Lucens;"Acier; brossé";Morceau de tapis;oui'));
+});
