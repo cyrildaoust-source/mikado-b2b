@@ -6,6 +6,8 @@ import {
   money,
   costBreakdown,
   fiscalTotals,
+  FRANCHISE_NOTICE,
+  franchiseView,
   signedMoney,
   type QuoteState,
   type Line,
@@ -48,7 +50,7 @@ export function QuoteDocument({
   issuedAt?: string | Date | null;
   calculation?: Calculation | null;
 }) {
-  const s = raw.schemaVersion === 1 ? raw : clientView(raw),
+  const s = raw.schemaVersion === 1 ? raw : franchiseView(clientView(raw)),
     linePrices = layout.prices === "lines",
     showDiscount = !s.hideDiscounts && linePrices,
     // Prix par produit : prix unitaire, remise, montant. Total par pièce : une
@@ -257,9 +259,9 @@ export function QuoteDocument({
         </span>
       </div>
       <p className="doc-tax-note">
-        {!s.hideDiscounts ? "Devis B2B : tous" : "Tous"} les prix sont exprimés hors TVA, sauf le total TVAC et
-        les échéances de paiement. Seuls les produits et options retenus entrent
-        dans le total.
+        {s.vatFranchise
+          ? `${FRANCHISE_NOTICE} Seuls les produits et options retenus entrent dans le total.`
+          : "Tous les prix sont exprimés hors TVA, sauf le total TVAC et les échéances de paiement. Seuls les produits et options retenus entrent dans le total."}
       </p>
       {sections.length > 1 && subtotals && (
         <nav className="doc-lot-summary" aria-label="Sommaire des pièces">
@@ -373,6 +375,12 @@ export function QuoteDocument({
         <div>
           <h3>CONDITIONS DE PAIEMENT</h3>
           <p>{s.terms}</p>
+          {s.leadText && (
+            <>
+              <h3>DÉLAI ESTIMÉ</h3>
+              <p>{s.leadText}</p>
+            </>
+          )}
           <h3>LIVRAISON SOUHAITÉE</h3>
           <p>
             {s.delivery}
@@ -432,11 +440,18 @@ export function QuoteDocument({
               <span>{signedMoney(roundingAdjustment)}</span>
             </div>
           )}
+          {!s.vatFranchise && (
           <div className="doc-total">
             <strong>Total hors TVA</strong>
             <strong>{money(net)}</strong>
           </div>
-          {f.complete ? (
+          )}
+          {s.vatFranchise ? (
+            <div>
+              <span>TVA</span>
+              <span>Non applicable</span>
+            </div>
+          ) : f.complete ? (
             taxLines.map((l) => (
               <div key={l.rate}>
                 <span>TVA {l.rate} %</span>
@@ -456,13 +471,13 @@ export function QuoteDocument({
             </div>
           )}
           <div className="doc-total">
-            <strong>Total TVAC</strong>
+            <strong>{s.vatFranchise ? "Total" : "Total TVAC"}</strong>
             <strong>{f.complete ? money(gross) : "À calculer"}</strong>
           </div>
           {f.complete &&
             schedule.map((stage) => (
               <div key={stage.label}>
-                <span>{stage.label} TVAC</span>
+                <span>{stage.label}{s.vatFranchise ? "" : " TVAC"}</span>
                 <strong>{money(stage.amount)}</strong>
               </div>
             ))}

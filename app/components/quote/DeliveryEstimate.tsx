@@ -31,7 +31,7 @@ export function deliveryDetail(d: DeliveryEstimate, forClient = false) {
   const source = d.estimated
     ? "délai habituel de la marque, estimation"
     : "délai publié par la marque";
-  return `Commande passée aujourd'hui, produit le plus long : ${d.vendor}, ${d.text} (${source}). Sans engagement, confirmée à la commande.${missing}`;
+  return `Commande passée aujourd'hui, produit le plus long : ${d.vendor}, ${d.text} (${source}), plus l'acompte et la livraison chez le client ; jours fériés et fermeture de fin d'année comptés. Votre client voit un délai en semaines, pas cette date.${missing}`;
 }
 
 export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate | null }) {

@@ -4,6 +4,7 @@ import { PriceUnverified, verifyCataloguePrices } from "../services/price-source
 import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
 import { firmMissing, getFirm } from "../services/firm.server";
+import { ownerVatFranchise } from "../services/seller.server";
 import { lockPrices } from "../domain/pro";
 import {
   data,
@@ -108,8 +109,16 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // Chaque enregistrement automatique ajoute une version : la page ne reçoit
   // que les 20 dernières et celles qui portent un PDF ou une révision, pour
   // que le rechargement après chaque enregistrement reste léger.
+  // Bureau en franchise de TVA : l'éditeur compte sans TVA dès l'ouverture.
+  const franchise = await ownerVatFranchise(full.ownerId);
   const q = {
     ...full,
+    state: (() => {
+      const st = readState(full.state)!;
+      return st.vatFranchise === franchise
+        ? full.state
+        : JSON.stringify({ ...st, vatFranchise: franchise });
+    })(),
     revisions: full.revisions.filter(
       (r, i) => i < 20 || r.publishedNumber || r.pdfGeneratedAt,
     ),

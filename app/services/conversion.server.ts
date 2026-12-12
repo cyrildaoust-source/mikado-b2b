@@ -1,6 +1,8 @@
 import db from "../db.server";
 import { PriceUnverified, sourceFingerprint, verifyCataloguePrices } from "./price-source.server";
 import { documentSeller } from "./seller.server";
+import { quoteLeadTimes } from "./dashboard.server";
+import { clientLeadText } from "../domain/lead-time";
 import { getQuote } from "./quotes.server";
 import { quoteSchema, reference, fiscalTotals } from "../domain/quote";
 import {
@@ -78,6 +80,20 @@ export async function publishQuote(
       "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis préparez le PDF.",
     );
   const seller = await documentSeller(q.ownerId);
+  // Régime de TVA du bureau relu au moment de figer : un devis enregistré avant
+  // un changement de la fiche prend le régime actuel (audit du 12/12/2026).
+  const franchise = seller.kind === "firm" && seller.vatActive === false;
+  // Délai pour le client figé avec la révision, en semaines (audit du 12/12/2026).
+  const leads = await quoteLeadTimes(
+    admin,
+    !admin && process.env.APP_DEMO_MODE === "true",
+    JSON.stringify(state),
+  ).catch(() => null);
+  const leadText = clientLeadText(leads?.delivery ?? null);
+  const fixedState =
+    state.vatFranchise === franchise && state.leadText === leadText
+      ? null
+      : JSON.stringify({ ...state, vatFranchise: franchise, leadText });
   // Constat 68 : débiteur figé à la publication, d'après le compte à cet instant.
   const owner = q.ownerId
     ? await db.user.findUnique({ where: { id: q.ownerId }, select: { role: true, house: true } })
@@ -105,6 +121,10 @@ export async function publishQuote(
       where: { quoteId_version: { quoteId: id, version } },
     });
     if (r.publishedNumber) return;
+    if (fixedState) {
+      await tx.quote.update({ where: { id }, data: { state: fixedState } });
+      await tx.revision.update({ where: { id: r.id }, data: { state: fixedState } });
+    }
     const max = await tx.revision.aggregate({
       where: { quoteId: id },
       _max: { publishedNumber: true },

@@ -3,6 +3,7 @@ import db from "../db.server";
 import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
+import { ownerVatFranchise } from "./seller.server";
 /** Motif POSIX qui trouve le terme dans « sku », « name » ou « vendor » d'une ligne. */
 export function lineSearchPattern(search: string) {
   const t = search.trim();
@@ -172,9 +173,11 @@ export async function saveQuote(
 ) {
   // Deuxième lecture : la livraison en % se recalcule sur les montants marqués.
   // Validité fixe d'un mois à partir de ce jour : le PDF préparé vaut un mois.
+  const owner = await db.quote.findFirst({ where: { id, shop }, select: { ownerId: true } });
   const s = quoteSchema.parse({
     ...withExactGross(quoteSchema.parse(raw)),
     validity: validityFrom(),
+    vatFranchise: await ownerVatFranchise(owner?.ownerId),
   });
   return db.$transaction(async (tx) => {
     const q = await tx.quote.findFirst({

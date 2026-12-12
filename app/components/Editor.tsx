@@ -1,4 +1,6 @@
 import { SharePanel } from "./quote/SharePanel";
+import { FranchiseContext } from "./quote/Margin";
+import { clientLeadText } from "../domain/lead-time";
 import { useAutoDismiss } from "./useAutoDismiss";
 import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
@@ -1588,6 +1590,7 @@ export default function Editor({
     </>
   );
   return (
+    <FranchiseContext.Provider value={s.vatFranchise}>
     <main className={embedded ? "workspace" : "workspace quote-editor"}>
       {embedded ? (
         <Link
@@ -2078,7 +2081,7 @@ export default function Editor({
             <a className="lot-total" href="#recapitulatif">
               <span>Total du devis</span>
               <strong>{money(fiscal.net)} HTVA</strong>
-              <small>{money(fiscal.gross)} TVAC</small>
+              <small>{s.vatFranchise ? "TVA non applicable" : `${money(fiscal.gross)} TVAC`}</small>
               <ProPrice
                 always
                 cents={publicMerchandise(s)}
@@ -2501,7 +2504,7 @@ export default function Editor({
           )}
           <div className="preview-scroll">
             <QuoteDocument
-              state={s}
+              state={{ ...s, leadText: clientLeadText(delivery) }}
               number={q.number || String(q.id)}
               version={(current?.publishedNumber || 0) + 1}
               demo={demo}
@@ -2676,5 +2679,6 @@ export default function Editor({
         </Modal>
       )}
     </main>
+    </FranchiseContext.Provider>
   );
 }

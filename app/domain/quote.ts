@@ -149,6 +149,13 @@ export const quoteSchema = z
     billingSame: z.boolean(),
     // Version client : le PDF montre les prix publics, sans les remises de l'architecte.
     hideDiscounts: z.boolean().default(false),
+    // Bureau d'un indépendant en franchise de TVA (audit architecte du 12/12/2026) :
+    // il ne facture pas de TVA à son client. Posé par le serveur d'après la fiche
+    // du bureau (saveQuote, publishQuote), jamais par le formulaire.
+    vatFranchise: z.boolean().default(false),
+    // Délai estimé pour le client, en semaines, figé à la publication
+    // (clientLeadText) : le même sur le PDF et sur la page du client.
+    leadText: z.string().max(300).default(""),
     validity: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     terms: text,
     depositPercent: z.number().min(0).max(100).nullable().default(null),
@@ -431,7 +438,44 @@ export function costBreakdown(s: QuoteState) {
     total: products + options + delivery,
   };
 }
-export function fiscalTotals(s: QuoteState) {
+/** Mention obligatoire d'un indépendant en franchise (art. 56bis du Code de la TVA). */
+export const FRANCHISE_NOTICE =
+  "Régime particulier de franchise des petites entreprises : TVA non applicable.";
+/** « TVAC » après un montant, sauf pour un bureau en franchise qui ne facture pas de TVA. */
+export const grossTag = (s: Pick<QuoteState, "vatFranchise">) =>
+  s.vatFranchise ? "" : "TVAC";
+/**
+ * Bureau en franchise de TVA : le client paie le prix TVAC habituel (celui du
+ * site), sans TVA séparée, puisque le bureau ne peut ni facturer ni récupérer
+ * la TVA (audit architecte du 12/12/2026). Vue d'affichage seulement : chaque
+ * ligne prend son prix unitaire TVAC et une TVA nulle. Jamais enregistrée,
+ * jamais passée au calcul de la facture pro (proBilling).
+ */
+export function franchiseView(s: QuoteState): QuoteState {
+  if (!s.vatFranchise) return s;
+  const conv = <L extends Line>(l: L): L => {
+    const parts = l.parts?.map(conv);
+    const rate = l.taxable && l.vatRate !== null ? l.vatRate : 0;
+    const unit = grossUnit(l) ?? Math.round(l.price * (1 + rate / 100));
+    return {
+      ...l,
+      ...(parts ? { parts } : {}),
+      price: parts ? parts.reduce((n, p) => n + p.price * p.qty, 0) : unit,
+      vatRate: 0,
+      sourcePrice: null,
+      sourceIncludesTax: false,
+      sourceVatRate: null,
+      exactGross: undefined,
+    };
+  };
+  return {
+    ...s,
+    groups: s.groups.map((g) => ({ ...g, items: g.items.map(conv) })),
+    extras: s.extras.map(conv),
+  };
+}
+export function fiscalTotals(state: QuoteState) {
+  const s = franchiseView(state);
   const lines = selectedLines(s),
     net = totals(s).total,
     complete =
@@ -442,7 +486,7 @@ export function fiscalTotals(s: QuoteState) {
       );
   const bins = new Map<number, number>();
   for (const l of lines) {
-    if (l.taxable && l.vatRate !== null)
+    if (!s.vatFranchise && l.taxable && l.vatRate !== null)
       bins.set(
         l.vatRate,
         (bins.get(l.vatRate) || 0) + lineTax(l),

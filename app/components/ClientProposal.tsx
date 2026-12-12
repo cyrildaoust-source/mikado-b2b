@@ -1,11 +1,13 @@
-import type { DeliveryEstimate } from "../domain/lead-time";
-import { deliveryDetail, deliveryText } from "./quote/DeliveryEstimate";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { clientLeadText, type DeliveryEstimate } from "../domain/lead-time";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { liste } from "../lib/liste";
 import { Form, useNavigation } from "react-router";
 import {
   fiscalTotals,
+  FRANCHISE_NOTICE,
+  franchiseView,
   lineTotal,
+  lineTax,
   money,
   optionsOf,
   paymentSchedule,
@@ -41,15 +43,26 @@ const longDate = (iso: string) =>
     timeZone: "Europe/Brussels",
   });
 
+/**
+ * Prix d'une ligne pour le client : TVAC pour un particulier (pas de numéro de
+ * TVA), HTVA pour une entreprise, sans mention pour un bureau en franchise
+ * (audit architecte du 12/12/2026).
+ */
+type PriceMode = "htva" | "tvac" | "franchise";
+const PriceModeContext = createContext<PriceMode>("htva");
 function Price({ l }: { l: Line }) {
+  const mode = useContext(PriceModeContext);
+  const tvac = mode === "tvac";
+  const total = lineTotal(l) + (tvac ? lineTax(l) : 0);
+  const unit = tvac && l.qty > 1 ? Math.round(total / l.qty) : l.price;
   return (
     <span className="cp-price">
-      {money(lineTotal(l))}
+      {money(total)}
       <small>
         {[
-          l.qty > 1 && `${l.qty} × ${money(l.price)}`,
+          l.qty > 1 && `${l.qty} × ${money(unit)}`,
           l.discount > 0 && `remise ${String(l.discount).replace(".", ",")} %`,
-          "HTVA",
+          mode === "franchise" ? null : tvac ? "TVAC" : "HTVA",
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -228,7 +241,7 @@ export function ClientProposal({
     }
     wasLocked.current = locked;
   }, [locked]);
-  const s = useMemo(() => applyChoices(state, choices), [state, choices]);
+  const s = useMemo(() => franchiseView(applyChoices(state, choices)), [state, choices]);
   const f = fiscalTotals(s);
   const schedule = paymentSchedule(s, f.gross);
   const changed =
@@ -239,7 +252,13 @@ export function ClientProposal({
   const fixed = services(s).filter((e) => e.selected);
   const delivery = s.extras.find((e) => e.deliveryFee && e.selected);
   const who = [s.firstName, s.lastName].filter(Boolean).join(" ") || s.client;
+  const priceMode: PriceMode = s.vatFranchise
+    ? "franchise"
+    : s.customerVat.trim()
+      ? "htva"
+      : "tvac";
   return (
+    <PriceModeContext.Provider value={priceMode}>
     <div className="cp">
       {/* Grand écran : la proposition et son récapitulatif côte à côte ; la
           fin de page (remarque, acceptation) prend toute la largeur (Cyril,
@@ -416,17 +435,20 @@ export function ClientProposal({
           <dl>
             <dt>Paiement</dt>
             <dd>{s.terms}</dd>
-            {estimate && (
+            {/* Audit architecte du 12/12/2026 : le délai figé avec la révision,
+                en semaines, le même que sur le PDF ; jamais une date calculée
+                le jour où le client ouvre la page. */}
+            {s.leadText ? (
               <>
-                <dt>Livraison estimée</dt>
-                <dd>
-                  {deliveryText(estimate)}
-                  <small className="cp-delivery-note">
-                    {deliveryDetail(estimate, true)}
-                  </small>
-                </dd>
+                <dt>Délai estimé</dt>
+                <dd>{s.leadText}</dd>
               </>
-            )}
+            ) : estimate ? (
+              <>
+                <dt>Délai estimé</dt>
+                <dd>{clientLeadText(estimate)}</dd>
+              </>
+            ) : null}
             <dt>Livraison souhaitée</dt>
             <dd>
               {s.delivery}
@@ -455,16 +477,20 @@ export function ClientProposal({
         <details ref={summary}>
           <summary>
             <span>
-              Total TVAC
+              {s.vatFranchise ? "Total" : "Total TVAC"}
               {changed && <small>selon vos choix</small>}
             </span>
             <strong>{money(f.gross)}</strong>
           </summary>
           <div className="cp-breakdown">
-            <div>
-              <span>Total HTVA</span>
-              <span>{money(f.net)}</span>
-            </div>
+            {s.vatFranchise ? (
+              <p className="cp-note">{FRANCHISE_NOTICE}</p>
+            ) : (
+              <div>
+                <span>Total HTVA</span>
+                <span>{money(f.net)}</span>
+              </div>
+            )}
             {f.taxLines.map((t) => (
               <div key={t.rate}>
                 <span>TVA {t.rate} %</span>
@@ -657,7 +683,7 @@ export function ClientProposal({
           ) : null}
           <p className="cp-note">
             Vous acceptez la proposition telle que composée ci-dessus, pour{" "}
-            <strong>{money(f.gross)} TVAC</strong>. Pour vérifier qu'il s'agit
+            <strong>{money(f.gross)}{s.vatFranchise ? "" : " TVAC"}</strong>. Pour vérifier qu'il s'agit
             bien de vous, un lien de confirmation part à {confirmTo} ; l'accord
             est enregistré quand vous le suivez. {from} confirme ensuite la
             commande. Votre exemplaire signé (PDF) se télécharge ensuite sur
@@ -740,5 +766,6 @@ export function ClientProposal({
 
       <PhotoZoom zoom={zoom} onClose={() => setZoom(null)} />
     </div>
+    </PriceModeContext.Provider>
   );
 }

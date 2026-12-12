@@ -110,6 +110,12 @@ function demoLead(id: string) {
   return DEMO_LEAD[n % DEMO_LEAD.length];
 }
 
+/**
+ * Délai de chaque variante pour l'accueil : la même règle que le devis et la
+ * page client (productLead : délai publié par la marque, sinon son délai
+ * habituel), pour qu'un devis à « 7-10 jours ouvrés » ne devienne pas « délai
+ * non renseigné » une fois commandé (audit architecte du 12/12/2026).
+ */
 async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
   const map = new Map<string, string | null>();
   if (!ids.length) return map;
@@ -117,15 +123,19 @@ async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
     if (demo) ids.forEach((id) => map.set(id, demoLead(id)));
     return map;
   }
+  const usual = await loadUsualLeadTimes();
   for (const part of chunks(ids, 100)) {
     const data = await gql<{
       nodes: ({
         id: string;
-        product: { leadTime: { value: string } | null } | null;
+        product: { vendor: string; leadTime: { value: string } | null } | null;
       } | null)[];
-    }>(admin, leadTimeQuery, { ids: part });
+    }>(admin, quoteLeadTimeQuery, { ids: part });
     for (const n of data.nodes)
-      if (n?.id) map.set(n.id, n.product?.leadTime?.value ?? null);
+      if (n?.id) {
+        const v = n.product?.vendor ?? "";
+        map.set(n.id, productLead(n.product?.leadTime?.value, v, usual[v])?.time.text ?? null);
+      }
   }
   return map;
 }
