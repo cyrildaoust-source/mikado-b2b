@@ -34,15 +34,19 @@ export const meta = () => [{ title: pageTitle("Marques") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const admin = !c.user || c.user.role === "admin";
-  const rows = (await brandRules()) as (BrandRow & { logoMime?: string | null; updatedAt?: Date })[];
+  // Réglages des marques (base) et liste des marques (Shopify) : lus ensemble.
+  const [ruleRows, listed] = await Promise.all([
+    brandRules(),
+    admin
+      ? allVendors(c.admin).catch(() => [] as string[])
+      : catalogFacets(c.admin)
+          .then((f) => f.vendors)
+          .catch(() => [] as string[]),
+  ]);
+  const rows = ruleRows as (BrandRow & { logoMime?: string | null; updatedAt?: Date })[];
   const vendors = admin
-    ? [
-        ...new Set([
-          ...(await allVendors(c.admin).catch(() => [] as string[])),
-          ...rows.map((r) => r.vendor),
-        ]),
-      ]
-    : (await catalogFacets(c.admin).catch(() => ({ vendors: [] as string[] }))).vendors;
+    ? [...new Set([...listed, ...rows.map((r) => r.vendor)])]
+    : listed;
   const names = vendors
     .filter((v) => v && v !== "Mikado Deco")
     .sort((a, b) => a.localeCompare(b, "fr"));

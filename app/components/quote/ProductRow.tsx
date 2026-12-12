@@ -1,6 +1,7 @@
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { safeImage } from "../QuoteDocument";
+import { sized } from "../catalog/image";
 import { ProPrice } from "../ProPrice";
 import { LineMargin } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
@@ -70,7 +71,7 @@ export function ProductRow({
             tabIndex={-1}
           >
             {safeImage(i.image) ? (
-              <img className="product-thumb" src={safeImage(i.image)} alt="" />
+              <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
             ) : (
               <span className="product-placeholder" aria-hidden="true">
                 ◇
@@ -78,7 +79,7 @@ export function ProductRow({
             )}
           </button>
         ) : safeImage(i.image) ? (
-          <img className="product-thumb" src={safeImage(i.image)} alt="" />
+          <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
         ) : (
           <span className="product-placeholder" aria-hidden="true">
             ◇

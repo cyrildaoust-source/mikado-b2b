@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupLibrary, libraryLabel, matchLibrary, parseSwatchName } from "../app/domain/library";
+import { LIBRARY_SHOWN, fromLibraryRow, groupLibrary, libraryHead, libraryLabel, matchLibrary, parseSwatchName, toLibraryRow } from "../app/domain/library";
 import { boardSchema } from "../app/domain/moodboard";
 
 test("nom de fichier : collection et coloris", () => {
@@ -55,4 +55,19 @@ test("Kvadrat : produit saisi et coloris du pack d'images", async () => {
   assert.equal(kvadratColour("F_600699_C0451_W24_HIGH_CMYK.jpg", "600699"), "0451");
   assert.equal(kvadratColour("1000-130-hallingdal.jpg", "1000"), "130");
   assert.equal(kvadratColour("hallingdal-ambiance.jpg", "1000"), "");
+});
+
+test("étagère : le début de chaque éditeur, le compte réel et l'envoi compact", () => {
+  const all = Array.from({ length: LIBRARY_SHOWN + 14 }, (_, i) => ({
+    id: `k${i}`, maker: "Kvadrat", collection: "Hallingdal 65", colour: String(100 + i), width: 800, height: 600,
+  })).concat([{ id: "d1", maker: "Dedar", collection: "Tiger Mountain", colour: "001", width: 10, height: 20 }]);
+  const { head, totals } = libraryHead(all);
+  assert.deepEqual(totals, { Dedar: 1, Kvadrat: LIBRARY_SHOWN + 14 });
+  assert.equal(head.length, LIBRARY_SHOWN + 1);
+  // Le début est celui que l'étagère affiche : mêmes matières, même ordre.
+  assert.deepEqual(
+    head.map((m) => m.id),
+    groupLibrary(all).flatMap((g) => g.items.slice(0, LIBRARY_SHOWN).map((m) => m.id)),
+  );
+  assert.deepEqual(all.map(toLibraryRow).map(fromLibraryRow), all);
 });

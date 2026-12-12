@@ -8,7 +8,7 @@ import {
   listUploads,
   quoteState,
 } from "../services/moodboard.server";
-import { listLibrary } from "../services/library.server";
+import { libraryShelf } from "../services/library.server";
 import { MoodBoardEditor } from "../components/moodboard/MoodBoardEditor";
 import { pageTitle } from "../domain/brand";
 
@@ -25,27 +25,51 @@ export const handle = { editor: true };
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
-  await assertQuoteAccess(c.shop, id, ownerScope(c));
-  const q = await getQuote(c.shop, id);
+  // Droit d'accès et devis : lus ensemble, le refus l'emporte.
+  const [, q] = await Promise.all([
+    assertQuoteAccess(c.shop, id, ownerScope(c)),
+    getQuote(c.shop, id),
+  ]);
   if (q.status === "deleted")
     throw new Response("Ce devis est à la corbeille.", { status: 404 });
   const state = await quoteState(q.state);
-  const [sections, saved, uploads, library] = await Promise.all([
+  const [sections, saved, uploads, shelf] = await Promise.all([
     boardSections(state, c.admin),
     getMood(id),
     listUploads(id),
-    listLibrary(),
+    libraryShelf(),
   ]);
   // Une matière retirée de la bibliothèque disparaît des planches.
-  const known = new Set(library.map((m) => `library:${m.id}`));
   const mood = {
     boards: saved.boards.map((b) => ({
       ...b,
       items: b.items.filter(
-        (i) => !(i.kind === "material" && i.src.startsWith("library:") && !known.has(i.src)),
+        (i) =>
+          !(
+            i.kind === "material" &&
+            i.src.startsWith("library:") &&
+            !shelf.byId.has(i.src.slice(8))
+          ),
       ),
     })),
   };
+  // La page reçoit le début de chaque éditeur (ce que l'étagère montre sans
+  // recherche) et les matières déjà posées ; le reste de la bibliothèque est
+  // lu par /app/matieres/liste quand on cherche.
+  const shown = new Set(shelf.head.map((m) => m.id));
+  const placed = [
+    ...new Set(
+      mood.boards.flatMap((b) =>
+        b.items.flatMap((i) =>
+          i.kind === "material" && i.src.startsWith("library:") ? [i.src.slice(8)] : [],
+        ),
+      ),
+    ),
+  ].flatMap((key) => {
+    const m = shelf.byId.get(key);
+    return m && !shown.has(key) ? [m] : [];
+  });
+  const library = [...shelf.head, ...placed];
   return {
     id,
     number: q.number || reference(id, q.createdAt),
@@ -55,6 +79,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     mood,
     uploads,
     library,
+    libraryTotals: shelf.totals,
   };
 }
 

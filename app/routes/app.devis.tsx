@@ -41,32 +41,33 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const picked = Number(u.searchParams.get("archi")) || null;
   const scope = ownerScope(c) ?? (admin ? picked : null);
   const result = await listQuotes(c.shop, search, filter, page, scope);
-  const architects = admin
-    ? await db.user.findMany({
-        where: { role: "architect", quotes: { some: { shop: c.shop } } },
-        orderBy: { name: "asc" },
-        select: { id: true, name: true },
-      })
-    : [];
-  // Constat 32 : un devis accepté affiche la vente finale du client, pas
-  // l'offre initiale ni le coût pro.
-  const finals = new Map(
-    (
-      await db.quoteDecision.findMany({
-        where: { quoteId: { in: result.quotes.map((q) => q.id) }, status: { not: "reopened" } },
-        select: { quoteId: true, net: true },
-      })
-    ).map((d) => [d.quoteId, d.net]),
-  );
-  // Constat 58 : pièce et version où la référence cherchée apparaît. Seuls
-  // les devis déjà autorisés de la page sont lus.
-  const sent = search.trim().length >= 2
-    ? await db.revision.findMany({
-        where: { quoteId: { in: result.quotes.map((q) => q.id) }, publishedNumber: { not: null } },
-        orderBy: { version: "desc" },
-        select: { quoteId: true, publishedNumber: true, state: true },
-      })
-    : [];
+  // Trois lectures indépendantes une fois la page de devis connue : ensemble.
+  const ids = result.quotes.map((q) => q.id);
+  const [architects, decided, sent] = await Promise.all([
+    admin
+      ? db.user.findMany({
+          where: { role: "architect", quotes: { some: { shop: c.shop } } },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
+        })
+      : [],
+    // Constat 32 : un devis accepté affiche la vente finale du client, pas
+    // l'offre initiale ni le coût pro.
+    db.quoteDecision.findMany({
+      where: { quoteId: { in: ids }, status: { not: "reopened" } },
+      select: { quoteId: true, net: true },
+    }),
+    // Constat 58 : pièce et version où la référence cherchée apparaît. Seuls
+    // les devis déjà autorisés de la page sont lus.
+    search.trim().length >= 2
+      ? db.revision.findMany({
+          where: { quoteId: { in: ids }, publishedNumber: { not: null } },
+          orderBy: { version: "desc" },
+          select: { quoteId: true, publishedNumber: true, state: true },
+        })
+      : [],
+  ]);
+  const finals = new Map(decided.map((d) => [d.quoteId, d.net]));
   const hitsOf = (q: (typeof result.quotes)[number]) => {
     if (search.trim().length < 2) return null;
     const draft = readState(q.state);

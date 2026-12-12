@@ -19,6 +19,7 @@ import { LegacyQuoteDocument } from "./LegacyQuoteDocument";
 import type { Calculation } from "../services/shopify-api.server";
 export { safeImage } from "./LegacyQuoteDocument";
 import { safeImage } from "./LegacyQuoteDocument";
+import { sized } from "./catalog/image";
 import { SALES_TERMS_NOTICE, SALES_TERMS_URL } from "../domain/legal";
 import type { Seller } from "../domain/seller";
 import { sellerLines, safeLogo, sellerVatLabel } from "../domain/seller";
@@ -122,7 +123,7 @@ export function QuoteDocument({
       <td>
         <div className="doc-product">
           {layout.images !== "none" && safeImage(i.image) && (
-            <img src={safeImage(i.image)} alt="" />
+            <img src={sized(safeImage(i.image), 600)} alt="" />
           )}
           <div>
             <strong>{i.name}</strong>

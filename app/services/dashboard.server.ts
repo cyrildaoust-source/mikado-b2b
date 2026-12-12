@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { ownerWhere, type OwnerScope } from "./context.server";
+import { memo } from "./memo.server";
 import db from "../db.server";
 import {
   commercialStatus,
@@ -110,6 +112,32 @@ function demoLead(id: string) {
   return DEMO_LEAD[n % DEMO_LEAD.length];
 }
 
+type LeadNode = {
+  id: string;
+  product: { vendor: string; leadTime: { value: string } | null } | null;
+} | null;
+
+/**
+ * Marque et délai publié des variantes, lus dans Shopify. Gardés cinq minutes
+ * pour la même liste de variantes : l'éditeur recharge le devis après chaque
+ * enregistrement, et le délai publié par une marque ne change pas à la minute.
+ * Les lots de 100 partent ensemble.
+ */
+function leadNodes(admin: Admin, ids: string[]): Promise<LeadNode[]> {
+  const sorted = [...new Set(ids)].sort();
+  if (!sorted.length) return Promise.resolve([]);
+  const key = createHash("sha1").update(sorted.join(",")).digest("base64");
+  return memo(`lead-nodes:${key}`, 300000, async () =>
+    (
+      await Promise.all(
+        chunks(sorted, 100).map((part) =>
+          gql<{ nodes: LeadNode[] }>(admin, quoteLeadTimeQuery, { ids: part }),
+        ),
+      )
+    ).flatMap((d) => d.nodes),
+  );
+}
+
 /**
  * Délai de chaque variante pour l'accueil : la même règle que le devis et la
  * page client (productLead : délai publié par la marque, sinon son délai
@@ -123,20 +151,12 @@ async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
     if (demo) ids.forEach((id) => map.set(id, demoLead(id)));
     return map;
   }
-  const usual = await loadUsualLeadTimes();
-  for (const part of chunks(ids, 100)) {
-    const data = await gql<{
-      nodes: ({
-        id: string;
-        product: { vendor: string; leadTime: { value: string } | null } | null;
-      } | null)[];
-    }>(admin, quoteLeadTimeQuery, { ids: part });
-    for (const n of data.nodes)
-      if (n?.id) {
-        const v = n.product?.vendor ?? "";
-        map.set(n.id, productLead(n.product?.leadTime?.value, v, usual[v])?.time.text ?? null);
-      }
-  }
+  const [usual, nodes] = await Promise.all([loadUsualLeadTimes(), leadNodes(admin, ids)]);
+  for (const n of nodes)
+    if (n?.id) {
+      const v = n.product?.vendor ?? "";
+      map.set(n.id, productLead(n.product?.leadTime?.value, v, usual[v])?.time.text ?? null);
+    }
   return map;
 }
 
@@ -173,7 +193,15 @@ export async function quoteLeadTimes(
     ...state.groups.flatMap((g) => g.items.flatMap((i) => [i, ...(i.parts ?? [])])),
     ...state.extras,
   ];
-  const usual = await loadUsualLeadTimes();
+  const ids = admin
+    ? lines.map((l) => l.variantId).filter((v): v is string => !!v)
+    : [];
+  // Délais habituels (base) et délais publiés (Shopify) : lus ensemble.
+  const [usual, nodes] = await Promise.all([
+    loadUsualLeadTimes(),
+    admin ? leadNodes(admin, ids).catch(() => null) : ([] as LeadNode[]),
+  ]);
+  if (!nodes) return none;
   const leads = new Map<string, ProductLead | null>();
   // Démonstration : les lignes du catalogue fictif n'ont pas de variante
   // Shopify, seulement leur référence (DEMO-102-1).
@@ -189,25 +217,10 @@ export async function quoteLeadTimes(
       leads.set(key(l), productLead(own, p.vendor, usual[p.vendor], new Set([p.vendor])));
     }
   } else {
-    const ids = [
-      ...new Set(lines.map((l) => l.variantId).filter((v): v is string => !!v)),
-    ];
-    try {
-      for (const part of chunks(ids, 100)) {
-        const data = await gql<{
-          nodes: ({
-            id: string;
-            product: { vendor: string; leadTime: { value: string } | null } | null;
-          } | null)[];
-        }>(admin, quoteLeadTimeQuery, { ids: part });
-        for (const n of data.nodes) {
-          if (!n?.id || !n.product) continue;
-          const v = n.product.vendor;
-          leads.set(n.id, productLead(n.product.leadTime?.value, v, usual[v]));
-        }
-      }
-    } catch {
-      return none;
+    for (const n of nodes) {
+      if (!n?.id || !n.product) continue;
+      const v = n.product.vendor;
+      leads.set(n.id, productLead(n.product.leadTime?.value, v, usual[v]));
     }
   }
   const labels: Record<string, string> = {};
@@ -301,37 +314,31 @@ export async function loadDashboard(
   });
 
   // Les délais ne servent qu'aux devis encore ouverts ou commandés.
+  // Délais, commandes Shopify et suivi par marque : trois lectures
+  // indépendantes, lancées ensemble. Chacune garde son propre repli.
   let shopifyError = false;
-  let lead = new Map<string, string | null>(),
-    orderMap = new Map<string, OrderInfo>();
-  try {
-    lead = await leadTimes(admin, demo, [
-      ...new Set(parsed.flatMap((p) => p.variants)),
-    ]);
-  } catch {
+  const failed = () => {
     shopifyError = true;
-  }
-  try {
-    orderMap = await orders(
+    return null;
+  };
+  const [leadRead, ordersRead, o] = await Promise.all([
+    leadTimes(admin, demo, [...new Set(parsed.flatMap((p) => p.variants))]).catch(failed),
+    orders(
       admin,
       parsed.flatMap((p) =>
         p.st === "ordered" && p.q.conversion?.orderId
           ? [p.q.conversion.orderId]
           : [],
       ),
-    );
-  } catch {
-    shopifyError = true;
-  }
-
-  let progress = new Map<number, ProjectOrders["progress"]>();
-  try {
-    const o = await loadOrders(shop, admin, { owner });
-    progress = new Map(o.projects.map((p) => [p.quoteId, p.progress]));
-    if (o.shopifyError) shopifyError = true;
-  } catch {
-    shopifyError = true;
-  }
+    ).catch(failed),
+    loadOrders(shop, admin, { owner }).catch(failed),
+  ]);
+  const lead = leadRead ?? new Map<string, string | null>(),
+    orderMap = ordersRead ?? new Map<string, OrderInfo>();
+  const progress = new Map<number, ProjectOrders["progress"]>(
+    o ? o.projects.map((p) => [p.quoteId, p.progress]) : [],
+  );
+  if (o?.shopifyError) shopifyError = true;
 
   const counts: Record<Stage, number> = {
     draft: 0,
