@@ -45,7 +45,8 @@ jobs:
       # Tests d'intégration sur la même base jetable, dans un schéma à part
       # supprimé à la fin (audit du 12/12/2026 : accès, liens client, factures).
       - name: Tests d'intégration
-        run: npm run test:integration
+        # pdftotext (poppler) relit le PDF signé dans decision.test.ts.
+        run: sudo apt-get install -y --no-install-recommends poppler-utils && npm run test:integration
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/mikado_controle
       - name: Contrôle visuel (toutes les largeurs, noms longs)
