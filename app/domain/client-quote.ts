@@ -56,6 +56,11 @@ export function clientQuote(s: QuoteState) {
     missing: missingEssentials(s),
     hideDiscounts: s.hideDiscounts,
     taxesIncluded: s.taxesIncluded,
+    // Audit architecte du 12/12/2026 : bureau en franchise (pas de TVA) et
+    // client professionnel (prix HTVA) ou particulier (prix TVAC par ligne).
+    vatFranchise: s.vatFranchise,
+    leadText: s.leadText,
+    proClient: Boolean(s.customerVat.trim()),
     groups: s.groups.map((g) => ({
       id: g.id,
       section: g.section,
@@ -101,13 +106,15 @@ const blankAddress = {
 };
 
 /** Révision complète pour les calculs côté navigateur, sans donnée interne. */
-export function fromClientQuote(c: ClientQuote): QuoteState {
+export function fromClientQuote({ proClient, ...c }: ClientQuote): QuoteState {
   return {
     ...c,
     contact: "",
     email: "",
+    phone: "",
     customerId: null,
-    customerVat: "",
+    // Pas le numéro du client : seulement le fait qu'il en a un.
+    customerVat: proClient ? "pro" : "",
     company: "",
     shipping: blankAddress,
     billing: blankAddress,

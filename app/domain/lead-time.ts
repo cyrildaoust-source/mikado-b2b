@@ -80,11 +80,21 @@ export function usualLeadTimes(
  * retenus, compté en jours ouvrés depuis aujourd'hui (date de commande
  * supposée). « Sur demande » l'emporte : pas de date.
  */
+/**
+ * Jours ouvrés ajoutés au délai de la marque (audit architecte du 12/12/2026) :
+ * le délai de la marque court jusqu'au showroom ; s'y ajoutent l'acompte du
+ * client, la commande chez la marque et la livraison chez le client.
+ */
+export const HANDLING_DAYS = { min: 5, max: 10 };
+
 export type DeliveryEstimate =
   | {
       kind: "dates";
       from: string;
       to: string;
+      /** Jours ouvrés depuis la commande, livraison comprise. */
+      min: number;
+      max: number;
       /** Délai qui fixe la date, et sa marque. */
       text: string;
       vendor: string;
@@ -124,8 +134,10 @@ export function deliveryEstimate(
   const day = (d: Date) => d.toISOString().slice(0, 10);
   return {
     kind: "dates",
-    from: day(addWorkingDays(today, best.time.min)),
-    to: day(addWorkingDays(today, best.time.max)),
+    from: day(addWorkingDays(today, best.time.min + HANDLING_DAYS.min)),
+    to: day(addWorkingDays(today, best.time.max + HANDLING_DAYS.max)),
+    min: best.time.min + HANDLING_DAYS.min,
+    max: best.time.max + HANDLING_DAYS.max,
     text: best.time.text,
     vendor: best.vendor,
     estimated: best.estimated,
@@ -168,4 +180,19 @@ export function deliveryWindow(from: string, to: string) {
       ? LONG.format(a).replace(/\s\d{4}$/, "")
       : LONG.format(a);
   return `entre le ${start} et le ${LONG.format(b)}`;
+}
+
+/**
+ * Délai à imprimer pour le client, figé avec la révision : en semaines, jamais
+ * une date (la date dépend du jour où le client paie son acompte), et « à
+ * confirmer » dès qu'un produit retenu n'a pas de délai connu.
+ */
+export function clientLeadText(d: DeliveryEstimate | null): string {
+  if (!d || d.kind === "onRequest" || d.missing > 0)
+    return "À confirmer à la commande, selon les délais des fabricants.";
+  const weeks = (n: number) => Math.max(1, Math.ceil(n / 5));
+  const a = weeks(d.min),
+    b = weeks(d.max);
+  const span = a === b ? `${b} semaine${b > 1 ? "s" : ""}` : `${a} à ${b} semaines`;
+  return `Environ ${span} après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.`;
 }

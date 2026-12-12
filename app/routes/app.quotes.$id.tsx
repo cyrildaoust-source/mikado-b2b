@@ -4,6 +4,8 @@ import { PriceUnverified, verifyCataloguePrices } from "../services/price-source
 import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
 import { firmMissing, getFirm } from "../services/firm.server";
+import { ownerVatFranchise } from "../services/seller.server";
+import { sendShareToClient } from "../services/share-mail.server";
 import { lockPrices } from "../domain/pro";
 import {
   data,
@@ -108,8 +110,16 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // Chaque enregistrement automatique ajoute une version : la page ne reçoit
   // que les 20 dernières et celles qui portent un PDF ou une révision, pour
   // que le rechargement après chaque enregistrement reste léger.
+  // Bureau en franchise de TVA : l'éditeur compte sans TVA dès l'ouverture.
+  const franchise = await ownerVatFranchise(full.ownerId);
   const q = {
     ...full,
+    state: (() => {
+      const st = readState(full.state)!;
+      return st.vatFranchise === franchise
+        ? full.state
+        : JSON.stringify({ ...st, vatFranchise: franchise });
+    })(),
     revisions: full.revisions.filter(
       (r, i) => i < 20 || r.publishedNumber || r.pdfGeneratedAt,
     ),
@@ -381,7 +391,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         form.get("replace") === "1",
       );
       return {
-        ok: "Lien créé. Copiez-le maintenant : il ne sera plus affiché.",
+        ok: "Lien créé. Envoyez-le à votre client maintenant : il ne sera plus affiché.",
         shareUrl: `${new URL(request.url).origin}/d/${token}`,
       };
     }
@@ -405,6 +415,13 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (intent === "reopen") {
       await reopenDecision(c.shop, id, signer(c));
       return { ok: "Devis rouvert. Le lien est retiré ; préparez une nouvelle version." };
+    }
+    if (intent === "share-email") {
+      const { to } = await sendShareToClient(c.shop, id, version, {
+        url: form.get("url"),
+        message: form.get("message"),
+      });
+      return { ok: `Proposition envoyée à ${to}, au nom de votre bureau.`, sentTo: to };
     }
     if (intent === "share-copied") {
       await markShareCopied(c.shop, id);

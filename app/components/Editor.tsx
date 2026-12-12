@@ -1,4 +1,7 @@
 import { SharePanel } from "./quote/SharePanel";
+import { FranchiseContext } from "./quote/Margin";
+import { liste } from "../lib/liste";
+import { clientLeadText } from "../domain/lead-time";
 import { useAutoDismiss } from "./useAutoDismiss";
 import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
@@ -1587,7 +1590,25 @@ export default function Editor({
       </fieldset>
     </>
   );
+  // Conditions essentielles : ouvre « Client et conditions » sur le premier champ qui manque.
+  const completeEssentials = () => {
+    // Les conditions s'ouvrent sur le premier champ qui manque (06/12/2026).
+    setCoordsOpen(true);
+    requestAnimationFrame(() => {
+      const band = document.querySelector<HTMLElement>(".coords-band");
+      band?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const field = [...(band?.querySelectorAll<HTMLInputElement>("input, select") ?? [])].find(
+        (e) =>
+          (missingEssentials(s)[0] === "la date de livraison souhaitée" &&
+            e.closest("label")?.textContent?.startsWith("Livraison souhaitée")) ||
+          (missingEssentials(s)[0] === "les modalités de paiement" && e.tagName === "SELECT"),
+      );
+      field?.focus({ preventScroll: true });
+      field?.select?.();
+    });
+  };
   return (
+    <FranchiseContext.Provider value={s.vatFranchise}>
     <main className={embedded ? "workspace" : "workspace quote-editor"}>
       {embedded ? (
         <Link
@@ -1914,23 +1935,9 @@ export default function Editor({
           publishedNumber={current?.publishedNumber ?? null}
           share={share}
           disabled={busy}
+          clientEmail={s.email}
           missing={missingEssentials(s)}
-          onComplete={() => {
-            // Les conditions s'ouvrent sur le premier champ qui manque (06/12/2026).
-            setCoordsOpen(true);
-            requestAnimationFrame(() => {
-              const band = document.querySelector<HTMLElement>(".coords-band");
-              band?.scrollIntoView({ behavior: "smooth", block: "start" });
-              const field = [...(band?.querySelectorAll<HTMLInputElement>("input, select") ?? [])].find(
-                (e) =>
-                  (missingEssentials(s)[0] === "la date de livraison souhaitée" &&
-                    e.closest("label")?.textContent?.startsWith("Livraison souhaitée")) ||
-                  (missingEssentials(s)[0] === "les modalités de paiement" && e.tagName === "SELECT"),
-              );
-              field?.focus({ preventScroll: true });
-              field?.select?.();
-            });
-          }}
+          onComplete={completeEssentials}
         />
       )}
       {/* L'architecte peut aussi commander lui-même, sans signature du
@@ -1946,6 +1953,15 @@ export default function Editor({
             supplier={supplier}
             signerName={signerName}
             disabled={busy}
+            deliveryTo={!s.shipping.address1.trim() ? "" : [
+              s.shipping.address1,
+              s.shipping.address2,
+              `${s.shipping.zip} ${s.shipping.city}`.trim(),
+            ]
+              .map((x) => x.trim())
+              .filter(Boolean)
+              .join(", ")}
+            leadText={clientLeadText(delivery)}
           />
         )}
       {demo && (
@@ -2078,7 +2094,7 @@ export default function Editor({
             <a className="lot-total" href="#recapitulatif">
               <span>Total du devis</span>
               <strong>{money(fiscal.net)} HTVA</strong>
-              <small>{money(fiscal.gross)} TVAC</small>
+              <small>{s.vatFranchise ? "TVA non applicable" : `${money(fiscal.gross)} TVAC`}</small>
               <ProPrice
                 always
                 cents={publicMerchandise(s)}
@@ -2237,6 +2253,7 @@ export default function Editor({
                 client: d.client,
                 contact: d.contact,
                 email: d.email,
+                phone: d.phone.trim(),
                 customerId: d.customerId,
                 customerVat: d.customerVat,
                 shipping: d.shipping,
@@ -2288,6 +2305,20 @@ export default function Editor({
                     setClientDraft(fromCustomer(clientDraft, customer))
                   }
                 />
+                <label>
+                  Téléphone pour la livraison (facultatif)
+                  <input
+                    type="tel"
+                    name="phone"
+                    autoComplete="tel"
+                    maxLength={40}
+                    placeholder="Client ou personne sur le chantier"
+                    value={clientDraft.phone}
+                    onChange={(event) =>
+                      setClientDraft({ ...clientDraft, phone: event.target.value })
+                    }
+                  />
+                </label>
                 <label>
                   Numéro de TVA client
                   <input
@@ -2499,9 +2530,26 @@ export default function Editor({
               revient ensuite.
             </p>
           )}
+          {/* Audit architecte du 12/12/2026 : dit avant de figer, pas après. */}
+          {s.client.trim() && missingEssentials(s).length > 0 && (
+            <p className="notice">
+              Il manque {liste(missingEssentials(s))} : avec ce PDF, votre
+              client ne pourra donner qu'un accord de principe.{" "}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setModal(null);
+                  completeEssentials();
+                }}
+              >
+                Compléter d'abord
+              </button>
+            </p>
+          )}
           <div className="preview-scroll">
             <QuoteDocument
-              state={s}
+              state={{ ...s, leadText: clientLeadText(delivery) }}
               number={q.number || String(q.id)}
               version={(current?.publishedNumber || 0) + 1}
               demo={demo}
@@ -2676,5 +2724,6 @@ export default function Editor({
         </Modal>
       )}
     </main>
+    </FranchiseContext.Provider>
   );
 }

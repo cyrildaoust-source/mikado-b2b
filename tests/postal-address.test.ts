@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { firmIssue, firmProblem, firmSchema, storedFirmIssue } from "../app/services/firm.server";
-import { formatAddress, parseLegacyAddress } from "../app/domain/postal-address";
+import { boxNumber, formatAddress, parseLegacyAddress } from "../app/domain/postal-address";
 import { citiesFor } from "../app/services/postcodes.server";
 
 const base = {
@@ -72,4 +72,14 @@ test("code postal belge : communes proposées", () => {
   assert.deepEqual(citiesFor("1180"), ["Uccle"]);
   assert.ok(citiesFor("4000").length > 1);
   assert.deepEqual(citiesFor("0000"), []);
+});
+
+test("boîte saisie avec son libellé : pas de « bte bte »", () => {
+  assert.equal(boxNumber("bte 3"), "3");
+  assert.equal(boxNumber("Boîte 12A"), "12A");
+  assert.equal(boxNumber("3"), "3");
+  assert.equal(
+    formatAddress({ street: "Avenue Brugmann 12", box: "bte 3", postalCode: "1180", city: "Uccle", country: "BE" }),
+    "Avenue Brugmann 12, bte 3\n1180 Uccle",
+  );
 });

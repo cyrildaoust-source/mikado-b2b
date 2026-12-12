@@ -3,7 +3,7 @@
 // livraison comprise des deux côtés. Les prestations saisies à la main n'ont
 // pas de coût connu : elles restent hors du calcul et sont nommées.
 import { proBilling, proPrice, publicUnitPrice, isCataloguePrice } from "./pro";
-import { expandLine, lineTotal, type QuoteState } from "./quote";
+import { expandLine, lineTax, lineTotal, type QuoteState } from "./quote";
 
 export type Margin = { sale: number; cost: number; margin: number; percent: number | null };
 
@@ -14,9 +14,13 @@ const ratio = (margin: number, sale: number) =>
 export function lineMargin(
   l: Parameters<typeof lineTotal>[0] & Parameters<typeof publicUnitPrice>[0] & { qty: number },
   discount: number,
+  franchise = false,
 ): Margin {
-  const sale = lineTotal(l);
-  const cost = proPrice(publicUnitPrice(l) * l.qty, discount);
+  // Bureau en franchise de TVA : il encaisse le prix TVAC et paie la TVA de
+  // Mikado Deco sans la récupérer (audit du 12/12/2026).
+  const vat = (n: number) => (franchise ? Math.round(n * 1.21) : n);
+  const sale = lineTotal(l) + (franchise ? lineTax(l) : 0);
+  const cost = vat(proPrice(publicUnitPrice(l) * l.qty, discount));
   return { sale, cost, margin: sale - cost, percent: ratio(sale - cost, sale) };
 }
 
@@ -37,14 +41,17 @@ export function projectMargin(s: QuoteState, discount: number) {
         s.groups.some((g) => g.id === e.parent),
     ),
   ];
-  const goods = chosen.filter(isCataloguePrice).reduce((n, l) => n + lineTotal(l), 0);
+  const franchise = s.vatFranchise;
+  const amount = (l: Parameters<typeof lineTotal>[0]) =>
+    lineTotal(l) + (franchise ? lineTax(l) : 0);
+  const goods = chosen.filter(isCataloguePrice).reduce((n, l) => n + amount(l), 0);
   // Livraison facturée au client sur ces mêmes produits, au même pourcentage
   // que Mikado Deco sur le prix pro ; celle des lignes hors catalogue reste
   // hors calcul avec elles.
   const fee = s.extras.find((e) => e.deliveryFee && e.selected);
   const delivery = fee ? Math.round((goods * (fee.chargePercent ?? 0)) / 100) : 0;
   const sale = goods + delivery;
-  const cost = b.net;
+  const cost = franchise ? b.gross : b.net;
   // Lignes sans prix catalogue et prestations : vendues, coût inconnu.
   const outside = [
     ...chosen.filter((l) => !isCataloguePrice(l)),
@@ -58,7 +65,7 @@ export function projectMargin(s: QuoteState, discount: number) {
     margin: sale - cost,
     percent: ratio(sale - cost, sale),
     outside: outside.length,
-    outsideAmount: outside.reduce((n, l) => n + lineTotal(l), 0),
+    outsideAmount: outside.reduce((n, l) => n + amount(l), 0),
   };
 }
 

@@ -19,7 +19,13 @@ export function DirectOrderPanel({
   signerName,
   disabled,
   supplier = null,
+  deliveryTo = "",
+  leadText = "",
 }: {
+  /** Adresse de livraison du devis, sur une ligne ; vide si à retirer. */
+  deliveryTo?: string;
+  /** Délai estimé, le même texte que celui du client. */
+  leadText?: string;
   version: number;
   preview: DirectOrderPreview;
   supplier?: Supplier | null;
@@ -61,6 +67,12 @@ export function DirectOrderPanel({
             client est retiré.
           </p>
           <p className="muted">{`Fournisseur : ${supplierLine(supplier)}`}</p>
+          <p className="muted">
+            {deliveryTo
+              ? `Livraison : ${deliveryTo}`
+              : "Livraison : adresse à compléter dans « Client et adresses » avant de commander."}
+            {leadText ? ` · Délai estimé : ${leadText}` : ""}
+          </p>
           <dl className="direct-order-sum">
             <div>
               <dt>

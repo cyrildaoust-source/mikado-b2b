@@ -89,11 +89,13 @@ export async function requestAcceptance(
   const who = `${input.firstName} ${input.lastName}`;
   const res = await sendMail({
     to: [email],
+    fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
     ...(share.seller?.email ? { replyTo: share.seller.email } : {}),
     subject: `Confirmez votre accord · ${share.number}`,
     idempotencyKey: `accept-request-${req.id}`,
     tag: `accept-request-${req.id}`,
     ...renderMail({
+      ...(share.seller?.kind === "firm" ? { sender: { name: share.seller.name, email: share.seller.email } } : {}),
       preheader: `Un clic pour confirmer votre accord sur la proposition de ${from}.`,
       meta: [share.number],
       title: "Confirmez votre accord.",

@@ -1,0 +1,83 @@
+import db from "../db.server";
+import { quoteSchema } from "../domain/quote";
+import type { Seller } from "../domain/seller";
+import { audit } from "./audit-log.server";
+import { sendMail } from "./mail.server";
+import { renderMail } from "./mail-layout.server";
+import { markSent } from "./quotes.server";
+import { hashToken, markShareCopied } from "./share.server";
+
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
+/**
+ * « Envoyer à mon client » (audit architecte du 12/12/2026) : le lien qui vient
+ * d'être créé part par e-mail au client du devis, au nom du bureau, avec un
+ * mot de l'architecte. Le jeton n'est connu qu'à la création du lien : l'écran
+ * le renvoie, le serveur vérifie qu'il est bien le lien actif de ce devis.
+ */
+export async function sendShareToClient(
+  shop: string,
+  quoteId: number,
+  version: number,
+  raw: { url: unknown; message: unknown },
+) {
+  const url = String(raw.url ?? "");
+  const token = url.split("/d/")[1]?.split(/[?#]/)[0] ?? "";
+  if (!TOKEN.test(token)) throw Error("Lien illisible : créez un nouveau lien.");
+  const share = await db.quoteShare.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: {
+      quote: { select: { id: true, shop: true, number: true } },
+      revision: { select: { state: true, documentMeta: true, publishedNumber: true, version: true } },
+    },
+  });
+  if (
+    !share ||
+    share.quote.id !== quoteId ||
+    share.quote.shop !== shop ||
+    share.revokedAt ||
+    share.expiresAt < new Date()
+  )
+    throw Error("Ce lien n'est plus actif : créez un nouveau lien.");
+  const state = quoteSchema.parse(JSON.parse(share.revision.state));
+  const to = state.email.trim();
+  if (!to)
+    throw Error("Ajoutez l'e-mail du client dans « Client et conditions », puis renvoyez.");
+  const seller: Seller | null = share.revision.documentMeta
+    ? JSON.parse(share.revision.documentMeta)
+    : null;
+  const from = seller?.name || "Mikado Deco";
+  const message = String(raw.message ?? "").trim().slice(0, 2000);
+  const greeting = state.firstName.trim() ? `Bonjour ${state.firstName.trim()},` : "Bonjour,";
+  const res = await sendMail({
+    to: [to],
+    ...(seller?.kind === "firm" ? { fromName: from } : {}),
+    ...(seller?.email ? { replyTo: seller.email } : {}),
+    subject: `Votre proposition · ${state.project}`,
+    tag: `share-send-${share.id}`,
+    ...renderMail({
+      ...(seller?.kind === "firm" ? { sender: { name: from, email: seller.email } } : {}),
+      preheader: `${from} vous envoie sa proposition pour ${state.project}.`,
+      meta: [share.quote.number],
+      title: state.project,
+      lead: `${greeting} ${from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.`,
+      blocks: [
+        ...(message ? [{ kind: "quote" as const, text: message, by: from }] : []),
+        { kind: "button" as const, label: "Voir la proposition", href: url },
+        {
+          kind: "note" as const,
+          text: `Pour toute question, répondez simplement à cet e-mail : il arrive chez ${from}.`,
+        },
+      ],
+    }),
+  });
+  await audit({
+    kind: "share.mail",
+    ref: quoteId,
+    detail: { share: share.id, sent: res.sent },
+  });
+  if (!res.sent) throw Error("L'e-mail n'a pas pu partir. Copiez le lien et envoyez-le vous-même.");
+  await markShareCopied(shop, quoteId);
+  await markSent(shop, quoteId, version).catch(() => {});
+  return { to };
+}

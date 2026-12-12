@@ -53,6 +53,14 @@ export function normalizePostalCode(country: string, raw: string) {
   return v;
 }
 
+/**
+ * Numéro de boîte sans son libellé : « bte 3 », « Boîte 3 » ou « bus 3 »
+ * saisis dans la case Boîte donnent « 3 », pour ne pas imprimer « bte bte 3 ».
+ */
+export function boxNumber(box: string) {
+  return box.trim().replace(/^(?:bte|boîte|boite|bus|bt)\.?\s*/i, "").trim();
+}
+
 /** Adresse complète : rue, code postal et commune. */
 export function addressComplete(a: Address) {
   return Boolean(a.street && a.postalCode && a.city);
@@ -65,7 +73,7 @@ export function addressComplete(a: Address) {
 export function formatAddress(a: Address) {
   if (!addressComplete(a)) return "";
   return [
-    a.box ? `${a.street}, bte ${a.box}` : a.street,
+    boxNumber(a.box) ? `${a.street}, bte ${boxNumber(a.box)}` : a.street,
     `${a.postalCode} ${a.city}`,
     a.country && a.country !== "BE" ? countryName(a.country) : "",
   ]

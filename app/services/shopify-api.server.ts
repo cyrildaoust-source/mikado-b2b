@@ -355,7 +355,7 @@ export function draftInput(
     presentmentCurrencyCode: s.currency,
     purchasingEntity: s.customerId ? { customerId: s.customerId } : undefined,
     email: s.email || undefined,
-    shippingAddress: s.shipping,
+    shippingAddress: s.phone ? { ...s.shipping, phone: s.phone } : s.shipping,
     billingAddress: s.billingSame ? s.shipping : s.billing,
     note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison souhaitée : ${s.delivery}\n${accessLines(s.access).length ? `Accès : ${accessLines(s.access).join(" · ")}\n` : ""}TVA client : ${s.customerVat}\n${s.note}`,
     tags: ["mikado-devis", tag],

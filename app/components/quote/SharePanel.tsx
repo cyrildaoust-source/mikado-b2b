@@ -21,7 +21,10 @@ export function SharePanel({
   disabled,
   missing = [],
   onComplete,
+  clientEmail = "",
 }: {
+  /** E-mail du client sur la version partagée : « Envoyer à mon client ». */
+  clientEmail?: string;
   /** Ouvre les conditions du devis sur ce qui manque. */
   onComplete?: () => void;
   /** Conditions essentielles manquantes : le client ne pourra donner qu'un accord de principe. */
@@ -33,6 +36,9 @@ export function SharePanel({
 }) {
   const f = useFetcher<{ ok?: string; error?: string; shareUrl?: string }>();
   const mark = useFetcher();
+  // Audit architecte du 12/12/2026 : le lien part par e-mail au nom du bureau.
+  const mail = useFetcher<{ ok?: string; error?: string; sentTo?: string }>();
+  const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
   // Constat 21 : remplacer un lien vivant se confirme d'abord.
   const [confirming, setConfirming] = useState(false);
@@ -118,6 +124,54 @@ export function SharePanel({
             {copied ? "Copié" : "Copier le lien"}
           </button>
         </div>
+      )}
+      {url && !mail.data?.sentTo && (
+        <mail.Form method="post" className="share-mail">
+          <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="url" value={url} />
+          <label>
+            Message pour votre client (facultatif)
+            <textarea
+              name="message"
+              rows={3}
+              maxLength={2000}
+              value={message}
+              onChange={(e) => setMessage(e.currentTarget.value)}
+            />
+          </label>
+          <button
+            name="intent"
+            value="share-email"
+            className="primary"
+            disabled={disabled || mail.state !== "idle" || !clientEmail}
+            aria-busy={mail.state !== "idle" || undefined}
+          >
+            {mail.state !== "idle"
+              ? "Envoi…"
+              : clientEmail
+                ? `Envoyer à ${clientEmail}`
+                : "Envoyer à mon client"}
+          </button>
+          {!clientEmail && (
+            <p className="muted">
+              Ajoutez l'e-mail du client dans « Client et conditions » pour
+              l'envoyer d'ici, ou copiez le lien.
+            </p>
+          )}
+          <p className="muted">
+            L'e-mail part au nom de votre bureau ; sa réponse arrive chez vous.
+          </p>
+        </mail.Form>
+      )}
+      {mail.state === "idle" && mail.data?.error && (
+        <p role="alert" className="error">
+          {mail.data.error}
+        </p>
+      )}
+      {mail.state === "idle" && mail.data?.ok && (
+        <p role="status" className="success">
+          {mail.data.ok}
+        </p>
       )}
       {!busy && f.data?.error && (
         <p role="alert" className="error">
