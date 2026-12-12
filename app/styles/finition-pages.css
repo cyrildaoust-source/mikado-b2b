@@ -1345,6 +1345,9 @@
 .samples-in-store {
   margin-top: 24px;
 }
+.stock-summary {
+  padding: 14px 18px;
+}
 .stock-summary header {
   display: flex;
   justify-content: space-between;
