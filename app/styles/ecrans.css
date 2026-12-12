@@ -2753,3 +2753,80 @@ label > .field-hint,
   font-size: 12px;
   font-style: normal;
 }
+
+/* ------------------------------------------------------------------ */
+/* Audit UI du 12/12/2026 (Cyril : « l'UI est dégueulasse… les bords   */
+/* en ronds, c'est mal cadré »). Relevé à 1440, 820 et 390 px.          */
+/* ------------------------------------------------------------------ */
+
+/* Champs : 8 px de coin, comme les boutons (décision du 07/12/2026 :
+   « Boutons et champs : des rectangles aux coins de 8 px »). Les champs
+   gardaient 10 px : un champ et le bouton posé à côté n'avaient pas le même
+   coin (« Rechercher », « Comparer », « Enregistrer » sous la marge). */
+:root {
+  --radius-field: 8px;
+}
+
+/* Accueil et Activité : les quatre compteurs avaient 12 px de coin, la carte
+   du statut juste au-dessus 14 px. Une carte, un seul coin. */
+.dash-stat {
+  border-radius: var(--radius-card);
+}
+/* Parrainage (Mikado Deco) : même écart sur les compteurs encadrés. */
+.ref-admin-stats .ref-stat {
+  border-radius: var(--radius-card);
+}
+
+/* Menu, nom du compte : la ligne faisait 28 px de haut, un nom long passait
+   sur trois lignes et débordait jusqu'au bord bas de l'écran. La ligne suit
+   son texte, la pastille reste centrée. */
+@media (min-width: 1101px) {
+  .pro-app .pro-nav.pro-nav .account-menu > .account-link {
+    height: auto;
+    padding-block: 4px;
+    line-height: 1.3;
+  }
+}
+
+/* Échantillons au magasin : le texte d'introduction prenait toute la ligne et
+   repoussait « Mes demandes » dessous, alors que la page Échantillons le met à
+   droite du titre. Même en-tête sur les deux pages. */
+.stock-page > .list-header {
+  align-items: flex-start;
+  gap: 24px;
+}
+.stock-page > .list-header > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.stock-page > .list-header > .button {
+  flex: none;
+}
+@media (max-width: 700px) {
+  .stock-page > .list-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+/* Fiche produit, volet « Devis ouvert » : la liste défile dans le volet et sa
+   dernière ligne était coupée net à mi-hauteur (« gauche 119 × 150 cm - Ti »).
+   Un fondu au bas dit qu'il y a une suite. */
+.quote-panel .quote-panel-scroll {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  padding-bottom: 20px;
+}
+
+/* Accès, sur téléphone : « Nouveau lien », « Passer en compte Mikado Studio »
+   et « Retirer l'accès » passaient chacun sur sa ligne à sa propre largeur, en
+   escalier (règle du 06/12, faite contre trois colonnes trop étroites). Une
+   colonne, toute la largeur : les bords s'alignent, rien ne se chevauche. */
+@media (max-width: 700px) {
+  .user-table td.row-actions form {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .user-table td.row-actions form > button {
+    width: 100%;
+  }
+}
