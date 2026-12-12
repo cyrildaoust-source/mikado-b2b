@@ -40,6 +40,11 @@ export type SessionUser = {
    * pour un architecte.
    */
   team?: number[];
+  /**
+   * Compte architecte ouvert depuis l'administration (Cyril, 12/12/2026) :
+   * le menu propose d'y revenir. Rien d'autre ne change à l'écran.
+   */
+  fromAdmin?: true;
 };
 
 /** Tous les comptes boutique, actifs ou non : les devis d'un ancien membre restent visibles. */
@@ -60,7 +65,11 @@ function secret() {
   return s;
 }
 
-type SessionData = { userId: number; v: number };
+/**
+ * admin et av : session du compte architecte de Mikado Deco ouverte depuis
+ * l'administration, avec la version de session de l'administrateur.
+ */
+type SessionData = { userId: number; v: number; admin: number; av: number };
 let storage: ReturnType<typeof createCookieSessionStorage<SessionData>> | null =
   null;
 function sessions() {
@@ -161,6 +170,9 @@ export async function currentUser(
   // Constat 45 : une session ouverte avant un changement de mot de passe ou une
   // déconnexion globale ne vaut plus. Cookie sans version : version 0.
   if ((session.get("v") ?? 0) !== user.sessionVersion) return null;
+  const adminId = session.get("admin");
+  if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), user)))
+    return null;
   const team = await houseTeam(user);
   return {
     id: user.id,
@@ -168,7 +180,106 @@ export async function currentUser(
     name: user.name,
     role: user.role === "admin" ? "admin" : "architect",
     ...(team ? { team } : {}),
+    ...(adminId !== undefined ? { fromAdmin: true as const } : {}),
   };
+}
+
+/**
+ * Compte architecte de Mikado Deco (Cyril, 12/12/2026) : un compte architecte
+ * ordinaire, à l'adresse de l'administrateur suivie de « +architecte ». Cyril
+ * y voit l'outil exactement comme une architecte le voit.
+ */
+export function architectEmailOf(adminEmail: string) {
+  const [local, domain] = normalizeEmail(adminEmail).split("@");
+  return `${local.split("+")[0]}+architecte@${domain}`;
+}
+
+/**
+ * L'administrateur derrière une session « compte architecte » est-il encore
+ * valable ? Désactivé, déconnecté partout ou remplacé : la session tombe.
+ */
+async function adminBehind(
+  adminId: unknown,
+  version: unknown,
+  architect: { email: string },
+) {
+  if (typeof adminId !== "number") return false;
+  const a = await db.user.findUnique({ where: { id: adminId } });
+  return (
+    !!a &&
+    a.active &&
+    a.role === "admin" &&
+    !refusedAdmin(a) &&
+    (version ?? 0) === a.sessionVersion &&
+    architect.email === architectEmailOf(a.email)
+  );
+}
+
+/**
+ * Passe de l'administration au compte architecte de Mikado Deco, créé à la
+ * première fois comme n'importe quel accès architecte (ni compte Mikado
+ * Studio, ni droits d'administration).
+ */
+export async function switchToArchitect(request: Request, adminId: number) {
+  const admin = await db.user.findUnique({ where: { id: adminId } });
+  if (!admin || !admin.active || admin.role !== "admin" || refusedAdmin(admin))
+    throw new Response("Réservé à Mikado Deco", { status: 403 });
+  const email = architectEmailOf(admin.email);
+  let user = await db.user.findUnique({ where: { email } });
+  if (user && (user.role !== "architect" || user.house))
+    throw new Response(
+      `${email} n'est pas un accès architecte : corrigez-le dans Accès.`,
+      { status: 409 },
+    );
+  if (!user) {
+    user = await db.user.create({
+      data: {
+        email,
+        name: admin.name,
+        role: "architect",
+        // Créé par Mikado Deco : rattachement vérifié (constat 61).
+        identityVerifiedAt: new Date(),
+        // Mot de passe inconnu de tous : on y entre depuis l'administration,
+        // ou par « Mot de passe oublié ? » à cette adresse.
+        passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
+      },
+    });
+    await audit({ kind: "account.create", actor: `user:${admin.id}`, ref: user.id, detail: { house: false, fromAdmin: true } });
+  } else if (!user.active || !user.passwordHash) {
+    user = await db.user.update({
+      where: { id: user.id },
+      data: {
+        active: true,
+        ...(user.passwordHash
+          ? {}
+          : { passwordHash: await hashPassword(randomBytes(32).toString("base64url")) }),
+      },
+    });
+  }
+  const session = await sessions().getSession(request.headers.get("Cookie"));
+  session.set("userId", user.id);
+  session.set("v", user.sessionVersion);
+  session.set("admin", admin.id);
+  session.set("av", admin.sessionVersion);
+  return redirect("/app", {
+    headers: { "Set-Cookie": await sessions().commitSession(session) },
+  });
+}
+
+/** Retour à l'administration depuis le compte architecte de Mikado Deco. */
+export async function switchToAdmin(request: Request) {
+  const session = await sessions().getSession(request.headers.get("Cookie"));
+  const adminId = session.get("admin");
+  const user = await currentUser(request);
+  if (!user?.fromAdmin || typeof adminId !== "number")
+    throw new Response("Aucune administration à retrouver", { status: 403 });
+  session.set("userId", adminId);
+  session.set("v", session.get("av") ?? 0);
+  session.unset("admin");
+  session.unset("av");
+  return redirect("/app", {
+    headers: { "Set-Cookie": await sessions().commitSession(session) },
+  });
 }
 
 export function assertSameOrigin(request: Request) {
@@ -319,6 +430,12 @@ export async function startSession(
 ) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionVersion: true } });
+  // Une connexion, une activation ou un nouveau mot de passe ouvre une session
+  // à soi : le passage par l'administration ne la suit pas.
+  if (session.get("userId") !== userId) {
+    session.unset("admin");
+    session.unset("av");
+  }
   session.set("userId", userId);
   session.set("v", user.sessionVersion);
   return redirect(safeNext(next), {

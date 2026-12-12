@@ -427,6 +427,16 @@ rouvert ni recevoir de lien. L'écran « Accès » ne crée plus que des archite
 comptes Mikado Studio ; le script refuse `--role admin` pour une autre adresse. En production
 sans aucune de ces deux variables, personne n'est administrateur.
 
+**Compte architecte de Mikado Deco (Cyril, 12/12/2026).** « Le compte Mikado doit être un
+compte architecte comme les autres, comme ça je peux voir exactement ce qu'il y a. » Dans le
+menu du compte, « Ouvrir le compte architecte » fait passer l'administrateur sur un accès
+architecte ordinaire, à son adresse suivie de `+architecte` (`architectEmailOf`), créé à la
+première fois : ni compte Mikado Studio, ni droit d'administration, mêmes pages, mêmes prix,
+même classe, même parrainage qu'une architecte. Seule différence à l'écran : « Revenir à
+l'administration » dans le menu du compte. La session garde l'administrateur derrière
+(`/app/changer-de-vue`) ; s'il est désactivé ou déconnecté partout, la session architecte
+tombe aussi. Les e-mails de ce compte partent à l'adresse `+architecte`.
+
 ### Mon bureau (Cyril, 03/12/2026)
 
 « Mon bureau » est un onglet de « Mon compte » (ex « Mon cabinet »). La personne qui
