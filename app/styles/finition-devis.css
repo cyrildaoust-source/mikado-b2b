@@ -567,3 +567,17 @@ dialog:has(> .picker-search) {
 .delivery-access{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;min-width:0}
 .delivery-access legend{font-weight:600;padding:0;margin-bottom:.25rem}
 .delivery-access .full-width{grid-column:1/-1}
+/* Rapprochement comptable (12/12/2026) : titre, bouton du design system,
+   aide en dessous ; plus de champ fichier natif. */
+.invoice-reconcile {
+  align-items: center;
+  gap: 8px 12px;
+}
+.invoice-reconcile-title {
+  flex-basis: 100%;
+  font-size: var(--t-small);
+}
+.invoice-reconcile small,
+.invoice-reconcile .success {
+  flex-basis: 100%;
+}
