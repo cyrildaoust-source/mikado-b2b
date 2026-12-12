@@ -904,7 +904,8 @@ details > summary::-webkit-details-marker {
 .undo-notice button {
   min-height: var(--compact);
 }
-.undo-notice .text-button {
+.undo-notice .text-button,
+.list-undo .text-button {
   color: var(--ok);
   text-decoration: underline;
   text-underline-offset: 3px;
