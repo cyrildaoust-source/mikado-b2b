@@ -2,14 +2,28 @@ import { createCookieSessionStorage, redirect } from "react-router";
 import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 
-function scryptAsync(password: string, salt: Buffer, keylen: number) {
+/**
+ * Coût scrypt : « scrypt » = réglage par défaut de Node (N = 2^14), gardé pour
+ * lire les anciennes empreintes ; « scrypt17 » = N = 2^17, r = 8, p = 1, le
+ * minimum OWASP (audit du 12/12/2026). Une ancienne empreinte est refaite à
+ * la connexion suivante.
+ */
+const COST = { scrypt: 1 << 14, scrypt17: 1 << 17 } as const;
+type Kind = keyof typeof COST;
+
+function scryptAsync(password: string, salt: Buffer, keylen: number, kind: Kind) {
   return new Promise<Buffer>((resolve, reject) =>
-    scrypt(password, salt, keylen, (err, key) =>
-      err ? reject(err) : resolve(key),
+    scrypt(
+      password,
+      salt,
+      keylen,
+      { N: COST[kind], r: 8, p: 1, maxmem: 256 * 1024 * 1024 },
+      (err, key) => (err ? reject(err) : resolve(key)),
     ),
   );
 }
@@ -26,6 +40,11 @@ export type SessionUser = {
    * pour un architecte.
    */
   team?: number[];
+  /**
+   * Compte architecte ouvert depuis l'administration (Cyril, 12/12/2026) :
+   * le menu propose d'y revenir. Rien d'autre ne change à l'écran.
+   */
+  fromAdmin?: true;
 };
 
 /** Tous les comptes boutique, actifs ou non : les devis d'un ancien membre restent visibles. */
@@ -46,7 +65,11 @@ function secret() {
   return s;
 }
 
-type SessionData = { userId: number; v: number };
+/**
+ * admin et av : session du compte architecte de Mikado Deco ouverte depuis
+ * l'administration, avec la version de session de l'administrateur.
+ */
+type SessionData = { userId: number; v: number; admin: number; av: number };
 let storage: ReturnType<typeof createCookieSessionStorage<SessionData>> | null =
   null;
 function sessions() {
@@ -66,22 +89,26 @@ function sessions() {
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16),
-    key = await scryptAsync(password, salt, 64);
-  return `scrypt$${salt.toString("base64")}$${key.toString("base64")}`;
+    key = await scryptAsync(password, salt, 64, "scrypt17");
+  return `scrypt17$${salt.toString("base64")}$${key.toString("base64")}`;
 }
 
 export async function verifyPassword(password: string, stored: string | null) {
   if (!stored) return false;
   const [kind, salt, key] = stored.split("$");
-  if (kind !== "scrypt" || !salt || !key) return false;
+  if (!Object.hasOwn(COST, kind) || !salt || !key) return false;
   const expected = Buffer.from(key, "base64"),
     actual = await scryptAsync(
       password,
       Buffer.from(salt, "base64"),
       expected.length,
+      kind as Kind,
     );
   return timingSafeEqual(expected, actual);
 }
+
+/** Empreinte au coût d'avant : à refaire quand le mot de passe est connu. */
+export const weakHash = (stored: string | null) => !!stored?.startsWith("scrypt$");
 
 export function passwordProblem(password: string) {
   if (password.length < 10)
@@ -126,7 +153,7 @@ export async function retireOtherAdmins() {
   if (!owner) return 0;
   const done = await db.user.updateMany({
     where: { role: "admin", email: { not: owner }, active: true },
-    data: { active: false },
+    data: { active: false, sessionVersion: { increment: 1 } },
   });
   return done.count;
 }
@@ -143,6 +170,9 @@ export async function currentUser(
   // Constat 45 : une session ouverte avant un changement de mot de passe ou une
   // déconnexion globale ne vaut plus. Cookie sans version : version 0.
   if ((session.get("v") ?? 0) !== user.sessionVersion) return null;
+  const adminId = session.get("admin");
+  if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), user)))
+    return null;
   const team = await houseTeam(user);
   return {
     id: user.id,
@@ -150,7 +180,106 @@ export async function currentUser(
     name: user.name,
     role: user.role === "admin" ? "admin" : "architect",
     ...(team ? { team } : {}),
+    ...(adminId !== undefined ? { fromAdmin: true as const } : {}),
   };
+}
+
+/**
+ * Compte architecte de Mikado Deco (Cyril, 12/12/2026) : un compte architecte
+ * ordinaire, à l'adresse de l'administrateur suivie de « +architecte ». Cyril
+ * y voit l'outil exactement comme une architecte le voit.
+ */
+export function architectEmailOf(adminEmail: string) {
+  const [local, domain] = normalizeEmail(adminEmail).split("@");
+  return `${local.split("+")[0]}+architecte@${domain}`;
+}
+
+/**
+ * L'administrateur derrière une session « compte architecte » est-il encore
+ * valable ? Désactivé, déconnecté partout ou remplacé : la session tombe.
+ */
+async function adminBehind(
+  adminId: unknown,
+  version: unknown,
+  architect: { email: string },
+) {
+  if (typeof adminId !== "number") return false;
+  const a = await db.user.findUnique({ where: { id: adminId } });
+  return (
+    !!a &&
+    a.active &&
+    a.role === "admin" &&
+    !refusedAdmin(a) &&
+    (version ?? 0) === a.sessionVersion &&
+    architect.email === architectEmailOf(a.email)
+  );
+}
+
+/**
+ * Passe de l'administration au compte architecte de Mikado Deco, créé à la
+ * première fois comme n'importe quel accès architecte (ni compte Mikado
+ * Studio, ni droits d'administration).
+ */
+export async function switchToArchitect(request: Request, adminId: number) {
+  const admin = await db.user.findUnique({ where: { id: adminId } });
+  if (!admin || !admin.active || admin.role !== "admin" || refusedAdmin(admin))
+    throw new Response("Réservé à Mikado Deco", { status: 403 });
+  const email = architectEmailOf(admin.email);
+  let user = await db.user.findUnique({ where: { email } });
+  if (user && (user.role !== "architect" || user.house))
+    throw new Response(
+      `${email} n'est pas un accès architecte : corrigez-le dans Accès.`,
+      { status: 409 },
+    );
+  if (!user) {
+    user = await db.user.create({
+      data: {
+        email,
+        name: admin.name,
+        role: "architect",
+        // Créé par Mikado Deco : rattachement vérifié (constat 61).
+        identityVerifiedAt: new Date(),
+        // Mot de passe inconnu de tous : on y entre depuis l'administration,
+        // ou par « Mot de passe oublié ? » à cette adresse.
+        passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
+      },
+    });
+    await audit({ kind: "account.create", actor: `user:${admin.id}`, ref: user.id, detail: { house: false, fromAdmin: true } });
+  } else if (!user.active || !user.passwordHash) {
+    user = await db.user.update({
+      where: { id: user.id },
+      data: {
+        active: true,
+        ...(user.passwordHash
+          ? {}
+          : { passwordHash: await hashPassword(randomBytes(32).toString("base64url")) }),
+      },
+    });
+  }
+  const session = await sessions().getSession(request.headers.get("Cookie"));
+  session.set("userId", user.id);
+  session.set("v", user.sessionVersion);
+  session.set("admin", admin.id);
+  session.set("av", admin.sessionVersion);
+  return redirect("/app", {
+    headers: { "Set-Cookie": await sessions().commitSession(session) },
+  });
+}
+
+/** Retour à l'administration depuis le compte architecte de Mikado Deco. */
+export async function switchToAdmin(request: Request) {
+  const session = await sessions().getSession(request.headers.get("Cookie"));
+  const adminId = session.get("admin");
+  const user = await currentUser(request);
+  if (!user?.fromAdmin || typeof adminId !== "number")
+    throw new Response("Aucune administration à retrouver", { status: 403 });
+  session.set("userId", adminId);
+  session.set("v", session.get("av") ?? 0);
+  session.unset("admin");
+  session.unset("av");
+  return redirect("/app", {
+    headers: { "Set-Cookie": await sessions().commitSession(session) },
+  });
 }
 
 export function assertSameOrigin(request: Request) {
@@ -175,7 +304,7 @@ export async function requireUser(request: Request) {
 // Empreinte factice : un e-mail inconnu coûte le même calcul qu'un vrai compte,
 // la durée de la réponse ne dit pas si l'adresse existe.
 const DUMMY_HASH =
-  "scrypt$" + Buffer.alloc(16).toString("base64") + "$" + Buffer.alloc(64).toString("base64");
+  "scrypt17$" + Buffer.alloc(16).toString("base64") + "$" + Buffer.alloc(64).toString("base64");
 
 /** Limitation des essais de connexion (fenêtre de 15 minutes). */
 export const THROTTLE = {
@@ -225,23 +354,39 @@ function throttleKeys(request: Request, email: string) {
   ];
 }
 
-async function lockedOut(request: Request, email: string) {
-  const rows = await db.authThrottle.findMany({
-    where: { key: { in: throttleKeys(request, email).map((k) => k.key) } },
+/**
+ * Compte l'essai AVANT de vérifier le mot de passe, sous verrou de ligne :
+ * cent essais envoyés en même temps ne passent plus tous le contrôle avant
+ * que le premier échec soit écrit (audit du 12/12/2026). Refuse sans compter
+ * si une clé est déjà verrouillée. Rend la fonction qui rend l'essai quand le
+ * mot de passe est bon.
+ */
+async function reserveAttempt(request: Request, email: string) {
+  const keys = throttleKeys(request, email);
+  const allowed = await db.$transaction(async (tx) => {
+    for (const { key } of keys)
+      await tx.$executeRaw`INSERT INTO "AuthThrottle" ("key", "failures", "windowStart") VALUES (${key}, 0, now()) ON CONFLICT ("key") DO NOTHING`;
+    const rows = await tx.$queryRaw<(Throttle & { key: string })[]>`
+      SELECT "key", "failures", "windowStart", "lockedUntil" FROM "AuthThrottle"
+      WHERE "key" IN (${Prisma.join(keys.map((k) => k.key))}) ORDER BY "key" FOR UPDATE`;
+    if (rows.some((r) => isLocked(r))) return false;
+    for (const { key, limit } of keys) {
+      const t = rows.find((r) => r.key === key) ?? null;
+      await tx.authThrottle.update({ where: { key }, data: nextThrottle(t, limit) });
+    }
+    return true;
   });
-  return rows.some((r) => isLocked(r));
+  return allowed;
 }
 
-async function recordFailure(request: Request, email: string) {
-  for (const { key, limit } of throttleKeys(request, email)) {
-    const t = await db.authThrottle.findUnique({ where: { key } });
-    const n = nextThrottle(t, limit);
-    await db.authThrottle.upsert({
-      where: { key },
-      create: { key, ...n },
-      update: n,
-    });
-  }
+/** Mot de passe bon : le compteur de l'adresse tombe, l'essai est rendu à l'IP. */
+async function releaseAttempt(request: Request, email: string) {
+  const [mail, ip] = throttleKeys(request, email);
+  await db.authThrottle.deleteMany({ where: { key: mail.key } });
+  if (ip)
+    await db.$executeRaw`UPDATE "AuthThrottle" SET "failures" = GREATEST("failures" - 1, 0),
+      "lockedUntil" = CASE WHEN "failures" - 1 < ${ip.limit} THEN NULL ELSE "lockedUntil" END
+      WHERE "key" = ${ip.key}`;
 }
 
 export class TooManyAttempts extends Error {}
@@ -253,23 +398,25 @@ export async function login(
   next: string,
 ) {
   const address = normalizeEmail(email);
-  if (await lockedOut(request, address))
+  if (!(await reserveAttempt(request, address)))
     throw new TooManyAttempts(
       "Trop d'essais. Réessayez dans un quart d'heure, ou cliquez sur « Mot de passe oublié ? ».",
     );
   const user = await db.user.findUnique({ where: { email: address } });
   const ok = await verifyPassword(password, user?.passwordHash || DUMMY_HASH);
   if (!user || !user.active || !user.passwordHash || !ok || refusedAdmin(user)) {
-    await recordFailure(request, address);
     // Suivi : un compte existant qui n'arrive pas à se connecter.
     if (user?.active && user.passwordHash)
       await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
   }
-  await db.authThrottle.deleteMany({ where: { key: pseudonym("email", address) } });
+  await releaseAttempt(request, address);
   await db.user.update({
     where: { id: user.id },
-    data: { lastLoginAt: new Date() },
+    data: {
+      lastLoginAt: new Date(),
+      ...(weakHash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {}),
+    },
   });
   await recordAccount(user.id, "login").catch(() => null);
   if (user.role === "admin") await retireOtherAdmins();
@@ -283,6 +430,12 @@ export async function startSession(
 ) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionVersion: true } });
+  // Une connexion, une activation ou un nouveau mot de passe ouvre une session
+  // à soi : le passage par l'administration ne la suit pas.
+  if (session.get("userId") !== userId) {
+    session.unset("admin");
+    session.unset("av");
+  }
   session.set("userId", userId);
   session.set("v", user.sessionVersion);
   return redirect(safeNext(next), {
@@ -320,14 +473,13 @@ export async function changePassword(
   next: string,
 ) {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  if (await lockedOut(request, user.email))
+  if (!(await reserveAttempt(request, user.email)))
     throw new TooManyAttempts(
       "Trop d'essais. Réessayez dans un quart d'heure.",
     );
-  if (!(await verifyPassword(current, user.passwordHash))) {
-    await recordFailure(request, user.email);
+  if (!(await verifyPassword(current, user.passwordHash)))
     throw Error("Le mot de passe actuel n'est pas le bon.");
-  }
+  await releaseAttempt(request, user.email);
   const problem = passwordProblem(next);
   if (problem) throw Error(problem);
   if (next === current)
@@ -603,6 +755,12 @@ export async function completePasswordReset(token: string, password: string) {
     });
     if (claimed.count !== 1) throw Error(EXPIRED);
     await tx.passwordReset.updateMany({
+      where: { userId: reset.userId, usedAt: null },
+      data: { usedAt: now },
+    });
+    // Un lien d'invitation ou de secours encore ouvert remplacerait le
+    // nouveau mot de passe : il tombe aussi.
+    await tx.invite.updateMany({
       where: { userId: reset.userId, usedAt: null },
       data: { usedAt: now },
     });

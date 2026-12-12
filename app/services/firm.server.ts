@@ -60,6 +60,13 @@ export const firmSchema = z
     phone: z.string().trim().max(40),
     email: z.union([z.literal(""), z.string().trim().email().max(250)]),
     website: z.string().trim().max(250),
+    // Conditions de vente du bureau, montrées à son client à l'accord.
+    salesTermsUrl: z
+      .string()
+      .trim()
+      .max(300)
+      .default("")
+      .refine((v) => !v || /^https:\/\/[^\s]+\.[^\s]+$/i.test(v), "Lien des conditions de vente : une adresse en https://."),
   })
   .transform((f) => {
     const postalCode = normalizePostalCode(f.country, f.postalCode);
@@ -97,18 +104,11 @@ const empty = {
   phone: "",
   email: "",
   website: "",
+  salesTermsUrl: "",
 };
 
-/**
- * Fiche du bureau d'un compte : la sienne, ou celle de la personne qui a créé
- * le bureau qu'il a rejoint (Cyril, 03/12/2026).
- */
-export async function getFirm(userId: number): Promise<Firm> {
-  const ownerId = await officeOwnerId(userId);
-  const person =
-    (await db.user.findUnique({ where: { id: ownerId }, select: { name: true } }))
-      ?.name ?? "";
-  const f = await db.firmProfile.findUnique({
+function readFirm(ownerId: number) {
+  return db.firmProfile.findUnique({
     where: { userId: ownerId },
     select: {
       name: true,
@@ -127,11 +127,25 @@ export async function getFirm(userId: number): Promise<Firm> {
       phone: true,
       email: true,
       website: true,
+      salesTermsUrl: true,
       vatActive: true,
       logoMime: true,
       updatedAt: true,
     },
   });
+}
+
+/**
+ * Fiche du bureau d'un compte : la sienne, ou celle de la personne qui a créé
+ * le bureau qu'il a rejoint (Cyril, 03/12/2026).
+ */
+export async function getFirm(userId: number): Promise<Firm> {
+  const ownerId = await officeOwnerId(userId);
+  const [owner, f] = await Promise.all([
+    db.user.findUnique({ where: { id: ownerId }, select: { name: true } }),
+    readFirm(ownerId),
+  ]);
+  const person = owner?.name ?? "";
   if (!f) return { ...empty, hasLogo: false, vatActive: true, version: 0, person };
   const { logoMime, updatedAt, ...rest } = f;
   // Fiche d'avant les champs (ou venue de l'inscription) : l'adresse libre est

@@ -92,7 +92,7 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   assert.equal((await listNotebooks(anne, { unattached: true })).length, 0);
   const admin: Who = { userId: 999_999, owners: [999_999], admin: true };
   assert.equal((await getNotebook(admin, n.id)).id, n.id);
-  await photoToMoodBoard(anne, n.id, photo.id);
+  await photoToMoodBoard(anne, n.id, photo.id, shop);
   assert.equal(await db.moodImage.count({ where: { quoteId: q.id } }), 1);
 
   // Le devis supprimé pour de bon laisse le carnet, sans projet.

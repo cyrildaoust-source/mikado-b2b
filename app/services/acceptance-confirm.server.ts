@@ -63,6 +63,13 @@ export async function requestAcceptance(
   }
   const secret = randomBytes(32).toString("base64url");
   const expiresAt = confirmExpiry(now, share.expiresAt);
+  // Une seule demande ouverte par lien : la plus récente. Un ancien e-mail de
+  // confirmation (autres choix, autre remarque, envoyé par quelqu'un d'autre
+  // qui a le lien) ne peut plus être cliqué par erreur (audit du 12/12/2026).
+  await db.acceptanceRequest.updateMany({
+    where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now } },
+    data: { expiresAt: now },
+  });
   const req = await db.acceptanceRequest.create({
     data: {
       shareId: share.shareId,
@@ -89,11 +96,13 @@ export async function requestAcceptance(
   const who = `${input.firstName} ${input.lastName}`;
   const res = await sendMail({
     to: [email],
+    fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
     ...(share.seller?.email ? { replyTo: share.seller.email } : {}),
     subject: `Confirmez votre accord · ${share.number}`,
     idempotencyKey: `accept-request-${req.id}`,
     tag: `accept-request-${req.id}`,
     ...renderMail({
+      ...(share.seller?.kind === "firm" ? { sender: { name: share.seller.name, email: share.seller.email } } : {}),
       preheader: `Un clic pour confirmer votre accord sur la proposition de ${from}.`,
       meta: [share.number],
       title: "Confirmez votre accord.",
@@ -132,7 +141,7 @@ export async function requestAcceptance(
 
 type Peek =
   | { status: "invalid" | "closed" | "used" | "expired" | "changed" }
-  | { status: "ready"; name: string; gross: string; number: string; from: string };
+  | { status: "ready"; name: string; gross: string; number: string; from: string; consumer: boolean };
 
 /** Lecture seule, pour la page ouverte depuis le message : n'engage rien. */
 export async function peekConfirmation(token: string, secret: string): Promise<Peek> {
@@ -152,6 +161,8 @@ export async function peekConfirmation(token: string, secret: string): Promise<P
       gross: `${money(f.gross)} TVAC`,
       number: share.number,
       from: share.seller?.name || "Mikado Deco",
+      // Particulier : droit de rétractation sauf sur mesure (textes du 12/12/2026).
+      consumer: !share.state.customerVat.trim(),
     };
   } catch {
     return { status: "changed" };

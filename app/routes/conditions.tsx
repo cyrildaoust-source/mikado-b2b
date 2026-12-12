@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import { SALES_TERMS_URL } from "../domain/legal";
+import { SALES_TERMS_URL, TERMS_VERSION_LABEL } from "../domain/legal";
 import { isStandalone } from "../services/mode.server";
 import { isDemo } from "../services/context.server";
 import { RETENTION_MONTHS } from "../domain/activity";
@@ -26,15 +26,16 @@ export default function Conditions() {
       <article className="auth-card terms-card">
         <p className="auth-brand">{APP_NAME}</p>
         <h1>Conditions d'utilisation</h1>
-        <p className="muted">Outil pro de Mikado Deco · version du 2 décembre 2026</p>
+        <p className="muted">Outil pro de Mikado Deco · version du {TERMS_VERSION_LABEL}</p>
 
         <h2>L'outil</h2>
         <p>
           Mikado Deco met l'outil pro à la disposition des architectes et
           architectes d'intérieur avec qui elle travaille : catalogue, devis,
           mood boards et propositions en ligne pour leurs clients. L'accès est
-          personnel et sur invitation ; il ne se partage pas. Mikado Deco peut
-          le retirer à tout moment ; vos devis sont alors conservés.
+          personnel et ne se partage pas. Il s'ouvre sur invitation de Mikado
+          Deco ou après validation de votre inscription. Mikado Deco peut le
+          retirer à tout moment ; vos devis sont alors conservés.
         </p>
 
         <h2>Suivi de l'utilisation</h2>
@@ -81,6 +82,15 @@ export default function Conditions() {
             conditions générales de vente de Mikado Deco
           </a>
           .
+        </p>
+        <p>
+          Vos clients restent les vôtres. Mikado Deco n'utilise leurs
+          coordonnées que pour préparer, livrer et facturer leurs commandes.
+          Elle ne les contacte pas pour leur vendre directement, ne leur propose
+          pas de prix différents de ceux de votre devis et ne les inscrit à
+          aucune lettre d'information. Si l'un d'eux vient au magasin ou écrit à
+          Mikado Deco au sujet d'un projet que vous suivez, Mikado Deco vous en
+          informe et le renvoie vers vous.
         </p>
 
         <h2>Contact</h2>

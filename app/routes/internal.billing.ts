@@ -1,20 +1,11 @@
-import { timingSafeEqual } from "node:crypto";
 import type { ActionFunctionArgs } from "react-router";
 import db from "../db.server";
+import { bearerOk } from "../services/internal.server";
 import { processBilling, billingMode } from "../services/billing-v2.server";
 import { checkBillingOrder } from "../services/order.server";
-import { fiscalTotals, quoteSchema } from "../domain/quote";
+import { mikadoTotals, quoteSchema } from "../domain/quote";
 export async function action({ request }: ActionFunctionArgs) {
-  const expected = process.env.BILLING_WORKER_TOKEN || "",
-    supplied = request.headers.get("authorization") || "";
-  const a = Buffer.from(supplied),
-    b = Buffer.from(`Bearer ${expected}`);
-  if (
-    request.method !== "POST" ||
-    expected.length < 32 ||
-    a.length !== b.length ||
-    !timingSafeEqual(a, b)
-  )
+  if (request.method !== "POST" || !bearerOk(request, process.env.BILLING_WORKER_TOKEN))
     throw new Response("Accès refusé", { status: 401 });
   const shop = process.env.ODOO_SHOP || "";
   if (billingMode(shop) !== "live")
@@ -47,7 +38,7 @@ export async function action({ request }: ActionFunctionArgs) {
         await checkBillingOrder(
           admin,
           job.quote.conversion!.orderId!,
-          fiscalTotals(quoteSchema.parse(JSON.parse(job.quote.state))).gross,
+          mikadoTotals(quoteSchema.parse(JSON.parse(job.quote.state))).gross,
         );
       await processBilling(job.id);
     } catch {

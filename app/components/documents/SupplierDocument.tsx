@@ -40,7 +40,7 @@ export function SupplierDocument({
   const delivery = a.address1.trim()
     ? [a.company, [a.firstName, a.lastName].filter(Boolean).join(" "), a.address1, a.address2, [a.zip, a.city].filter(Boolean).join(" ")]
         .filter(Boolean)
-        .join("\n")
+        .join("\n") + (s.phone ? `\nTél. ${s.phone}` : "")
     : "Adresse à confirmer";
   const byBrand = o.groupBy === "brand";
   const images = o.images !== "none";

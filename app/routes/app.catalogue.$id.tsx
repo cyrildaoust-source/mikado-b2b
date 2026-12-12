@@ -510,27 +510,66 @@ export default function Product() {
               <input type="hidden" name="variant" value={variant?.id} />
               <input type="hidden" name="quote" value={chosen.quote} />
               <input type="hidden" name="placement" value={chosen.placement} />
+              {/* Deux choix (audit architecte du 12/12/2026) : d'abord le
+                  devis, puis l'emplacement dans ce devis s'il y en a plusieurs. */}
               <label>
                 Ajouter à
                 <select
-                  value={key(chosen)}
+                  value={chosen.quote}
                   onChange={(e) => {
-                    const [q, pl] = e.target.value.split("|");
-                    setQuoteId(q);
-                    setPlacement(pl);
+                    setQuoteId(e.target.value);
+                    setPlacement("end");
                   }}
                 >
-                  {targets.map((g) => (
-                    <optgroup key={g.group} label={g.group}>
-                      {g.items.map((t) => (
-                        <option key={key(t)} value={key(t)}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
+                  {all
+                    .filter(
+                      (t, i) => all.findIndex((u) => u.quote === t.quote) === i,
+                    )
+                    .map((t) => (
+                      <option key={t.quote} value={t.quote}>
+                        {panel && t.quote === String(panel.id)
+                          ? `${panel.title} (devis ouvert)`
+                          : t.label}
+                      </option>
+                    ))}
                 </select>
               </label>
+              {all.filter((t) => t.quote === chosen.quote).length > 1 && (
+                <label>
+                  Emplacement
+                  <select
+                    value={key(chosen)}
+                    onChange={(e) => {
+                      const [q, pl] = e.target.value.split("|");
+                      setQuoteId(q);
+                      setPlacement(pl);
+                    }}
+                  >
+                    {targets
+                      .map((g) => ({
+                        ...g,
+                        items: g.items.filter((t) => t.quote === chosen.quote),
+                      }))
+                      .filter((g) => g.items.length)
+                      .map((g) => (
+                        <optgroup
+                          key={g.group}
+                          label={
+                            panel && g.group.startsWith(`${panel.title} · `)
+                              ? g.group.slice(panel.title.length + 3)
+                              : "Devis"
+                          }
+                        >
+                          {g.items.map((t) => (
+                            <option key={key(t)} value={key(t)}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                  </select>
+                </label>
+              )}
               <div className="product-add-row">
                 <div className="stepper" role="group" aria-label="Quantité">
                   <button

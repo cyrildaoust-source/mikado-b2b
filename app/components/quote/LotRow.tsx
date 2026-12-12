@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { safeImage } from "../QuoteDocument";
+import { sized } from "../catalog/image";
 import { ProPrice } from "../ProPrice";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 
@@ -69,7 +70,7 @@ export function LotRow({
           />
         )}
         {safeImage(lot.image) ? (
-          <img className="product-thumb" src={safeImage(lot.image)} alt="" />
+          <img className="product-thumb" src={sized(safeImage(lot.image), 160)} alt="" />
         ) : (
           <span className="product-placeholder" aria-hidden="true">
             ◇

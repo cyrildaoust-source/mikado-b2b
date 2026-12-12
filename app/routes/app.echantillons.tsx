@@ -31,6 +31,7 @@ import {
   listSampleRequests,
   moveSampleRequest,
 } from "../services/samples.server";
+import { listStock } from "../services/sample-stock.server";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
 // demande enregistrée, de la sélection au retour. L'architecte voit les
@@ -46,10 +47,27 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!c.user) throw redirect("/app");
   const admin = isAdmin(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
-  const rows = await listSampleRequests({ id: c.user.id, admin });
+  const [rows, stock] = await Promise.all([
+    listSampleRequests({ id: c.user.id, admin }),
+    listStock().catch(() => []),
+  ]);
   const now = new Date();
+  // Échantillons en main (12/12/2026) : résumé par marque et par groupe, sur
+  // cette page aussi, pour qu'on les voie sans ouvrir la liste à cocher.
+  const inStore = new Map<string, Map<string, number>>();
+  for (const r of stock) {
+    const groups = inStore.get(r.vendor) ?? new Map<string, number>();
+    const g = r.group || r.model || "Finitions";
+    groups.set(g, (groups.get(g) ?? 0) + 1);
+    inStore.set(r.vendor, groups);
+  }
   return {
     admin,
+    inStore: [...inStore].map(([vendor, groups]) => ({
+      vendor,
+      total: [...groups.values()].reduce((a, b) => a + b, 0),
+      groups: [...groups].map(([name, count]) => ({ name, count })),
+    })),
     created: new URL(request.url).searchParams.get("envoyee"),
     requests: rows.map((r) => ({
       id: r.id,
@@ -120,7 +138,7 @@ const day = (iso: string) =>
 const OPEN: SampleStatus[] = ["requested", "ready", "sent"];
 
 export default function Echantillons() {
-  const { admin, created, requests } = useLoaderData<typeof loader>();
+  const { admin, created, requests, inStore } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
   const open = requests.filter((r) => OPEN.includes(r.status as SampleStatus));
@@ -162,7 +180,7 @@ export default function Echantillons() {
         </p>
       )}
       {!requests.length ? (
-        <section className="list-card empty-state">
+        <section className="list-card empty-state samples-empty">
           <p>
             <strong>Aucune demande pour l'instant.</strong>
           </p>
@@ -203,6 +221,48 @@ export default function Echantillons() {
           )}
         </>
       )}
+      <section aria-labelledby="samples-in-store" className="samples-in-store">
+        <h2 id="samples-in-store" className="samples-section">
+          Échantillons en main
+        </h2>
+        {!inStore.length ? (
+          <section className="list-card empty-state samples-empty">
+            <p>
+              <strong>La liste est vide.</strong>
+            </p>
+            {admin && (
+              <p className="muted">
+                <Link to="/app/echantillons/magasin">Cochez vos échantillons, marque par marque.</Link>
+              </p>
+            )}
+          </section>
+        ) : (
+          <div className="list-card stock-summary">
+            {inStore.map((v) => (
+              <div key={v.vendor} className="stock-summary-row">
+                <div className="stock-summary-head">
+                  <h3>{v.vendor}</h3>
+                  <span className="muted">{v.total} en main</span>
+                  <Link
+                    to={`/app/echantillons/magasin${admin ? `?marque=${encodeURIComponent(v.vendor)}` : ""}`}
+                    className="text-button"
+                  >
+                    {admin ? "Modifier" : "Voir le détail"}
+                  </Link>
+                </div>
+                <p>
+                  {v.groups.map((g, i) => (
+                    <span key={g.name}>
+                      {i > 0 && " · "}
+                      {g.name} <span className="muted">({g.count})</span>
+                    </span>
+                  ))}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }

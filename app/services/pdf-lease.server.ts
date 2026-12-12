@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { publicMessage } from "./errors.server";
 
 // Constat 80 : rendu d'un PDF réservé par révision, en base, pour que deux
 // instances ne lancent pas le même rendu ; état lisible par le navigateur.
@@ -42,10 +43,12 @@ export async function claimRender(revisionId: number, now = new Date()) {
 }
 
 export async function releaseRender(revisionId: number, e: unknown) {
+  // L'architecte lit ce texte : une panne du moteur PDF ou de la base n'y
+  // montre que le message neutre (le détail part au journal par son nom).
   const error =
     e === null
       ? null
-      : (e instanceof Error ? e.message : "erreur inconnue").slice(0, 300);
+      : publicMessage(e, "pdf", "Le PDF n'a pas pu être produit. Réessayez.").slice(0, 300);
   await db.revision
     .updateMany({
       where: { id: revisionId, pdf: null },

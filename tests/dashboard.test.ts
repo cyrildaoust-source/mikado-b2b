@@ -159,7 +159,8 @@ test("arrivée estimée en jours ouvrés", () => {
   assert.equal(addWorkingDays(thu, 0).toISOString().slice(0, 10), "2026-11-26");
   const w = arrivalWindow(thu, parseLeadTime("3-4 semaines"))!;
   assert.equal(w.from.toISOString().slice(0, 10), "2026-12-17");
-  assert.equal(w.to.toISOString().slice(0, 10), "2026-12-24");
+  // Fermeture de fin d'année (24-31 décembre) et 1er janvier : lundi 4 janvier.
+  assert.equal(w.to.toISOString().slice(0, 10), "2027-01-04");
   assert.equal(arrivalWindow(thu, parseLeadTime("sur demande")), null);
   assert.equal(arrivalWindow(thu, null), null);
 });
@@ -336,4 +337,13 @@ test("statut : date limite du bonus et simulation du cumul après commande (cons
   assert.equal(s.welcomeUntil, null);
   r = afterOrder(s, 1200000);
   assert.deepEqual([r.counted, r.reaches, r.remaining], [1200000, null, 800000]);
+});
+
+test("jours fériés belges et fermeture de fin d'année non comptés", () => {
+  // Vendredi 26 mars 2027 + 1 jour ouvré : le lundi de Pâques (29) est férié.
+  assert.equal(addWorkingDays(new Date("2027-03-26T00:00:00Z"), 1).toISOString().slice(0, 10), "2027-03-30");
+  // Mercredi 23 décembre 2026 + 1 : fermeture jusqu'au 1er janvier inclus.
+  assert.equal(addWorkingDays(new Date("2026-12-23T00:00:00Z"), 1).toISOString().slice(0, 10), "2027-01-04");
+  // 21 juillet et 15 août 2027 (dimanche) : le 21 juillet est sauté.
+  assert.equal(addWorkingDays(new Date("2027-07-20T00:00:00Z"), 1).toISOString().slice(0, 10), "2027-07-22");
 });

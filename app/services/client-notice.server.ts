@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { money, quoteSchema } from "../domain/quote";
+import { money, paymentSchedule, quoteSchema } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 import type { Mail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
@@ -46,9 +46,24 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     ...(ref ? [{ label: "Référence", value: ref }] : []),
     { label: "Accord donné par", value: who },
     { label: "Accord enregistré le", value: `${when(d.acceptedAt)} (heure de Bruxelles)` },
-    { label: "Total", value: `${money(d.gross)} TVAC`, strong: true },
+    { label: "Total", value: `${money(d.gross)}${parsed.success && parsed.data.vatFranchise ? "" : " TVAC"}`, strong: true },
   ];
-  const base = { to: [to], ...(seller?.email ? { replyTo: seller.email } : {}) };
+  // Audit architecte du 12/12/2026 : le client sait combien verser et où.
+  const first = parsed.success ? (paymentSchedule(parsed.data, d.gross)[0] ?? null) : null;
+  const iban = seller?.legal
+    ?.map((l) => l.match(/^IBAN ([A-Z0-9 ]+?)(?: · BIC .*)?$/)?.[1])
+    .find(Boolean);
+  if (first) {
+    rows.push({ label: first.label, value: money(first.amount), strong: false });
+    if (iban) rows.push({ label: "Compte", value: `${iban} (${from}), référence ${d.quote.number || ""}`.replace(/, référence $/, ""), strong: false });
+  }
+  const base = {
+    to: [to],
+    ...(seller?.email ? { replyTo: seller.email } : {}),
+    // Au nom du bureau, pas de « Mikado Pro » (audit du 12/12/2026).
+    ...(seller?.kind === "firm" ? { fromName: seller.name } : {}),
+  };
+  const sender = seller?.kind === "firm" ? { sender: { name: seller.name, email: seller.email } } : {};
   if (kind === "client-accepted") {
     const pdf = await clientSignedPdf(d.quote, d.revision);
     return {
@@ -56,6 +71,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
       subject: `Votre accord est enregistré${d.quote.number ? ` · ${d.quote.number}` : ""}`,
       ...(pdf ? { attachments: [{ filename: pdf.name, content: pdf.bytes }] } : {}),
       ...renderMail({
+        ...sender,
         preheader: `Accord enregistré le ${when(d.acceptedAt)}. ${from} doit encore confirmer la commande.`,
         meta: [d.quote.number],
         title: "Votre accord est enregistré.",
@@ -76,6 +92,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
       ...base,
       subject: `Commande confirmée${d.quote.number ? ` · ${d.quote.number}` : ""}`,
       ...renderMail({
+        ...sender,
         preheader: `${from} a confirmé votre commande le ${when(d.architectSignedAt)}.`,
         meta: [d.quote.number],
         title: "Votre commande est confirmée.",
@@ -89,6 +106,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     ...base,
     subject: `Proposition rouverte${d.quote.number ? ` · ${d.quote.number}` : ""}`,
     ...renderMail({
+        ...sender,
       preheader: `${from} a rouvert la proposition pour la réviser.`,
       meta: [d.quote.number],
       title: "La proposition est rouverte.",

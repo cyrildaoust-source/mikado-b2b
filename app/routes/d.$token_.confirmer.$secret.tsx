@@ -13,6 +13,7 @@ import {
   confirmAcceptance,
   peekConfirmation,
 } from "../services/acceptance-confirm.server";
+import { publicMessage } from "../services/errors.server";
 
 /**
  * Constat 23 : page ouverte depuis le message envoyé au client. L'ouvrir ne
@@ -55,7 +56,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     });
   } catch (e) {
     return data(
-      { error: e instanceof Error ? e.message : "Confirmation impossible." },
+      { error: publicMessage(e, "d.confirm") },
       { status: 400, headers: PRIVATE },
     );
   }
@@ -90,8 +91,9 @@ export default function ConfirmAcceptance() {
     <main className="confirm-page">
       <h1>Confirmer votre accord</h1>
       <p>
-        Votre accord ferme sera enregistré sur la proposition de {d.from}. La
-        commande ne peut ensuite être ni annulée ni modifiée.
+        {d.consumer
+          ? `Votre accord sera enregistré sur la proposition de ${d.from}. Les articles fabriqués à votre demande ne peuvent plus être annulés ; pour les autres, le droit de rétractation de 14 jours s'applique.`
+          : `Votre accord ferme sera enregistré sur la proposition de ${d.from}. La commande ne peut ensuite être ni annulée ni modifiée.`}
       </p>
       <dl>
         <dt>Référence</dt>

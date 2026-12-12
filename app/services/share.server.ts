@@ -260,7 +260,7 @@ const acceptanceSelect = {
   architectName: true,
   architectSignedAt: true,
   choices: true,
-  revision: { select: { state: true, issuedAt: true } },
+  revision: { select: { state: true, issuedAt: true, documentMeta: true } },
 } as const;
 
 /** Décision en cours (non rouverte) sur cette révision, s'il y en a une. */
@@ -274,10 +274,19 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   const { choices, revision, ...rest } = d;
   // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
   let lines: AcceptedLine[] = [];
+  let consumer = false;
   try {
-    lines = acceptedLines(quoteSchema.parse(JSON.parse(revision.state)), JSON.parse(choices));
+    const state = quoteSchema.parse(JSON.parse(revision.state));
+    lines = acceptedLines(state, JSON.parse(choices));
+    consumer = !state.customerVat.trim();
   } catch {
     lines = [];
   }
-  return { ...rest, lines, issuedAt: revision.issuedAt };
+  let seller: Seller | null = null;
+  try {
+    seller = revision.documentMeta ? JSON.parse(revision.documentMeta) : null;
+  } catch {
+    seller = null;
+  }
+  return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer };
 }

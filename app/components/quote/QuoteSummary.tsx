@@ -1,5 +1,6 @@
 import {
   fiscalTotals,
+  franchiseView,
   costBreakdown,
   money,
   type QuoteState,
@@ -8,7 +9,9 @@ import { billingMilestones } from "../../domain/billing";
 import { proBilling, publicMerchandise } from "../../domain/pro";
 import { ProPrice } from "../ProPrice";
 import { ProjectMargin } from "./Margin";
-export function QuoteSummary({ state: s }: { state: QuoteState }) {
+export function QuoteSummary({ state: real }: { state: QuoteState }) {
+  // Bureau en franchise : montants au client TVAC, sans TVA séparée.
+  const s = franchiseView(real);
   const f = fiscalTotals(s),
     breakdown = costBreakdown(s),
     schedule = f.complete ? billingMilestones(s) : [];
@@ -41,18 +44,18 @@ export function QuoteSummary({ state: s }: { state: QuoteState }) {
         </div>
       ))}
       <div className="sumrow total-gross">
-        <strong>Total TVAC</strong>
+        <strong>{s.vatFranchise ? "Total (TVA non applicable)" : "Total TVAC"}</strong>
         <strong>{f.complete ? money(f.gross) : "À vérifier"}</strong>
       </div>
       {/* Vue privée de l'architecte : jamais reprise dans le PDF. */}
       <ProPrice
         always
-        cents={publicMerchandise(s)}
-              compute={(d) => proBilling(s, d).merchandisePro}
+        cents={publicMerchandise(real)}
+              compute={(d) => proBilling(real, d).merchandisePro}
         label="Marchandise au prix pro, HTVA :"
         className="summary-pro"
       />
-      <ProjectMargin state={s} />
+      <ProjectMargin state={real} />
       {schedule.length > 0 && (
         <div className="payment-summary">
           {schedule.map((stage, index) => (
@@ -65,7 +68,7 @@ export function QuoteSummary({ state: s }: { state: QuoteState }) {
               )}
             </div>
           ))}
-          <small>Montants de paiement TVAC</small>
+          <small>{s.vatFranchise ? "Montants de paiement" : "Montants de paiement TVAC"}</small>
         </div>
       )}
     </div>

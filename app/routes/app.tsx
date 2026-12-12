@@ -7,6 +7,7 @@ import {
   Link,
   NavLink,
   Outlet,
+  PrefetchPageLinks,
   isRouteErrorResponse,
   useLocation,
   useLoaderData,
@@ -16,6 +17,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -272,6 +274,7 @@ function AccountMenu({
       >
         <div className="account-menu-links">
           {account && <Link to="/app/compte">Mon compte</Link>}
+          <SwitchView user={user} />
           <Form method="post" action="/deconnexion">
             <button>Se déconnecter</button>
           </Form>
@@ -281,7 +284,21 @@ function AccountMenu({
   );
 }
 
-type NavUser = { name: string; role: string; team?: number[] } | null | undefined;
+type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true } | null | undefined;
+
+/**
+ * Passage entre l'administration et le compte architecte de Mikado Deco
+ * (Cyril, 12/12/2026) : la seule entrée qui distingue ce compte d'une
+ * architecte, dans le menu du compte.
+ */
+function SwitchView({ user }: { user: NavUser }) {
+  if (!user || (user.role !== "admin" && !user.fromAdmin)) return null;
+  return (
+    <Form method="post" action="/app/changer-de-vue">
+      <button>{user.fromAdmin ? "Revenir à l'administration" : "Ouvrir le compte architecte"}</button>
+    </Form>
+  );
+}
 
 /** Barre du haut. Sur téléphone, les liens passent dans un panneau qui
  * s'ouvre sous la barre, par-dessus la page : Échap, un clic en dehors ou
@@ -326,6 +343,42 @@ function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": stri
       {children}
     </div>
   );
+}
+
+/** Pages du menu jamais chargées d'avance : la première note chaque
+ * consultation au journal, la seconde pèse plusieurs mégaoctets. */
+const NO_PREFETCH = /^\/app\/(parrainage|matieres)(\/|\?|$)/;
+
+/**
+ * Menu : la page visée se charge dès que le pointeur ou le doigt se pose sur
+ * son lien, sans attendre le clic. Au clic, elle est déjà là. Les balises de
+ * préchargement vont dans l'en-tête du document, pas dans le menu : sa mise
+ * en page ne bouge pas.
+ */
+function useNavPrefetch() {
+  const [page, setPage] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const aim = (target: EventTarget, delay: number) => {
+    const a = target instanceof Element ? target.closest("a[href]") : null;
+    const href = a?.getAttribute("href") ?? "";
+    if (!href.startsWith("/app") || NO_PREFETCH.test(href)) return;
+    clearTimeout(timer.current);
+    // Un survol de passage ne charge rien : le pointeur doit s'arrêter.
+    timer.current = setTimeout(() => setPage(href), delay);
+  };
+  return {
+    handlers: {
+      onMouseOver: (e: { target: EventTarget }) => aim(e.target, 80),
+      onMouseLeave: () => clearTimeout(timer.current),
+      onFocus: (e: { target: EventTarget }) => aim(e.target, 80),
+      onTouchStart: (e: { target: EventTarget }) => aim(e.target, 0),
+    },
+    links:
+      page && typeof document !== "undefined"
+        ? createPortal(<PrefetchPageLinks page={page} />, document.head)
+        : null,
+  };
 }
 
 function ProNav({
@@ -429,13 +482,16 @@ function ProNav({
     return () => hidden.forEach((el) => el.removeAttribute("inert"));
   }, [open]);
   useMenus();
+  const ahead = useNavPrefetch();
   const account = demo ? "Mode local · catalogue fictif" : user?.name;
   return (
     <nav
       ref={navRef}
       className={`pro-nav${open ? " menu-open" : ""}${collapsed ? " is-collapsed" : ""}`}
       aria-label="Navigation principale"
+      {...ahead.handlers}
     >
+      {ahead.links}
       {collapsed ? (
         <button
           type="button"
@@ -651,6 +707,7 @@ function ProNav({
         {open && (
           <div className="pro-nav-account">
             <span className="muted">{account}</span>
+            {!demo && <SwitchView user={user} />}
             {!demo && (
               <Form method="post" action="/deconnexion">
                 <button>Se déconnecter</button>

@@ -68,7 +68,12 @@ function splitLine(line: string, sep: string) {
 export function parseEuros(raw: string): number | null {
   let v = raw.replace(/[€\s  ]/g, "");
   if (!v) return null;
-  if (v.includes(",") && v.includes("."))
+  // Négatif comptable : « (12,50) ».
+  const paren = /^\((.*)\)$/.exec(v);
+  if (paren) v = `-${paren[1]}`;
+  // Points de milliers seuls, à la belge : « 1.234 » ou « 12.345.678 ».
+  if (/^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "");
+  else if (v.includes(",") && v.includes("."))
     v =
       v.lastIndexOf(",") > v.lastIndexOf(".")
         ? v.replace(/\./g, "").replace(",", ".")

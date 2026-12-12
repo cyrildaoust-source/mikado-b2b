@@ -3,6 +3,7 @@ import { productSpecs } from "../app/domain/specs";
 import { demoProducts } from "../app/services/catalog.server";
 import assert from "node:assert/strict";
 import {
+  clientLeadText,
   deliveryEstimate,
   deliveryWindow,
   leadTimeLabel,
@@ -55,9 +56,14 @@ test("livraison estimée : délai le plus long, en jours ouvrés depuis aujourd'
   assert.equal(d.estimated, true);
   assert.equal(d.anyEstimated, true);
   assert.equal(d.missing, 1);
-  // 30 et 40 jours ouvrés après le vendredi 11/12/2026.
-  assert.equal(d.from, "2027-01-22");
-  assert.equal(d.to, "2027-02-05");
+  // 30 et 40 jours ouvrés, plus 5 à 10 jours pour l'acompte et la livraison,
+  // après le vendredi 11/12/2026, fermeture de fin d'année non comptée.
+  assert.equal(d.from, "2027-02-09");
+  assert.equal(d.to, "2027-03-02");
+  assert.equal(d.min, 35);
+  assert.equal(d.max, 50);
+  // Un produit sans délai connu : le client ne reçoit pas de délai chiffré.
+  assert.match(clientLeadText(d), /^À confirmer/);
 });
 
 test("« sur demande » l'emporte, rien de connu : pas d'estimation", () => {
@@ -187,4 +193,20 @@ test("devis de démonstration : le délai suit la référence, une fiche sans d�
   const none = { labels: {}, leads: {}, delivery: null };
   assert.deepEqual(await quoteLeadTimes(null, false, JSON.stringify(state)), none);
   assert.deepEqual(await quoteLeadTimes(null, true, "pas du json"), none);
+});
+
+test("délai pour le client : en semaines, jamais une date", () => {
+  const d = deliveryEstimate(
+    [productLead(null, "Serax", "7-10 jours ouvrés")],
+    new Date("2026-12-12T10:00:00Z"),
+  );
+  assert.equal(
+    clientLeadText(d),
+    "Environ 3 à 4 semaines après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.",
+  );
+  assert.match(clientLeadText(null), /^À confirmer/);
+  assert.match(
+    clientLeadText({ kind: "onRequest", vendor: "Fermob", missing: 0 }),
+    /^À confirmer/,
+  );
 });

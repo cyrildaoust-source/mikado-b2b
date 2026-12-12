@@ -17,7 +17,7 @@ const request = (email: string, ip: string) =>
   new Request("https://pro.example/inscription", {
     method: "POST",
     headers: { origin: "https://pro.example", "x-real-ip": ip, "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ firstName: "Léa", lastName: "Test", firm: "Atelier", email, vat: vat() }),
+    body: new URLSearchParams({ firstName: "Léa", lastName: "Test", firm: "Atelier", email, vat: vat(), terms: "on" }),
   });
 
 test("inscription : même réponse pour une adresse connue et une adresse neuve", async () => {
@@ -43,4 +43,17 @@ test("inscription : même réponse pour une adresse connue et une adresse neuve"
     setMailTransport(null);
     setViesLookup(null);
   }
+});
+
+test("inscription : sans la case des conditions d'utilisation, rien n'est enregistré", async () => {
+  const email = mail();
+  const r = new Request("https://pro.example/inscription", {
+    method: "POST",
+    headers: { origin: "https://pro.example", "x-real-ip": "10.9.0.9", "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ firstName: "Léa", lastName: "Test", firm: "Atelier", email, vat: vat() }),
+  });
+  assert.deepEqual(await handleSignup(r, null), {
+    error: "Acceptez les conditions d'utilisation pour créer votre accès.",
+  });
+  assert.equal(await db.referralRequest.count({ where: { email } }), 0);
 });

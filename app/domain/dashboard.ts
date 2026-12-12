@@ -112,7 +112,58 @@ export function longest(times: (LeadTime | null)[]): LeadTime | null {
   return best;
 }
 
-/** Ajoute des jours ouvrés (lundi à vendredi) à une date. */
+/** Dimanche de Pâques (calcul grégorien de Meeus), en UTC. */
+function easter(year: number) {
+  const a = year % 19,
+    b = Math.floor(year / 100),
+    c = year % 100,
+    d = Math.floor(b / 4),
+    e = b % 4,
+    f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30,
+    i = Math.floor(c / 4),
+    k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7,
+    m = Math.floor((a + 11 * h + 22 * l) / 451),
+    month = Math.floor((h + l - 7 * m + 114) / 31),
+    day = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(year, month - 1, day);
+}
+
+const ONE_DAY = 86_400_000;
+const holidayCache = new Map<number, Set<number>>();
+/**
+ * Jours non ouvrés en Belgique (audit architecte du 12/12/2026) : les dix jours
+ * fériés légaux, et la fermeture de fin d'année des fabricants et transporteurs,
+ * du 24 au 31 décembre. Une estimation ne tombe plus « le 25 décembre ».
+ */
+function holidays(year: number) {
+  let set = holidayCache.get(year);
+  if (set) return set;
+  const e = easter(year);
+  set = new Set([
+    Date.UTC(year, 0, 1),
+    e + ONE_DAY, // lundi de Pâques
+    Date.UTC(year, 4, 1),
+    e + 39 * ONE_DAY, // Ascension
+    e + 50 * ONE_DAY, // lundi de Pentecôte
+    Date.UTC(year, 6, 21),
+    Date.UTC(year, 7, 15),
+    Date.UTC(year, 10, 1),
+    Date.UTC(year, 10, 11),
+    ...[24, 25, 26, 27, 28, 29, 30, 31].map((d) => Date.UTC(year, 11, d)),
+  ]);
+  holidayCache.set(year, set);
+  return set;
+}
+
+export function isWorkingDay(d: Date) {
+  const w = d.getUTCDay();
+  return w !== 0 && w !== 6 && !holidays(d.getUTCFullYear()).has(d.getTime());
+}
+
+/** Ajoute des jours ouvrés (lundi à vendredi, hors jours fériés belges et fermeture de fin d'année) à une date. */
 export function addWorkingDays(from: Date, days: number) {
   const d = new Date(
     Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()),
@@ -120,8 +171,7 @@ export function addWorkingDays(from: Date, days: number) {
   let left = days;
   while (left > 0) {
     d.setUTCDate(d.getUTCDate() + 1);
-    const w = d.getUTCDay();
-    if (w !== 0 && w !== 6) left--;
+    if (isWorkingDay(d)) left--;
   }
   return d;
 }

@@ -1,3 +1,4 @@
+import { sniffImage } from "./firm.server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
@@ -78,12 +79,14 @@ export async function addUpload(quoteId: number, file: File) {
   if ((await db.moodImage.count({ where: { quoteId } })) >= MAX_UPLOADS)
     throw Error(`${MAX_UPLOADS} photos ajoutées au plus par devis.`);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const size = imageSize(bytes, file.type);
-  if (!size) throw Error("Photo illisible.");
+  // Le type vient des octets, pas de ce que le navigateur annonce.
+  const mime = sniffImage(bytes);
+  const size = mime && MIMES.includes(mime) ? imageSize(bytes, mime) : null;
+  if (!mime || !size) throw Error("Photo illisible.");
   return db.moodImage.create({
     data: {
       quoteId,
-      mime: file.type,
+      mime,
       data: bytes,
       width: size.width,
       height: size.height,

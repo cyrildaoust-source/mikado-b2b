@@ -1,11 +1,13 @@
-import type { DeliveryEstimate } from "../domain/lead-time";
-import { deliveryDetail, deliveryText } from "./quote/DeliveryEstimate";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { clientLeadText, type DeliveryEstimate } from "../domain/lead-time";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { liste } from "../lib/liste";
 import { Form, useNavigation } from "react-router";
 import {
   fiscalTotals,
+  FRANCHISE_NOTICE,
+  franchiseView,
   lineTotal,
+  lineTax,
   money,
   optionsOf,
   paymentSchedule,
@@ -24,6 +26,7 @@ import {
 import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/seller";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
+import { sized } from "./catalog/image";
 import { splitName } from "../domain/person";
 
 const stamp = (iso: string) =>
@@ -41,15 +44,26 @@ const longDate = (iso: string) =>
     timeZone: "Europe/Brussels",
   });
 
+/**
+ * Prix d'une ligne pour le client : TVAC pour un particulier (pas de numéro de
+ * TVA), HTVA pour une entreprise, sans mention pour un bureau en franchise
+ * (audit architecte du 12/12/2026).
+ */
+type PriceMode = "htva" | "tvac" | "franchise";
+const PriceModeContext = createContext<PriceMode>("htva");
 function Price({ l }: { l: Line }) {
+  const mode = useContext(PriceModeContext);
+  const tvac = mode === "tvac";
+  const total = lineTotal(l) + (tvac ? lineTax(l) : 0);
+  const unit = tvac && l.qty > 1 ? Math.round(total / l.qty) : l.price;
   return (
     <span className="cp-price">
-      {money(lineTotal(l))}
+      {money(total)}
       <small>
         {[
-          l.qty > 1 && `${l.qty} × ${money(l.price)}`,
+          l.qty > 1 && `${l.qty} × ${money(unit)}`,
           l.discount > 0 && `remise ${String(l.discount).replace(".", ",")} %`,
-          "HTVA",
+          mode === "franchise" ? null : tvac ? "TVAC" : "HTVA",
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -96,7 +110,7 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
         onZoom({ src, name: l.name });
       }}
     >
-      <img className="cp-photo" src={src} alt="" loading="lazy" />
+      <img className="cp-photo" src={sized(src, 200)} alt="" loading="lazy" />
     </button>
   );
 }
@@ -124,7 +138,7 @@ function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }
     >
       {zoom && (
         <figure>
-          <img src={zoom.src} alt={zoom.name} />
+          <img src={sized(zoom.src, 1800)} alt={zoom.name} />
           <figcaption>{zoom.name}</figcaption>
         </figure>
       )}
@@ -228,18 +242,34 @@ export function ClientProposal({
     }
     wasLocked.current = locked;
   }, [locked]);
-  const s = useMemo(() => applyChoices(state, choices), [state, choices]);
+  const s = useMemo(() => franchiseView(applyChoices(state, choices)), [state, choices]);
   const f = fiscalTotals(s);
   const schedule = paymentSchedule(s, f.gross);
   const changed =
     !locked && JSON.stringify(choices) !== JSON.stringify(initialChoices(state));
   const from = seller?.name || "Mikado Deco";
+  // Audit architecte du 12/12/2026 : après l'accord, le client sait combien
+  // verser et où, sans attendre un autre message.
+  const firstPayment = decision ? paymentSchedule(s, f.gross)[0] ?? null : null;
+  const iban =
+    seller?.legal
+      ?.map((l) => l.match(/^IBAN ([A-Z0-9 ]+?)(?: · BIC .*)?$/)?.[1])
+      .find(Boolean) ?? null;
   const lines = sellerLines(seller);
   const logo = safeLogo(seller?.logo);
   const fixed = services(s).filter((e) => e.selected);
   const delivery = s.extras.find((e) => e.deliveryFee && e.selected);
   const who = [s.firstName, s.lastName].filter(Boolean).join(" ") || s.client;
+  // Particulier (pas de numéro de TVA) : contrat à distance, droit de
+  // rétractation de 14 jours sauf sur mesure (Code de droit économique, livre VI).
+  const consumer = !s.customerVat.trim();
+  const priceMode: PriceMode = s.vatFranchise
+    ? "franchise"
+    : s.customerVat.trim()
+      ? "htva"
+      : "tvac";
   return (
+    <PriceModeContext.Provider value={priceMode}>
     <div className="cp">
       {/* Grand écran : la proposition et son récapitulatif côte à côte ; la
           fin de page (remarque, acceptation) prend toute la largeur (Cyril,
@@ -255,6 +285,16 @@ export function ClientProposal({
                 ? `${from} a confirmé la commande le ${stamp(decision.confirmedAt)}.`
                 : `${from} doit encore confirmer la commande.`}
             </p>
+            {firstPayment && (
+              <p>
+                <strong>Prochaine étape : {firstPayment.label.toLowerCase()}, {money(firstPayment.amount)}{s.vatFranchise ? "" : " TVAC"}.</strong>{" "}
+                {iban
+                  ? `À verser sur le compte ${iban} de ${from}, avec la référence ${number}, ${decision.confirmedAt ? "dès maintenant" : "dès que la commande est confirmée"}.`
+                  : decision.confirmedAt
+                    ? `${from} vous indique où le verser.`
+                    : `${from} vous indique où le verser en confirmant la commande.`}
+              </p>
+            )}
             <p>
               <a href={pdfHref} download>
                 Télécharger votre exemplaire signé (PDF)
@@ -416,17 +456,20 @@ export function ClientProposal({
           <dl>
             <dt>Paiement</dt>
             <dd>{s.terms}</dd>
-            {estimate && (
+            {/* Audit architecte du 12/12/2026 : le délai figé avec la révision,
+                en semaines, le même que sur le PDF ; jamais une date calculée
+                le jour où le client ouvre la page. */}
+            {s.leadText ? (
               <>
-                <dt>Livraison estimée</dt>
-                <dd>
-                  {deliveryText(estimate)}
-                  <small className="cp-delivery-note">
-                    {deliveryDetail(estimate, true)}
-                  </small>
-                </dd>
+                <dt>Délai estimé</dt>
+                <dd>{s.leadText}</dd>
               </>
-            )}
+            ) : estimate ? (
+              <>
+                <dt>Délai estimé</dt>
+                <dd>{clientLeadText(estimate)}</dd>
+              </>
+            ) : null}
             <dt>Livraison souhaitée</dt>
             <dd>
               {s.delivery}
@@ -455,16 +498,20 @@ export function ClientProposal({
         <details ref={summary}>
           <summary>
             <span>
-              Total TVAC
+              {s.vatFranchise ? "Total" : "Total TVAC"}
               {changed && <small>selon vos choix</small>}
             </span>
             <strong>{money(f.gross)}</strong>
           </summary>
           <div className="cp-breakdown">
-            <div>
-              <span>Total HTVA</span>
-              <span>{money(f.net)}</span>
-            </div>
+            {s.vatFranchise ? (
+              <p className="cp-note">{FRANCHISE_NOTICE}</p>
+            ) : (
+              <div>
+                <span>Total HTVA</span>
+                <span>{money(f.net)}</span>
+              </div>
+            )}
             {f.taxLines.map((t) => (
               <div key={t.rate}>
                 <span>TVA {t.rate} %</span>
@@ -648,7 +695,8 @@ export function ClientProposal({
           {pending ? (
             <p className="cp-pending" role="status" tabIndex={-1} ref={pendingNote}>
               <strong>Vérifiez votre boîte e-mail.</strong> Un lien de
-              confirmation vient d'être envoyé à {pending.sentTo}. Votre accord
+              confirmation vient d'être envoyé à {pending.sentTo}, dans un
+              e-mail au nom de {from}. Votre accord
               n'est enregistré qu'après un clic sur ce lien, valable jusqu'au{" "}
               {stamp(pending.expiresAt)} (heure de Bruxelles). Rien reçu ?
               Regardez dans les indésirables, ou renvoyez le formulaire
@@ -657,9 +705,10 @@ export function ClientProposal({
           ) : null}
           <p className="cp-note">
             Vous acceptez la proposition telle que composée ci-dessus, pour{" "}
-            <strong>{money(f.gross)} TVAC</strong>. Pour vérifier qu'il s'agit
-            bien de vous, un lien de confirmation part à {confirmTo} ; l'accord
-            est enregistré quand vous le suivez. {from} confirme ensuite la
+            <strong>{money(f.gross)}{s.vatFranchise ? "" : " TVAC"}</strong>. Pour vérifier qu'il s'agit
+            bien de vous, un lien de confirmation part à {confirmTo}, dans un
+            e-mail au nom de {from} ; l'accord est enregistré quand vous le
+            suivez. {from} confirme ensuite la
             commande. Votre exemplaire signé (PDF) se télécharge ensuite sur
             cette page.
           </p>
@@ -688,11 +737,29 @@ export function ClientProposal({
                 onChange={(e) => setTerms(e.currentTarget.checked)}
               />
               <span>
-                J'accepte les{" "}
-                <a href={SALES_TERMS_URL} target="_blank" rel="noopener noreferrer">
-                  conditions générales de vente
-                </a>{" "}
-                de Mikado Deco.
+                {/* Textes juridiques validés par Cyril le 12/12/2026 : le
+                    client d'un bureau accepte les conditions du bureau. */}
+                {seller?.kind === "firm" ? (
+                  seller.termsUrl ? (
+                    <>
+                      J'accepte les{" "}
+                      <a href={seller.termsUrl} target="_blank" rel="noopener noreferrer">
+                        conditions de vente
+                      </a>{" "}
+                      de {from}.
+                    </>
+                  ) : (
+                    <>J'accepte les conditions de vente de {from} indiquées dans cette proposition.</>
+                  )
+                ) : (
+                  <>
+                    J'accepte les{" "}
+                    <a href={SALES_TERMS_URL} target="_blank" rel="noopener noreferrer">
+                      conditions générales de vente
+                    </a>{" "}
+                    de Mikado Deco.
+                  </>
+                )}
               </span>
             </label>
             <label className="cp-agree">
@@ -704,10 +771,18 @@ export function ClientProposal({
                 onChange={(e) => setFirm(e.currentTarget.checked)}
               />
               <span>
-                Je confirme que ma commande est ferme et ne peut être ni annulée
-                ni modifiée.
+                {consumer
+                  ? "Je confirme ma commande. Je sais que les articles fabriqués à ma demande (sur mesure, tissu ou finition choisis) ne peuvent être ni annulés ni repris."
+                  : "Je confirme que ma commande est ferme et ne peut être ni annulée ni modifiée."}
               </span>
             </label>
+            {consumer && (
+              <p className="muted">
+                Pour les autres articles, vous disposez de 14 jours après la
+                livraison pour vous rétracter, en prévenant {from} par écrit.
+                Les frais de retour sont à votre charge.
+              </p>
+            )}
             {error && (
               <p role="alert" className="error">
                 {error}
@@ -740,5 +815,6 @@ export function ClientProposal({
 
       <PhotoZoom zoom={zoom} onClose={() => setZoom(null)} />
     </div>
+    </PriceModeContext.Provider>
   );
 }

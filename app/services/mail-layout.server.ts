@@ -33,6 +33,11 @@ export type MailContent = {
   title: string;
   lead?: string;
   blocks: MailBlock[];
+  /**
+   * Message au client d'un bureau (audit architecte du 12/12/2026) : le nom du
+   * bureau en tête et en pied, ses coordonnées, jamais Mikado.
+   */
+  sender?: { name: string; email?: string };
 };
 
 const MIKADO = "#1a3f8e";
@@ -46,6 +51,12 @@ const FONT =
 const FOOTER_NAME = "Mikado Deco · Uccle, Bruxelles";
 const FOOTER_EMAIL = "shop@mikadodeco.be";
 export const FOOTER = `${FOOTER_NAME} · ${FOOTER_EMAIL}`;
+
+function footerHtml(sender?: { name: string; email?: string }) {
+  const name = sender ? sender.name : FOOTER_NAME;
+  const email = sender ? sender.email || "" : FOOTER_EMAIL;
+  return `${escapeHtml(name)}${email ? ` · <a href="mailto:${escapeHtml(email)}" style="color:${MUTE};text-decoration:underline;">${escapeHtml(email)}</a>` : ""}`;
+}
 
 export function escapeHtml(s: string) {
   return s
@@ -111,12 +122,12 @@ export function renderMailHtml(c: MailContent): string {
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" class="mk-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:6px;">
 <tr><td class="mk-pad" style="${pad}padding-top:34px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="font:700 13px/1.2 ${FONT};letter-spacing:0.18em;color:${INK};text-transform:uppercase;">${escapeHtml(APP_NAME)}</td>
+<td style="font:700 13px/1.2 ${FONT};letter-spacing:0.18em;color:${INK};text-transform:uppercase;">${escapeHtml(c.sender?.name || APP_NAME)}</td>
 <td align="right" style="font:12px/1.45 ${FONT};color:${MUTE};text-align:right;">${meta}</td></tr></table></td></tr>
 <tr><td class="mk-h mk-pad" style="${pad}padding-top:40px;padding-bottom:12px;font:500 28px/1.15 ${FONT};letter-spacing:-0.01em;color:${INK};">${html(c.title)}</td></tr>
 ${c.lead ? `<tr><td class="mk-pad" style="${pad}padding-bottom:26px;font:15.5px/1.6 ${FONT};color:${BODY};">${html(c.lead)}</td></tr>` : ""}
 ${c.blocks.map((b, i) => block(b, c.blocks[i + 1], c.blocks[i - 1])).join("\n")}
-<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:18px;font:14px/1.6 ${FONT};color:${MUTE};">${escapeHtml(FOOTER_NAME)} · <a href="mailto:${FOOTER_EMAIL}" style="color:${MUTE};text-decoration:underline;">${FOOTER_EMAIL}</a></td></tr></table></td></tr>
+<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:18px;font:14px/1.6 ${FONT};color:${MUTE};">${footerHtml(c.sender)}</td></tr></table></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
@@ -136,7 +147,7 @@ export function renderMailText(c: MailContent): string {
     else if (b.kind === "list") out.push(...b.items.map((i) => `- ${i}`), "");
     else if (b.kind === "button") out.push(`${b.label} :`, b.href, "");
   }
-  out.push("—", FOOTER);
+  out.push("—", c.sender ? [c.sender.name, c.sender.email].filter(Boolean).join(" · ") : FOOTER);
   return out.join("\n");
 }
 

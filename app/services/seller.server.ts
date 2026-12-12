@@ -44,6 +44,7 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
     vat: firm.vat,
     vatActive: firm.vatActive,
     phone: firm.phone,
+    termsUrl: firm.salesTermsUrl || undefined,
     legal: legalLines(firm, firm.person),
     logo: logo
       ? `data:${logo.mime};base64,${Buffer.from(logo.data).toString("base64")}`
@@ -51,4 +52,18 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
     kind: "firm",
     template: "b2b-v3",
   };
+}
+
+/**
+ * Bureau d'un indépendant en franchise de TVA (fiche « TVA active » décochée) :
+ * ses devis ne comptent pas de TVA (audit architecte du 12/12/2026).
+ */
+export async function ownerVatFranchise(ownerId: number | null | undefined) {
+  if (!ownerId) return false;
+  const owner = await db.user.findUnique({
+    where: { id: ownerId },
+    select: { role: true },
+  });
+  if (owner?.role !== "architect") return false;
+  return (await getFirm(ownerId)).vatActive === false;
 }

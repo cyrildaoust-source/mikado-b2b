@@ -56,7 +56,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
         await deleteFile(who, id, str("file"));
         return Response.json({ ok: true });
       case "to-moodboard":
-        await photoToMoodBoard(who, id, str("file"));
+        await photoToMoodBoard(who, id, str("file"), c.shop);
         return Response.json({ ok: true });
       default:
         return Response.json({ error: "Action inconnue." }, { status: 400 });

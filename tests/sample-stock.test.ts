@@ -88,3 +88,36 @@ test("échantillons en main : saisies relues, doublons retirés, CSV lisible par
   assert.ok(csv.startsWith("﻿Marque;"));
   assert.ok(csv.includes('Linie Design;Lucens;Lucens;"Acier; brossé";Morceau de tapis;oui'));
 });
+
+test("échantillons en main : un tissu Vitra vendu en fiche à part donne une carte par couleur", () => {
+  const got = proposalsOf(
+    [
+      { title: "Fauteuil Amoebe Volo", productType: "Fauteuil", options: [{ name: "Couleur", values: ["Orange", "Noir"] }] },
+      { title: "Tabouret Visiona Volo", productType: "Tabouret", options: [{ name: "Couleur", values: ["Orange"] }] },
+      {
+        title: "Fauteuil Cone Chair Laser RE",
+        productType: "Fauteuil",
+        options: [{ name: "Couleur", values: ["Crème"] }, { name: "Piètement", values: ["Acier inoxydable"] }],
+      },
+      { title: "Chaise Panton", productType: "Chaise", options: [{ name: "Couleur", values: ["Noir"] }] },
+    ],
+    "Vitra",
+  );
+  assert.deepEqual(
+    got.map((p) => `${p.group}|${p.model}|${p.finish}|${p.kind}`),
+    [
+      "Couleur||Noir|finition",
+      "Piètement||Acier inoxydable|finition",
+      "Tissu Laser RE|Laser RE|Crème|carte",
+      "Tissu Volo|Volo|Noir|carte",
+      "Tissu Volo|Volo|Orange|carte",
+    ],
+  );
+  const rows = [{ vendor: "Vitra", model: "Volo", finish: "Orange", kind: "carte" }];
+  const stool = { vendor: "Vitra", title: "Tabouret Visiona Volo", productType: "Tabouret" };
+  assert.equal(stockFor(rows, stool, [{ name: "Couleur", value: "Orange" }]).length, 1);
+  const tonus = { vendor: "Vitra", title: "Tabouret Visiona Tonus", productType: "Tabouret" };
+  assert.equal(stockFor(rows, tonus, [{ name: "Couleur", value: "Orange" }]).length, 0);
+  const panton = { vendor: "Vitra", title: "Chaise Panton", productType: "Chaise" };
+  assert.equal(stockFor(rows, panton, [{ name: "Couleur", value: "Orange" }]).length, 0);
+});

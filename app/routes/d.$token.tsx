@@ -16,8 +16,10 @@ import { confirmTarget, requestAcceptance } from "../services/acceptance-confirm
 import { useMemo } from "react";
 import { ZodError } from "zod";
 import { clientQuote, fromClientQuote } from "../domain/client-quote";
+import { clientView } from "../domain/quote";
 import { feedbackForShare, sendFeedback } from "../services/feedback.server";
 import { shareDelivery } from "../services/lead-times.server";
+import { publicMessage } from "../services/errors.server";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -54,6 +56,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       },
       { status: share.status === "unknown" ? 404 : 410, headers: PRIVATE },
     );
+  // Décision, retours du client et délais : trois lectures indépendantes,
+  // lancées ensemble pour que la proposition s'ouvre plus vite.
+  const [decision, feedback, delivery] = await Promise.all([
+    decisionForShare(share.shareId),
+    feedbackForShare(share.shareId),
+    // Livraison estimée : délai le plus long des produits retenus (11/12/2026).
+    shareDelivery(JSON.stringify(share.state)),
+  ]);
   return data(
     {
       status: "open" as const,
@@ -63,15 +73,15 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       issuedAt: share.issuedAt?.toISOString() ?? null,
       expiresAt: share.expiresAt.toISOString(),
       seller: share.seller,
-      // Liste blanche : jamais la révision interne complète.
-      quote: clientQuote(share.state),
+      // Liste blanche : jamais la révision interne complète. Remises masquées
+      // par l'architecte : retirées ici, pas seulement dans le navigateur.
+      quote: clientQuote(clientView(share.state)),
       pdfHref: `/d/${String(params.token)}/pdf`,
-      decision: await decisionForShare(share.shareId),
-      feedback: await feedbackForShare(share.shareId),
+      decision,
+      feedback,
       // Constat 23 : adresse masquée où partira le lien de confirmation.
       confirmTo: confirmTarget(share.state.email),
-      // Livraison estimée : délai le plus long des produits retenus (11/12/2026).
-      delivery: await shareDelivery(JSON.stringify(share.state)),
+      delivery,
     },
     { headers: PRIVATE },
   );
@@ -95,9 +105,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       const error =
         e instanceof ZodError
           ? e.issues[0]?.message || "Vérifiez le formulaire."
-          : e instanceof Error
-            ? e.message
-            : "Envoi impossible.";
+          : publicMessage(e, "d.feedback");
       return data(
         { ok: false as const, error, feedback: true },
         { status: 400, headers: PRIVATE },
@@ -117,9 +125,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const error =
       e instanceof ZodError
         ? e.issues[0]?.message || "Vérifiez le formulaire."
-        : e instanceof Error
-          ? e.message
-          : "Acceptation impossible.";
+        : publicMessage(e, "d.accept");
     return data({ ok: false as const, error }, { status: 400, headers: PRIVATE });
   }
 }

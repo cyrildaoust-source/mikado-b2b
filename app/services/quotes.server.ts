@@ -3,6 +3,10 @@ import db from "../db.server";
 import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
+import { ownerVatFranchise } from "./seller.server";
+
+const brusselsYear = (d = new Date()) =>
+  Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
 /** Motif POSIX qui trouve le terme dans « sku », « name » ou « vendor » d'une ligne. */
 export function lineSearchPattern(search: string) {
   const t = search.trim();
@@ -131,6 +135,56 @@ export async function assertQuoteAccess(
   if (!q) throw new Response("Devis introuvable", { status: 404 });
 }
 
+/**
+ * Suite de numéros d'un devis (audit architecte du 12/12/2026) : chaque bureau
+ * d'architecte a la sienne, préfixée de ses initiales (« AVW-2026-0001 »).
+ * Le client ne lit plus un numéro Mikado, et un bureau ne devine plus le
+ * volume de la plateforme. Mikado Deco garde « MD- » et la suite commune.
+ */
+async function numberSeries(ownerId: number | null): Promise<{ key: string; prefix: string }> {
+  const common = { key: "*", prefix: "MD" };
+  if (!ownerId) return common;
+  const user = await db.user.findUnique({
+    where: { id: ownerId },
+    select: { role: true, house: true, officeId: true },
+  });
+  if (user?.role !== "architect" || user.house) return common;
+  const office = user.officeId ?? ownerId;
+  const firm = await db.firmProfile.findUnique({ where: { userId: office }, select: { name: true } });
+  let prefix = initials(firm?.name ?? "");
+  // Deux bureaux aux mêmes initiales : le second ajoute son numéro.
+  // Un devis sans titulaire (compte supprimé) compte aussi : un filtre sur la
+  // relation l'écarterait, et son numéro reviendrait.
+  const members = (
+    await db.user.findMany({
+      where: { OR: [{ id: office }, { officeId: office }] },
+      select: { id: true },
+    })
+  ).map((u) => u.id);
+  const taken = await db.quote.findFirst({
+    where: {
+      number: { startsWith: `${prefix}-` },
+      OR: [{ ownerId: null }, { ownerId: { notIn: members } }],
+    },
+    select: { id: true },
+  });
+  if (taken || prefix === "MD") prefix = `${prefix}${office}`;
+  return { key: `bureau:${office}`, prefix };
+}
+
+/** Initiales d'un nom de bureau : « Atelier Vandenbroucke & Associés SRL » → « AVA ». */
+export function initials(name: string) {
+  const skip = new Set(["SRL", "SA", "SC", "SNC", "SCOMM", "SPRL", "ASBL", "BV", "NV", "ET", "DE", "DU", "DES", "LA", "LE", "LES", "D", "L"]);
+  const words = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter((w) => w && !skip.has(w));
+  const out = words.map((w) => w[0]).join("").slice(0, 3);
+  return out.length >= 2 ? out : (words[0] ?? "D").slice(0, 3).padEnd(2, "X");
+}
+
 export async function createQuote(
   shop: string,
   state: QuoteState = emptyQuote(),
@@ -138,21 +192,35 @@ export async function createQuote(
 ) {
   // Validité fixe d'un mois, comptée à partir d'aujourd'hui (copie comprise).
   const s = quoteSchema.parse({ ...state, validity: validityFrom() });
+  const series = await numberSeries(ownerId);
   return db.$transaction(async (tx) => {
-    const year = new Date().getFullYear();
-    const priorCounter = await tx.quoteCounter.aggregate({
-      where: { year },
-      _max: { value: true },
-    });
-    const counter = await tx.quoteCounter.upsert({
-      where: { shop_year: { shop: "*", year } },
-      create: { shop: "*", year, value: (priorCounter._max.value ?? 0) + 1 },
-      update: { value: { increment: 1 } },
-    });
+    // Année à Bruxelles : un devis créé le 1er janvier à 0 h 30 est de la
+    // nouvelle année, même si le serveur compte en UTC.
+    const year = brusselsYear();
+    let value: number;
+    if (series.key === "*") {
+      const priorCounter = await tx.quoteCounter.aggregate({
+        where: { year, shop: "*" },
+        _max: { value: true },
+      });
+      const counter = await tx.quoteCounter.upsert({
+        where: { shop_year: { shop: "*", year } },
+        create: { shop: "*", year, value: (priorCounter._max.value ?? 0) + 1 },
+        update: { value: { increment: 1 } },
+      });
+      value = counter.value;
+    } else {
+      const counter = await tx.quoteCounter.upsert({
+        where: { shop_year: { shop: series.key, year } },
+        create: { shop: series.key, year, value: 1 },
+        update: { value: { increment: 1 } },
+      });
+      value = counter.value;
+    }
     return tx.quote.create({
       data: {
         shop,
-        number: `MD-${year}-${String(counter.value).padStart(4, "0")}`,
+        number: `${series.prefix}-${year}-${String(value).padStart(4, "0")}`,
         title: s.project,
         customer: s.client,
         state: JSON.stringify(s),
@@ -172,9 +240,11 @@ export async function saveQuote(
 ) {
   // Deuxième lecture : la livraison en % se recalcule sur les montants marqués.
   // Validité fixe d'un mois à partir de ce jour : le PDF préparé vaut un mois.
+  const owner = await db.quote.findFirst({ where: { id, shop }, select: { ownerId: true } });
   const s = quoteSchema.parse({
     ...withExactGross(quoteSchema.parse(raw)),
     validity: validityFrom(),
+    vatFranchise: await ownerVatFranchise(owner?.ownerId),
   });
   return db.$transaction(async (tx) => {
     const q = await tx.quote.findFirst({

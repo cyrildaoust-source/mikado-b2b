@@ -1,0 +1,1 @@
+ALTER TABLE "FirmProfile" ADD COLUMN "salesTermsUrl" TEXT NOT NULL DEFAULT '';

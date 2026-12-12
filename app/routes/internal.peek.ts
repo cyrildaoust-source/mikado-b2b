@@ -36,8 +36,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const code = url.searchParams.get("code");
     let nuxt: unknown = undefined;
     if (url.searchParams.get("nuxt")) {
-      // Motif court et sans répétition imbriquée : pas de blocage du serveur.
-      if (code && (code.length > 80 || /[+*}]\)?[+*{]/.test(code)))
+      // Motif court, sans groupe ni répétition ouverte (* +) : aucune forme
+      // à retour arrière explosif comme (a|aa)*$ ne passe (audit du 12/12/2026).
+      if (code && !/^[\w^$\\{},.|-]{1,60}$/.test(code))
         return Response.json({ error: "Motif refusé." }, { status: 400, headers });
       const state = nuxt2State(text);
       const pattern = new RegExp(code || "^[A-Z]{1,4}_\\d+_\\d+$");

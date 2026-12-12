@@ -4,6 +4,8 @@ import { PriceUnverified, verifyCataloguePrices } from "../services/price-source
 import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
 import { firmMissing, getFirm } from "../services/firm.server";
+import { ownerVatFranchise } from "../services/seller.server";
+import { sendShareToClient } from "../services/share-mail.server";
 import { lockPrices } from "../domain/pro";
 import {
   data,
@@ -83,6 +85,7 @@ import {
 import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
 import { loadOrders } from "../services/orders.server";
 import { pageTitle } from "../domain/brand";
+import { publicMessage } from "../services/errors.server";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -101,21 +104,71 @@ async function previewSeller(ownerId: number | null) {
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
-  await assertQuoteAccess(c.shop, Number(params.id), ownerScope(c));
-  const full = await getQuote(c.shop, Number(params.id));
+  // Le droit d'accès et le devis se lisent ensemble ; rien n'est rendu si
+  // l'accès est refusé (Promise.all rejette avec le refus).
+  const [, full] = await Promise.all([
+    assertQuoteAccess(c.shop, Number(params.id), ownerScope(c)),
+    getQuote(c.shop, Number(params.id)),
+  ]);
   // Constat 70 : données illisibles, l'éditeur ne s'ouvre pas sur un devis vide.
   if (!readState(full.state)) throw redirect(`/app/quotes/${full.id}/reparer`);
+  // Le reste de la page : des lectures indépendantes, lancées ensemble. La
+  // page attend la plus longue (souvent Shopify) et non leur somme ; elle est
+  // relue après chaque enregistrement automatique.
+  const [
+    franchise,
+    cookie,
+    share,
+    decision,
+    preview,
+    feedbacks,
+    orders,
+    canSign,
+    firm,
+    seller,
+    leadTimes,
+    directOrder,
+  ] = await Promise.all([
+    // Bureau en franchise de TVA : l'éditeur compte sans TVA dès l'ouverture.
+    ownerVatFranchise(full.ownerId),
+    // Ce devis devient le « devis ouvert » affiché à côté des fiches du catalogue.
+    rememberQuote(full.id),
+    activeShare(full.id),
+    currentDecision(full.id),
+    // Constat 33 : le coût pro de la sélection finale, vu avant de contresigner.
+    signPreview(c.shop, full.id, signer(c)),
+    quoteFeedbacks(full.id),
+    // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
+    loadOrders(c.shop, c.admin, { quoteId: full.id }).catch(() => null),
+    canSignQuote(full.ownerId, c),
+    // Fiche « Mon bureau » incomplète : « Préparer le PDF » y mène d'abord.
+    c.user?.role === "architect" && full.ownerId ? getFirm(full.ownerId) : null,
+    // Aperçu du PDF : le même en-tête que le PDF (le bureau de
+    // l'architecte), et non « Mikado Deco » (Cyril, 04/12/2026).
+    previewSeller(full.ownerId),
+    // Délai de la marque sous chaque produit du catalogue (05/12/2026).
+    quoteLeadTimes(c.admin, c.demo, full.state),
+    // Commande directe : l'architecte, sur la version figée en cours.
+    full.status === "draft" && c.user?.role === "architect"
+      ? directOrderPreview(c.shop, full.id, full.version, c.user.id, c.admin)
+      : null,
+  ]);
   // Chaque enregistrement automatique ajoute une version : la page ne reçoit
   // que les 20 dernières et celles qui portent un PDF ou une révision, pour
   // que le rechargement après chaque enregistrement reste léger.
   const q = {
     ...full,
+    state: (() => {
+      const st = readState(full.state)!;
+      return st.vatFranchise === franchise
+        ? full.state
+        : JSON.stringify({ ...st, vatFranchise: franchise });
+    })(),
     revisions: full.revisions.filter(
       (r, i) => i < 20 || r.publishedNumber || r.pdfGeneratedAt,
     ),
   };
-  // Ce devis devient le « devis ouvert » affiché à côté des fiches du catalogue.
-  const headers = { "Set-Cookie": await rememberQuote(q.id) };
+  const headers = { "Set-Cookie": cookie };
   return data({
     q,
     demo: c.demo,
@@ -126,37 +179,22 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     actor: c.actor,
     billingMode: billingMode(c.shop),
     odooUrl: c.demo ? null : odooPublicUrl(),
-    share: await activeShare(q.id),
-    decision: await currentDecision(q.id),
-    // Constat 33 : le coût pro de la sélection finale, vu avant de contresigner.
-    signPreview: await signPreview(c.shop, q.id, signer(c)),
+    share,
+    decision,
+    signPreview: preview,
     // Constat 02 : le fournisseur nommé dans les récapitulatifs d'achat.
     supplier: (({ legalName, companyNumber, vat }) => ({ legalName, companyNumber, vat }))(companyIdentity()),
-    feedbacks: await quoteFeedbacks(q.id),
-    // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
-    orders:
-      (await loadOrders(c.shop, c.admin, { quoteId: q.id }).catch(() => null))
-        ?.projects[0] ?? null,
+    feedbacks,
+    orders: orders?.projects[0] ?? null,
     ordersEditable: !isExternal(c),
     // Compte Mikado Deco : pas de catalogue à côté du devis.
     canQuote: canCreateQuotes(c),
     signerName: c.user?.name ?? "",
-    canSign: await canSignQuote(q.ownerId, c),
-    // Fiche « Mon bureau » incomplète : « Préparer le PDF » y mène d'abord.
-    firmMissing:
-      c.user?.role === "architect" && q.ownerId
-        ? firmMissing(await getFirm(q.ownerId))
-        : [],
-    // Aperçu du PDF : le même en-tête que le PDF (le bureau de
-    // l'architecte), et non « Mikado Deco » (Cyril, 04/12/2026).
-    previewSeller: await previewSeller(q.ownerId),
-    // Délai de la marque sous chaque produit du catalogue (05/12/2026).
-    leadTimes: await quoteLeadTimes(c.admin, c.demo, q.state),
-    // Commande directe : l'architecte, sur la version figée en cours.
-    directOrder:
-      q.status === "draft" && c.user?.role === "architect"
-        ? await directOrderPreview(c.shop, q.id, q.version, c.user.id, c.admin)
-        : null,
+    canSign,
+    firmMissing: firm ? firmMissing(firm) : [],
+    previewSeller: seller,
+    leadTimes,
+    directOrder,
   }, { headers });
 }
 /** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */
@@ -253,8 +291,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (intent === "trash") {
       await trashQuote(c.shop, id, version);
       // Outil pro : la liste des devis est /app/devis (/app est l'accueil).
+      // Retour à la liste des devis actifs, pas à la corbeille (Cyril, 12/12/2026).
       return redirect(
-        c.embedded ? "/app?status=deleted" : "/app/devis?status=deleted",
+        `${c.embedded ? "/app" : "/app/devis"}?supprime=${id}`,
       );
     }
     if (intent === "restore-trash") {
@@ -381,7 +420,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         form.get("replace") === "1",
       );
       return {
-        ok: "Lien créé. Copiez-le maintenant : il ne sera plus affiché.",
+        ok: "Lien créé. Envoyez-le à votre client maintenant : il ne sera plus affiché.",
         shareUrl: `${new URL(request.url).origin}/d/${token}`,
       };
     }
@@ -405,6 +444,13 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (intent === "reopen") {
       await reopenDecision(c.shop, id, signer(c));
       return { ok: "Devis rouvert. Le lien est retiré ; préparez une nouvelle version." };
+    }
+    if (intent === "share-email") {
+      const { to } = await sendShareToClient(c.shop, id, version, {
+        url: form.get("url"),
+        message: form.get("message"),
+      });
+      return { ok: `Proposition envoyée à ${to}, au nom de votre bureau.`, sentTo: to };
     }
     if (intent === "share-copied") {
       await markShareCopied(c.shop, id);
@@ -453,11 +499,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (isTransientDbError(e)) return { error: TRANSIENT_MESSAGE, retry: true };
     return {
       error:
-        e instanceof Error
-          ? e.name === "ZodError"
-            ? "Vérifiez les champs du devis."
-            : e.message
-          : "Action impossible.",
+        e instanceof Error && e.name === "ZodError"
+          ? "Vérifiez les champs du devis."
+          : publicMessage(e, "devis"),
     };
   }
 }

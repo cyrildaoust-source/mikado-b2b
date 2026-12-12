@@ -288,6 +288,14 @@ les tapis Linie Design, puis Vitra, puis Kvadrat.
 - « Ajouter à la main » : un nuancier, une liasse, une couleur absente du catalogue, avec type,
   référence et note. « Télécharger la liste (Excel) » donne la liste de la marque en CSV, avec
   « oui » devant ce qui est en main, pour la remplir au magasin.
+- Tissus Vitra vendus en fiches séparées (« Fauteuil Amoebe Volo ») : une ligne par tissu et
+  couleur (« Tissu Volo · Orange »), type « Carte de tissu ». La fiche de tout modèle de ce
+  tissu dit alors que la couleur est au magasin. « Tout cocher » coche ce que la recherche
+  affiche.
+- 12/12/2026, Cyril : « j'ai tous les échantillons tissus de chez Vitra et tous ceux de
+  Fermob/Vlaemynck ». À la première ouverture de la page par Mikado Deco, toutes les cartes de
+  tissu Vitra et toute la liste Fermob sont cochées, une seule fois (journal
+  `samples.stock.preset`) ; ensuite la liste se corrige à la main.
 - L'architecte voit la même page en lecture, par marque, avec une recherche. Sur la fiche du
   catalogue, « Échantillon au magasin d'Uccle » s'affiche quand la finition choisie est en main.
 - Données : table `SampleStock` (migration `20261211200000_sample_stock`). Code :
@@ -440,6 +448,16 @@ refusé, désactivé à la connexion de Cyril et à l'ouverture de « Accès »,
 rouvert ni recevoir de lien. L'écran « Accès » ne crée plus que des architectes et des
 comptes Mikado Studio ; le script refuse `--role admin` pour une autre adresse. En production
 sans aucune de ces deux variables, personne n'est administrateur.
+
+**Compte architecte de Mikado Deco (Cyril, 12/12/2026).** « Le compte Mikado doit être un
+compte architecte comme les autres, comme ça je peux voir exactement ce qu'il y a. » Dans le
+menu du compte, « Ouvrir le compte architecte » fait passer l'administrateur sur un accès
+architecte ordinaire, à son adresse suivie de `+architecte` (`architectEmailOf`), créé à la
+première fois : ni compte Mikado Studio, ni droit d'administration, mêmes pages, mêmes prix,
+même classe, même parrainage qu'une architecte. Seule différence à l'écran : « Revenir à
+l'administration » dans le menu du compte. La session garde l'administrateur derrière
+(`/app/changer-de-vue`) ; s'il est désactivé ou déconnecté partout, la session architecte
+tombe aussi. Les e-mails de ce compte partent à l'adresse `+architecte`.
 
 ### Mon bureau (Cyril, 03/12/2026)
 

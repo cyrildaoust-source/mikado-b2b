@@ -683,3 +683,18 @@
 .ref-link-form-body > .success {
   margin: -8px 20px 16px;
 }
+/* Case des conditions d'utilisation à l'inscription (12/12/2026). */
+.ref-form label.signup-terms {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.ref-form label.signup-terms input {
+  width: auto;
+  min-height: 0;
+  margin-top: 3px;
+  flex: none;
+}

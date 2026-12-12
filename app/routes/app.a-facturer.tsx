@@ -19,6 +19,7 @@ import { releaseCredit, reserveCredit } from "../services/referral.server";
 import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/quote";
 import { pageTitle } from "../domain/brand";
+import { publicMessage } from "../services/errors.server";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -109,7 +110,7 @@ export async function action({ request }: ActionFunctionArgs) {
         : "Noté comme facturé.",
     };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Action impossible." };
+    return { error: publicMessage(e, "a-facturer") };
   }
 }
 
@@ -393,26 +394,43 @@ function InvoiceRow({ r }: { r: Row }) {
   );
 }
 
-/** Constat 84 : import contrôlé de l'export comptable, sans écriture. */
+/** Constat 84 : import contrôlé de l'export comptable, sans écriture.
+ *  Un seul bouton du design system : le choix du fichier lance la
+ *  comparaison (Cyril, 12/12/2026 : plus de « Choisir un fichier » natif,
+ *  comme le logo du bureau le 04/12). */
 function ReconcileForm() {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  const busy = f.state !== "idle";
   return (
     <f.Form
       method="post"
       encType="multipart/form-data"
-      className="invoice-form"
+      className="invoice-form invoice-reconcile"
     >
       <input type="hidden" name="intent" value="reconcile" />
-      <label>
-        Rapprocher avec l’export comptable (CSV)
-        <input type="file" name="file" accept=".csv,text/csv" required />
+      <span className="invoice-reconcile-title">
+        Rapprocher avec l’export comptable
+      </span>
+      <label className={`button${busy ? " is-busy" : ""}`}>
+        {busy ? "Comparaison…" : "Choisir l’export CSV"}
+        <input
+          className="visually-hidden"
+          type="file"
+          name="file"
+          accept=".csv,text/csv"
+          required
+          disabled={busy}
+          onChange={(e) => {
+            const input = e.currentTarget;
+            if (input.files?.length) f.submit(input.form);
+            input.value = "";
+          }}
+        />
       </label>
-      <button disabled={f.state !== "idle"}>
-        {f.state !== "idle" ? "Comparaison…" : "Comparer"}
-      </button>
       <small className="muted">
-        Colonnes lues : numéro, montant HTVA, statut, statut de paiement. Rien
-        n’est modifié : les écarts s’affichent sur chaque facture.
+        Le choix du fichier lance la comparaison. Colonnes lues : numéro,
+        montant HTVA, statut, statut de paiement. Rien n’est modifié : les
+        écarts s’affichent sur chaque facture.
       </small>
       {f.data?.ok && <span className="success">{f.data.ok}</span>}
       {f.data?.error && <span className="error">{f.data.error}</span>}

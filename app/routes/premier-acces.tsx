@@ -2,12 +2,14 @@ import { timingSafeEqual } from "node:crypto";
 import { redirect, type LoaderFunctionArgs } from "react-router";
 import db from "../db.server";
 import { isStandalone } from "../services/mode.server";
-import { createInvite, normalizeEmail } from "../services/auth.server";
+import { createInvite, normalizeEmail, requestPasswordReset } from "../services/auth.server";
 
 // Premier accès Mikado Deco sans terminal : ouvrir /premier-acces?jeton=<BOOTSTRAP_TOKEN>.
 // Base vide : crée l'accès admin de BOOTSTRAP_ADMIN_EMAIL. Ensuite, la même adresse
-// sert de secours : elle donne à cet accès admin un lien pour choisir un nouveau mot
-// de passe. Retirer BOOTSTRAP_TOKEN de Vercel ferme la page.
+// sert de secours : un lien pour choisir un nouveau mot de passe part PAR E-MAIL à
+// cette adresse (audit du 12/12/2026 : le jeton passe dans l'URL et les journaux,
+// il ne doit plus suffire à prendre le compte). Retirer BOOTSTRAP_TOKEN de Vercel
+// ferme la page.
 function sameSecret(a: string, b: string) {
   const x = Buffer.from(a),
     y = Buffer.from(b);
@@ -25,7 +27,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (existing) {
     if (!existing.active || existing.role !== "admin")
       throw redirect("/connexion");
-    return redirect(`/invitation/${await createInvite(existing.id, "recovery")}`);
+    await requestPasswordReset(request, existing.email);
+    return redirect("/connexion");
   }
   if ((await db.user.count()) > 0) throw redirect("/connexion");
   const user = await db.user.create({

@@ -41,6 +41,35 @@ export function parseSwatchName(file: string) {
   return { collection: base, colour: "" };
 }
 
+/** Vignettes affichées par éditeur avant de demander une recherche plus précise. */
+export const LIBRARY_SHOWN = 36;
+
+/**
+ * Ce que l'étagère montre sans recherche : les premières matières de chaque
+ * éditeur, et le nombre de matières par éditeur. La bibliothèque compte des
+ * milliers de coloris ; la page n'en reçoit que ce début, le reste arrive
+ * quand on cherche.
+ */
+export function libraryHead<T extends LibraryEntry>(items: T[]) {
+  const groups = groupLibrary(items);
+  return {
+    head: groups.flatMap((g) => g.items.slice(0, LIBRARY_SHOWN)),
+    totals: Object.fromEntries(groups.map((g) => [g.maker, g.items.length])),
+  };
+}
+
+/** Bibliothèque en lignes compactes, pour l'envoi au navigateur. */
+export type LibraryRow = [string, string, string, string, number, number];
+export const toLibraryRow = (m: LibraryEntry): LibraryRow => [m.id, m.maker, m.collection, m.colour, m.width, m.height];
+export const fromLibraryRow = (r: LibraryRow): LibraryEntry => ({
+  id: r[0],
+  maker: r[1],
+  collection: r[2],
+  colour: r[3],
+  width: r[4],
+  height: r[5],
+});
+
 /** Libellé d'une matière : « Hallingdal 65 – 130 ». */
 export function libraryLabel(m: { collection: string; colour: string }) {
   return [m.collection, m.colour].filter(Boolean).join(" – ");

@@ -148,3 +148,15 @@ test("trois demandes par adresse et par quart d'heure, puis plus rien ne part", 
     await requestPasswordReset(req(`10.5.0.${i}`), "insiste@test.be");
   assert.equal(sent.length, RESET.perEmail);
 });
+
+test("le nouveau mot de passe ferme aussi un lien de secours encore ouvert (audit du 12/12/2026)", async () => {
+  sent.length = 0;
+  const { createInvite, findInvite } = await import("../../app/services/auth.server");
+  const u = await db.user.create({
+    data: { email: "secours@test.be", name: "Secours", passwordHash: await hashPassword("ancien-mot-de-passe") },
+  });
+  const invite = await createInvite(u.id, "recovery");
+  await requestPasswordReset(req("10.5.1.1"), "secours@test.be");
+  await completePasswordReset(tokenOf(sent[0]), "nouveau-mot-de-passe");
+  assert.equal(await findInvite(invite), null);
+});

@@ -11,6 +11,8 @@ export type Seller = {
    */
   vatActive?: boolean;
   phone?: string;
+  /** Lien vers les conditions de vente du cabinet, figé avec la révision. */
+  termsUrl?: string;
   /**
    * Mentions légales du cabinet sous son numéro : RPM, IBAN et BIC, numéro de
    * l'Ordre (app/domain/firm-legal.ts), figées avec la révision.

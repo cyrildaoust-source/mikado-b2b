@@ -12,6 +12,12 @@ export type Mail = {
   /** Version mise en page (gabarit commun, mail-layout.server.ts). */
   html?: string;
   replyTo?: string;
+  /**
+   * Nom d'expéditeur affiché, pour un message au client d'un bureau : le nom
+   * du bureau, pas « Mikado Pro » (audit architecte du 12/12/2026). L'adresse
+   * d'envoi reste celle de MAIL_FROM.
+   */
+  fromName?: string;
   /** Clé d'idempotence Resend : un même envoi retenté ne part qu'une fois. */
   idempotencyKey?: string;
   /**
@@ -22,6 +28,16 @@ export type Mail = {
   /** Pièces jointes (reçu PDF du client, constat 35). */
   attachments?: { filename: string; content: Buffer }[];
 };
+
+const DEFAULT_FROM = `${APP_NAME} <noreply@mikadodeco.be>`;
+/** En-tête From : l'adresse de MAIL_FROM, avec le nom du bureau s'il est donné. */
+export function fromHeader(name?: string, env = process.env.MAIL_FROM) {
+  const base = env || DEFAULT_FROM;
+  const clean = (name || "").replace(/["<>\r\n]/g, "").trim().slice(0, 70);
+  if (!clean) return base;
+  const address = base.match(/<([^>]+)>/)?.[1] ?? base.trim();
+  return `"${clean}" <${address}>`;
+}
 
 export type MailResult =
   | { sent: true; id: string | null }
@@ -69,7 +85,7 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
         ...(mail.idempotencyKey ? { "Idempotency-Key": mail.idempotencyKey } : {}),
       },
       body: JSON.stringify({
-        from: process.env.MAIL_FROM || `${APP_NAME} <noreply@mikadodeco.be>`,
+        from: fromHeader(mail.fromName),
         to,
         subject: mail.subject,
         text: mail.text,

@@ -1217,7 +1217,10 @@
   gap: 10px;
 }
 .stock-page .stock-group {
-  padding: 12px 16px;
+  padding: 12px 18px;
+}
+.stock-page .stock-group + .stock-group {
+  border-top: 1px solid var(--line, #e3e3e3);
 }
 .stock-page .stock-group summary {
   display: flex;
@@ -1284,10 +1287,20 @@
   align-items: center;
   gap: 12px;
 }
+/* Liste de l'architecte (audit UI du 12/12/2026) : une seule carte, une marque
+   par ligne séparée par un filet, comme le résumé « Échantillons en main ». */
+.stock-page .stock-vendors {
+  margin-top: 16px;
+  padding: 0;
+  overflow: hidden;
+}
 .stock-page .stock-vendor {
   display: grid;
   gap: 8px;
-  padding: 16px;
+  padding: 14px 18px;
+}
+.stock-page .stock-vendor + .stock-vendor {
+  border-top: 1px solid var(--line, #e3e3e3);
 }
 .stock-page .stock-vendor h2 {
   margin: 0;
@@ -1312,4 +1325,65 @@
   background: var(--ok-bg);
   color: var(--ok);
   font-size: 14px;
+}
+/* Échantillons en main (12/12/2026) : sections Tissus / Finitions et flèche
+   visible sur chaque groupe, le résumé en flex masquant le triangle natif. */
+.stock-page .stock-section {
+  display: grid;
+  gap: 8px;
+}
+.stock-page .stock-section + .stock-section {
+  margin-top: 14px;
+}
+.stock-page .stock-section-title {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+.stock-page .stock-group summary {
+  list-style: none;
+}
+.stock-page .stock-group summary::-webkit-details-marker {
+  display: none;
+}
+.stock-page .stock-group summary strong::before {
+  content: "▸";
+  display: inline-block;
+  width: 1.1em;
+  transition: transform 0.15s;
+}
+.stock-page .stock-group[open] summary strong::before {
+  transform: rotate(90deg);
+}
+/* Échantillons en main (12/12/2026, Cyril : « mal cadré ») : une seule carte
+   par liste, des lignes séparées par un filet, comme les autres listes de
+   l'outil, au lieu d'une carte arrondie par marque ou par groupe. */
+.samples-page .samples-empty {
+  padding: 24px 16px;
+}
+.samples-in-store {
+  margin-top: 8px;
+}
+.stock-summary-row {
+  padding: 14px 18px;
+}
+.stock-summary-row + .stock-summary-row {
+  border-top: 1px solid var(--line, #e3e3e3);
+}
+.stock-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+.stock-summary-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.stock-summary-head .text-button {
+  margin-left: auto;
+}
+.stock-summary-row p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
 }

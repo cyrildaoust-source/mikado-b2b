@@ -7,7 +7,7 @@ import {
   cents,
   selectedLines,
   totals,
-  fiscalTotals,
+  mikadoTotals,
   assertPriced,
   grossUnit,
   accessLines,
@@ -355,7 +355,7 @@ export function draftInput(
     presentmentCurrencyCode: s.currency,
     purchasingEntity: s.customerId ? { customerId: s.customerId } : undefined,
     email: s.email || undefined,
-    shippingAddress: s.shipping,
+    shippingAddress: s.phone ? { ...s.shipping, phone: s.phone } : s.shipping,
     billingAddress: s.billingSame ? s.shipping : s.billing,
     note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison souhaitée : ${s.delivery}\n${accessLines(s.access).length ? `Accès : ${accessLines(s.access).join(" · ")}\n` : ""}TVA client : ${s.customerVat}\n${s.note}`,
     tags: ["mikado-devis", tag],
@@ -428,7 +428,7 @@ export async function calculate(
   s: QuoteState,
   input: ReturnType<typeof draftInput>,
 ): Promise<Calculation> {
-  const f = fiscalTotals(s);
+  const f = mikadoTotals(s);
   if (!admin)
     return {
       total: f.gross,
@@ -544,7 +544,7 @@ export async function prepareCalculation(
     throw Error("La devise Shopify a changé.");
   const input = draftInput(s, ref, tag, shop.taxesIncluded),
     calculation = await calculate(admin, s, input),
-    fiscal = fiscalTotals(s),
+    fiscal = mikadoTotals(s),
     adjustment = fiscal.gross - calculation.total;
   if (shop.taxesIncluded && adjustment !== 0 && Math.abs(adjustment) <= 100) {
     try {

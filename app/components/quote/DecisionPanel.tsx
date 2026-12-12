@@ -122,7 +122,7 @@ export function DecisionPanel({
               {`Marchandise ${money(signPreview.merchandisePro)}`}
               {signPreview.delivery > 0 &&
                 ` · livraison ${money(signPreview.delivery)}`}
-              {` · acompte de ${signPreview.deposit.percent} % : ${money(signPreview.deposit.amount)} HTVA`}
+              {` · acompte de ${signPreview.deposit.percent} % : ${money(signPreview.deposit.amount)} HTVA, soit ${money(signPreview.net > 0 ? Math.round((signPreview.deposit.amount * signPreview.gross) / signPreview.net * 100) / 100 : signPreview.deposit.amount)} TVAC à virer`}
             </p>
             <p className="muted">
               Montant facturé à votre bureau si vous contresignez maintenant.
