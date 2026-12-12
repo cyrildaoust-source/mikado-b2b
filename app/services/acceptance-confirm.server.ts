@@ -134,7 +134,7 @@ export async function requestAcceptance(
 
 type Peek =
   | { status: "invalid" | "closed" | "used" | "expired" | "changed" }
-  | { status: "ready"; name: string; gross: string; number: string; from: string };
+  | { status: "ready"; name: string; gross: string; number: string; from: string; consumer: boolean };
 
 /** Lecture seule, pour la page ouverte depuis le message : n'engage rien. */
 export async function peekConfirmation(token: string, secret: string): Promise<Peek> {
@@ -154,6 +154,8 @@ export async function peekConfirmation(token: string, secret: string): Promise<P
       gross: `${money(f.gross)} TVAC`,
       number: share.number,
       from: share.seller?.name || "Mikado Deco",
+      // Particulier : droit de rétractation sauf sur mesure (textes du 12/12/2026).
+      consumer: !share.state.customerVat.trim(),
     };
   } catch {
     return { status: "changed" };

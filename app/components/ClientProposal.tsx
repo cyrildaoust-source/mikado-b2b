@@ -259,6 +259,9 @@ export function ClientProposal({
   const fixed = services(s).filter((e) => e.selected);
   const delivery = s.extras.find((e) => e.deliveryFee && e.selected);
   const who = [s.firstName, s.lastName].filter(Boolean).join(" ") || s.client;
+  // Particulier (pas de numéro de TVA) : contrat à distance, droit de
+  // rétractation de 14 jours sauf sur mesure (Code de droit économique, livre VI).
+  const consumer = !s.customerVat.trim();
   const priceMode: PriceMode = s.vatFranchise
     ? "franchise"
     : s.customerVat.trim()
@@ -733,11 +736,29 @@ export function ClientProposal({
                 onChange={(e) => setTerms(e.currentTarget.checked)}
               />
               <span>
-                J'accepte les{" "}
-                <a href={SALES_TERMS_URL} target="_blank" rel="noopener noreferrer">
-                  conditions générales de vente
-                </a>{" "}
-                de Mikado Deco.
+                {/* Textes juridiques validés par Cyril le 12/12/2026 : le
+                    client d'un bureau accepte les conditions du bureau. */}
+                {seller?.kind === "firm" ? (
+                  seller.termsUrl ? (
+                    <>
+                      J'accepte les{" "}
+                      <a href={seller.termsUrl} target="_blank" rel="noopener noreferrer">
+                        conditions de vente
+                      </a>{" "}
+                      de {from}.
+                    </>
+                  ) : (
+                    <>J'accepte les conditions de vente de {from} indiquées dans cette proposition.</>
+                  )
+                ) : (
+                  <>
+                    J'accepte les{" "}
+                    <a href={SALES_TERMS_URL} target="_blank" rel="noopener noreferrer">
+                      conditions générales de vente
+                    </a>{" "}
+                    de Mikado Deco.
+                  </>
+                )}
               </span>
             </label>
             <label className="cp-agree">
@@ -749,10 +770,18 @@ export function ClientProposal({
                 onChange={(e) => setFirm(e.currentTarget.checked)}
               />
               <span>
-                Je confirme que ma commande est ferme et ne peut être ni annulée
-                ni modifiée.
+                {consumer
+                  ? "Je confirme ma commande. Je sais que les articles fabriqués à ma demande (sur mesure, tissu ou finition choisis) ne peuvent être ni annulés ni repris."
+                  : "Je confirme que ma commande est ferme et ne peut être ni annulée ni modifiée."}
               </span>
             </label>
+            {consumer && (
+              <p className="muted">
+                Pour les autres articles, vous disposez de 14 jours après la
+                livraison pour vous rétracter, en prévenant {from} par écrit.
+                Les frais de retour sont à votre charge.
+              </p>
+            )}
             {error && (
               <p role="alert" className="error">
                 {error}

@@ -150,10 +150,18 @@ async function numberSeries(ownerId: number | null): Promise<{ key: string; pref
   const firm = await db.firmProfile.findUnique({ where: { userId: office }, select: { name: true } });
   let prefix = initials(firm?.name ?? "");
   // Deux bureaux aux mêmes initiales : le second ajoute son numéro.
+  // Un devis sans titulaire (compte supprimé) compte aussi : un filtre sur la
+  // relation l'écarterait, et son numéro reviendrait.
+  const members = (
+    await db.user.findMany({
+      where: { OR: [{ id: office }, { officeId: office }] },
+      select: { id: true },
+    })
+  ).map((u) => u.id);
   const taken = await db.quote.findFirst({
     where: {
       number: { startsWith: `${prefix}-` },
-      NOT: { owner: { OR: [{ id: office }, { officeId: office }] } },
+      OR: [{ ownerId: null }, { ownerId: { notIn: members } }],
     },
     select: { id: true },
   });

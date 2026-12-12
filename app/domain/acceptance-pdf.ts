@@ -1,3 +1,4 @@
+import type { Seller } from "./seller";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { lineTotal, money, type QuoteState } from "./quote";
 import { applyChoices, type Choices } from "./proposal";
@@ -9,6 +10,43 @@ import { SALES_TERMS_URL } from "./legal";
  * montants). Le PDF de la révision n'est pas modifié ; la page est ajoutée à
  * chaque téléchargement, à partir de la décision enregistrée.
  */
+/**
+ * Textes juridiques validés par Cyril le 12/12/2026 : conditions du bureau
+ * pour son client, rétractation d'un particulier. Une acceptation plus
+ * ancienne garde les textes que le client a cochés.
+ */
+export const LEGAL_TEXTS_SINCE = new Date("2026-12-12T21:00:00Z");
+
+export function acceptanceTexts(r: Pick<AcceptanceRecord, "acceptedAt" | "seller" | "consumer">) {
+  const old = {
+    terms: "J'accepte les conditions générales de vente de Mikado Deco.",
+    firm: "Je confirme que ma commande est ferme et ne peut être ni annulée ni modifiée.",
+    note: "",
+    link: `Conditions générales de vente : ${SALES_TERMS_URL}`,
+  };
+  if (r.acceptedAt < LEGAL_TEXTS_SINCE) return old;
+  const firm = r.seller?.kind === "firm";
+  const name = r.seller?.name || "Mikado Deco";
+  return {
+    terms: !firm
+      ? old.terms
+      : r.seller?.termsUrl
+        ? `J'accepte les conditions de vente de ${name}.`
+        : `J'accepte les conditions de vente de ${name} indiquées dans cette proposition.`,
+    firm: r.consumer
+      ? "Je confirme ma commande. Je sais que les articles fabriqués à ma demande (sur mesure, tissu ou finition choisis) ne peuvent être ni annulés ni repris."
+      : old.firm,
+    note: r.consumer
+      ? `Pour les autres articles, droit de rétractation de 14 jours après la livraison, par écrit à ${name}.`
+      : "",
+    link: !firm
+      ? old.link
+      : r.seller?.termsUrl
+        ? `Conditions de vente : ${r.seller.termsUrl}`
+        : "Conditions de vente : celles indiquées dans la proposition.",
+  };
+}
+
 export type AcceptanceRecord = {
   number: string;
   version: number;
@@ -18,6 +56,10 @@ export type AcceptanceRecord = {
   acceptedIp: string;
   termsAccepted: boolean;
   firmOrder: boolean;
+  /** Émetteur figé de la révision : ses conditions de vente sont celles acceptées. */
+  seller?: Seller | null;
+  /** Client particulier (sans numéro de TVA) : texte de rétractation. */
+  consumer?: boolean;
   remark: string;
   net: number;
   tax: number;
@@ -237,15 +279,11 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     size: 11,
     gap: 4,
   });
-  box(
-    "J'accepte les conditions générales de vente de Mikado Deco.",
-    r.termsAccepted,
-  );
-  box(
-    "Je confirme que ma commande est ferme et ne peut être ni annulée ni modifiée.",
-    r.firmOrder,
-  );
-  text(`Conditions générales de vente : ${SALES_TERMS_URL}`, {
+  const t = acceptanceTexts(r);
+  box(t.terms, r.termsAccepted);
+  box(t.firm, r.firmOrder);
+  if (t.note) text(t.note, { size: 9, color: muted, gap: 4 });
+  text(t.link, {
     size: 9,
     color: muted,
     gap: 16,

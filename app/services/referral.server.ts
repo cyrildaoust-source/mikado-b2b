@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from "../domain/legal";
 import { randomBytes } from "node:crypto";
 import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
@@ -495,6 +496,9 @@ export async function createReferralRequest(
     vat,
     referrerId: referrer?.id ?? null,
     ip,
+    ...(raw.terms === "on"
+      ? { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() }
+      : {}),
   };
   const who = [
     `${input.name}, ${input.firm} (TVA ${vat}).`,
