@@ -267,6 +267,17 @@ function AdminList({ d }: { d: AdminData }) {
               <input type="checkbox" checked={onlyHeld} onChange={(e) => setOnlyHeld(e.target.checked)} />
               Seulement ceux que j'ai
             </label>
+            {shown.length > 0 && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => toggle(shown, !shown.every((r) => checked.has(k(r))))}
+              >
+                {shown.every((r) => checked.has(k(r)))
+                  ? `Tout décocher (${shown.length})`
+                  : `Tout cocher (${shown.length})`}
+              </button>
+            )}
           </div>
           <p className="muted stock-count">
             {checked.size} en main sur {d.list.length} {d.list.some((r) => r.model) ? "modèles et couleurs" : "finitions"}

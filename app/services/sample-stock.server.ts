@@ -4,7 +4,6 @@ import { memo } from "./memo.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { demoProducts } from "./catalog.server";
 import {
-  modelOf,
   proposalsOf,
   stockKey,
   type CatalogLike,
@@ -56,7 +55,7 @@ async function vendorProducts(admin: Admin | null, vendor: string): Promise<Cata
 }
 
 export async function vendorProposals(admin: Admin | null, vendor: string): Promise<Proposal[]> {
-  return proposalsOf(await vendorProducts(admin, vendor));
+  return proposalsOf(await vendorProducts(admin, vendor), vendor);
 }
 
 export function listStock(vendor?: string) {
@@ -119,14 +118,13 @@ export async function removeStock(id: number) {
   await audit({ kind: "samples.stock.remove", ref: id });
 }
 
-/** Échantillons au magasin qui peuvent valoir pour une fiche (marque, modèle). */
-export async function stockForProduct(product: { vendor: string; title: string; productType: string }) {
-  const model = modelOf(product.title, product.productType);
+/** Échantillons au magasin de la marque d'une fiche ; le tri fin se fait par finition. */
+export async function stockForProduct(product: { vendor: string }) {
   return db.sampleStock
     .findMany({
-      where: { vendor: product.vendor, model: { in: model ? ["", model] : [""], mode: "insensitive" } },
+      where: { vendor: product.vendor },
       select: { vendor: true, model: true, finish: true, kind: true },
-      take: 2000,
+      take: 5000,
     })
     .catch(() => []);
 }
