@@ -266,6 +266,14 @@ les tapis Linie Design, puis Vitra, puis Kvadrat.
 - « Ajouter à la main » : un nuancier, une liasse, une couleur absente du catalogue, avec type,
   référence et note. « Télécharger la liste (Excel) » donne la liste de la marque en CSV, avec
   « oui » devant ce qui est en main, pour la remplir au magasin.
+- Tissus Vitra vendus en fiches séparées (« Fauteuil Amoebe Volo ») : une ligne par tissu et
+  couleur (« Tissu Volo · Orange »), type « Carte de tissu ». La fiche de tout modèle de ce
+  tissu dit alors que la couleur est au magasin. « Tout cocher » coche ce que la recherche
+  affiche.
+- 12/12/2026, Cyril : « j'ai tous les échantillons tissus de chez Vitra et tous ceux de
+  Fermob/Vlaemynck ». À la première ouverture de la page par Mikado Deco, toutes les cartes de
+  tissu Vitra et toute la liste Fermob sont cochées, une seule fois (journal
+  `samples.stock.preset`) ; ensuite la liste se corrige à la main.
 - L'architecte voit la même page en lecture, par marque, avec une recherche. Sur la fiche du
   catalogue, « Échantillon au magasin d'Uccle » s'affiche quand la finition choisie est en main.
 - Données : table `SampleStock` (migration `20261211200000_sample_stock`). Code :

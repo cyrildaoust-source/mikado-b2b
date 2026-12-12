@@ -16,6 +16,7 @@ import { pageTitle } from "../domain/brand";
 import { allVendors } from "../services/catalog.server";
 import {
   addStock,
+  applyPresets,
   listStock,
   removeStock,
   saveChecked,
@@ -73,6 +74,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     };
   }
   const url = new URL(request.url);
+  await applyPresets(c.admin).catch((e) => console.error("[échantillons] préréglage", e));
   const vendors = orderVendors(await allVendors(c.admin).catch(() => []));
   const asked = url.searchParams.get("marque") || "";
   const vendor = vendors.find((v) => v === asked) || vendors[0] || "";

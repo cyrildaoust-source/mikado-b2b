@@ -128,3 +128,40 @@ export async function stockForProduct(product: { vendor: string }) {
     })
     .catch(() => []);
 }
+
+/**
+ * Ce que Cyril a dit avoir en main le 12/12/2026 : toutes les cartes de tissu
+ * Vitra et tous les échantillons Fermob (Vlaemynck compris, vendu sous Fermob).
+ * Appliqué une seule fois par marque, à la première ouverture de la page par
+ * Mikado Deco ; ensuite la liste se corrige à la main comme le reste.
+ */
+const PRESETS: { vendor: string; keep: (p: Proposal) => boolean }[] = [
+  { vendor: "Vitra", keep: (p) => p.kind === "carte" },
+  { vendor: "Fermob", keep: () => true },
+];
+
+export async function applyPresets(admin: Admin | null) {
+  if (!admin) return;
+  for (const preset of PRESETS) {
+    const done = await db.auditLog.findFirst({
+      where: { kind: "samples.stock.preset", ref: preset.vendor },
+      select: { id: true },
+    });
+    if (done) continue;
+    const proposals = await vendorProposals(admin, preset.vendor).catch(() => null);
+    if (!proposals?.length) continue;
+    const add = proposals.filter(preset.keep);
+    await db.sampleStock.createMany({
+      data: add.map((p) => ({
+        vendor: preset.vendor,
+        model: p.model,
+        finish: p.finish,
+        kind: p.kind,
+        group: p.group,
+        key: stockKey(p.model, p.finish),
+      })),
+      skipDuplicates: true,
+    });
+    await audit({ kind: "samples.stock.preset", ref: preset.vendor, detail: { added: add.length } });
+  }
+}
