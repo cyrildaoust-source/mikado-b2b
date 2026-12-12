@@ -291,8 +291,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (intent === "trash") {
       await trashQuote(c.shop, id, version);
       // Outil pro : la liste des devis est /app/devis (/app est l'accueil).
+      // Retour à la liste des devis actifs, pas à la corbeille (Cyril, 12/12/2026).
       return redirect(
-        c.embedded ? "/app?status=deleted" : "/app/devis?status=deleted",
+        `${c.embedded ? "/app" : "/app/devis"}?supprime=${id}`,
       );
     }
     if (intent === "restore-trash") {

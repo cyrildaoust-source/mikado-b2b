@@ -1,5 +1,6 @@
 import { tidy } from "../domain/typography";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAutoDismiss } from "../components/useAutoDismiss";
 import {
   Form,
   Link,
@@ -11,8 +12,9 @@ import {
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
   useLocation,
+  useFetcher,
 } from "react-router";
-import { canCreateQuotes, context, ownerScope } from "../services/context.server";
+import { canCreateQuotes, context, ownerScope, ownerWhere } from "../services/context.server";
 import { listQuotes, createQuote } from "../services/quotes.server";
 import db from "../db.server";
 import {
@@ -40,10 +42,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Mikado Deco filtre par architecte ; un architecte ne voit que les siens.
   const picked = Number(u.searchParams.get("archi")) || null;
   const scope = ownerScope(c) ?? (admin ? picked : null);
+  // Après « Supprimer », retour sur la liste (Cyril, 12/12/2026 : la corbeille
+  // s'ouvrait à la place) avec un bandeau « Annuler ».
+  const trashedId = Number(u.searchParams.get("supprime")) || 0;
   const result = await listQuotes(c.shop, search, filter, page, scope);
-  // Trois lectures indépendantes une fois la page de devis connue : ensemble.
+  // Lectures indépendantes une fois la page de devis connue : ensemble.
   const ids = result.quotes.map((q) => q.id);
-  const [architects, decided, sent] = await Promise.all([
+  const [architects, decided, sent, trashed] = await Promise.all([
     admin
       ? db.user.findMany({
           where: { role: "architect", quotes: { some: { shop: c.shop } } },
@@ -66,6 +71,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
           select: { quoteId: true, publishedNumber: true, state: true },
         })
       : [],
+    Number.isSafeInteger(trashedId) && trashedId > 0
+      ? db.quote.findFirst({
+          where: { id: trashedId, shop: c.shop, status: "deleted", ...ownerWhere(ownerScope(c)) },
+          select: { id: true, title: true, version: true },
+        })
+      : null,
   ]);
   const finals = new Map(decided.map((d) => [d.quoteId, d.net]));
   const hitsOf = (q: (typeof result.quotes)[number]) => {
@@ -104,6 +115,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
     search,
     filter,
+    trashed,
     archi: admin ? picked : null,
     architects,
     demo: c.demo,
@@ -137,9 +149,27 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function Quotes() {
-  const { quotes, total, page, pages, search, filter, archi, architects, demo, showOwner, canQuote } =
+  const { quotes, total, page, pages, search, filter, trashed, archi, architects, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
+  // Devis qui vient d'être supprimé : bandeau « Annuler » 10 s, puis
+  // l'adresse perd ?supprime pour qu'un rechargement ne le rouvre pas.
+  const restorer = useFetcher<{ ok?: string; error?: string }>();
+  const [gone, setGone] = useState(trashed);
+  useEffect(() => {
+    if (trashed) setGone(trashed);
+  }, [trashed?.id]);
+  useEffect(() => {
+    if (!trashed) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("supprime");
+    window.history.replaceState(window.history.state, "", url);
+  }, [trashed?.id]);
+  const restored = restorer.state === "idle" && restorer.data?.ok;
+  const trashPause = useAutoDismiss(
+    gone && restorer.state === "idle" ? (restorer.data ?? gone) : null,
+    () => setGone(null),
+  );
   // Recherche et filtre s'appliquent seuls, sans bouton Rechercher.
   const submit = useSubmit();
   const navigation = useNavigation();
@@ -180,6 +210,33 @@ export default function Quotes() {
         <p role="alert" className="error">
           {result.error}
         </p>
+      )}
+      {gone && (
+        <div role="status" className="success list-undo" {...trashPause}>
+          {restorer.state !== "idle" ? (
+            <>Restauration…</>
+          ) : restorer.data?.error ? (
+            <span>{restorer.data.error}</span>
+          ) : restored ? (
+            <>Devis « {gone.title || "Sans titre"} » restauré.</>
+          ) : (
+            <>
+              Devis « {gone.title || "Sans titre"} » mis à la corbeille.
+              <button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  restorer.submit(
+                    { intent: "restore-trash", version: String(gone.version) },
+                    { method: "post", action: `/app/quotes/${gone.id}` },
+                  )
+                }
+              >
+                Annuler
+              </button>
+            </>
+          )}
+        </div>
       )}
       <div className="list-card">
         <Form method="get" className="list-toolbar">
