@@ -107,16 +107,8 @@ const empty = {
   salesTermsUrl: "",
 };
 
-/**
- * Fiche du bureau d'un compte : la sienne, ou celle de la personne qui a créé
- * le bureau qu'il a rejoint (Cyril, 03/12/2026).
- */
-export async function getFirm(userId: number): Promise<Firm> {
-  const ownerId = await officeOwnerId(userId);
-  const person =
-    (await db.user.findUnique({ where: { id: ownerId }, select: { name: true } }))
-      ?.name ?? "";
-  const f = await db.firmProfile.findUnique({
+function readFirm(ownerId: number) {
+  return db.firmProfile.findUnique({
     where: { userId: ownerId },
     select: {
       name: true,
@@ -141,6 +133,19 @@ export async function getFirm(userId: number): Promise<Firm> {
       updatedAt: true,
     },
   });
+}
+
+/**
+ * Fiche du bureau d'un compte : la sienne, ou celle de la personne qui a créé
+ * le bureau qu'il a rejoint (Cyril, 03/12/2026).
+ */
+export async function getFirm(userId: number): Promise<Firm> {
+  const ownerId = await officeOwnerId(userId);
+  const [owner, f] = await Promise.all([
+    db.user.findUnique({ where: { id: ownerId }, select: { name: true } }),
+    readFirm(ownerId),
+  ]);
+  const person = owner?.name ?? "";
   if (!f) return { ...empty, hasLogo: false, vatActive: true, version: 0, person };
   const { logoMime, updatedAt, ...rest } = f;
   // Fiche d'avant les champs (ou venue de l'inscription) : l'adresse libre est

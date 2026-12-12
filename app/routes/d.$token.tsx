@@ -56,6 +56,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       },
       { status: share.status === "unknown" ? 404 : 410, headers: PRIVATE },
     );
+  // Décision, retours du client et délais : trois lectures indépendantes,
+  // lancées ensemble pour que la proposition s'ouvre plus vite.
+  const [decision, feedback, delivery] = await Promise.all([
+    decisionForShare(share.shareId),
+    feedbackForShare(share.shareId),
+    // Livraison estimée : délai le plus long des produits retenus (11/12/2026).
+    shareDelivery(JSON.stringify(share.state)),
+  ]);
   return data(
     {
       status: "open" as const,
@@ -69,12 +77,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       // par l'architecte : retirées ici, pas seulement dans le navigateur.
       quote: clientQuote(clientView(share.state)),
       pdfHref: `/d/${String(params.token)}/pdf`,
-      decision: await decisionForShare(share.shareId),
-      feedback: await feedbackForShare(share.shareId),
+      decision,
+      feedback,
       // Constat 23 : adresse masquée où partira le lien de confirmation.
       confirmTo: confirmTarget(share.state.email),
-      // Livraison estimée : délai le plus long des produits retenus (11/12/2026).
-      delivery: await shareDelivery(JSON.stringify(share.state)),
+      delivery,
     },
     { headers: PRIVATE },
   );

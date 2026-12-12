@@ -3,30 +3,14 @@ import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
 import type { LoaderFunctionArgs } from "react-router";
 import appCss from "./styles/app.css?url";
+import ensembleCss from "./styles/ensemble.css?url";
+import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
+import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
 import documentCss from "./styles/document.css?url";
 import refonteCss from "./styles/refonte.css?url";
 import proCss from "./styles/pro.css?url";
-import outilCss from "./styles/outil.css?url";
-import dashboardCss from "./styles/dashboard.css?url";
-import classesCss from "./styles/classes.css?url";
-import systemeCss from "./styles/systeme.css?url";
-import parrainageCss from "./styles/parrainage.css?url";
-import finitionCatalogueCss from "./styles/finition-catalogue.css?url";
-import finitionDevisCss from "./styles/finition-devis.css?url";
-import finitionMoodboardCss from "./styles/finition-moodboard.css?url";
-import finitionPagesCss from "./styles/finition-pages.css?url";
-import studioCss from "./styles/studio.css?url";
-import activiteCss from "./styles/activite.css?url";
-import marquesCss from "./styles/marques.css?url";
-import charteCss from "./styles/charte.css?url";
 import adresseCss from "./styles/adresse.css?url";
-import delaisCss from "./styles/delais.css?url";
-import ecransCss from "./styles/ecrans.css?url";
-import moodboardEditeurCss from "./styles/moodboard-editeur.css?url";
-import carnetCss from "./styles/carnet.css?url";
 import verificationCss from "./styles/verification.css?url";
-import presentationsEcranCss from "./styles/presentations-ecran.css?url";
-import finitionUiCss from "./styles/finition-ui.css?url";
 import {
   Links,
   Meta,
@@ -51,46 +35,12 @@ export const meta = () => [
   { name: "robots", content: "noindex, nofollow" },
 ];
 
-// Une feuille de style par usage. L'outil pro (autonome ou démo) n'a que la
-// sienne, outil.css ; l'app intégrée à l'admin Shopify garde les anciennes.
+// L'outil pro (autonome ou démo) charge un seul fichier, ensemble.css, qui
+// réunit ses feuilles dans l'ordre ; l'app intégrée à l'admin Shopify garde
+// les anciennes.
 // document.css habille le devis (aperçu), le PDF l'embarque à part.
 const STYLES = {
-  pro: [
-    documentCss,
-    outilCss,
-    finitionPagesCss,
-    finitionCatalogueCss,
-    finitionDevisCss,
-    finitionMoodboardCss,
-    dashboardCss,
-    classesCss,
-    parrainageCss,
-    // Base visuelle commune, chargée en dernier : elle a le dernier mot.
-    systemeCss,
-    // Direction « studio » (01/12/2026) : elle habille par-dessus tout le reste.
-    studioCss,
-    // Page « Activité » : suivi d'usage des architectes.
-    activiteCss,
-    // Page « Marques » : catalogues, mediabox, 3D et délais par marque.
-    marquesCss,
-    // Charte graphique (03/12/2026) : jetons et composants uniques, en dernier.
-    charteCss,
-    // Adresse en champs (04/12/2026).
-    adresseCss,
-    // Délai de la marque sous le prix (05/12/2026).
-    delaisCss,
-    // Revue écran par écran (06/12/2026) : défauts de mise en page, en dernier.
-    ecransCss,
-    // Éditeur de mood board plein écran (09/12/2026).
-    moodboardEditeurCss,
-    // Carnet du projet : notes, photos et documents (10/12/2026).
-    carnetCss,
-    // Vérification du devis : ce qui a changé au catalogue (10/12/2026).
-    verificationCss,
-    presentationsEcranCss,
-    // Audit UI du 12/12/2026 : formes uniques (états vides, cartes, libellés).
-    finitionUiCss,
-  ],
+  pro: [ensembleCss],
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss],
 };
 
@@ -134,6 +84,13 @@ export default function App() {
         {(pro ? STYLES.pro : STYLES.admin).map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
+        {/* Les deux graisses du texte courant partent avec la feuille de style,
+            sans attendre qu'elle soit lue : le texte s'affiche d'emblée dans
+            sa police. */}
+        {pro &&
+          [inter400, inter500].map((href) => (
+            <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
+          ))}
         <Links />
       </head>
       <body>

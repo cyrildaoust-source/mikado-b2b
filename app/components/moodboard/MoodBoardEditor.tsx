@@ -16,10 +16,13 @@ import { CropDialog } from "./CropDialog";
 import { Presenter } from "./Presenter";
 import { TEXTURE_GROUPS, textureUrl } from "../../domain/materials";
 import {
+  LIBRARY_SHOWN,
+  fromLibraryRow,
   groupLibrary,
   libraryLabel,
   matchLibrary,
   type LibraryEntry,
+  type LibraryRow,
 } from "../../domain/library";
 import {
   BACKGROUNDS,
@@ -64,7 +67,10 @@ type Props = {
   mood: MoodState;
   uploads: Upload[];
   /** Bibliothèque de matières de Mikado Deco (tissus en magasin). */
+  /** Début de la bibliothèque (premières matières de chaque éditeur) et matières déjà posées. */
   library?: LibraryEntry[];
+  /** Nombre de matières par éditeur, toute la bibliothèque comprise. */
+  libraryTotals?: Record<string, number>;
 };
 type Gesture = {
   id: string;
@@ -206,8 +212,25 @@ export function MoodBoardEditor({
   sections,
   mood,
   uploads: initialUploads,
-  library = [],
+  library: libraryHead = [],
+  libraryTotals,
 }: Props) {
+  // La bibliothèque entière (des milliers de coloris) n'est lue que si l'on
+  // cherche : la page s'ouvre avec le début de chaque éditeur.
+  const [libraryAll, setLibraryAll] = useState<LibraryEntry[] | null>(null);
+  const libraryAsked = useRef(false);
+  const loadLibrary = useCallback(() => {
+    if (libraryAsked.current) return;
+    libraryAsked.current = true;
+    fetch("/app/matieres/liste", { credentials: "same-origin" })
+      .then((r) => (r.ok ? (r.json() as Promise<LibraryRow[]>) : Promise.reject()))
+      .then((rows) => setLibraryAll(rows.map(fromLibraryRow)))
+      .catch(() => {
+        // Échec : la prochaine recherche réessaie.
+        libraryAsked.current = false;
+      });
+  }, []);
+  const library = libraryAll ?? libraryHead;
   const [boards, setBoards] = useState<Board[]>(mood.boards);
   // Pièce ouverte (onglet) et page ouverte dans cette pièce. « Tout le
   // projet » montre les pages de toutes les pièces, sans planche à éditer.
@@ -2178,6 +2201,8 @@ export function MoodBoardEditor({
                   {library.length > 0 && (
                     <LibraryShelf
                       library={library}
+                      totals={libraryAll ? undefined : libraryTotals}
+                      onNeedAll={loadLibrary}
                       query={libraryQuery}
                       onQuery={setLibraryQuery}
                       onAdd={onLibraryAdd}
@@ -2515,12 +2540,11 @@ const SwapIcon = () => (
   </Icon>
 );
 
-/** Vignettes affichées par éditeur avant de demander une recherche plus précise. */
-const LIBRARY_SHOWN = 36;
-
 /** Bibliothèque Mikado : tissus en magasin, par éditeur, avec recherche. */
 const LibraryShelf = memo(function LibraryShelf({
   library,
+  totals,
+  onNeedAll,
   query,
   onQuery,
   onAdd,
@@ -2528,6 +2552,10 @@ const LibraryShelf = memo(function LibraryShelf({
   disabled,
 }: {
   library: LibraryEntry[];
+  /** Nombre réel par éditeur tant que `library` n'en porte que le début. */
+  totals?: Record<string, number>;
+  /** Demande la bibliothèque entière : appelé dès qu'on cherche. */
+  onNeedAll: () => void;
   query: string;
   onQuery: (q: string) => void;
   onAdd: (item: PaletteItem) => void;
@@ -2542,6 +2570,8 @@ const LibraryShelf = memo(function LibraryShelf({
       ),
     [library, query],
   );
+  // Recherche lancée sur le seul début de la bibliothèque : résultat provisoire.
+  const partial = !!totals && !!query.trim();
   return (
     <div className="mood-library">
       <label className="mood-material-field mood-library-search">
@@ -2550,16 +2580,24 @@ const LibraryShelf = memo(function LibraryShelf({
           type="search"
           value={query}
           placeholder="Ex. Hallingdal 130"
-          onChange={(e) => onQuery(e.target.value)}
+          onFocus={onNeedAll}
+          onChange={(e) => {
+            onNeedAll();
+            onQuery(e.target.value);
+          }}
         />
       </label>
-      {groups.length === 0 && (
+      {/* Tant que la bibliothèque entière arrive, une recherche sans résultat
+          dans le début ne dit pas encore « aucune ». */}
+      {groups.length === 0 && !partial && (
         <p className="muted mood-hint">Aucune matière ne correspond.</p>
       )}
-      {groups.map((g) => (
+      {groups.map((g) => {
+        const total = partial ? g.items.length : (totals?.[g.maker] ?? g.items.length);
+        return (
         <div key={g.maker}>
           <MaterialGroup
-            label={`${g.maker} (${g.items.length})`}
+            label={`${g.maker} (${total})`}
             items={g.items.slice(0, LIBRARY_SHOWN).map((m) => ({
               key: m.id,
               src: `library:${m.id}`,
@@ -2573,13 +2611,14 @@ const LibraryShelf = memo(function LibraryShelf({
             thumb={thumb}
             disabled={disabled}
           />
-          {g.items.length > LIBRARY_SHOWN && (
+          {total > LIBRARY_SHOWN && (
             <p className="muted mood-hint">
-              {g.items.length - LIBRARY_SHOWN} autres : précisez la recherche.
+              {total - LIBRARY_SHOWN} autres : précisez la recherche.
             </p>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 });

@@ -1,6 +1,7 @@
 import { sniffImage } from "./firm.server";
 import db from "../db.server";
-import { LIBRARY_MAX_BYTES, type LibraryEntry } from "../domain/library";
+import { LIBRARY_MAX_BYTES, libraryHead, type LibraryEntry } from "../domain/library";
+import { memo } from "./memo.server";
 import { imageSize } from "./image-size";
 import { RUBELLI_IMAGE } from "../domain/rubelli";
 import { DG_IMAGE, type DgKind } from "../domain/designersguild";
@@ -13,6 +14,23 @@ const clean = (s: unknown, max: number) => String(s ?? "").replace(/\s+/g, " ").
 /** Toute la bibliothèque, sans les photos (servies à part). */
 export async function listLibrary(): Promise<LibraryEntry[]> {
   return db.libraryMaterial.findMany({ select, orderBy: [{ maker: "asc" }, { collection: "asc" }, { colour: "asc" }] });
+}
+
+/**
+ * Étagère du mood board : la bibliothèque triée, gardée une minute. Chaque
+ * ouverture d'une planche relisait et envoyait les 18 000 coloris ; elle ne
+ * reçoit plus que le début de chaque éditeur et les matières déjà posées.
+ * Une matière ajoutée ou retirée par Mikado Deco apparaît dans la minute.
+ */
+export function libraryShelf() {
+  return memo("library-shelf", 60_000, async () => {
+    const all = await listLibrary();
+    return {
+      all,
+      byId: new Map(all.map((m) => [m.id, m])),
+      ...libraryHead(all),
+    };
+  });
 }
 
 export async function addLibrary(input: { maker: unknown; collection: unknown; colour: unknown; file: File }) {

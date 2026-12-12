@@ -26,6 +26,7 @@ import {
 import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/seller";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
+import { sized } from "./catalog/image";
 import { splitName } from "../domain/person";
 
 const stamp = (iso: string) =>
@@ -109,7 +110,7 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
         onZoom({ src, name: l.name });
       }}
     >
-      <img className="cp-photo" src={src} alt="" loading="lazy" />
+      <img className="cp-photo" src={sized(src, 200)} alt="" loading="lazy" />
     </button>
   );
 }
@@ -137,7 +138,7 @@ function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }
     >
       {zoom && (
         <figure>
-          <img src={zoom.src} alt={zoom.name} />
+          <img src={sized(zoom.src, 1800)} alt={zoom.name} />
           <figcaption>{zoom.name}</figcaption>
         </figure>
       )}

@@ -31,31 +31,23 @@ export async function loader(args: LoaderFunctionArgs) {
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
   const url = new URL(args.request.url);
   const who = url.searchParams.get("qui");
-  return {
-    kind: "dashboard" as const,
-    dashboard: await loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),
+  // Quatre lectures indépendantes : lancées ensemble, la page attend la plus
+  // longue et non leur somme.
+  const [dashboard, tier, firm, feed] = await Promise.all([
+    loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),
     // Classe et remise : pour une architecte, et en démo pour voir le bloc.
-    tier: architect
-      ? await architectStatus(c.shop, architect.id)
+    architect
+      ? architectStatus(c.shop, architect.id)
       : c.demo
-        ? await demoStatus(c.shop)
+        ? demoStatus(c.shop)
         : null,
-    name: c.demo ? "" : firstName(c.user?.name),
-    admin: c.user?.role === "admin",
-    canQuote: canCreateQuotes(c),
-    demo: c.demo,
     // Audit du 07/12/2026 : le PDF demandait la fiche du bureau au dernier
     // moment. L'accueil dit dès l'arrivée ce qui manque.
-    firmMissing:
-      architect && canCreateQuotes(c) && !c.demo
-        ? firmMissing(await getFirm(architect.id))
-        : [],
-    // Compte Mikado Studio : pas de parrainage entre comptes de la boutique.
-    house: Boolean(c.user?.team),
+    architect && canCreateQuotes(c) && !c.demo ? getFirm(architect.id) : null,
     // « Ce qui se passe » quitte « Mon compte » pour l'accueil (Cyril,
     // 09/12/2026) : le compte ne garde que ses réglages.
-    feed: architect
-      ? await loadFeed(
+    architect
+      ? loadFeed(
           c.shop,
           ownerScope(c),
           new Date(),
@@ -63,6 +55,19 @@ export async function loader(args: LoaderFunctionArgs) {
           isFeedActor(who) ? who : null,
         )
       : null,
+  ]);
+  return {
+    kind: "dashboard" as const,
+    dashboard,
+    tier,
+    name: c.demo ? "" : firstName(c.user?.name),
+    admin: c.user?.role === "admin",
+    canQuote: canCreateQuotes(c),
+    demo: c.demo,
+    firmMissing: firm ? firmMissing(firm) : [],
+    // Compte Mikado Studio : pas de parrainage entre comptes de la boutique.
+    house: Boolean(c.user?.team),
+    feed,
   };
 }
 

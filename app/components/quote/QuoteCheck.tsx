@@ -10,6 +10,7 @@ import {
   type Snapshot,
 } from "../../domain/quote-check";
 import { safeImage } from "../LegacyQuoteDocument";
+import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
 
 /**
@@ -339,7 +340,7 @@ function Row({ item, children }: { item: CheckItem; children: ReactNode }) {
   return (
     <li className="quote-check-row">
       {safeImage(item.image) ? (
-        <img className="quote-check-thumb" src={safeImage(item.image)} alt="" />
+        <img className="quote-check-thumb" src={sized(safeImage(item.image), 160)} alt="" />
       ) : (
         <span className="quote-check-thumb is-empty" aria-hidden="true">
           ◇
