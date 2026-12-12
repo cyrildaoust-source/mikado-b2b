@@ -1935,6 +1935,7 @@ export default function Editor({
           publishedNumber={current?.publishedNumber ?? null}
           share={share}
           disabled={busy}
+          clientEmail={s.email}
           missing={missingEssentials(s)}
           onComplete={completeEssentials}
         />

@@ -95,6 +95,7 @@ export async function requestAcceptance(
     idempotencyKey: `accept-request-${req.id}`,
     tag: `accept-request-${req.id}`,
     ...renderMail({
+      ...(share.seller?.kind === "firm" ? { sender: { name: share.seller.name, email: share.seller.email } } : {}),
       preheader: `Un clic pour confirmer votre accord sur la proposition de ${from}.`,
       meta: [share.number],
       title: "Confirmez votre accord.",
