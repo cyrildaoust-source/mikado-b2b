@@ -33,7 +33,7 @@ import { browseBrands, globalHint, type BrowseCard } from "../services/catalog-i
 import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server";
 import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/quote";
-import { sized } from "../components/catalog/image";
+import { sized, widths } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
@@ -611,7 +611,7 @@ export default function Catalogue() {
           aria-busy={busy}
           ref={grid}
         >
-          {shown.map((p) => (
+          {shown.map((p, rank) => (
             <li
               key={p.id}
               className={`catalogue-item${dragCard?.id === p.id ? " is-dragging" : ""}`}
@@ -655,8 +655,12 @@ export default function Catalogue() {
                   {p.image ? (
                     <img
                       src={sized(p.image, 600)}
+                      srcSet={widths(p.image, [300, 450, 600])}
+                      sizes="(max-width: 820px) 46vw, 300px"
                       alt={p.imageAlt}
-                      loading="lazy"
+                      // Les premières cartes sont à l'écran dès l'arrivée :
+                      // leurs photos partent tout de suite.
+                      loading={rank < 8 ? "eager" : "lazy"}
                     />
                   ) : (
                     <span className="catalogue-nophoto">

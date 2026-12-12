@@ -18,6 +18,6 @@ export function memo<T>(
   value.catch(() => {
     if (store.get(key)?.value === value) store.delete(key);
   });
-  if (store.size > 200) store.delete(store.keys().next().value!);
+  if (store.size > 500) store.delete(store.keys().next().value!);
   return value;
 }
