@@ -75,3 +75,19 @@ export function useChangement(valeur: unknown) {
   }, [valeur]);
   return fois;
 }
+
+/**
+ * Carte du catalogue cliquée : sa photo prend le nom que porte la photo de la
+ * fiche produit, pour que le navigateur l'agrandisse de l'une à l'autre
+ * (transition de vue). Un seul élément peut porter ce nom à la fois.
+ */
+export const PHOTO_FICHE = "fiche-photo";
+
+export function nommerPhoto(e: { currentTarget: Element }) {
+  document
+    .querySelectorAll<HTMLElement>(".catalogue-photo img[style*='view-transition-name']")
+    .forEach((img) => img.style.removeProperty("view-transition-name"));
+  e.currentTarget
+    .querySelector<HTMLElement>(".catalogue-photo img")
+    ?.style.setProperty("view-transition-name", PHOTO_FICHE);
+}

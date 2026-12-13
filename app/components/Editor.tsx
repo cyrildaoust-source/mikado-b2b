@@ -3,7 +3,7 @@ import { FranchiseContext } from "./quote/Margin";
 import { liste } from "../lib/liste";
 import { clientLeadText } from "../domain/lead-time";
 import { useAutoDismiss } from "./useAutoDismiss";
-import { useEtapes } from "../lib/mouvement";
+import { useChangement, useEtapes } from "../lib/mouvement";
 import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
@@ -322,6 +322,12 @@ export default function Editor({
     autoFailed = useRef<QuoteState | null>(null),
     auto = !embedded && !locked,
     [retryTick, setRetryTick] = useState(0);
+  const statusLabel = dirty
+    ? auto
+      ? "Enregistrement…"
+      : "Modifications non enregistrées"
+    : commercialStatus(q);
+  const statusChanged = useChangement(statusLabel) > 0;
   useEffect(() => {
     if (!auto || !dirty || autoSaving || busy || autoFailed.current === s)
       return;
@@ -1672,11 +1678,10 @@ export default function Editor({
           </h1>
           <div className="status-line">
             <s-badge tone={ready && !dirty ? "success" : "info"}>
-              {dirty
-                ? auto
-                  ? "Enregistrement…"
-                  : "Modifications non enregistrées"
-                : commercialStatus(q)}
+              {/* Le nouvel état arrive par un bref flou (option 3, 13/12/2026). */}
+              <span key={statusLabel} className={statusChanged ? "etat-change" : undefined}>
+                {statusLabel}
+              </span>
             </s-badge>
             <SyncLine at={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
             {lastReady && lastReady.version !== q.version && (

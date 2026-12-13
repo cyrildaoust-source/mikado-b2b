@@ -41,7 +41,8 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
-import { marquerChargee, useChangement } from "../lib/mouvement";
+import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
+import { ChiffresRoulants } from "../components/ChiffresRoulants";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -649,6 +650,9 @@ export default function Catalogue() {
                 }
                 className={p.group ? "catalogue-card is-group" : "catalogue-card"}
                 draggable={p.group ? false : undefined}
+                // La photo de la carte devient celle de la fiche (mouvement.css).
+                viewTransition={!p.group}
+                onClick={p.group ? undefined : nommerPhoto}
               >
                 <div className="catalogue-photo">
                   {p.group && (
@@ -904,8 +908,12 @@ export default function Catalogue() {
           {openQuote && (
             <span className="dock-total">
               {/* Chaque ajout fait réagir le total : on voit où le produit est allé. */}
-              <strong key={totalBump} className={totalBump ? "is-change" : undefined}>
-                {money(openQuote.total)}
+              {/* Deux classes en alternance : le pouls se rejoue à chaque ajout
+                  sans remonter le montant, dont les chiffres défilent. */}
+              <strong
+                className={totalBump ? (totalBump % 2 ? "is-change" : "is-change-bis") : undefined}
+              >
+                <ChiffresRoulants texte={money(openQuote.total)} />
               </strong>
               <small>HTVA</small>
             </span>
