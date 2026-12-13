@@ -8,6 +8,8 @@ import {
   type DocumentOptions,
 } from "../../domain/documents";
 import { sized } from "../../domain/moodboard";
+import { plural, type Lang } from "../../i18n/core";
+import { tools } from "../../i18n/react";
 
 /**
  * Fiche de commande fournisseur (A4 portrait) : les articles retenus, lots
@@ -21,6 +23,7 @@ export function SupplierDocument({
   versionLabel,
   issuedAt,
   seller,
+  lang = "fr",
 }: {
   state: QuoteState;
   options: DocumentOptions;
@@ -28,20 +31,24 @@ export function SupplierDocument({
   versionLabel: string;
   issuedAt?: string | Date | null;
   seller?: Seller | null;
+  /** Langue du bureau qui commande : la fiche part chez son fournisseur, pas chez le client. */
+  lang?: Lang;
 }) {
+  const { t, shortDate } = tools(lang);
+  const count = (n: number, one: string, many: string) => t(plural(n, one, many), { n });
   const groups = supplierGroups(s, o.groupBy);
   const articles = groups.reduce((a, g) => a + g.rows.length, 0);
   const units = groups.reduce((a, g) => a + g.units, 0);
   const brands = new Set(groups.flatMap((g) => g.rows.map((r) => r.marque || "—"))).size;
-  const access = accessLines(s.access);
+  const access = accessLines(s.access, lang);
   const logo = safeLogo(seller?.logo);
   const lines = sellerLines(seller);
   const a = s.shipping;
   const delivery = a.address1.trim()
     ? [a.company, [a.firstName, a.lastName].filter(Boolean).join(" "), a.address1, a.address2, [a.zip, a.city].filter(Boolean).join(" ")]
         .filter(Boolean)
-        .join("\n") + (s.phone ? `\nTél. ${s.phone}` : "")
-    : "Adresse à confirmer";
+        .join("\n") + (s.phone ? `\n${t("Tél. {phone}", { phone: s.phone })}` : "")
+    : t("Adresse à confirmer");
   const byBrand = o.groupBy === "brand";
   const images = o.images !== "none";
   let pos = 0;
@@ -49,34 +56,34 @@ export function SupplierDocument({
     <article className="sheet">
       <header className="sheet-head">
         <div>
-          {logo ? <img className="sheet-logo" src={logo} alt={`Logo de ${seller?.name || ""}`} /> : <strong className="sheet-seller">{seller?.name || "Mikado Deco"}</strong>}
-          <h1>Fiche de commande fournisseur</h1>
-          <p className="sheet-project">{s.project || "Projet"}</p>
+          {logo ? <img className="sheet-logo" src={logo} alt={t("Logo de {name}", { name: seller?.name || "" })} /> : <strong className="sheet-seller">{seller?.name || "Mikado Deco"}</strong>}
+          <h1>{t("Fiche de commande fournisseur")}</h1>
+          <p className="sheet-project">{s.project || t("Projet")}</p>
         </div>
         <dl>
-          <div><dt>Devis</dt><dd>{number}</dd></div>
-          <div><dt>Version</dt><dd>{versionLabel}</dd></div>
-          <div><dt>Date</dt><dd>{new Date(issuedAt || Date.now()).toLocaleDateString("fr-BE")}</dd></div>
+          <div><dt>{lang === "fr" ? "Devis" : t("Devis commercial")}</dt><dd>{number}</dd></div>
+          <div><dt>{t("Version")}</dt><dd>{versionLabel}</dd></div>
+          <div><dt>{t("Date")}</dt><dd>{shortDate(issuedAt || new Date())}</dd></div>
         </dl>
       </header>
       <div className="sheet-info">
         <div>
-          <h3>Livraison</h3>
+          <h3>{t("Livraison")}</h3>
           <p className="preline">{delivery}</p>
         </div>
         <div>
-          <h3>Livraison souhaitée</h3>
-          <p>{s.delivery || "À convenir"}</p>
-          <small>{DELIVERY_WISH_NOTE}</small>
+          <h3>{t("Livraison souhaitée")}</h3>
+          <p>{s.delivery ? t(s.delivery) : t("À convenir")}</p>
+          <small>{t(DELIVERY_WISH_NOTE)}</small>
           {access.length > 0 && (
             <>
-              <h3>Accès</h3>
+              <h3>{t("Accès")}</h3>
               <p>{access.join(" · ")}</p>
             </>
           )}
         </div>
         <div>
-          <h3>Contact</h3>
+          <h3>{t("Contact")}</h3>
           <p>
             <strong>{seller?.name || "Mikado Deco"}</strong>
             <br />
@@ -85,27 +92,28 @@ export function SupplierDocument({
         </div>
       </div>
       <p className="sheet-count">
-        {articles} article{articles > 1 ? "s" : ""} · {units} pièce{units > 1 ? "s" : ""} à commander
-        {byBrand ? ` · ${brands} marque${brands > 1 ? "s" : ""}` : ""}
+        {count(articles, "{n} article", "{n} articles")} ·{" "}
+        {count(units, "{n} pièce à commander", "{n} pièces à commander")}
+        {byBrand ? ` · ${count(brands, "{n} marque", "{n} marques")}` : ""}
       </p>
       {groups.map((g) => (
         <section className="sheet-group" key={g.title}>
           <h2>
-            <span>{g.title}</span>
+            <span>{t(g.title)}</span>
             <small>
-              {g.rows.length} article{g.rows.length > 1 ? "s" : ""} · {g.units} pièce{g.units > 1 ? "s" : ""}
+              {count(g.rows.length, "{n} article", "{n} articles")} · {count(g.units, "{n} pièce", "{n} pièces")}
             </small>
           </h2>
           <table>
             <thead>
               <tr>
-                <th className="c-pos">Pos.</th>
+                <th className="c-pos">{t("Pos.")}</th>
                 {images && <th className="c-img" />}
-                <th>Article et configuration</th>
-                <th className="c-ref">Référence</th>
-                <th className="c-where">{byBrand ? "Pièce" : "Marque"}</th>
-                <th className="c-qty">Qté</th>
-                <th className="c-check">Reçu</th>
+                <th>{t("Article et configuration")}</th>
+                <th className="c-ref">{t("Référence")}</th>
+                <th className="c-where">{t(byBrand ? "Pièce" : "Marque")}</th>
+                <th className="c-qty">{t("Qté")}</th>
+                <th className="c-check">{t("Reçu")}</th>
               </tr>
             </thead>
             <tbody>
@@ -124,7 +132,7 @@ export function SupplierDocument({
                       {r.finition && <span className="sheet-finish">{r.finition}</span>}
                       {(r.lot || r.option || dims) && (
                         <small>
-                          {[r.lot && `Élément du lot « ${r.lot} »`, r.option && "Option", dims].filter(Boolean).join(" · ")}
+                          {[r.lot && t("Élément du lot « {lot} »", { lot: r.lot }), r.option && t("Option"), dims].filter(Boolean).join(" · ")}
                         </small>
                       )}
                       {description && <small className="sheet-description">{description}</small>}
@@ -140,17 +148,19 @@ export function SupplierDocument({
           </table>
         </section>
       ))}
-      {!groups.length && <p className="sheet-empty">Aucun produit retenu dans cette version du devis.</p>}
+      {!groups.length && <p className="sheet-empty">{t("Aucun produit retenu dans cette version du devis.")}</p>}
       <section className="sheet-notes">
-        <h3>Remarques et confirmation du fournisseur</h3>
+        <h3>{t("Remarques et confirmation du fournisseur")}</h3>
         <div className="sheet-lines">
           <span />
           <span />
           <span />
         </div>
         <p>
-          Document sans prix, établi d’après le devis {number} ({versionLabel.toLowerCase()}). Merci de
-          confirmer les références, les finitions et le délai de livraison avant de lancer la commande.
+          {t(
+            "Document sans prix, établi d’après le devis {number} ({version}). Merci de confirmer les références, les finitions et le délai de livraison avant de lancer la commande.",
+            { number, version: versionLabel.toLowerCase() },
+          )}
         </p>
       </section>
     </article>

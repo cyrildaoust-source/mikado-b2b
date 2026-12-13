@@ -123,4 +123,18 @@ export const INDIRECT_KEYS: string[] = [
   "{n} jours ouvrés",
   "{n} jours",
   "sur demande",
+  // Présentations PDF (components/documents, services/documents.server.ts).
+  "{n} produit",
+  "{n} produits",
+  "{n} article",
+  "{n} articles",
+  "{n} pièce",
+  "{n} pièces",
+  "{n} pièce à commander",
+  "{n} pièces à commander",
+  "{n} marque",
+  "{n} marques",
+  "Sans marque",
+  "Présentation du projet",
+  "Devis commercial",
 ];

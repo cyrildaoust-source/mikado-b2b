@@ -27,6 +27,7 @@ import { QuoteDocument } from "../components/QuoteDocument";
 import { DocumentCover } from "../components/documents/DocumentCover";
 import { InspirationDocument, type BoardImage } from "../components/documents/InspirationDocument";
 import { SupplierDocument } from "../components/documents/SupplierDocument";
+import { translate, type Lang } from "../i18n/core";
 
 const fonts = (css: string) =>
   css.replaceAll("/fonts/inter-400.woff2", inter400).replaceAll("/fonts/inter-700.woff2", inter700);
@@ -46,6 +47,8 @@ export type DocumentSource = {
   fileVersion: string;
   /** « Révision 2 » ou « Version de travail ». */
   versionLabel: string;
+  /** Numéro de révision publiée, sinon null (version de travail). */
+  revision: number | null;
   issuedAt: Date | null;
   published: boolean;
   quoteId: number;
@@ -74,6 +77,7 @@ export async function documentSource(shop: string, id: number, version: number):
     number: q.number || reference(id, q.createdAt),
     fileVersion: r.publishedNumber ? `R${r.publishedNumber}` : `v${version}`,
     versionLabel: r.publishedNumber ? `Révision ${r.publishedNumber}` : "Version de travail",
+    revision: r.publishedNumber || null,
     issuedAt: r.issuedAt,
     published: !!r.publishedNumber,
     quoteId: id,
@@ -96,8 +100,12 @@ async function boardImages(quoteId: number, state: QuoteState): Promise<BoardIma
   );
 }
 
-const html = (css: string, body: ReactElement, page: string) =>
-  `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${css}@page{${page}}</style></head><body>${renderToStaticMarkup(body)}</body></html>`;
+/** « Révision 2 » ou « Version de travail », dans la langue du document. */
+const versionIn = (src: DocumentSource, lang: Lang) =>
+  src.revision ? translate(lang, "Révision {n}", { n: src.revision }) : translate(lang, "Version de travail");
+
+const html = (css: string, body: ReactElement, page: string, lang: Lang = "fr") =>
+  `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>${css}@page{${page}}</style></head><body>${renderToStaticMarkup(body)}</body></html>`;
 
 /** Pied de la présentation inspiration : projet et émetteur à gauche, page à droite. */
 function deckChrome(src: DocumentSource) {
@@ -153,8 +161,12 @@ export async function renderDocument(
   src: DocumentSource,
   kind: DocumentKind,
   o: DocumentOptions,
-  opts: { fulfill?: Fulfill; boards?: BoardImage[] } = {},
+  opts: { fulfill?: Fulfill; boards?: BoardImage[]; supplierLang?: Lang } = {},
 ): Promise<Buffer> {
+  // Inspiration et devis commercial : langue du client du devis. Fiche
+  // fournisseur : langue du bureau qui la télécharge (13/12/2026).
+  const lang: Lang = kind === "fournisseur" ? (opts.supplierLang ?? "fr") : (src.state.language ?? "fr");
+  const versionLabel = versionIn(src, lang);
   const model = DOCUMENT_MODELS[kind];
   const landscape = model.landscape;
   const boards =
@@ -165,9 +177,15 @@ export async function renderDocument(
           PRESENTATIONS_CSS,
           createElement(DocumentCover, {
             state: src.state,
-            title: kind === "commercial" ? "Devis" : "Présentation du projet",
+            // « Devis » seul se traduit au pluriel (menu) : la couverture prend la clé au singulier.
+            title:
+              kind !== "commercial"
+                ? translate(lang, "Présentation du projet")
+                : lang === "fr"
+                  ? "Devis"
+                  : translate(lang, "Devis commercial"),
             number: src.number,
-            versionLabel: src.versionLabel,
+            versionLabel,
             issuedAt: src.issuedAt,
             seller: src.seller,
             photos: coverPhotos(src.state, 3),
@@ -176,6 +194,7 @@ export async function renderDocument(
             validity: kind === "commercial",
           }),
           `size:A4 ${landscape ? "landscape" : "portrait"};margin:0`,
+          lang,
         ),
         pdf: { format: "A4", landscape, margin: { top: "0", right: "0", bottom: "0", left: "0" } },
       }
@@ -194,11 +213,12 @@ export async function renderDocument(
           layout: o,
         }),
         "size:A4",
+        lang,
       ),
       pdf: {
         format: "A4",
         displayHeaderFooter: true,
-        ...documentChrome(src.number, src.seller),
+        ...documentChrome(src.number, src.seller, lang),
         margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
       },
     };
@@ -211,9 +231,10 @@ export async function renderDocument(
           options: o,
           boards,
           number: src.number,
-          versionLabel: src.versionLabel,
+          versionLabel,
         }),
         "size:A4 landscape",
+        lang,
       ),
       pdf: {
         format: "A4",
@@ -231,16 +252,18 @@ export async function renderDocument(
           state: src.state,
           options: o,
           number: src.number,
-          versionLabel: src.versionLabel,
+          versionLabel,
           issuedAt: src.issuedAt,
           seller: src.seller,
+          lang,
         }),
         "size:A4",
+        lang,
       ),
       pdf: {
         format: "A4",
         displayHeaderFooter: true,
-        ...documentChrome(`Fiche fournisseur · ${src.number}`, src.seller),
+        ...documentChrome(`${translate(lang, "Fiche fournisseur")} · ${src.number}`, src.seller, lang),
         margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
       },
     };
@@ -251,14 +274,19 @@ export async function renderDocument(
 // Un rendu à la fois par instance, quatre demandes en attente au plus.
 let tail: Promise<unknown> = Promise.resolve();
 let waiting = 0;
-export async function presentationPdf(src: DocumentSource, kind: DocumentKind, o: DocumentOptions) {
+export async function presentationPdf(
+  src: DocumentSource,
+  kind: DocumentKind,
+  o: DocumentOptions,
+  supplierLang: Lang = "fr",
+) {
   if (waiting >= 4)
     throw new Response("Plusieurs PDF sont en cours. Réessayez dans quelques instants.", {
       status: 503,
       headers: { "Retry-After": "5" },
     });
   waiting += 1;
-  const job = tail.catch(() => {}).then(() => renderDocument(src, kind, o));
+  const job = tail.catch(() => {}).then(() => renderDocument(src, kind, o, { supplierLang }));
   tail = job;
   try {
     return await job;

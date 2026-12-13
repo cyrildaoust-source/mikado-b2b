@@ -3624,4 +3624,70 @@ export const nl: Record<string, string> = {
     "{n} werkdagen",
   "sur demande":
     "op aanvraag",
+  "Logo de {name}":
+    "Logo van {name}",
+  "Pour":
+    "Voor",
+  "Date":
+    "Datum",
+  "Budget de la pièce":
+    "Budget voor deze ruimte",
+  "Réf. {sku}":
+    "Ref. {sku}",
+  "Quantité {n}":
+    "Aantal {n}",
+  "Budget du projet":
+    "Projectbudget",
+  "Budget établi d’après le devis {number} ({version}). Seul le devis commercial signé fait foi pour les montants, les finitions et les conditions.":
+    "Budget opgesteld op basis van offerte {number} ({version}). Alleen de ondertekende offerte is bindend voor de bedragen, de afwerkingen en de voorwaarden.",
+  "Tél. {phone}":
+    "Tel. {phone}",
+  "Fiche de commande fournisseur":
+    "Bestelbon voor de leverancier",
+  "Version":
+    "Versie",
+  "Contact":
+    "Contact",
+  "Pos.":
+    "Pos.",
+  "Article et configuration":
+    "Artikel en configuratie",
+  "Élément du lot « {lot} »":
+    "Onderdeel van set ‘{lot}’",
+  "Aucun produit retenu dans cette version du devis.":
+    "Geen producten gekozen in deze versie van de offerte.",
+  "Remarques et confirmation du fournisseur":
+    "Opmerkingen en bevestiging van de leverancier",
+  "Document sans prix, établi d’après le devis {number} ({version}). Merci de confirmer les références, les finitions et le délai de livraison avant de lancer la commande.":
+    "Document zonder prijzen, opgesteld op basis van offerte {number} ({version}). Gelieve de referenties, de afwerkingen en de levertermijn te bevestigen voordat u de bestelling plaatst.",
+  "Version de travail":
+    "Werkversie",
+  "Fiche fournisseur":
+    "Leveranciersfiche",
+  "{n} produit":
+    "{n} product",
+  "{n} produits":
+    "{n} producten",
+  "{n} article":
+    "{n} artikel",
+  "{n} articles":
+    "{n} artikelen",
+  "{n} pièce":
+    "{n} stuk",
+  "{n} pièces":
+    "{n} stuks",
+  "{n} pièce à commander":
+    "{n} stuk te bestellen",
+  "{n} pièces à commander":
+    "{n} stuks te bestellen",
+  "{n} marque":
+    "{n} merk",
+  "{n} marques":
+    "{n} merken",
+  "Sans marque":
+    "Zonder merk",
+  "Présentation du projet":
+    "Projectpresentatie",
+  "Devis commercial":
+    "Offerte",
 };

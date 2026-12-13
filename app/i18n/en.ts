@@ -3624,4 +3624,70 @@ export const en: Record<string, string> = {
     "{n} working days",
   "sur demande":
     "on request",
+  "Logo de {name}":
+    "{name} logo",
+  "Pour":
+    "For",
+  "Date":
+    "Date",
+  "Budget de la pièce":
+    "Budget for this room",
+  "Réf. {sku}":
+    "Ref. {sku}",
+  "Quantité {n}":
+    "Quantity {n}",
+  "Budget du projet":
+    "Project budget",
+  "Budget établi d’après le devis {number} ({version}). Seul le devis commercial signé fait foi pour les montants, les finitions et les conditions.":
+    "Budget based on quote {number} ({version}). Only the signed quote is binding for amounts, finishes and terms.",
+  "Tél. {phone}":
+    "Tel. {phone}",
+  "Fiche de commande fournisseur":
+    "Supplier order sheet",
+  "Version":
+    "Version",
+  "Contact":
+    "Contact",
+  "Pos.":
+    "Item",
+  "Article et configuration":
+    "Item and configuration",
+  "Élément du lot « {lot} »":
+    "Part of bundle ‘{lot}’",
+  "Aucun produit retenu dans cette version du devis.":
+    "No products selected in this version of the quote.",
+  "Remarques et confirmation du fournisseur":
+    "Supplier notes and confirmation",
+  "Document sans prix, établi d’après le devis {number} ({version}). Merci de confirmer les références, les finitions et le délai de livraison avant de lancer la commande.":
+    "Document without prices, based on quote {number} ({version}). Please confirm the references, finishes and delivery time before placing the order.",
+  "Version de travail":
+    "Working version",
+  "Fiche fournisseur":
+    "Supplier sheet",
+  "{n} produit":
+    "{n} product",
+  "{n} produits":
+    "{n} products",
+  "{n} article":
+    "{n} item",
+  "{n} articles":
+    "{n} items",
+  "{n} pièce":
+    "{n} piece",
+  "{n} pièces":
+    "{n} pieces",
+  "{n} pièce à commander":
+    "{n} piece to order",
+  "{n} pièces à commander":
+    "{n} pieces to order",
+  "{n} marque":
+    "{n} brand",
+  "{n} marques":
+    "{n} brands",
+  "Sans marque":
+    "No brand",
+  "Présentation du projet":
+    "Project presentation",
+  "Devis commercial":
+    "Quote",
 };
