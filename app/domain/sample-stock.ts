@@ -160,6 +160,48 @@ export type StockRow = {
 };
 
 /**
+ * Kvadrat (13/12/2026) : ses tissus ne sont pas une marque du catalogue mais
+ * des options des fiches d'autres marques (« Hallingdal 0126 », « Remix 242 »,
+ * « Noir chaud - Fiord 0571 »). La liste se tire de ces options. Seules les
+ * collections dont Kvadrat est sûrement l'éditeur sont reconnues ; les autres
+ * s'ajoutent à la main.
+ */
+export const KVADRAT = "Kvadrat";
+export const KVADRAT_COLLECTIONS = [
+  "Steelcut Trio", "Steelcut", "Hallingdal", "Remix", "Re-wool", "Canvas", "Fiord",
+  "Clay", "Moss", "Vidar", "Gentle", "Sisu", "Fuse", "Mylla", "Tonus", "Sunniva",
+  "Divina", "Molly", "Haku", "Harald", "Savanna", "Atlas", "Mode", "Ecriture",
+  "Cifrado", "Raf", "Revive", "Coda", "Clara", "Field", "Medley", "Rime",
+];
+const KVADRAT_RE = new RegExp(
+  `^(?:kvadrat\\s+)?(${KVADRAT_COLLECTIONS.map((c) => c.replace(/[-]/g, "\\$&")).join("|")})(?:\\s+(?:65|2|3|md|melange))?\\s+(\\d{2,4})$`,
+  "i",
+);
+
+/** « Hallingdal 65 200 » → { model: "Hallingdal", finish: "0200" } ; null sinon. */
+export function kvadratOf(value: string): { model: string; finish: string } | null {
+  const m = KVADRAT_RE.exec(value.replace(/\s+/g, " ").trim());
+  if (!m) return null;
+  const model = KVADRAT_COLLECTIONS.find((c) => norm(c) === norm(m[1])) ?? m[1];
+  return { model, finish: m[2].padStart(4, "0") };
+}
+
+/** Liste à cocher Kvadrat : une carte par collection et couleur, toutes fiches confondues. */
+export function kvadratProposals(products: CatalogLike[]): Proposal[] {
+  const out = new Map<string, Proposal>();
+  for (const p of products)
+    for (const o of p.options)
+      for (const v of o.values.flatMap((x) => x.split(/\s+-\s+/))) {
+        const f = kvadratOf(v);
+        if (f && !out.has(stockKey(f.model, f.finish)))
+          out.set(stockKey(f.model, f.finish), { ...f, group: f.model, kind: "carte" });
+      }
+  return [...out.values()].sort(
+    (a, b) => a.group.localeCompare(b.group, "fr", { sensitivity: "base" }) || a.finish.localeCompare(b.finish),
+  );
+}
+
+/**
  * Échantillons qui valent pour une finition d'une fiche : même marque, même
  * modèle (ou finition de toute la marque), et la valeur figure dans les
  * options de la variante.
@@ -174,8 +216,16 @@ export function stockFor<R extends StockRow>(
   const values = new Set(
     variantOptions.flatMap((o) => o.value.split(/\s+-\s+/).concat(o.value)).map(norm),
   );
+  const kvadrat = new Set(
+    variantOptions
+      .flatMap((o) => o.value.split(/\s+-\s+/))
+      .map(kvadratOf)
+      .filter((f): f is { model: string; finish: string } => !!f)
+      .map((f) => stockKey(f.model, f.finish)),
+  );
   return rows.filter(
     (r) =>
+      (norm(r.vendor) === norm(KVADRAT) && kvadrat.has(stockKey(r.model, r.finish))) ||
       norm(r.vendor) === vendor &&
       (!r.model ||
         norm(r.model) === model ||
@@ -323,6 +373,7 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
  * photo d'échantillon ; Fermob, son nuancier. Ailleurs, seuls les tissus et tapis ont une vignette.
  */
 export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
+  if (norm(r.vendor) === norm(KVADRAT)) return "";
   const vitra = norm(r.vendor) === "vitra";
   if (norm(r.vendor) === "fermob") {
     const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });

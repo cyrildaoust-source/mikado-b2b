@@ -27,6 +27,7 @@ import {
   vendorProposals,
 } from "../services/sample-stock.server";
 import {
+  KVADRAT,
   KIND_LABELS,
   norm,
   parseChecked,
@@ -87,7 +88,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   await applyPresets(c.admin).catch((e) =>
     console.error("[échantillons] préréglage", e),
   );
-  const vendors = orderVendors(await allVendors(c.admin).catch(() => []));
+  const catalogue = await allVendors(c.admin).catch(() => []);
+  // Kvadrat n'a pas de fiches à son nom : ses tissus sont sur celles des autres.
+  const vendors = orderVendors(
+    catalogue.some((v) => norm(v) === norm(KVADRAT)) ? catalogue : [...catalogue, KVADRAT],
+  );
   const asked = url.searchParams.get("marque") || "";
   const vendor = vendors.find((v) => v === asked) || vendors[0] || "";
   const [proposals, stock, counts] = await Promise.all([
@@ -211,47 +216,41 @@ const isFabricGroup = (group: string, rows: { kind: string }[]) =>
 const label = (r: { model: string; finish: string }) =>
   r.finish === "—" ? r.model : r.finish;
 
-/** Carte d'un échantillon : grande vignette, nom, et l'action à un clic. */
+/**
+ * Carte d'un échantillon : grande vignette, nom, et l'interrupteur « Au
+ * magasin ». Sans interrupteur (vue architecte), la carte est seulement montrée.
+ */
 function SampleCard({
   vendor,
   r,
   held = false,
-  status,
-  onAction,
-  busy,
+  onToggle,
 }: {
   vendor: string;
   r: { model: string; finish: string; group: string; kind: string; note?: string };
-  /** Au magasin, d'après le dernier clic. */
   held?: boolean;
-  /** Mention sous le nom quand la carte vient de changer d'état. */
-  status?: string;
-  onAction?: () => void;
-  busy?: boolean;
+  onToggle?: () => void;
 }) {
   const name = label(r);
-  const verb = held ? "Retirer" : status ? "Remettre" : "Ajouter";
   return (
-    <li className={`stock-card${held ? " is-held" : ""}${status && !held ? " is-off" : ""}`}>
+    <li className={`stock-card${onToggle ? (held ? " is-held" : " is-off") : ""}`}>
       <StockThumb src={thumbUrl({ ...r, vendor })} large />
       <span className="stock-card-name" title={name}>
         {name}
       </span>
-      {status ? (
-        <small className={`stock-card-status${held ? " is-held" : ""}`}>{status}</small>
-      ) : r.note ? (
-        <small className="muted stock-card-note">{r.note}</small>
-      ) : null}
-      {onAction && (
-        <button
-          type="button"
-          className={`stock-card-action ${held ? "is-remove" : "is-add"}`}
-          onClick={onAction}
-          disabled={busy}
-          aria-label={`${verb} ${r.model ? `${r.model} ` : ""}${name}`}
-        >
-          {held ? "Retirer" : `+ ${verb}`}
-        </button>
+      {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
+      {onToggle && (
+        <label className="stock-switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={held}
+            onChange={onToggle}
+            aria-label={`${r.model ? `${r.model} ` : ""}${name} au magasin`}
+          />
+          <span className="stock-switch-track" aria-hidden="true" />
+          <span className="stock-switch-text">{held ? "Au magasin" : "Pas au magasin"}</span>
+        </label>
       )}
     </li>
   );
@@ -267,47 +266,43 @@ function AdminList({ d }: { d: AdminData }) {
   // Ce que l'écran montre tout de suite, avant la réponse du serveur.
   const [held, setHeld] = useState(base);
   useEffect(() => setHeld(base), [base]);
-  const [tab, setTab] = useState<"held" | "add">(() =>
-    d.list.some((r) => r.held) || d.manual.length ? "held" : "add",
-  );
+  const [filter, setFilter] = useState<"all" | "held" | "off">("all");
   const [q, setQ] = useState("");
-  // Cartes touchées dans l'onglet ouvert : elles restent à leur place,
-  // marquées, pour qu'un clic de trop se répare d'un autre clic (13/12/2026).
+  // Une carte basculée reste à l'écran, même sous un filtre, jusqu'au
+  // prochain changement de filtre ou de marque : rien ne disparaît sous la main.
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
-  useEffect(() => setPinned(new Set()), [tab, d.vendor]);
-  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+  useEffect(() => setPinned(new Set()), [filter, d.vendor]);
+  const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
-  const say = (text: string, undo?: () => void) => {
-    setToast({ text, undo });
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 8000);
-  };
-  const send = (intent: "hold" | "release", rows: Row[], undoing = false) => {
+  const toggle = (r: Row) => {
+    const on = !held.has(k(r));
     const next = new Set(held);
-    rows.forEach((r) => (intent === "hold" ? next.add(k(r)) : next.delete(k(r))));
+    if (on) next.add(k(r));
+    else next.delete(k(r));
     setHeld(next);
-    setPinned((p) => new Set([...p, ...rows.map(k)]));
+    setPinned((p) => new Set(p).add(k(r)));
     const fd = new FormData();
-    fd.set("intent", intent);
+    fd.set("intent", on ? "hold" : "release");
     fd.set("vendor", d.vendor);
-    fd.set(
-      "items",
-      JSON.stringify(rows.map((r) => ({ model: r.model, finish: r.finish, group: r.group, kind: r.kind }))),
-    );
+    fd.set("items", JSON.stringify([{ model: r.model, finish: r.finish, group: r.group, kind: r.kind }]));
     fetcher.submit(fd, { method: "post" });
-    const one = rows.length === 1 ? `${rows[0].model && rows[0].finish !== "—" ? `${rows[0].model} · ` : ""}${label(rows[0])}` : `${rows.length} échantillons`;
-    const text = intent === "hold" ? `${one} : au magasin.` : `${one} : plus au magasin.`;
-    if (undoing) say(text);
-    else say(text, () => send(intent === "hold" ? "release" : "hold", rows, true));
+    const one = `${r.model && r.finish !== "—" ? `${r.model} · ` : ""}${label(r)}`;
+    setToast(on ? `${one} : au magasin. Enregistré.` : `${one} : pas au magasin. Enregistré.`);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 3500);
   };
   const words = norm(q).split(" ").filter(Boolean);
   const match = (r: Row) => {
     const hay = norm(`${r.group} ${r.model} ${r.finish}`);
     return words.every((w) => hay.includes(w));
   };
-  const heldRows = d.list.filter((r) => (held.has(k(r)) || (tab === "held" && pinned.has(k(r)))) && match(r));
-  const addRows = d.list.filter((r) => (!held.has(k(r)) || (tab === "add" && pinned.has(k(r)))) && match(r));
-  const shown = tab === "held" ? heldRows : addRows;
+  const shown = d.list.filter(
+    (r) =>
+      match(r) &&
+      (filter === "all" ||
+        pinned.has(k(r)) ||
+        held.has(k(r)) === (filter === "held")),
+  );
   const groups = groupBy(shown, (r) => r.group || r.model || "Finitions");
   const fabricGroups = groups.filter(([g, rows]) => isFabricGroup(g, rows));
   const otherGroups = groups.filter(([g, rows]) => !isFabricGroup(g, rows));
@@ -316,6 +311,7 @@ function AdminList({ d }: { d: AdminData }) {
     { title: "Finitions", groups: otherGroups },
   ].filter((s) => s.groups.length);
   const heldCount = held.size + d.manual.length;
+  const offCount = d.list.length - held.size;
   const error = fetcher.data?.error;
   return (
     <main className="workspace stock-page stock-admin">
@@ -323,8 +319,9 @@ function AdminList({ d }: { d: AdminData }) {
         <div>
           <h1>Échantillons au magasin</h1>
           <p className="muted">
-            Ce que vous avez au magasin d'Uccle. Les architectes voient cette
-            liste. Un clic suffit pour ajouter ou retirer un échantillon.
+            Tous les échantillons de la marque, chacun marqué « Au magasin »
+            ou « Pas au magasin ». L'interrupteur change l'état et
+            l'enregistre aussitôt. Les architectes voient ceux au magasin.
           </p>
         </div>
         <Link to="/app/echantillons" className="button">
@@ -360,25 +357,24 @@ function AdminList({ d }: { d: AdminData }) {
           </a>
         )}
       </Form>
-      <div className="stock-tabs" role="tablist" aria-label="Échantillons">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "held"}
-          className={tab === "held" ? "is-on" : ""}
-          onClick={() => setTab("held")}
-        >
-          Au magasin <span>{heldCount}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "add"}
-          className={tab === "add" ? "is-on" : ""}
-          onClick={() => setTab("add")}
-        >
-          + Ajouter des échantillons <span>{d.list.length - held.size}</span>
-        </button>
+      <div className="stock-tabs" role="group" aria-label="Afficher">
+        {(
+          [
+            ["all", "Tous", d.list.length + d.manual.length],
+            ["held", "Au magasin", heldCount],
+            ["off", "Pas au magasin", offCount],
+          ] as const
+        ).map(([v, t, n]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={filter === v}
+            className={filter === v ? "is-on" : ""}
+            onClick={() => setFilter(v)}
+          >
+            {t} <span>{n}</span>
+          </button>
+        ))}
       </div>
       {(error || manualResult?.error) && (
         <p className="error" role="alert">
@@ -400,7 +396,7 @@ function AdminList({ d }: { d: AdminData }) {
           aria-label="Chercher une collection ou une couleur"
         />
       </div>
-      {tab === "add" && (
+      {(
         <details className="stock-manual-add">
           <summary>Un échantillon absent de la liste ? L'ajouter à la main</summary>
           <Form method="post" className="stock-add">
@@ -434,24 +430,17 @@ function AdminList({ d }: { d: AdminData }) {
           </Form>
         </details>
       )}
-      {!shown.length && !(tab === "held" && d.manual.length) ? (
+      {!shown.length && !(filter !== "off" && d.manual.length) ? (
         <section className="list-card empty-state stock-empty">
-          {q ? (
-            <p>Rien ne correspond à « {q} ».</p>
-          ) : tab === "held" ? (
-            <>
-              <p>
-                <strong>Aucun échantillon {d.vendor} au magasin pour l'instant.</strong>
-              </p>
-              <button type="button" onClick={() => setTab("add")}>
-                + Ajouter des échantillons
-              </button>
-            </>
-          ) : (
-            <p>
-              <strong>Tout le catalogue {d.vendor} est déjà au magasin.</strong>
-            </p>
-          )}
+          <p>
+            {q
+              ? `Rien ne correspond à « ${q} ».`
+              : filter === "held"
+                ? `Aucun échantillon ${d.vendor} au magasin pour l'instant.`
+                : filter === "off"
+                  ? `Tout le catalogue ${d.vendor} est au magasin.`
+                  : `Aucun échantillon proposé pour ${d.vendor}.`}
+          </p>
         </section>
       ) : (
         sections.map((sec) => (
@@ -461,24 +450,17 @@ function AdminList({ d }: { d: AdminData }) {
               <details
                 key={group}
                 className="stock-collection"
-                open={tab === "held" || sec.title !== "Finitions" || !!q || rows.length <= 24}
+                open={sec.title !== "Finitions" || !!q || rows.length <= 24}
               >
                 <summary>
                   <strong>{group}</strong>
-                  <span className="muted">{rows.length}</span>
+                  <span className="muted">
+                    {(() => {
+                      const all = d.list.filter((r) => (r.group || r.model || "Finitions") === group);
+                      return `${all.filter((r) => held.has(k(r))).length} sur ${all.length} au magasin`;
+                    })()}
+                  </span>
                 </summary>
-                {(() => {
-                  const todo = rows.filter((r) => held.has(k(r)) === (tab === "held"));
-                  return todo.length > 1 ? (
-                    <button
-                      type="button"
-                      className="text-button stock-bulk"
-                      onClick={() => send(tab === "held" ? "release" : "hold", todo)}
-                    >
-                      {tab === "held" ? `Tout retirer (${todo.length})` : `Tout ajouter (${todo.length})`}
-                    </button>
-                  ) : null;
-                })()}
                 <ul className="stock-cards">
                   {rows.map((r) => (
                     <SampleCard
@@ -486,14 +468,7 @@ function AdminList({ d }: { d: AdminData }) {
                       vendor={d.vendor}
                       r={r}
                       held={held.has(k(r))}
-                      status={
-                        pinned.has(k(r))
-                          ? held.has(k(r))
-                            ? "✓ Au magasin"
-                            : "Pas au magasin"
-                          : undefined
-                      }
-                      onAction={() => send(held.has(k(r)) ? "release" : "hold", [r])}
+                      onToggle={() => toggle(r)}
                     />
                   ))}
                 </ul>
@@ -502,7 +477,7 @@ function AdminList({ d }: { d: AdminData }) {
           </section>
         ))
       )}
-      {tab === "held" && d.manual.length > 0 && (
+      {filter !== "off" && d.manual.length > 0 && (
         <section className="stock-section" aria-label="Ajoutés à la main">
           <h2 className="stock-section-title">Ajoutés à la main</h2>
           <ul className="stock-cards">
@@ -527,18 +502,7 @@ function AdminList({ d }: { d: AdminData }) {
         </section>
       )}
       <p className="stock-toast" role="status" aria-live="polite">
-        {toast?.text || manualResult?.ok || ""}
-        {toast?.undo && (
-          <button
-            type="button"
-            className="stock-toast-undo"
-            onClick={() => {
-              toast.undo?.();
-            }}
-          >
-            Annuler
-          </button>
-        )}
+        {toast || manualResult?.ok || ""}
       </p>
     </main>
   );
