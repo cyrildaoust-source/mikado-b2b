@@ -594,12 +594,14 @@ function ProNav({
             )}
           </>
         )}
+        {/* Le compte Mikado Deco retrouve le catalogue, en consultation
+            (Cyril, 13/12/2026). */}
         {(canQuote || admin) && (
           <NavLink
-            to={canQuote ? "/app/catalogue" : "/app/marques"}
+            to="/app/catalogue"
             title="Catalogue"
             className={() =>
-              within(canQuote ? "/app/catalogue" : "/app/marques") && !inShelf
+              within("/app/catalogue") && !inShelf
                 ? "active"
                 : inShelf || within("/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))
                   ? "parent-active"
@@ -624,7 +626,7 @@ function ProNav({
             {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>Sélection</NavLink>}
             {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>Échantillons</NavLink>}
             {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>Matières</NavLink>}
-            {canQuote && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>Pièces détachées</NavLink>}
+            {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>Pièces détachées</NavLink>}
           </NavSub>
         )}
         {admin && (
