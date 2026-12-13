@@ -1,13 +1,20 @@
 import { memo } from "./memo.server";
-import { kvadratPage, parseKvadratPage } from "../domain/kvadrat-colours";
+import { kvadratPages, parseKvadratPage } from "../domain/kvadrat-colours";
 
 /**
  * Vignettes d'une collection Kvadrat, lues sur sa page kvadrat.dk et gardées
  * un jour : une requête par collection et par jour au plus. Rien n'est écrit.
  */
-export function kvadratSwatches(collection: string): Promise<Map<string, string>> {
-  const page = kvadratPage(collection);
-  if (!page) return Promise.resolve(new Map());
+export async function kvadratSwatches(collection: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (const page of kvadratPages(collection)) {
+    const found = await pageSwatches(page).catch(() => new Map<string, string>());
+    for (const [code, url] of found) if (!out.has(code)) out.set(code, url);
+  }
+  return out;
+}
+
+function pageSwatches(page: string): Promise<Map<string, string>> {
   return memo(`kvadrat:${page}`, 86_400_000, async () => {
     const res = await fetch(page, {
       headers: { "User-Agent": "MikadoPro/1.0 (vignettes d'échantillons)", Accept: "text/html" },

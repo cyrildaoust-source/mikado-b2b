@@ -9,12 +9,19 @@ import { norm } from "./sample-stock";
 
 const SITE = "https://www.kvadrat.dk/en/products/upholstery/";
 
-/** Collection telle que nos fiches la nomment → page de la dernière édition. */
-export const KVADRAT_PAGES: Record<string, string> = {
+/**
+ * Collection telle que nos fiches la nomment → pages kvadrat.dk, dernière
+ * édition d'abord. Une couleur se cherche page après page.
+ */
+export const KVADRAT_PAGES: Record<string, string | string[]> = {
   atlas: "1310-atlas",
   canvas: "1221-canvas-2",
   cifrado: "600765-cifrado",
   clay: "600662-clay",
+  coda: "1005-coda-2",
+  divina: ["1200-divina-3", "1078-divina", "1219-divina-md"],
+  harald: "8555-harald-3",
+  savanna: "8567-savanna",
   ecriture: "600751-ecriture",
   fiord: "1279-fiord-2",
   fuse: "1261-fuse",
@@ -35,10 +42,10 @@ export const KVADRAT_PAGES: Record<string, string> = {
 export const KVADRAT_IMAGE =
   /^https:\/\/kvadrat-imageresizer\.azureedge\.net\/iri\/[A-F0-9-]{20,40}\?width=240&height=240&mode=crop&scale=both&format=webp$/;
 
-/** Page kvadrat.dk d'une collection, ou "" si elle n'est pas relevée. */
-export function kvadratPage(collection: string) {
-  const slug = KVADRAT_PAGES[norm(collection)];
-  return slug ? SITE + slug : "";
+/** Pages kvadrat.dk d'une collection ; vide si elle n'est pas relevée. */
+export function kvadratPages(collection: string): string[] {
+  const slugs = KVADRAT_PAGES[norm(collection)] ?? [];
+  return (Array.isArray(slugs) ? slugs : [slugs]).map((s) => SITE + s);
 }
 
 /**
