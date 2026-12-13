@@ -2483,7 +2483,7 @@ export const en: Record<string, string> = {
   "+ option":
     "+ option",
   "Ne plus ajouter à ce devis":
-    "Stop adding to this quote",
+    "Stop adding",
   "Rayons du catalogue":
     "Catalogue sections",
   "Rechercher une pièce détachée":
@@ -3396,4 +3396,106 @@ export const en: Record<string, string> = {
     "Access requests left via architects' links, and the {REFERRAL_RATE}% commissions on their referrals' orders ({REFERRAL_MONTHS} months).",
   "Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».":
     "No referrals yet. Each architect finds their link under “Referral”.",
+  "Choisir un nouveau mot de passe":
+    "Choose a new password",
+  "Vous avez demandé à changer le mot de passe de votre accès pro Mikado Pro.":
+    "You asked to change the password for your Mikado Pro trade account.",
+  "Ouvrez ce lien pour en choisir un nouveau :":
+    "Open this link to choose a new one:",
+  "Le lien vaut une heure et ne sert qu'une fois.":
+    "The link is valid for one hour and works only once.",
+  "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.":
+    "If you did not ask for this, ignore this message: your password does not change.",
+  "devis n° {id}":
+    "quote no. {id}",
+  "À contresigner avant":
+    "To countersign before",
+  "{montant} TVAC":
+    "{montant} incl. VAT",
+  "Acceptation à contresigner · {ref}":
+    "Acceptance to countersign · {ref}",
+  "Il ne manque que votre contresignature, avant le {date}.":
+    "Only your countersignature is missing, before {date}.",
+  "Votre proposition est acceptée.":
+    "Your proposal has been accepted.",
+  "{who} a dit oui à « {title} ». Il ne manque que votre contresignature.":
+    "{who} said yes to “{title}”. Only your countersignature is missing.",
+  "Contresigner le devis":
+    "Countersign the quote",
+  "Une révision ? Rouvrez le devis depuis Mikado Pro. Sans contresignature, rien n'est facturé.":
+    "Need a revision? Reopen the quote in Mikado Pro. Nothing is invoiced without a countersignature.",
+  "Contresignature attendue sous 24 h · {ref}":
+    "Countersignature expected within 24 hours · {ref}",
+  "Objectif de contresignature : {date}.":
+    "Countersignature target: {date}.",
+  "La contresignature est attendue demain.":
+    "The countersignature is expected tomorrow.",
+  "L’objectif de 48 h pour contresigner « {title} » arrive à échéance le {date}. C’est un rappel interne, sans lien avec la validité du devis.":
+    "The 48-hour target to countersign “{title}” falls due on {date}. This is an internal reminder, unrelated to the quote's validity.",
+  "Contresignature en attente · {ref}":
+    "Countersignature pending · {ref}",
+  "{who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.":
+    "{who} accepted more than 48 hours ago. Nothing is invoiced without a countersignature.",
+  "La contresignature attend depuis 48 heures.":
+    "The countersignature has been waiting for 48 hours.",
+  "{who} a accepté « {title} » il y a plus de 48 heures. Elle n'est pas encore contresignée : rien n'est facturé.":
+    "{who} accepted “{title}” more than 48 hours ago. It has not been countersigned yet: nothing is invoiced.",
+  "La contresignature reste possible ; la facturation l'attend.":
+    "Countersigning is still possible; invoicing is waiting for it.",
+  "{name} propose {n} changements et vous laisse un message.":
+    "{name} suggests {n} changes and has left you a message.",
+  "{name} propose 1 changement et vous laisse un message.":
+    "{name} suggests 1 change and has left you a message.",
+  "{name} vous laisse un message sur « {title} ».":
+    "{name} has left you a message about “{title}”.",
+  "{name} demande une révision.":
+    "{name} is asking for a revision.",
+  "Pas encore d'acceptation pour « {title} » : votre client vous laisse ce message.":
+    "No acceptance yet for “{title}”: your client has left you this message.",
+  "Pas encore d'acceptation pour « {title} » : votre client propose ces changements.":
+    "No acceptance yet for “{title}”: your client suggests these changes.",
+  "Il garde la composition proposée.":
+    "They keep the proposed selection.",
+  "Total selon ses choix":
+    "Total based on their choices",
+  "Préparer la nouvelle version":
+    "Prepare the new version",
+  "Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé.":
+    "Open the quote to apply their choices, then share the new version. Nothing has been accepted or invoiced.",
+  "Révision demandée · {ref}":
+    "Revision requested · {ref}",
+  "Vos échantillons sont prêts au magasin":
+    "Your samples are ready at the shop",
+  "Vos échantillons sont partis":
+    "Your samples have been sent",
+  "Demande d'échantillons annulée":
+    "Sample request cancelled",
+  "{n} échantillons vous attendent chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.":
+    "{n} samples are waiting for you at Mikado Deco, Rue du Doyenné 75, 1180 Uccle.",
+  "1 échantillon vous attend chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.":
+    "1 sample is waiting for you at Mikado Deco, Rue du Doyenné 75, 1180 Uccle.",
+  "{n} échantillons sont en route.":
+    "{n} samples are on their way.",
+  "1 échantillon est en route.":
+    "1 sample is on its way.",
+  "Mikado Pro a annulé cette demande.":
+    "Mikado Pro has cancelled this request.",
+  "Merci de les rapporter dans les 30 jours, ou de nous dire si vous les gardez pour le projet.":
+    "Please return them within 30 days, or let us know if you are keeping them for the project.",
+  "Voir mes échantillons":
+    "View my samples",
+  "Visite confirmée le {day} à {time}":
+    "Visit confirmed on {day} at {time}",
+  "Votre visite au showroom : un autre jour à prévoir":
+    "Your showroom visit: another day to arrange",
+  "Votre visite au showroom est annulée":
+    "Your showroom visit has been cancelled",
+  "Nous vous attendons rue du Doyenné 75, 1180 Uccle.":
+    "We look forward to seeing you at Rue du Doyenné 75, 1180 Uccle.",
+  "Les {n} produits de votre devis seront prêts.":
+    "The {n} products in your quote will be ready.",
+  "Le produit de votre devis sera prêt.":
+    "The product in your quote will be ready.",
+  "Voir mes visites":
+    "View my visits",
 };

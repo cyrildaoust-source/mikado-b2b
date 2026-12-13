@@ -2483,7 +2483,7 @@ export const nl: Record<string, string> = {
   "+ option":
     "+ optie",
   "Ne plus ajouter à ce devis":
-    "Niet meer aan deze offerte toevoegen",
+    "Niet meer toevoegen",
   "Rayons du catalogue":
     "Afdelingen van de catalogus",
   "Rechercher une pièce détachée":
@@ -3396,4 +3396,106 @@ export const nl: Record<string, string> = {
     "De toegangsaanvragen via de links van de architecten, en de commissies van {REFERRAL_RATE} % op de bestellingen van hun petekinderen ({REFERRAL_MONTHS} maanden).",
   "Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».":
     "Nog geen peterschap. Elke architect vindt de eigen link onder ‘Peterschap’.",
+  "Choisir un nouveau mot de passe":
+    "Een nieuw wachtwoord kiezen",
+  "Vous avez demandé à changer le mot de passe de votre accès pro Mikado Pro.":
+    "U hebt gevraagd het wachtwoord van uw Mikado Pro-toegang te wijzigen.",
+  "Ouvrez ce lien pour en choisir un nouveau :":
+    "Open deze link om een nieuw wachtwoord te kiezen:",
+  "Le lien vaut une heure et ne sert qu'une fois.":
+    "De link is één uur geldig en werkt maar één keer.",
+  "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.":
+    "Hebt u niets gevraagd, negeer dan dit bericht: uw wachtwoord verandert niet.",
+  "devis n° {id}":
+    "offerte nr. {id}",
+  "À contresigner avant":
+    "Mede te ondertekenen vóór",
+  "{montant} TVAC":
+    "{montant} incl. btw",
+  "Acceptation à contresigner · {ref}":
+    "Aanvaarding mede te ondertekenen · {ref}",
+  "Il ne manque que votre contresignature, avant le {date}.":
+    "Alleen uw medeondertekening ontbreekt nog, vóór {date}.",
+  "Votre proposition est acceptée.":
+    "Uw voorstel is aanvaard.",
+  "{who} a dit oui à « {title} ». Il ne manque que votre contresignature.":
+    "{who} zei ja tegen ‘{title}’. Alleen uw medeondertekening ontbreekt nog.",
+  "Contresigner le devis":
+    "Offerte medeondertekenen",
+  "Une révision ? Rouvrez le devis depuis Mikado Pro. Sans contresignature, rien n'est facturé.":
+    "Een revisie nodig? Heropen de offerte in Mikado Pro. Zonder medeondertekening wordt niets gefactureerd.",
+  "Contresignature attendue sous 24 h · {ref}":
+    "Medeondertekening verwacht binnen 24 uur · {ref}",
+  "Objectif de contresignature : {date}.":
+    "Doel voor medeondertekening: {date}.",
+  "La contresignature est attendue demain.":
+    "De medeondertekening wordt morgen verwacht.",
+  "L’objectif de 48 h pour contresigner « {title} » arrive à échéance le {date}. C’est un rappel interne, sans lien avec la validité du devis.":
+    "De termijn van 48 uur om ‘{title}’ mede te ondertekenen verstrijkt op {date}. Dit is een interne herinnering, los van de geldigheid van de offerte.",
+  "Contresignature en attente · {ref}":
+    "Medeondertekening in afwachting · {ref}",
+  "{who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.":
+    "{who} aanvaardde meer dan 48 uur geleden. Zonder medeondertekening wordt niets gefactureerd.",
+  "La contresignature attend depuis 48 heures.":
+    "De medeondertekening wacht al 48 uur.",
+  "{who} a accepté « {title} » il y a plus de 48 heures. Elle n'est pas encore contresignée : rien n'est facturé.":
+    "{who} aanvaardde ‘{title}’ meer dan 48 uur geleden. Ze is nog niet medeondertekend: er wordt niets gefactureerd.",
+  "La contresignature reste possible ; la facturation l'attend.":
+    "Medeondertekenen blijft mogelijk; de facturatie wacht erop.",
+  "{name} propose {n} changements et vous laisse un message.":
+    "{name} stelt {n} wijzigingen voor en laat u een bericht na.",
+  "{name} propose 1 changement et vous laisse un message.":
+    "{name} stelt 1 wijziging voor en laat u een bericht na.",
+  "{name} vous laisse un message sur « {title} ».":
+    "{name} laat u een bericht na over ‘{title}’.",
+  "{name} demande une révision.":
+    "{name} vraagt een revisie.",
+  "Pas encore d'acceptation pour « {title} » : votre client vous laisse ce message.":
+    "Nog geen aanvaarding voor ‘{title}’: uw klant laat u dit bericht na.",
+  "Pas encore d'acceptation pour « {title} » : votre client propose ces changements.":
+    "Nog geen aanvaarding voor ‘{title}’: uw klant stelt deze wijzigingen voor.",
+  "Il garde la composition proposée.":
+    "De voorgestelde samenstelling blijft behouden.",
+  "Total selon ses choix":
+    "Totaal volgens de keuzes",
+  "Préparer la nouvelle version":
+    "De nieuwe versie opmaken",
+  "Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé.":
+    "Open de offerte om de keuzes over te nemen en deel daarna de nieuwe versie. Er is niets aanvaard of gefactureerd.",
+  "Révision demandée · {ref}":
+    "Revisie gevraagd · {ref}",
+  "Vos échantillons sont prêts au magasin":
+    "Uw stalen liggen klaar in de winkel",
+  "Vos échantillons sont partis":
+    "Uw stalen zijn verstuurd",
+  "Demande d'échantillons annulée":
+    "Staalaanvraag geannuleerd",
+  "{n} échantillons vous attendent chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.":
+    "{n} stalen liggen voor u klaar bij Mikado Deco, Dekenijstraat 75, 1180 Ukkel.",
+  "1 échantillon vous attend chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.":
+    "1 staal ligt voor u klaar bij Mikado Deco, Dekenijstraat 75, 1180 Ukkel.",
+  "{n} échantillons sont en route.":
+    "{n} stalen zijn onderweg.",
+  "1 échantillon est en route.":
+    "1 staal is onderweg.",
+  "Mikado Pro a annulé cette demande.":
+    "Mikado Pro heeft deze aanvraag geannuleerd.",
+  "Merci de les rapporter dans les 30 jours, ou de nous dire si vous les gardez pour le projet.":
+    "Breng ze binnen 30 dagen terug, of laat ons weten als u ze voor het project houdt.",
+  "Voir mes échantillons":
+    "Mijn stalen bekijken",
+  "Visite confirmée le {day} à {time}":
+    "Bezoek bevestigd op {day} om {time}",
+  "Votre visite au showroom : un autre jour à prévoir":
+    "Uw bezoek aan de showroom: een andere dag te plannen",
+  "Votre visite au showroom est annulée":
+    "Uw bezoek aan de showroom is geannuleerd",
+  "Nous vous attendons rue du Doyenné 75, 1180 Uccle.":
+    "We verwachten u in de Dekenijstraat 75, 1180 Ukkel.",
+  "Les {n} produits de votre devis seront prêts.":
+    "De {n} producten van uw offerte staan klaar.",
+  "Le produit de votre devis sera prêt.":
+    "Het product van uw offerte staat klaar.",
+  "Voir mes visites":
+    "Mijn bezoeken bekijken",
 };

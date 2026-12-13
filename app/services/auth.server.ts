@@ -1,6 +1,6 @@
 import { createCookieSessionStorage, redirect } from "react-router";
-import { isLang } from "../i18n/core";
-import { langCookie } from "../i18n/lang.server";
+import { isLang, translator, type Lang } from "../i18n/core";
+import { langCookie, requestLang } from "../i18n/lang.server";
 import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -636,19 +636,20 @@ async function resetLimited(request: Request, email: string) {
   return limited;
 }
 
-export function resetMail(name: string, link: string) {
+export function resetMail(name: string, link: string, lang: Lang = "fr") {
+  const t = translator(lang);
   return {
-    subject: "Choisir un nouveau mot de passe",
+    subject: t("Choisir un nouveau mot de passe"),
     text: [
-      `Bonjour ${name},`,
+      t("Bonjour {name},", { name }),
       "",
-      "Vous avez demandé à changer le mot de passe de votre accès pro Mikado Pro.",
-      "Ouvrez ce lien pour en choisir un nouveau :",
+      t("Vous avez demandé à changer le mot de passe de votre accès pro Mikado Pro."),
+      t("Ouvrez ce lien pour en choisir un nouveau :"),
       "",
       link,
       "",
-      "Le lien vaut une heure et ne sert qu'une fois.",
-      "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
+      t("Le lien vaut une heure et ne sert qu'une fois."),
+      t("Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas."),
       "",
       "Mikado Pro",
     ].join("\n"),
@@ -672,7 +673,9 @@ export async function requestPasswordReset(request: Request, email: string) {
         expiresAt: new Date(Date.now() + RESET.validMs),
       },
     });
-    const mail = resetMail(user.name, `${appUrl()}/nouveau-mot-de-passe/${token}`);
+    // Langue du compte, sinon celle de la page d'où vient la demande (13/12/2026).
+    const lang = isLang(user.locale) ? user.locale : await requestLang(request);
+    const mail = resetMail(user.name, `${appUrl()}/nouveau-mot-de-passe/${token}`, lang);
     await sendMail({ to: [user.email], ...mail, idempotencyKey: `reset-${reset.id}` });
   } finally {
     const wait = RESET.minResponseMs - (Date.now() - started);

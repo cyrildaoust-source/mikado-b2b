@@ -1,3 +1,4 @@
+import { asLang, translator } from "../i18n/core";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
@@ -128,7 +129,7 @@ export async function moveVisit(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const v = await db.showroomVisit.findUnique({
     where: { id },
-    include: { user: { select: { name: true, email: true } } },
+    include: { user: { select: { name: true, email: true, locale: true } } },
   });
   if (!v) return { ok: false, error: "Visite introuvable." };
   if (!canMoveVisit(v.status, to)) return { ok: false, error: "Cette visite a déjà changé : rechargez la page." };
@@ -148,24 +149,32 @@ export async function moveVisit(
   if (!done.count) return { ok: false, error: "Cette visite a déjà changé : rechargez la page." };
   await audit({ kind: `showroom.${to}`, ref: id });
   if (to === "confirmed" || to === "declined" || to === "cancelled") {
+    // Dans la langue de l'architecte (13/12/2026).
+    const t = translator(asLang(v.user.locale));
     const title =
       to === "confirmed"
-        ? `Visite confirmée le ${longDay(v.day)} à ${time}`
+        ? t("Visite confirmée le {day} à {time}", { day: longDay(v.day, t.lang), time: time ?? "" })
         : to === "declined"
-          ? "Votre visite au showroom : un autre jour à prévoir"
-          : "Votre visite au showroom est annulée";
+          ? t("Votre visite au showroom : un autre jour à prévoir")
+          : t("Votre visite au showroom est annulée");
     const items = readVisitItems(v.items);
     const mail = renderMail({
+      lang: t.lang,
       preheader: title,
       meta: [visitNumber(id)],
       title,
       lead:
         to === "confirmed"
-          ? `Nous vous attendons rue du Doyenné 75, 1180 Uccle.${items.length ? ` Les ${items.length} produits de votre devis seront prêts.` : ""}`
+          ? t("Nous vous attendons rue du Doyenné 75, 1180 Uccle.") +
+            (items.length > 1
+              ? " " + t("Les {n} produits de votre devis seront prêts.", { n: items.length })
+              : items.length
+                ? " " + t("Le produit de votre devis sera prêt.")
+                : "")
           : undefined,
       blocks: [
         ...(answer ? [{ kind: "quote" as const, text: answer, by: "Mikado Pro" }] : []),
-        { kind: "button", label: "Voir mes visites", href: `${appUrl()}/app/showroom` },
+        { kind: "button", label: t("Voir mes visites"), href: `${appUrl()}/app/showroom` },
       ],
     });
     await sendMail({
