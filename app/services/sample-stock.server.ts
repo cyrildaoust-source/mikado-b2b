@@ -4,6 +4,9 @@ import { memo } from "./memo.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { demoProducts } from "./catalog.server";
 import {
+  KVADRAT,
+  KVADRAT_COLLECTIONS,
+  kvadratProposals,
   proposalsOf,
   stockKey,
   thumbsOf,
@@ -29,7 +32,12 @@ async function vendorProducts(admin: Admin | null, vendor: string): Promise<Cata
     return demoProducts
       .filter((p) => p.vendor === vendor)
       .map((p) => ({ title: p.title, productType: p.productType, options: p.options }));
-  return memo(`sample-stock:${vendor}`, 600000, async () => {
+  return productsMatching(admin, `sample-stock:${vendor}`, `vendor:${quoted(vendor)} AND -status:archived`);
+}
+
+/** Fiches d'une recherche Shopify, 1 500 au plus, gardées dix minutes. */
+function productsMatching(admin: Admin, key: string, query: string): Promise<CatalogLike[]> {
+  return memo(key, 600000, async () => {
     const out: CatalogLike[] = [];
     let after: string | null = null;
     for (let page = 0; page < PAGES; page++) {
@@ -46,7 +54,7 @@ async function vendorProducts(admin: Admin | null, vendor: string): Promise<Cata
             pageInfo { hasNextPage endCursor }
           }
         }`,
-        { query: `vendor:${quoted(vendor)} AND -status:archived`, after },
+        { query, after },
       );
       out.push(...data.products.nodes);
       if (!data.products.pageInfo.hasNextPage) break;
@@ -106,7 +114,16 @@ export function stockThumbs(admin: Admin | null, vendor: string, model: string):
 }
 
 export async function vendorProposals(admin: Admin | null, vendor: string): Promise<Proposal[]> {
+  if (vendor === KVADRAT) return kvadratProposals(await kvadratProducts(admin));
   return proposalsOf(await vendorProducts(admin, vendor), vendor);
+}
+
+/** Fiches de toutes marques qui proposent un tissu Kvadrat, gardées dix minutes. */
+async function kvadratProducts(admin: Admin | null): Promise<CatalogLike[]> {
+  if (!admin)
+    return demoProducts.map((p) => ({ title: p.title, productType: p.productType, options: p.options }));
+  const names = ["Kvadrat", ...KVADRAT_COLLECTIONS.filter((c) => !/\s/.test(c))];
+  return productsMatching(admin, "sample-stock:kvadrat", `(${names.join(" OR ")}) AND -status:archived`);
 }
 
 export function listStock(vendor?: string) {
@@ -173,7 +190,8 @@ export async function removeStock(id: number) {
 export async function stockForProduct(product: { vendor: string }) {
   return db.sampleStock
     .findMany({
-      where: { vendor: product.vendor },
+      // Les tissus Kvadrat valent sur les fiches de toutes les marques.
+      where: { vendor: { in: [product.vendor, KVADRAT] } },
       select: { vendor: true, model: true, finish: true, kind: true },
       take: 5000,
     })
