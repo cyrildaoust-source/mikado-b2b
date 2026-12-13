@@ -514,7 +514,7 @@
   }
   .pro-app .pro-nav.pro-nav .nav-collapse:hover,
   .pro-app .pro-nav.pro-nav .pro-brand:hover {
-    background: #eceef2;
+    background: var(--ground);
     color: var(--ink);
   }
 
@@ -609,7 +609,7 @@
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
   .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover {
-    background: #eceef2;
+    background: var(--ground);
     color: var(--ink);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
@@ -654,7 +654,7 @@
   }
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
   .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
-    background: #eceef2;
+    background: var(--ground);
   }
   .pro-app .pro-nav.pro-nav .account-initials {
     flex: none;
@@ -839,7 +839,7 @@
   }
   .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
   .pro-nav.menu-open .nav-sub a:not(.active):hover {
-    background: #eceef2;
+    background: var(--ground);
   }
   .pro-nav.menu-open .pro-nav-links > a.active,
   .pro-nav.menu-open .nav-sub a.active {
@@ -859,7 +859,7 @@
     left: 0;
     right: auto;
     width: 300px;
-    height: calc(100dvh - 64px);
+    height: calc(100svh - 64px);
     align-content: start;
     border-left: 0;
     border-right: 1px solid var(--line-strong);
@@ -1214,7 +1214,7 @@ html:has(dialog.photo-viewer[open]) {
    page (son pied « Ouvrir le devis » passait sous le bord du cadre). */
 .product-layout.with-quote > .quote-panel {
   top: 24px;
-  max-height: calc(100dvh - 200px);
+  max-height: calc(100svh - 200px);
 }
 /* Tiroir « Menu » ouvert : au-dessus de la barre du bas du catalogue. */
 .pro-app .pro-nav.menu-open {
@@ -1238,14 +1238,14 @@ html:has(dialog.photo-viewer[open]) {
 /* Listes « Marques » et « Familles » : jamais plus hautes que l'écran. */
 @media (max-width: 700px) {
   .brand-picker-list {
-    max-height: min(52dvh, 360px);
+    max-height: min(52svh, 360px);
   }
 }
 /* Pied de page en bas du cadre quand la page est courte. */
 .pro-app {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: 100svh;
 }
 .pro-app > main {
   flex: 1 0 auto;
@@ -1633,7 +1633,7 @@ button.mood-photo:not(:disabled) {
    jusqu'à 1000 px de large. */
 @media (max-width: 1000px) {
   .brand-picker-list {
-    max-height: min(52dvh, 360px);
+    max-height: min(52svh, 360px);
   }
 }
 /* Pied d'une ligne de produit : « Organiser » reste sur la rangée à 1280 px. */

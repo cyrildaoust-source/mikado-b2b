@@ -17,6 +17,8 @@ import {
 } from "../services/auth.server";
 import { pageTitle, APP_NAME } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
+import { secouer } from "../lib/mouvement";
+import { useEffect, useRef } from "react";
 
 export const meta = () => [{ title: pageTitle("Connexion") }];
 
@@ -51,24 +53,39 @@ export default function Connexion() {
   const { next } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
+  // Refus : les deux champs se secouent brièvement, à chaque essai.
+  const fields = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result?.error) secouer(fields.current);
+  }, [result]);
+  const invalid = result?.error ? true : undefined;
   return (
     <main className="auth-page">
       <Form method="post" className="auth-card">
         <p className="auth-brand">{APP_NAME}</p>
         <h1>Connexion</h1>
         <input type="hidden" name="next" value={next} />
-        <label>
-          E-mail
-          <input name="email" type="email" autoComplete="username" required />
-        </label>
-        <label>
-          Mot de passe
-          <PasswordField
-            name="password"
-            autoComplete="current-password"
-            required
-          />
-        </label>
+        <div className="auth-fields" ref={fields}>
+          <label>
+            E-mail
+            <input
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+              aria-invalid={invalid}
+            />
+          </label>
+          <label>
+            Mot de passe
+            <PasswordField
+              name="password"
+              autoComplete="current-password"
+              required
+              aria-invalid={invalid}
+            />
+          </label>
+        </div>
         <p className="auth-help">
           <a href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
         </p>

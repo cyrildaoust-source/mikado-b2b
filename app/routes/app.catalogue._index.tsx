@@ -41,6 +41,7 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
+import { marquerChargee, useChangement } from "../lib/mouvement";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -336,6 +337,7 @@ export default function Catalogue() {
     if (undoer.data?.ok) setAdded(null);
   }, [undoer.data]);
   // Le bandeau « … ajouté · Annuler » reste 10 s, en pause sous la souris.
+  const totalBump = useChangement(openQuote?.total);
   const addedPause = useAutoDismiss(
     added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
     () => setAdded(null),
@@ -654,6 +656,7 @@ export default function Catalogue() {
                   )}
                   {p.image ? (
                     <img
+                      ref={marquerChargee}
                       src={sized(p.image, 600)}
                       srcSet={widths(p.image, [300, 450, 600])}
                       sizes="(max-width: 820px) 46vw, 300px"
@@ -900,7 +903,10 @@ export default function Catalogue() {
           </span>
           {openQuote && (
             <span className="dock-total">
-              <strong>{money(openQuote.total)}</strong>
+              {/* Chaque ajout fait réagir le total : on voit où le produit est allé. */}
+              <strong key={totalBump} className={totalBump ? "is-change" : undefined}>
+                {money(openQuote.total)}
+              </strong>
               <small>HTVA</small>
             </span>
           )}

@@ -226,7 +226,7 @@ dialog.presentation-dialog[open] {
   display: flex;
   flex-direction: column;
   width: min(1050px, calc(100vw - 32px));
-  height: min(var(--presentation-height, 690px), calc(100dvh - 32px));
+  height: min(var(--presentation-height, 690px), calc(100svh - 32px));
   max-height: none;
   overflow: hidden;
 }

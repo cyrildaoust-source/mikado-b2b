@@ -12,7 +12,7 @@ body:has(.mbe) {
   scrollbar-gutter: auto;
 }
 .pro-app.pro-app-editor {
-  min-height: 100dvh;
+  min-height: 100svh;
 }
 .pro-app.pro-app-editor > main.mbe {
   width: auto;
@@ -663,8 +663,8 @@ body:has(.mbe) {
 }
 .mbe-crop-area {
   position: relative;
-  width: min(100%, calc(58dvh * var(--r, 1)));
-  max-height: 58dvh;
+  width: min(100%, calc(58svh * var(--r, 1)));
+  max-height: 58svh;
   touch-action: none;
   user-select: none;
 }
@@ -862,7 +862,7 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     visibility: visible;
-    height: var(--mbe-sheet, 42dvh);
+    height: var(--mbe-sheet, 42svh);
     border-top: 1px solid var(--line);
     border-right: 0;
     border-radius: 14px 14px 0 0;
@@ -988,7 +988,7 @@ body:has(.mbe) {
   .mbe .mbe-more > div {
     right: 0;
     left: auto;
-    max-height: 60dvh;
+    max-height: 60svh;
     overflow: auto;
   }
 }
@@ -1173,7 +1173,7 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     /* Par défaut, la planche et ses pages restent entières au-dessus. */
-    height: var(--mbe-sheet, max(140px, calc(100dvh - var(--nav-h) - 52px - 45px - 130px - 56.25vw)));
+    height: var(--mbe-sheet, max(140px, calc(100svh - var(--nav-h) - 52px - 45px - 130px - 56.25vw)));
   }
   .mbe.mbe-library-closed .mbe-library {
     height: auto;

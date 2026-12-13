@@ -800,6 +800,28 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
   et « Ouvrir le devis ». Sur téléphone, le message d'ajout s'affiche au-dessus.
 - Une liste sans cadre (sections de l'accueil, tableaux) n'a pas de coin arrondi :
   un coin arrondi qui masque ce qui dépasse rogne les lettres posées au bord.
+- Mouvements (Cyril, 13/12/2026, conseils retenus parmi 56) : `app/styles/mouvement.css`,
+  chargée en dernier, et `app/lib/mouvement.ts`. Courts et discrets, tous coupés par
+  le réglage « réduire les animations » du système (`tests/mouvement.test.ts`) :
+  - bandeau passager (« Ajouté · Annuler », « Modification appliquée », mood board) :
+    entrée en 200 ms, sortie en 120 ms (`useAutoDismiss` pose `data-sortie`) ;
+  - menu (`.action-menu`, `.brand-picker`) : il se déploie depuis son bouton, vers le
+    haut dans la barre du bas du catalogue ;
+  - silhouettes : photos du catalogue tant qu'elles chargent (`data-charge`), cartes du
+    volet catalogue du devis et lignes du choix de produits pendant la première recherche,
+    puis fondu à peine flou ;
+  - bouton `aria-busy="true"` : petit indicateur devant son libellé ; « Créer la version
+    PDF » affiche les étapes du serveur (relecture des prix, version, mise en page) ;
+  - proposition tout juste acceptée : la coche du bandeau se dessine une fois ;
+  - total de la barre du bas du catalogue : il réagit à chaque ajout ;
+  - connexion refusée : les deux champs se secouent ; inscription refusée : le message.
+- Couleurs d'état (13/12/2026) : un seul rouge (`--error` = `--danger`, `#b42318`) et un
+  vert sourd (`--ok` `#2f6b4a`), accordés aux gris chauds et au bleu Mikado. Hauteurs
+  plein écran en `svh` : elles ne bougent plus quand la barre d'adresse du téléphone
+  apparaît ou disparaît.
+- Aperçu des liens (13/12/2026) : la proposition au client donne vendeur et numéro, sans
+  prix ni image ; l'inscription et le lien de parrainage donnent titre, accroche et
+  `public/apercu-lien.png` (`app/domain/link-preview.ts`).
 
 ### Contrôle visuel avant mise en ligne
 

@@ -3,6 +3,7 @@ import { FranchiseContext } from "./quote/Margin";
 import { liste } from "../lib/liste";
 import { clientLeadText } from "../domain/lead-time";
 import { useAutoDismiss } from "./useAutoDismiss";
+import { useEtapes } from "../lib/mouvement";
 import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
@@ -131,6 +132,13 @@ function fromCustomer(d: QuoteState, c: Customer): QuoteState {
     billingSame: true,
   };
 }
+
+/** Étapes de « Créer la version PDF », dans l'ordre où le serveur les fait. */
+const PREPARE_STEPS = [
+  "Relecture des prix du catalogue…",
+  "Enregistrement de la version…",
+  "Mise en page du PDF…",
+];
 
 export default function Editor({
   q,
@@ -263,6 +271,11 @@ export default function Editor({
   // PDF demandé sans client : on ajoute le client, puis l'aperçu revient.
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
   const busy = navigation.state !== "idle" || working,
+    // Création de la version PDF : les étapes du serveur, dans l'ordre
+    // (relecture des prix, version figée, rendu), au lieu d'une attente muette.
+    preparing =
+      navigation.state === "submitting" &&
+      navigation.formData?.get("intent") === "prepare",
     legacy = s.schemaVersion === 1,
     locked =
       legacy ||
@@ -271,6 +284,7 @@ export default function Editor({
         q.conversion?.status || "",
       ),
     sections = quoteSections(s, { empty: true });
+  const prepareStep = useEtapes(preparing, PREPARE_STEPS, 1800);
   // Vérification du devis (Cyril, 10/12/2026) : prix du catalogue relus à
   // l'ouverture d'un devis modifiable ; le bandeau dit ce qui a changé.
   const checker = useQuoteCheck(q.id, s, !locked);
@@ -1860,6 +1874,7 @@ export default function Editor({
           </details>
           <button
             disabled={busy}
+            aria-busy={working || undefined}
             onClick={ready && !dirty ? () => download(q.version) : prepare}
             // PDF prêt : « Créer le lien » devient la seule action bleue de
             // l'écran (audit du 11/12/2026).
@@ -1868,7 +1883,9 @@ export default function Editor({
             }
           >
             {working
-              ? "Préparation…"
+              ? pdfWait
+                ? "Mise en page…"
+                : "Préparation…"
               : ready && !dirty
                 ? "Télécharger le PDF"
                 : "Préparer le PDF"}
@@ -2563,10 +2580,11 @@ export default function Editor({
               <button
                 className="primary"
                 disabled={busy || locked || !fiscal.complete}
+                aria-busy={busy || undefined}
                 onClick={() => send("prepare")}
               >
                 {busy
-                  ? "Vérification et génération…"
+                  ? prepareStep
                   : ready && !dirty
                     ? "Vérifier cette version"
                     : "Créer la version PDF"}

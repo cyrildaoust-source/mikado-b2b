@@ -2,6 +2,9 @@ import { Form, useActionData, useNavigation } from "react-router";
 import { APP_NAME } from "../../domain/brand";
 import type { SignupResult } from "../../services/signup.server";
 import { Optional } from "../Optional";
+import { secouer } from "../../lib/mouvement";
+import { SIGNUP_LEAD } from "../../domain/link-preview";
+import { useEffect, useRef } from "react";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { MIKADO_CONTACT } from "../../domain/seller";
 
@@ -67,6 +70,11 @@ export function SignupPage({
   inviter?: { host: string; firm: string | null };
 }) {
   const result = useActionData<SignupResult>();
+  // Refus : le message se secoue brièvement, à chaque essai.
+  const refusal = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (result && "error" in result) secouer(refusal.current);
+  }, [result]);
   const busy = useNavigation().state !== "idle";
   return (
     <main className="ref-landing">
@@ -88,8 +96,7 @@ export function SignupPage({
               : `${APP_NAME}, l'outil des architectes`}
           </h1>
           <p className="ref-landing-lead">
-            Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la
-            commande et la livraison.
+            {SIGNUP_LEAD}
           </p>
           <ul className="signup-perks">
             {perks(discount).map((p) => (
@@ -220,7 +227,7 @@ export function SignupPage({
                 </span>
               </label>
               {result && "error" in result && (
-                <p role="alert" className="error">
+                <p role="alert" className="error" ref={refusal}>
                   {result.error}
                 </p>
               )}

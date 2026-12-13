@@ -38,6 +38,14 @@
   --brass-bg: var(--mikado-soft);
   --danger: #b42318;
   --danger-soft: #fdf0ee;
+  /* Couleurs d'état accordées à la palette (13/12/2026) : un seul rouge,
+     celui des suppressions, et un vert sourd qui va avec les gris chauds et
+     le bleu Mikado. Avant : un rouge framboise pour les erreurs à côté du
+     rouge brique des suppressions, et un vert vif. */
+  --error: var(--danger);
+  --error-bg: var(--danger-soft);
+  --ok: #2f6b4a;
+  --ok-bg: #e9f2ec;
 
   --pill: 999px;
   --radius-field: 10px;
@@ -690,7 +698,7 @@ button.product-photo-open img {
 dialog.photo-viewer {
   width: 100vw;
   max-width: none;
-  height: 100dvh;
+  height: 100svh;
   max-height: none;
   margin: 0;
   padding: 0;
@@ -737,7 +745,7 @@ dialog.photo-viewer::backdrop {
 }
 .photo-viewer-stage img {
   max-width: 100%;
-  max-height: min(100%, calc(100dvh - 200px));
+  max-height: min(100%, calc(100svh - 200px));
   object-fit: contain;
 }
 .photo-viewer .photo-viewer-nav {

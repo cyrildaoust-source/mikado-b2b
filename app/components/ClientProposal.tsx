@@ -234,6 +234,17 @@ export function ClientProposal({
   useEffect(() => {
     if (pending) pendingNote.current?.focus();
   }, [pending]);
+  // Accord tout juste confirmé (page de confirmation) : la coche se dessine.
+  // Une visite plus tard la montre déjà tracée.
+  const [freshAccord, setFreshAccord] = useState(false);
+  useEffect(() => {
+    try {
+      const key = `mikado-accord:${window.location.pathname}`;
+      if (!sessionStorage.getItem(key)) return;
+      sessionStorage.removeItem(key);
+      setFreshAccord(true);
+    } catch {}
+  }, []);
   const wasLocked = useRef(locked);
   useEffect(() => {
     if (locked && !wasLocked.current) {
@@ -279,6 +290,14 @@ export function ClientProposal({
         {decision && (
           <div className="cp-accepted" role="status" tabIndex={-1} ref={banner}>
             <p>
+              <svg
+                className={`cp-accepted-coche${freshAccord ? " is-nouvelle" : ""}`}
+                viewBox="0 0 20 20"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="9" />
+                <path d="M6 10.5l2.6 2.6L14 7.6" />
+              </svg>
               Proposition acceptée par {decision.name} le{" "}
               {stamp(decision.acceptedAt)} (heure de Bruxelles).{" "}
               {decision.confirmedAt
