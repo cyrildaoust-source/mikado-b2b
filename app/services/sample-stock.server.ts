@@ -2,6 +2,7 @@ import db from "../db.server";
 import { HAY, hayProposals } from "../domain/hay-samples";
 import { audit } from "./audit-log.server";
 import { memo } from "./memo.server";
+import { cached } from "./read-cache.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { demoProducts } from "./catalog.server";
 import {
@@ -24,7 +25,7 @@ import {
  * rien y écrire. Les architectes voient le résultat.
  */
 
-const PAGES = 15; // 1 500 fiches par marque au plus
+const PAGES = 6; // 1 500 fiches par marque au plus, 250 par page
 
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
 
@@ -51,7 +52,7 @@ function productsMatching(admin: Admin, key: string, query: string): Promise<Cat
       } = await gql(
         admin,
         `query SampleStockProducts($query: String!, $after: String) {
-          products(first: 100, after: $after, query: $query, sortKey: TITLE) {
+          products(first: 250, after: $after, query: $query, sortKey: TITLE) {
             nodes { title productType options { name values } }
             pageInfo { hasNextPage endCursor }
           }
@@ -85,7 +86,7 @@ type ThumbNode = {
  */
 export function stockThumbs(admin: Admin | null, vendor: string, model: string): Promise<Map<string, string>> {
   if (!admin) return Promise.resolve(new Map());
-  return memo(`sample-thumbs:${vendor}|${model.toLowerCase()}`, 3600000, async () => {
+  const entries = cached(`samples:thumbs:${vendor}|${model.toLowerCase()}`, 6 * 3600000, async () => {
     const data: { products: { nodes: ThumbNode[] } } = await gql(
       admin,
       `query SampleStockThumbs($query: String!) {
@@ -111,14 +112,20 @@ export function stockThumbs(admin: Admin | null, vendor: string, model: string):
         image: v.media.nodes[0]?.preview?.image?.url ?? "",
       })),
     }));
-    return thumbsOf(products, vendor, model);
+    return [...thumbsOf(products, vendor, model)];
   });
+  return entries.then((e) => new Map(e));
 }
 
 export async function vendorProposals(admin: Admin | null, vendor: string): Promise<Proposal[]> {
-  if (vendor === KVADRAT) return kvadratProposals(await kvadratProducts(admin));
   if (norm(vendor) === norm(HAY)) return hayProposals();
-  return proposalsOf(await vendorProducts(admin, vendor), vendor);
+  const read = async () =>
+    vendor === KVADRAT
+      ? kvadratProposals(await kvadratProducts(admin))
+      : proposalsOf(await vendorProducts(admin, vendor), vendor);
+  // Liste gardée en base une heure, pour toutes les instances : la relire
+  // demande jusqu'à six pages de fiches Shopify.
+  return admin ? cached(`samples:proposals:${vendor}`, 3600000, read) : read();
 }
 
 /** Fiches de toutes marques qui proposent un tissu Kvadrat, gardées dix minutes. */
@@ -202,40 +209,34 @@ export async function stockForProduct(product: { vendor: string }) {
 }
 
 /**
- * Ce que Cyril a dit avoir en main le 12/12/2026 : toutes les cartes de tissu
- * Vitra et tous les échantillons Fermob (Vlaemynck compris, vendu sous Fermob).
- * Appliqué une seule fois par marque, à la première ouverture de la page par
- * Mikado Deco ; ensuite la liste se corrige à la main comme le reste.
+ * Remise à zéro du 13/12/2026. Le 12/12, toutes les cartes de tissu Vitra et
+ * tous les échantillons Fermob avaient été cochés d'office. Cyril, le 13/12 à
+ * 16 h 50 : « pars du principe que je n'en ai aucun », il encode lui-même ce
+ * qu'il a. Les coches d'avant sa demande s'effacent une seule fois ; la liste
+ * effacée reste dans le journal (samples.stock.reset) pour la remettre au
+ * besoin. Ce qu'il coche ensuite ne bouge plus.
  */
-const PRESETS: { vendor: string; keep: (p: Proposal) => boolean }[] = [
-  { vendor: "Vitra", keep: (p) => p.kind === "carte" },
-  { vendor: "Fermob", keep: () => true },
-];
+const RESET_BEFORE = new Date("2026-12-13T15:50:07Z");
 
-export async function applyPresets(admin: Admin | null) {
-  if (!admin) return;
-  for (const preset of PRESETS) {
-    const done = await db.auditLog.findFirst({
-      where: { kind: "samples.stock.preset", ref: preset.vendor },
-      select: { id: true },
-    });
-    if (done) continue;
-    const proposals = await vendorProposals(admin, preset.vendor).catch(() => null);
-    if (!proposals?.length) continue;
-    const add = proposals.filter(preset.keep);
-    await db.sampleStock.createMany({
-      data: add.map((p) => ({
-        vendor: preset.vendor,
-        model: p.model,
-        finish: p.finish,
-        kind: p.kind,
-        group: p.group,
-        key: stockKey(p.model, p.finish),
-      })),
-      skipDuplicates: true,
-    });
-    await audit({ kind: "samples.stock.preset", ref: preset.vendor, detail: { added: add.length } });
+let resetDone = false;
+
+export async function resetOnce() {
+  if (resetDone) return;
+  const done = await db.auditLog.findFirst({ where: { kind: "samples.stock.reset" }, select: { id: true } });
+  if (done) {
+    resetDone = true;
+    return;
   }
+  const rows = await db.sampleStock.findMany({
+    where: { createdAt: { lt: RESET_BEFORE } },
+    select: { id: true, vendor: true, model: true, finish: true, kind: true, group: true, reference: true, note: true },
+  });
+  await db.sampleStock.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+  await audit({
+    kind: "samples.stock.reset",
+    detail: { removed: rows.length, rows: JSON.stringify(rows.map(({ id: _, ...r }) => r)) },
+  });
+  resetDone = true;
 }
 
 /**

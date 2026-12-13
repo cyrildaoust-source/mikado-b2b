@@ -32,6 +32,7 @@ import {
   moveSampleRequest,
 } from "../services/samples.server";
 import { listStock } from "../services/sample-stock.server";
+import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 
@@ -56,22 +57,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
     listStock().catch(() => []),
   ]);
   const now = new Date();
-  // Échantillons en main (12/12/2026) : résumé par marque et par groupe, sur
-  // cette page aussi, pour qu'on les voie sans ouvrir la liste à cocher.
-  const inStore = new Map<string, Map<string, number>>();
-  for (const r of stock) {
-    const groups = inStore.get(r.vendor) ?? new Map<string, number>();
-    const g = r.group || r.model || "Finitions";
-    groups.set(g, (groups.get(g) ?? 0) + 1);
-    inStore.set(r.vendor, groups);
-  }
   return {
     admin,
-    inStore: [...inStore].map(([vendor, groups]) => ({
-      vendor,
-      total: [...groups.values()].reduce((a, b) => a + b, 0),
-      groups: [...groups].map(([name, count]) => ({ name, count })),
-    })),
+    // Échantillons en main : la liste entière, rangée à l'écran par marque puis
+    // par famille de matière (StockBrowser).
+    inStore: stock.map((r) => ({ vendor: r.vendor, model: r.model, finish: r.finish, kind: r.kind, group: r.group, note: r.note })),
     created: new URL(request.url).searchParams.get("envoyee"),
     requests: rows.map((r) => ({
       id: r.id,
@@ -238,30 +228,10 @@ export default function Echantillons() {
             )}
           </section>
         ) : (
-          <div className="list-card stock-summary">
-            {inStore.map((v) => (
-              <div key={v.vendor} className="stock-summary-row">
-                <div className="stock-summary-head">
-                  <h3>{v.vendor}</h3>
-                  <span className="muted">{tx("{total} en main", { total: v.total })}</span>
-                  <Link
-                    to={`/app/echantillons/magasin${admin ? `?marque=${encodeURIComponent(v.vendor)}` : ""}`}
-                    className="text-button"
-                  >
-                    {admin ? t("Modifier") : t("Voir le détail")}
-                  </Link>
-                </div>
-                <p>
-                  {v.groups.map((g, i) => (
-                    <span key={g.name}>
-                      {i > 0 && " · "}
-                      {g.name} <span className="muted">({g.count})</span>
-                    </span>
-                  ))}
-                </p>
-              </div>
-            ))}
-          </div>
+          <StockBrowser
+            rows={inStore}
+            editHref={admin ? (v) => `/app/echantillons/magasin?marque=${encodeURIComponent(v)}` : undefined}
+          />
         )}
       </section>
     </main>

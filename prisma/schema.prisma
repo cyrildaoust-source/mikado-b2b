@@ -1005,3 +1005,11 @@ model SampleStock {
   @@unique([vendor, key])
   @@index([vendor])
 }
+
+/// Cache partagé des lectures Shopify lentes (13/12/2026), en JSON : liste à
+/// cocher des échantillons par marque, vignettes. Voir services/read-cache.server.ts.
+model ReadCache {
+  key   String   @id
+  value String
+  at    DateTime @default(now())
+}

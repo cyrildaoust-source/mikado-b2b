@@ -390,3 +390,39 @@ export function thumbUrl(r: { vendor: string; model: string; finish: string; kin
   if (vitra && !r.model && r.group) q.set("groupe", r.group);
   return `/app/echantillons/vignette?${q}`;
 }
+
+/**
+ * Famille de matière d'un échantillon (13/12/2026, Cyril : « subdiviser par
+ * type de matériaux, genre tissus, bois, métal ou autre »). Tirée du type
+ * d'échantillon et du nom de son groupe ; « Autres » quand rien ne parle.
+ */
+export const MATERIAL_FAMILIES = ["Tissus", "Cuirs", "Tapis", "Bois", "Métal", "Plastiques", "Couleurs", "Autres"] as const;
+export type MaterialFamily = (typeof MATERIAL_FAMILIES)[number];
+
+export function materialFamily(r: { group: string; model: string; kind: string }): MaterialFamily {
+  const g = norm(`${r.group} ${r.model}`);
+  if (/cuir|leather|peau|sheepskin/.test(g)) return "Cuirs";
+  if (r.kind === "morceau" || /tapis|rug|kelim/.test(g)) return "Tapis";
+  if (r.kind === "carte" || /tissu|textile|fabric|velours|laine|lin\b|coton|rideau|revetement|coussin/.test(g)) return "Tissus";
+  if (/bois|placage|hetre|chene|frene|noyer|pin\b|teck|erable|bouleau|valchromat|contreplaque/.test(g)) return "Bois";
+  if (/metal|acier|alu|chrom|laiton|inox|fer\b|cuivre|bronze/.test(g)) return "Métal";
+  if (/plastique|polypropylene|abs\b|polyamide|polycarbonate|resine/.test(g)) return "Plastiques";
+  if (/couleur|coloris|teinte|laque|peinture|nuancier/.test(g)) return "Couleurs";
+  return "Autres";
+}
+
+/** Lignes rangées par famille de matière, dans l'ordre de MATERIAL_FAMILIES, puis par groupe. */
+export function byFamily<R extends { group: string; model: string; kind: string }>(rows: R[]) {
+  const out = new Map<MaterialFamily, Map<string, R[]>>();
+  for (const r of rows) {
+    const f = materialFamily(r);
+    const groups = out.get(f) ?? new Map<string, R[]>();
+    const g = r.group || r.model || "Finitions";
+    groups.set(g, [...(groups.get(g) ?? []), r]);
+    out.set(f, groups);
+  }
+  return MATERIAL_FAMILIES.filter((f) => out.has(f)).map((f) => {
+    const groups = [...out.get(f)!];
+    return { family: f, count: groups.reduce((n, [, rs]) => n + rs.length, 0), groups };
+  });
+}
