@@ -391,8 +391,9 @@ test("contresignature et réouverture simultanées : une seule transition", asyn
   }
 });
 
-// Audit, constat 29 : sans paiement, livraison ni adresse, seul un accord de
-// principe est possible, même par requête directe.
+// Audit, constat 29 : sans paiement ni date de livraison, seul un accord de
+// principe est possible, même par requête directe. L'adresse de livraison ne
+// bloque plus : elle se donne avec l'accord (Cyril, 13/12/2026, test suivant).
 test("conditions essentielles manquantes : pas d'acceptation ferme", async () => {
   const { u, q } = await setup();
   const raw = JSON.parse((await db.revision.findFirstOrThrow({ where: { quoteId: q.id } })).state);
@@ -401,12 +402,39 @@ test("conditions essentielles manquantes : pas d'acceptation ferme", async () =>
   await publishQuote(shop, q2.id, 1, null);
   await db.revision.update({ where: { quoteId_version: { quoteId: q2.id, version: 1 } }, data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") } });
   const { token } = await createShare(shop, q2.id, 1, u.id);
-  await assert.rejects(() => acceptProposal(token, form({})), /modalités de paiement, la date de livraison souhaitée, l'adresse de livraison/);
+  await assert.rejects(() => acceptProposal(token, form({})), /modalités de paiement, la date de livraison souhaitée restent/);
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q2.id } }), 0);
   // L'accord de principe passe par une remarque, sans engagement.
   const { sendFeedback } = await import("../../app/services/feedback.server");
   await sendFeedback(token, { name: "Anne Dupont", message: "D'accord sur le principe.", choices: "{}" });
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q2.id } })).status, "draft");
+});
+
+// Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis
+// sans adresse s'accepte ferme si le client la donne avec son accord. Elle est
+// gardée sur la décision et reportée dans le devis de travail.
+test("adresse de livraison donnée avec l'accord du client", async () => {
+  const { u, q } = await setup();
+  const raw = JSON.parse((await db.revision.findFirstOrThrow({ where: { quoteId: q.id } })).state);
+  const noAddress = { ...raw, shipping: { ...raw.shipping, address1: "", city: "", zip: "" } };
+  const q2 = await createQuote(shop, noAddress, u.id);
+  await publishQuote(shop, q2.id, 1, null);
+  await db.revision.update({ where: { quoteId_version: { quoteId: q2.id, version: 1 } }, data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") } });
+  const { token } = await createShare(shop, q2.id, 1, u.id);
+  await assert.rejects(() => acceptProposal(token, form({})), (e: Error & { field?: string }) => e.field === "shipAddress1");
+  await assert.rejects(
+    () => acceptProposal(token, form({}, { shipAddress1: "Rue 1", shipZip: "12", shipCity: "Uccle" })),
+    (e: Error & { field?: string }) => e.field === "shipZip",
+  );
+  assert.equal(await db.quoteDecision.count({ where: { quoteId: q2.id } }), 0);
+  await acceptProposal(token, form({}, { shipAddress1: "Avenue Brugmann 12", shipZip: "1180", shipCity: "Uccle", shipCountry: "BE" }));
+  const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q2.id } });
+  assert.equal(JSON.parse(d.deliveryAddress!).city, "Uccle");
+  const working = JSON.parse((await db.quote.findUniqueOrThrow({ where: { id: q2.id } })).state);
+  assert.equal(working.shipping.address1, "Avenue Brugmann 12");
+  // La révision figée (PDF) ne change pas.
+  const frozen = JSON.parse((await db.revision.findFirstOrThrow({ where: { quoteId: q2.id } })).state);
+  assert.equal(frozen.shipping.address1, "");
 });
 
 // Audit, constats 31 et 24 : scénario de référence. Le client retient le

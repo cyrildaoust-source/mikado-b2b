@@ -26,7 +26,17 @@ test("devis payé : archiver puis restaurer ne rouvre pas le brouillon", async (
   await publishQuote(shop, q.id, 1, null);
   await db.revision.update({ where: { quoteId_version: { quoteId: q.id, version: 1 } }, data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") } });
   const me = { id: u.id, role: "architect", name: "Archi" };
-  const order = { firstName: "A", lastName: "T", terms: "on", firm: "on" };
+  // Devis sans adresse : elle se donne en commandant (Cyril, 13/12/2026).
+  const order = {
+    firstName: "A",
+    lastName: "T",
+    terms: "on",
+    firm: "on",
+    shipAddress1: "Avenue Brugmann 12",
+    shipZip: "1180",
+    shipCity: "Uccle",
+    shipCountry: "BE",
+  };
   const seal = (await directOrderPreview(shop, q.id, 1, u.id))!.seal;
   const d = await orderDirect(shop, q.id, 1, me, { ...order, seal });
   await markInvoiced(shop, d.id, null, "2027-01-31", 0);

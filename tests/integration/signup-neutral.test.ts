@@ -1,4 +1,5 @@
 import test from "node:test";
+import { PHONE_MESSAGE } from "../../app/domain/form-messages";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { handleSignup } from "../../app/services/signup.server";
@@ -52,9 +53,12 @@ test("inscription : sans la case des conditions d'utilisation, rien n'est enregi
     headers: { origin: "https://pro.example", "x-real-ip": "10.9.0.9", "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ firstName: "Léa", lastName: "Test", profession: "architecte", firm: "Atelier", email, vat: vat(), phone: "0470 00 00 00" }),
   });
-  assert.deepEqual(await handleSignup(r, null), {
-    error: "Acceptez les conditions d'utilisation pour créer votre accès.",
-  });
+  // L'erreur nomme son champ et renvoie les réponses (Cyril, 13/12/2026).
+  const refused = await handleSignup(r, null);
+  assert.ok("error" in refused);
+  assert.equal(refused.error, "Cochez la case des conditions d'utilisation pour créer votre accès.");
+  assert.equal(refused.field, "terms");
+  assert.equal(refused.values?.firm, "Atelier");
   assert.equal(await db.referralRequest.count({ where: { email } }), 0);
 });
 
@@ -69,8 +73,24 @@ test("inscription : profession et téléphone exigés (Cyril, 13/12/2026)", asyn
       }),
       null,
     );
-  assert.deepEqual(await send({ phone: "0470000000" }), { error: "Dites-nous quelle est votre profession." });
-  assert.deepEqual(await send({ phone: "0470000000", profession: "autre" }), { error: "Précisez votre profession." });
-  assert.deepEqual(await send({ profession: "decorateur" }), { error: "Indiquez votre numéro de téléphone." });
+  // Erreur, champ visé et réponses gardées (Cyril, 13/12/2026).
+  const refusal = async (extra: Record<string, string>) => {
+    const r = await send(extra);
+    assert.ok("error" in r);
+    assert.equal(r.values?.firstName, "Léa");
+    return { error: r.error, field: r.field };
+  };
+  assert.deepEqual(await refusal({ phone: "0470000000" }), {
+    error: "Dites-nous quelle est votre profession.",
+    field: "profession",
+  });
+  assert.deepEqual(await refusal({ phone: "0470000000", profession: "autre" }), {
+    error: "Précisez votre profession.",
+    field: "professionOther",
+  });
+  assert.deepEqual(await refusal({ profession: "decorateur" }), {
+    error: PHONE_MESSAGE,
+    field: "phone",
+  });
   assert.equal(await db.referralRequest.count({ where: { email } }), 0);
 });
