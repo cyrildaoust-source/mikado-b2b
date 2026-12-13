@@ -320,10 +320,14 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
 /**
  * Lien de la vignette d'un échantillon, ou "" sans photo possible. Vitra a sa
  * bibliothèque couleurs et matières : tissus, cuirs et finitions y ont leur
- * photo d'échantillon. Ailleurs, seuls les tissus et tapis ont une vignette.
+ * photo d'échantillon ; Fermob, son nuancier. Ailleurs, seuls les tissus et tapis ont une vignette.
  */
 export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
   const vitra = norm(r.vendor) === "vitra";
+  if (norm(r.vendor) === "fermob") {
+    const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
+    return `/app/echantillons/vignette?${q}`;
+  }
   if (!vitra && (!r.model || (r.kind !== "carte" && r.kind !== "morceau"))) return "";
   const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
   if (vitra && !r.model && r.group) q.set("groupe", r.group);

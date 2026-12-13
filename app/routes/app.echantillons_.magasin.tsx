@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -7,6 +7,7 @@ import {
   useActionData,
   useLoaderData,
   useNavigation,
+  useFetcher,
   useSubmit,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -17,6 +18,8 @@ import { allVendors } from "../services/catalog.server";
 import {
   addStock,
   applyPresets,
+  holdMany,
+  releaseMany,
   listStock,
   removeStock,
   saveChecked,
@@ -38,8 +41,11 @@ import {
 } from "../domain/sample-stock";
 import { StockThumb } from "../components/samples/StockThumb";
 
-// Échantillons en main (11/12/2026) : Mikado Deco coche, marque par marque,
-// ce qu'il a au magasin ; les architectes voient la liste.
+// Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
+// ce qu'il a au magasin ; les architectes voient la liste. Refonte du
+// 13/12/2026 (Cyril : « moche », « je ne comprends rien à comment ajouter ») :
+// deux onglets, « Au magasin » et « Ajouter », une carte par échantillon avec
+// sa vignette, un clic pour ajouter ou retirer, sans bouton Enregistrer.
 
 export const meta = () => [{ title: pageTitle("Échantillons au magasin") }];
 
@@ -145,6 +151,19 @@ export async function action({ request }: ActionFunctionArgs) {
       ok: `Liste ${vendor} enregistrée : ${r.added} ajouté${r.added > 1 ? "s" : ""}, ${r.removed} retiré${r.removed > 1 ? "s" : ""}.`,
     };
   }
+  if (intent === "hold" || intent === "release") {
+    if (!vendor) return data({ error: "Choisissez une marque." }, { status: 400 });
+    const items = parseChecked(form.get("items"));
+    if (intent === "release") {
+      const n = await releaseMany(vendor, items);
+      return { ok: n > 1 ? `${n} échantillons retirés.` : "Échantillon retiré." };
+    }
+    const shown = await vendorProposals(c.admin, vendor).catch(() => null);
+    if (!shown)
+      return data({ error: "Shopify n'a pas répondu. Réessayez dans un instant." }, { status: 503 });
+    const n = await holdMany(vendor, shown, items);
+    return { ok: n > 1 ? `${n} échantillons ajoutés.` : "Échantillon ajouté." };
+  }
   if (intent === "add") {
     const input = parseStockInput(Object.fromEntries(form));
     if (!input)
@@ -184,62 +203,112 @@ function groupBy<T>(items: T[], key: (t: T) => string) {
   return [...m];
 }
 
+/** Tissus, cuirs et tapis d'abord : ce sont les échantillons qu'on prête. */
+const isFabricGroup = (group: string, rows: { kind: string }[]) =>
+  rows.some((r) => r.kind === "carte" || r.kind === "morceau") ||
+  /tissu|revetement|coussin|cuir/.test(norm(group));
+
+const label = (r: { model: string; finish: string }) =>
+  r.finish === "—" ? r.model : r.finish;
+
+/** Carte d'un échantillon : grande vignette, nom, et l'action à un clic. */
+function SampleCard({
+  vendor,
+  r,
+  action,
+  onAction,
+  busy,
+}: {
+  vendor: string;
+  r: { model: string; finish: string; group: string; kind: string; note?: string };
+  action?: "add" | "remove";
+  onAction?: () => void;
+  busy?: boolean;
+}) {
+  const name = label(r);
+  return (
+    <li className={`stock-card${action === "remove" ? " is-held" : ""}`}>
+      <StockThumb src={thumbUrl({ ...r, vendor })} large />
+      <span className="stock-card-name" title={name}>
+        {name}
+      </span>
+      {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
+      {action && (
+        <button
+          type="button"
+          className={`stock-card-action ${action === "add" ? "is-add" : "is-remove"}`}
+          onClick={onAction}
+          disabled={busy}
+          aria-label={`${action === "add" ? "Ajouter" : "Retirer"} ${r.model ? `${r.model} ` : ""}${name}`}
+        >
+          {action === "add" ? "+ Ajouter" : "Retirer"}
+        </button>
+      )}
+    </li>
+  );
+}
+
 function AdminList({ d }: { d: AdminData }) {
-  const result = useActionData<{ ok?: string; error?: string }>();
+  const fetcher = useFetcher<{ ok?: string; error?: string }>();
+  const manualResult = useActionData<{ ok?: string; error?: string }>();
   const busy = useNavigation().state !== "idle";
   const submit = useSubmit();
   const k = (p: Proposal) => stockKey(p.model, p.finish);
-  const [checked, setChecked] = useState(
-    () => new Set(d.list.filter((r) => r.held).map(k)),
+  const base = useMemo(() => new Set(d.list.filter((r) => r.held).map(k)), [d.list]);
+  // Ce que l'écran montre tout de suite, avant la réponse du serveur.
+  const [held, setHeld] = useState(base);
+  useEffect(() => setHeld(base), [base]);
+  const [tab, setTab] = useState<"held" | "add">(() =>
+    d.list.some((r) => r.held) || d.manual.length ? "held" : "add",
   );
-  const [base, setBase] = useState(d.vendor + d.list.length);
-  // Nouvelle marque ou liste rechargée : les cases repartent de la base.
-  if (base !== d.vendor + d.list.length) {
-    setBase(d.vendor + d.list.length);
-    setChecked(new Set(d.list.filter((r) => r.held).map(k)));
-  }
   const [q, setQ] = useState("");
-  const [onlyHeld, setOnlyHeld] = useState(false);
-  const shown = useMemo(() => {
-    const words = norm(q).split(" ").filter(Boolean);
-    return d.list.filter((r) => {
-      if (onlyHeld && !checked.has(k(r))) return false;
-      const hay = norm(`${r.group} ${r.model} ${r.finish}`);
-      return words.every((w) => hay.includes(w));
-    });
-  }, [q, onlyHeld, d.list, checked]);
-  // Cartes de tissu et morceaux de tapis d'abord, ouverts ; les finitions
-  // ensuite, repliées (12/12/2026 : les tissus Vitra se perdaient en bas).
-  const isFabric = ([group, rows]: [string, Row[]]) =>
-    rows.some((r) => r.kind === "carte" || r.kind === "morceau") ||
-    /tissu|revetement|coussin/.test(norm(group));
-  const allGroups = groupBy(shown, (r) => r.group);
-  const fabricGroups = allGroups.filter(isFabric);
-  const otherGroups = allGroups.filter((g) => !isFabric(g));
-  const sections = [
-    { title: "Tissus et tapis", groups: fabricGroups, open: true },
-    {
-      title: "Finitions",
-      groups: otherGroups,
-      open: otherGroups.reduce((n, [, rows]) => n + rows.length, 0) <= 200,
-    },
-  ].filter((s) => s.groups.length);
-  const groups = allGroups;
-  const toggle = (rows: Row[], on: boolean) => {
-    const next = new Set(checked);
-    rows.forEach((r) => (on ? next.add(k(r)) : next.delete(k(r))));
-    setChecked(next);
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+  const say = (t: string) => {
+    setToast(t);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 3500);
   };
-  const changed = d.list.some((r) => r.held !== checked.has(k(r)));
+  const send = (intent: "hold" | "release", rows: Row[]) => {
+    const next = new Set(held);
+    rows.forEach((r) => (intent === "hold" ? next.add(k(r)) : next.delete(k(r))));
+    setHeld(next);
+    const fd = new FormData();
+    fd.set("intent", intent);
+    fd.set("vendor", d.vendor);
+    fd.set(
+      "items",
+      JSON.stringify(rows.map((r) => ({ model: r.model, finish: r.finish, group: r.group, kind: r.kind }))),
+    );
+    fetcher.submit(fd, { method: "post" });
+    const one = rows.length === 1 ? `${rows[0].model && rows[0].finish !== "—" ? `${rows[0].model} · ` : ""}${label(rows[0])}` : `${rows.length} échantillons`;
+    say(intent === "hold" ? `${one} ajouté au magasin.` : `${one} retiré du magasin.`);
+  };
+  const words = norm(q).split(" ").filter(Boolean);
+  const match = (r: Row) => {
+    const hay = norm(`${r.group} ${r.model} ${r.finish}`);
+    return words.every((w) => hay.includes(w));
+  };
+  const heldRows = d.list.filter((r) => held.has(k(r)) && match(r));
+  const addRows = d.list.filter((r) => !held.has(k(r)) && match(r));
+  const shown = tab === "held" ? heldRows : addRows;
+  const groups = groupBy(shown, (r) => r.group || r.model || "Finitions");
+  const fabricGroups = groups.filter(([g, rows]) => isFabricGroup(g, rows));
+  const otherGroups = groups.filter(([g, rows]) => !isFabricGroup(g, rows));
+  const sections = [
+    { title: "Tissus, cuirs et tapis", groups: fabricGroups },
+    { title: "Finitions", groups: otherGroups },
+  ].filter((s) => s.groups.length);
+  const heldCount = held.size + d.manual.length;
+  const error = fetcher.data?.error;
   return (
-    <main className="workspace samples-page stock-page">
+    <main className="workspace stock-page stock-admin">
       <header className="list-header">
         <div>
           <h1>Échantillons au magasin</h1>
           <p className="muted">
-            Cochez ce que vous avez en main. Les architectes voient la liste, et
-            la fiche du catalogue indique quand la finition choisie est au
-            magasin.
+            Ce que vous avez au magasin d'Uccle. Les architectes voient cette
+            liste. Un clic suffit pour ajouter ou retirer un échantillon.
           </p>
         </div>
         <Link to="/app/echantillons" className="button">
@@ -257,7 +326,7 @@ function AdminList({ d }: { d: AdminData }) {
             {d.vendors.map((v) => (
               <option key={v.name} value={v.name}>
                 {v.name}
-                {v.count ? ` (${v.count} en main)` : ""}
+                {v.count ? ` (${v.count} au magasin)` : ""}
               </option>
             ))}
           </select>
@@ -267,253 +336,173 @@ function AdminList({ d }: { d: AdminData }) {
         </noscript>
         {d.vendor && (
           <a
-            className="button"
+            className="text-button"
             href={`/app/echantillons/magasin/csv?marque=${encodeURIComponent(d.vendor)}`}
             download
           >
-            Télécharger la liste (Excel)
+            Exporter la liste (Excel)
           </a>
         )}
       </Form>
-      {result?.ok && (
-        <p className="samples-flash" role="status">
-          {result.ok}
-        </p>
-      )}
-      {result?.error && (
+      <div className="stock-tabs" role="tablist" aria-label="Échantillons">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "held"}
+          className={tab === "held" ? "is-on" : ""}
+          onClick={() => setTab("held")}
+        >
+          Au magasin <span>{heldCount}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "add"}
+          className={tab === "add" ? "is-on" : ""}
+          onClick={() => setTab("add")}
+        >
+          + Ajouter des échantillons <span>{d.list.length - held.size}</span>
+        </button>
+      </div>
+      {(error || manualResult?.error) && (
         <p className="error" role="alert">
-          {result.error}
+          {error || manualResult?.error}
         </p>
       )}
-      {d.unreadable ? (
+      {d.unreadable && (
         <p className="error" role="alert">
           Shopify n'a pas répondu pour {d.vendor}. Rechargez la page dans un
           instant.
         </p>
-      ) : !d.list.length ? (
-        <section className="list-card empty-state">
-          <p>
-            <strong>
-              Aucune couleur ni finition à proposer pour {d.vendor}.
-            </strong>
-          </p>
-          <p className="muted">Ajoutez vos échantillons à la main, plus bas.</p>
+      )}
+      <div className="stock-tools">
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={`Chercher dans ${d.vendor} : collection, couleur`}
+          aria-label="Chercher une collection ou une couleur"
+        />
+      </div>
+      {tab === "add" && (
+        <details className="stock-manual-add">
+          <summary>Un échantillon absent de la liste ? L'ajouter à la main</summary>
+          <Form method="post" className="stock-add">
+            <input type="hidden" name="intent" value="add" />
+            <input type="hidden" name="vendor" value={d.vendor} />
+            <label>
+              Collection ou modèle
+              <input name="model" maxLength={150} placeholder="Ex. Lucens" />
+            </label>
+            <label>
+              Couleur ou finition
+              <input name="finish" required maxLength={200} placeholder="Ex. Acier" />
+            </label>
+            <label>
+              Type
+              <select name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
+                {STOCK_KINDS.map((s) => (
+                  <option key={s} value={s}>
+                    {KIND_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Note
+              <input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
+            </label>
+            <button type="submit" disabled={busy || !d.vendor}>
+              Ajouter
+            </button>
+          </Form>
+        </details>
+      )}
+      {!shown.length && !(tab === "held" && d.manual.length) ? (
+        <section className="list-card empty-state stock-empty">
+          {q ? (
+            <p>Rien ne correspond à « {q} ».</p>
+          ) : tab === "held" ? (
+            <>
+              <p>
+                <strong>Aucun échantillon {d.vendor} au magasin pour l'instant.</strong>
+              </p>
+              <button type="button" onClick={() => setTab("add")}>
+                + Ajouter des échantillons
+              </button>
+            </>
+          ) : (
+            <p>
+              <strong>Tout le catalogue {d.vendor} est déjà au magasin.</strong>
+            </p>
+          )}
         </section>
       ) : (
-        <Form
-          method="post"
-          className="stock-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const fd = new FormData();
-            fd.set("intent", "save");
-            fd.set("vendor", d.vendor);
-            fd.set(
-              "checked",
-              JSON.stringify(
-                d.list
-                  .filter((r) => checked.has(k(r)))
-                  .map((r) => ({
-                    model: r.model,
-                    finish: r.finish,
-                    group: r.group,
-                    kind: r.kind,
-                  })),
-              ),
-            );
-            submit(fd, { method: "post", preventScrollReset: true });
-          }}
-        >
-          <div className="stock-tools">
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={`Chercher dans ${d.vendor} (modèle, couleur)`}
-              aria-label="Chercher un modèle ou une couleur"
-            />
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={onlyHeld}
-                onChange={(e) => setOnlyHeld(e.target.checked)}
-              />
-              Seulement ceux que j'ai
-            </label>
-            {shown.length > 0 && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={() =>
-                  toggle(shown, !shown.every((r) => checked.has(k(r))))
-                }
+        sections.map((sec) => (
+          <section key={sec.title} className="stock-section" aria-label={sec.title}>
+            {sections.length > 1 && <h2 className="stock-section-title">{sec.title}</h2>}
+            {sec.groups.map(([group, rows]) => (
+              <details
+                key={group}
+                className="stock-collection"
+                open={tab === "held" || sec.title !== "Finitions" || !!q || rows.length <= 24}
               >
-                {shown.every((r) => checked.has(k(r)))
-                  ? `Tout décocher (${shown.length})`
-                  : `Tout cocher (${shown.length})`}
-              </button>
-            )}
-          </div>
-          <p className="muted stock-count">
-            {checked.size} en main sur {d.list.length}{" "}
-            {d.list.some((r) => r.model) ? "modèles et couleurs" : "finitions"}
-            {changed ? " · pas encore enregistré" : ""}
-          </p>
-          <div className="stock-groups">
-            {sections.map((sec) => (
-              <section
-                key={sec.title}
-                className="stock-section"
-                aria-label={sec.title}
-              >
-                {sections.length > 1 && (
-                  <h2 className="stock-section-title">{sec.title}</h2>
+                <summary>
+                  <strong>{group}</strong>
+                  <span className="muted">{rows.length}</span>
+                </summary>
+                {rows.length > 1 && (
+                  <button
+                    type="button"
+                    className="text-button stock-bulk"
+                    onClick={() => send(tab === "held" ? "release" : "hold", rows)}
+                  >
+                    {tab === "held" ? `Tout retirer (${rows.length})` : `Tout ajouter (${rows.length})`}
+                  </button>
                 )}
-                <div className="list-card stock-group-list">
-                  {sec.groups.map(([group, rows]) => {
-                    const all = rows.every((r) => checked.has(k(r)));
-                    const some = rows.filter((r) => checked.has(k(r))).length;
-                    return (
-                      <details
-                        key={group}
-                        className="stock-group"
-                        open={sec.open || !!q || groups.length <= 3}
-                      >
-                        <summary>
-                          <strong>{group}</strong>
-                          <span className="muted">
-                            {some ? `${some} / ${rows.length}` : rows.length}
-                          </span>
-                        </summary>
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() => toggle(rows, !all)}
-                        >
-                          {all ? "Tout décocher" : "Tout cocher"}
-                        </button>
-                        <ul>
-                          {rows.map((r) => {
-                            const thumb = thumbUrl({ ...r, vendor: d.vendor });
-                            return (
-                              <li key={k(r)}>
-                                <label className="check">
-                                  <input
-                                    type="checkbox"
-                                    checked={checked.has(k(r))}
-                                    onChange={(e) =>
-                                      toggle([r], e.target.checked)
-                                    }
-                                  />
-                                  {thumb && <StockThumb src={thumb} />}
-                                  {r.finish}
-                                </label>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </details>
-                    );
-                  })}
-                </div>
-              </section>
+                <ul className="stock-cards">
+                  {rows.map((r) => (
+                    <SampleCard
+                      key={k(r)}
+                      vendor={d.vendor}
+                      r={r}
+                      action={tab === "held" ? "remove" : "add"}
+                      onAction={() => send(tab === "held" ? "release" : "hold", [r])}
+                    />
+                  ))}
+                </ul>
+              </details>
             ))}
-            {!groups.length && (
-              <p className="muted">Rien ne correspond à « {q} ».</p>
-            )}
-          </div>
-          <div className="stock-save">
-            <button type="submit" disabled={busy || !changed}>
-              {busy
-                ? "Enregistrement…"
-                : changed
-                  ? "Enregistrer la liste"
-                  : "Liste enregistrée"}
-            </button>
-          </div>
-        </Form>
+          </section>
+        ))
       )}
-      <section
-        className="list-card stock-manual"
-        aria-labelledby="stock-manual"
-      >
-        <h2 id="stock-manual">Ajouter à la main</h2>
-        <p className="muted">
-          Pour un échantillon absent de la liste : un nuancier, une liasse de
-          tissus, une couleur pas encore au catalogue.
-        </p>
-        <Form method="post" className="stock-add">
-          <input type="hidden" name="intent" value="add" />
-          <input type="hidden" name="vendor" value={d.vendor} />
-          <label>
-            Modèle ou collection
-            <input
-              name="model"
-              maxLength={150}
-              placeholder="Ex. Lucens (vide : toute la marque)"
-            />
-          </label>
-          <label>
-            Couleur ou finition
-            <input
-              name="finish"
-              required
-              maxLength={200}
-              placeholder="Ex. Acier"
-            />
-          </label>
-          <label>
-            Type
-            <select name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
-              {STOCK_KINDS.map((s) => (
-                <option key={s} value={s}>
-                  {KIND_LABELS[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Référence
-            <input name="reference" maxLength={80} />
-          </label>
-          <label>
-            Note
-            <input
-              name="note"
-              maxLength={300}
-              placeholder="Ex. dans le tiroir du bas"
-            />
-          </label>
-          <button type="submit" disabled={busy || !d.vendor}>
-            Ajouter
-          </button>
-        </Form>
-        {d.manual.length > 0 && (
-          <ul className="stock-manual-list">
+      {tab === "held" && d.manual.length > 0 && (
+        <section className="stock-section" aria-label="Ajoutés à la main">
+          <h2 className="stock-section-title">Ajoutés à la main</h2>
+          <ul className="stock-cards">
             {d.manual.map((r) => (
-              <li key={r.id}>
-                <span>
+              <li key={r.id} className="stock-card is-held">
+                <StockThumb src={thumbUrl({ ...r, vendor: d.vendor, group: "" })} large />
+                <span className="stock-card-name">
                   {r.model ? `${r.model} · ` : ""}
                   {r.finish}
-                  <small className="muted">
-                    {" "}
-                    {KIND_LABELS[r.kind]}
-                    {r.reference ? ` · réf. ${r.reference}` : ""}
-                    {r.note ? ` · ${r.note}` : ""}
-                  </small>
                 </span>
+                {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
                 <Form method="post">
                   <input type="hidden" name="intent" value="remove" />
                   <input type="hidden" name="id" value={r.id} />
-                  <button type="submit" className="text-button" disabled={busy}>
+                  <button type="submit" className="stock-card-action is-remove" disabled={busy}>
                     Retirer
                   </button>
                 </Form>
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
+      <p className="stock-toast" role="status" aria-live="polite">
+        {toast || manualResult?.ok || ""}
+      </p>
     </main>
   );
 }
@@ -537,7 +526,7 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
   });
   const vendors = groupBy(shown, (r) => r.vendor);
   return (
-    <main className="workspace samples-page stock-page">
+    <main className="workspace stock-page stock-architect">
       <header className="list-header">
         <div>
           <h1>Échantillons au magasin</h1>
@@ -568,59 +557,39 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Chercher une marque, un modèle, une couleur"
+              placeholder="Chercher une marque, une collection, une couleur"
               aria-label="Chercher un échantillon"
             />
           </div>
-          {!vendors.length && (
-            <p className="muted">Rien ne correspond à « {q} ».</p>
-          )}
-          {vendors.length > 0 && (
-            <div className="list-card stock-vendors">
-              {vendors.map(([vendor, list]) => (
-                <section
-                  key={vendor}
-                  className="stock-vendor"
-                  aria-label={vendor}
-                >
-                  <h2>
-                    {vendor} <span className="muted">{list.length}</span>
-                  </h2>
-                  {groupBy(list, (r) => r.group || r.model || "Finitions").map(
-                    ([group, items]) => (
-                      <div key={group} className="stock-line">
-                        <strong>
-                          {items[0].model &&
-                          (items[0].kind === "morceau" ||
-                            items[0].kind === "carte") ? (
-                            <Link
-                              to={`/app/catalogue?marque=${encodeURIComponent(vendor)}&q=${encodeURIComponent(items[0].model)}`}
-                            >
-                              {group}
-                            </Link>
-                          ) : (
-                            group
-                          )}
-                        </strong>
-                        {items.some((i) => thumbUrl(i)) ? (
-                          <ul className="stock-chips">
-                            {items.map((i) => (
-                              <li key={i.id}>
-                                <StockThumb src={thumbUrl(i)} />
-                                <span>{i.finish === "—" ? i.model : i.finish}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <span>{items.map((i) => i.finish).join(" · ")}</span>
-                        )}
-                      </div>
-                    ),
-                  )}
-                </section>
+          {!vendors.length && <p className="muted">Rien ne correspond à « {q} ».</p>}
+          {vendors.map(([vendor, list]) => (
+            <section key={vendor} className="stock-section" aria-label={vendor}>
+              <h2 className="stock-section-title">
+                {vendor} <span className="muted">{list.length}</span>
+              </h2>
+              {groupBy(list, (r) => r.group || r.model || "Finitions").map(([group, items]) => (
+                <div key={group} className="stock-collection">
+                  <h3>
+                    {items[0].model && (items[0].kind === "morceau" || items[0].kind === "carte") ? (
+                      <Link
+                        to={`/app/catalogue?marque=${encodeURIComponent(vendor)}&q=${encodeURIComponent(items[0].model)}`}
+                      >
+                        {group}
+                      </Link>
+                    ) : (
+                      group
+                    )}
+                    <span className="muted">{items.length}</span>
+                  </h3>
+                  <ul className="stock-cards">
+                    {items.map((i) => (
+                      <SampleCard key={i.id} vendor={vendor} r={i} />
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </div>
-          )}
+            </section>
+          ))}
         </>
       )}
     </main>

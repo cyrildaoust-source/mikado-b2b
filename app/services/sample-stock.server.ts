@@ -216,3 +216,35 @@ export async function applyPresets(admin: Admin | null) {
     await audit({ kind: "samples.stock.preset", ref: preset.vendor, detail: { added: add.length } });
   }
 }
+
+/**
+ * Refonte du 13/12/2026 (Cyril : « je ne comprends rien à comment ajouter »).
+ * Un clic ajoute ou retire : plus de liste à cocher puis enregistrer. Seules
+ * les lignes que la liste de la marque propose entrent.
+ */
+export async function holdMany(vendor: string, shown: Proposal[], items: Proposal[]) {
+  const shownKeys = new Set(shown.map((p) => stockKey(p.model, p.finish)));
+  const add = items.filter((p) => shownKeys.has(stockKey(p.model, p.finish)));
+  if (!add.length) return 0;
+  const r = await db.sampleStock.createMany({
+    data: add.map((p) => ({
+      vendor,
+      model: p.model,
+      finish: p.finish,
+      kind: p.kind,
+      group: p.group,
+      key: stockKey(p.model, p.finish),
+    })),
+    skipDuplicates: true,
+  });
+  await audit({ kind: "samples.stock", detail: { vendor, added: r.count, removed: 0 } });
+  return r.count;
+}
+
+export async function releaseMany(vendor: string, items: Proposal[]) {
+  const keys = [...new Set(items.map((p) => stockKey(p.model, p.finish)))];
+  if (!keys.length) return 0;
+  const r = await db.sampleStock.deleteMany({ where: { vendor, key: { in: keys } } });
+  await audit({ kind: "samples.stock", detail: { vendor, added: 0, removed: r.count } });
+  return r.count;
+}
