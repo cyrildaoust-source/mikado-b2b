@@ -210,12 +210,16 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
             </span>
           )}
         </div>
-        {b.leadTime && (
-          <p className="brand-lead">
-            <span className="brand-label">Délai habituel</span>
+        {/* Toujours affiché : une ligne absente laissait un trou et décalait
+            les cartes voisines (Cyril, 13/12/2026). */}
+        <p className="brand-lead">
+          <span className="brand-label">Délai habituel</span>
+          {b.leadTime ? (
             <strong>{b.leadTime}</strong>
-          </p>
-        )}
+          ) : (
+            <span className="brand-unset">Non indiqué</span>
+          )}
+        </p>
         <BrandLinks brand={b} catalogueHref={catalogueHref} />
         {b.note && <p className="brand-note-text">{b.note}</p>}
         {admin && <BrandAdmin brand={b} />}
@@ -268,7 +272,13 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
         Bibliothèque 3D
       </a>,
     );
-  if (!items.length && !(lib && lib.access === "dealer_login")) return null;
+  if (!items.length && !(lib && lib.access === "dealer_login"))
+    return (
+      <p className="brand-lead">
+        <span className="brand-label">Ressources</span>
+        <span className="brand-unset">Non indiquées</span>
+      </p>
+    );
   return (
     <>
       {items.length > 0 && <div className="brand-links">{items}</div>}
