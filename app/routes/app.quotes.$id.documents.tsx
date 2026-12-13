@@ -13,6 +13,7 @@ import {
   readOptions,
 } from "../domain/documents";
 import db from "../db.server";
+import { requestLang } from "../i18n/lang.server";
 
 /**
  * Présentations PDF d'une version du devis (Cyril, 10/12/2026) :
@@ -46,7 +47,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         });
       throw e;
     }
-  } else bytes = await presentationPdf(src, kind, options);
+  } else bytes = await presentationPdf(src, kind, options, await requestLang(request));
   // Le devis commercial d'une révision acceptée garde sa page d'acceptation.
   let suffix = "";
   if (kind === "commercial") {

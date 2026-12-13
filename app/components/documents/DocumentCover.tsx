@@ -1,6 +1,7 @@
 import type { QuoteState } from "../../domain/quote";
 import type { Seller } from "../../domain/seller";
 import { safeLogo, sellerLines } from "../../domain/seller";
+import { tools } from "../../i18n/react";
 
 /**
  * Page de couverture d'une présentation PDF, rendue à part et sans marges : la
@@ -33,6 +34,8 @@ export function DocumentCover({
   /** Date de validité de l'offre, pour le devis commercial. */
   validity?: boolean;
 }) {
+  // La présentation se lit dans la langue du client du devis (13/12/2026).
+  const { t, longDate, shortDate } = tools(s.language ?? "fr");
   const logo = safeLogo(seller?.logo);
   const lines = sellerLines(seller);
   const client = [s.client, s.contact]
@@ -40,11 +43,7 @@ export function DocumentCover({
     .filter((v, i, all) => v && all.indexOf(v) === i)
     .join(" · ");
   const place = [s.shipping.zip, s.shipping.city].filter(Boolean).join(" ");
-  const date = new Date(issuedAt || Date.now()).toLocaleDateString("fr-BE", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const date = longDate(issuedAt || new Date());
   return (
     <section className={`cover ${landscape ? "cover-landscape" : "cover-portrait"}`}>
       <div className={`cover-photos cover-photos-${hero ? "hero" : Math.min(photos.length, 3)}`}>
@@ -59,37 +58,37 @@ export function DocumentCover({
       <div className="cover-text">
         <div className="cover-brand">
           {logo ? (
-            <img className="cover-logo" src={logo} alt={`Logo de ${seller?.name || ""}`} />
+            <img className="cover-logo" src={logo} alt={t("Logo de {name}", { name: seller?.name || "" })} />
           ) : (
             <strong>{seller?.name || "Mikado Deco"}</strong>
           )}
         </div>
         <div className="cover-title">
           <p className="eyebrow">{title}</p>
-          <h1>{s.project || "Projet"}</h1>
+          <h1>{s.project || t("Projet")}</h1>
           {place && <p className="cover-place">{place}</p>}
         </div>
         <dl className="cover-meta">
           {client && (
             <div>
-              <dt>Pour</dt>
+              <dt>{t("Pour")}</dt>
               <dd>{client}</dd>
             </div>
           )}
           <div>
-            <dt>Référence</dt>
+            <dt>{t("Référence")}</dt>
             <dd>
               {number} · {versionLabel}
             </dd>
           </div>
           <div>
-            <dt>Date</dt>
+            <dt>{t("Date")}</dt>
             <dd>{date}</dd>
           </div>
           {validity && s.validity && (
             <div>
-              <dt>Valable jusqu’au</dt>
-              <dd>{s.validity.split("-").reverse().join("/")}</dd>
+              <dt>{t("Valable jusqu’au")}</dt>
+              <dd>{shortDate(`${s.validity}T12:00:00`)}</dd>
             </div>
           )}
         </dl>

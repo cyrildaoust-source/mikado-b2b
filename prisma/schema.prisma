@@ -391,6 +391,9 @@ model ReferralRequest {
   professionOther String    @default("")
   /// Site web ou compte Instagram donné à l'inscription, facultatif.
   web             String    @default("")
+  /// Langue du formulaire (fr, nl, en) : les réponses partent dans cette
+  /// langue (13/12/2026). Vide avant.
+  locale          String    @default("")
   createdAt  DateTime  @default(now())
   handledAt  DateTime?
 

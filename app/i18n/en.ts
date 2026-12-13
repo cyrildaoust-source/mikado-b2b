@@ -3624,4 +3624,122 @@ export const en: Record<string, string> = {
     "{n} working days",
   "sur demande":
     "on request",
+  "Logo de {name}":
+    "{name} logo",
+  "Pour":
+    "For",
+  "Date":
+    "Date",
+  "Budget de la pièce":
+    "Budget for this room",
+  "Réf. {sku}":
+    "Ref. {sku}",
+  "Quantité {n}":
+    "Quantity {n}",
+  "Budget du projet":
+    "Project budget",
+  "Budget établi d’après le devis {number} ({version}). Seul le devis commercial signé fait foi pour les montants, les finitions et les conditions.":
+    "Budget based on quote {number} ({version}). Only the signed quote is binding for amounts, finishes and terms.",
+  "Tél. {phone}":
+    "Tel. {phone}",
+  "Fiche de commande fournisseur":
+    "Supplier order sheet",
+  "Version":
+    "Version",
+  "Contact":
+    "Contact",
+  "Pos.":
+    "Item",
+  "Article et configuration":
+    "Item and configuration",
+  "Élément du lot « {lot} »":
+    "Part of bundle ‘{lot}’",
+  "Aucun produit retenu dans cette version du devis.":
+    "No products selected in this version of the quote.",
+  "Remarques et confirmation du fournisseur":
+    "Supplier notes and confirmation",
+  "Document sans prix, établi d’après le devis {number} ({version}). Merci de confirmer les références, les finitions et le délai de livraison avant de lancer la commande.":
+    "Document without prices, based on quote {number} ({version}). Please confirm the references, finishes and delivery time before placing the order.",
+  "Version de travail":
+    "Working version",
+  "Fiche fournisseur":
+    "Supplier sheet",
+  "{n} produit":
+    "{n} product",
+  "{n} produits":
+    "{n} products",
+  "{n} article":
+    "{n} item",
+  "{n} articles":
+    "{n} items",
+  "{n} pièce":
+    "{n} piece",
+  "{n} pièces":
+    "{n} pieces",
+  "{n} pièce à commander":
+    "{n} piece to order",
+  "{n} pièces à commander":
+    "{n} pieces to order",
+  "{n} marque":
+    "{n} brand",
+  "{n} marques":
+    "{n} brands",
+  "Sans marque":
+    "No brand",
+  "Présentation du projet":
+    "Project presentation",
+  "Devis commercial":
+    "Quote",
+  "Invitation à rejoindre {app}":
+    "Invitation to join {app}",
+  "{owner} vous invite à rejoindre {firm} sur {app}.":
+    "{owner} has invited you to join {firm} on {app}.",
+  "Choisissez votre mot de passe avec ce lien, valable 7 jours :":
+    "Choose your password with this link, valid for 7 days:",
+  "Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut.":
+    "Your quotes will carry the firm’s name, and your orders count towards its status.",
+  "Demande d’accès reçue · n° {id}":
+    "Access request received · no. {id}",
+  "Mikado Pro a bien reçu votre demande d'accès à {app} (référence n° {id}).":
+    "Mikado Pro has received your request for access to {app} (reference no. {id}).",
+  "Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse.":
+    "It is checked by hand. You will receive the answer by email, at this address.",
+  "Une question ? Répondez simplement à cet e-mail.":
+    "Any questions? Just reply to this email.",
+  "Votre accès à {app} est ouvert":
+    "Your access to {app} is open",
+  "Votre accès à {app} est prêt.":
+    "Your access to {app} is ready.",
+  "Votre accès à {app} est ouvert · demande n° {id}":
+    "Your access to {app} is open · request no. {id}",
+  "Votre demande d'accès à {app} (référence n° {id}) est acceptée.":
+    "Your request for access to {app} (reference no. {id}) has been accepted.",
+  "Votre demande d’accès · n° {id}":
+    "Your access request · no. {id}",
+  "Mikado Pro n'ouvre pas d'accès à {app} pour votre demande (référence n° {id}).":
+    "Mikado Pro is not opening access to {app} for your request (reference no. {id}).",
+  "Pour en parler, répondez simplement à cet e-mail.":
+    "To discuss it, just reply to this email.",
+  "Votre statut de départ : {name}, {rate} de remise sur le prix public HTVA.":
+    "Your starting status: {name}, {rate} off the retail price excl. VAT.",
+  "Votre statut pro sera confirmé par Mikado Pro ; d'ici là, les prix affichés sont les prix publics.":
+    "Mikado Pro will confirm your trade status; until then, the prices shown are retail prices.",
+  "À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :":
+    "When you first sign in, the tool shows the retail price excl. VAT. To see your trade price:",
+  "- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;":
+    "- on a computer or tablet, click ‘Retail price excl. VAT’ at the top right, then choose ‘Your trade price excl. VAT’;",
+  "- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix.":
+    "- on a phone, open the menu (☰), then choose ‘Your trade price excl. VAT’ in the price list.",
+  "Ce choix est gardé sur l'appareil.":
+    "This choice is saved on the device.",
+  "Votre accès à {app}":
+    "Your access to {app}",
+  "Une demande d'accès à {app} vient d'être faite avec votre adresse. Vous avez déjà un accès.":
+    "Someone has just requested access to {app} with your address. You already have access.",
+  "Connectez-vous : {link}":
+    "Sign in: {link}",
+  "Mot de passe oublié : {link}":
+    "Forgot your password: {link}",
+  "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.":
+    "If you did not make this request, please ignore this message.",
 };

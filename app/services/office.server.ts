@@ -5,6 +5,7 @@ import { createInvite, normalizeEmail } from "./auth.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { APP_NAME } from "../domain/brand";
 import { firstName } from "../domain/dashboard";
+import { asLang, translate } from "../i18n/core";
 
 /**
  * Bureau partagé (Cyril, 03/12/2026). La personne qui crée le bureau en tient
@@ -103,6 +104,7 @@ async function ownerOnly(userId: number) {
       house: true,
       active: true,
       officeId: true,
+      locale: true,
       firm: { select: { name: true, vat: true } },
     },
   });
@@ -142,7 +144,8 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
   if (recent >= OFFICE_INVITES_PER_DAY)
     throw new OfficeRefused("Trop d'invitations aujourd'hui. Réessayez demain.");
   const colleague = await db.user.create({
-    data: { name, email, role: "architect", officeId: owner.id },
+    // Le collègue ouvre l'application dans la langue de son bureau (13/12/2026).
+    data: { name, email, role: "architect", officeId: owner.id, locale: owner.locale },
   });
   const mail = await sendColleagueInvite(owner, { id: colleague.id, email, firstName: input.firstName });
   await sendMail({
@@ -165,17 +168,19 @@ async function sendColleagueInvite(
   colleague: { id: number; email: string; firstName: string },
 ) {
   const link = `${appUrl()}/invitation/${await createInvite(colleague.id)}`;
+  // Dans la langue de l'invitant : celle de son bureau.
+  const t = (src: string, v?: Record<string, string>) => translate(asLang(owner.locale), src, v);
   return sendMail({
     to: [colleague.email],
-    subject: `Invitation à rejoindre ${APP_NAME}`,
+    subject: t("Invitation à rejoindre {app}", { app: APP_NAME }),
     text: [
-      `Bonjour ${colleague.firstName},`,
+      t("Bonjour {name},", { name: colleague.firstName }),
       "",
-      `${owner.name} vous invite à rejoindre ${owner.firm.name} sur ${APP_NAME}.`,
-      "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
+      t("{owner} vous invite à rejoindre {firm} sur {app}.", { owner: owner.name, firm: owner.firm.name, app: APP_NAME }),
+      t("Choisissez votre mot de passe avec ce lien, valable 7 jours :"),
       link,
       "",
-      "Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut.",
+      t("Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut."),
       "",
       "Mikado Pro",
     ].join("\n"),

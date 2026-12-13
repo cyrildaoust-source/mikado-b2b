@@ -1,4 +1,5 @@
 import { redirect } from "react-router";
+import { requestLang } from "../i18n/lang.server";
 import { ZodError } from "zod";
 import { isStandalone } from "./mode.server";
 import { isDemo } from "./context.server";
@@ -73,7 +74,7 @@ export async function handleSignup(
       values,
     };
   try {
-    await createReferralRequest(referrer, form, clientIp(request));
+    await createReferralRequest(referrer, form, clientIp(request), await requestLang(request));
     return { done: "received" };
   } catch (e) {
     if (e instanceof ZodError) {

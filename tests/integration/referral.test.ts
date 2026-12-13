@@ -429,3 +429,40 @@ test("bienvenue en échec : compte créé, envoi échoué signalé, reprise sans
     setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
   }
 });
+
+test("demande d'accès en néerlandais : bienvenue, ouverture et refus dans la langue du formulaire", async () => {
+  const sent: Mail[] = [];
+  setMailTransport(async (m) => (sent.push(m), { sent: true, id: "x" }));
+  try {
+    const p = await architect("Parrain NL");
+    // Registre muet : l'accès s'ouvre tout de suite, bienvenue en néerlandais.
+    const lies = mail();
+    assert.equal(
+      (await createReferralRequest(p, { name: "Lies Peeters", firm: "Studio L", email: lies, vat: vat() }, "10.0.9.1", "nl")).outcome,
+      "opened",
+    );
+    const welcome = sent.find((m) => m.to.includes(lies))!;
+    assert.match(welcome.subject, /^Uw toegang tot .+ is geopend$/);
+    assert.match(welcome.text, /^Beste Lies,\n\nUw toegang tot .+ is klaar\.\nKies uw wachtwoord via deze link/);
+    assert.equal((await db.referralRequest.findFirstOrThrow({ where: { email: lies } })).locale, "nl");
+    assert.equal((await db.user.findUniqueOrThrow({ where: { email: lies } })).locale, "nl", "le compte s'ouvre en néerlandais");
+
+    // Demande traitée à la main : la réponse suit la langue gardée.
+    const jan = mail();
+    const r1 = await db.referralRequest.create({
+      data: { name: "Jan Claes", firm: "Studio J", email: jan, vat: vat(), referrerId: p.id, note: "test", locale: "nl" },
+    });
+    const { user } = await inviteFromRequest(r1.id);
+    assert.equal(user.locale, "nl");
+    assert.match(sent.at(-1)!.subject, /^Uw toegang tot .+ is geopend · aanvraag nr\. \d+$/);
+    const tom = mail();
+    const r2 = await db.referralRequest.create({
+      data: { name: "Tom Smith", firm: "Studio T", email: tom, vat: vat(), referrerId: p.id, note: "test", locale: "en" },
+    });
+    await dismissRequest(r2.id);
+    assert.match(sent.at(-1)!.subject, /^Your access request · no\. \d+$/);
+    assert.match(sent.at(-1)!.text, /^Dear Tom,/);
+  } finally {
+    setMailTransport(null);
+  }
+});

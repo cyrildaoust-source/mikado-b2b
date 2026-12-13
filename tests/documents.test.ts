@@ -152,3 +152,31 @@ test("présentation inspiration : produits retenus, budget selon le réglage", (
 test("nom de fichier lisible et sûr", () => {
   assert.equal(documentFileName("D2026/014", "fournisseur", "R2"), "D2026-014 fiche fournisseur R2");
 });
+
+test("présentations : inspiration et couverture dans la langue du client, fiche fournisseur dans celle du bureau", async () => {
+  const { DocumentCover } = await import("../app/components/documents/DocumentCover");
+  const s = { ...quote(), language: "nl" as const };
+  const deck = renderToStaticMarkup(
+    createElement(InspirationDocument, { state: s, options: readOptions("inspiration", new URLSearchParams("prices=rooms")), boards: [], number: "D1", versionLabel: "Versie 1" }),
+  );
+  assert.match(deck, /Projectbudget/);
+  assert.match(deck, /Totaal excl\. btw|excl\. btw/);
+  assert.doesNotMatch(deck, /Budget du projet|Quantité/);
+  const cover = renderToStaticMarkup(
+    createElement(DocumentCover, { state: { ...s, validity: "2027-01-13" }, title: "Offerte", number: "D1", versionLabel: "Versie 1", issuedAt: "2026-12-13", photos: [], landscape: false, validity: true }),
+  );
+  assert.match(cover, /Voor/);
+  assert.match(cover, /13 december 2026/);
+  assert.match(cover, /13\/01\/2027/);
+  const sheet = renderToStaticMarkup(
+    createElement(SupplierDocument, { state: s, options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Revision 1", lang: "en" }),
+  );
+  assert.match(sheet, /Supplier order sheet/);
+  assert.match(sheet, /Item and configuration/);
+  assert.doesNotMatch(sheet, /Fiche de commande|Référence/);
+  const fr = renderToStaticMarkup(
+    createElement(SupplierDocument, { state: quote(), options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Révision 1" }),
+  );
+  assert.match(fr, /Fiche de commande fournisseur/);
+  assert.match(fr, /articles · \d+ pièces à commander/);
+});
