@@ -1,4 +1,6 @@
 import { createCookieSessionStorage, redirect } from "react-router";
+import { isLang } from "../i18n/core";
+import { langCookie } from "../i18n/lang.server";
 import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -429,7 +431,10 @@ export async function startSession(
   next: string,
 ) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
-  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionVersion: true } });
+  const user = await db.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { sessionVersion: true, locale: true },
+  });
   // Une connexion, une activation ou un nouveau mot de passe ouvre une session
   // à soi : le passage par l'administration ne la suit pas.
   if (session.get("userId") !== userId) {
@@ -438,9 +443,10 @@ export async function startSession(
   }
   session.set("userId", userId);
   session.set("v", user.sessionVersion);
-  return redirect(safeNext(next), {
-    headers: { "Set-Cookie": await sessions().commitSession(session) },
-  });
+  const headers = new Headers({ "Set-Cookie": await sessions().commitSession(session) });
+  // Langue du compte (13/12/2026) : retrouvée à la connexion, sur tout appareil.
+  if (isLang(user.locale)) headers.append("Set-Cookie", await langCookie(user.locale));
+  return redirect(safeNext(next), { headers });
 }
 
 export async function logout(request: Request) {

@@ -1,0 +1,92 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { codeKeys } from "../app/i18n/keys";
+import { nl } from "../app/i18n/nl";
+import { en } from "../app/i18n/en";
+import {
+  formatMoney,
+  langFromAcceptLanguage,
+  translate,
+} from "../app/i18n/core";
+import {
+  accessLines,
+  emptyQuote,
+  inClientLanguage,
+  paymentSchedule,
+  paymentText,
+  quoteSchema,
+} from "../app/domain/quote";
+import { clientLeadText } from "../app/domain/lead-time";
+
+const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+test("traduction : chaque texte du code a sa version néerlandaise et anglaise", () => {
+  const keys = codeKeys();
+  const missing = [...keys].filter(([k]) => !(k in nl) || !(k in en));
+  assert.deepEqual(
+    missing.map(([k, f]) => `${f} : ${k}`),
+    [],
+    "Lancer `npx tsx scripts/i18n-manquants.ts` pour la liste.",
+  );
+});
+
+test("traduction : les variables entre accolades sont les mêmes dans les trois langues", () => {
+  for (const [name, dict] of [["nl", nl], ["en", en]] as const)
+    for (const [k, v] of Object.entries(dict))
+      assert.deepEqual(vars(v), vars(k), `${name} : « ${k} »`);
+});
+
+test("traduction : une clé inconnue retombe sur le français, variables remplies", () => {
+  assert.equal(translate("nl", "Texte absent du dictionnaire {x}", { x: 3 }), "Texte absent du dictionnaire 3");
+  assert.equal(translate("nl", "Total TVAC"), "Totaal incl. btw");
+  assert.equal(translate("en", "TVA {n} %", { n: 21 }), "VAT 21%");
+});
+
+test("traduction : montants à la belge dans chaque langue", () => {
+  assert.equal(formatMoney("fr", 123456).replace(/\s/g, " "), "1 234,56 €");
+  assert.equal(formatMoney("nl", 123456).replace(/\s/g, " "), "€ 1.234,56");
+  assert.equal(formatMoney("en", 123456), "€1,234.56");
+});
+
+test("traduction : langue du navigateur", () => {
+  assert.equal(langFromAcceptLanguage("nl-BE,nl;q=0.9,fr;q=0.8"), "nl");
+  assert.equal(langFromAcceptLanguage("de-DE,en;q=0.5"), "en");
+  assert.equal(langFromAcceptLanguage("de-DE"), "fr");
+  assert.equal(langFromAcceptLanguage(null), "fr");
+});
+
+test("devis : la langue du client vaut le français sur un ancien devis", () => {
+  const old = { ...emptyQuote() } as Record<string, unknown>;
+  delete old.language;
+  assert.equal(quoteSchema.parse(old).language, "fr");
+});
+
+test("devis : conditions, échéances, accès et délai dans la langue du client", () => {
+  const s = quoteSchema.parse({ ...emptyQuote(), language: "nl", payment: "deposit", depositPercent: 30 });
+  assert.equal(s.terms, "Voorschot van 30 % bij bestelling, saldo van 70 % vóór levering");
+  assert.equal(paymentText("full", null, "", "en"), "Full payment on order");
+  assert.deepEqual(
+    paymentSchedule(s, 10000).map((x) => x.label),
+    ["Voorschot · 30 %", "Saldo vóór levering"],
+  );
+  assert.deepEqual(
+    accessLines({ floor: "2", lift: "yes", hoist: "unknown", parking: "", hours: "", notes: "" }, "en"),
+    ["Floor: 2", "Lift: yes"],
+  );
+  assert.match(
+    clientLeadText({ kind: "known", min: 20, max: 30, missing: 0 } as never, "nl"),
+    /^Ongeveer 4 tot 6 weken na het voorschot/,
+  );
+});
+
+test("devis : les textes posés par l'outil passent dans la langue du client, pas ceux du bureau", () => {
+  const base = quoteSchema.parse({ ...emptyQuote(), language: "en" });
+  const v = inClientLanguage({ ...base, delivery: "À confirmer" });
+  assert.equal(v.delivery, "To be confirmed");
+  assert.equal(v.terms, "To be agreed on order");
+  assert.match(v.note, /^Alternatives not selected/);
+  const own = inClientLanguage({ ...base, note: "Livraison au 2e étage." });
+  assert.equal(own.note, "Livraison au 2e étage.");
+  const fr = quoteSchema.parse(emptyQuote());
+  assert.equal(inClientLanguage(fr), fr);
+});

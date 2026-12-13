@@ -3,12 +3,11 @@ import {
   quoteSections,
   clientView,
   lineTotal,
-  money,
   costBreakdown,
   fiscalTotals,
   FRANCHISE_NOTICE,
   franchiseView,
-  signedMoney,
+  inClientLanguage,
   type QuoteState,
   type Line,
   DELIVERY_WISH_NOTE,
@@ -22,6 +21,8 @@ import { safeImage } from "./LegacyQuoteDocument";
 import { sized } from "./catalog/image";
 import { SALES_TERMS_NOTICE, SALES_TERMS_URL } from "../domain/legal";
 import type { Seller } from "../domain/seller";
+import { tools } from "../i18n/react";
+import type { BillingMilestone } from "../domain/billing";
 import { sellerLines, safeLogo, sellerVatLabel } from "../domain/seller";
 import {
   DOCUMENT_MODELS,
@@ -51,7 +52,21 @@ export function QuoteDocument({
   issuedAt?: string | Date | null;
   calculation?: Calculation | null;
 }) {
-  const s = raw.schemaVersion === 1 ? raw : franchiseView(clientView(raw)),
+  // Le devis se lit dans la langue de son client (13/12/2026), à l'écran
+  // comme dans le PDF.
+  const { t, money, shortDate, lang } = tools(raw.language ?? "fr");
+  const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
+  const milestone = (m: BillingMilestone) =>
+    m.kind === "deposit"
+      ? m.percent === 100
+        ? t("Paiement intégral à la commande")
+        : t("Acompte à la commande · {p} %", { p: m.percent })
+      : m.kind === "balance"
+        ? t("Solde avant livraison · {p} %", { p: m.percent })
+        : m.kind === "before_delivery"
+          ? t("Avant livraison · 50 %")
+          : t("Après livraison · 20 %");
+  const s = raw.schemaVersion === 1 ? raw : inClientLanguage(franchiseView(clientView(raw))),
     linePrices = layout.prices === "lines",
     showDiscount = !s.hideDiscounts && linePrices,
     // Prix par produit : prix unitaire, remise, montant. Total par pièce : une
@@ -77,7 +92,7 @@ export function QuoteDocument({
     tax = f.tax,
     net = f.net,
     breakdown = costBreakdown(s),
-    access = accessLines(s.access),
+    access = accessLines(s.access, lang),
     roundingAdjustment = net - breakdown.total,
     taxLines = f.taxLines,
     schedule = f.complete ? billingMilestones(s) : [];
@@ -85,7 +100,7 @@ export function QuoteDocument({
   const countryName = (code: string) => {
     try {
       return (
-        new Intl.DisplayNames(["fr"], { type: "region" }).of(code) || code
+        new Intl.DisplayNames([lang], { type: "region" }).of(code) || code
       );
     } catch {
       return code;
@@ -130,7 +145,9 @@ export function QuoteDocument({
             {(i.parts?.length || layout.references) && (
               <small>
                 {i.parts?.length
-                  ? `Lot de ${i.parts.length} produit${i.parts.length > 1 ? "s" : ""}`
+                  ? i.parts.length > 1
+                    ? t("Lot de {n} produits", { n: i.parts.length })
+                    : t("Lot de {n} produit", { n: i.parts.length })
                   : i.sku}
               </small>
             )}
@@ -146,8 +163,8 @@ export function QuoteDocument({
               <>
                 <small className="choice-label">
                   {selected
-                    ? "Retenu — inclus dans le total"
-                    : "Non compris dans le total"}
+                    ? t("Retenu — inclus dans le total")
+                    : t("Non compris dans le total")}
                 </small>
                 <small>{caption}</small>
               </>
@@ -159,19 +176,19 @@ export function QuoteDocument({
       {layout.prices === "rooms" && <td />}
       {linePrices && (
       <>
-      <td>{i.priceConfirmed ? money(i.price) : "À vérifier"}</td>
+      <td>{i.priceConfirmed ? money(i.price) : t("À vérifier")}</td>
       {showDiscount && <td>{i.discount ? `${i.discount} %` : "—"}</td>}
       <td>
         {selected && i.priceConfirmed ? (
           money(lineTotal(i))
         ) : selected ? (
-          "À vérifier"
+          t("À vérifier")
         ) : (
           <>
             <span className="excluded-price">
-              {i.priceConfirmed ? money(lineTotal(i)) : "À vérifier"}
+              {i.priceConfirmed ? money(lineTotal(i)) : t("À vérifier")}
             </span>
-            <small>indicatif / exclu</small>
+            <small>{t("indicatif / exclu")}</small>
           </>
         )}
       </td>
@@ -200,25 +217,24 @@ export function QuoteDocument({
             <img
               className="doc-logo"
               src={logoSrc || safeLogo(seller?.logo)}
-              alt={`Logo de ${seller?.name}`}
+              alt={t("Logo de {from}", { from: seller?.name ?? "" })}
             />
           )}
           <h1>{seller?.name || "Mikado Deco"}</h1>
-          <p>Offre d’aménagement professionnel</p>
+          <p>{t("Offre d’aménagement professionnel")}</p>
         </div>
         <div>
           {/* Le numéro ne se coupe pas aux tirets (« MD-2026- / 0002 », audit du 11/12/2026). */}
           <strong style={{ whiteSpace: "nowrap" }}>{number}</strong>
           <br />
-          {issuedAt ? `Révision ${version}` : "BROUILLON"}
+          {issuedAt ? t("Révision {n}", { n: version }) : t("BROUILLON")}
           <br />
-          {issuedAt &&
-            `Émis le ${new Date(issuedAt).toLocaleDateString("fr-BE")}`}
+          {issuedAt && t("Émis le {date}", { date: shortDate(issuedAt) })}
         </div>
       </div>
       <div className="doc-addresses">
         <div>
-          <h3>CLIENT</h3>
+          <h3>{t("CLIENT")}</h3>
           {s.client || s.contact || s.email ? (
             // Le nom n'apparaît qu'une fois quand le client est un
             // particulier (société = nom du contact).
@@ -232,42 +248,44 @@ export function QuoteDocument({
                 </span>
               ))
           ) : (
-            "À compléter"
+            t("À compléter")
           )}
         </div>
         <div>
-          <h3>FACTURATION</h3>
+          <h3>{t("FACTURATION")}</h3>
           <div className="preline">
             {(s.billingSame ? s.shipping : s.billing).address1.trim()
               ? addr(s.billingSame ? s.shipping : s.billing)
-              : "Adresse à confirmer"}
+              : t("Adresse à confirmer")}
           </div>
-          {s.phone && <p>Tél. {s.phone}</p>}
-          {s.customerVat && <p>N° TVA client : {s.customerVat}</p>}
+          {s.phone && <p>{t("Tél.")} {s.phone}</p>}
+          {s.customerVat && <p>{t("N° TVA client : {vat}", { vat: s.customerVat })}</p>}
         </div>
         <div>
-          <h3>LIVRAISON</h3>
+          <h3>{t("LIVRAISON")}</h3>
           <div className="preline">
             {s.shipping.address1.trim()
               ? addr(s.shipping)
-              : "Adresse à confirmer"}
+              : t("Adresse à confirmer")}
           </div>
         </div>
       </div>
       <div className="doc-project">
         <strong>{s.project}</strong>
         <span>
-          Valable jusqu’au {s.validity.split("-").reverse().join("/")} à 23 h 59 (heure de Bruxelles)
+          {t("Valable jusqu’au {date} à 23 h 59 (heure de Bruxelles)", {
+            date: s.validity.split("-").reverse().join("/"),
+          })}
         </span>
       </div>
       <p className="doc-tax-note">
         {s.vatFranchise
-          ? `${FRANCHISE_NOTICE} Seuls les produits et options retenus entrent dans le total.`
-          : "Tous les prix sont exprimés hors TVA, sauf le total TVAC et les échéances de paiement. Seuls les produits et options retenus entrent dans le total."}
+          ? `${t(FRANCHISE_NOTICE)} ${t("Seuls les produits et options retenus entrent dans le total.")}`
+          : t("Tous les prix sont exprimés hors TVA, sauf le total TVAC et les échéances de paiement. Seuls les produits et options retenus entrent dans le total.")}
       </p>
       {sections.length > 1 && subtotals && (
-        <nav className="doc-lot-summary" aria-label="Sommaire des pièces">
-          <strong>Sommaire des pièces</strong>
+        <nav className="doc-lot-summary" aria-label={t("Sommaire des pièces")}>
+          <strong>{t("Sommaire des pièces")}</strong>
           {sections.map((section, index) => (
             <a key={section.id} href={`#doc-lot-${index + 1}`}>
               <span>
@@ -292,12 +310,12 @@ export function QuoteDocument({
       <table>
         <thead>
           <tr>
-            <th>POS.</th>
-            <th>PRODUIT / DESCRIPTION</th>
-            <th>QTÉ</th>
-            {linePrices && <th>PRIX UNITAIRE</th>}
-            {showDiscount && <th>REMISE</th>}
-            {layout.prices !== "total" && <th>MONTANT</th>}
+            <th>{t("POS.")}</th>
+            <th>{t("PRODUIT / DESCRIPTION")}</th>
+            <th>{t("QTÉ")}</th>
+            {linePrices && <th>{t("PRIX UNITAIRE")}</th>}
+            {showDiscount && <th>{t("REMISE")}</th>}
+            {layout.prices !== "total" && <th>{t("MONTANT")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -320,8 +338,8 @@ export function QuoteDocument({
                       `${sectionIndex + 1}.${index + 1}${n ? String.fromCharCode(64 + n) : ""}`,
                       g.selected === i.id,
                       n
-                        ? `Alternative à ${g.items[0].name}${linePrices ? ` · Écart ${signedMoney(lineTotal(i) - lineTotal(g.items[0]))}` : ""}${i.qty !== g.items[0].qty ? " · Quantité différente" : ""}`
-                        : "Proposition de base",
+                        ? `${t("Alternative à {name}", { name: g.items[0].name })}${linePrices ? ` · ${t("Écart {amount}", { amount: signedMoney(lineTotal(i) - lineTotal(g.items[0])) })}` : ""}${i.qty !== g.items[0].qty ? ` · ${t("Quantité différente")}` : ""}`
+                        : t("Proposition de base"),
                       g.items.length === 1,
                     ),
                   )}
@@ -332,14 +350,14 @@ export function QuoteDocument({
                         e,
                         `${sectionIndex + 1}.${index + 1}+${k + 1}`,
                         e.selected,
-                        `Option de ${g.items[0].name}`,
+                        t("Option de {name}", { name: g.items[0].name }),
                       ),
                     )}
                 </Fragment>
               ))}
               {subtotals && (
               <tr className="section-total">
-                <td colSpan={cols - 1}>Sous-total {section.title}</td>
+                <td colSpan={cols - 1}>{t("Sous-total {room}", { room: section.title })}</td>
                 <td>
                   {money(
                     section.groups.reduce(
@@ -357,7 +375,7 @@ export function QuoteDocument({
           {prestations.length > 0 && (
             <tr>
               <td colSpan={cols} className="doc-section">
-                Prestations
+                {t("Prestations")}
               </td>
             </tr>
           )}
@@ -367,48 +385,51 @@ export function QuoteDocument({
               `P${n + 1}`,
               e.selected,
               e.chargePercent === null
-                ? "Prestation"
-                : `Frais ${e.chargePercent} % sur les produits retenus${!s.hideDiscounts ? " après remises" : ""}`,
+                ? t("Prestation")
+                : !s.hideDiscounts
+                  ? t("Frais {n} % sur les produits retenus après remises", { n: e.chargePercent })
+                  : t("Frais {n} % sur les produits retenus", { n: e.chargePercent }),
             ),
           )}
         </tbody>
       </table>
       <div className="doc-bottom">
         <div>
-          <h3>CONDITIONS DE PAIEMENT</h3>
+          <h3>{t("CONDITIONS DE PAIEMENT")}</h3>
           <p>{s.terms}</p>
           {s.leadText && (
             <>
-              <h3>DÉLAI ESTIMÉ</h3>
+              <h3>{t("DÉLAI ESTIMÉ")}</h3>
               <p>{s.leadText}</p>
             </>
           )}
-          <h3>LIVRAISON SOUHAITÉE</h3>
+          <h3>{t("LIVRAISON SOUHAITÉE")}</h3>
           <p>
             {s.delivery}
-            <small className="doc-delivery-note">{DELIVERY_WISH_NOTE}</small>
+            <small className="doc-delivery-note">{t(DELIVERY_WISH_NOTE)}</small>
           </p>
           {access.length > 0 && (
             <>
-              <h3>ACCÈS</h3>
+              <h3>{t("ACCÈS")}</h3>
               <p>{access.join(" · ")}</p>
             </>
           )}
-          <h3>REMARQUES</h3>
+          <h3>{t("REMARQUES")}</h3>
           <p className="preline">{s.note}</p>
           {/* Les conditions de Mikado Deco ne valent pas pour l'offre d'un cabinet. */}
           {seller?.kind !== "firm" && (
             <>
-              <h3>CONDITIONS GÉNÉRALES DE VENTE</h3>
+              <h3>{t("CONDITIONS GÉNÉRALES DE VENTE")}</h3>
               <p className="doc-legal">
-                {SALES_TERMS_NOTICE} Consultez-les sur :{" "}
+                {t(SALES_TERMS_NOTICE)} {t("Consultez-les sur :")}{" "}
                 <a href={SALES_TERMS_URL}>{SALES_TERMS_URL}</a>
+                {lang !== "fr" && <> {t("(document en français)")}</>}
               </p>
             </>
           )}
         </div>
         <div className="docsummary">
-          <h3>RÉCAPITULATIF DU PROJET</h3>
+          <h3>{t("RÉCAPITULATIF DU PROJET")}</h3>
           {roomAmounts && sections.map((section) => (
             <div key={section.id}>
               <span>{section.title}</span>
@@ -426,7 +447,7 @@ export function QuoteDocument({
           ))}
           {breakdown.options !== 0 && (
             <div>
-              <span>Options et prestations retenues</span>
+              <span>{t("Options et prestations retenues")}</span>
               <span>{money(breakdown.options)}</span>
             </div>
           )}
@@ -438,54 +459,54 @@ export function QuoteDocument({
           )}
           {roundingAdjustment !== 0 && (
             <div>
-              <span>Ajustement d’arrondi fiscal</span>
+              <span>{t("Ajustement d’arrondi fiscal")}</span>
               <span>{signedMoney(roundingAdjustment)}</span>
             </div>
           )}
           {!s.vatFranchise && (
           <div className="doc-total">
-            <strong>Total hors TVA</strong>
+            <strong>{t("Total hors TVA")}</strong>
             <strong>{money(net)}</strong>
           </div>
           )}
           {s.vatFranchise ? (
             <div>
-              <span>TVA</span>
-              <span>Non applicable</span>
+              <span>{t("TVA")}</span>
+              <span>{t("Non applicable")}</span>
             </div>
           ) : f.complete ? (
             taxLines.map((l) => (
               <div key={l.rate}>
-                <span>TVA {l.rate} %</span>
+                <span>{t("TVA {n} %", { n: l.rate })}</span>
                 <span>{money(l.amount)}</span>
               </div>
             ))
           ) : (
             <div>
-              <span>TVA</span>
-              <span>À calculer</span>
+              <span>{t("TVA")}</span>
+              <span>{t("À calculer")}</span>
             </div>
           )}
           {f.complete && taxLines.length > 1 && (
             <div>
-              <span>Total TVA</span>
+              <span>{t("Total TVA")}</span>
               <span>{money(tax)}</span>
             </div>
           )}
           <div className="doc-total">
-            <strong>{s.vatFranchise ? "Total" : "Total TVAC"}</strong>
-            <strong>{f.complete ? money(gross) : "À calculer"}</strong>
+            <strong>{s.vatFranchise ? t("Total") : t("Total TVAC")}</strong>
+            <strong>{f.complete ? money(gross) : t("À calculer")}</strong>
           </div>
           {f.complete &&
             schedule.map((stage) => (
               <div key={stage.label}>
-                <span>{stage.label}{s.vatFranchise ? "" : " TVAC"}</span>
+                <span>{milestone(stage)}{s.vatFranchise ? "" : ` ${t("TVAC")}`}</span>
                 <strong>{money(stage.amount)}</strong>
               </div>
             ))}
           {demo && (
             <p className="draft-warning">
-              Démonstration — sans valeur commerciale.
+              {t("Démonstration — sans valeur commerciale.")}
             </p>
           )}
         </div>
@@ -494,7 +515,7 @@ export function QuoteDocument({
         <strong>{seller?.name || "Mikado Deco"}</strong>
         <div className="preline">{sellerLines(seller).address}</div>
         {sellerLines(seller).contact.join(" · ")}
-        {seller?.vat && <div>{sellerVatLabel(seller)} : {seller.vat}</div>}
+        {seller?.vat && <div>{t(sellerVatLabel(seller))} : {seller.vat}</div>}
         {seller?.legal?.map((l) => <div key={l}>{l}</div>)}
       </footer>
     </article>

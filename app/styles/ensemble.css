@@ -42,5 +42,7 @@
 @import "./pratique.css";
 /* Formulaires : libellés, consignes et erreurs près du champ (13/12/2026). */
 @import "./formulaires.css";
+/* Choix de la langue de l'interface (13/12/2026). */
+@import "./langue.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

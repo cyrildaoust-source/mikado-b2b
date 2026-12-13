@@ -1,3 +1,4 @@
+import { translate, type Lang } from "../i18n/core";
 import { sellerLines, type Seller } from "../domain/seller";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
 import inter700 from "../../public/fonts/inter-700.woff2?inline";
@@ -26,7 +27,7 @@ const escapeHtml = (value: string) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 /** En-tête (numéro du devis) et pied (émetteur, page) des PDF A4 portrait. */
-export function documentChrome(head: string, seller?: Seller | null) {
+export function documentChrome(head: string, seller?: Seller | null, lang: Lang = "fr") {
   return {
     headerTemplate: `<div style="font-family:Arial,sans-serif;font-size:8px;width:100%;margin:0 55px;text-align:right">${escapeHtml(head)}</div>`,
     footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;width:100%;margin:0 55px;display:flex;justify-content:space-between;gap:12px"><span>${[
@@ -36,7 +37,7 @@ export function documentChrome(head: string, seller?: Seller | null) {
     ]
       .filter(Boolean)
       .map((value) => escapeHtml(String(value)))
-      .join(" · ")}</span><span><span class="pageNumber"></span> sur <span class="totalPages"></span></span></div>`,
+      .join(" · ")}</span><span><span class="pageNumber"></span> ${escapeHtml(translate(lang, "sur"))} <span class="totalPages"></span></span></div>`,
   };
 }
 export { embeddedCss as documentCss };
@@ -103,7 +104,7 @@ async function generatePdf(
       }
     });
     await page.setContent(
-      `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? legacyCss : embeddedCss}</style></head><body>${markup}</body></html>`,
+      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? legacyCss : embeddedCss}</style></head><body>${markup}</body></html>`,
       { waitUntil: "networkidle", timeout: 20000 },
     );
     await page.evaluate(() => document.fonts.ready);
@@ -111,7 +112,7 @@ async function generatePdf(
       format: "A4",
       printBackground: true,
       displayHeaderFooter: true,
-      ...documentChrome(number, seller),
+      ...documentChrome(number, seller, state.language ?? "fr"),
       margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
     });
     await db.revision.updateMany({

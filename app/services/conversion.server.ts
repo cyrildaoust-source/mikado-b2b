@@ -89,7 +89,7 @@ export async function publishQuote(
     !admin && process.env.APP_DEMO_MODE === "true",
     JSON.stringify(state),
   ).catch(() => null);
-  const leadText = clientLeadText(leads?.delivery ?? null);
+  const leadText = clientLeadText(leads?.delivery ?? null, state.language);
   const fixedState =
     state.vatFranchise === franchise && state.leadText === leadText
       ? null

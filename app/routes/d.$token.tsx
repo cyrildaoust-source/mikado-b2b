@@ -21,6 +21,8 @@ import { clientView } from "../domain/quote";
 import { feedbackForShare, sendFeedback } from "../services/feedback.server";
 import { shareDelivery } from "../services/lead-times.server";
 import { publicMessage } from "../services/errors.server";
+import { useT } from "../i18n/react";
+import { translate, type Lang } from "../i18n/core";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -42,14 +44,23 @@ export const headers: HeadersFunction = () => PRIVATE;
 export const meta = ({
   data: d,
 }: {
-  data?: { title?: string; status?: string; seller?: { name?: string | null } | null };
+  data?: {
+    title?: string;
+    status?: string;
+    seller?: { name?: string | null } | null;
+    docLang?: Lang;
+  };
 }) => {
-  const title = d?.title || "Proposition";
+  const lang = d?.docLang ?? "fr";
+  const title =
+    d?.status === "open" && d?.title
+      ? d.title
+      : translate(lang, d?.title || "Proposition indisponible");
   const from = d?.seller?.name || "Mikado Deco";
   const description =
     d?.status === "open"
-      ? `Proposition de ${from}, à consulter et accepter en ligne.`
-      : "Cette proposition n'est plus disponible.";
+      ? translate(lang, "Proposition de {from}, à consulter et accepter en ligne.", { from })
+      : translate(lang, "Cette proposition n'est plus disponible.");
   return [
     { title },
     { name: "robots", content: "noindex, nofollow" },
@@ -92,7 +103,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   return data(
     {
       status: "open" as const,
-      title: `${share.number} · ${share.seller?.name || "Proposition"}`,
+      // Langue choisie par le bureau pour son client (13/12/2026).
+      docLang: share.state.language,
+      title: `${share.number} · ${share.seller?.name || translate(share.state.language, "Proposition")}`,
       number: share.number,
       publishedNumber: share.publishedNumber,
       issuedAt: share.issuedAt?.toISOString() ?? null,
@@ -167,6 +180,7 @@ const isFeedback = (r: object) =>
 
 export default function SharedQuote() {
   const d = useLoaderData<typeof loader>();
+  const { t } = useT();
   const result = useActionData<typeof clientAction>();
   const quote = d.status === "open" ? d.quote : null;
   const state = useMemo(() => (quote ? fromClientQuote(quote) : null), [quote]);
@@ -174,15 +188,17 @@ export default function SharedQuote() {
     return (
       <main className="shared-closed">
         <div className="error-card">
-          <h1>Cette proposition a été remplacée</h1>
+          <h1>{t("Cette proposition a été remplacée")}</h1>
           <p>
             {d.replaced.current
-              ? `Une version plus récente (R${d.replaced.current}) a été préparée${d.replaced.shown ? ` à la place de la R${d.replaced.shown} que montrait ce lien` : ""}. `
-              : "Un nouveau lien a été créé pour cette proposition. "}
-            Ce lien ne permet plus de l'accepter.{" "}
+              ? d.replaced.shown
+                ? t("Une version plus récente (R{current}) a été préparée à la place de la R{shown} que montrait ce lien.", { current: d.replaced.current, shown: d.replaced.shown })
+                : t("Une version plus récente (R{current}) a été préparée.", { current: d.replaced.current })
+              : t("Un nouveau lien a été créé pour cette proposition.")}{" "}
+            {t("Ce lien ne permet plus de l'accepter.")}{" "}
             {d.from
-              ? `${d.from} vous envoie le nouveau lien ; s'il ne vous est pas parvenu, demandez-le-lui.`
-              : "Demandez le nouveau lien à la personne qui vous a envoyé celui-ci."}
+              ? t("{from} vous envoie le nouveau lien ; s'il ne vous est pas parvenu, demandez-le-lui.", { from: d.from })
+              : t("Demandez le nouveau lien à la personne qui vous a envoyé celui-ci.")}
           </p>
         </div>
       </main>
@@ -191,16 +207,16 @@ export default function SharedQuote() {
     return (
       <main className="shared-closed">
         <div className="error-card">
-        <h1>Proposition indisponible</h1>
+        <h1>{t("Proposition indisponible")}</h1>
         <p>
           {d.status === "expired"
-            ? "Ce lien a dépassé sa date de validité."
+            ? t("Ce lien a dépassé sa date de validité.")
             : d.status === "closed"
-              ? "Ce lien a été remplacé ou retiré."
-              : "Ce lien n'existe pas ou n'est plus valable."}{" "}
+              ? t("Ce lien a été remplacé ou retiré.")
+              : t("Ce lien n'existe pas ou n'est plus valable.")}{" "}
           {d.from
-            ? `Demandez un nouveau lien à ${d.from}.`
-            : "Demandez un nouveau lien à la personne qui vous l'a envoyé."}
+            ? t("Demandez un nouveau lien à {from}.", { from: d.from })
+            : t("Demandez un nouveau lien à la personne qui vous l'a envoyé.")}
         </p>
         </div>
       </main>

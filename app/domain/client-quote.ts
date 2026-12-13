@@ -45,6 +45,7 @@ export type ClientLine = ReturnType<typeof lineFields>;
 export function clientQuote(s: QuoteState) {
   return {
     schemaVersion: s.schemaVersion,
+    language: s.language,
     taxPolicy: s.taxPolicy,
     payment: s.payment,
     depositPercent: s.depositPercent,

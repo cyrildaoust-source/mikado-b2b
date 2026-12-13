@@ -6,6 +6,7 @@ import {
   ZIP_MESSAGE,
 } from "../../domain/form-messages";
 import { Champ } from "../form/Champ";
+import { useT } from "../../i18n/react";
 
 /**
  * Adresse de livraison demandée au moment de la commande (Cyril,
@@ -19,9 +20,10 @@ export function OrderAddressFields({
   errors: Record<string, string>;
   intro: string;
 }) {
+  const { t } = useT();
   return (
     <fieldset className="order-address">
-      <legend>Adresse de livraison</legend>
+      <legend>{t("Adresse de livraison")}</legend>
       <p className="muted form-consigne">{intro}</p>
       <div className="order-address-grid">
         <Champ
@@ -35,7 +37,7 @@ export function OrderAddressFields({
             autoComplete="shipping address-line1"
             required
             maxLength={150}
-            data-requis="Indiquez la rue et le numéro de la livraison, comme Avenue Brugmann 12."
+            data-requis={t("Indiquez la rue et le numéro de la livraison, comme Avenue Brugmann 12.")}
           />
         </Champ>
         <Champ label="Boîte, étage" facultatif aide="Exemple : bte 3">
@@ -57,7 +59,7 @@ export function OrderAddressFields({
             inputMode="numeric"
             required
             maxLength={20}
-            data-requis={ZIP_MESSAGE}
+            data-requis={t(ZIP_MESSAGE)}
           />
         </Champ>
         <Champ
@@ -71,7 +73,7 @@ export function OrderAddressFields({
             autoComplete="shipping address-level2"
             required
             maxLength={150}
-            data-requis="Indiquez la commune de livraison, comme Uccle."
+            data-requis={t("Indiquez la commune de livraison, comme Uccle.")}
           />
         </Champ>
         <Champ label="Pays" requis>
@@ -82,7 +84,7 @@ export function OrderAddressFields({
           >
             {COUNTRIES.map(([c, n]) => (
               <option key={c} value={c}>
-                {n}
+                {t(n)}
               </option>
             ))}
           </select>
@@ -91,7 +93,7 @@ export function OrderAddressFields({
           label="Téléphone sur place"
           facultatif
           erreur={errors[F.phone]}
-          aide={`Prévenu avant la livraison. ${PHONE_EXAMPLE}.`}
+          aide={`${t("Prévenu avant la livraison.")} ${t(PHONE_EXAMPLE)}.`}
         >
           <input
             name={F.phone}
@@ -99,7 +101,7 @@ export function OrderAddressFields({
             autoComplete="tel"
             maxLength={40}
             data-chiffres="8"
-            data-format={PHONE_MESSAGE}
+            data-format={t(PHONE_MESSAGE)}
           />
         </Champ>
       </div>

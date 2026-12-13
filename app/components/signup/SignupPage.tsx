@@ -17,6 +17,7 @@ import { useEffect, useRef } from "react";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { MIKADO_CONTACT } from "../../domain/seller";
 import { ProfessionChoice } from "../practice/ProfessionChoice";
+import { useT } from "../../i18n/react";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -42,26 +43,19 @@ function perks(discount: Discount) {
  * parrain affiche réellement (agrégats, jamais les devis).
  */
 function ReferralNotice({ host }: { host: string }) {
+  const { t, tx } = useT();
   return (
     <aside className="ref-notice" aria-labelledby="ref-notice-title">
-      <h2 id="ref-notice-title">Ce que ce lien implique</h2>
+      <h2 id="ref-notice-title">{t("Ce que ce lien implique")}</h2>
       <ul>
         <li>
-          {host} reçoit de Mikado Pro {REFERRAL_RATE} % de la marchandise HTVA
-          que Mikado Deco vous facture au prix pro, hors livraison et
-          prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de
-          votre accès. Cette commission ne change pas vos prix.
+          {tx("{host} reçoit de Mikado Pro {REFERRAL_RATE} % de la marchandise HTVA que Mikado Deco vous facture au prix pro, hors livraison et prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de votre accès. Cette commission ne change pas vos prix.", { host, REFERRAL_RATE, REFERRAL_MONTHS })}
         </li>
         <li>
-          {host} voit votre nom, celui de votre bureau, l'étape de votre accès,
-          les dates de la période et le montant de sa commission, à venir ou
-          acquise. Ni vos devis, ni vos clients, ni vos prix.
+          {tx("{host} voit votre nom, celui de votre bureau, l'étape de votre accès, les dates de la période et le montant de sa commission, à venir ou acquise. Ni vos devis, ni vos clients, ni vos prix.", { host })}
         </li>
         <li>
-          Vous préférez un accès sans parrain ?{" "}
-          <a href="/inscription">Inscrivez-vous ici</a>. Une question ou une
-          contestation : écrivez à{" "}
-          <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a>.
+          {tx("Vous préférez un accès sans parrain ? {lien}. Une question ou une contestation : écrivez à {lien1}.", { lien: <a href="/inscription">{t("Inscrivez-vous ici")}</a>, lien1: <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a> })}
         </li>
       </ul>
     </aside>
@@ -79,6 +73,7 @@ export function SignupPage({
   discount: Discount;
   inviter?: { host: string; firm: string | null };
 }) {
+  const { t, tx } = useT();
   const result = useActionData<SignupResult>();
   const refused = result && "error" in result ? result : null;
   // Erreur d'un champ : sous ce champ. Sans champ (quota, lien) : près du bouton.
@@ -99,17 +94,15 @@ export function SignupPage({
           <p className="auth-brand">{APP_NAME}</p>
           {inviter && (
             <p className="ref-landing-from">
-              <span className="ref-avatar" aria-hidden="true">
+              {tx("{el}{host} vous invite{v1}", { el: <span className="ref-avatar" aria-hidden="true">
                 {inviter.host.slice(0, 1).toUpperCase()}
-              </span>
-              {inviter.host} vous invite
-              {inviter.firm ? ` · ${inviter.firm}` : ""}
+              </span>, host: inviter.host, v1: inviter.firm ? ` · ${inviter.firm}` : "" })}
             </p>
           )}
           <h1>
             {inviter
-              ? `Rejoignez ${inviter.host} sur ${APP_NAME}`
-              : `${APP_NAME}, l'outil des architectes`}
+              ? t("Rejoignez {host} sur {APP_NAME}", { host: inviter.host, APP_NAME })
+              : t("{APP_NAME}, l'outil des architectes", { APP_NAME })}
           </h1>
           <p className="ref-landing-lead">
             {SIGNUP_LEAD}
@@ -128,50 +121,43 @@ export function SignupPage({
                 ✓
               </span>
               {/* Constat 64 : même écran pour toutes les issues ; la suite part par e-mail. */}
-              <h2 id="ref-form-title">Demande reçue</h2>
+              <h2 id="ref-form-title">{t("Demande reçue")}</h2>
               <p>
-                La suite arrive par e-mail à l'adresse indiquée : le lien pour
-                choisir votre mot de passe, ou la réponse de Mikado Pro si votre
-                bureau a déjà un accès. Pensez aux indésirables.
+                {t("La suite arrive par e-mail à l'adresse indiquée : le lien pour choisir votre mot de passe, ou la réponse de Mikado Pro si votre bureau a déjà un accès. Pensez aux indésirables.")}
               </p>
               <p>
-                Vous avez déjà un accès, ou rien n'arrive dans quelques minutes
-                ? <a href="/mot-de-passe-oublie">Mot de passe oublié</a>, avec
-                la même adresse.
+                {tx("Vous avez déjà un accès, ou rien n'arrive dans quelques minutes ? {lien}, avec la même adresse.", { lien: <a href="/mot-de-passe-oublie">{t("Mot de passe oublié")}</a> })}
               </p>
             </div>
           ) : (
             <Form method="post" className="ref-form" {...check.props}>
-              <h2 id="ref-form-title">Créer mon accès</h2>
+              <h2 id="ref-form-title">{t("Créer mon accès")}</h2>
               <p className="muted">
-                Gratuit, sans engagement. Avec votre numéro d'entreprise, deux
-                issues possibles.
+                {t("Gratuit, sans engagement. Avec votre numéro d'entreprise, deux issues possibles.")}
               </p>
               {/* Consignes avant la saisie (Cyril, 13/12/2026). */}
               <p className="muted form-consigne">
-                Tous les champs sont obligatoires, sauf le site web. Votre
-                adresse de livraison n'est pas demandée ici : elle se donne au
-                moment d'une commande.
+                {t("Tous les champs sont obligatoires, sauf le site web. Votre adresse de livraison n'est pas demandée ici : elle se donne au moment d'une commande.")}
               </p>
               <div className="name-pair">
-                <Champ label="Prénom" requis erreur={errors.firstName}>
+                <Champ label={t("Prénom")} requis erreur={errors.firstName}>
                   <input
                     name="firstName"
                     autoComplete="given-name"
                     required
                     maxLength={70}
                     defaultValue={kept.firstName}
-                    data-requis="Indiquez votre prénom."
+                    data-requis={t("Indiquez votre prénom.")}
                   />
                 </Champ>
-                <Champ label="Nom" requis erreur={errors.lastName}>
+                <Champ label={t("Nom")} requis erreur={errors.lastName}>
                   <input
                     name="lastName"
                     autoComplete="family-name"
                     required
                     maxLength={70}
                     defaultValue={kept.lastName}
-                    data-requis="Indiquez votre nom."
+                    data-requis={t("Indiquez votre nom.")}
                   />
                 </Champ>
               </div>
@@ -182,10 +168,10 @@ export function SignupPage({
                 errors={errors}
               />
               <Champ
-                label="Bureau"
+                label={t("Bureau")}
                 requis
                 erreur={errors.firm}
-                aide="Le nom qui figure sur vos devis. Indépendant sans nom de bureau ? Indiquez votre prénom et votre nom."
+                aide={t("Le nom qui figure sur vos devis. Indépendant sans nom de bureau ? Indiquez votre prénom et votre nom.")}
               >
                 <input
                   name="firm"
@@ -194,18 +180,17 @@ export function SignupPage({
                   minLength={2}
                   maxLength={150}
                   defaultValue={kept.firm}
-                  data-requis="Indiquez le nom de votre bureau, ou votre prénom et votre nom."
-                  data-format="Indiquez le nom de votre bureau en deux lettres au moins."
+                  data-requis={t("Indiquez le nom de votre bureau, ou votre prénom et votre nom.")}
+                  data-format={t("Indiquez le nom de votre bureau en deux lettres au moins.")}
                 />
               </Champ>
               <Champ
-                label="Numéro de TVA"
+                label={t("Numéro de TVA")}
                 requis
                 erreur={errors.vat}
                 aide={
                   <>
-                    {VAT_EXAMPLE}. Il sert à vérifier votre bureau et à vous
-                    facturer au prix pro.
+                    {tx("{VAT_EXAMPLE}. Il sert à vérifier votre bureau et à vous facturer au prix pro.", { VAT_EXAMPLE })}
                   </>
                 }
               >
@@ -222,21 +207,17 @@ export function SignupPage({
               {/* Constat 01 : ce qui se passe après l'envoi, dit avant. */}
               <ul id="signup-outcomes" className="muted signup-outcomes">
                 <li>
-                  Numéro nouveau chez nous, avec ou sans TVA active : accès
-                  ouvert tout de suite, lien par e-mail. Mikado Pro confirme
-                  ensuite le bureau ; d'ici là, vous préparez vos devis sans les
-                  envoyer.
+                  {t("Numéro nouveau chez nous, avec ou sans TVA active : accès ouvert tout de suite, lien par e-mail. Mikado Pro confirme ensuite le bureau ; d'ici là, vous préparez vos devis sans les envoyer.")}
                 </li>
                 <li>
-                  Votre bureau a déjà un accès : demandez à la personne qui l'a
-                  créé de vous inviter depuis « Mon bureau ».
+                  {t("Votre bureau a déjà un accès : demandez à la personne qui l'a créé de vous inviter depuis « Mon bureau ».")}
                 </li>
               </ul>
               <Champ
-                label="Adresse e-mail professionnelle"
+                label={t("Adresse e-mail professionnelle")}
                 requis
                 erreur={errors.email}
-                aide={`${EMAIL_EXAMPLE}. Le lien pour choisir votre mot de passe arrive à cette adresse.`}
+                aide={t("{EMAIL_EXAMPLE}. Le lien pour choisir votre mot de passe arrive à cette adresse.", { EMAIL_EXAMPLE })}
               >
                 <input
                   name="email"
@@ -249,15 +230,15 @@ export function SignupPage({
                   maxLength={250}
                   pattern={EMAIL_PATTERN}
                   defaultValue={kept.email}
-                  data-requis="Indiquez votre adresse e-mail professionnelle, comme nom@cabinet.be."
+                  data-requis={t("Indiquez votre adresse e-mail professionnelle, comme nom@cabinet.be.")}
                   data-format={EMAIL_MESSAGE}
                 />
               </Champ>
               <Champ
-                label="Téléphone"
+                label={t("Téléphone")}
                 requis
                 erreur={errors.phone}
-                aide={`${PHONE_EXAMPLE}. Pour vous joindre au sujet de votre accès et de vos commandes.`}
+                aide={t("{PHONE_EXAMPLE}. Pour vous joindre au sujet de votre accès et de vos commandes.", { PHONE_EXAMPLE })}
               >
                 <input
                   name="phone"
@@ -267,15 +248,15 @@ export function SignupPage({
                   maxLength={40}
                   defaultValue={kept.phone}
                   data-chiffres="8"
-                  data-requis="Indiquez votre numéro de téléphone, comme 0470 12 34 56."
+                  data-requis={t("Indiquez votre numéro de téléphone, comme 0470 12 34 56.")}
                   data-format={PHONE_MESSAGE}
                 />
               </Champ>
               <Champ
-                label="Site web ou Instagram"
+                label={t("Site web ou Instagram")}
                 facultatif
                 erreur={errors.web}
-                aide="Exemple : www.votrebureau.be ou @votrebureau. Pour découvrir votre travail."
+                aide={t("Exemple : www.votrebureau.be ou @votrebureau. Pour découvrir votre travail.")}
               >
                 <input
                   name="web"
@@ -285,7 +266,7 @@ export function SignupPage({
                 />
               </Champ>
               <label className="ref-trap" aria-hidden="true">
-                Site web
+                {t("Site web")}
                 <input name="website" tabIndex={-1} autoComplete="off" />
               </label>
               <div className="champ-case" data-erreur={errors.terms ? "" : undefined}>
@@ -297,14 +278,12 @@ export function SignupPage({
                     defaultChecked={kept.terms === "on"}
                     aria-invalid={errors.terms ? true : undefined}
                     aria-describedby={errors.terms ? "terms-erreur" : undefined}
-                    data-requis="Cochez cette case pour accepter les conditions d'utilisation."
+                    data-requis={t("Cochez cette case pour accepter les conditions d'utilisation.")}
                   />
                   <span>
-                    J'ai lu et j'accepte les{" "}
-                    <a href="/conditions" target="_blank" rel="noreferrer">
-                      conditions d'utilisation
-                    </a>{" "}
-                    de Mikado Pro, y compris le suivi de l'utilisation.
+                    {tx("J'ai lu et j'accepte les {lien} de Mikado Pro, y compris le suivi de l'utilisation.", { lien: <a href="/conditions" target="_blank" rel="noreferrer">
+                      {t("conditions d'utilisation")}
+                    </a> })}
                   </span>
                 </label>
                 {errors.terms && (
@@ -315,8 +294,7 @@ export function SignupPage({
               </div>
               {Object.keys(errors).length > 1 && (
                 <p className="champ-resume" role="alert">
-                  {Object.keys(errors).length} champs à corriger, signalés en
-                  rouge. Vos autres réponses sont gardées.
+                  {tx("{length} champs à corriger, signalés en rouge. Vos autres réponses sont gardées.", { length: Object.keys(errors).length })}
                 </p>
               )}
               {general && (
@@ -325,14 +303,14 @@ export function SignupPage({
                 </p>
               )}
               <button className="primary signup-submit" disabled={busy}>
-                {busy ? "Vérification…" : "Créer mon accès"}
+                {busy ? t("Vérification…") : t("Créer mon accès")}
               </button>
               <p className="auth-signup">
-                Déjà un accès ? <a href="/connexion">Se connecter</a>
+                {tx("Déjà un accès ? {lien}", { lien: <a href="/connexion">{t("Se connecter")}</a> })}
               </p>
               <p className="auth-terms">
-                <a href="/conditions">Conditions d'utilisation</a> ·{" "}
-                <a href="/mentions-legales">Mentions légales</a>
+                <a href="/conditions">{t("Conditions d'utilisation")}</a> ·{" "}
+                <a href="/mentions-legales">{t("Mentions légales")}</a>
               </p>
             </Form>
           )}

@@ -24,8 +24,12 @@ import { PasswordField } from "../components/PasswordField";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { publicMessage } from "../services/errors.server";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-export const meta = () => [{ title: pageTitle("Invitation") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Invitation")) },
+];
 
 export async function loader({ params }: LoaderFunctionArgs) {
   if (!isStandalone()) throw redirect("/app");
@@ -71,6 +75,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function Invitation() {
+  const { t, tx } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
@@ -87,39 +92,38 @@ export default function Invitation() {
         <p className="auth-brand">{APP_NAME}</p>
         {data.valid ? (
           <Form method="post" {...check.props}>
-            <h1>Bienvenue {data.name}</h1>
+            <h1>{tx("Bienvenue {name}", { name: data.name })}</h1>
             <p className="muted">
-              Choisissez votre mot de passe pour {data.email}. Les deux champs
-              sont obligatoires.
+              {tx("Choisissez votre mot de passe pour {email}. Les deux champs sont obligatoires.", { email: data.email })}
             </p>
             <Champ
-              label="Mot de passe"
+              label={t("Mot de passe")}
               requis
               erreur={check.erreurs.password}
-              aide="10 caractères au moins. Une phrase courte se retient mieux, par exemple « Salon bleu 2027 »."
+              aide={t("10 caractères au moins. Une phrase courte se retient mieux, par exemple « Salon bleu 2027 ».")}
             >
               <PasswordField
                 name="password"
                 autoComplete="new-password"
                 minLength={10}
                 required
-                data-requis="Choisissez un mot de passe de 10 caractères au moins."
-                data-format="Ajoutez des caractères : 10 au moins."
+                data-requis={t("Choisissez un mot de passe de 10 caractères au moins.")}
+                data-format={t("Ajoutez des caractères : 10 au moins.")}
               />
             </Champ>
             <Champ
-              label="Confirmer le mot de passe"
+              label={t("Confirmer le mot de passe")}
               requis
               erreur={check.erreurs.confirm}
-              aide="Le même mot de passe, une seconde fois."
+              aide={t("Le même mot de passe, une seconde fois.")}
             >
               <PasswordField
                 name="confirm"
                 autoComplete="new-password"
                 minLength={10}
                 required
-                data-requis="Retapez votre mot de passe pour le confirmer."
-                data-format="Retapez le même mot de passe que dans le premier champ."
+                data-requis={t("Retapez votre mot de passe pour le confirmer.")}
+                data-format={t("Retapez le même mot de passe que dans le premier champ.")}
               />
             </Champ>
             {refused && !fieldError && (
@@ -128,37 +132,32 @@ export default function Invitation() {
               </p>
             )}
             <button className="primary" disabled={busy}>
-              {busy ? "Ouverture…" : "Ouvrir mon accès"}
+              {busy ? t("Ouverture…") : t("Ouvrir mon accès")}
             </button>
             <p className="auth-terms">
-              En ouvrant votre accès, vous acceptez les{" "}
-              <a href="/conditions" target="_blank" rel="noreferrer">
-                conditions d'utilisation
-              </a>
-              , dont le suivi de votre utilisation de l'outil par Mikado Deco.
+              {tx("En ouvrant votre accès, vous acceptez les {lien}, dont le suivi de votre utilisation de l'outil par Mikado Deco.", { lien: <a href="/conditions" target="_blank" rel="noreferrer">
+                {t("conditions d'utilisation")}
+              </a> })}
             </p>
           </Form>
         ) : (
           <>
-            <h1>Lien expiré</h1>
+            <h1>{t("Lien expiré")}</h1>
             <p className="muted">
-              Ce lien a déjà servi ou n'est plus valable.
+              {t("Ce lien a déjà servi ou n'est plus valable.")}
             </p>
             {result && "asked" in result ? (
               <p role="status" className="success">
-                Demande transmise. Si cette adresse attend une invitation, la
-                personne qui gère votre bureau, ou Mikado Deco, est prévenue et
-                pourra vous en renvoyer une. Vous pouvez aussi écrire à{" "}
-                <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a>.
+                {tx("Demande transmise. Si cette adresse attend une invitation, la personne qui gère votre bureau, ou Mikado Deco, est prévenue et pourra vous en renvoyer une. Vous pouvez aussi écrire à {lien}.", { lien: <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a> })}
               </p>
             ) : (
               <Form method="post" {...reask.props}>
                 <input type="hidden" name="intent" value="reask" />
                 <Champ
-                  label="Votre adresse e-mail professionnelle"
+                  label={t("Votre adresse e-mail professionnelle")}
                   requis
                   erreur={reask.erreurs.email}
-                  aide="L'adresse à laquelle l'invitation vous était destinée, par exemple nom@cabinet.be."
+                  aide={t("L'adresse à laquelle l'invitation vous était destinée, par exemple nom@cabinet.be.")}
                 >
                   <input
                     name="email"
@@ -169,19 +168,17 @@ export default function Invitation() {
                     spellCheck={false}
                     required
                     pattern={EMAIL_PATTERN}
-                    data-requis="Indiquez votre adresse e-mail, comme nom@cabinet.be."
+                    data-requis={t("Indiquez votre adresse e-mail, comme nom@cabinet.be.")}
                     data-format={EMAIL_MESSAGE}
                   />
                 </Champ>
                 <button className="primary" disabled={busy}>
-                  Demander une nouvelle invitation
+                  {t("Demander une nouvelle invitation")}
                 </button>
               </Form>
             )}
             <p className="muted">
-              Vous avez déjà choisi votre mot de passe ?{" "}
-              <a href="/connexion">Connectez-vous</a> ou utilisez{" "}
-              <a href="/mot-de-passe-oublie">Mot de passe oublié</a>.
+              {tx("Vous avez déjà choisi votre mot de passe ? {lien} ou utilisez {lien1}.", { lien: <a href="/connexion">{t("Connectez-vous")}</a>, lien1: <a href="/mot-de-passe-oublie">{t("Mot de passe oublié")}</a> })}
             </p>
           </>
         )}

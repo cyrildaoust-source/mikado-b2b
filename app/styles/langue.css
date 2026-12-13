@@ -1,0 +1,67 @@
+/*
+ * Choix de la langue (13/12/2026) : trois petits boutons FR, NL, EN, la
+ * langue courante en bleu Mikado. Dans le menu du compte, le tiroir du
+ * téléphone et le bas des pages publiques.
+ */
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  background: var(--paper, #fff);
+}
+.lang-switch button {
+  min-width: 34px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.lang-switch button:hover {
+  color: var(--ink);
+}
+.lang-switch button[aria-pressed="true"] {
+  background: var(--mikado);
+  color: #fff;
+}
+.lang-switch button:focus-visible {
+  outline: 2px solid var(--mikado-ring);
+  outline-offset: 1px;
+}
+/* Menu du compte : une ligne à part, sous les liens. */
+.account-menu-links .lang-switch {
+  margin: 6px 10px 4px;
+  justify-self: start;
+}
+.account-menu-links .lang-switch button {
+  width: auto;
+  min-height: 26px;
+  justify-content: center;
+}
+.pro-nav-account .lang-switch {
+  margin: 8px 0;
+}
+.pro-footer .lang-switch {
+  margin-left: 4px;
+}
+/* Pages publiques (connexion, inscription) : en haut à droite. */
+.lang-switch.lang-corner {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+/* Mention sous une case juridique : le document reste en français. */
+.cp-lang-note {
+  color: var(--ink-3);
+}
+.auth-page {
+  position: relative;
+}
