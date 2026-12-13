@@ -6,7 +6,8 @@ import type { PurchaseOrder } from "../domain/supplier-orders";
 //
 // Shopify n'ouvre la lecture des bons qu'à partir de la version 2026-10 de
 // l'API Admin, avec les droits read_inventory_purchase_orders et
-// read_inventory_transfers (changelog Shopify du 17/09/2026). Le reste de
+// read_inventory_transfers (changelog Shopify du 17/09/2026), plus
+// read_inventory_shipments pour les envois (quantités reçues, arrivée annoncée). Le reste de
 // l'outil reste en 2026-07.
 
 export const PURCHASE_API_VERSION = "2026-10";
