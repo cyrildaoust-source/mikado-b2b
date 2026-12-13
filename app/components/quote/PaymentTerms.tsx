@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import type { DeliveryEstimate } from "../../domain/lead-time";
 import { DeliveryEstimateNote } from "./DeliveryEstimate";
 import {
@@ -14,7 +15,7 @@ import {
 } from "../../domain/quote";
 import { useT } from "../../i18n/react";
 const longDay = (iso: string) => {
-  const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
+  const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     weekday: "long",
     day: "numeric",
     month: "long",

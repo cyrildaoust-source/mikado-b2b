@@ -30,7 +30,7 @@ import { pageTitle } from "../domain/brand";
 import { linkState } from "../domain/journal";
 import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
-import { langOfMatches, translate } from "../i18n/core";
+import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
@@ -153,7 +153,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function Quotes() {
-  const { t, tx } = useT();
+  const { t, tx, parts } = useT();
   const { quotes, total, page, pages, search, filter, trashed, archi, architects, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
@@ -332,7 +332,7 @@ export default function Quotes() {
                           : "info"
                       }
                     >
-                      {commercialStatus(q)}
+                      {parts(commercialStatus(q))}
                     </s-badge>
                     {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
                     {showOwner && <LinkLine link={q.link} />}
@@ -345,7 +345,7 @@ export default function Quotes() {
                     )}
                     {q.final && <small>{t("Vente finale acceptée")}</small>}
                   </td>
-                  <td>{new Date(q.updatedAt).toLocaleDateString("fr-BE")}</td>
+                  <td>{new Date(q.updatedAt).toLocaleDateString(screenIntl())}</td>
                 </tr>
               ))}
             </tbody>

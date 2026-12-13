@@ -1279,7 +1279,7 @@ export const en: Record<string, string> = {
   "Prix HTVA":
     "Price excl. VAT",
   "Remise {el}%":
-    "Discount {el}%",
+    "{el}discount %",
   "client":
     "client",
   "Remise %":
@@ -3498,4 +3498,130 @@ export const en: Record<string, string> = {
     "The product in your quote will be ready.",
   "Voir mes visites":
     "View my visits",
+  "Aucune adresse trouvée. Vous pouvez la saisir à la main.":
+    "No address found. You can enter it by hand.",
+  "Suggestions Google":
+    "Google suggestions",
+  "Fil d'Ariane":
+    "Breadcrumb",
+  "Choisir une date":
+    "Choose a date",
+  "Mois précédent":
+    "Previous month",
+  "Mois suivant":
+    "Next month",
+  "{n} jours":
+    "{n} days",
+  "Prix affichés":
+    "Prices shown",
+  "dès ":
+    "from ",
+  "Prix pro à confirmer":
+    "Trade price to be confirmed",
+  "les {n} {plural}":
+    "the {n} {plural}",
+  "Devis à réparer":
+    "Quote to repair",
+  "Retour aux devis":
+    "Back to quotes",
+  "{v1} : données illisibles":
+    "{v1}: unreadable data",
+  "L'état enregistré de « {v1} » ne se lit plus. Les autres devis ne sont pas touchés. Rien n'est effacé : l'état illisible reste dans l'historique.":
+    "The saved state of “{v1}” can no longer be read. Other quotes are not affected. Nothing is deleted: the unreadable state stays in the history.",
+  "ce devis":
+    "this quote",
+  "Dernière version lisible : sauvegarde du {when}{v1}.":
+    "Last readable version: backup from {when}{v1}.",
+  ", révision R{publishedNumber}":
+    ", revision R{publishedNumber}",
+  "Aucune version lisible. Écrivez à Mikado Pro, qui reprend ce devis avec vous.":
+    "No readable version. Write to Mikado Pro, who will go over this quote with you.",
+  "Supprimé":
+    "Deleted",
+  "corbeille":
+    "bin",
+  "Archivé":
+    "Archived",
+  "Commande créée":
+    "Order created",
+  "à facturer":
+    "to invoice",
+  "commande à créer":
+    "order to create",
+  "Accepté par le client":
+    "Accepted by the client",
+  "PDF à préparer":
+    "PDF to prepare",
+  "Brouillon":
+    "Draft",
+  "Modifications en cours":
+    "Changes in progress",
+  "Prêt à envoyer":
+    "Ready to send",
+  "Transfert à créer":
+    "Transfer to create",
+  "En route":
+    "On its way",
+  "Reçu en partie":
+    "Partly received",
+  "Reçu":
+    "Received",
+  "Catégories":
+    "Categories",
+  "Toutes les marques":
+    "All brands",
+  "Toutes les catégories":
+    "All categories",
+  "Tous les designers":
+    "All designers",
+  "marques":
+    "brands",
+  "catégories":
+    "categories",
+  "designers":
+    "designers",
+  "Tarif boutique, hors TVA":
+    "Shop price, excl. VAT",
+  "Votre prix pro HTVA":
+    "Your trade price excl. VAT",
+  "Statut à confirmer par Mikado Pro":
+    "Tier to be confirmed by Mikado Pro",
+  "{name} · {discount} % de remise":
+    "{name} · {discount}% discount",
+  "Prix public TVAC":
+    "Retail price incl. VAT",
+  "TVA de 21 % comprise":
+    "Including 21% VAT",
+  "à confirmer":
+    "to be confirmed",
+  "Un produit n'a pas encore de délai connu.":
+    "One product has no known lead time yet.",
+  "{n} produits n'ont pas encore de délai connu.":
+    "{n} products have no known lead time yet.",
+  "{vendor} donne son délai sur demande : demandez-le avant de commander.":
+    "{vendor} gives its lead time on request: ask for it before ordering.",
+  "délai habituel de la marque, estimation":
+    "brand's usual lead time, estimate",
+  "délai publié par la marque":
+    "lead time published by the brand",
+  "Commande passée aujourd'hui, produit le plus long : {vendor}, {text} ({source}), plus l'acompte et la livraison chez le client ; jours fériés et fermeture de fin d'année comptés. Votre client voit un délai en semaines, pas cette date.":
+    "Order placed today, slowest product: {vendor}, {text} ({source}), plus the deposit and delivery to the client; public holidays and the year-end closure are counted. Your client sees a lead time in weeks, not this date.",
+  "le {date}":
+    "on {date}",
+  "entre le {start} et le {end}":
+    "between {start} and {end}",
+  "HTVA · prix pro":
+    "excl. VAT · trade price",
+  "HTVA · prix pro à confirmer":
+    "excl. VAT · trade price to be confirmed",
+  "Pro":
+    "Trade",
+  "Estimation : {x}":
+    "Estimate: {x}",
+  "Délai marque : {x}":
+    "Brand lead time: {x}",
+  "{n} jours ouvrés":
+    "{n} working days",
+  "sur demande":
+    "on request",
 };

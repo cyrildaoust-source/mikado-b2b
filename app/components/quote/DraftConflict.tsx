@@ -1,10 +1,11 @@
+import { screenIntl } from "../../i18n/core";
 import { useState } from "react";
 import { draftDiff, type DraftEntry } from "../../domain/draft-store";
 import type { QuoteState } from "../../domain/quote";
 import { useT } from "../../i18n/react";
 
 const time = (iso: string | number) =>
-  new Date(iso).toLocaleString("fr-BE", { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" });
+  new Date(iso).toLocaleString(screenIntl(), { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" });
 
 /** Constat 59 : dernier enregistrement confirmé par le serveur, pas la saisie locale. */
 export function SyncLine({ at, pending, failed }: { at: string | null; pending: boolean; failed: boolean }) {

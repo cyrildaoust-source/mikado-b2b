@@ -3498,4 +3498,130 @@ export const nl: Record<string, string> = {
     "Het product van uw offerte staat klaar.",
   "Voir mes visites":
     "Mijn bezoeken bekijken",
+  "Aucune adresse trouvée. Vous pouvez la saisir à la main.":
+    "Geen adres gevonden. U kunt het met de hand invullen.",
+  "Suggestions Google":
+    "Suggesties van Google",
+  "Fil d'Ariane":
+    "Kruimelpad",
+  "Choisir une date":
+    "Een datum kiezen",
+  "Mois précédent":
+    "Vorige maand",
+  "Mois suivant":
+    "Volgende maand",
+  "{n} jours":
+    "{n} dagen",
+  "Prix affichés":
+    "Getoonde prijzen",
+  "dès ":
+    "vanaf ",
+  "Prix pro à confirmer":
+    "Pro-prijs te bevestigen",
+  "les {n} {plural}":
+    "de {n} {plural}",
+  "Devis à réparer":
+    "Offerte te herstellen",
+  "Retour aux devis":
+    "Terug naar de offertes",
+  "{v1} : données illisibles":
+    "{v1}: onleesbare gegevens",
+  "L'état enregistré de « {v1} » ne se lit plus. Les autres devis ne sont pas touchés. Rien n'est effacé : l'état illisible reste dans l'historique.":
+    "De opgeslagen toestand van ‘{v1}’ is niet meer leesbaar. De andere offertes zijn niet getroffen. Er wordt niets gewist: de onleesbare toestand blijft in de geschiedenis.",
+  "ce devis":
+    "deze offerte",
+  "Dernière version lisible : sauvegarde du {when}{v1}.":
+    "Laatste leesbare versie: back-up van {when}{v1}.",
+  ", révision R{publishedNumber}":
+    ", revisie R{publishedNumber}",
+  "Aucune version lisible. Écrivez à Mikado Pro, qui reprend ce devis avec vous.":
+    "Geen leesbare versie. Schrijf naar Mikado Pro, dat deze offerte samen met u herneemt.",
+  "Supprimé":
+    "Verwijderd",
+  "corbeille":
+    "prullenbak",
+  "Archivé":
+    "Gearchiveerd",
+  "Commande créée":
+    "Bestelling aangemaakt",
+  "à facturer":
+    "te factureren",
+  "commande à créer":
+    "bestelling aan te maken",
+  "Accepté par le client":
+    "Aanvaard door de klant",
+  "PDF à préparer":
+    "Pdf op te maken",
+  "Brouillon":
+    "Concept",
+  "Modifications en cours":
+    "Wijzigingen bezig",
+  "Prêt à envoyer":
+    "Klaar om te versturen",
+  "Transfert à créer":
+    "Overdracht aan te maken",
+  "En route":
+    "Onderweg",
+  "Reçu en partie":
+    "Gedeeltelijk ontvangen",
+  "Reçu":
+    "Ontvangen",
+  "Catégories":
+    "Categorieën",
+  "Toutes les marques":
+    "Alle merken",
+  "Toutes les catégories":
+    "Alle categorieën",
+  "Tous les designers":
+    "Alle ontwerpers",
+  "marques":
+    "merken",
+  "catégories":
+    "categorieën",
+  "designers":
+    "ontwerpers",
+  "Tarif boutique, hors TVA":
+    "Winkelprijs, excl. btw",
+  "Votre prix pro HTVA":
+    "Uw pro-prijs excl. btw",
+  "Statut à confirmer par Mikado Pro":
+    "Status te bevestigen door Mikado Pro",
+  "{name} · {discount} % de remise":
+    "{name} · {discount} % korting",
+  "Prix public TVAC":
+    "Publieksprijs incl. btw",
+  "TVA de 21 % comprise":
+    "Inclusief 21 % btw",
+  "à confirmer":
+    "te bevestigen",
+  "Un produit n'a pas encore de délai connu.":
+    "Eén product heeft nog geen gekende termijn.",
+  "{n} produits n'ont pas encore de délai connu.":
+    "{n} producten hebben nog geen gekende termijn.",
+  "{vendor} donne son délai sur demande : demandez-le avant de commander.":
+    "{vendor} geeft de termijn op aanvraag: vraag hem op voor u bestelt.",
+  "délai habituel de la marque, estimation":
+    "gebruikelijke termijn van het merk, schatting",
+  "délai publié par la marque":
+    "termijn gepubliceerd door het merk",
+  "Commande passée aujourd'hui, produit le plus long : {vendor}, {text} ({source}), plus l'acompte et la livraison chez le client ; jours fériés et fermeture de fin d'année comptés. Votre client voit un délai en semaines, pas cette date.":
+    "Bestelling vandaag geplaatst, traagste product: {vendor}, {text} ({source}), plus het voorschot en de levering bij de klant; feestdagen en de eindejaarssluiting meegerekend. Uw klant ziet een termijn in weken, niet deze datum.",
+  "le {date}":
+    "op {date}",
+  "entre le {start} et le {end}":
+    "tussen {start} en {end}",
+  "HTVA · prix pro":
+    "excl. btw · pro-prijs",
+  "HTVA · prix pro à confirmer":
+    "excl. btw · pro-prijs te bevestigen",
+  "Pro":
+    "Pro",
+  "Estimation : {x}":
+    "Schatting: {x}",
+  "Délai marque : {x}":
+    "Termijn merk: {x}",
+  "{n} jours ouvrés":
+    "{n} werkdagen",
+  "sur demande":
+    "op aanvraag",
 };

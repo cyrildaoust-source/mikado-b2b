@@ -1,3 +1,4 @@
+import { screenIntl } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
@@ -892,7 +893,7 @@ function SelectionToggle({
 }
 
 const dayFr = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
+  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 /** Constat 11 : le délai et d'où il vient ; sinon « À confirmer », avec une demande. */
 function LeadLine({

@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import {
   PURCHASE_STEP_LABEL,
   type PurchaseStep,
@@ -12,7 +13,7 @@ import { useT } from "../../i18n/react";
 const TZ = "Europe/Brussels";
 const day = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(
-    "fr-BE",
+    screenIntl(),
     {
       day: "numeric",
       month: "short",
@@ -36,7 +37,7 @@ function Order({ o }: { o: PurchaseView }) {
   const { t, tx } = useT();
   return (
     <li>
-      <s-badge tone={TONE[o.step]}>{PURCHASE_STEP_LABEL[o.step]}</s-badge>{" "}{tx("{gras} · {v1} le {v2} · {v3}{v4}", { gras: <b>{o.name}</b>, v1: o.step === "draft" ? t("créé") : t("commandé"), v2: day(o.orderedAt), v3: o.step === "partial"
+      <s-badge tone={TONE[o.step]}>{t(PURCHASE_STEP_LABEL[o.step])}</s-badge>{" "}{tx("{gras} · {v1} le {v2} · {v3}{v4}", { gras: <b>{o.name}</b>, v1: o.step === "draft" ? t("créé") : t("commandé"), v2: day(o.orderedAt), v3: o.step === "partial"
         ? t("{accepted} sur {v2} reçues", { accepted: o.accepted, v2: pieces(o.ordered) })
         : pieces(o.ordered), v4: o.arrivesAt &&
         o.step !== "draft" &&

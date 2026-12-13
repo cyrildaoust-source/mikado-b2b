@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { money, signedMoney, totals, type QuoteState } from "../../domain/quote";
 import {
@@ -325,7 +326,7 @@ export function QuoteCheckDialog({
 
 
 const percent = (d: number) =>
-  `${new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(d)} %`;
+  `${new Intl.NumberFormat(screenIntl(), { maximumFractionDigits: 2 }).format(d)} %`;
 
 function Tile({ tone, count, label }: { tone: "ok" | "price" | "gone"; count: number; label: string }) {
   return (

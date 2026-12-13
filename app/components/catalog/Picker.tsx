@@ -39,8 +39,8 @@ export function Picker({
   const label = selected.length
     ? selected.length === 1
       ? selected[0]
-      : `${selected.length} ${plural}`
-    : all;
+      : `${selected.length} ${t(plural)}`
+    : t(all);
   const f = find.trim().toLowerCase();
   const searchable = options.length > 8;
   const clearAll = (from: Element) => {
@@ -99,7 +99,7 @@ export function Picker({
                   type="button"
                   className="picker-clear picker-clear-all"
                   aria-label={t("Décocher les {length} {v2}", { length: selected.length, v2: selected.length > 1 ? plural : plural.replace(/s$/, "") })}
-                  title={t("Décocher {v1}", { v1: selected.length > 1 ? `les ${selected.length} ${plural}` : selected[0] })}
+                  title={t("Décocher {v1}", { v1: selected.length > 1 ? t("les {n} {plural}", { n: selected.length, plural }) : selected[0] })}
                   onClick={(e) => {
                     clearAll(e.currentTarget);
                     search.current?.focus();

@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import { Link } from "react-router";
 import { FEED_ACTOR, byDay, type FeedActor, type FeedEvent } from "../../domain/account";
 import type { loadFeed } from "../../services/account.server";
@@ -11,17 +12,23 @@ export type Feed = Awaited<ReturnType<typeof loadFeed>>;
 
 const TZ = "Europe/Brussels";
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
-const dayLong = new Intl.DateTimeFormat("fr-BE", {
+// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
+const dayLong = {
+  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
   timeZone: TZ,
   weekday: "long",
   day: "numeric",
   month: "long",
-});
-const hour = new Intl.DateTimeFormat("fr-BE", {
+}).format(d),
+};
+// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
+const hour = {
+  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
   timeZone: TZ,
   hour: "2-digit",
   minute: "2-digit",
-});
+}).format(d),
+};
 
 function dayTitle(day: string) {
   const today = dayKey.format(new Date());

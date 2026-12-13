@@ -1,11 +1,15 @@
+import { screenIntl } from "../../i18n/core";
 import { initials } from "../../domain/account";
 import { useT } from "../../i18n/react";
 
-const monthYear = new Intl.DateTimeFormat("fr-BE", {
+// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
+const monthYear = {
+  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
   timeZone: "Europe/Brussels",
   month: "long",
   year: "numeric",
-});
+}).format(d),
+};
 
 /**
  * En-tête de « Mon compte » : la pastille, le nom et l'ancienneté. Le même

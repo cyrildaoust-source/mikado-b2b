@@ -12,7 +12,7 @@ import {
   removePicked,
   type Picked,
 } from "../lib/selection";
-import { langOfMatches, translate } from "../i18n/core";
+import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 // Constat 49 : comparer des variantes et demander des échantillons, sans
@@ -30,7 +30,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
+  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 export default function Selection() {
   const { t, tx } = useT();

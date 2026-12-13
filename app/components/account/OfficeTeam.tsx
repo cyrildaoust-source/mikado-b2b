@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import { Form } from "react-router";
 import type { OfficeTeam } from "../../services/office.server";
 import { initials } from "../../domain/account";
@@ -6,7 +7,7 @@ import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
 
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
+  new Date(iso).toLocaleDateString(screenIntl(), {
     day: "numeric",
     month: "long",
     timeZone: "Europe/Brussels",

@@ -32,7 +32,7 @@ import {
   moveSampleRequest,
 } from "../services/samples.server";
 import { listStock } from "../services/sample-stock.server";
-import { langOfMatches, translate } from "../i18n/core";
+import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
@@ -137,7 +137,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
+  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 const OPEN: SampleStatus[] = ["requested", "ready", "sent"];
 

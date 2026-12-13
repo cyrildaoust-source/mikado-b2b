@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import { useEffect, useState } from "react";
 import { Form, useNavigation } from "react-router";
 import type {
@@ -21,7 +22,7 @@ import { useT } from "../../i18n/react";
 
 const TZ = "Europe/Brussels";
 export const date = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
+  new Date(iso).toLocaleDateString(screenIntl(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -377,7 +378,7 @@ export function FilleulRow({ f }: { f: FilleulSummary }) {
 }
 
 const euros = (cents: number) =>
-  new Intl.NumberFormat("fr-BE", {
+  new Intl.NumberFormat(screenIntl(), {
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,

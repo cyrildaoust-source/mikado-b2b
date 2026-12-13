@@ -1,10 +1,11 @@
+import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
 import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("fr-BE", {
+  new Date(iso).toLocaleString(screenIntl(), {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "Europe/Brussels",

@@ -33,7 +33,7 @@ import {
   ChoiceChips,
   ProfessionChoice,
 } from "../components/practice/ProfessionChoice";
-import { langOfMatches, translate } from "../i18n/core";
+import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 // Ma pratique (Cyril, 13/12/2026) : le questionnaire proposé après le premier
@@ -167,7 +167,7 @@ export default function Pratique() {
             <h1>{t("Pratique de {name}", { name: who.name })}</h1>
             <p>
               {completedAt
-                ? t("Questionnaire rempli, dernière mise à jour le {v1}.", { v1: new Date(completedAt).toLocaleDateString("fr-BE") })
+                ? t("Questionnaire rempli, dernière mise à jour le {v1}.", { v1: new Date(completedAt).toLocaleDateString(screenIntl()) })
                 : t("Questionnaire pas encore rempli.")}
             </p>
           </div>

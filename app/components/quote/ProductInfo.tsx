@@ -1,3 +1,4 @@
+import { screenLangNow, translateLead } from "../../i18n/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
 import { money, type Line } from "../../domain/quote";
@@ -128,7 +129,7 @@ export function ProductInfo({
             {lead && (
               <div>
                 <dt>{t("Délai")}</dt>
-                <dd>{lead}</dd>
+                <dd>{translateLead(screenLangNow(), lead)}</dd>
               </div>
             )}
           </dl>

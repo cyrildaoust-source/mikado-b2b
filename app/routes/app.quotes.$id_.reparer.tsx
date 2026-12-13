@@ -1,3 +1,4 @@
+import { screenIntl } from "../i18n/core";
 import {
   Form,
   Link,
@@ -12,8 +13,12 @@ import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, repairQuote, unreadableQuote } from "../services/quotes.server";
 import { audit } from "../services/audit-log.server";
 import { pageTitle } from "../domain/brand";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-export const meta = () => [{ title: pageTitle("Devis à réparer") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Devis à réparer")) },
+];
 
 /** Constat 70 : un devis aux données illisibles, isolé et réparable. */
 export async function loader({ request, params }: LoaderFunctionArgs) {
@@ -40,38 +45,36 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function Repair() {
+  const { t, tx } = useT();
   const { broken } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const when = broken.source
-    ? new Date(broken.source.createdAt).toLocaleString("fr-BE", { timeZone: "Europe/Brussels" })
+    ? new Date(broken.source.createdAt).toLocaleString(screenIntl(), { timeZone: "Europe/Brussels" })
     : null;
   return (
     <main className="workspace">
       <Link className="back-link" to="/app/devis">
-        Retour aux devis
+        {t("Retour aux devis")}
       </Link>
       <div className="list-card repair-card">
-        <h1>{broken.number ?? "Devis"} : données illisibles</h1>
+        <h1>{tx("{v1} : données illisibles", { v1: broken.number ?? t("Devis") })}</h1>
         <p>
-          L'état enregistré de « {broken.title || "ce devis"} » ne se lit plus. Les autres
-          devis ne sont pas touchés. Rien n'est effacé : l'état illisible reste dans
-          l'historique.
+          {tx("L'état enregistré de « {v1} » ne se lit plus. Les autres devis ne sont pas touchés. Rien n'est effacé : l'état illisible reste dans l'historique.", { v1: broken.title || t("ce devis") })}
         </p>
         {result?.error && <p className="danger-text" role="alert">{result.error}</p>}
         {broken.source ? (
           <Form method="post">
             <input type="hidden" name="version" value={broken.version} />
             <p>
-              Dernière version lisible : sauvegarde du {when}
-              {broken.source.publishedNumber ? `, révision R${broken.source.publishedNumber}` : ""}.
+              {tx("Dernière version lisible : sauvegarde du {when}{v1}.", { when, v1: broken.source.publishedNumber ? t(", révision R{publishedNumber}", { publishedNumber: broken.source.publishedNumber }) : "" })}
             </p>
             <button className="primary" disabled={busy}>
-              Reprendre cette version
+              {t("Reprendre cette version")}
             </button>
           </Form>
         ) : (
-          <p>Aucune version lisible. Écrivez à Mikado Pro, qui reprend ce devis avec vous.</p>
+          <p>{t("Aucune version lisible. Écrivez à Mikado Pro, qui reprend ce devis avec vous.")}</p>
         )}
       </div>
     </main>

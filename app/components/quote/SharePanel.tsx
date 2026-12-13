@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { liste } from "../../lib/liste";
 import { useFetcher } from "react-router";
@@ -5,7 +6,7 @@ import type { ActiveShare } from "../../services/share.server";
 import { useT } from "../../i18n/react";
 
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
+  new Date(iso).toLocaleDateString(screenIntl(), {
     day: "numeric",
     month: "long",
     timeZone: "Europe/Brussels",

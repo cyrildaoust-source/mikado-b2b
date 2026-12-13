@@ -62,6 +62,50 @@ export function translate(lang: Lang, src: string, vars?: Vars): string {
 }
 
 /** Traducteur lié à une langue, pour le serveur (e-mails, PDF). */
+/**
+ * Langue de l'écran en cours de rendu (13/12/2026). LangProvider la pose au
+ * début de chaque rendu, qui est synchrone (aucun Suspense dans l'outil) : les
+ * petites fonctions de date des composants la lisent sans passer la langue
+ * partout. Jamais lue par le code serveur hors rendu (e-mails, PDF).
+ */
+let screenLang: Lang = DEFAULT_LANG;
+export function setScreenLang(lang: Lang) {
+  screenLang = lang;
+}
+/** Langue de l'écran en cours de rendu. */
+export const screenLangNow = () => screenLang;
+/** Locale Intl de l'écran en cours de rendu : « fr-BE », « nl-BE » ou « en-GB ». */
+export const screenIntl = () => INTL[screenLang];
+
+/**
+ * Délai lu dans le catalogue, en français (« Estimation : 5-7 jours ouvrés »,
+ * « 6-8 semaines ») : le préfixe et l'unité traduits, les chiffres gardés.
+ */
+export function translateLead(lang: Lang, s: string): string {
+  if (lang === "fr" || !s) return s;
+  let key: string | null = null;
+  let x = s;
+  for (const [prefix, k] of [
+    ["Estimation : ", "Estimation : {x}"],
+    ["Délai marque : ", "Délai marque : {x}"],
+  ] as const)
+    if (s.startsWith(prefix)) {
+      key = k;
+      x = s.slice(prefix.length);
+    }
+  const m = /^(\d+(?:\s*(?:-|–|à)\s*\d+)?)\s+(jours? ouvrés?|jours?|semaines?)$/i.exec(x);
+  if (m) {
+    const n = m[1].replace(/\s*(?:à|–)\s*/, "-");
+    const unit = m[2].toLowerCase();
+    x = translate(
+      lang,
+      unit.startsWith("semaine") ? "{n} semaines" : unit.includes("ouvr") ? "{n} jours ouvrés" : "{n} jours",
+      { n },
+    );
+  } else x = translate(lang, x);
+  return key ? translate(lang, key, { x }) : x;
+}
+
 export function translator(lang: Lang) {
   const t = (src: string, vars?: Vars) => translate(lang, src, vars);
   return Object.assign(t, { lang });

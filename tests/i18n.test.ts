@@ -90,3 +90,13 @@ test("devis : les textes posés par l'outil passent dans la langue du client, pa
   const fr = quoteSchema.parse(emptyQuote());
   assert.equal(inClientLanguage(fr), fr);
 });
+
+test("traduction : délais du catalogue et fenêtre de livraison", async () => {
+  const { translateLead } = await import("../app/i18n/core");
+  const { deliveryWindow } = await import("../app/domain/lead-time");
+  assert.equal(translateLead("nl", "Estimation : 5-7 jours ouvrés"), "Schatting: 5-7 werkdagen");
+  assert.equal(translateLead("en", "6 à 8 semaines"), "6-8 weeks");
+  assert.equal(translateLead("fr", "Estimation : 5-7 jours ouvrés"), "Estimation : 5-7 jours ouvrés");
+  assert.equal(deliveryWindow("2027-01-07", "2027-01-19", "nl"), "tussen 7 en 19 januari 2027");
+  assert.equal(deliveryWindow("2027-01-07", "2027-01-19"), "entre le 7 et le 19 janvier 2027");
+});

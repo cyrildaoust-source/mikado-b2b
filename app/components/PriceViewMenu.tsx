@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
 import type { PriceView, ProPricing } from "../domain/pro";
+import { useT } from "../i18n/react";
 
 type AppData =
   | {
@@ -21,6 +22,7 @@ type AppData =
  * (fiche produit), et un formulaire dans un autre n'est pas permis.
  */
 export function PriceViewMenu({ className = "" }: { className?: string }) {
+  const { t } = useT();
   const data = useRouteLoaderData("routes/app") as AppData;
   const { pathname, search } = useLocation();
   const submit = useSubmit();
@@ -30,20 +32,20 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
   const view = data.view ?? "htva";
   const current = !pro && view === "pro" ? "htva" : view;
   const choices: { value: PriceView; label: string; hint: string }[] = [
-    { value: "htva", label: "Prix public HTVA", hint: "Tarif boutique, hors TVA" },
+    { value: "htva", label: t("Prix public HTVA"), hint: t("Tarif boutique, hors TVA") },
     ...(pro
       ? [
           {
             value: "pro" as const,
-            label: "Votre prix pro HTVA",
+            label: t("Votre prix pro HTVA"),
             hint:
               pro.discount === null
-                ? "Statut à confirmer par Mikado Pro"
-                : `${pro.className} · ${pro.discount} % de remise`,
+                ? t("Statut à confirmer par Mikado Pro")
+                : t("{name} · {discount} % de remise", { name: pro.className ?? "", discount: pro.discount }),
           },
         ]
       : []),
-    { value: "tvac", label: "Prix public TVAC", hint: "TVA de 21 % comprise" },
+    { value: "tvac", label: t("Prix public TVAC"), hint: t("TVA de 21 % comprise") },
   ];
   const chosen = choices.find((c) => c.value === current) ?? choices[0];
   const send = (fields: Record<string, string>, action: string) => {
@@ -58,10 +60,10 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
     <div className={`price-view ${className}`.trim()}>
       <details ref={menu} className="action-menu price-view-menu">
         <summary>
-          <span className="price-view-kicker">Prix affichés</span>
+          <span className="price-view-kicker">{t("Prix affichés")}</span>
           <span className="price-view-current">{chosen.label}</span>
         </summary>
-        <div className="price-view-list" role="group" aria-label="Prix affichés">
+        <div className="price-view-list" role="group" aria-label={t("Prix affichés")}>
           {choices.map((c) => (
             <button
               key={c.value}

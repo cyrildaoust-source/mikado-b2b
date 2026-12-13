@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/quote";
 import { usePresentation } from "../ProPrice";
@@ -20,7 +21,7 @@ export const supplierLine = (s: Supplier | null) =>
     : "Mikado Deco";
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("fr-BE", {
+  new Date(iso).toLocaleString(screenIntl(), {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "Europe/Brussels",
@@ -222,7 +223,7 @@ export function DecisionPanel({
               <strong>{t("Facturé, en attente de paiement.")}</strong>
             ), v2: d.invoiceNumber ?? t("sans numéro comptable"), v3: when(d.invoicedAt!), v4: d.dueDate &&
               !d.paidAt &&
-              t(", échéance le {v1}", { v1: new Date(d.dueDate).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" }) }) })}
+              t(", échéance le {v1}", { v1: new Date(d.dueDate).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" }) }) })}
           </p>
           {d.balance && !presenting && (
             <dl className="invoice-steps">

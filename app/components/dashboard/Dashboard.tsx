@@ -1,3 +1,4 @@
+import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
 import { liste } from "../../lib/liste";
 import { useState } from "react";
@@ -28,13 +29,13 @@ import { useT } from "../../i18n/react";
 
 const TZ = "Europe/Brussels";
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
+  new Date(iso).toLocaleDateString(screenIntl(), {
     day: "numeric",
     month: "short",
     timeZone: TZ,
   });
 const fullDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
+  new Date(iso).toLocaleDateString(screenIntl(), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -223,7 +224,7 @@ function Project({ q }: { q: DashboardQuote }) {
 
 /** Statut de l'architecte : sa remise, et ce qui ouvre le suivant. */
 const longDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -414,7 +415,7 @@ export function DashboardView({
   error?: string;
   canQuote?: boolean;
 }) {
-  const { t: tt, tx } = useT();
+  const { t: tt, tx, parts } = useT();
   const { quotes, counts } = data;
   // Un seul devis par clic : le bouton attend la réponse du serveur.
   const nav = useNavigation();
@@ -441,7 +442,7 @@ export function DashboardView({
       !q.decision.direct,
   ).length;
   const todayIso = new Date().toISOString().slice(0, 10);
-  const today = new Date().toLocaleDateString("fr-BE", {
+  const today = new Date().toLocaleDateString(screenIntl(), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -849,7 +850,7 @@ export function DashboardView({
                       </span>
                     </Link>
                     <s-badge tone={q.stage === "ready" ? "success" : undefined}>
-                      {q.label}
+                      {parts(q.label)}
                     </s-badge>
                     <span className="dash-recent-meta">
                       {money(q.total)}

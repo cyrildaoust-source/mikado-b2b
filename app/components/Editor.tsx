@@ -1,4 +1,4 @@
-import { LANGS, LANG_NAMES, asLang } from "../i18n/core";
+import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
 import { SharePanel } from "./quote/SharePanel";
 import { FranchiseContext } from "./quote/Margin";
 import { liste } from "../lib/liste";
@@ -211,7 +211,7 @@ export default function Editor({
   actor: string | null;
   result?: { ok?: string; error?: string };
 }) {
-  const { t: tt, tx } = useT();
+  const { t: tt, tx, parts } = useT();
   // Constat 13 : en mode présentation, ni commande directe ni prix pro.
   const presenting = usePresentation();
   const draft = useDraft(
@@ -333,9 +333,9 @@ export default function Editor({
     [retryTick, setRetryTick] = useState(0);
   const statusLabel = dirty
     ? auto
-      ? "Enregistrement…"
-      : "Modifications non enregistrées"
-    : commercialStatus(q);
+      ? tt("Enregistrement…")
+      : tt("Modifications non enregistrées")
+    : parts(commercialStatus(q));
   const statusChanged = useChangement(statusLabel) > 0;
   useEffect(() => {
     if (!auto || !dirty || autoSaving || busy || autoFailed.current === s)
@@ -1456,7 +1456,7 @@ export default function Editor({
                 <strong>{tx("Révision {publishedNumber}", { publishedNumber: r.publishedNumber })}</strong>
                 <small>
                   {r.issuedAt
-                    ? new Date(r.issuedAt).toLocaleDateString("fr-BE")
+                    ? new Date(r.issuedAt).toLocaleDateString(screenIntl())
                     : ""}
                   {r.sentAt ? tt(" · Envoi déclaré") : ""}
                 </small>
@@ -1523,7 +1523,7 @@ export default function Editor({
                 send("restore", { sourceVersion: String(r.version) })
               }
             >
-              {tx("Reprendre la sauvegarde du {v1}", { v1: new Date(r.createdAt).toLocaleString("fr-BE") })}
+              {tx("Reprendre la sauvegarde du {v1}", { v1: new Date(r.createdAt).toLocaleString(screenIntl()) })}
             </button>
           ))}
         </details>
@@ -1646,7 +1646,7 @@ export default function Editor({
         <Breadcrumb
           items={[
             {
-              label: "Devis",
+              label: tt("Devis"),
               to: "/app/devis",
               onClick: (e) => {
                 if (dirty) {
@@ -1914,7 +1914,7 @@ export default function Editor({
       )}
       {q.status === "draft" && ready && !dirty && current?.sentAt && (
         <p className="muted">
-          {tt("Envoi déclaré le {v1}.", { v1: new Date(current.sentAt).toLocaleDateString("fr-BE") })}
+          {tt("Envoi déclaré le {v1}.", { v1: new Date(current.sentAt).toLocaleDateString(screenIntl()) })}
         </p>
       )}
       {!locked && (
@@ -1981,7 +1981,7 @@ export default function Editor({
               .map((x) => x.trim())
               .filter(Boolean)
               .join(", ")}
-            leadText={clientLeadText(delivery)}
+            leadText={clientLeadText(delivery, screenLangNow())}
           />
         )}
       {demo && (
@@ -2633,7 +2633,7 @@ export default function Editor({
           )}
           <div className="preview-scroll">
             <QuoteDocument
-              state={{ ...s, leadText: clientLeadText(delivery) }}
+              state={{ ...s, leadText: clientLeadText(delivery, s.language) }}
               number={q.number || String(q.id)}
               version={(current?.publishedNumber || 0) + 1}
               demo={demo}

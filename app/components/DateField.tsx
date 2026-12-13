@@ -1,17 +1,25 @@
+import { screenIntl } from "../i18n/core";
 import { useEffect, useId, useRef, useState } from "react";
+import { useT } from "../i18n/react";
 
 // Calendrier dans la DA du studio (Cyril, 02/12/2026) : remplace le
 // sélecteur natif du navigateur pour la validité du devis. Valeur au format
 // AAAA-MM-JJ, comme l'ancien champ.
 
 const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];
-const MONTH = new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric" });
-const LONG = new Intl.DateTimeFormat("fr-BE", {
+// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
+const MONTH = {
+  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), { month: "long", year: "numeric" }).format(d),
+};
+// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
+const LONG = {
+  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
   weekday: "long",
   day: "numeric",
   month: "long",
   year: "numeric",
-});
+}).format(d),
+};
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const isoDay = (d: Date) =>
@@ -51,6 +59,7 @@ export function DateField({
   /** Premier jour possible (AAAA-MM-JJ). */
   min?: string;
 }) {
+  const { t, tx } = useT();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const selected = parseDay(value);
@@ -100,7 +109,7 @@ export function DateField({
         }}
       >
         <span id={`${id}-value`}>
-          {selected ? LONG.format(selected) : "Choisir une date"}
+          {selected ? LONG.format(selected) : t("Choisir une date")}
         </span>
         <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
           <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" />
@@ -110,11 +119,11 @@ export function DateField({
       {open && (
         <div className="date-pop" role="dialog" aria-label={label}>
           <div className="date-pop-head">
-            <button type="button" aria-label="Mois précédent" onClick={() => shift(-1)}>
+            <button type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
               ‹
             </button>
             <strong>{MONTH.format(view)}</strong>
-            <button type="button" aria-label="Mois suivant" onClick={() => shift(1)}>
+            <button type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
               ›
             </button>
           </div>
@@ -146,7 +155,7 @@ export function DateField({
           <div className="date-pop-quick">
             {QUICK.map((n) => (
               <button type="button" key={n} onClick={() => pick(addDays(today, n))}>
-                {n} jours
+                {tx("{n} jours", { n })}
               </button>
             ))}
           </div>
