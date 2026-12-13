@@ -22,6 +22,7 @@ import { AccountHero } from "../components/account/AccountHero";
 import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { LangSwitch } from "../components/LangSwitch";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
@@ -180,6 +181,16 @@ export default function Account() {
             {t("Adresse de connexion")}
             <br />
             <strong>{d.email}</strong>
+          </p>
+        </section>
+
+        {/* Réglage de la langue (Cyril, 13/12/2026) : ici plutôt que dans le menu. */}
+        <section className="account-block account-lang" aria-labelledby="lang-title">
+          <h2 id="lang-title">{t("Langue")}</h2>
+          <p>{t("Langue de l'outil et des e-mails que vous recevez de Mikado Pro.")}</p>
+          <LangSwitch full />
+          <p className="muted">
+            {t("Vos devis et leur page client se règlent à part, dans la langue de chaque client.")}
           </p>
         </section>
 

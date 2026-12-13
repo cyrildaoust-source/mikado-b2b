@@ -24,7 +24,7 @@ export function AccountTabs({ current }: { current: AccountTab }) {
           aria-current={t.key === current ? "page" : undefined}
           prefetch="intent"
         >
-          {t.label}
+          {tt(t.label)}
         </Link>
       ))}
     </nav>

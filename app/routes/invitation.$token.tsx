@@ -26,6 +26,7 @@ import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { publicMessage } from "../services/errors.server";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { LangSwitch } from "../components/LangSwitch";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Invitation")) },
@@ -88,6 +89,7 @@ export default function Invitation() {
   const reask = useVerification();
   return (
     <main className="auth-page">
+      <LangSwitch className="lang-corner" />
       <div className="auth-card">
         <p className="auth-brand">{APP_NAME}</p>
         {data.valid ? (

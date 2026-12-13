@@ -639,7 +639,7 @@ export const nl: Record<string, string> = {
   "Numéro nouveau chez nous, avec ou sans TVA active : accès ouvert tout de suite, lien par e-mail. Mikado Pro confirme ensuite le bureau ; d'ici là, vous préparez vos devis sans les envoyer.":
     "Nummer nieuw bij ons, met of zonder actieve btw: toegang meteen geopend, link per e-mail. Mikado Pro bevestigt daarna het bureau; tot dan maakt u uw offertes op zonder ze te versturen.",
   "Votre bureau a déjà un accès : demandez à la personne qui l'a créé de vous inviter depuis « Mon bureau ».":
-    "Uw bureau heeft al een toegang: vraag de persoon die hem aanmaakte om u uit te nodigen via « Mijn bureau ».",
+    "Uw bureau heeft al een toegang: vraag de persoon die hem aanmaakte om u uit te nodigen via ‘Mijn bureau’.",
   "Adresse e-mail professionnelle":
     "Professioneel e-mailadres",
   "{EMAIL_EXAMPLE}. Le lien pour choisir votre mot de passe arrive à cette adresse.":
@@ -785,7 +785,7 @@ export const nl: Record<string, string> = {
   "Choisissez votre mot de passe pour {email}. Les deux champs sont obligatoires.":
     "Kies uw wachtwoord voor {email}. Beide velden zijn verplicht.",
   "10 caractères au moins. Une phrase courte se retient mieux, par exemple « Salon bleu 2027 ».":
-    "Minstens 10 tekens. Een korte zin onthoudt u makkelijker, bijvoorbeeld « Blauwe salon 2027 ».",
+    "Minstens 10 tekens. Een korte zin onthoudt u makkelijker, bijvoorbeeld ‘Blauwe salon 2027’.",
   "Choisissez un mot de passe de 10 caractères au moins.":
     "Kies een wachtwoord van minstens 10 tekens.",
   "Ajoutez des caractères : 10 au moins.":
@@ -3742,4 +3742,162 @@ export const nl: Record<string, string> = {
     "Wachtwoord vergeten: {link}",
   "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.":
     "Hebt u deze aanvraag niet gedaan? Negeer dan dit bericht.",
+  "Ce lien n'est plus valable.":
+    "Deze link is niet meer geldig.",
+  "Cochez la case des conditions d'utilisation pour créer votre accès.":
+    "Vink het vakje van de gebruiksvoorwaarden aan om uw toegang aan te maken.",
+  "Trop de demandes depuis cette connexion. Réessayez dans une heure.":
+    "Te veel aanvragen vanaf deze verbinding. Probeer het over een uur opnieuw.",
+  "Dites-nous quelle est votre profession.":
+    "Laat ons weten wat uw beroep is.",
+  "Choisissez une profession dans la liste.":
+    "Kies een beroep uit de lijst.",
+  "Précisez votre profession.":
+    "Vermeld uw beroep.",
+  "Vérifiez le compte Instagram : par exemple @votrebureau.":
+    "Controleer de Instagram-account: bijvoorbeeld @uwbureau.",
+  "Indiquez le nom de votre bureau.":
+    "Vul de naam van uw bureau in.",
+  "Langue de l'outil et des e-mails que vous recevez de Mikado Pro.":
+    "Taal van de tool en van de e-mails die u van Mikado Pro ontvangt.",
+  "Vos devis et leur page client se règlent à part, dans la langue de chaque client.":
+    "Uw offertes en hun klantpagina stelt u apart in, in de taal van elke klant.",
+  "Architecte d'intérieur":
+    "Interieurarchitect",
+  "Décorateur":
+    "Decorateur",
+  "Autre":
+    "Andere",
+  "Votre équipe":
+    "Uw team",
+  "Seul":
+    "Alleen",
+  "2 à 5 personnes":
+    "2 tot 5 personen",
+  "6 à 15 personnes":
+    "6 tot 15 personen",
+  "Plus de 15":
+    "Meer dan 15",
+  "Vos projets":
+    "Uw projecten",
+  "Projets":
+    "Projecten",
+  "Maisons et appartements":
+    "Huizen en appartementen",
+  "Rénovations":
+    "Renovaties",
+  "Constructions neuves":
+    "Nieuwbouw",
+  "Bureaux":
+    "Kantoren",
+  "Hôtels et restaurants":
+    "Hotels en restaurants",
+  "Commerces":
+    "Winkels",
+  "Lieux publics":
+    "Openbare ruimten",
+  "Projets par an avec du mobilier ou de la décoration":
+    "Projecten per jaar met meubilair of decoratie",
+  "Projets par an":
+    "Projecten per jaar",
+  "1 à 5":
+    "1 tot 5",
+  "6 à 15":
+    "6 tot 15",
+  "16 à 30":
+    "16 tot 30",
+  "Plus de 30":
+    "Meer dan 30",
+  "Budget mobilier et décoration moyen par projet, HTVA":
+    "Gemiddeld budget voor meubilair en decoratie per project, excl. btw",
+  "Budget moyen par projet, HTVA":
+    "Gemiddeld budget per project, excl. btw",
+  "Moins de 10 000 €":
+    "Minder dan € 10.000",
+  "10 000 à 30 000 €":
+    "€ 10.000 tot € 30.000",
+  "30 000 à 100 000 €":
+    "€ 30.000 tot € 100.000",
+  "Plus de 100 000 €":
+    "Meer dan € 100.000",
+  "Où vous travaillez":
+    "Waar u werkt",
+  "Régions":
+    "Regio’s",
+  "Bruxelles":
+    "Brussel",
+  "Wallonie":
+    "Wallonië",
+  "Flandre":
+    "Vlaanderen",
+  "Ailleurs":
+    "Elders",
+  "Vos styles":
+    "Uw stijlen",
+  "Styles":
+    "Stijlen",
+  "Contemporain":
+    "Hedendaags",
+  "Minimaliste":
+    "Minimalistisch",
+  "Classique":
+    "Klassiek",
+  "Scandinave":
+    "Scandinavisch",
+  "Japandi":
+    "Japandi",
+  "Industriel":
+    "Industrieel",
+  "Méditerranéen":
+    "Mediterraan",
+  "Éclectique":
+    "Eclectisch",
+  "Ce qui vous intéresse chez Mikado Pro":
+    "Wat u interesseert bij Mikado Pro",
+  "Intérêts":
+    "Interesses",
+  "Les prix pro":
+    "De pro-prijzen",
+  "Les devis à mon nom":
+    "Offertes op mijn naam",
+  "Le catalogue et l'inspiration":
+    "De catalogus en inspiratie",
+  "Les échantillons":
+    "De stalen",
+  "Le showroom à Uccle":
+    "De showroom in Ukkel",
+  "Le suivi des commandes":
+    "De opvolging van bestellingen",
+  "Comment nous avez-vous connus ?":
+    "Hoe hebt u ons leren kennen?",
+  "Nous a connus par":
+    "Leerde ons kennen via",
+  "Un confrère ou une consœur":
+    "Een collega",
+  "Instagram":
+    "Instagram",
+  "Google":
+    "Google",
+  "Un salon ou un événement":
+    "Een beurs of evenement",
+  "Une marque":
+    "Een merk",
+  "Profession":
+    "Beroep",
+  "Marques prescrites":
+    "Voorgeschreven merken",
+  "Son mot":
+    "Zijn of haar woord",
+  "Autre profession":
+    "Ander beroep",
+  "Plus de 50 marques de design, avec photos, finitions et 3D":
+    "Meer dan 50 designmerken, met foto’s, afwerkingen en 3D",
+  "{rate} de remise dès l'inscription":
+    "{rate} korting vanaf uw inschrijving",
+  "Vos prix pro partout dans l'outil":
+    "Uw pro-prijzen overal in de tool",
+  "Des devis à votre nom, acceptés en ligne par votre client":
+    "Offertes op uw naam, online aanvaard door uw klant",
+  "Vous":
+    "U",
 };

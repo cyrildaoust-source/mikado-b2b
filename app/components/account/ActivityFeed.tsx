@@ -48,7 +48,7 @@ function FeedRow({ e, admin }: { e: FeedEvent; admin: boolean }) {
     <li className={`feed-row feed-${actor}`}>
       <time dateTime={e.at}>{hour.format(new Date(e.at))}</time>
       <span className="feed-actor">
-        {admin && actor === "vous" ? t("Architecte") : ACTOR_LABEL[actor]}
+        {admin && actor === "vous" ? t("Architecte") : t(ACTOR_LABEL[actor])}
       </span>
       <p>
         <span>{e.text}</span>
@@ -95,7 +95,7 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
               ? t("Tout")
               : a === "vous" && admin
                 ? t("Architecte")
-                : ACTOR_LABEL[a]}
+                : t(ACTOR_LABEL[a])}
           </Link>
         ))}
       </nav>

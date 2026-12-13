@@ -16,6 +16,7 @@ import {
 } from "../domain/form-messages";
 import { COUNTRIES } from "../domain/postal-address";
 import { SIGNUP_LEAD } from "../domain/link-preview";
+import { PRACTICE_QUESTIONS, PROFESSIONS } from "../domain/practice";
 
 export const INDIRECT_KEYS: string[] = [
   DEFAULT_NOTE,
@@ -137,4 +138,34 @@ export const INDIRECT_KEYS: string[] = [
   "Sans marque",
   "Présentation du projet",
   "Devis commercial",
+  // Refus de l'inscription affichés tels quels (signup.server.ts, practice.ts).
+  "Ce lien n'est plus valable.",
+  "Cochez la case des conditions d'utilisation pour créer votre accès.",
+  "Trop de demandes depuis cette connexion. Réessayez dans une heure.",
+  "Vérifiez le formulaire.",
+  "Dites-nous quelle est votre profession.",
+  "Choisissez une profession dans la liste.",
+  "Précisez votre profession.",
+  "Vérifiez le compte Instagram : par exemple @votrebureau.",
+  "Indiquez votre prénom et votre nom.",
+  "Indiquez le nom de votre bureau.",
+  // Questionnaire « Ma pratique » et professions (domain/practice.ts).
+  ...PROFESSIONS.map(([, label]) => label),
+  ...Object.values(PRACTICE_QUESTIONS).flatMap((q) => [q.label, q.short, ...q.choices.map(([, l]) => l)]),
+  "Profession",
+  "Marques prescrites",
+  "Son mot",
+  "Autre profession",
+  // Atouts de la page d'inscription (SignupPage.tsx).
+  "Plus de 50 marques de design, avec photos, finitions et 3D",
+  "{rate} de remise dès l'inscription",
+  "Vos prix pro partout dans l'outil",
+  "Des devis à votre nom, acceptés en ligne par votre client",
+  // Fil d'activité (ActivityFeed.tsx).
+  "Client",
+  "Vous",
+  // Onglets de Mon compte (AccountTabs.tsx).
+  "Profil",
+  "Mon bureau",
+  "Ma pratique",
 ];

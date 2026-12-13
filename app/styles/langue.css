@@ -35,18 +35,15 @@
   outline: 2px solid var(--mikado-ring);
   outline-offset: 1px;
 }
-/* Menu du compte : une ligne à part, sous les liens. */
-.account-menu-links .lang-switch {
-  margin: 6px 10px 4px;
-  justify-self: start;
+/* Mon compte : réglage « Langue », noms complets, plus grand. */
+.lang-switch.lang-switch-full {
+  margin: 4px 0 10px;
 }
-.account-menu-links .lang-switch button {
-  width: auto;
-  min-height: 26px;
-  justify-content: center;
-}
-.pro-nav-account .lang-switch {
-  margin: 8px 0;
+.lang-switch-full button {
+  min-height: 34px;
+  padding: 0 16px;
+  font-size: 14px;
+  letter-spacing: 0;
 }
 .pro-footer .lang-switch {
   margin-left: 4px;
@@ -62,6 +59,7 @@
 .cp-lang-note {
   color: var(--ink-3);
 }
-.auth-page {
+.auth-page,
+.ref-landing {
   position: relative;
 }

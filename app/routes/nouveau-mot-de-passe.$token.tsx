@@ -18,6 +18,7 @@ import { pageTitle, APP_NAME } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { LangSwitch } from "../components/LangSwitch";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
@@ -57,6 +58,7 @@ export default function NouveauMotDePasse() {
   const busy = useNavigation().state !== "idle";
   return (
     <main className="auth-page">
+      <LangSwitch className="lang-corner" />
       <div className="auth-card">
         <p className="auth-brand">{APP_NAME}</p>
         {data.valid ? (

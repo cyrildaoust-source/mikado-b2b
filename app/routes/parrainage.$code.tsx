@@ -14,6 +14,7 @@ import { pageTitle, APP_NAME } from "../domain/brand";
 import { signupPreview } from "../domain/link-preview";
 import { SignupPage } from "../components/signup/SignupPage";
 import { useT } from "../i18n/react";
+import { LangSwitch } from "../components/LangSwitch";
 
 // Lien de parrainage : le même formulaire que /inscription, avec l'architecte
 // qui invite en tête ; le compte ouvert lui est relié.
@@ -59,6 +60,7 @@ export default function ReferralLanding() {
   if (!data.valid)
     return (
       <main className="auth-page">
+        <LangSwitch className="lang-corner" />
         <div className="auth-card">
           <p className="auth-brand">{APP_NAME}</p>
           {/* Un code inconnu ou retiré n'est pas une invitation expirée (audit du 11/12/2026). */}

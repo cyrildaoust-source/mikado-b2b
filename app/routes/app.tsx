@@ -145,7 +145,7 @@ function ProFooter({ vat }: { vat: string }) {
   return (
     <footer className="pro-footer">
       <span>
-        Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · ${t("TVA")} ${vat}` : ""}
+        Mikado Deco · {t("Rue du Doyenné 75, 1180 Uccle")}{vat ? ` · ${t("TVA")} ${vat}` : ""}
       </span>
       <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
       <a href="/conditions">{t("Conditions d'utilisation")}</a>
@@ -284,7 +284,6 @@ function AccountMenu({
           <Form method="post" action="/deconnexion">
             <button>{t("Se déconnecter")}</button>
           </Form>
-          <LangSwitch />
         </div>
       </div>
     </details>
@@ -726,7 +725,6 @@ function ProNav({
                 <button>{t("Se déconnecter")}</button>
               </Form>
             )}
-            <LangSwitch />
           </div>
         )}
       </div>
