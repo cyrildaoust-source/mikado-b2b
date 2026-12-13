@@ -32,9 +32,11 @@ import {
   PRIORITY_VENDORS,
   stockKey,
   STOCK_KINDS,
+  thumbUrl,
   type Proposal,
   type StockKind,
 } from "../domain/sample-stock";
+import { StockThumb } from "../components/samples/StockThumb";
 
 // Échantillons en main (11/12/2026) : Mikado Deco coche, marque par marque,
 // ce qu'il a au magasin ; les architectes voient la liste.
@@ -391,20 +393,24 @@ function AdminList({ d }: { d: AdminData }) {
                           {all ? "Tout décocher" : "Tout cocher"}
                         </button>
                         <ul>
-                          {rows.map((r) => (
-                            <li key={k(r)}>
-                              <label className="check">
-                                <input
-                                  type="checkbox"
-                                  checked={checked.has(k(r))}
-                                  onChange={(e) =>
-                                    toggle([r], e.target.checked)
-                                  }
-                                />
-                                {r.finish}
-                              </label>
-                            </li>
-                          ))}
+                          {rows.map((r) => {
+                            const thumb = thumbUrl({ ...r, vendor: d.vendor });
+                            return (
+                              <li key={k(r)}>
+                                <label className="check">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked.has(k(r))}
+                                    onChange={(e) =>
+                                      toggle([r], e.target.checked)
+                                    }
+                                  />
+                                  {thumb && <StockThumb src={thumb} />}
+                                  {r.finish}
+                                </label>
+                              </li>
+                            );
+                          })}
                         </ul>
                       </details>
                     );
@@ -596,7 +602,18 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
                             group
                           )}
                         </strong>
-                        <span>{items.map((i) => i.finish).join(" · ")}</span>
+                        {items.some((i) => thumbUrl(i)) ? (
+                          <ul className="stock-chips">
+                            {items.map((i) => (
+                              <li key={i.id}>
+                                <StockThumb src={thumbUrl(i)} />
+                                <span>{i.finish === "—" ? i.model : i.finish}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <span>{items.map((i) => i.finish).join(" · ")}</span>
+                        )}
                       </div>
                     ),
                   )}

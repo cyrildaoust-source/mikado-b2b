@@ -1387,3 +1387,39 @@
   font-size: 14px;
   line-height: 1.6;
 }
+/* Vignettes des échantillons (13/12/2026, Cyril : « une petite image ») :
+   la photo de la couleur à côté de chaque tissu ou tapis. */
+.stock-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--ground, #f1efea);
+  border: 1px solid var(--line, #e3e3e3);
+}
+.stock-page .stock-group .check .stock-thumb {
+  width: 36px;
+  height: 36px;
+}
+.stock-page .stock-group ul:has(.stock-thumb) .check {
+  min-height: 44px;
+}
+.stock-page .stock-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stock-page .stock-chips li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.stock-page .stock-chips li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

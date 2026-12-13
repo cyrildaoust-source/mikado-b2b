@@ -6,7 +6,9 @@ import { demoProducts } from "./catalog.server";
 import {
   proposalsOf,
   stockKey,
+  thumbsOf,
   type CatalogLike,
+  type ThumbProduct,
   type Proposal,
   type StockInput,
 } from "../domain/sample-stock";
@@ -51,6 +53,55 @@ async function vendorProducts(admin: Admin | null, vendor: string): Promise<Cata
       after = data.products.pageInfo.endCursor;
     }
     return out;
+  });
+}
+
+type ThumbNode = {
+  title: string;
+  productType: string;
+  options: { name: string; values: string[] }[];
+  featuredMedia: { preview: { image: { url: string } | null } | null } | null;
+  variants: {
+    nodes: {
+      selectedOptions: { name: string; value: string }[];
+      media: { nodes: { preview: { image: { url: string } | null } | null }[] };
+    }[];
+  };
+};
+
+/**
+ * Photos d'un tissu ou d'un tapis par couleur (13/12/2026), lues sur les
+ * fiches du modèle et gardées une heure. Rien n'est écrit sur Shopify.
+ */
+export function stockThumbs(admin: Admin | null, vendor: string, model: string): Promise<Map<string, string>> {
+  if (!admin) return Promise.resolve(new Map());
+  return memo(`sample-thumbs:${vendor}|${model.toLowerCase()}`, 3600000, async () => {
+    const data: { products: { nodes: ThumbNode[] } } = await gql(
+      admin,
+      `query SampleStockThumbs($query: String!) {
+        products(first: 5, query: $query) {
+          nodes {
+            title productType options { name values }
+            featuredMedia { preview { image { url } } }
+            variants(first: 30) {
+              nodes { selectedOptions { name value } media(first: 1) { nodes { preview { image { url } } } } }
+            }
+          }
+        }
+      }`,
+      { query: `vendor:${quoted(vendor)} AND ${quoted(model)} AND -status:archived` },
+    );
+    const products: ThumbProduct[] = data.products.nodes.map((p) => ({
+      title: p.title,
+      productType: p.productType,
+      options: p.options,
+      image: p.featuredMedia?.preview?.image?.url ?? "",
+      variants: p.variants.nodes.map((v) => ({
+        options: v.selectedOptions,
+        image: v.media.nodes[0]?.preview?.image?.url ?? "",
+      })),
+    }));
+    return thumbsOf(products, vendor, model);
   });
 }
 

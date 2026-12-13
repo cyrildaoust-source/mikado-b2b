@@ -121,3 +121,72 @@ test("échantillons en main : un tissu Vitra vendu en fiche à part donne une ca
   const panton = { vendor: "Vitra", title: "Chaise Panton", productType: "Chaise" };
   assert.equal(stockFor(rows, panton, [{ name: "Couleur", value: "Orange" }]).length, 0);
 });
+
+test("vignettes : chaque couleur d'un tapis prend la photo de sa variante", async () => {
+  const { thumbsOf } = await import("../app/domain/sample-stock");
+  const cdn = (n: string) => `https://cdn.shopify.com/s/files/${n}.jpg`;
+  const got = thumbsOf(
+    [
+      {
+        title: "Tapis Lucens 140 × 200 cm",
+        productType: "Tapis",
+        options: [{ name: "Couleur", values: ["Acier", "Ambre"] }],
+        image: cdn("a"),
+        variants: [
+          { options: [{ name: "Couleur", value: "Acier" }], image: cdn("acier") },
+          { options: [{ name: "Couleur", value: "Ambre" }], image: "https://ailleurs.example/ambre.jpg" },
+        ],
+      },
+      {
+        title: "Tapis Lucens 200 × 300 cm",
+        productType: "Tapis",
+        options: [{ name: "Couleur", values: ["Ambre"] }],
+        image: cdn("ambre-fiche"),
+        variants: [{ options: [{ name: "Couleur", value: "Ambre" }], image: "" }],
+      },
+      {
+        title: "Tapis Autre 140 × 200 cm",
+        productType: "Tapis",
+        options: [{ name: "Couleur", values: ["Rose"] }],
+        image: cdn("rose"),
+        variants: [{ options: [{ name: "Couleur", value: "Rose" }], image: cdn("rose") }],
+      },
+    ],
+    "Linie Design",
+    "Lucens",
+  );
+  assert.equal(got.get("acier"), cdn("acier"));
+  assert.equal(got.get("ambre"), cdn("ambre-fiche"), "photo hors Shopify écartée, photo de la fiche à une couleur");
+  assert.equal(got.has("rose"), false, "autre modèle ignoré");
+});
+
+test("vignettes : un tissu Vitra prend la couleur de la fiche à une seule option", async () => {
+  const { thumbsOf, thumbUrl } = await import("../app/domain/sample-stock");
+  const cdn = (n: string) => `https://cdn.shopify.com/${n}.png`;
+  const got = thumbsOf(
+    [
+      {
+        title: "Chaise Eames Plastic avec coussin Hopsak coque Gris galet",
+        productType: "Chaise",
+        options: [{ name: "Couleur", values: ["Jaune"] }, { name: "Piètement", values: ["Chromé"] }],
+        image: "",
+        variants: [{ options: [{ name: "Couleur", value: "Jaune" }, { name: "Piètement", value: "Chromé" }], image: cdn("chaise") }],
+      },
+      {
+        title: "Tabouret Visiona Hopsak",
+        productType: "Tabouret",
+        options: [{ name: "Couleur", values: ["Jaune"] }],
+        image: "",
+        variants: [{ options: [{ name: "Couleur", value: "Jaune" }], image: cdn("tabouret") }],
+      },
+    ],
+    "Vitra",
+    "Hopsak",
+  );
+  assert.equal(got.get("jaune"), cdn("tabouret"));
+  assert.equal(thumbUrl({ vendor: "Vitra", model: "", finish: "Noyer", kind: "finition" }), "");
+  assert.equal(
+    thumbUrl({ vendor: "Vitra", model: "Hopsak", finish: "Jaune", kind: "carte" }),
+    "/app/echantillons/vignette?marque=Vitra&modele=Hopsak&finition=Jaune",
+  );
+});
