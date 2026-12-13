@@ -31,7 +31,7 @@ import {
   listSampleRequests,
   moveSampleRequest,
 } from "../services/samples.server";
-import { listStock } from "../services/sample-stock.server";
+import { listStock, warmSamples } from "../services/sample-stock.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
@@ -52,6 +52,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!c.user) throw redirect("/app");
   const admin = isAdmin(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
+  // Préchauffage : les listes à cocher se lisent pendant que Mikado Deco
+  // regarde cette page, et « Échantillons en main » s'ouvre ensuite d'un coup.
+  if (admin && c.admin) void warmSamples(c.admin).catch(() => {});
   const [rows, stock] = await Promise.all([
     listSampleRequests({ id: c.user.id, admin }),
     listStock().catch(() => []),

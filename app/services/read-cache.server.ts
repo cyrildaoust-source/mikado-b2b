@@ -15,7 +15,7 @@ export function cached<T>(key: string, freshMs: number, load: () => Promise<T>):
       console.warn("[cache] lecture", key, e instanceof Error ? e.message.slice(0, 200) : e);
       return null;
     });
-    console.info(`[cache] ${key} ${row ? "trouvé" : "absent"} en ${Date.now() - t} ms`);
+    if (!row) console.info(`[cache] ${key} absent (${Date.now() - t} ms)`);
     if (row) {
       if (Date.now() - row.at.getTime() > freshMs) void refresh(key, load).catch(() => {});
       try {
@@ -29,6 +29,11 @@ export function cached<T>(key: string, freshMs: number, load: () => Promise<T>):
 }
 
 const running = new Map<string, Promise<unknown>>();
+
+/** Relit la valeur de force et la garde en base (tâche planifiée). */
+export function recache<T>(key: string, load: () => Promise<T>): Promise<T> {
+  return refresh(key, load);
+}
 
 function refresh<T>(key: string, load: () => Promise<T>): Promise<T> {
   const busy = running.get(key);
