@@ -20,6 +20,7 @@ import { cached } from "../services/read-cache.server";
 import {
   addStock,
   resetOnce,
+  warmSamples,
   holdMany,
   releaseMany,
   listStock,
@@ -107,7 +108,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const asked = url.searchParams.get("marque") || "";
   const vendor = vendors.find((v) => v === asked) || vendors[0] || "";
   const [proposals, stock, counts] = await Promise.all([
-    vendor ? vendorProposals(c.admin, vendor).catch(() => null) : [],
+    vendor
+      ? vendorProposals(c.admin, vendor).catch((e) => {
+          console.warn("[échantillons] liste", vendor, e instanceof Error ? e.message.slice(0, 200) : e);
+          return null;
+        })
+      : [],
     vendor ? listStock(vendor) : [],
     stockCounts(),
   ]);
@@ -115,6 +121,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   console.info(
     `[échantillons] ${vendor} auth ${tAuth} ms, total ${Date.now() - t0} ms, uptime ${Math.round(process.uptime())} s`,
   );
+  if (c.admin) void warmSamples(c.admin).catch(() => {});
   const held = new Map(stock.map((r) => [r.key, r]));
   const shown = new Set(
     (proposals ?? []).map((p) => stockKey(p.model, p.finish)),

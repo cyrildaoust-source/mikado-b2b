@@ -2,13 +2,14 @@ import db from "../db.server";
 import { HAY, hayProposals } from "../domain/hay-samples";
 import { audit } from "./audit-log.server";
 import { memo } from "./memo.server";
-import { cached } from "./read-cache.server";
+import { cached, recache } from "./read-cache.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { demoProducts } from "./catalog.server";
 import {
   KVADRAT,
   KVADRAT_COLLECTIONS,
   norm,
+  PRIORITY_VENDORS,
   kvadratProposals,
   proposalsOf,
   stockKey,
@@ -25,7 +26,7 @@ import {
  * rien y écrire. Les architectes voient le résultat.
  */
 
-const PAGES = 6; // 1 500 fiches par marque au plus, 250 par page
+const PAGES = 15; // 1 500 fiches par marque au plus
 
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
 
@@ -52,7 +53,7 @@ function productsMatching(admin: Admin, key: string, query: string): Promise<Cat
       } = await gql(
         admin,
         `query SampleStockProducts($query: String!, $after: String) {
-          products(first: 250, after: $after, query: $query, sortKey: TITLE) {
+          products(first: 100, after: $after, query: $query, sortKey: TITLE) {
             nodes { title productType options { name values } }
             pageInfo { hasNextPage endCursor }
           }
@@ -119,13 +120,43 @@ export function stockThumbs(admin: Admin | null, vendor: string, model: string):
 
 export async function vendorProposals(admin: Admin | null, vendor: string): Promise<Proposal[]> {
   if (norm(vendor) === norm(HAY)) return hayProposals();
-  const read = async () =>
-    vendor === KVADRAT
-      ? kvadratProposals(await kvadratProducts(admin))
-      : proposalsOf(await vendorProducts(admin, vendor), vendor);
-  // Liste gardée en base une heure, pour toutes les instances : la relire
-  // demande jusqu'à six pages de fiches Shopify.
-  return admin ? cached(`samples:proposals:${vendor}`, 3600000, read) : read();
+  // Liste gardée en base, pour toutes les instances : la relire demande
+  // jusqu'à quinze pages de fiches Shopify (6 à 12 s). Périmée après une heure,
+  // elle est encore servie tout de suite et relue en arrière-plan.
+  return admin ? cached(proposalsKey(vendor), 3600000, () => readProposals(admin, vendor)) : readProposals(admin, vendor);
+}
+
+const proposalsKey = (vendor: string) => `samples:proposals:${vendor}`;
+
+async function readProposals(admin: Admin | null, vendor: string) {
+  return vendor === KVADRAT
+    ? kvadratProposals(await kvadratProducts(admin))
+    : proposalsOf(await vendorProducts(admin, vendor), vendor);
+}
+
+/**
+ * Préchauffage (13/12/2026, Cyril : la page doit être « super rapide »). Les
+ * listes des marques prioritaires et des marques déjà cochées sont lues
+ * d'avance : à l'ouverture de la page Échantillons, sans attendre (`force`
+ * faux), et chaque nuit par la tâche planifiée, relues de force (`force`
+ * vrai). Une marque à la fois, pour ménager Shopify.
+ */
+export async function warmSamples(admin: Admin, force = false) {
+  const held = await db.sampleStock.groupBy({ by: ["vendor"] }).catch(() => []);
+  const vendors = [...new Set([...PRIORITY_VENDORS, KVADRAT, ...held.map((r) => r.vendor)])].filter(
+    (v) => norm(v) !== norm(HAY),
+  );
+  let done = 0;
+  for (const vendor of vendors) {
+    try {
+      if (force) await recache(proposalsKey(vendor), () => readProposals(admin, vendor));
+      else await vendorProposals(admin, vendor);
+      done++;
+    } catch (e) {
+      console.warn("[échantillons] préchauffage", vendor, e instanceof Error ? e.message.slice(0, 200) : e);
+    }
+  }
+  return done;
 }
 
 /** Fiches de toutes marques qui proposent un tissu Kvadrat, gardées dix minutes. */
