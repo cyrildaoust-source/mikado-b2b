@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  thumbUrl,
   kvadratOf,
   kvadratProposals,
   modelOf,
@@ -237,4 +238,19 @@ test("Kvadrat : collections et couleurs tirées des options des autres marques",
   const rows = [{ vendor: "Kvadrat", model: "Hallingdal", finish: "0126", kind: "carte" }];
   assert.equal(stockFor(rows, { vendor: "&Tradition", title: "Chaise", productType: "Chaise" }, [{ name: "Finition", value: "Noir chaud - Hallingdal 0126" }]).length, 1);
   assert.equal(stockFor(rows, { vendor: "&Tradition", title: "Chaise", productType: "Chaise" }, [{ name: "Finition", value: "Noir chaud - Hallingdal 0220" }]).length, 0);
+});
+
+test("HAY : la liste vient de la feuille d'échantillons, avec ses pastilles", async () => {
+  const { hayProposals, haySwatch, HAY_SAMPLES } = await import("../app/domain/hay-samples");
+  const list = hayProposals();
+  assert.equal(list.length, HAY_SAMPLES.length);
+  assert.equal(new Set(list.map((p) => `${p.model}|${p.finish}`)).size, list.length);
+  assert.ok(list.some((p) => p.group === "Hêtre" && p.finish === "Black"));
+  assert.ok(list.some((p) => p.group === "Cartes de tissu" && p.finish === "Hallingdal (Kvadrat)" && p.kind === "carte"));
+  assert.ok(!list.some((p) => /powder coating|^Sample |Dog Tag|Complete set/i.test(p.finish)));
+  assert.equal(haySwatch("Polypropylène 100 % recyclé", "Azure blue"), "/echantillons/hay/AC420-D301.jpg");
+  assert.equal(thumbUrl({ vendor: "HAY", model: "Cartes de tissu", finish: "Hallingdal (Kvadrat)" }), "");
+  const fs = await import("node:fs");
+  for (const [code, , , sw] of HAY_SAMPLES)
+    assert.equal(fs.existsSync(`public/echantillons/hay/${code}.jpg`), !!sw, code);
 });

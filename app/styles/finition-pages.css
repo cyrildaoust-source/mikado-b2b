@@ -1610,8 +1610,7 @@
   background: #fff;
 }
 .stock-page .stock-card.is-off .stock-thumb.is-large {
-  opacity: 0.55;
-  filter: grayscale(0.6);
+  opacity: 0.8;
 }
 .stock-page .stock-card-status {
   font-size: 12px;

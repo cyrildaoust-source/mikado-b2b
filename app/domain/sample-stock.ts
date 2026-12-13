@@ -1,4 +1,5 @@
 import { csvCell } from "./site-sheet";
+import { haySwatch } from "./hay-samples";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
  * marque par marque. La liste se remplit depuis le catalogue : pour un tapis
@@ -370,7 +371,7 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
 /**
  * Lien de la vignette d'un échantillon, ou "" sans photo possible. Vitra a sa
  * bibliothèque couleurs et matières : tissus, cuirs et finitions y ont leur
- * photo d'échantillon ; Fermob, son nuancier. Ailleurs, seuls les tissus et tapis ont une vignette.
+ * photo d'échantillon ; Fermob, son nuancier ; HAY, les pastilles de sa Sample Box. Ailleurs, seuls les tissus et tapis ont une vignette.
  */
 export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
   if (norm(r.vendor) === norm(KVADRAT)) {
@@ -378,6 +379,7 @@ export function thumbUrl(r: { vendor: string; model: string; finish: string; kin
     const q = new URLSearchParams({ marque: KVADRAT, modele: r.model, finition: r.finish });
     return `/app/echantillons/vignette?${q}`;
   }
+  if (norm(r.vendor) === "hay") return r.model ? haySwatch(r.model, r.finish) : "";
   const vitra = norm(r.vendor) === "vitra";
   if (norm(r.vendor) === "fermob") {
     const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });

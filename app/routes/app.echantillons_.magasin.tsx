@@ -1,3 +1,4 @@
+import { HAY } from "../domain/hay-samples";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -90,9 +91,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   );
   const catalogue = await allVendors(c.admin).catch(() => []);
   // Kvadrat n'a pas de fiches à son nom : ses tissus sont sur celles des autres.
-  const vendors = orderVendors(
-    catalogue.some((v) => norm(v) === norm(KVADRAT)) ? catalogue : [...catalogue, KVADRAT],
-  );
+  // HAY a sa liste d'échantillons, même sans fiche en ligne.
+  const vendors = orderVendors([
+    ...catalogue,
+    ...[KVADRAT, HAY].filter((x) => !catalogue.some((v) => norm(v) === norm(x))),
+  ]);
   const asked = url.searchParams.get("marque") || "";
   const vendor = vendors.find((v) => v === asked) || vendors[0] || "";
   const [proposals, stock, counts] = await Promise.all([
