@@ -254,3 +254,18 @@ test("HAY : la liste vient de la feuille d'échantillons, avec ses pastilles", a
   for (const [code, , , sw] of HAY_SAMPLES)
     assert.equal(fs.existsSync(`public/echantillons/hay/${code}.jpg`), !!sw, code);
 });
+
+test("familles de matière : tissus, bois, métal, autres", async () => {
+  const { materialFamily, byFamily } = await import("../app/domain/sample-stock");
+  assert.equal(materialFamily({ group: "Hallingdal", model: "Hallingdal", kind: "carte" }), "Tissus");
+  assert.equal(materialFamily({ group: "Hêtre", model: "Hêtre", kind: "finition" }), "Bois");
+  assert.equal(materialFamily({ group: "Métal laqué mat", model: "Métal laqué mat", kind: "finition" }), "Métal");
+  assert.equal(materialFamily({ group: "Échantillons de tapis", model: "", kind: "morceau" }), "Tapis");
+  assert.equal(materialFamily({ group: "Céramique", model: "", kind: "finition" }), "Autres");
+  const f = byFamily([
+    { group: "Hêtre", model: "", kind: "finition" },
+    { group: "Remix", model: "Remix", kind: "carte" },
+    { group: "Chêne", model: "", kind: "finition" },
+  ]);
+  assert.deepEqual(f.map((x) => [x.family, x.count, x.groups.length]), [["Tissus", 1, 1], ["Bois", 2, 2]]);
+});

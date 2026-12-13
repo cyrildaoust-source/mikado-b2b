@@ -1,0 +1,41 @@
+import db from "../db.server";
+import { memo } from "./memo.server";
+
+/**
+ * Lecture gardée en base (13/12/2026, Cyril : la page Échantillons « met 45 ans
+ * à s'afficher »). Le cache en mémoire meurt avec chaque instance serveur ;
+ * celui-ci vaut pour toutes. Une valeur périmée est servie tout de suite et
+ * relue en arrière-plan ; seule une clé jamais lue attend Shopify. Une erreur
+ * de la base retombe sur la lecture directe.
+ */
+export function cached<T>(key: string, freshMs: number, load: () => Promise<T>): Promise<T> {
+  return memo(`db:${key}`, Math.min(freshMs, 600000), async () => {
+    const row = await db.readCache.findUnique({ where: { key } }).catch(() => null);
+    if (row) {
+      if (Date.now() - row.at.getTime() > freshMs) void refresh(key, load).catch(() => {});
+      try {
+        return JSON.parse(row.value) as T;
+      } catch {
+        /* valeur illisible : relue ci-dessous */
+      }
+    }
+    return refresh(key, load);
+  });
+}
+
+const running = new Map<string, Promise<unknown>>();
+
+function refresh<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const busy = running.get(key);
+  if (busy) return busy as Promise<T>;
+  const p = (async () => {
+    const value = await load();
+    const json = JSON.stringify(value);
+    await db.readCache
+      .upsert({ where: { key }, create: { key, value: json }, update: { value: json, at: new Date() } })
+      .catch(() => {});
+    return value;
+  })().finally(() => running.delete(key));
+  running.set(key, p);
+  return p;
+}

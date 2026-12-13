@@ -16,9 +16,10 @@ import {
 import { canCreateQuotes, context } from "../services/context.server";
 import { pageTitle } from "../domain/brand";
 import { allVendors } from "../services/catalog.server";
+import { cached } from "../services/read-cache.server";
 import {
   addStock,
-  applyPresets,
+  resetOnce,
   holdMany,
   releaseMany,
   listStock,
@@ -28,6 +29,7 @@ import {
   vendorProposals,
 } from "../services/sample-stock.server";
 import {
+  byFamily,
   KVADRAT,
   KIND_LABELS,
   norm,
@@ -42,6 +44,7 @@ import {
   type StockKind,
 } from "../domain/sample-stock";
 import { StockThumb } from "../components/samples/StockThumb";
+import { StockBrowser } from "../components/samples/StockBrowser";
 
 // Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
 // ce qu'il a au magasin ; les architectes voient la liste. Refonte du
@@ -86,10 +89,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
     };
   }
   const url = new URL(request.url);
-  await applyPresets(c.admin).catch((e) =>
-    console.error("[échantillons] préréglage", e),
-  );
-  const catalogue = await allVendors(c.admin).catch(() => []);
+  const [, catalogue] = await Promise.all([
+    resetOnce().catch((e) => console.error("[échantillons] remise à zéro", e)),
+    // Marques du catalogue : gardées en base une heure (cache partagé).
+    (c.admin ? cached("samples:vendors", 3600000, () => allVendors(c.admin)) : allVendors(c.admin)).catch(
+      () => [] as string[],
+    ),
+  ]);
   // Kvadrat n'a pas de fiches à son nom : ses tissus sont sur celles des autres.
   // HAY a sa liste d'échantillons, même sans fiche en ligne.
   const vendors = orderVendors([
@@ -211,11 +217,6 @@ function groupBy<T>(items: T[], key: (t: T) => string) {
   return [...m];
 }
 
-/** Tissus, cuirs et tapis d'abord : ce sont les échantillons qu'on prête. */
-const isFabricGroup = (group: string, rows: { kind: string }[]) =>
-  rows.some((r) => r.kind === "carte" || r.kind === "morceau") ||
-  /tissu|revetement|coussin|cuir/.test(norm(group));
-
 const label = (r: { model: string; finish: string }) =>
   r.finish === "—" ? r.model : r.finish;
 
@@ -305,13 +306,8 @@ function AdminList({ d }: { d: AdminData }) {
         pinned.has(k(r)) ||
         held.has(k(r)) === (filter === "held")),
   );
-  const groups = groupBy(shown, (r) => r.group || r.model || "Finitions");
-  const fabricGroups = groups.filter(([g, rows]) => isFabricGroup(g, rows));
-  const otherGroups = groups.filter(([g, rows]) => !isFabricGroup(g, rows));
-  const sections = [
-    { title: "Tissus, cuirs et tapis", groups: fabricGroups },
-    { title: "Finitions", groups: otherGroups },
-  ].filter((s) => s.groups.length);
+  // Rangés par famille de matière (tissus, bois, métal…), puis par groupe.
+  const sections = byFamily(shown).map((f) => ({ title: f.family, groups: f.groups }));
   const heldCount = held.size + d.manual.length;
   const offCount = d.list.length - held.size;
   const error = fetcher.data?.error;
@@ -452,7 +448,7 @@ function AdminList({ d }: { d: AdminData }) {
               <details
                 key={group}
                 className="stock-collection"
-                open={sec.title !== "Finitions" || !!q || rows.length <= 24}
+                open={!!q || filter !== "all" || sec.groups.length === 1}
               >
                 <summary>
                   <strong>{group}</strong>
@@ -527,7 +523,6 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
     const hay = norm(`${r.vendor} ${r.group} ${r.model} ${r.finish}`);
     return words.every((w) => hay.includes(w));
   });
-  const vendors = groupBy(shown, (r) => r.vendor);
   return (
     <main className="workspace stock-page stock-architect">
       <header className="list-header">
@@ -564,35 +559,8 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
               aria-label="Chercher un échantillon"
             />
           </div>
-          {!vendors.length && <p className="muted">Rien ne correspond à « {q} ».</p>}
-          {vendors.map(([vendor, list]) => (
-            <section key={vendor} className="stock-section" aria-label={vendor}>
-              <h2 className="stock-section-title">
-                {vendor} <span className="muted">{list.length}</span>
-              </h2>
-              {groupBy(list, (r) => r.group || r.model || "Finitions").map(([group, items]) => (
-                <div key={group} className="stock-collection">
-                  <h3>
-                    {items[0].model && (items[0].kind === "morceau" || items[0].kind === "carte") ? (
-                      <Link
-                        to={`/app/catalogue?marque=${encodeURIComponent(vendor)}&q=${encodeURIComponent(items[0].model)}`}
-                      >
-                        {group}
-                      </Link>
-                    ) : (
-                      group
-                    )}
-                    <span className="muted">{items.length}</span>
-                  </h3>
-                  <ul className="stock-cards">
-                    {items.map((i) => (
-                      <SampleCard key={i.id} vendor={vendor} r={i} />
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </section>
-          ))}
+          {!shown.length && <p className="muted">Rien ne correspond à « {q} ».</p>}
+          <StockBrowser rows={shown} open={!!q} />
         </>
       )}
     </main>
