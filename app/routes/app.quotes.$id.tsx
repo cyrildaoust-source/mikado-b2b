@@ -87,6 +87,7 @@ import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
 import { loadOrders } from "../services/orders.server";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
+import { useT } from "../i18n/react";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -542,6 +543,7 @@ function useEditorKey(q: { id: number; version: number; state: string }) {
   return `${q.id}-${epoch}`;
 }
 export default function Quote() {
+  const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const editorKey = useEditorKey(data.q);
@@ -631,7 +633,7 @@ export default function Quote() {
           aria-expanded={catalogue}
           onClick={() => setCatalogue(!catalogue)}
         >
-          {catalogue ? "Fermer le catalogue" : "Catalogue"}
+          {catalogue ? tt("Fermer le catalogue") : tt("Catalogue")}
         </button>
         {editor}
       </div>

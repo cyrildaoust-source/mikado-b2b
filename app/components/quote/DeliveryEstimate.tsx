@@ -2,6 +2,7 @@ import {
   deliveryWindow,
   type DeliveryEstimate,
 } from "../../domain/lead-time";
+import { useT } from "../../i18n/react";
 
 /**
  * Livraison estimée d'un devis (Cyril, 11/12/2026) : le délai le plus long
@@ -35,14 +36,14 @@ export function deliveryDetail(d: DeliveryEstimate, forClient = false) {
 }
 
 export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate | null }) {
+  const { t, tx } = useT();
   if (!delivery) return null;
   return (
     <div className="delivery-estimate" role="status">
       <span className="field-label">
-        Livraison estimée
-        {delivery.kind === "dates" && delivery.anyEstimated && (
-          <span className="delivery-estimate-tag">estimation</span>
-        )}
+        {tx("Livraison estimée{v1}", { v1: delivery.kind === "dates" && delivery.anyEstimated && (
+          <span className="delivery-estimate-tag">{t("estimation")}</span>
+        ) })}
       </span>
       <strong>{deliveryText(delivery)}</strong>
       <small className="muted">{deliveryDetail(delivery)}</small>

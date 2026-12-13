@@ -8,6 +8,7 @@ import type { DirectOrderPreview } from "../../services/decision.server";
 import { Optional } from "../Optional";
 import { Champ, useVerification } from "../form/Champ";
 import { OrderAddressFields } from "./OrderAddressFields";
+import { useT } from "../../i18n/react";
 
 /**
  * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
@@ -34,6 +35,7 @@ export function DirectOrderPanel({
   signerName: string;
   disabled?: boolean;
 }) {
+  const { t, tx } = useT();
   const f = useFetcher<{ ok?: string; error?: string; field?: string }>();
   const check = useVerification(
     f.data?.error && f.data.field ? { error: f.data.error, field: f.data.field } : null,
@@ -46,19 +48,18 @@ export function DirectOrderPanel({
   return (
     <section
       className={`direct-order${open ? " is-open" : ""}`}
-      aria-label="Commander directement"
+      aria-label={t("Commander directement")}
     >
       <div className="direct-order-head">
-        <strong>Commande directe</strong>
+        <strong>{t("Commande directe")}</strong>
         <span className="muted">
-          Vous commandez sans faire signer le client · {money(p.net)} HTVA au
-          prix pro{p.deliveryPercent > 0 ? ", livraison comprise" : ""}
+          {tx("Vous commandez sans faire signer le client · {v1} HTVA au prix pro{v2}", { v1: money(p.net), v2: p.deliveryPercent > 0 ? t(", livraison comprise") : "" })}
         </span>
       </div>
       {!open && (
         <div className="direct-order-actions">
           <button type="button" disabled={disabled} onClick={() => setOpen(true)}>
-            Commander
+            {t("Commander")}
           </button>
         </div>
       )}
@@ -67,99 +68,94 @@ export function DirectOrderPanel({
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="seal" value={p.seal} />
           <p className="muted direct-order-lead">
-            Mikado Pro reçoit la commande de la révision R{p.publishedNumber}{" "}
-            telle qu’elle est composée et vous la facture au prix pro. Le lien
-            client est retiré.
+            {tx("Mikado Pro reçoit la commande de la révision R{publishedNumber} telle qu’elle est composée et vous la facture au prix pro. Le lien client est retiré.", { publishedNumber: p.publishedNumber })}
           </p>
-          <p className="muted">{`Fournisseur : ${supplierLine(supplier)}`}</p>
+          <p className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</p>
           <p className="muted">
             {deliveryTo
-              ? `Livraison : ${deliveryTo}`
+              ? t("Livraison : {deliveryTo}", { deliveryTo })
               : p.needsAddress
-                ? "Livraison : adresse à indiquer ci-dessous."
-                : "Livraison : rien à livrer."}
-            {leadText ? ` · Délai estimé : ${leadText}` : ""}
+                ? t("Livraison : adresse à indiquer ci-dessous.")
+                : t("Livraison : rien à livrer.")}
+            {leadText ? t(" · Délai estimé : {leadText}", { leadText }) : ""}
           </p>
           {/* Le devis est parti sans adresse : elle se donne ici, au moment
               de commander (Cyril, 13/12/2026). */}
           {p.needsAddress && !deliveryTo && (
             <OrderAddressFields
               errors={check.erreurs}
-              intro="Le devis a été préparé sans adresse. Indiquez où livrer cette commande ; le devis lui-même ne change pas."
+              intro={t("Le devis a été préparé sans adresse. Indiquez où livrer cette commande ; le devis lui-même ne change pas.")}
             />
           )}
           <dl className="direct-order-sum">
             <div>
               <dt>
-                Marchandise au prix pro
-                {p.className && p.discount
-                  ? ` · statut ${p.className}, −${p.discount} %`
-                  : ""}
+                {tx("Marchandise au prix pro{v1}", { v1: p.className && p.discount
+                  ? t(" · statut {className}, −{discount} %", { className: p.className, discount: p.discount })
+                  : "" })}
               </dt>
               <dd>{money(p.merchandisePro)}</dd>
             </div>
             {p.deliveryPercent > 0 && (
               <div>
-                <dt>Livraison {p.deliveryPercent} %</dt>
+                <dt>{tx("Livraison {deliveryPercent} %", { deliveryPercent: p.deliveryPercent })}</dt>
                 <dd>{money(p.delivery)}</dd>
               </div>
             )}
             <div>
-              <dt>Total HTVA</dt>
+              <dt>{t("Total HTVA")}</dt>
               <dd>{money(p.net)}</dd>
             </div>
             <div className="muted">
-              <dt>TVA</dt>
+              <dt>{t("TVA")}</dt>
               <dd>{money(p.tax)}</dd>
             </div>
             <div className="direct-order-total">
-              <dt>Total TVAC</dt>
+              <dt>{t("Total TVAC")}</dt>
               <dd>{money(p.gross)}</dd>
             </div>
             <div>
-              <dt>Acompte à la commande · {p.deposit.percent} %</dt>
+              <dt>{tx("Acompte à la commande · {percent} %", { percent: p.deposit.percent })}</dt>
               <dd>
-                {money(p.deposit.amount)} HTVA ·{" "}
-                <strong>{money(depositGross)} TVAC à payer</strong>
+                {tx("{v1} HTVA · {gras}", { v1: money(p.deposit.amount), gras: <strong>{tx("{v1} TVAC à payer", { v1: money(depositGross) })}</strong> })}
               </dd>
             </div>
             <div className="muted">
-              <dt>Solde · {100 - p.deposit.percent} %</dt>
+              <dt>{tx("Solde · {v1} %", { v1: 100 - p.deposit.percent })}</dt>
               <dd>
-                {money(p.net - p.deposit.amount)} HTVA ·{" "}
-                {money(p.gross - depositGross)} TVAC
+                {tx("{v1} HTVA · {v2} TVAC", { v1: money(p.net - p.deposit.amount), v2: money(p.gross - depositGross) })}
               </dd>
             </div>
           </dl>
           <div className="name-pair">
-            <Champ label="Prénom" requis erreur={check.erreurs.firstName}>
+            <Champ label={t("Prénom")} requis erreur={check.erreurs.firstName}>
               <input
                 name="firstName"
                 autoComplete="given-name"
                 defaultValue={name.first}
                 required
                 maxLength={80}
-                data-requis="Indiquez votre prénom."
+                data-requis={t("Indiquez votre prénom.")}
               />
             </Champ>
-            <Champ label="Nom" requis erreur={check.erreurs.lastName}>
+            <Champ label={t("Nom")} requis erreur={check.erreurs.lastName}>
               <input
                 name="lastName"
                 autoComplete="family-name"
                 defaultValue={name.last}
                 required
                 maxLength={80}
-                data-requis="Indiquez votre nom."
+                data-requis={t("Indiquez votre nom.")}
               />
             </Champ>
           </div>
           <label className="direct-order-remark">
-            <Optional>Remarque pour Mikado Pro</Optional>
+            <Optional>{t("Remarque pour Mikado Pro")}</Optional>
             <textarea
               name="remark"
               rows={2}
               maxLength={2000}
-              placeholder="Référence de chantier, date souhaitée…"
+              placeholder={t("Référence de chantier, date souhaitée…")}
             />
           </label>
           <label className="decision-confirm">
@@ -167,15 +163,13 @@ export function DirectOrderPanel({
               type="checkbox"
               name="terms"
               required
-              data-requis="Cochez cette case pour accepter les conditions générales de vente."
+              data-requis={t("Cochez cette case pour accepter les conditions générales de vente.")}
               aria-invalid={check.erreurs.terms ? true : undefined}
             />
             <span>
-              J’accepte les{" "}
-              <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
-                conditions générales de vente
-              </a>{" "}
-              de Mikado Deco.
+              {tx("J’accepte les {lien} de Mikado Deco.", { lien: <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
+                {t("conditions générales de vente")}
+              </a> })}
             </span>
           </label>
           {check.erreurs.terms && <p className="champ-erreur">{check.erreurs.terms}</p>}
@@ -184,18 +178,17 @@ export function DirectOrderPanel({
               type="checkbox"
               name="firm"
               required
-              data-requis="Cochez cette case pour confirmer que la commande est ferme."
+              data-requis={t("Cochez cette case pour confirmer que la commande est ferme.")}
               aria-invalid={check.erreurs.firm ? true : undefined}
             />
             <span>
-              Cette commande est ferme : elle ne peut être ni annulée ni
-              modifiée.
+              {t("Cette commande est ferme : elle ne peut être ni annulée ni modifiée.")}
             </span>
           </label>
           {check.erreurs.firm && <p className="champ-erreur">{check.erreurs.firm}</p>}
           <div className="decision-actions">
             <button className="primary" name="intent" value="order-direct" disabled={busy}>
-              {busy ? "Envoi…" : "Confirmer la commande"}
+              {busy ? t("Envoi…") : t("Confirmer la commande")}
             </button>
             <button
               type="button"
@@ -203,7 +196,7 @@ export function DirectOrderPanel({
               disabled={busy}
               onClick={() => setOpen(false)}
             >
-              Annuler
+              {t("Annuler")}
             </button>
           </div>
           {f.data?.error && !f.data.field && (

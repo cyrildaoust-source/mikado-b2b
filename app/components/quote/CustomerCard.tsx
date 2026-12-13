@@ -5,6 +5,7 @@ import { type QuoteState } from "../../domain/quote";
 import { COUNTRIES } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
+import { useT } from "../../i18n/react";
 
 type QuoteAddress = QuoteState["shipping"];
 
@@ -20,6 +21,7 @@ export function AddressFields({
   value: QuoteAddress;
   onChange: (v: QuoteAddress) => void;
 }) {
+  const { t, tx } = useT();
   // La liste des communes arrive après la frappe : on part du dernier état.
   const latest = useRef(value);
   latest.current = value;
@@ -33,7 +35,7 @@ export function AddressFields({
   const set = (k: keyof QuoteAddress, v: string) => onChange({ ...value, [k]: v });
   return (
     <div className="fields postal-address">
-      <Champ label="Entreprise" facultatif aide="Si la livraison se fait au nom d'une société.">
+      <Champ label={t("Entreprise")} facultatif aide={t("Si la livraison se fait au nom d'une société.")}>
         <input
           autoComplete="organization"
           maxLength={150}
@@ -43,7 +45,7 @@ export function AddressFields({
       </Champ>
       <div className="postal-grid">
         <label className="postal-street">
-          Rue et numéro
+          {t("Rue et numéro")}
           {/* Suggestions Google quand GOOGLE_MAPS_API_KEY est posée. */}
           <AddressSearch
             value={value.address1}
@@ -58,20 +60,20 @@ export function AddressFields({
               })
             }
           />
-          <span className="champ-aide">Exemple : Avenue Brugmann 12</span>
+          <span className="champ-aide">{t("Exemple : Avenue Brugmann 12")}</span>
         </label>
         <label className="postal-box">
-          Boîte, étage
+          {t("Boîte, étage")}
           <input
             autoComplete="address-line2"
             maxLength={150}
             value={value.address2}
             onChange={(e) => set("address2", e.target.value)}
           />
-          <span className="champ-aide">Exemple : bte 3</span>
+          <span className="champ-aide">{t("Exemple : bte 3")}</span>
         </label>
         <label className="postal-code">
-          Code postal
+          {t("Code postal")}
           <input
             autoComplete="postal-code"
             maxLength={20}
@@ -85,11 +87,10 @@ export function AddressFields({
           />
         </label>
         <label className="postal-city">
-          Commune
-          {cities.length > 1 ? (
+          {tx("Commune{v1}", { v1: cities.length > 1 ? (
             <select value={value.city} onChange={(e) => set("city", e.target.value)}>
               <option value="" disabled>
-                Choisir la localité…
+                {t("Choisir la localité…")}
               </option>
               {(value.city && !cities.includes(value.city) ? [value.city, ...cities] : cities).map(
                 (c) => (
@@ -104,10 +105,10 @@ export function AddressFields({
               value={value.city}
               onChange={(e) => set("city", e.target.value)}
             />
-          )}
+          ) })}
         </label>
         <label className="postal-country">
-          Pays
+          {t("Pays")}
           <select
             autoComplete="country"
             value={value.countryCode}
@@ -126,7 +127,7 @@ export function AddressFields({
       </div>
       {unknown && (
         <p className="postal-check" role="status">
-          Le code postal {value.zip} n'existe pas en Belgique. {ZIP_MESSAGE}
+          {tx("Le code postal {zip} n'existe pas en Belgique. {ZIP_MESSAGE}", { zip: value.zip, ZIP_MESSAGE: t(ZIP_MESSAGE) })}
         </p>
       )}
     </div>
@@ -150,6 +151,7 @@ export function ForOrder({
   complete: boolean;
   children: ReactNode;
 }) {
+  const { t } = useT();
   const [open, setOpen] = useState(initialOpen);
   return (
     <details
@@ -158,11 +160,11 @@ export function ForOrder({
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary>
-        <h3>Pour la commande</h3>
+        <h3>{t("Pour la commande")}</h3>
         <span className="muted">
           {complete
-            ? "Adresse de livraison et facturation."
-            : "Facultatif pour le devis. L'adresse de livraison est demandée au moment de la commande : votre client la donne en acceptant en ligne, ou vous la saisissez en commandant. Vous pouvez aussi l'ajouter dès maintenant."}
+            ? t("Adresse de livraison et facturation.")
+            : t("Facultatif pour le devis. L'adresse de livraison est demandée au moment de la commande : votre client la donne en acceptant en ligne, ou vous la saisissez en commandant. Vous pouvez aussi l'ajouter dès maintenant.")}
         </span>
       </summary>
       <div className="client-commande-corps">{children}</div>
@@ -181,17 +183,18 @@ export function CustomerCard({
   onEdit: () => void;
   onSearch: () => void;
 }) {
+  const { t, tx } = useT();
   return (
     <>
       <div className="card-title">
-        <h2>Client</h2>
+        <h2>{t("Client")}</h2>
         <button
           className="text-button"
           type="button"
           disabled={disabled}
           onClick={s.client ? onEdit : onSearch}
         >
-          {s.client ? "Modifier" : "Choisir un client"}
+          {s.client ? t("Modifier") : t("Choisir un client")}
         </button>
       </div>
       {s.client ? (
@@ -199,27 +202,27 @@ export function CustomerCard({
           <strong>{s.client}</strong>
           {s.contact && s.contact !== s.client && <p>{s.contact}</p>}
           {s.email && <p className="muted">{s.email}</p>}
-          {s.customerVat && <p className="muted">N° TVA : {s.customerVat}</p>}
+          {s.customerVat && <p className="muted">{tx("N° TVA : {customerVat}", { customerVat: s.customerVat })}</p>}
           <div className="address-summary">
-            <h3>Livraison</h3>
+            <h3>{t("Livraison")}</h3>
             <p className={line(s.shipping) ? undefined : "a-la-commande"}>
-              {line(s.shipping) || "Demandée au moment de la commande"}
+              {line(s.shipping) || t("Demandée au moment de la commande")}
             </p>
-            <h3>Facturation</h3>
+            <h3>{t("Facturation")}</h3>
             <p>
               {s.billingSame
                 ? line(s.shipping)
-                  ? "Identique à la livraison"
-                  : "Avec l'adresse de livraison, à la commande"
-                : line(s.billing) || "À compléter"}
+                  ? t("Identique à la livraison")
+                  : t("Avec l'adresse de livraison, à la commande")
+                : line(s.billing) || t("À compléter")}
             </p>
           </div>
         </>
       ) : (
         <>
-          <p className="muted">Choisissez un client Shopify ou saisissez ses coordonnées directement pour ce devis.</p>
+          <p className="muted">{t("Choisissez un client Shopify ou saisissez ses coordonnées directement pour ce devis.")}</p>
           <button type="button" disabled={disabled} onClick={onEdit}>
-            Ajouter un nouveau client
+            {t("Ajouter un nouveau client")}
           </button>
         </>
       )}

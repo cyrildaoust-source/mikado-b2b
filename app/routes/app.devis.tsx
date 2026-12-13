@@ -30,8 +30,12 @@ import { pageTitle } from "../domain/brand";
 import { linkState } from "../domain/journal";
 import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-export const meta = () => [{ title: pageTitle("Devis") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
+];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request),
     u = new URL(request.url),
@@ -149,6 +153,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function Quotes() {
+  const { t, tx } = useT();
   const { quotes, total, page, pages, search, filter, trashed, archi, architects, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
@@ -201,11 +206,11 @@ export default function Quotes() {
     <main className="workspace">
       <header className="list-header">
         <div>
-          <h1>{showOwner ? "Devis" : "Mes devis"}</h1>
-          <p>Vos projets, de la première proposition à la commande.</p>
+          <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>
+          <p>{t("Vos projets, de la première proposition à la commande.")}</p>
         </div>
       </header>
-      {demo && <p className="demo-ribbon">Démonstration · données fictives</p>}
+      {demo && <p className="demo-ribbon">{t("Démonstration · données fictives")}</p>}
       {result?.error && (
         <p role="alert" className="error">
           {result.error}
@@ -214,14 +219,14 @@ export default function Quotes() {
       {gone && (
         <div role="status" className="success list-undo" {...trashPause}>
           {restorer.state !== "idle" ? (
-            <>Restauration…</>
+            <>{t("Restauration…")}</>
           ) : restorer.data?.error ? (
             <span>{restorer.data.error}</span>
           ) : restored ? (
-            <>Devis « {gone.title || "Sans titre"} » restauré.</>
+            <>{tx("Devis « {v1} » restauré.", { v1: gone.title || t("Sans titre") })}</>
           ) : (
             <>
-              Devis « {gone.title || "Sans titre"} » mis à la corbeille.
+              {tx("Devis « {v1} » mis à la corbeille.", { v1: gone.title || t("Sans titre") })}
               <button
                 type="button"
                 className="text-button"
@@ -232,7 +237,7 @@ export default function Quotes() {
                   )
                 }
               >
-                Annuler
+                {t("Annuler")}
               </button>
             </>
           )}
@@ -244,37 +249,37 @@ export default function Quotes() {
             type="search"
             onChange={(e) => apply(e.currentTarget.form, 250)}
             name="q"
-            aria-label="Rechercher un devis"
-            placeholder="Projet, client, n° de devis, référence ou marque"
+            aria-label={t("Rechercher un devis")}
+            placeholder={t("Projet, client, n° de devis, référence ou marque")}
             defaultValue={search}
           />
           <select
             name="status"
-            aria-label="Statut du devis"
+            aria-label={t("Statut du devis")}
             defaultValue={filter}
             onChange={(e) => apply(e.currentTarget.form)}
           >
-            <option value="all">Tous les devis actifs</option>
-            <option value="open">Ouverts · non envoyés</option>
-            <option value="draft">Brouillons et modifications</option>
-            <option value="ready">Prêts à envoyer · non envoyés</option>
-            <option value="sent">Envoyés</option>
-            {showOwner && <option value="unopened">Lien jamais ouvert par le client</option>}
-            {showOwner && <option value="viewed">Lien ouvert · pas encore accepté</option>}
-            <option value="relance">À relancer · {FOLLOW_UP_DAYS} jours sans réponse</option>
-            <option value="accepted">Acceptés ou commandés</option>
-            <option value="ordered">Commandes créées</option>
-            <option value="archived">Archives</option>
-            <option value="deleted">Corbeille</option>
+            <option value="all">{t("Tous les devis actifs")}</option>
+            <option value="open">{t("Ouverts · non envoyés")}</option>
+            <option value="draft">{t("Brouillons et modifications")}</option>
+            <option value="ready">{t("Prêts à envoyer · non envoyés")}</option>
+            <option value="sent">{t("Envoyés")}</option>
+            {showOwner && <option value="unopened">{t("Lien jamais ouvert par le client")}</option>}
+            {showOwner && <option value="viewed">{t("Lien ouvert · pas encore accepté")}</option>}
+            <option value="relance">{tx("À relancer · {FOLLOW_UP_DAYS} jours sans réponse", { FOLLOW_UP_DAYS: FOLLOW_UP_DAYS })}</option>
+            <option value="accepted">{t("Acceptés ou commandés")}</option>
+            <option value="ordered">{t("Commandes créées")}</option>
+            <option value="archived">{t("Archives")}</option>
+            <option value="deleted">{t("Corbeille")}</option>
           </select>
           {showOwner && architects.length > 0 && (
             <select
               name="archi"
-              aria-label="Architecte"
+              aria-label={t("Architecte")}
               defaultValue={archi ?? ""}
               onChange={(e) => apply(e.currentTarget.form)}
             >
-              <option value="">Tous les architectes</option>
+              <option value="">{t("Tous les architectes")}</option>
               {architects.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
@@ -283,18 +288,18 @@ export default function Quotes() {
             </select>
           )}
           <noscript>
-            <button>Rechercher</button>
+            <button>{t("Rechercher")}</button>
           </noscript>
         </Form>
         {quotes.length ? (
           <table className="quote-table" aria-busy={busy}>
             <thead>
               <tr>
-                <th>Projet</th>
-                <th>{showOwner ? "Client · architecte" : "Client"}</th>
-                <th>{showOwner ? "Statut · lien client" : "Statut"}</th>
-                <th>Total HTVA</th>
-                <th>Dernière activité</th>
+                <th>{t("Projet")}</th>
+                <th>{showOwner ? t("Client · architecte") : t("Client")}</th>
+                <th>{showOwner ? t("Statut · lien client") : t("Statut")}</th>
+                <th>{t("Total HTVA")}</th>
+                <th>{t("Dernière activité")}</th>
               </tr>
             </thead>
             <tbody>
@@ -311,12 +316,12 @@ export default function Quotes() {
                             {h.sku && ` (${h.sku})`} · {h.piece} · {h.versions.join(", ")}
                           </li>
                         ))}
-                        {q.hits.more > 0 && <li>et {q.hits.more} autre{q.hits.more > 1 ? "s" : ""} ligne{q.hits.more > 1 ? "s" : ""}</li>}
+                        {q.hits.more > 0 && <li>{(q.hits.more > 1 ? tx("et {more} autres lignes", { more: q.hits.more }) : tx("et {more} autre ligne", { more: q.hits.more }))}</li>}
                       </ul>
                     )}
                   </td>
                   <td>
-                    {q.customer || "Client à choisir"}
+                    {q.customer || t("Client à choisir")}
                     {showOwner && q.owner && <small>{q.owner}</small>}
                   </td>
                   <td>
@@ -334,11 +339,11 @@ export default function Quotes() {
                   </td>
                   <td>
                     {q.total === null ? (
-                      <small className="danger-text">Données illisibles, à réparer</small>
+                      <small className="danger-text">{t("Données illisibles, à réparer")}</small>
                     ) : (
                       money(q.total)
                     )}
-                    {q.final && <small>Vente finale acceptée</small>}
+                    {q.final && <small>{t("Vente finale acceptée")}</small>}
                   </td>
                   <td>{new Date(q.updatedAt).toLocaleDateString("fr-BE")}</td>
                 </tr>
@@ -351,8 +356,7 @@ export default function Quotes() {
         {total > 0 && (
           <footer className="pagination">
             <span>
-              {total} devis
-              {pages > 1 && ` · page ${page} sur ${pages}`}
+              {tx("{total} devis{v1}", { total, v1: pages > 1 && t(" · page {page} sur {pages}", { page, pages }) })}
             </span>
             {pages > 1 && (
               <div>
@@ -360,20 +364,20 @@ export default function Quotes() {
                     nulle part est grisé, pour ne pas déplacer l’autre. */}
                 {page > 1 ? (
                   <Link className="button" to={href(page - 1)}>
-                    Précédent
+                    {t("Précédent")}
                   </Link>
                 ) : (
                   <span className="button" aria-disabled="true">
-                    Précédent
+                    {t("Précédent")}
                   </span>
                 )}
                 {page < pages ? (
                   <Link className="button" to={href(page + 1)}>
-                    Suivant
+                    {t("Suivant")}
                   </Link>
                 ) : (
                   <span className="button" aria-disabled="true">
-                    Suivant
+                    {t("Suivant")}
                   </span>
                 )}
               </div>
@@ -413,17 +417,18 @@ function EmptyList({
   filter: string;
   canQuote: boolean;
 }) {
+  const { t, tx } = useT();
   const base = useLocation().pathname;
   if (search)
     return (
       <div className="empty-state">
-        <h2>Aucun devis pour « {search} »</h2>
-        <p>Vérifiez l’orthographe, ou cherchez un client ou une référence.</p>
+        <h2>{tx("Aucun devis pour « {search} »", { search })}</h2>
+        <p>{t("Vérifiez l’orthographe, ou cherchez un client ou une référence.")}</p>
         <Link
           className="button"
           to={filter === "all" ? base : `${base}?status=${filter}`}
         >
-          Effacer la recherche
+          {t("Effacer la recherche")}
         </Link>
       </div>
     );
@@ -434,7 +439,7 @@ function EmptyList({
         <h2>{title}</h2>
         {text && <p>{text}</p>}
         <Link className="button" to={base}>
-          Voir tous les devis
+          {t("Voir tous les devis")}
         </Link>
       </div>
     );
@@ -442,18 +447,18 @@ function EmptyList({
   if (!canQuote)
     return (
       <div className="empty-state">
-        <h2>Aucun devis pour l'instant</h2>
-        <p>Les devis des architectes apparaîtront ici dès leur création.</p>
+        <h2>{t("Aucun devis pour l'instant")}</h2>
+        <p>{t("Les devis des architectes apparaîtront ici dès leur création.")}</p>
       </div>
     );
   return (
     <div className="empty-state">
-      <h2>Votre premier projet commence ici</h2>
+      <h2>{t("Votre premier projet commence ici")}</h2>
       <p>
-        Choisissez un client, composez votre proposition et préparez son PDF.
+        {t("Choisissez un client, composez votre proposition et préparez son PDF.")}
       </p>
       <Form method="post">
-        <button className="primary">Créer un devis</button>
+        <button className="primary">{t("Créer un devis")}</button>
       </Form>
     </div>
   );

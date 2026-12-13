@@ -5,6 +5,7 @@ import { sized } from "../catalog/image";
 import { ProPrice } from "../ProPrice";
 import { LineMargin } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
+import { useT } from "../../i18n/react";
 export function ProductRow({
   line: i,
   base,
@@ -32,6 +33,7 @@ export function ProductRow({
   onChange: (patch: Partial<Line>) => void;
   onRemove: () => void;
 }) {
+  const { t, tx } = useT();
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue ? onInfo : undefined;
@@ -49,7 +51,7 @@ export function ProductRow({
         {option && (
           <input
             type="checkbox"
-            aria-label={`Inclure l’option ${i.name} dans le total`}
+            aria-label={t("Inclure l’option {name} dans le total", { name: i.name })}
             checked={selected}
             onChange={(e) => option.onToggle(e.target.checked)}
           />
@@ -57,7 +59,7 @@ export function ProductRow({
         {onSelect && (
           <input
             type="radio"
-            aria-label={`Retenir ${i.name}`}
+            aria-label={t("Retenir {name}", { name: i.name })}
             checked={selected}
             onChange={onSelect}
           />
@@ -67,7 +69,7 @@ export function ProductRow({
             type="button"
             className="product-thumb-button"
             onClick={info}
-            aria-label={`Voir la fiche de ${i.name}`}
+            aria-label={t("Voir la fiche de {name}", { name: i.name })}
             tabIndex={-1}
           >
             {safeImage(i.image) ? (
@@ -91,7 +93,7 @@ export function ProductRow({
               type="button"
               className="product-name-button"
               onClick={info}
-              title="Voir la fiche du produit"
+              title={t("Voir la fiche du produit")}
             >
               {i.name}
             </button>
@@ -99,7 +101,7 @@ export function ProductRow({
             <strong>{i.name}</strong>
           )}
           <span className="muted">
-            {i.sku || (i.variantId ? "Produit Shopify" : "Ligne personnalisée")}
+            {i.sku || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
           </span>
           {lead && <span className="line-lead">{lead}</span>}
           {base && (
@@ -107,26 +109,26 @@ export function ProductRow({
               {/* Écart de prix avec le premier choix. toujours signé et nommé : « 0,00 € HTVA
                   pour 2 unités » ne se comprenait pas (Cyril, 07/12/2026). */}
               {i.qty !== base.qty
-                ? `${i.qty} unité${i.qty > 1 ? "s" : ""} · ${money(lineTotal(i))} HTVA`
-                : `${lineTotal(i) === lineTotal(base) ? "+" : ""}${signedMoney(lineTotal(i) - lineTotal(base))} HTVA par rapport au premier choix`}
+                ? (i.qty > 1 ? t("{qty} unités · {v3} HTVA", { qty: i.qty, v3: money(lineTotal(i)) }) : t("{qty} unité · {v3} HTVA", { qty: i.qty, v3: money(lineTotal(i)) }))
+                : t("{v1}{v2} HTVA par rapport au premier choix", { v1: lineTotal(i) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(i) - lineTotal(base)) })}
             </span>
           )}
           {option && (
             <small className={selected ? "selection-label" : "muted"}>
-              {selected ? "Option incluse dans le total" : "Option, hors total"}
+              {selected ? t("Option incluse dans le total") : t("Option, hors total")}
             </small>
           )}
           {onSelect && (
             <small className={selected ? "selection-label" : "muted"}>
-              {selected ? "Retenu dans le devis" : "Alternative non retenue"}
+              {selected ? t("Retenu dans le devis") : t("Alternative non retenue")}
             </small>
           )}
         </div>
       </div>
       <label>
-        <span className="field-label">Quantité</span>
+        <span className="field-label">{t("Quantité")}</span>
         <NumberField
-          aria-label={`Quantité ${i.name}`}
+          aria-label={t("Quantité {name}", { name: i.name })}
           type="number"
           min={1}
           max={10000}
@@ -137,13 +139,13 @@ export function ProductRow({
       {priceLocked && isCataloguePrice(i) ? (
         <>
           <div className="line-fixed-price">
-            <span className="field-label">Prix HTVA</span>
+            <span className="field-label">{t("Prix HTVA")}</span>
             <span>{money(i.price)}</span>
           </div>
           <label>
-            <span className="field-label">Remise <span className="remise-detail">client </span>%</span>
+            <span className="field-label">{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</span>
             <NumberField
-              aria-label={`Remise ${i.name}`}
+              aria-label={t("Remise {name}", { name: i.name })}
               type="number"
               min={0}
               max={100}
@@ -156,9 +158,9 @@ export function ProductRow({
       ) : priceLocked ? (
         <>
           <label>
-            <span className="field-label">Prix HTVA</span>
+            <span className="field-label">{t("Prix HTVA")}</span>
             <NumberField
-              aria-label={`Prix ${i.name}`}
+              aria-label={t("Prix {name}", { name: i.name })}
               type="number"
               min={0}
               max={1000000}
@@ -173,9 +175,9 @@ export function ProductRow({
             />
           </label>
           <label>
-            <span className="field-label">Remise <span className="remise-detail">client </span>%</span>
+            <span className="field-label">{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</span>
             <NumberField
-              aria-label={`Remise ${i.name}`}
+              aria-label={t("Remise {name}", { name: i.name })}
               type="number"
               min={0}
               max={100}
@@ -188,9 +190,9 @@ export function ProductRow({
       ) : (
         <>
           <label>
-            <span className="field-label">Prix HTVA</span>
+            <span className="field-label">{t("Prix HTVA")}</span>
             <NumberField
-              aria-label={`Prix ${i.name}`}
+              aria-label={t("Prix {name}", { name: i.name })}
               type="number"
               min={0}
               max={1000000}
@@ -205,9 +207,9 @@ export function ProductRow({
             />
           </label>
           <label>
-            <span className="field-label">Remise %</span>
+            <span className="field-label">{t("Remise %")}</span>
             <NumberField
-              aria-label={`Remise ${i.name}`}
+              aria-label={t("Remise {name}", { name: i.name })}
               type="number"
               min={0}
               max={100}
@@ -219,7 +221,7 @@ export function ProductRow({
         </>
       )}
       <div className="line-amount">
-        <span>Total HTVA</span>
+        <span>{t("Total HTVA")}</span>
         <strong>{money(lineTotal(i))}</strong>
         {i.sourcePrice !== null && (
           <ProPrice always cents={publicUnitPrice(i) * i.qty} />
@@ -228,8 +230,8 @@ export function ProductRow({
       </div>
       <button
         className="icon-button"
-        aria-label={`Retirer ${i.name}`}
-        title="Retirer"
+        aria-label={t("Retirer {name}", { name: i.name })}
+        title={t("Retirer")}
         onClick={onRemove}
         type="button"
       >
@@ -239,15 +241,15 @@ export function ProductRow({
         {/* Produit du catalogue : sa fiche résumée. Ligne libre : sa description. */}
         {info ? (
           <button type="button" className="text-button product-info-open" onClick={info}>
-            Voir la fiche
+            {t("Voir la fiche")}
           </button>
         ) : fromCatalogue ? null : (
           <details>
-            <summary>Description</summary>
+            <summary>{t("Description")}</summary>
             <label>
-              Description
+              {t("Description")}
               <textarea
-                aria-label={`Description ${i.name}`}
+                aria-label={t("Description {name}", { name: i.name })}
                 value={i.detail}
                 maxLength={4000}
                 onChange={(e) => onChange({ detail: e.target.value })}

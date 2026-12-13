@@ -30,11 +30,14 @@ import {
   type SupplierBlock,
 } from "../domain/supplier-orders";
 import type { Dashboard } from "../services/dashboard.server";
+import { langOfMatches, translate } from "../i18n/core";
 
 // Accueil. Outil pro : le tableau de bord du compte. Dans l'admin Shopify,
 // l'accueil reste la liste des devis, comme avant.
 export { action };
-export const meta = () => [{ title: pageTitle("Accueil") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Accueil")) },
+];
 
 export async function loader(args: LoaderFunctionArgs) {
   const c = await context(args.request);

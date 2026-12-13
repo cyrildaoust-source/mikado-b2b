@@ -5,6 +5,7 @@ import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
 import { ProPrice } from "../ProPrice";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
+import { useT } from "../../i18n/react";
 
 /**
  * Lot du devis (Cyril, 04/12/2026) : une ligne avec son nom, sa quantité, sa
@@ -41,6 +42,7 @@ export function LotRow({
   adding?: boolean;
   priceLocked?: boolean;
 }) {
+  const { t, tx } = useT();
   const parts = lot.parts ?? [];
   const nameRef = useRef<HTMLTextAreaElement>(null);
   // Nom vidé puis abandonné : on reprend celui du premier produit.
@@ -64,7 +66,7 @@ export function LotRow({
         {onSelect && (
           <input
             type="radio"
-            aria-label={`Retenir ${lot.name}`}
+            aria-label={t("Retenir {name}", { name: lot.name })}
             checked={selected}
             onChange={onSelect}
           />
@@ -83,7 +85,7 @@ export function LotRow({
           <textarea
             ref={nameRef}
             className="lot-name"
-            aria-label="Nom du lot"
+            aria-label={t("Nom du lot")}
             rows={1}
             value={lot.name}
             maxLength={250}
@@ -102,7 +104,7 @@ export function LotRow({
           />
           <span className="lot-tags">
             <span className="lot-badge">
-              Lot · {parts.length} produit{parts.length > 1 ? "s" : ""}
+              {(parts.length > 1 ? tx("Lot · {length} produits", { length: parts.length }) : tx("Lot · {length} produit", { length: parts.length }))}
             </span>
             <button
               type="button"
@@ -114,7 +116,7 @@ export function LotRow({
                 el.select();
               }}
             >
-              Renommer
+              {t("Renommer")}
             </button>
           </span>
           {base && (
@@ -122,21 +124,21 @@ export function LotRow({
               {/* Écart de prix avec le premier choix. toujours signé et nommé : « 0,00 € HTVA
                   pour 2 unités » ne se comprenait pas (Cyril, 07/12/2026). */}
               {lot.qty !== base.qty
-                ? `${lot.qty} lot${lot.qty > 1 ? "s" : ""} · ${money(lineTotal(lot))} HTVA`
-                : `${lineTotal(lot) === lineTotal(base) ? "+" : ""}${signedMoney(lineTotal(lot) - lineTotal(base))} HTVA par rapport au premier choix`}
+                ? (lot.qty > 1 ? t("{qty} lots · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }) : t("{qty} lot · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }))
+                : t("{v1}{v2} HTVA par rapport au premier choix", { v1: lineTotal(lot) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(lot) - lineTotal(base)) })}
             </span>
           )}
           {onSelect && (
             <small className={selected ? "selection-label" : "muted"}>
-              {selected ? "Retenu dans le devis" : "Alternative non retenue"}
+              {selected ? t("Retenu dans le devis") : t("Alternative non retenue")}
             </small>
           )}
         </div>
       </div>
       <label>
-        <span className="field-label">Quantité</span>
+        <span className="field-label">{t("Quantité")}</span>
         <NumberField
-          aria-label={`Quantité ${lot.name}`}
+          aria-label={t("Quantité {name}", { name: lot.name })}
           type="number"
           min={1}
           max={1000}
@@ -145,13 +147,13 @@ export function LotRow({
         />
       </label>
       <div className="line-fixed-price">
-        <span className="field-label">Prix HTVA</span>
+        <span className="field-label">{t("Prix HTVA")}</span>
         <span>{money(lot.price)}</span>
       </div>
       <label>
-        <span className="field-label">{priceLocked ? <>Remise <span className="remise-detail">client </span>%</> : "Remise %"}</span>
+        <span className="field-label">{priceLocked ? <>{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</> : t("Remise %")}</span>
         <NumberField
-          aria-label={`Remise ${lot.name}`}
+          aria-label={t("Remise {name}", { name: lot.name })}
           type="number"
           min={0}
           max={100}
@@ -161,7 +163,7 @@ export function LotRow({
         />
       </label>
       <div className="line-amount">
-        <span>Total HTVA</span>
+        <span>{t("Total HTVA")}</span>
         <strong>{money(lineTotal(lot))}</strong>
         {/* Prix pro : seulement si tout le lot vient du catalogue. */}
         {catalogue.length > 0 && catalogue.length === parts.length && (
@@ -170,8 +172,8 @@ export function LotRow({
       </div>
       <button
         className="icon-button"
-        aria-label={`Retirer le lot ${lot.name}`}
-        title="Retirer le lot"
+        aria-label={t("Retirer le lot {name}", { name: lot.name })}
+        title={t("Retirer le lot")}
         onClick={onRemove}
         type="button"
       >
@@ -186,19 +188,19 @@ export function LotRow({
                   type="button"
                   className="product-name-button"
                   onClick={() => onPartInfo(p)}
-                  title="Voir la fiche du produit"
+                  title={t("Voir la fiche du produit")}
                 >
                   {p.name}
                 </button>
               ) : (
                 <span>{p.name}</span>
               )}
-              <span className="muted">{p.sku || "Ligne personnalisée"}</span>
+              <span className="muted">{p.sku || t("Ligne personnalisée")}</span>
             </div>
             <label>
-              <span className="field-label">Qté par lot</span>
+              <span className="field-label">{t("Qté par lot")}</span>
               <NumberField
-                aria-label={`Quantité ${p.name} dans le lot`}
+                aria-label={t("Quantité {name} dans le lot", { name: p.name })}
                 type="number"
                 min={1}
                 max={100}
@@ -209,8 +211,8 @@ export function LotRow({
             <span className="lot-part-price">{money(p.price)}</span>
             <button
               className="icon-button"
-              aria-label={`Retirer ${p.name} du lot`}
-              title="Retirer du lot"
+              aria-label={t("Retirer {name} du lot", { name: p.name })}
+              title={t("Retirer du lot")}
               onClick={() => onRemovePart(p.id)}
               type="button"
             >
@@ -224,7 +226,7 @@ export function LotRow({
           aria-pressed={adding}
           onClick={onAddPart}
         >
-          Ajouter un produit au lot
+          {t("Ajouter un produit au lot")}
         </button>
       </div>
     </div>

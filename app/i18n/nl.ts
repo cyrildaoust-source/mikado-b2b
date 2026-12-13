@@ -872,4 +872,848 @@ export const nl: Record<string, string> = {
     "{from} stuurt u de nieuwe link; hebt u die niet ontvangen, vraag er dan naar.",
   "Demandez le nouveau lien à la personne qui vous a envoyé celui-ci.":
     "Vraag de nieuwe link aan de persoon die u deze link stuurde.",
+  "{v1} HTVA":
+    "{v1} excl. btw",
+  "{el}alternative":
+    "{el}alternatief",
+  "{el}option":
+    "{el}optie",
+  "{el}lot":
+    "{el}set",
+  "Proposer une":
+    "Nieuw",
+  "Ajouter une":
+    "Nieuwe",
+  "Faire un":
+    "Maak een",
+  "Révision {publishedNumber}":
+    "Revisie {publishedNumber}",
+  "PDF R{publishedNumber}":
+    "Pdf R{publishedNumber}",
+  "Bordereau des choix retenus (CSV) : {lien} · {lien1}":
+    "Overzicht van de gekozen producten (CSV): {lien} · {lien1}",
+  "Reprendre la sauvegarde du {v1}":
+    "De back-up van {v1} terugzetten",
+  "Commande {draftName}":
+    "Bestelling {draftName}",
+  "Dernier PDF · R{publishedNumber}":
+    "Laatste pdf · R{publishedNumber}",
+  "Livraison estimée : {gras}{v1}{v2}":
+    "Geschatte levering: {gras}{v1}{v2}",
+  "Il manque {v1} : avec ce PDF, votre client ne pourra donner qu'un accord de principe.":
+    "Er ontbreekt {v1}: met deze pdf kan uw klant enkel een principieel akkoord geven.",
+  "Avant : {v1} TVAC · Après : {v2} TVAC":
+    "Voor: {v1} incl. btw · Na: {v2} incl. btw",
+  "{client} · {v1} TVAC. Seuls les produits et options retenus seront transférés. Aucun paiement ne sera déclenché.":
+    "{client} · {v1} incl. btw. Enkel de gekozen producten en opties worden overgezet. Er wordt geen betaling gestart.",
+  "Pas de produit du catalogue":
+    "Geen product uit de catalogus",
+  "Délai non renseigné":
+    "Levertermijn niet ingevuld",
+  "Délai sur demande":
+    "Levertermijn op aanvraag",
+  "Client à choisir":
+    "Klant te kiezen",
+  "{found}/{of} réf. sur un bon fournisseur ({v1}){v2}":
+    "{found}/{of} ref. op een inkooporder ({v1}){v2}",
+  " · {received} reçues":
+    " · {received} ontvangen",
+  " · {received} reçue":
+    " · {received} ontvangen",
+  "Dès la contresignature":
+    "Vanaf de medeondertekening",
+  "{ordered}/{total} commandées · {arrived}/{total2} arrivées":
+    "{ordered}/{total} besteld · {arrived}/{total2} aangekomen",
+  "{ordered}/{total} commandée · {arrived}/{total2} arrivée":
+    "{ordered}/{total} besteld · {arrived}/{total2} aangekomen",
+  "Suivre les marques":
+    "Merken volgen",
+  " · nouvelle version en cours":
+    " · nieuwe versie in voorbereiding",
+  "Votre remise de {v1} est garantie jusqu'au {v2}. {v3}":
+    "Uw korting van {v1} is gegarandeerd tot {v2}. {v3}",
+  "Encore {v1} de marchandise au prix pro HTVA d'ici là pour la garder.":
+    "Nog {v1} aan goederen tegen pro-prijs excl. btw tegen dan om ze te behouden.",
+  "Un statut atteint reste acquis 12 mois.":
+    "Een behaalde status blijft 12 maanden geldig.",
+  "Un statut atteint reste acquis 12 mois, même si votre chiffre baisse ensuite.":
+    "Een behaalde status blijft 12 maanden geldig, ook als uw omzet daarna daalt.",
+  "Votre premier devis accepté a compté double. Bienvenue chez Mikado Pro.":
+    "Uw eerste aanvaarde offerte telde dubbel. Welkom bij Mikado Pro.",
+  "Bonus de bienvenue : votre premier devis accepté compte double":
+    "Welkomstbonus: uw eerste aanvaarde offerte telt dubbel",
+  "S'il est accepté au plus tard le {v1}, son montant compte deux fois pour atteindre le palier suivant. Il compte à la commande confirmée, ou à la facture de Mikado Deco pour une commande sans boutique.":
+    "Als ze uiterlijk op {v1} aanvaard wordt, telt het bedrag dubbel om de volgende status te bereiken. Het telt bij de bevestigde bestelling, of bij de factuur van Mikado Deco voor een bestelling zonder winkel.",
+  "S'il est accepté dans les 60 jours suivant votre inscription, son montant compte deux fois pour atteindre le palier suivant.":
+    "Als ze binnen 60 dagen na uw inschrijving aanvaard wordt, telt het bedrag dubbel om de volgende status te bereiken.",
+  "Simuler une commande au prix pro HTVA (€)":
+    "Een bestelling simuleren tegen pro-prijs excl. btw (€)",
+  "Ex. 5000":
+    "Bv. 5000",
+  "Elle compterait pour {v1}{v2} : cumul de {v3} sur 12 mois. {v4} Exemple, pas un engagement.":
+    "Ze zou tellen voor {v1}{v2}: totaal van {v3} over 12 maanden. {v4} Voorbeeld, geen verbintenis.",
+  " (bonus de bienvenue)":
+    " (welkomstbonus)",
+  "Statut {name} atteint, {v2} de remise.":
+    "Status {name} behaald, {v2} korting.",
+  "Encore {v1} pour le statut {name}.":
+    "Nog {v1} voor de status {name}.",
+  "Votre statut et votre remise":
+    "Uw status en uw korting",
+  "Statut {name}":
+    "Status {name}",
+  "Pas encore de statut":
+    "Nog geen status",
+  "de remise Mikado Pro":
+    "Mikado Pro-korting",
+  "Prochain statut : {gras}, {v1} de remise":
+    "Volgende status: {gras}, {v1} korting",
+  "Avancement vers le statut {name}":
+    "Voortgang naar de status {name}",
+  "Encore {v1} de marchandise au prix pro HTVA. Vous en êtes à {v2} sur les 12 derniers mois.":
+    "Nog {v1} aan goederen tegen pro-prijs excl. btw. U zit op {v2} over de laatste 12 maanden.",
+  "Vous êtes à la remise la plus haute.":
+    "U hebt de hoogste korting.",
+  "{v1} de marchandise au prix pro HTVA sur les 15 derniers mois. Merci pour votre confiance.":
+    "{v1} aan goederen tegen pro-prijs excl. btw over de laatste 15 maanden. Bedankt voor uw vertrouwen.",
+  "Bonjour{v1}{v2}":
+    "Hallo{v1}{v2}",
+  "Vos PDF portent le nom de votre bureau. Il manque {v1}. {lien}":
+    "Uw pdf's dragen de naam van uw bureau. Er ontbreekt {v1}. {lien}",
+  "Parlez-nous de votre pratique en deux minutes : vos projets, vos styles, vos marques. {lien}":
+    "Vertel ons in twee minuten over uw praktijk: uw projecten, uw stijlen, uw merken. {lien}",
+  "{REFERRAL_RATE} % de ses commandes pendant {REFERRAL_MONTHS} mois":
+    "{REFERRAL_RATE} % van zijn of haar bestellingen gedurende {REFERRAL_MONTHS} maanden",
+  "{FOLLOW_UP_DAYS} jours sans réponse":
+    "{FOLLOW_UP_DAYS} dagen zonder antwoord",
+  "modifié le {v1}":
+    "gewijzigd op {v1}",
+  "{gras} · {v1} le {v2} · {v3}{v4}":
+    "{gras} · {v1} op {v2} · {v3}{v4}",
+  "créé":
+    "aangemaakt",
+  "commandé":
+    "besteld",
+  "{accepted} sur {v2} reçues":
+    "{accepted} van {v2} ontvangen",
+  " · arrivée annoncée le {v1}":
+    " · aankomst verwacht op {v1}",
+  "Commandes fournisseurs":
+    "Bestellingen bij leveranciers",
+  "L'outil n'a pas encore le droit de lire les bons de commande. Dans l'admin Shopify, acceptez la mise à jour de l'app (lecture des bons de commande et des transferts), puis rechargez cette page.":
+    "De tool mag de inkooporders nog niet lezen. Aanvaard in de Shopify-admin de update van de app (inkooporders en overdrachten lezen) en laad deze pagina daarna opnieuw.",
+  "Shopify n'a pas répondu : les bons de commande s'afficheront au prochain chargement.":
+    "Shopify antwoordde niet: de inkooporders verschijnen bij de volgende keer laden.",
+  "Aucun bon de commande dans Shopify. Créez le bon le jour de la commande chez la marque (Produits › Bons de commande), il apparaîtra ici.":
+    "Geen inkooporders in Shopify. Maak de inkooporder aan op de dag dat u bij het merk bestelt (Producten › Inkooporders), dan verschijnt hij hier.",
+  "{v1} : sur le bon, cliquez « Créer un transfert », sinon la marchandise ne pourra pas être reçue.":
+    "{v1}: klik op de inkooporder op ‘Overdracht maken’, anders kunnen de goederen niet ontvangen worden.",
+  "{missingTransfer} bons commandés n'ont pas de transfert":
+    "{missingTransfer} bestelde inkooporders hebben geen overdracht",
+  "Un bon commandé n'a pas de transfert":
+    "Eén bestelde inkooporder heeft geen overdracht",
+  "Marque":
+    "Merk",
+  "Bons":
+    "Orders",
+  "À recevoir":
+    "Te ontvangen",
+  "Derniers bons reçus ({length})":
+    "Laatst ontvangen orders ({length})",
+  "Lu dans les bons de commande Shopify, sans rien y changer. La réception se fait dans Shopify, sur le transfert du bon (Produits › Transferts › Recevoir des articles) : le stock monte à ce moment-là.{v1}":
+    "Gelezen uit de inkooporders in Shopify, zonder er iets aan te wijzigen. De ontvangst gebeurt in Shopify, op de overdracht van de order (Producten › Overdrachten › Artikelen ontvangen): op dat moment stijgt de voorraad.{v1}",
+  " Seuls les 100 bons les plus récents sont lus.":
+    " Enkel de 100 recentste orders worden gelezen.",
+  "Ajouter dans {gras}":
+    "Toevoegen aan {gras}",
+  "Lot {gras}{el}":
+    "Set {gras}{el}",
+  "Même catégorie : {family}":
+    "Zelfde categorie: {family}",
+  "Entreprise":
+    "Bedrijf",
+  "Si la livraison se fait au nom d'une société.":
+    "Als de levering op naam van een bedrijf gebeurt.",
+  "Rue et numéro":
+    "Straat en nummer",
+  "Exemple : Avenue Brugmann 12":
+    "Voorbeeld: Brugmannlaan 12",
+  "Boîte, étage":
+    "Bus, verdieping",
+  "Exemple : bte 3":
+    "Voorbeeld: bus 3",
+  "Code postal":
+    "Postcode",
+  "Commune{v1}":
+    "Gemeente{v1}",
+  "Choisir la localité…":
+    "Kies de plaats…",
+  "Pays":
+    "Land",
+  "Le code postal {zip} n'existe pas en Belgique. {ZIP_MESSAGE}":
+    "De postcode {zip} bestaat niet in België. {ZIP_MESSAGE}",
+  "Pour la commande":
+    "Voor de bestelling",
+  "Adresse de livraison et facturation.":
+    "Leverings- en factuuradres.",
+  "Facultatif pour le devis. L'adresse de livraison est demandée au moment de la commande : votre client la donne en acceptant en ligne, ou vous la saisissez en commandant. Vous pouvez aussi l'ajouter dès maintenant.":
+    "Optioneel voor de offerte. Het leveringsadres wordt bij de bestelling gevraagd: uw klant geeft het op bij de online aanvaarding, of u vult het in bij het bestellen. U kunt het ook nu al toevoegen.",
+  "Client":
+    "Klant",
+  "Modifier":
+    "Wijzigen",
+  "Choisir un client":
+    "Een klant kiezen",
+  "N° TVA : {customerVat}":
+    "Btw-nr.: {customerVat}",
+  "Demandée au moment de la commande":
+    "Gevraagd bij de bestelling",
+  "Facturation":
+    "Facturatie",
+  "Identique à la livraison":
+    "Zelfde als levering",
+  "Avec l'adresse de livraison, à la commande":
+    "Samen met het leveringsadres, bij de bestelling",
+  "Choisissez un client Shopify ou saisissez ses coordonnées directement pour ce devis.":
+    "Kies een Shopify-klant of vul de gegevens rechtstreeks in voor deze offerte.",
+  "Ajouter un nouveau client":
+    "Een nieuwe klant toevoegen",
+  "Recherche dans Shopify…":
+    "Zoeken in Shopify…",
+  "Suggestions Shopify indisponibles.":
+    "Shopify-suggesties niet beschikbaar.",
+  "Clients Shopify suggérés":
+    "Voorgestelde Shopify-klanten",
+  "Commande directe":
+    "Rechtstreekse bestelling",
+  "Réponse du client":
+    "Antwoord van de klant",
+  "Commandé par {clientName}{v2}":
+    "Besteld door {clientName}{v2}",
+  "Accepté par {clientName} · {v2} TVAC":
+    "Aanvaard door {clientName} · {v2} incl. btw",
+  "Commande directe, sans signature du client, le ":
+    "Rechtstreekse bestelling, zonder handtekening van de klant, op ",
+  "Le ":
+    "Op ",
+  "Sélection commandée":
+    "Bestelde selectie",
+  "Vente finale acceptée par le client":
+    "Definitieve verkoop aanvaard door de klant",
+  " · {v1} HTVA":
+    " · {v1} excl. btw",
+  "Ce sont les lignes retenues par le client. L’offre initiale du devis, plus bas, reste celle envoyée avant son choix.":
+    "Dit zijn de regels die de klant koos. Het oorspronkelijke aanbod van de offerte, hieronder, blijft het aanbod dat vóór zijn of haar keuze werd verstuurd.",
+  "Achat chez Mikado Deco au prix pro":
+    "Aankoop bij Mikado Deco tegen pro-prijs",
+  "Fournisseur : {v1}":
+    "Leverancier: {v1}",
+  " · TVA {v1} · {v2} TVAC":
+    " · btw {v1} · {v2} incl. btw",
+  "Marchandise {v1}":
+    "Goederen {v1}",
+  " · livraison {v1}":
+    " · levering {v1}",
+  " · acompte de {percent} % : {v2} HTVA, soit {v3} TVAC à virer":
+    " · voorschot van {percent} %: {v2} excl. btw, of {v3} incl. btw over te schrijven",
+  "Montant facturé à votre bureau si vous contresignez maintenant. S’il change avant votre clic, la contresignature est refusée.":
+    "Bedrag dat aan uw bureau gefactureerd wordt als u nu medeondertekent. Wijzigt het vóór uw klik, dan wordt de medeondertekening geweigerd.",
+  "L’objectif de réponse de 48 h est dépassé depuis le {v1}. La contresignature reste possible ; rien n’est facturé avant.":
+    "De antwoordtermijn van 48 uur is overschreden sinds {v1}. Medeondertekenen blijft mogelijk; vooraf wordt niets gefactureerd.",
+  "Objectif : contresigner avant le {v1} (48 h, rappel interne, sans lien avec la validité du devis). Si une révision est nécessaire, rouvrez le devis : le client recevra une nouvelle proposition.":
+    "Doel: medeondertekenen vóór {v1} (48 uur, interne herinnering, los van de geldigheid van de offerte). Is een revisie nodig, heropen dan de offerte: de klant krijgt een nieuw voorstel.",
+  "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.":
+    "Ik bevestig de bestelling zoals mijn klant ze aanvaardde en bezorg ze aan Mikado Deco voor facturatie.",
+  "Contresignature en cours…":
+    "Medeondertekening bezig…",
+  "Contresigner":
+    "Medeondertekenen",
+  "Réouverture du devis…":
+    "Offerte wordt heropend…",
+  "Rouvrir pour réviser":
+    "Heropenen om te herzien",
+  "En attente de la contresignature de l’architecte.":
+    "Wacht op de medeondertekening van de architect.",
+  "Transmis à Mikado Deco pour facturation.":
+    "Bezorgd aan Mikado Deco voor facturatie.",
+  "Contresigné par {architectName} le {v1}. Transmis à Mikado Deco pour facturation.":
+    "Medeondertekend door {architectName} op {v1}. Bezorgd aan Mikado Deco voor facturatie.",
+  "{v1} Facture {v2} émise par Mikado Deco le {v3}{v4}.":
+    "{v1} Factuur {v2} uitgegeven door Mikado Deco op {v3}{v4}.",
+  "Payé le {v1}.":
+    "Betaald op {v1}.",
+  "Facturé, en attente de paiement.":
+    "Gefactureerd, wacht op betaling.",
+  "sans numéro comptable":
+    "zonder boekhoudnummer",
+  ", échéance le {v1}":
+    ", vervaldag {v1}",
+  "Facturé":
+    "Gefactureerd",
+  "Avoirs sur la marchandise":
+    "Creditnota's op de goederen",
+  "Crédit parrainage déduit":
+    "Peterschapskrediet afgetrokken",
+  "Solde, réglé":
+    "Saldo, betaald",
+  "Solde à payer":
+    "Te betalen saldo",
+  "Livraison estimée{v1}":
+    "Geschatte levering{v1}",
+  "estimation":
+    "schatting",
+  "Commander directement":
+    "Rechtstreeks bestellen",
+  "Vous commandez sans faire signer le client · {v1} HTVA au prix pro{v2}":
+    "U bestelt zonder handtekening van de klant · {v1} excl. btw tegen pro-prijs{v2}",
+  ", livraison comprise":
+    ", levering inbegrepen",
+  "Commander":
+    "Bestellen",
+  "Mikado Pro reçoit la commande de la révision R{publishedNumber} telle qu’elle est composée et vous la facture au prix pro. Le lien client est retiré.":
+    "Mikado Pro ontvangt de bestelling van revisie R{publishedNumber} zoals ze is samengesteld en factureert ze u tegen pro-prijs. De klantenlink wordt ingetrokken.",
+  "Livraison : {deliveryTo}":
+    "Levering: {deliveryTo}",
+  "Livraison : adresse à indiquer ci-dessous.":
+    "Levering: adres hieronder in te vullen.",
+  "Livraison : rien à livrer.":
+    "Levering: niets te leveren.",
+  " · Délai estimé : {leadText}":
+    " · Geschatte termijn: {leadText}",
+  "Le devis a été préparé sans adresse. Indiquez où livrer cette commande ; le devis lui-même ne change pas.":
+    "De offerte werd zonder adres opgemaakt. Geef aan waar deze bestelling geleverd moet worden; de offerte zelf verandert niet.",
+  "Marchandise au prix pro{v1}":
+    "Goederen tegen pro-prijs{v1}",
+  " · statut {className}, −{discount} %":
+    " · status {className}, −{discount} %",
+  "Livraison {deliveryPercent} %":
+    "Levering {deliveryPercent} %",
+  "Acompte à la commande · {percent} %":
+    "Voorschot bij bestelling · {percent} %",
+  "{v1} HTVA · {gras}":
+    "{v1} excl. btw · {gras}",
+  "{v1} TVAC à payer":
+    "{v1} incl. btw te betalen",
+  "Solde · {v1} %":
+    "Saldo · {v1} %",
+  "{v1} HTVA · {v2} TVAC":
+    "{v1} excl. btw · {v2} incl. btw",
+  "Remarque pour Mikado Pro":
+    "Opmerking voor Mikado Pro",
+  "Référence de chantier, date souhaitée…":
+    "Werfreferentie, gewenste datum…",
+  "Cochez cette case pour confirmer que la commande est ferme.":
+    "Vink dit vakje aan om te bevestigen dat de bestelling vast is.",
+  "Cette commande est ferme : elle ne peut être ni annulée ni modifiée.":
+    "Deze bestelling is vast: ze kan niet geannuleerd of gewijzigd worden.",
+  "Confirmer la commande":
+    "Bestelling bevestigen",
+  "Annuler":
+    "Annuleren",
+  "Pas enregistré : dernière version enregistrée le {v1}":
+    "Niet opgeslagen: laatst opgeslagen versie van {v1}",
+  "Dernier enregistrement : {v1}":
+    "Laatst opgeslagen: {v1}",
+  "Enregistré le {v1}":
+    "Opgeslagen op {v1}",
+  "Une saisie non enregistrée du {v1} est restée sur cet appareil, mais le devis a été modifié depuis ailleurs. Elle n'a pas été appliquée.":
+    "Er bleef een niet-opgeslagen invoer van {v1} op dit toestel staan, maar de offerte werd intussen elders gewijzigd. Ze werd niet toegepast.",
+  "Masquer les différences":
+    "Verschillen verbergen",
+  "Voir les différences ({length})":
+    "Verschillen bekijken ({length})",
+  "Récupérer dans un nouveau devis":
+    "In een nieuwe offerte terugzetten",
+  "Écarter cette saisie":
+    "Deze invoer negeren",
+  "Aucune différence de contenu.":
+    "Geen inhoudelijke verschillen.",
+  "{name} a envoyé ses choix et remarques{v1}":
+    "{name} stuurde keuzes en opmerkingen{v1}",
+  " sur la révision R{revision}":
+    " over revisie R{revision}",
+  "Le {v1}{v2}":
+    "Op {v1}{v2}",
+  " · {v1} TVAC selon ses choix":
+    " · {v1} incl. btw volgens de keuzes",
+  "Garde la composition proposée.":
+    "Behoudt de voorgestelde samenstelling.",
+  "Enregistrez d’abord vos modifications.":
+    "Sla eerst uw wijzigingen op.",
+  "Reprise…":
+    "Overnemen…",
+  "Reprendre ses choix dans le devis":
+    "De keuzes in de offerte overnemen",
+  "Retours du client":
+    "Reacties van de klant",
+  "Ajustez le devis, préparez le PDF puis créez un nouveau lien : le client reçoit la nouvelle version, l’ancien lien est retiré.":
+    "Pas de offerte aan, maak de pdf op en maak dan een nieuwe link: de klant krijgt de nieuwe versie, de oude link wordt ingetrokken.",
+  "{length} retours précédents":
+    "{length} eerdere reacties",
+  "{length} retour précédent":
+    "{length} eerdere reactie",
+  "Retenir {name}":
+    "{name} kiezen",
+  "Nom du lot":
+    "Naam van de set",
+  "Lot · {length} produits":
+    "Set · {length} producten",
+  "Lot · {length} produit":
+    "Set · {length} product",
+  "Renommer":
+    "Hernoemen",
+  "{qty} lots · {v3} HTVA":
+    "{qty} sets · {v3} excl. btw",
+  "{qty} lot · {v3} HTVA":
+    "{qty} set · {v3} excl. btw",
+  "{v1}{v2} HTVA par rapport au premier choix":
+    "{v1}{v2} excl. btw ten opzichte van de eerste keuze",
+  "Retenu dans le devis":
+    "Gekozen in de offerte",
+  "Alternative non retenue":
+    "Niet gekozen alternatief",
+  "Quantité":
+    "Aantal",
+  "Quantité {name}":
+    "Aantal {name}",
+  "Prix HTVA":
+    "Prijs excl. btw",
+  "Remise {el}%":
+    "Korting {el}%",
+  "client":
+    "klant",
+  "Remise %":
+    "Korting %",
+  "Remise {name}":
+    "Korting {name}",
+  "Retirer le lot {name}":
+    "Set {name} verwijderen",
+  "Retirer le lot":
+    "Set verwijderen",
+  "Voir la fiche du produit":
+    "Productfiche bekijken",
+  "Ligne personnalisée":
+    "Eigen regel",
+  "Qté par lot":
+    "Aantal per set",
+  "Quantité {name} dans le lot":
+    "Aantal {name} in de set",
+  "Retirer {name} du lot":
+    "{name} uit de set verwijderen",
+  "Retirer du lot":
+    "Uit de set verwijderen",
+  "Ajouter un produit au lot":
+    "Een product aan de set toevoegen",
+  "Votre marge sur le catalogue":
+    "Uw marge op de catalogus",
+  "Hors calcul : {outside} lignes sans prix catalogue ({v2}), dont le coût n'est pas connu.":
+    "Niet meegerekend: {outside} regels zonder catalogusprijs ({v2}), waarvan de kostprijs niet gekend is.",
+  "Hors calcul : {outside} ligne sans prix catalogue ({v2}), dont le coût n'est pas connu.":
+    "Niet meegerekend: {outside} regel zonder catalogusprijs ({v2}), waarvan de kostprijs niet gekend is.",
+  "Privé : jamais dans le PDF ni chez le client.":
+    "Privé: nooit in de pdf of bij de klant.",
+  "Modalités de paiement":
+    "Betalingsvoorwaarden",
+  "À convenir":
+    "Overeen te komen",
+  "Acompte de 40 %, solde avant livraison":
+    "Voorschot van 40 %, saldo vóór levering",
+  "Acompte de 30 %, solde avant livraison":
+    "Voorschot van 30 %, saldo vóór levering",
+  "Acompte de 50 %, solde avant livraison":
+    "Voorschot van 50 %, saldo vóór levering",
+  "30 % à la commande, 50 % avant livraison, 20 % après livraison":
+    "30 % bij bestelling, 50 % vóór levering, 20 % na levering",
+  "Conditions personnalisées":
+    "Eigen voorwaarden",
+  "Conditions existantes":
+    "Bestaande voorwaarden",
+  "Acompte personnalisé":
+    "Eigen voorschot",
+  "Acompte %":
+    "Voorschot %",
+  "Conditions du devis":
+    "Voorwaarden van de offerte",
+  "Pour afficher un acompte chiffré, choisissez une modalité d’acompte. Les conditions libres n’ajoutent pas d’échéance automatique.":
+    "Kies een voorschotregeling om een berekend voorschot te tonen. Vrije voorwaarden voegen geen automatische vervaldag toe.",
+  "Pourcentage du montant des produits retenus après remise, hors TVA. Il se recalcule lorsque les produits changent.":
+    "Percentage van het bedrag van de gekozen producten na korting, excl. btw. Het wordt herberekend wanneer de producten wijzigen.",
+  "{name} : {v1} HTVA":
+    "{name}: {v1} excl. btw",
+  "Valable jusqu’au":
+    "Geldig tot",
+  "Un mois, recompté à chaque version PDF : les prix des marques peuvent changer.":
+    "Eén maand, opnieuw geteld bij elke pdf-versie: de prijzen van de merken kunnen wijzigen.",
+  "Accès au lieu de livraison":
+    "Toegang tot de leveringsplaats",
+  "À préciser : {v1}":
+    "Te verduidelijken: {v1}",
+  "Renseigné":
+    "Ingevuld",
+  "Étage":
+    "Verdieping",
+  "Rez, 3e, duplex 4e-5e…":
+    "Gelijkvloers, 3e, duplex 4e-5e…",
+  "Stationnement":
+    "Parkeren",
+  "Zone de livraison, rue piétonne, garage…":
+    "Laad- en loszone, voetgangersstraat, garage…",
+  "Horaires possibles":
+    "Mogelijke tijden",
+  "Jours et heures d'accès, syndic…":
+    "Toegangsdagen en -uren, syndicus…",
+  "Autres contraintes":
+    "Andere beperkingen",
+  "Cage d'escalier étroite, porte de 80 cm…":
+    "Smalle traphal, deur van 80 cm…",
+  "À préciser : {v1}. Mikado Pro confirme la faisabilité avant de fixer la date.":
+    "Te verduidelijken: {v1}. Mikado Pro bevestigt de haalbaarheid voor de datum wordt vastgelegd.",
+  "Mikado Pro relit ces informations avant de fixer la date.":
+    "Mikado Pro leest deze gegevens na voor de datum wordt vastgelegd.",
+  "Présentations PDF":
+    "Pdf-presentaties",
+  "Trois documents depuis le même devis, d’après la {v1}. Choisissez un modèle, réglez-le, puis ouvrez l’aperçu.":
+    "Drie documenten uit dezelfde offerte, op basis van de {v1}. Kies een model, stel het in en open dan het voorbeeld.",
+  "Modèle":
+    "Model",
+  "A4 paysage":
+    "A4 liggend",
+  "A4 portrait":
+    "A4 staand",
+  "Réglages · {title}":
+    "Instellingen · {title}",
+  "Ces réglages s’appliqueront à la révision figée par « Préparer le PDF ».":
+    "Deze instellingen gelden voor de revisie die ‘Pdf opmaken’ vastlegt.",
+  "Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée.":
+    "Aangepaste versie van de offerte, op vraag opgemaakt. De bedragen en voorwaarden zijn die van de vastgelegde revisie.",
+  "Réglages d’origine : c’est le PDF figé de la révision, celui de la page client.":
+    "Oorspronkelijke instellingen: dit is de vastgelegde pdf van de revisie, die van de klantenpagina.",
+  "Aucun prix sur ce document. Les lots sont dépliés en articles, les prestations et la livraison n’y figurent pas.":
+    "Geen prijzen op dit document. Sets worden opgesplitst in artikelen; diensten en levering staan er niet op.",
+  "Seuls les produits retenus y figurent, sans alternatives. Les planches viennent du mood board enregistré.":
+    "Enkel de gekozen producten staan erop, zonder alternatieven. De platen komen uit het opgeslagen moodboard.",
+  "Le devis commercial part d’une révision figée.":
+    "De commerciële offerte vertrekt van een vastgelegde revisie.",
+  "Modifications non enregistrées : le PDF reprend la dernière version enregistrée.":
+    "Niet-opgeslagen wijzigingen: de pdf neemt de laatst opgeslagen versie.",
+  "Réglages d’origine":
+    "Oorspronkelijke instellingen",
+  "Aperçu":
+    "Voorbeeld",
+  "Préparer le PDF":
+    "Pdf opmaken",
+  "Télécharger":
+    "Downloaden",
+  "Finition":
+    "Afwerking",
+  "Famille":
+    "Familie",
+  "Prix":
+    "Prijs",
+  "Prix public HTVA":
+    "Publieksprijs excl. btw",
+  "Délai":
+    "Termijn",
+  "Chargement de la fiche…":
+    "Fiche wordt geladen…",
+  "La fiche n’a pas pu être chargée. Réessayez dans un instant.":
+    "De fiche kon niet geladen worden. Probeer het zo meteen opnieuw.",
+  "Ligne saisie à la main : pas de fiche au catalogue.":
+    "Handmatig ingevoerde regel: geen fiche in de catalogus.",
+  "Ce produit n’est plus au catalogue.":
+    "Dit product staat niet meer in de catalogus.",
+  "Ouvrir dans Shopify":
+    "Openen in Shopify",
+  "Voir la fiche complète":
+    "Volledige fiche bekijken",
+  "Ouvrir la fiche produit":
+    "Productfiche openen",
+  "Dimensions":
+    "Afmetingen",
+  "Description":
+    "Beschrijving",
+  "Choisir des produits":
+    "Producten kiezen",
+  "Rechercher un produit":
+    "Een product zoeken",
+  "Rechercher un client":
+    "Een klant zoeken",
+  "Nom du produit ou référence":
+    "Productnaam of referentie",
+  "Nom, société ou e-mail":
+    "Naam, bedrijf of e-mail",
+  "Recherche…":
+    "Zoeken…",
+  "Aucun {v1} trouvé pour « {v2} ».":
+    "Geen {v1} gevonden voor ‘{v2}’.",
+  "Aucun {v1} pour le moment.":
+    "Nog geen {v1}.",
+  "Choisir":
+    "Kiezen",
+  "Afficher plus":
+    "Meer tonen",
+  "{length} produits choisis":
+    "{length} producten gekozen",
+  "{length} produit choisi":
+    "{length} product gekozen",
+  "Cochez les produits à ajouter":
+    "Vink de toe te voegen producten aan",
+  "Ajouter":
+    "Toevoegen",
+  "Inclure l’option {name} dans le total":
+    "Optie {name} in het totaal opnemen",
+  "Voir la fiche de {name}":
+    "Fiche van {name} bekijken",
+  "Produit Shopify":
+    "Shopify-product",
+  "{qty} unités · {v3} HTVA":
+    "{qty} stuks · {v3} excl. btw",
+  "{qty} unité · {v3} HTVA":
+    "{qty} stuk · {v3} excl. btw",
+  "Option incluse dans le total":
+    "Optie opgenomen in het totaal",
+  "Option, hors total":
+    "Optie, niet in het totaal",
+  "Prix {name}":
+    "Prijs {name}",
+  "Retirer {name}":
+    "{name} verwijderen",
+  "Retirer":
+    "Verwijderen",
+  "Voir la fiche":
+    "Fiche bekijken",
+  "Description {name}":
+    "Beschrijving {name}",
+  "Vérification du devis":
+    "Controle van de offerte",
+  "Le catalogue a changé depuis ce devis.":
+    "De catalogus is gewijzigd sinds deze offerte.",
+  " · {v1} HTVA sur le total":
+    " · {v1} excl. btw op het totaal",
+  "Vérifier le devis":
+    "Offerte controleren",
+  "Lecture des prix du catalogue…":
+    "Catalogusprijzen worden gelezen…",
+  "articles à jour":
+    "artikelen up-to-date",
+  "article à jour":
+    "artikel up-to-date",
+  "prix modifiés":
+    "prijzen gewijzigd",
+  "prix modifié":
+    "prijs gewijzigd",
+  "plus au catalogue":
+    "niet meer in de catalogus",
+  "Effet sur le total":
+    "Effect op het totaal",
+  "Aucun":
+    "Geen",
+  "{v1} → {v2} HTVA":
+    "{v1} → {v2} excl. btw",
+  "Tous les articles du devis sont au prix du catalogue.":
+    "Alle artikelen van de offerte staan tegen catalogusprijs.",
+  "Prix modifiés":
+    "Gewijzigde prijzen",
+  "HTVA l’unité":
+    "excl. btw per stuk",
+  "Prix saisi gardé":
+    "Ingevoerde prijs behouden",
+  "Hors total":
+    "Niet in het totaal",
+  "Plus au catalogue":
+    "Niet meer in de catalogus",
+  "Cette finition ou ce produit a été retiré du catalogue. Le PDF ne pourra pas être préparé tant que l’article reste dans le devis.":
+    "Deze afwerking of dit product werd uit de catalogus gehaald. De pdf kan niet opgemaakt worden zolang het artikel in de offerte staat.",
+  "Indisponible":
+    "Niet beschikbaar",
+  "Proposer un remplaçant":
+    "Een vervanger voorstellen",
+  "Appliquer prépare une nouvelle version ; la révision envoyée ne change pas.":
+    "Toepassen maakt een nieuwe versie; de verstuurde revisie verandert niet.",
+  "Appliquer met le brouillon à jour ; « Annuler » le rétablit.":
+    "Toepassen werkt het concept bij; ‘Annuleren’ zet het terug.",
+  "Lecture…":
+    "Lezen…",
+  "Relire le catalogue":
+    "Catalogus opnieuw lezen",
+  "Appliquer au devis":
+    "Toepassen op de offerte",
+  "Produits retenus":
+    "Gekozen producten",
+  "Options et prestations incluses":
+    "Opgenomen opties en diensten",
+  "TVA {rate} %":
+    "Btw {rate} %",
+  "Total (TVA non applicable)":
+    "Totaal (btw niet van toepassing)",
+  "Marchandise au prix pro, HTVA :":
+    "Goederen tegen pro-prijs, excl. btw:",
+  "Montants de paiement":
+    "Te betalen bedragen",
+  "Montants de paiement TVAC":
+    "Te betalen bedragen incl. btw",
+  "Proposition en ligne":
+    "Online voorstel",
+  "Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}":
+    "Actieve link · R{publishedNumber} · geldig tot {v1} om 23.59 uur · {v2} · {v3}",
+  "copié le {v1}":
+    "gekopieerd op {v1}",
+  "pas encore copié":
+    "nog niet gekopieerd",
+  "lien ouvert {views} fois, la dernière le {v2} (lecteur non vérifié)":
+    "link {views} keer geopend, laatst op {v2} (lezer niet geverifieerd)",
+  "pas encore ouvert":
+    "nog niet geopend",
+  "Le lien de R{publishedNumber} est fermé : votre client y lit que la proposition a été remplacée.":
+    "De link van R{publishedNumber} is gesloten: uw klant leest er dat het voorstel vervangen werd.",
+  "Le dernier lien a expiré.":
+    "De laatste link is verlopen.",
+  "Un lien privé pour votre client, sans compte.":
+    "Een privélink voor uw klant, zonder account.",
+  "Votre client ne pourra donner qu'un accord de principe : précisez {v1} pour qu'il puisse accepter ferme. {v2}":
+    "Uw klant kan enkel een principieel akkoord geven: vul {v1} aan zodat hij of zij vast kan aanvaarden. {v2}",
+  "Compléter":
+    "Aanvullen",
+  "Le lien montre encore R{publishedNumber}. Créez un nouveau lien pour partager R{publishedNumber1} ; l’ancien cessera de fonctionner.":
+    "De link toont nog R{publishedNumber}. Maak een nieuwe link om R{publishedNumber1} te delen; de oude werkt dan niet meer.",
+  "Créez le lien de R{publishedNumber} et envoyez-le à votre client : il ne peut plus accepter R{publishedNumber1}.":
+    "Maak de link van R{publishedNumber} en stuur hem naar uw klant: R{publishedNumber1} kan niet meer aanvaard worden.",
+  "Ce lien n’a été ni copié ni ouvert. Il ne peut plus être affiché : si vous ne l’avez pas envoyé, remplacez-le, votre client n’a rien reçu.":
+    "Deze link werd niet gekopieerd en niet geopend. Hij kan niet meer getoond worden: als u hem niet verstuurd hebt, vervang hem dan, want uw klant heeft niets ontvangen.",
+  "Lien de la proposition":
+    "Link naar het voorstel",
+  "Copié":
+    "Gekopieerd",
+  "Copier le lien":
+    "Link kopiëren",
+  "Message pour votre client (facultatif)":
+    "Bericht voor uw klant (optioneel)",
+  "Envoyer à {clientEmail}":
+    "Versturen naar {clientEmail}",
+  "Envoyer à mon client":
+    "Naar mijn klant versturen",
+  "Ajoutez l'e-mail du client dans « Client et conditions » pour l'envoyer d'ici, ou copiez le lien.":
+    "Voeg het e-mailadres van de klant toe onder ‘Klant en voorwaarden’ om het van hieruit te versturen, of kopieer de link.",
+  "L'e-mail part au nom de votre bureau ; sa réponse arrive chez vous.":
+    "De e-mail vertrekt op naam van uw bureau; het antwoord komt bij u terecht.",
+  "Remplacer le lien":
+    "Link vervangen",
+  "{v1}Le remplacer l’arrête aussitôt : il faudra envoyer le nouveau lien à votre client.":
+    "{v1}Bij vervanging werkt hij meteen niet meer: u moet de nieuwe link naar uw klant sturen.",
+  "Votre client a déjà ouvert ce lien {views} fois. ":
+    "Uw klant heeft deze link al {views} keer geopend. ",
+  "Ce lien a été copié, il a peut-être été envoyé. ":
+    "Deze link werd gekopieerd, misschien werd hij verstuurd. ",
+  "Remplacement du lien…":
+    "Link wordt vervangen…",
+  "Confirmer le remplacement":
+    "Vervanging bevestigen",
+  "Garder le lien actuel":
+    "Huidige link behouden",
+  "Création du lien…":
+    "Link wordt aangemaakt…",
+  "Créer le lien":
+    "Link maken",
+  "Retrait du lien…":
+    "Link wordt ingetrokken…",
+  "Retirer le lien":
+    "Link intrekken",
+  "Vos projets, de la première proposition à la commande.":
+    "Uw projecten, van het eerste voorstel tot de bestelling.",
+  "Démonstration · données fictives":
+    "Demonstratie · fictieve gegevens",
+  "Restauration…":
+    "Terugzetten…",
+  "Devis « {v1} » restauré.":
+    "Offerte ‘{v1}’ teruggezet.",
+  "Sans titre":
+    "Zonder titel",
+  "Devis « {v1} » mis à la corbeille.":
+    "Offerte ‘{v1}’ naar de prullenbak verplaatst.",
+  "Rechercher un devis":
+    "Een offerte zoeken",
+  "Projet, client, n° de devis, référence ou marque":
+    "Project, klant, offertenr., referentie of merk",
+  "Statut du devis":
+    "Status van de offerte",
+  "Tous les devis actifs":
+    "Alle actieve offertes",
+  "Ouverts · non envoyés":
+    "Open · niet verstuurd",
+  "Brouillons et modifications":
+    "Concepten en wijzigingen",
+  "Prêts à envoyer · non envoyés":
+    "Klaar om te versturen · niet verstuurd",
+  "Envoyés":
+    "Verstuurd",
+  "Lien jamais ouvert par le client":
+    "Link nooit geopend door de klant",
+  "Lien ouvert · pas encore accepté":
+    "Link geopend · nog niet aanvaard",
+  "À relancer · {FOLLOW_UP_DAYS} jours sans réponse":
+    "Op te volgen · {FOLLOW_UP_DAYS} dagen zonder antwoord",
+  "Acceptés ou commandés":
+    "Aanvaard of besteld",
+  "Commandes créées":
+    "Aangemaakte bestellingen",
+  "Archives":
+    "Archief",
+  "Corbeille":
+    "Prullenbak",
+  "Architecte":
+    "Architect",
+  "Tous les architectes":
+    "Alle architecten",
+  "Rechercher":
+    "Zoeken",
+  "Client · architecte":
+    "Klant · architect",
+  "Statut · lien client":
+    "Status · klantenlink",
+  "Statut":
+    "Status",
+  "Dernière activité":
+    "Laatste activiteit",
+  "et {more} autres lignes":
+    "en {more} andere regels",
+  "et {more} autre ligne":
+    "en {more} andere regel",
+  "Données illisibles, à réparer":
+    "Onleesbare gegevens, te herstellen",
+  "Vente finale acceptée":
+    "Definitieve verkoop aanvaard",
+  "{total} devis{v1}":
+    "{total} offertes{v1}",
+  " · page {page} sur {pages}":
+    " · pagina {page} van {pages}",
+  "Précédent":
+    "Vorige",
+  "Suivant":
+    "Volgende",
+  "Aucun devis pour « {search} »":
+    "Geen offertes voor ‘{search}’",
+  "Vérifiez l’orthographe, ou cherchez un client ou une référence.":
+    "Controleer de spelling, of zoek op een klant of referentie.",
+  "Effacer la recherche":
+    "Zoekopdracht wissen",
+  "Voir tous les devis":
+    "Alle offertes bekijken",
+  "Aucun devis pour l'instant":
+    "Nog geen offertes",
+  "Les devis des architectes apparaîtront ici dès leur création.":
+    "De offertes van de architecten verschijnen hier zodra ze aangemaakt worden.",
+  "Votre premier projet commence ici":
+    "Uw eerste project begint hier",
+  "Choisissez un client, composez votre proposition et préparez son PDF.":
+    "Kies een klant, stel uw voorstel samen en maak de pdf op.",
+  "Créer un devis":
+    "Een offerte maken",
+  "Cochez cette case pour accepter les conditions générales de vente.":
+    "Vink dit vakje aan om de algemene verkoopvoorwaarden te aanvaarden.",
+  "J’accepte les {lien} de Mikado Deco.":
+    "Ik aanvaard de {lien} van Mikado Deco.",
+  "Ascenseur":
+    "Lift",
+  "Monte-meubles nécessaire":
+    "Verhuislift nodig",
 };

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { money, type Line, type QuoteState } from "../../domain/quote";
 import { Modal } from "./Modal";
 import { sized } from "../catalog/image";
+import { useT } from "../../i18n/react";
 export type Customer = {
   id: string | null;
   name: string;
@@ -17,6 +18,7 @@ export function ProductPicker({
   onClose: () => void;
   onSelect: (items: (Line | Customer)[]) => void;
 }) {
+  const { t } = useT();
   const [search, setSearch] = useState(""),
     [items, setItems] = useState<(Line | Customer)[]>([]),
     [selected, setSelected] = useState<Line[]>([]),
@@ -62,7 +64,7 @@ export function ProductPicker({
   const isProducts = kind === "products";
   return (
     <Modal
-      title={isProducts ? "Choisir des produits" : "Choisir un client"}
+      title={isProducts ? t("Choisir des produits") : t("Choisir un client")}
       onClose={onClose}
     >
       <form
@@ -76,9 +78,9 @@ export function ProductPicker({
       >
         <input
           type="search"
-          aria-label={isProducts ? "Rechercher un produit" : "Rechercher un client"}
+          aria-label={isProducts ? t("Rechercher un produit") : t("Rechercher un client")}
           placeholder={
-            isProducts ? "Nom du produit ou référence" : "Nom, société ou e-mail"
+            isProducts ? t("Nom du produit ou référence") : t("Nom, société ou e-mail")
           }
           value={search}
           autoFocus
@@ -87,13 +89,13 @@ export function ProductPicker({
       </form>
       <p className="picker-status" role="status">
         {busy
-          ? "Recherche…"
+          ? t("Recherche…")
           : error
             ? ""
             : !items.length
               ? search.trim()
-                ? `Aucun ${isProducts ? "produit" : "client"} trouvé pour « ${search.trim()} ».`
-                : `Aucun ${isProducts ? "produit" : "client"} pour le moment.`
+                ? t("Aucun {v1} trouvé pour « {v2} ».", { v1: isProducts ? "produit" : "client", v2: search.trim() })
+                : t("Aucun {v1} pour le moment.", { v1: isProducts ? "produit" : "client" })
               : ""}
       </p>
       {error && (
@@ -154,7 +156,7 @@ export function ProductPicker({
                     </small>
                   </span>
                   <span className="picker-go" aria-hidden="true">
-                    Choisir
+                    {t("Choisir")}
                   </span>
                 </button>
               </li>
@@ -169,22 +171,22 @@ export function ProductPicker({
           disabled={busy}
           onClick={() => void lookup(next)}
         >
-          Afficher plus
+          {t("Afficher plus")}
         </button>
       )}
       {isProducts && (
         <footer className="modal-actions">
           <span>
             {selected.length
-              ? `${selected.length} produit${selected.length > 1 ? "s" : ""} choisi${selected.length > 1 ? "s" : ""}`
-              : "Cochez les produits à ajouter"}
+              ? (selected.length > 1 ? t("{length} produits choisis", { length: selected.length }) : t("{length} produit choisi", { length: selected.length }))
+              : t("Cochez les produits à ajouter")}
           </span>
           <button
             className="primary"
             disabled={!selected.length || busy}
             onClick={() => onSelect(selected)}
           >
-            Ajouter
+            {t("Ajouter")}
           </button>
         </footer>
       )}

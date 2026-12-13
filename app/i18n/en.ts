@@ -872,4 +872,848 @@ export const en: Record<string, string> = {
     "{from} will send you the new link; if you have not received it, please ask for it.",
   "Demandez le nouveau lien à la personne qui vous a envoyé celui-ci.":
     "Ask the person who sent you this link for the new one.",
+  "{v1} HTVA":
+    "{v1} excl. VAT",
+  "{el}alternative":
+    "{el}alternative",
+  "{el}option":
+    "{el}option",
+  "{el}lot":
+    "{el}bundle",
+  "Proposer une":
+    "Propose an",
+  "Ajouter une":
+    "Add an",
+  "Faire un":
+    "Make a",
+  "Révision {publishedNumber}":
+    "Revision {publishedNumber}",
+  "PDF R{publishedNumber}":
+    "PDF R{publishedNumber}",
+  "Bordereau des choix retenus (CSV) : {lien} · {lien1}":
+    "Summary of the selected items (CSV): {lien} · {lien1}",
+  "Reprendre la sauvegarde du {v1}":
+    "Restore the backup from {v1}",
+  "Commande {draftName}":
+    "Order {draftName}",
+  "Dernier PDF · R{publishedNumber}":
+    "Latest PDF · R{publishedNumber}",
+  "Livraison estimée : {gras}{v1}{v2}":
+    "Estimated delivery: {gras}{v1}{v2}",
+  "Il manque {v1} : avec ce PDF, votre client ne pourra donner qu'un accord de principe.":
+    "{v1} is missing: with this PDF, your client can only give agreement in principle.",
+  "Avant : {v1} TVAC · Après : {v2} TVAC":
+    "Before: {v1} incl. VAT · After: {v2} incl. VAT",
+  "{client} · {v1} TVAC. Seuls les produits et options retenus seront transférés. Aucun paiement ne sera déclenché.":
+    "{client} · {v1} incl. VAT. Only the selected products and options will be transferred. No payment will be triggered.",
+  "Pas de produit du catalogue":
+    "No catalogue product",
+  "Délai non renseigné":
+    "Lead time not specified",
+  "Délai sur demande":
+    "Lead time on request",
+  "Client à choisir":
+    "Client to be chosen",
+  "{found}/{of} réf. sur un bon fournisseur ({v1}){v2}":
+    "{found}/{of} items on a purchase order ({v1}){v2}",
+  " · {received} reçues":
+    " · {received} received",
+  " · {received} reçue":
+    " · {received} received",
+  "Dès la contresignature":
+    "From countersignature",
+  "{ordered}/{total} commandées · {arrived}/{total2} arrivées":
+    "{ordered}/{total} ordered · {arrived}/{total2} arrived",
+  "{ordered}/{total} commandée · {arrived}/{total2} arrivée":
+    "{ordered}/{total} ordered · {arrived}/{total2} arrived",
+  "Suivre les marques":
+    "Track brands",
+  " · nouvelle version en cours":
+    " · new version in progress",
+  "Votre remise de {v1} est garantie jusqu'au {v2}. {v3}":
+    "Your {v1} discount is guaranteed until {v2}. {v3}",
+  "Encore {v1} de marchandise au prix pro HTVA d'ici là pour la garder.":
+    "A further {v1} of goods at trade price excl. VAT by then to keep it.",
+  "Un statut atteint reste acquis 12 mois.":
+    "A tier you reach stays yours for 12 months.",
+  "Un statut atteint reste acquis 12 mois, même si votre chiffre baisse ensuite.":
+    "A tier you reach stays yours for 12 months, even if your sales drop afterwards.",
+  "Votre premier devis accepté a compté double. Bienvenue chez Mikado Pro.":
+    "Your first accepted quote counted double. Welcome to Mikado Pro.",
+  "Bonus de bienvenue : votre premier devis accepté compte double":
+    "Welcome bonus: your first accepted quote counts double",
+  "S'il est accepté au plus tard le {v1}, son montant compte deux fois pour atteindre le palier suivant. Il compte à la commande confirmée, ou à la facture de Mikado Deco pour une commande sans boutique.":
+    "If it is accepted by {v1} at the latest, its amount counts twice towards the next tier. It counts when the order is confirmed, or on the Mikado Deco invoice for an order placed without the shop.",
+  "S'il est accepté dans les 60 jours suivant votre inscription, son montant compte deux fois pour atteindre le palier suivant.":
+    "If it is accepted within 60 days of signing up, its amount counts twice towards the next tier.",
+  "Simuler une commande au prix pro HTVA (€)":
+    "Simulate an order at trade price excl. VAT (€)",
+  "Ex. 5000":
+    "E.g. 5000",
+  "Elle compterait pour {v1}{v2} : cumul de {v3} sur 12 mois. {v4} Exemple, pas un engagement.":
+    "It would count for {v1}{v2}: a total of {v3} over 12 months. {v4} Example only, not a commitment.",
+  " (bonus de bienvenue)":
+    " (welcome bonus)",
+  "Statut {name} atteint, {v2} de remise.":
+    "{name} tier reached, {v2} discount.",
+  "Encore {v1} pour le statut {name}.":
+    "{v1} more for the {name} tier.",
+  "Votre statut et votre remise":
+    "Your tier and discount",
+  "Statut {name}":
+    "{name} tier",
+  "Pas encore de statut":
+    "No tier yet",
+  "de remise Mikado Pro":
+    "Mikado Pro discount",
+  "Prochain statut : {gras}, {v1} de remise":
+    "Next tier: {gras}, {v1} discount",
+  "Avancement vers le statut {name}":
+    "Progress towards the {name} tier",
+  "Encore {v1} de marchandise au prix pro HTVA. Vous en êtes à {v2} sur les 12 derniers mois.":
+    "A further {v1} of goods at trade price excl. VAT. You are at {v2} over the last 12 months.",
+  "Vous êtes à la remise la plus haute.":
+    "You have the highest discount.",
+  "{v1} de marchandise au prix pro HTVA sur les 15 derniers mois. Merci pour votre confiance.":
+    "{v1} of goods at trade price excl. VAT over the last 15 months. Thank you for your trust.",
+  "Bonjour{v1}{v2}":
+    "Hello{v1}{v2}",
+  "Vos PDF portent le nom de votre bureau. Il manque {v1}. {lien}":
+    "Your PDFs carry your practice's name. {v1} is missing. {lien}",
+  "Parlez-nous de votre pratique en deux minutes : vos projets, vos styles, vos marques. {lien}":
+    "Tell us about your practice in two minutes: your projects, your styles, your brands. {lien}",
+  "{REFERRAL_RATE} % de ses commandes pendant {REFERRAL_MONTHS} mois":
+    "{REFERRAL_RATE}% of their orders for {REFERRAL_MONTHS} months",
+  "{FOLLOW_UP_DAYS} jours sans réponse":
+    "{FOLLOW_UP_DAYS} days without a reply",
+  "modifié le {v1}":
+    "modified on {v1}",
+  "{gras} · {v1} le {v2} · {v3}{v4}":
+    "{gras} · {v1} on {v2} · {v3}{v4}",
+  "créé":
+    "created",
+  "commandé":
+    "ordered",
+  "{accepted} sur {v2} reçues":
+    "{accepted} of {v2} received",
+  " · arrivée annoncée le {v1}":
+    " · arrival expected on {v1}",
+  "Commandes fournisseurs":
+    "Supplier orders",
+  "L'outil n'a pas encore le droit de lire les bons de commande. Dans l'admin Shopify, acceptez la mise à jour de l'app (lecture des bons de commande et des transferts), puis rechargez cette page.":
+    "The tool is not yet allowed to read purchase orders. In the Shopify admin, accept the app update (read purchase orders and transfers), then reload this page.",
+  "Shopify n'a pas répondu : les bons de commande s'afficheront au prochain chargement.":
+    "Shopify did not respond: purchase orders will appear on the next load.",
+  "Aucun bon de commande dans Shopify. Créez le bon le jour de la commande chez la marque (Produits › Bons de commande), il apparaîtra ici.":
+    "No purchase orders in Shopify. Create the order on the day you order from the brand (Products › Purchase orders) and it will appear here.",
+  "{v1} : sur le bon, cliquez « Créer un transfert », sinon la marchandise ne pourra pas être reçue.":
+    "{v1}: on the order, click “Create transfer”, otherwise the goods cannot be received.",
+  "{missingTransfer} bons commandés n'ont pas de transfert":
+    "{missingTransfer} ordered purchase orders have no transfer",
+  "Un bon commandé n'a pas de transfert":
+    "One ordered purchase order has no transfer",
+  "Marque":
+    "Brand",
+  "Bons":
+    "Orders",
+  "À recevoir":
+    "To receive",
+  "Derniers bons reçus ({length})":
+    "Latest orders received ({length})",
+  "Lu dans les bons de commande Shopify, sans rien y changer. La réception se fait dans Shopify, sur le transfert du bon (Produits › Transferts › Recevoir des articles) : le stock monte à ce moment-là.{v1}":
+    "Read from the Shopify purchase orders without changing anything. Goods are received in Shopify, on the order's transfer (Products › Transfers › Receive items): stock goes up at that point.{v1}",
+  " Seuls les 100 bons les plus récents sont lus.":
+    " Only the 100 most recent orders are read.",
+  "Ajouter dans {gras}":
+    "Add to {gras}",
+  "Lot {gras}{el}":
+    "Bundle {gras}{el}",
+  "Même catégorie : {family}":
+    "Same category: {family}",
+  "Entreprise":
+    "Company",
+  "Si la livraison se fait au nom d'une société.":
+    "If the delivery is in a company's name.",
+  "Rue et numéro":
+    "Street and number",
+  "Exemple : Avenue Brugmann 12":
+    "Example: Avenue Brugmann 12",
+  "Boîte, étage":
+    "Box, floor",
+  "Exemple : bte 3":
+    "Example: box 3",
+  "Code postal":
+    "Postcode",
+  "Commune{v1}":
+    "Town{v1}",
+  "Choisir la localité…":
+    "Choose the town…",
+  "Pays":
+    "Country",
+  "Le code postal {zip} n'existe pas en Belgique. {ZIP_MESSAGE}":
+    "Postcode {zip} does not exist in Belgium. {ZIP_MESSAGE}",
+  "Pour la commande":
+    "For the order",
+  "Adresse de livraison et facturation.":
+    "Delivery and billing address.",
+  "Facultatif pour le devis. L'adresse de livraison est demandée au moment de la commande : votre client la donne en acceptant en ligne, ou vous la saisissez en commandant. Vous pouvez aussi l'ajouter dès maintenant.":
+    "Optional for the quote. The delivery address is asked for when ordering: your client gives it when accepting online, or you enter it when you place the order. You can also add it now.",
+  "Client":
+    "Client",
+  "Modifier":
+    "Edit",
+  "Choisir un client":
+    "Choose a client",
+  "N° TVA : {customerVat}":
+    "VAT no.: {customerVat}",
+  "Demandée au moment de la commande":
+    "Asked for when ordering",
+  "Facturation":
+    "Billing",
+  "Identique à la livraison":
+    "Same as delivery",
+  "Avec l'adresse de livraison, à la commande":
+    "With the delivery address, when ordering",
+  "Choisissez un client Shopify ou saisissez ses coordonnées directement pour ce devis.":
+    "Choose a Shopify customer or enter their details directly for this quote.",
+  "Ajouter un nouveau client":
+    "Add a new client",
+  "Recherche dans Shopify…":
+    "Searching Shopify…",
+  "Suggestions Shopify indisponibles.":
+    "Shopify suggestions unavailable.",
+  "Clients Shopify suggérés":
+    "Suggested Shopify customers",
+  "Commande directe":
+    "Direct order",
+  "Réponse du client":
+    "Client's response",
+  "Commandé par {clientName}{v2}":
+    "Ordered by {clientName}{v2}",
+  "Accepté par {clientName} · {v2} TVAC":
+    "Accepted by {clientName} · {v2} incl. VAT",
+  "Commande directe, sans signature du client, le ":
+    "Direct order, without the client's signature, on ",
+  "Le ":
+    "On ",
+  "Sélection commandée":
+    "Ordered selection",
+  "Vente finale acceptée par le client":
+    "Final sale accepted by the client",
+  " · {v1} HTVA":
+    " · {v1} excl. VAT",
+  "Ce sont les lignes retenues par le client. L’offre initiale du devis, plus bas, reste celle envoyée avant son choix.":
+    "These are the lines the client chose. The quote's original offer, below, remains the one sent before their choice.",
+  "Achat chez Mikado Deco au prix pro":
+    "Purchase from Mikado Deco at trade price",
+  "Fournisseur : {v1}":
+    "Supplier: {v1}",
+  " · TVA {v1} · {v2} TVAC":
+    " · VAT {v1} · {v2} incl. VAT",
+  "Marchandise {v1}":
+    "Goods {v1}",
+  " · livraison {v1}":
+    " · delivery {v1}",
+  " · acompte de {percent} % : {v2} HTVA, soit {v3} TVAC à virer":
+    " · {percent}% deposit: {v2} excl. VAT, i.e. {v3} incl. VAT to transfer",
+  "Montant facturé à votre bureau si vous contresignez maintenant. S’il change avant votre clic, la contresignature est refusée.":
+    "Amount invoiced to your practice if you countersign now. If it changes before you click, the countersignature is refused.",
+  "L’objectif de réponse de 48 h est dépassé depuis le {v1}. La contresignature reste possible ; rien n’est facturé avant.":
+    "The 48-hour response target passed on {v1}. Countersigning is still possible; nothing is invoiced before then.",
+  "Objectif : contresigner avant le {v1} (48 h, rappel interne, sans lien avec la validité du devis). Si une révision est nécessaire, rouvrez le devis : le client recevra une nouvelle proposition.":
+    "Target: countersign before {v1} (48 hours, an internal reminder unrelated to the quote's validity). If a revision is needed, reopen the quote: the client will receive a new proposal.",
+  "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.":
+    "I confirm the order as accepted by my client and pass it to Mikado Deco for invoicing.",
+  "Contresignature en cours…":
+    "Countersigning…",
+  "Contresigner":
+    "Countersign",
+  "Réouverture du devis…":
+    "Reopening the quote…",
+  "Rouvrir pour réviser":
+    "Reopen to revise",
+  "En attente de la contresignature de l’architecte.":
+    "Awaiting the architect's countersignature.",
+  "Transmis à Mikado Deco pour facturation.":
+    "Passed to Mikado Deco for invoicing.",
+  "Contresigné par {architectName} le {v1}. Transmis à Mikado Deco pour facturation.":
+    "Countersigned by {architectName} on {v1}. Passed to Mikado Deco for invoicing.",
+  "{v1} Facture {v2} émise par Mikado Deco le {v3}{v4}.":
+    "{v1} Invoice {v2} issued by Mikado Deco on {v3}{v4}.",
+  "Payé le {v1}.":
+    "Paid on {v1}.",
+  "Facturé, en attente de paiement.":
+    "Invoiced, awaiting payment.",
+  "sans numéro comptable":
+    "without an accounting number",
+  ", échéance le {v1}":
+    ", due on {v1}",
+  "Facturé":
+    "Invoiced",
+  "Avoirs sur la marchandise":
+    "Credit notes on the goods",
+  "Crédit parrainage déduit":
+    "Referral credit deducted",
+  "Solde, réglé":
+    "Balance, paid",
+  "Solde à payer":
+    "Balance to pay",
+  "Livraison estimée{v1}":
+    "Estimated delivery{v1}",
+  "estimation":
+    "estimate",
+  "Commander directement":
+    "Order directly",
+  "Vous commandez sans faire signer le client · {v1} HTVA au prix pro{v2}":
+    "You are ordering without the client's signature · {v1} excl. VAT at trade price{v2}",
+  ", livraison comprise":
+    ", delivery included",
+  "Commander":
+    "Order",
+  "Mikado Pro reçoit la commande de la révision R{publishedNumber} telle qu’elle est composée et vous la facture au prix pro. Le lien client est retiré.":
+    "Mikado Pro receives the order for revision R{publishedNumber} as it stands and invoices you at trade price. The client link is withdrawn.",
+  "Livraison : {deliveryTo}":
+    "Delivery: {deliveryTo}",
+  "Livraison : adresse à indiquer ci-dessous.":
+    "Delivery: enter the address below.",
+  "Livraison : rien à livrer.":
+    "Delivery: nothing to deliver.",
+  " · Délai estimé : {leadText}":
+    " · Estimated lead time: {leadText}",
+  "Le devis a été préparé sans adresse. Indiquez où livrer cette commande ; le devis lui-même ne change pas.":
+    "The quote was prepared without an address. Say where to deliver this order; the quote itself does not change.",
+  "Marchandise au prix pro{v1}":
+    "Goods at trade price{v1}",
+  " · statut {className}, −{discount} %":
+    " · {className} tier, −{discount}%",
+  "Livraison {deliveryPercent} %":
+    "Delivery {deliveryPercent}%",
+  "Acompte à la commande · {percent} %":
+    "Deposit on order · {percent}%",
+  "{v1} HTVA · {gras}":
+    "{v1} excl. VAT · {gras}",
+  "{v1} TVAC à payer":
+    "{v1} incl. VAT to pay",
+  "Solde · {v1} %":
+    "Balance · {v1}%",
+  "{v1} HTVA · {v2} TVAC":
+    "{v1} excl. VAT · {v2} incl. VAT",
+  "Remarque pour Mikado Pro":
+    "Note for Mikado Pro",
+  "Référence de chantier, date souhaitée…":
+    "Site reference, preferred date…",
+  "Cochez cette case pour confirmer que la commande est ferme.":
+    "Tick this box to confirm the order is firm.",
+  "Cette commande est ferme : elle ne peut être ni annulée ni modifiée.":
+    "This order is firm: it can be neither cancelled nor changed.",
+  "Confirmer la commande":
+    "Confirm the order",
+  "Annuler":
+    "Cancel",
+  "Pas enregistré : dernière version enregistrée le {v1}":
+    "Not saved: last saved version from {v1}",
+  "Dernier enregistrement : {v1}":
+    "Last saved: {v1}",
+  "Enregistré le {v1}":
+    "Saved on {v1}",
+  "Une saisie non enregistrée du {v1} est restée sur cet appareil, mais le devis a été modifié depuis ailleurs. Elle n'a pas été appliquée.":
+    "Unsaved changes from {v1} remained on this device, but the quote has since been changed elsewhere. They were not applied.",
+  "Masquer les différences":
+    "Hide differences",
+  "Voir les différences ({length})":
+    "View differences ({length})",
+  "Récupérer dans un nouveau devis":
+    "Recover into a new quote",
+  "Écarter cette saisie":
+    "Discard these changes",
+  "Aucune différence de contenu.":
+    "No content differences.",
+  "{name} a envoyé ses choix et remarques{v1}":
+    "{name} sent their choices and comments{v1}",
+  " sur la révision R{revision}":
+    " on revision R{revision}",
+  "Le {v1}{v2}":
+    "On {v1}{v2}",
+  " · {v1} TVAC selon ses choix":
+    " · {v1} incl. VAT based on their choices",
+  "Garde la composition proposée.":
+    "Keeps the proposed selection.",
+  "Enregistrez d’abord vos modifications.":
+    "Save your changes first.",
+  "Reprise…":
+    "Applying…",
+  "Reprendre ses choix dans le devis":
+    "Apply their choices to the quote",
+  "Retours du client":
+    "Client feedback",
+  "Ajustez le devis, préparez le PDF puis créez un nouveau lien : le client reçoit la nouvelle version, l’ancien lien est retiré.":
+    "Adjust the quote, prepare the PDF, then create a new link: the client receives the new version and the old link is withdrawn.",
+  "{length} retours précédents":
+    "{length} earlier responses",
+  "{length} retour précédent":
+    "{length} earlier response",
+  "Retenir {name}":
+    "Choose {name}",
+  "Nom du lot":
+    "Bundle name",
+  "Lot · {length} produits":
+    "Bundle · {length} products",
+  "Lot · {length} produit":
+    "Bundle · {length} product",
+  "Renommer":
+    "Rename",
+  "{qty} lots · {v3} HTVA":
+    "{qty} bundles · {v3} excl. VAT",
+  "{qty} lot · {v3} HTVA":
+    "{qty} bundle · {v3} excl. VAT",
+  "{v1}{v2} HTVA par rapport au premier choix":
+    "{v1}{v2} excl. VAT compared with the first choice",
+  "Retenu dans le devis":
+    "Chosen in the quote",
+  "Alternative non retenue":
+    "Alternative not chosen",
+  "Quantité":
+    "Quantity",
+  "Quantité {name}":
+    "Quantity {name}",
+  "Prix HTVA":
+    "Price excl. VAT",
+  "Remise {el}%":
+    "Discount {el}%",
+  "client":
+    "client",
+  "Remise %":
+    "Discount %",
+  "Remise {name}":
+    "Discount {name}",
+  "Retirer le lot {name}":
+    "Remove bundle {name}",
+  "Retirer le lot":
+    "Remove bundle",
+  "Voir la fiche du produit":
+    "View product page",
+  "Ligne personnalisée":
+    "Custom line",
+  "Qté par lot":
+    "Qty per bundle",
+  "Quantité {name} dans le lot":
+    "Quantity of {name} in the bundle",
+  "Retirer {name} du lot":
+    "Remove {name} from the bundle",
+  "Retirer du lot":
+    "Remove from bundle",
+  "Ajouter un produit au lot":
+    "Add a product to the bundle",
+  "Votre marge sur le catalogue":
+    "Your margin on the catalogue",
+  "Hors calcul : {outside} lignes sans prix catalogue ({v2}), dont le coût n'est pas connu.":
+    "Not counted: {outside} lines without a catalogue price ({v2}), whose cost is unknown.",
+  "Hors calcul : {outside} ligne sans prix catalogue ({v2}), dont le coût n'est pas connu.":
+    "Not counted: {outside} line without a catalogue price ({v2}), whose cost is unknown.",
+  "Privé : jamais dans le PDF ni chez le client.":
+    "Private: never in the PDF or shown to the client.",
+  "Modalités de paiement":
+    "Payment terms",
+  "À convenir":
+    "To be agreed",
+  "Acompte de 40 %, solde avant livraison":
+    "40% deposit, balance before delivery",
+  "Acompte de 30 %, solde avant livraison":
+    "30% deposit, balance before delivery",
+  "Acompte de 50 %, solde avant livraison":
+    "50% deposit, balance before delivery",
+  "30 % à la commande, 50 % avant livraison, 20 % après livraison":
+    "30% on order, 50% before delivery, 20% after delivery",
+  "Conditions personnalisées":
+    "Custom terms",
+  "Conditions existantes":
+    "Existing terms",
+  "Acompte personnalisé":
+    "Custom deposit",
+  "Acompte %":
+    "Deposit %",
+  "Conditions du devis":
+    "Quote terms",
+  "Pour afficher un acompte chiffré, choisissez une modalité d’acompte. Les conditions libres n’ajoutent pas d’échéance automatique.":
+    "To show a calculated deposit, choose a deposit option. Free-text terms add no automatic instalment.",
+  "Pourcentage du montant des produits retenus après remise, hors TVA. Il se recalcule lorsque les produits changent.":
+    "Percentage of the selected products' amount after discount, excl. VAT. It is recalculated when the products change.",
+  "{name} : {v1} HTVA":
+    "{name}: {v1} excl. VAT",
+  "Valable jusqu’au":
+    "Valid until",
+  "Un mois, recompté à chaque version PDF : les prix des marques peuvent changer.":
+    "One month, restarted with each PDF version: brand prices may change.",
+  "Accès au lieu de livraison":
+    "Access to the delivery site",
+  "À préciser : {v1}":
+    "To be specified: {v1}",
+  "Renseigné":
+    "Filled in",
+  "Étage":
+    "Floor",
+  "Rez, 3e, duplex 4e-5e…":
+    "Ground, 3rd, duplex 4th-5th…",
+  "Stationnement":
+    "Parking",
+  "Zone de livraison, rue piétonne, garage…":
+    "Loading zone, pedestrian street, garage…",
+  "Horaires possibles":
+    "Possible times",
+  "Jours et heures d'accès, syndic…":
+    "Access days and times, building manager…",
+  "Autres contraintes":
+    "Other constraints",
+  "Cage d'escalier étroite, porte de 80 cm…":
+    "Narrow stairwell, 80 cm door…",
+  "À préciser : {v1}. Mikado Pro confirme la faisabilité avant de fixer la date.":
+    "To be specified: {v1}. Mikado Pro confirms feasibility before setting the date.",
+  "Mikado Pro relit ces informations avant de fixer la date.":
+    "Mikado Pro reviews this information before setting the date.",
+  "Présentations PDF":
+    "PDF presentations",
+  "Trois documents depuis le même devis, d’après la {v1}. Choisissez un modèle, réglez-le, puis ouvrez l’aperçu.":
+    "Three documents from the same quote, based on {v1}. Choose a template, set it up, then open the preview.",
+  "Modèle":
+    "Template",
+  "A4 paysage":
+    "A4 landscape",
+  "A4 portrait":
+    "A4 portrait",
+  "Réglages · {title}":
+    "Settings · {title}",
+  "Ces réglages s’appliqueront à la révision figée par « Préparer le PDF ».":
+    "These settings will apply to the revision frozen by “Prepare the PDF”.",
+  "Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée.":
+    "Customised version of the quote, prepared on request. Amounts and terms are those of the frozen revision.",
+  "Réglages d’origine : c’est le PDF figé de la révision, celui de la page client.":
+    "Original settings: this is the revision's frozen PDF, the one on the client page.",
+  "Aucun prix sur ce document. Les lots sont dépliés en articles, les prestations et la livraison n’y figurent pas.":
+    "No prices on this document. Bundles are broken down into items; services and delivery are not shown.",
+  "Seuls les produits retenus y figurent, sans alternatives. Les planches viennent du mood board enregistré.":
+    "Only the chosen products are shown, without alternatives. The boards come from the saved mood board.",
+  "Le devis commercial part d’une révision figée.":
+    "The commercial quote starts from a frozen revision.",
+  "Modifications non enregistrées : le PDF reprend la dernière version enregistrée.":
+    "Unsaved changes: the PDF uses the last saved version.",
+  "Réglages d’origine":
+    "Original settings",
+  "Aperçu":
+    "Preview",
+  "Préparer le PDF":
+    "Prepare the PDF",
+  "Télécharger":
+    "Download",
+  "Finition":
+    "Finish",
+  "Famille":
+    "Family",
+  "Prix":
+    "Price",
+  "Prix public HTVA":
+    "Retail price excl. VAT",
+  "Délai":
+    "Lead time",
+  "Chargement de la fiche…":
+    "Loading product page…",
+  "La fiche n’a pas pu être chargée. Réessayez dans un instant.":
+    "The product page could not be loaded. Try again in a moment.",
+  "Ligne saisie à la main : pas de fiche au catalogue.":
+    "Line entered by hand: no catalogue page.",
+  "Ce produit n’est plus au catalogue.":
+    "This product is no longer in the catalogue.",
+  "Ouvrir dans Shopify":
+    "Open in Shopify",
+  "Voir la fiche complète":
+    "View full page",
+  "Ouvrir la fiche produit":
+    "Open product page",
+  "Dimensions":
+    "Dimensions",
+  "Description":
+    "Description",
+  "Choisir des produits":
+    "Choose products",
+  "Rechercher un produit":
+    "Search for a product",
+  "Rechercher un client":
+    "Search for a client",
+  "Nom du produit ou référence":
+    "Product name or reference",
+  "Nom, société ou e-mail":
+    "Name, company or email",
+  "Recherche…":
+    "Searching…",
+  "Aucun {v1} trouvé pour « {v2} ».":
+    "No {v1} found for “{v2}”.",
+  "Aucun {v1} pour le moment.":
+    "No {v1} yet.",
+  "Choisir":
+    "Choose",
+  "Afficher plus":
+    "Show more",
+  "{length} produits choisis":
+    "{length} products chosen",
+  "{length} produit choisi":
+    "{length} product chosen",
+  "Cochez les produits à ajouter":
+    "Tick the products to add",
+  "Ajouter":
+    "Add",
+  "Inclure l’option {name} dans le total":
+    "Include option {name} in the total",
+  "Voir la fiche de {name}":
+    "View the page for {name}",
+  "Produit Shopify":
+    "Shopify product",
+  "{qty} unités · {v3} HTVA":
+    "{qty} units · {v3} excl. VAT",
+  "{qty} unité · {v3} HTVA":
+    "{qty} unit · {v3} excl. VAT",
+  "Option incluse dans le total":
+    "Option included in the total",
+  "Option, hors total":
+    "Option, not in the total",
+  "Prix {name}":
+    "Price {name}",
+  "Retirer {name}":
+    "Remove {name}",
+  "Retirer":
+    "Remove",
+  "Voir la fiche":
+    "View page",
+  "Description {name}":
+    "Description {name}",
+  "Vérification du devis":
+    "Quote check",
+  "Le catalogue a changé depuis ce devis.":
+    "The catalogue has changed since this quote.",
+  " · {v1} HTVA sur le total":
+    " · {v1} excl. VAT on the total",
+  "Vérifier le devis":
+    "Check the quote",
+  "Lecture des prix du catalogue…":
+    "Reading catalogue prices…",
+  "articles à jour":
+    "items up to date",
+  "article à jour":
+    "item up to date",
+  "prix modifiés":
+    "prices changed",
+  "prix modifié":
+    "price changed",
+  "plus au catalogue":
+    "no longer in the catalogue",
+  "Effet sur le total":
+    "Effect on the total",
+  "Aucun":
+    "None",
+  "{v1} → {v2} HTVA":
+    "{v1} → {v2} excl. VAT",
+  "Tous les articles du devis sont au prix du catalogue.":
+    "All items in the quote are at catalogue price.",
+  "Prix modifiés":
+    "Changed prices",
+  "HTVA l’unité":
+    "excl. VAT per unit",
+  "Prix saisi gardé":
+    "Entered price kept",
+  "Hors total":
+    "Not in total",
+  "Plus au catalogue":
+    "No longer in the catalogue",
+  "Cette finition ou ce produit a été retiré du catalogue. Le PDF ne pourra pas être préparé tant que l’article reste dans le devis.":
+    "This finish or product has been removed from the catalogue. The PDF cannot be prepared while the item remains in the quote.",
+  "Indisponible":
+    "Unavailable",
+  "Proposer un remplaçant":
+    "Suggest a replacement",
+  "Appliquer prépare une nouvelle version ; la révision envoyée ne change pas.":
+    "Applying prepares a new version; the revision already sent does not change.",
+  "Appliquer met le brouillon à jour ; « Annuler » le rétablit.":
+    "Applying updates the draft; “Cancel” restores it.",
+  "Lecture…":
+    "Reading…",
+  "Relire le catalogue":
+    "Re-read the catalogue",
+  "Appliquer au devis":
+    "Apply to the quote",
+  "Produits retenus":
+    "Selected products",
+  "Options et prestations incluses":
+    "Options and services included",
+  "TVA {rate} %":
+    "VAT {rate}%",
+  "Total (TVA non applicable)":
+    "Total (VAT not applicable)",
+  "Marchandise au prix pro, HTVA :":
+    "Goods at trade price, excl. VAT:",
+  "Montants de paiement":
+    "Payment amounts",
+  "Montants de paiement TVAC":
+    "Payment amounts incl. VAT",
+  "Proposition en ligne":
+    "Online proposal",
+  "Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}":
+    "Active link · R{publishedNumber} · valid until {v1} at 23:59 · {v2} · {v3}",
+  "copié le {v1}":
+    "copied on {v1}",
+  "pas encore copié":
+    "not copied yet",
+  "lien ouvert {views} fois, la dernière le {v2} (lecteur non vérifié)":
+    "link opened {views} times, last on {v2} (reader not verified)",
+  "pas encore ouvert":
+    "not opened yet",
+  "Le lien de R{publishedNumber} est fermé : votre client y lit que la proposition a été remplacée.":
+    "The link for R{publishedNumber} is closed: your client sees that the proposal has been replaced.",
+  "Le dernier lien a expiré.":
+    "The last link has expired.",
+  "Un lien privé pour votre client, sans compte.":
+    "A private link for your client, no account needed.",
+  "Votre client ne pourra donner qu'un accord de principe : précisez {v1} pour qu'il puisse accepter ferme. {v2}":
+    "Your client can only give agreement in principle: specify {v1} so they can accept firmly. {v2}",
+  "Compléter":
+    "Complete",
+  "Le lien montre encore R{publishedNumber}. Créez un nouveau lien pour partager R{publishedNumber1} ; l’ancien cessera de fonctionner.":
+    "The link still shows R{publishedNumber}. Create a new link to share R{publishedNumber1}; the old one will stop working.",
+  "Créez le lien de R{publishedNumber} et envoyez-le à votre client : il ne peut plus accepter R{publishedNumber1}.":
+    "Create the link for R{publishedNumber} and send it to your client: R{publishedNumber1} can no longer be accepted.",
+  "Ce lien n’a été ni copié ni ouvert. Il ne peut plus être affiché : si vous ne l’avez pas envoyé, remplacez-le, votre client n’a rien reçu.":
+    "This link has been neither copied nor opened. It can no longer be displayed: if you have not sent it, replace it, as your client has received nothing.",
+  "Lien de la proposition":
+    "Proposal link",
+  "Copié":
+    "Copied",
+  "Copier le lien":
+    "Copy link",
+  "Message pour votre client (facultatif)":
+    "Message for your client (optional)",
+  "Envoyer à {clientEmail}":
+    "Send to {clientEmail}",
+  "Envoyer à mon client":
+    "Send to my client",
+  "Ajoutez l'e-mail du client dans « Client et conditions » pour l'envoyer d'ici, ou copiez le lien.":
+    "Add the client's email under “Client and terms” to send it from here, or copy the link.",
+  "L'e-mail part au nom de votre bureau ; sa réponse arrive chez vous.":
+    "The email is sent in your practice's name; replies come to you.",
+  "Remplacer le lien":
+    "Replace link",
+  "{v1}Le remplacer l’arrête aussitôt : il faudra envoyer le nouveau lien à votre client.":
+    "{v1}Replacing it stops it immediately: you will need to send the new link to your client.",
+  "Votre client a déjà ouvert ce lien {views} fois. ":
+    "Your client has already opened this link {views} times. ",
+  "Ce lien a été copié, il a peut-être été envoyé. ":
+    "This link has been copied and may have been sent. ",
+  "Remplacement du lien…":
+    "Replacing link…",
+  "Confirmer le remplacement":
+    "Confirm replacement",
+  "Garder le lien actuel":
+    "Keep current link",
+  "Création du lien…":
+    "Creating link…",
+  "Créer le lien":
+    "Create link",
+  "Retrait du lien…":
+    "Withdrawing link…",
+  "Retirer le lien":
+    "Withdraw link",
+  "Vos projets, de la première proposition à la commande.":
+    "Your projects, from first proposal to order.",
+  "Démonstration · données fictives":
+    "Demo · sample data",
+  "Restauration…":
+    "Restoring…",
+  "Devis « {v1} » restauré.":
+    "Quote “{v1}” restored.",
+  "Sans titre":
+    "Untitled",
+  "Devis « {v1} » mis à la corbeille.":
+    "Quote “{v1}” moved to the bin.",
+  "Rechercher un devis":
+    "Search for a quote",
+  "Projet, client, n° de devis, référence ou marque":
+    "Project, client, quote no., reference or brand",
+  "Statut du devis":
+    "Quote status",
+  "Tous les devis actifs":
+    "All active quotes",
+  "Ouverts · non envoyés":
+    "Open · not sent",
+  "Brouillons et modifications":
+    "Drafts and changes",
+  "Prêts à envoyer · non envoyés":
+    "Ready to send · not sent",
+  "Envoyés":
+    "Sent",
+  "Lien jamais ouvert par le client":
+    "Link never opened by the client",
+  "Lien ouvert · pas encore accepté":
+    "Link opened · not yet accepted",
+  "À relancer · {FOLLOW_UP_DAYS} jours sans réponse":
+    "To follow up · {FOLLOW_UP_DAYS} days without a reply",
+  "Acceptés ou commandés":
+    "Accepted or ordered",
+  "Commandes créées":
+    "Orders created",
+  "Archives":
+    "Archive",
+  "Corbeille":
+    "Bin",
+  "Architecte":
+    "Architect",
+  "Tous les architectes":
+    "All architects",
+  "Rechercher":
+    "Search",
+  "Client · architecte":
+    "Client · architect",
+  "Statut · lien client":
+    "Status · client link",
+  "Statut":
+    "Status",
+  "Dernière activité":
+    "Last activity",
+  "et {more} autres lignes":
+    "and {more} other lines",
+  "et {more} autre ligne":
+    "and {more} other line",
+  "Données illisibles, à réparer":
+    "Unreadable data, needs repair",
+  "Vente finale acceptée":
+    "Final sale accepted",
+  "{total} devis{v1}":
+    "{total} quotes{v1}",
+  " · page {page} sur {pages}":
+    " · page {page} of {pages}",
+  "Précédent":
+    "Previous",
+  "Suivant":
+    "Next",
+  "Aucun devis pour « {search} »":
+    "No quotes for “{search}”",
+  "Vérifiez l’orthographe, ou cherchez un client ou une référence.":
+    "Check the spelling, or search for a client or reference.",
+  "Effacer la recherche":
+    "Clear search",
+  "Voir tous les devis":
+    "View all quotes",
+  "Aucun devis pour l'instant":
+    "No quotes yet",
+  "Les devis des architectes apparaîtront ici dès leur création.":
+    "Architects' quotes will appear here as soon as they are created.",
+  "Votre premier projet commence ici":
+    "Your first project starts here",
+  "Choisissez un client, composez votre proposition et préparez son PDF.":
+    "Choose a client, put together your proposal and prepare its PDF.",
+  "Créer un devis":
+    "Create a quote",
+  "Cochez cette case pour accepter les conditions générales de vente.":
+    "Tick this box to accept the general terms of sale.",
+  "J’accepte les {lien} de Mikado Deco.":
+    "I accept Mikado Deco's {lien}.",
+  "Ascenseur":
+    "Lift",
+  "Monte-meubles nécessaire":
+    "Furniture lift needed",
 };

@@ -100,6 +100,7 @@ import {
   nativeProducts,
   type Customer,
 } from "./quote/ProductPicker";
+import { useT } from "../i18n/react";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
 type Target = {
@@ -210,6 +211,7 @@ export default function Editor({
   actor: string | null;
   result?: { ok?: string; error?: string };
 }) {
+  const { t: tt, tx } = useT();
   // Constat 13 : en mode présentation, ni commande directe ni prix pro.
   const presenting = usePresentation();
   const draft = useDraft(
@@ -799,7 +801,7 @@ export default function Editor({
       <span
         className="drag-handle"
         draggable
-        title={`Glisser ${name} vers une pièce ou sur un autre produit`}
+        title={tt("Glisser {name} vers une pièce ou sur un autre produit", { name })}
         aria-hidden="true"
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";
@@ -849,15 +851,15 @@ export default function Editor({
   const productsSection = (
     <s-section>
       <div className="section-toolbar">
-        <span className="muted">Prix unitaires HTVA</span>
+        <span className="muted">{tt("Prix unitaires HTVA")}</span>
         <div>
-          <button onClick={() => setNewLot(true)}>Ajouter une pièce</button>
+          <button onClick={() => setNewLot(true)}>{tt("Ajouter une pièce")}</button>
           <button
             onClick={() =>
               aimRoom(sections.at(-1)) || pick({ kind: "products" })
             }
           >
-            Ajouter des produits
+            {tt("Ajouter des produits")}
           </button>
         </div>
       </div>
@@ -871,16 +873,15 @@ export default function Editor({
           })}
         >
           <span className="empty-symbol">◇</span>
-          <h3>Composez votre proposition</h3>
+          <h3>{tt("Composez votre proposition")}</h3>
           <p>
-            Créez une pièce par espace du projet, ajoutez-y vos produits, puis
-            proposez des alternatives si nécessaire.
+            {tt("Créez une pièce par espace du projet, ajoutez-y vos produits, puis proposez des alternatives si nécessaire.")}
           </p>
           <button
             className="primary"
             onClick={() => aimRoom() || pick({ kind: "products" })}
           >
-            Choisir des produits
+            {tt("Choisir des produits")}
           </button>
         </div>
       )}
@@ -902,9 +903,9 @@ export default function Editor({
         >
           <div className="lot-heading">
             <TitreChamp
-              aria-label={`Nom de la pièce ${section.title}`}
+              aria-label={tt("Nom de la pièce {title}", { title: section.title })}
               value={section.groups[0]?.section ?? section.title}
-              placeholder="Produits"
+              placeholder={tt("Produits")}
               maxLength={150}
               onChange={(value) =>
                 section.groups.length === 0
@@ -939,8 +940,8 @@ export default function Editor({
                   type="button"
                   className="text-button"
                   disabled={sectionIndex === 0}
-                  aria-label={`Monter la pièce ${section.title}`}
-                  title="Monter la pièce, avec ses produits"
+                  aria-label={tt("Monter la pièce {title}", { title: section.title })}
+                  title={tt("Monter la pièce, avec ses produits")}
                   onClick={() => change(moveRoom(s, section.id, -1), true)}
                 >
                   ↑
@@ -949,8 +950,8 @@ export default function Editor({
                   type="button"
                   className="text-button"
                   disabled={sectionIndex === sections.length - 1}
-                  aria-label={`Descendre la pièce ${section.title}`}
-                  title="Descendre la pièce, avec ses produits"
+                  aria-label={tt("Descendre la pièce {title}", { title: section.title })}
+                  title={tt("Descendre la pièce, avec ses produits")}
                   onClick={() => change(moveRoom(s, section.id, 1), true)}
                 >
                   ↓
@@ -971,29 +972,28 @@ export default function Editor({
                   )
                 }
               >
-                Retirer la pièce
+                {tt("Retirer la pièce")}
               </button>
             )}
             {section.groups.length > 0 && (
               <span>
-                {money(
+                {tx("{v1} HTVA", { v1: money(
                   section.groups.reduce(
                     (n, g) =>
                       n + lineTotal(g.items.find((i) => i.id === g.selected)!),
                     0,
                   ),
-                )}{" "}
-                HTVA
+                ) })}
               </span>
             )}
           </div>
           {section.groups.length > 0 && (
             <div className="line-head" aria-hidden="true">
-              <span>Produit</span>
-              <span>Qté</span>
-              <span>{admin ? "Prix HTVA" : "Prix public HTVA"}</span>
-              <span>{admin ? "Remise %" : "Remise client %"}</span>
-              <span>Total HTVA</span>
+              <span>{tt("Produit")}</span>
+              <span>{tt("Qté")}</span>
+              <span>{admin ? tt("Prix HTVA") : tt("Prix public HTVA")}</span>
+              <span>{admin ? tt("Remise %") : tt("Remise client %")}</span>
+              <span>{tt("Total HTVA")}</span>
             </div>
           )}
           {section.groups.map((g) => (
@@ -1093,8 +1093,8 @@ export default function Editor({
                 {catalogueTarget?.group === g.id ? (
                   <p className="alternative-hint" role="status">
                     {catalogueTarget.mode === "option"
-                      ? "Choisissez l’option dans le catalogue"
-                      : "Choisissez l’alternative dans le catalogue"}
+                      ? tt("Choisissez l’option dans le catalogue")
+                      : tt("Choisissez l’alternative dans le catalogue")}
                     {catalogueTarget.mode === "option" && (
                       <button
                         type="button"
@@ -1108,7 +1108,7 @@ export default function Editor({
                           });
                         }}
                       >
-                        Saisir une option libre
+                        {tt("Saisir une option libre")}
                       </button>
                     )}
                     <button
@@ -1116,7 +1116,7 @@ export default function Editor({
                       className="text-button"
                       onClick={() => onCatalogueTarget?.(null)}
                     >
-                      Annuler
+                      {tt("Annuler")}
                     </button>
                   </p>
                 ) : (
@@ -1124,7 +1124,7 @@ export default function Editor({
                     <button
                       type="button"
                       className="add-action"
-                      aria-label="Proposer une alternative"
+                      aria-label={tt("Proposer une alternative")}
                       onClick={() =>
                         onCatalogueTarget
                           ? aim(g, "alternative")
@@ -1132,14 +1132,13 @@ export default function Editor({
                       }
                     >
                       <span>
-                        <span className="wide-only">Proposer une </span>
-                        alternative
+                        {tx("{el}alternative", { el: <span className="wide-only">{tt("Proposer une")}{" "} </span> })}
                       </span>
                     </button>
                     <button
                       type="button"
                       className="add-action"
-                      aria-label="Ajouter une option"
+                      aria-label={tt("Ajouter une option")}
                       onClick={() =>
                         onCatalogueTarget
                           ? aim(g, "option")
@@ -1151,28 +1150,26 @@ export default function Editor({
                       }
                     >
                       <span>
-                        <span className="wide-only">Ajouter une </span>
-                        option
+                        {tx("{el}option", { el: <span className="wide-only">{tt("Ajouter une")}{" "} </span> })}
                       </span>
                     </button>
                     {!g.items[0].parts && (
                       <button
                         type="button"
                         className="add-action"
-                        aria-label="Faire un lot"
-                        title="Vendre ce produit avec d’autres, comme un seul choix"
+                        aria-label={tt("Faire un lot")}
+                        title={tt("Vendre ce produit avec d’autres, comme un seul choix")}
                         onClick={() => startLot(g.items[0])}
                       >
                         <span>
-                          <span className="wide-only">Faire un </span>
-                          lot
+                          {tx("{el}lot", { el: <span className="wide-only">{tt("Faire un")}{" "} </span> })}
                         </span>
                       </button>
                     )}
                   </>
                 )}
                 <details>
-                  <summary>Organiser</summary>
+                  <summary>{tt("Organiser")}</summary>
                   <div className="group-settings">
                     {g.items.length > 1 && (
                       <label className="check">
@@ -1199,11 +1196,11 @@ export default function Editor({
                             })
                           }
                         />
-                        Utiliser des quantités différentes
+                        {tt("Utiliser des quantités différentes")}
                       </label>
                     )}
                     <label>
-                      Déplacer vers la pièce
+                      {tt("Déplacer vers la pièce")}
                       <select
                         value={section.id}
                         onChange={(e) => {
@@ -1236,13 +1233,13 @@ export default function Editor({
                         disabled={s.groups[0].id === g.id}
                         onClick={() => move(g.id, -1)}
                       >
-                        Monter
+                        {tt("Monter")}
                       </button>
                       <button
                         disabled={s.groups.at(-1)!.id === g.id}
                         onClick={() => move(g.id, 1)}
                       >
-                        Descendre
+                        {tt("Descendre")}
                       </button>
                     </div>
                   </div>
@@ -1258,7 +1255,7 @@ export default function Editor({
                 pick({ kind: "products", section: section.id })
               }
             >
-              Ajouter un produit
+              {tt("Ajouter un produit")}
             </button>
           </div>
         </div>
@@ -1267,22 +1264,21 @@ export default function Editor({
         className="add-action"
         onClick={() => setCustom({ kind: "products" })}
       >
-        Ajouter une ligne personnalisée
+        {tt("Ajouter une ligne personnalisée")}
       </button>
     </s-section>
   );
   const optionsSection = (
-    <s-section heading="Prestations">
+    <s-section heading={tt("Prestations")}>
       <div className="section-toolbar">
         <p className="muted">
-          Vos prestations, à vos prix : pose, menuiserie, peinture… Seules les
-          prestations cochées entrent dans le total.
+          {tt("Vos prestations, à vos prix : pose, menuiserie, peinture… Seules les prestations cochées entrent dans le total.")}
         </p>
         {/* Prestations saisies librement, à vos prix : plus de
                     catalogue ici (Cyril, 03/12/2026). */}
         <div>
           <button onClick={() => setCustom({ kind: "products", extra: true })}>
-            Ajouter une prestation
+            {tt("Ajouter une prestation")}
           </button>
         </div>
       </div>
@@ -1295,7 +1291,7 @@ export default function Editor({
             <label className="check">
               <input
                 type="checkbox"
-                aria-label={`Inclure ${e.name}`}
+                aria-label={tt("Inclure {name}", { name: e.name })}
                 checked={e.selected}
                 onChange={(ev) =>
                   change({
@@ -1308,10 +1304,10 @@ export default function Editor({
               />
               <strong>{e.name}</strong>
             </label>
-            <span>{e.selected ? "Incluse" : "Non comprise"}</span>
+            <span>{e.selected ? tt("Incluse") : tt("Non comprise")}</span>
             <button
               className="icon-button"
-              aria-label={`Retirer ${e.name}`}
+              aria-label={tt("Retirer {name}", { name: e.name })}
               onClick={() => remove(e.id)}
             >
               ×
@@ -1320,7 +1316,7 @@ export default function Editor({
           <div className="option-fields">
             {!e.variantId && (
               <label>
-                Mode de calcul
+                {tt("Mode de calcul")}
                 <select
                   value={e.chargePercent === null ? "fixed" : "percent"}
                   onChange={(ev) =>
@@ -1333,17 +1329,17 @@ export default function Editor({
                     )
                   }
                 >
-                  <option value="fixed">Montant fixe</option>
-                  <option value="percent">Pourcentage des produits</option>
+                  <option value="fixed">{tt("Montant fixe")}</option>
+                  <option value="percent">{tt("Pourcentage des produits")}</option>
                 </select>
               </label>
             )}
             {e.chargePercent === null ? (
               <>
                 <label>
-                  Quantité
+                  {tt("Quantité")}
                   <NumberField
-                    aria-label={`Quantité ${e.name}`}
+                    aria-label={tt("Quantité {name}", { name: e.name })}
                     type="number"
                     min={1}
                     max={10000}
@@ -1354,9 +1350,9 @@ export default function Editor({
                   />
                 </label>
                 <label>
-                  Prix HTVA
+                  {tt("Prix HTVA")}
                   <NumberField
-                    aria-label={`Prix ${e.name}`}
+                    aria-label={tt("Prix {name}", { name: e.name })}
                     type="number"
                     min={0}
                     step=".01"
@@ -1372,7 +1368,7 @@ export default function Editor({
               </>
             ) : (
               <label>
-                Pourcentage
+                {tt("Pourcentage")}
                 <NumberField
                   type="number"
                   min={0}
@@ -1389,9 +1385,9 @@ export default function Editor({
             )}
             {e.chargePercent === null && (
               <label>
-                Remise %
+                {tt("Remise %")}
                 <NumberField
-                  aria-label={`Remise ${e.name}`}
+                  aria-label={tt("Remise {name}", { name: e.name })}
                   type="number"
                   min={0}
                   max={100}
@@ -1403,17 +1399,17 @@ export default function Editor({
                 />
               </label>
             )}
-            <strong>{money(lineTotal(e))} HTVA</strong>
+            <strong>{tx("{v1} HTVA", { v1: money(lineTotal(e)) })}</strong>
           </div>
           <details>
-            <summary>Description</summary>
+            <summary>{tt("Description")}</summary>
             {e.variantId ? (
               <p className="preline">
-                {e.detail || "Aucune description dans Shopify."}
+                {e.detail || tt("Aucune description dans Shopify.")}
               </p>
             ) : (
               <label>
-                Description
+                {tt("Description")}
                 <textarea
                   value={e.detail}
                   maxLength={4000}
@@ -1427,7 +1423,7 @@ export default function Editor({
     </s-section>
   );
   const paymentSection = (
-    <s-section heading="Paiement et livraison">
+    <s-section heading={tt("Paiement et livraison")}>
       <PaymentTerms
         state={s}
         onChange={change}
@@ -1435,13 +1431,13 @@ export default function Editor({
         hint={
           admin
             ? undefined
-            : "Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez."
+            : tt("Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez.")
         }
       />
       <details className="notes-details">
-        <summary>Note visible sur le devis</summary>
+        <summary>{tt("Note visible sur le devis")}</summary>
         <textarea
-          aria-label="Note visible sur le devis"
+          aria-label={tt("Note visible sur le devis")}
           value={s.note}
           maxLength={4000}
           onChange={(e) => field("note", e.target.value)}
@@ -1450,28 +1446,28 @@ export default function Editor({
     </s-section>
   );
   const historySection = showHistory && (
-    <s-section heading="Historique" id="historique">
+    <s-section heading={tt("Historique")} id="historique">
       <div className="timeline">
         {q.revisions
           .filter((r) => r.publishedNumber)
           .map((r) => (
             <div className="timeline-row" key={r.version}>
               <div>
-                <strong>Révision {r.publishedNumber}</strong>
+                <strong>{tx("Révision {publishedNumber}", { publishedNumber: r.publishedNumber })}</strong>
                 <small>
                   {r.issuedAt
                     ? new Date(r.issuedAt).toLocaleDateString("fr-BE")
                     : ""}
-                  {r.sentAt ? " · Envoi déclaré" : ""}
+                  {r.sentAt ? tt(" · Envoi déclaré") : ""}
                 </small>
               </div>
               {r.pdfGeneratedAt ? (
                 <button disabled={busy} onClick={() => download(r.version)}>
-                  PDF R{r.publishedNumber}
+                  {tx("PDF R{publishedNumber}", { publishedNumber: r.publishedNumber })}
                 </button>
               ) : (
                 <button disabled={busy} onClick={() => download(r.version)}>
-                  Préparer le fichier
+                  {tt("Préparer le fichier")}
                 </button>
               )}
               {!r.sentAt && r.pdfGeneratedAt && (
@@ -1479,7 +1475,7 @@ export default function Editor({
                   disabled={busy || dirty}
                   onClick={() => send("sent", { version: String(r.version) })}
                 >
-                  Marquer comme envoyé
+                  {tt("Marquer comme envoyé")}
                 </button>
               )}
               {!locked && (
@@ -1491,37 +1487,34 @@ export default function Editor({
                     })
                   }
                 >
-                  Reprendre cette version
+                  {tt("Reprendre cette version")}
                 </button>
               )}
             </div>
           ))}
         {!q.revisions.some((r) => r.publishedNumber) && (
-          <p className="muted">Les versions PDF apparaîtront ici.</p>
+          <p className="muted">{tt("Les versions PDF apparaîtront ici.")}</p>
         )}
         {/* Constat 04 : tout le projet en un fichier (PDF, accords, facturation). */}
         {q.revisions.some((r) => r.publishedNumber) && (
           <form method="post" action={`/app/quotes/${q.id}/export`}>
             <button className="text-button" type="submit">
-              Exporter le projet (ZIP)
+              {tt("Exporter le projet (ZIP)")}
             </button>
           </form>
         )}
         {/* Constat 50 : les choix retenus en tableau, pour le poseur ou le bureau. */}
         {!presenting && (
           <p className="sheet-links">
-            Bordereau des choix retenus (CSV) :{" "}
-            <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
-              chantier, sans prix
-            </a>
-            {" · "}
-            <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
-              interne, avec coût
-            </a>
+            {tx("Bordereau des choix retenus (CSV) : {lien} · {lien1}", { lien: <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
+              {tt("chantier, sans prix")}
+            </a>, lien1: <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
+              {tt("interne, avec coût")}
+            </a> })}
           </p>
         )}
         <details>
-          <summary>Sauvegardes de travail</summary>
+          <summary>{tt("Sauvegardes de travail")}</summary>
           {q.revisions.slice(0, 20).map((r) => (
             <button
               key={r.version}
@@ -1530,8 +1523,7 @@ export default function Editor({
                 send("restore", { sourceVersion: String(r.version) })
               }
             >
-              Reprendre la sauvegarde du{" "}
-              {new Date(r.createdAt).toLocaleString("fr-BE")}
+              {tx("Reprendre la sauvegarde du {v1}", { v1: new Date(r.createdAt).toLocaleString("fr-BE") })}
             </button>
           ))}
         </details>
@@ -1554,43 +1546,42 @@ export default function Editor({
     </s-section>
   );
   const summarySection = (
-    <s-section heading="Récapitulatif">
+    <s-section heading={tt("Récapitulatif")}>
       <QuoteSummary state={s} />
       <p className="muted summary-footnote">
         {ready && !dirty
-          ? "Version conservée dans l’historique."
-          : "Vérifiez l’aperçu avant de créer la version à transmettre."}
+          ? tt("Version conservée dans l’historique.")
+          : tt("Vérifiez l’aperçu avant de créer la version à transmettre.")}
       </p>
     </s-section>
   );
   const shopifySection = admin && (
-    <s-section heading="Shopify">
+    <s-section heading={tt("Shopify")}>
       {q.conversion?.status === "uncertain" && (
         <p role="alert" className="error">
           {q.conversion.error ||
-            "Vérification requise avant toute nouvelle action."}
+            tt("Vérification requise avant toute nouvelle action.")}
         </p>
       )}
       {q.conversion?.draftId ? (
         <>
-          <p>Commande {q.conversion.draftName}</p>
+          <p>{tx("Commande {draftName}", { draftName: q.conversion.draftName })}</p>
           <a
             href={`https://${shop}/admin/draft_orders/${q.conversion.draftId.split("/").at(-1)}`}
             target="_blank"
             rel="noreferrer"
           >
-            Ouvrir dans Shopify
+            {tt("Ouvrir dans Shopify")}
           </a>
         </>
       ) : (
         <p className="muted">
-          Quand votre client a choisi, créez la commande provisoire avec les
-          produits retenus.
+          {tt("Quand votre client a choisi, créez la commande provisoire avec les produits retenus.")}
         </p>
       )}
       {["creating", "uncertain"].includes(q.conversion?.status || "") ? (
         <button disabled={busy} onClick={() => send("reconcile")}>
-          Vérifier dans Shopify
+          {tt("Vérifier dans Shopify")}
         </button>
       ) : (
         !q.conversion?.draftId && (
@@ -1598,13 +1589,13 @@ export default function Editor({
             disabled={demo || busy || dirty || !ready || locked}
             onClick={() => setModal("convert")}
           >
-            Créer la commande provisoire
+            {tt("Créer la commande provisoire")}
           </button>
         )
       )}
       {demo && (
         <small className="muted">
-          Disponible après connexion à la boutique.
+          {tt("Disponible après connexion à la boutique.")}
         </small>
       )}
     </s-section>
@@ -1649,7 +1640,7 @@ export default function Editor({
             }
           }}
         >
-          ← Devis
+          {tt("← Devis")}
         </Link>
       ) : (
         <Breadcrumb
@@ -1676,7 +1667,7 @@ export default function Editor({
           <div className="eyebrow">{q.number}</div>
           <h1 className="quote-title">
             <TitreChamp
-              aria-label="Nom du projet"
+              aria-label={tt("Nom du projet")}
               value={s.project}
               maxLength={150}
               disabled={busy || locked}
@@ -1697,7 +1688,7 @@ export default function Editor({
                 disabled={busy}
                 onClick={() => download(lastReady.version)}
               >
-                Dernier PDF · R{lastReady.publishedNumber}
+                {tx("Dernier PDF · R{publishedNumber}", { publishedNumber: lastReady.publishedNumber })}
               </button>
             )}
           </div>
@@ -1715,7 +1706,7 @@ export default function Editor({
                 }
               }}
             >
-              Mood board
+              {tt("Mood board")}
             </Link>
           )}
           {/* Carnet du projet : notes, photos et documents (Cyril, 10/12/2026). */}
@@ -1731,7 +1722,7 @@ export default function Editor({
                 }
               }}
             >
-              Carnet
+              {tt("Carnet")}
             </Link>
           )}
           {/* Présentations PDF : inspiration, devis commercial, fiche
@@ -1742,7 +1733,7 @@ export default function Editor({
               disabled={busy}
               onClick={() => setModal("documents")}
             >
-              Présentations
+              {tt("Présentations")}
             </button>
           )}
           {q.status === "draft" && ready && !current?.sentAt && (
@@ -1751,11 +1742,11 @@ export default function Editor({
               disabled={busy || dirty}
               onClick={() => send("sent")}
             >
-              Marquer comme envoyé
+              {tt("Marquer comme envoyé")}
             </button>
           )}
           <details className="action-menu">
-            <summary>Autres actions</summary>
+            <summary>{tt("Autres actions")}</summary>
             {/* Un choix fait, le menu se referme. */}
             <div
               onClick={(e) => {
@@ -1780,17 +1771,17 @@ export default function Editor({
                         } else navigate(to);
                       }}
                     >
-                      {k === "moodboard" ? "Mood board" : "Carnet"}
+                      {k === "moodboard" ? tt("Mood board") : tt("Carnet")}
                     </button>
                   ))}
                   {!legacy && (
                     <button disabled={busy} onClick={() => setModal("documents")}>
-                      Présentations
+                      {tt("Présentations")}
                     </button>
                   )}
                   {q.status === "draft" && ready && !current?.sentAt && (
                     <button disabled={busy || dirty} onClick={() => send("sent")}>
-                      Marquer comme envoyé
+                      {tt("Marquer comme envoyé")}
                     </button>
                   )}
                 </div>
@@ -1798,7 +1789,7 @@ export default function Editor({
               {/* Visite au showroom avec les produits du devis (11/12/2026). */}
               {SHOWROOM_ENABLED && canQuote && !embedded && q.status !== "deleted" && (
                 <Link to={`/app/showroom?devis=${q.id}`} className="action-link">
-                  Visite au showroom
+                  {tt("Visite au showroom")}
                 </Link>
               )}
               {/* Le compte Mikado Deco ne crée pas de devis : le bouton menait
@@ -1808,7 +1799,7 @@ export default function Editor({
                   disabled={busy || dirty}
                   onClick={() => send("duplicate")}
                 >
-                  {legacy ? "Créer une copie B2B" : "Dupliquer le devis"}
+                  {legacy ? tt("Créer une copie B2B") : tt("Dupliquer le devis")}
                 </button>
               )}
               {!locked && (
@@ -1818,7 +1809,7 @@ export default function Editor({
                     setModal("check");
                   }}
                 >
-                  Vérifier le devis
+                  {tt("Vérifier le devis")}
                 </button>
               )}
               {ready && !locked && (
@@ -1826,12 +1817,12 @@ export default function Editor({
                   disabled={busy || dirty}
                   onClick={() => send("refresh-pdf")}
                 >
-                  Préparer une nouvelle version PDF
+                  {tt("Préparer une nouvelle version PDF")}
                 </button>
               )}
               {admin && !demo && !locked && (
                 <button disabled={busy || dirty} onClick={() => send("photos")}>
-                  Compléter les photos Shopify
+                  {tt("Compléter les photos Shopify")}
                 </button>
               )}
               <button
@@ -1848,25 +1839,25 @@ export default function Editor({
                     );
                 }}
               >
-                {showHistory ? "Masquer l’historique" : "Afficher l’historique"}
+                {showHistory ? tt("Masquer l’historique") : tt("Afficher l’historique")}
               </button>
               {q.status === "deleted" ? (
                 <button
                   disabled={busy || dirty}
                   onClick={() => send("restore-trash")}
                 >
-                  Restaurer depuis la corbeille
+                  {tt("Restaurer depuis la corbeille")}
                 </button>
               ) : q.status === "archived" ? (
                 <button onClick={() => send("unarchive")}>
-                  Restaurer le devis
+                  {tt("Restaurer le devis")}
                 </button>
               ) : (
                 <button
                   disabled={busy || dirty}
                   onClick={() => setModal("archive")}
                 >
-                  Archiver
+                  {tt("Archiver")}
                 </button>
               )}
               {q.status !== "deleted" &&
@@ -1879,7 +1870,7 @@ export default function Editor({
                     disabled={busy || dirty}
                     onClick={() => setModal("trash")}
                   >
-                    Mettre à la corbeille
+                    {tt("Mettre à la corbeille")}
                   </button>
                 )}
             </div>
@@ -1896,11 +1887,11 @@ export default function Editor({
           >
             {working
               ? pdfWait
-                ? "Mise en page…"
-                : "Préparation…"
+                ? tt("Mise en page…")
+                : tt("Préparation…")
               : ready && !dirty
-                ? "Télécharger le PDF"
-                : "Préparer le PDF"}
+                ? tt("Télécharger le PDF")
+                : tt("Préparer le PDF")}
           </button>
         </div>
       </header>
@@ -1923,7 +1914,7 @@ export default function Editor({
       )}
       {q.status === "draft" && ready && !dirty && current?.sentAt && (
         <p className="muted">
-          {`Envoi déclaré le ${new Date(current.sentAt).toLocaleDateString("fr-BE")}.`}
+          {tt("Envoi déclaré le {v1}.", { v1: new Date(current.sentAt).toLocaleDateString("fr-BE") })}
         </p>
       )}
       {!locked && (
@@ -1995,14 +1986,14 @@ export default function Editor({
         )}
       {demo && (
         <div className="demo-ribbon">
-          Démonstration · catalogue fictif · aucune commande réelle
+          {tt("Démonstration · catalogue fictif · aucune commande réelle")}
         </div>
       )}
       {draft.recovery && (
         <div className="notice">
-          Une saisie non enregistrée est disponible.
-          <button onClick={draft.restore}>Restaurer la saisie</button>
-          <button onClick={draft.ignore}>Ignorer la saisie</button>
+          {tt("Une saisie non enregistrée est disponible.")}
+          <button onClick={draft.restore}>{tt("Restaurer la saisie")}</button>
+          <button onClick={draft.ignore}>{tt("Ignorer la saisie")}</button>
         </div>
       )}
       {/* Constat 59 : saisie locale partie d'une version que le devis a dépassée. */}
@@ -2022,34 +2013,32 @@ export default function Editor({
       )}
       {draft.storageError && (
         <p className="notice" role="alert">
-          Cet appareil refuse la copie de secours (stockage plein ou navigation
-          privée). Rien n'est perdu tant que l'enregistrement en ligne réussit.
+          {tt("Cet appareil refuse la copie de secours (stockage plein ou navigation privée). Rien n'est perdu tant que l'enregistrement en ligne réussit.")}
         </p>
       )}
       {draft.undo && (
         <div role="status" className="undo-notice" {...undoPause}>
-          Modification appliquée.
+          {tt("Modification appliquée.")}
           <button className="text-button" onClick={draft.undo}>
-            Annuler
+            {tt("Annuler")}
           </button>
         </div>
       )}
       {(q.status === "deleted" || q.status === "archived") && (
         <div className="notice">
           {q.status === "deleted"
-            ? "Ce devis est dans la corbeille, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions »."
-            : "Devis archivé, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions »."}
+            ? tt("Ce devis est dans la corbeille, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».")
+            : tt("Devis archivé, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».")}
         </div>
       )}
       {legacy && (
         <div className="notice">
-          Ancien devis conservé en lecture seule. Créez une copie B2B pour le
-          modifier.
+          {tt("Ancien devis conservé en lecture seule. Créez une copie B2B pour le modifier.")}
         </div>
       )}
       {!legacy && s.taxPolicy !== "BE21" && !locked && (
         <div className="notice">
-          Ce devis utilise l’ancien réglage fiscal.{" "}
+          {tt("Ce devis utilise l’ancien réglage fiscal.")}{" "}
           <button
             onClick={() => {
               try {
@@ -2060,7 +2049,7 @@ export default function Editor({
               }
             }}
           >
-            Vérifier les prix à 21 %
+            {tt("Vérifier les prix à 21 %")}
           </button>
         </div>
       )}
@@ -2076,17 +2065,17 @@ export default function Editor({
       )}
       {auto && dirty && autoFailed.current === s && (
         <div className="save-strip">
-          <span>Modifications non enregistrées</span>
+          <span>{tt("Modifications non enregistrées")}</span>
           <div>
             <button disabled={busy} onClick={draft.discard}>
-              Abandonner
+              {tt("Abandonner")}
             </button>
             <button
               className="primary"
               disabled={busy}
               onClick={() => send("save")}
             >
-              Enregistrer
+              {tt("Enregistrer")}
             </button>
           </div>
         </div>
@@ -2094,8 +2083,8 @@ export default function Editor({
       {/* Le total vit avec les pièces, à sa place, et non plus dans une barre
           flottante qui couvrait les lignes (Cyril, 03/12/2026). */}
       {!embedded && sections.length > 0 && (
-        <nav className="lot-summary" aria-label="Sommaire des pièces">
-          {sections.length > 1 && <strong>Vos pièces</strong>}
+        <nav className="lot-summary" aria-label={tt("Sommaire des pièces")}>
+          {sections.length > 1 && <strong>{tt("Vos pièces")}</strong>}
           <div>
             {/* Une seule pièce : sa carte répétait le total, seul le total reste. */}
             {sections.length > 1 && sections.map((section, index) => (
@@ -2104,7 +2093,7 @@ export default function Editor({
                   {index + 1}. {section.title}
                 </span>
                 <small>
-                  {money(
+                  {tx("{v1} HTVA", { v1: money(
                     section.groups.reduce(
                       (sum, group) =>
                         sum +
@@ -2115,30 +2104,27 @@ export default function Editor({
                         ),
                       0,
                     ),
-                  )}{" "}
-                  HTVA
+                  ) })}
                 </small>
               </a>
             ))}
             <a className="lot-total" href="#recapitulatif">
-              <span>Total du devis</span>
-              <strong>{money(fiscal.net)} HTVA</strong>
-              <small>{s.vatFranchise ? "TVA non applicable" : `${money(fiscal.gross)} TVAC`}</small>
+              <span>{tt("Total du devis")}</span>
+              <strong>{tx("{v1} HTVA", { v1: money(fiscal.net) })}</strong>
+              <small>{s.vatFranchise ? tt("TVA non applicable") : tt("{v1} TVAC", { v1: money(fiscal.gross) })}</small>
               <ProPrice
                 always
                 cents={publicMerchandise(s)}
                 compute={(d) => proBilling(s, d).merchandisePro}
                 className="lot-total-pro"
-                label="Prix pro"
+                label={tt("Prix pro")}
               />
             </a>
           </div>
           {delivery && (
             <p className="lot-delivery">
-              Livraison estimée : <strong>{deliveryText(delivery)}</strong>
-              {delivery.kind === "dates" && delivery.anyEstimated && " (estimation)"}
-              {delivery.kind === "dates" && delivery.missing > 0 &&
-                ` · ${delivery.missing} produit${delivery.missing > 1 ? "s" : ""} sans délai connu`}
+              {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
+                (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
             </p>
           )}
         </nav>
@@ -2165,7 +2151,7 @@ export default function Editor({
           <div className="editor-main">
             {/* Constat 19 : sur téléphone, un index pour aller au client, à
                 une pièce ou au total sans tout faire défiler. */}
-            <nav className="room-index" aria-label="Aller à">
+            <nav className="room-index" aria-label={tt("Aller à")}>
               <button
                 type="button"
                 disabled={locked || busy}
@@ -2174,14 +2160,14 @@ export default function Editor({
                   setModal("client");
                 }}
               >
-                {s.client ? "Client" : "Ajouter le client"}
+                {s.client ? tt("Client") : tt("Ajouter le client")}
               </button>
               {sections.map((section) => (
                 <a key={section.id} href={`#lot-${section.id}`}>
                   {section.title}
                 </a>
               ))}
-              <a href="#recapitulatif">Total</a>
+              <a href="#recapitulatif">{tt("Total")}</a>
             </nav>
             <details
               className="coords-band"
@@ -2189,7 +2175,7 @@ export default function Editor({
               onToggle={(e) => setCoordsOpen(e.currentTarget.open)}
             >
               <summary>
-                <span className="coords-title">Client et conditions</span>
+                <span className="coords-title">{tt("Client et conditions")}</span>
                 <span className="coords-line">
                   {/* Replié : le client et son adresse, rien d'autre (Cyril, 05/12/2026). */}
                   {[
@@ -2207,7 +2193,7 @@ export default function Editor({
                     .join(" · ")}
                 </span>
                 <span className="coords-action" aria-hidden="true">
-                  {coordsOpen ? "Fermer" : "Modifier"}
+                  {coordsOpen ? tt("Fermer") : tt("Modifier")}
                 </span>
               </summary>
               <div className="coords-body">{coordinates}</div>
@@ -2240,7 +2226,7 @@ export default function Editor({
       )}
       {modal === "client" && (
         <Modal
-          title={s.client ? "Client et adresses" : "Ajouter un client au devis"}
+          title={s.client ? tt("Client et adresses") : tt("Ajouter un client au devis")}
           onClose={() => {
             setPdfAfterClient(false);
             setModal(null);
@@ -2248,8 +2234,8 @@ export default function Editor({
         >
           <p className="muted">
             {admin
-              ? "Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement."
-              : "Ces coordonnées restent dans votre devis. Mikado Pro ne les utilise que pour livrer."}
+              ? tt("Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement.")
+              : tt("Ces coordonnées restent dans votre devis. Mikado Pro ne les utilise que pour livrer.")}
           </p>
           {admin && (
             <button
@@ -2259,7 +2245,7 @@ export default function Editor({
                 pick({ kind: "customers" });
               }}
             >
-              Rechercher un client Shopify
+              {tt("Rechercher un client Shopify")}
             </button>
           )}
           <form
@@ -2303,11 +2289,11 @@ export default function Editor({
                   13/12/2026) : le nom suffit pour le devis ; l'adresse de
                   livraison se donne à la commande. */}
               <div className="client-etape">
-                <h3>Pour le devis</h3>
-                <p>Seul le nom est obligatoire. Il figure sur le devis et le PDF.</p>
+                <h3>{tt("Pour le devis")}</h3>
+                <p>{tt("Seul le nom est obligatoire. Il figure sur le devis et le PDF.")}</p>
               </div>
               <div className="fields">
-                <Champ label="Prénom" facultatif erreur={clientCheck.erreurs.firstName}>
+                <Champ label={tt("Prénom")} facultatif erreur={clientCheck.erreurs.firstName}>
                   <input
                     type="text"
                     name="firstName"
@@ -2317,22 +2303,22 @@ export default function Editor({
                     onChange={(e) => setClientDraft({ ...clientDraft, firstName: e.target.value })}
                   />
                 </Champ>
-                <Champ label="Nom" requis erreur={clientCheck.erreurs.lastName}>
+                <Champ label={tt("Nom")} requis erreur={clientCheck.erreurs.lastName}>
                   <input
                     type="text"
                     name="lastName"
                     autoComplete="family-name"
                     required
                     maxLength={150}
-                    data-requis="Indiquez le nom du client : il figure sur le devis."
+                    data-requis={tt("Indiquez le nom du client : il figure sur le devis.")}
                     value={clientDraft.lastName}
                     onChange={(e) => setClientDraft({ ...clientDraft, lastName: e.target.value })}
                   />
                 </Champ>
                 <Champ
-                  label="Société"
+                  label={tt("Société")}
                   facultatif
-                  aide="Si votre client commande au nom d'une société."
+                  aide={tt("Si votre client commande au nom d'une société.")}
                 >
                   <input
                     type="text"
@@ -2347,7 +2333,7 @@ export default function Editor({
                   value={clientDraft.email}
                   disabled={locked}
                   error={clientCheck.erreurs.email}
-                  hint="Exemple : nom@domaine.be. Pour envoyer le lien du devis à votre client."
+                  hint={tt("Exemple : nom@domaine.be. Pour envoyer le lien du devis à votre client.")}
                   onChange={(email) =>
                     setClientDraft({
                       ...clientDraft,
@@ -2363,9 +2349,9 @@ export default function Editor({
                   }
                 />
                 <Champ
-                  label="Numéro de TVA client"
+                  label={tt("Numéro de TVA client")}
                   facultatif
-                  aide={`Si votre client est une entreprise. ${VAT_EXAMPLE}.`}
+                  aide={tt("Si votre client est une entreprise. {VAT_EXAMPLE}.", { VAT_EXAMPLE })}
                 >
                   <input
                     type="text"
@@ -2383,8 +2369,8 @@ export default function Editor({
                 </Champ>
                 {/* Langue du client (13/12/2026) : sa page, son PDF et ses e-mails. */}
                 <Champ
-                  label="Langue du client"
-                  aide="Sa proposition en ligne, le PDF et les e-mails qu'il reçoit sont dans cette langue."
+                  label={tt("Langue du client")}
+                  aide={tt("Sa proposition en ligne, le PDF et les e-mails qu'il reçoit sont dans cette langue.")}
                 >
                   <select
                     name="language"
@@ -2413,10 +2399,10 @@ export default function Editor({
                 complete={hasDeliveryAddress(clientDraft.shipping)}
               >
                 <Champ
-                  label="Téléphone pour la livraison"
+                  label={tt("Téléphone pour la livraison")}
                   facultatif
                   erreur={clientCheck.erreurs.phone}
-                  aide={`Le client ou la personne sur le chantier, prévenue avant la livraison. ${PHONE_EXAMPLE}.`}
+                  aide={tt("Le client ou la personne sur le chantier, prévenue avant la livraison. {PHONE_EXAMPLE}.", { PHONE_EXAMPLE })}
                 >
                   <input
                     type="tel"
@@ -2431,14 +2417,14 @@ export default function Editor({
                     }
                   />
                 </Champ>
-                <h4>Adresse de livraison</h4>
+                <h4>{tt("Adresse de livraison")}</h4>
                 <AddressFields
                   value={clientDraft.shipping}
                   onChange={(shipping) =>
                     setClientDraft({ ...clientDraft, shipping })
                   }
                 />
-                <h4>Adresse de facturation</h4>
+                <h4>{tt("Adresse de facturation")}</h4>
                 <label className="check">
                   <input
                     type="checkbox"
@@ -2455,7 +2441,7 @@ export default function Editor({
                       })
                     }
                   />
-                  Facturation identique à la livraison
+                  {tt("Facturation identique à la livraison")}
                 </label>
                 {!clientDraft.billingSame && (
                   <AddressFields
@@ -2468,9 +2454,9 @@ export default function Editor({
               </ForOrder>
               <footer className="modal-actions">
                 <button type="button" onClick={() => setModal(null)}>
-                  Annuler
+                  {tt("Annuler")}
                 </button>
-                <button className="primary">Enregistrer le client</button>
+                <button className="primary">{tt("Enregistrer le client")}</button>
               </footer>
             </fieldset>
           </form>
@@ -2480,10 +2466,10 @@ export default function Editor({
         <Modal
           title={
             custom.parent
-              ? "Ajouter une option"
+              ? tt("Ajouter une option")
               : custom.extra
-                ? "Ajouter une prestation"
-                : "Ajouter une ligne personnalisée"
+                ? tt("Ajouter une prestation")
+                : tt("Ajouter une ligne personnalisée")
           }
           onClose={() => setCustom(null)}
         >
@@ -2506,11 +2492,11 @@ export default function Editor({
             }}
           >
             <label>
-              Désignation
+              {tt("Désignation")}
               <input name="name" required maxLength={250} />
             </label>
             <label>
-              Prix HTVA
+              {tt("Prix HTVA")}
               <NumberField
                 name="price"
                 type="number"
@@ -2521,7 +2507,7 @@ export default function Editor({
               />
             </label>
             <label>
-              Description
+              {tt("Description")}
               <textarea name="detail" maxLength={4000} />
             </label>
             <label className="check">
@@ -2530,21 +2516,21 @@ export default function Editor({
                 type="checkbox"
                 defaultChecked={!custom.extra}
               />
-              Article à livrer
+              {tt("Article à livrer")}
             </label>
             <footer className="modal-actions">
               <button type="button" onClick={() => setCustom(null)}>
-                Annuler
+                {tt("Annuler")}
               </button>
               <button className="primary">
-                {custom.parent ? "Ajouter l'option" : custom.extra ? "Ajouter la prestation" : "Ajouter la ligne"}
+                {custom.parent ? tt("Ajouter l'option") : custom.extra ? tt("Ajouter la prestation") : tt("Ajouter la ligne")}
               </button>
             </footer>
           </form>
         </Modal>
       )}
       {newLot && (
-        <Modal title="Ajouter une pièce" onClose={() => setNewLot(false)}>
+        <Modal title={tt("Ajouter une pièce")} onClose={() => setNewLot(false)}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -2570,23 +2556,22 @@ export default function Editor({
             }}
           >
             <p className="muted">
-              Nommez la pièce (salon, cuisine, chambre…). Vous y ajouterez des
-              produits quand vous voudrez.
+              {tt("Nommez la pièce (salon, cuisine, chambre…). Vous y ajouterez des produits quand vous voudrez.")}
             </p>
             <label>
-              Nom de la pièce
+              {tt("Nom de la pièce")}
               <input
                 name="title"
                 required
                 maxLength={150}
-                placeholder="Ex. Terrasse"
+                placeholder={tt("Ex. Terrasse")}
               />
             </label>
             <footer className="modal-actions">
               <button type="button" onClick={() => setNewLot(false)}>
-                Annuler
+                {tt("Annuler")}
               </button>
-              <button className="primary">Créer la pièce</button>
+              <button className="primary">{tt("Créer la pièce")}</button>
             </footer>
           </form>
         </Modal>
@@ -2610,10 +2595,9 @@ export default function Editor({
         />
       )}
       {modal === "pdf" && (
-        <Modal title="Préparer le PDF" wide onClose={() => setModal(null)}>
+        <Modal title={tt("Préparer le PDF")} wide onClose={() => setModal(null)}>
           <p>
-            Vérifiez le client, les produits retenus et les conditions. Une
-            nouvelle version sera conservée après validation des montants.
+            {tt("Vérifiez le client, les produits retenus et les conditions. Une nouvelle version sera conservée après validation des montants.")}
           </p>
           {(error || result?.error) && (
             <p role="alert" className="error">
@@ -2622,22 +2606,19 @@ export default function Editor({
           )}
           {!s.client.trim() && (
             <p className="notice">
-              Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu
-              revient ensuite.
+              {tt("Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu revient ensuite.")}
             </p>
           )}
           {/* L'adresse se donne à la commande (Cyril, 13/12/2026). */}
           {s.client.trim() && needsDeliveryAddress(s) && (
             <p className="muted">
-              Pas encore d'adresse de livraison : votre client l'indiquera en
-              acceptant en ligne, ou vous la saisirez en commandant.
+              {tt("Pas encore d'adresse de livraison : votre client l'indiquera en acceptant en ligne, ou vous la saisirez en commandant.")}
             </p>
           )}
           {/* Audit architecte du 12/12/2026 : dit avant de figer, pas après. */}
           {s.client.trim() && missingEssentials(s).length > 0 && (
             <p className="notice">
-              Il manque {liste(missingEssentials(s))} : avec ce PDF, votre
-              client ne pourra donner qu'un accord de principe.{" "}
+              {tx("Il manque {v1} : avec ce PDF, votre client ne pourra donner qu'un accord de principe.", { v1: liste(missingEssentials(s)) })}{" "}
               <button
                 type="button"
                 className="text-button"
@@ -2646,7 +2627,7 @@ export default function Editor({
                   completeEssentials();
                 }}
               >
-                Compléter d'abord
+                {tt("Compléter d'abord")}
               </button>
             </p>
           )}
@@ -2661,7 +2642,7 @@ export default function Editor({
             />
           </div>
           <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>Revenir au devis</button>
+            <button onClick={() => setModal(null)}>{tt("Revenir au devis")}</button>
             {s.client.trim() ? (
               <button
                 className="primary"
@@ -2672,8 +2653,8 @@ export default function Editor({
                 {busy
                   ? prepareStep
                   : ready && !dirty
-                    ? "Vérifier cette version"
-                    : "Créer la version PDF"}
+                    ? tt("Vérifier cette version")
+                    : tt("Créer la version PDF")}
               </button>
             ) : (
               <button
@@ -2685,7 +2666,7 @@ export default function Editor({
                   setModal("client");
                 }}
               >
-                Ajouter le client
+                {tt("Ajouter le client")}
               </button>
             )}
           </footer>
@@ -2693,20 +2674,17 @@ export default function Editor({
       )}
       {modal === "policy" && policy && (
         <Modal
-          title="Vérifier le passage à 21 %"
+          title={tt("Vérifier le passage à 21 %")}
           onClose={() => setModal(null)}
         >
           <p>
-            Les prix déjà HTVA sont conservés. Les prix source TVAC non
-            confirmés sont divisés par 1,21. Les versions PDF précédentes
-            restent inchangées.
+            {tt("Les prix déjà HTVA sont conservés. Les prix source TVAC non confirmés sont divisés par 1,21. Les versions PDF précédentes restent inchangées.")}
           </p>
           <p>
-            Avant : {money(fiscalTotals(s).gross)} TVAC · Après :{" "}
-            {money(fiscalTotals(policy).gross)} TVAC
+            {tx("Avant : {v1} TVAC · Après : {v2} TVAC", { v1: money(fiscalTotals(s).gross), v2: money(fiscalTotals(policy).gross) })}
           </p>
           <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>Annuler</button>
+            <button onClick={() => setModal(null)}>{tt("Annuler")}</button>
             <button
               className="primary"
               onClick={() => {
@@ -2714,22 +2692,21 @@ export default function Editor({
                 setModal(null);
               }}
             >
-              Appliquer au brouillon
+              {tt("Appliquer au brouillon")}
             </button>
           </footer>
         </Modal>
       )}
       {modal === "leave" && (
         <Modal
-          title="Quitter sans enregistrer ?"
+          title={tt("Quitter sans enregistrer ?")}
           onClose={() => setModal(null)}
         >
           <p>
-            Les modifications en cours ne seront pas enregistrées sur le
-            serveur.
+            {tt("Les modifications en cours ne seront pas enregistrées sur le serveur.")}
           </p>
           <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>Continuer le devis</button>
+            <button onClick={() => setModal(null)}>{tt("Continuer le devis")}</button>
             <button
               className="danger"
               onClick={() => {
@@ -2737,28 +2714,27 @@ export default function Editor({
                 navigate(leaveTo);
               }}
             >
-              Quitter
+              {tt("Quitter")}
             </button>
           </footer>
         </Modal>
       )}
       {modal === "trash" && (
         <Modal
-          title="Mettre ce devis à la corbeille ?"
+          title={tt("Mettre ce devis à la corbeille ?")}
           onClose={() => setModal(null)}
         >
           <p>
-            Le devis disparaîtra de la liste active. Vous pourrez le restaurer
-            depuis la corbeille, avec ses PDF et son historique.
+            {tt("Le devis disparaîtra de la liste active. Vous pourrez le restaurer depuis la corbeille, avec ses PDF et son historique.")}
           </p>
           <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>Annuler</button>
+            <button onClick={() => setModal(null)}>{tt("Annuler")}</button>
             <button
               className="danger"
               disabled={busy}
               onClick={() => send("trash")}
             >
-              Mettre à la corbeille
+              {tt("Mettre à la corbeille")}
             </button>
           </footer>
         </Modal>
@@ -2789,31 +2765,30 @@ export default function Editor({
         />
       )}
       {modal === "archive" && (
-        <Modal title="Archiver ce devis ?" onClose={() => setModal(null)}>
-          <p>Vous pourrez le retrouver et le restaurer depuis les archives.</p>
+        <Modal title={tt("Archiver ce devis ?")} onClose={() => setModal(null)}>
+          <p>{tt("Vous pourrez le retrouver et le restaurer depuis les archives.")}</p>
           <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>Annuler</button>
+            <button onClick={() => setModal(null)}>{tt("Annuler")}</button>
             <button
               className="primary"
               disabled={busy}
               onClick={() => send("archive")}
             >
-              Archiver
+              {tt("Archiver")}
             </button>
           </footer>
         </Modal>
       )}
       {modal === "convert" && (
         <Modal
-          title="Créer la commande provisoire Shopify"
+          title={tt("Créer la commande provisoire Shopify")}
           onClose={() => setModal(null)}
         >
           <p>
-            {s.client} · {money(fiscal.gross)} TVAC. Seuls les produits et
-            options retenus seront transférés. Aucun paiement ne sera déclenché.
+            {tx("{client} · {v1} TVAC. Seuls les produits et options retenus seront transférés. Aucun paiement ne sera déclenché.", { client: s.client, v1: money(fiscal.gross) })}
           </p>
           <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>Annuler</button>
+            <button onClick={() => setModal(null)}>{tt("Annuler")}</button>
             <button
               className="primary"
               disabled={busy}
@@ -2822,7 +2797,7 @@ export default function Editor({
                 setModal(null);
               }}
             >
-              Créer la commande provisoire
+              {tt("Créer la commande provisoire")}
             </button>
           </footer>
         </Modal>

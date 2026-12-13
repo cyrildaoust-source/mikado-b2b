@@ -12,6 +12,7 @@ import {
 import { safeImage } from "../LegacyQuoteDocument";
 import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
+import { useT } from "../../i18n/react";
 
 /**
  * Vérification du devis (Cyril, 10/12/2026, d'après l'audit d'OSC Pro) : ce
@@ -82,22 +83,23 @@ export function QuoteCheckBanner({
   check: QuoteCheck | null;
   onOpen: () => void;
 }) {
+  const { t } = useT();
   if (!check || (!check.counts.price && !check.counts.gone)) return null;
   const tone = check.counts.gone ? "is-gone" : "is-price";
   return (
-    <section className={`quote-check-banner ${tone}`} aria-label="Vérification du devis">
+    <section className={`quote-check-banner ${tone}`} aria-label={t("Vérification du devis")}>
       <span className="quote-check-banner-dot" aria-hidden="true" />
       <p>
-        <strong>Le catalogue a changé depuis ce devis.</strong>{" "}
+        <strong>{t("Le catalogue a changé depuis ce devis.")}</strong>{" "}
         <span>
           {capitalize(checkSummary(check))}
           {check.impact !== 0 &&
-            ` · ${signedMoney(check.impact)} HTVA sur le total`}
+            t(" · {v1} HTVA sur le total", { v1: signedMoney(check.impact) })}
           .
         </span>
       </p>
       <button type="button" className="primary" onClick={onOpen}>
-        Vérifier le devis
+        {t("Vérifier le devis")}
       </button>
     </section>
   );
@@ -132,6 +134,7 @@ export function QuoteCheckDialog({
   onReplace?: (item: CheckItem) => void;
   onClose: () => void;
 }) {
+  const { t, tx } = useT();
   const { check, snapshot, demoSkus, loading, error } = checker;
   const [choices, setChoices] = useState<Record<string, CheckChoice>>({});
   const choose = (id: string, c: CheckChoice) =>
@@ -163,7 +166,7 @@ export function QuoteCheckDialog({
     onApply(after, parts.length ? `Devis révisé : ${parts.join(", ")}.` : "Devis révisé.");
   };
   return (
-    <Modal title="Vérification du devis" wide onClose={onClose}>
+    <Modal title={t("Vérification du devis")} wide onClose={onClose}>
       <div className="quote-check">
         {error && (
           <p role="alert" className="error">
@@ -172,33 +175,33 @@ export function QuoteCheckDialog({
         )}
         {!check && !error && (
           <p className="muted quote-check-loading" role="status">
-            Lecture des prix du catalogue…
+            {t("Lecture des prix du catalogue…")}
           </p>
         )}
         {check && (
           <>
             <div className="quote-check-tiles" role="list">
-              <Tile tone="ok" count={ok.length} label={ok.length > 1 ? "articles à jour" : "article à jour"} />
-              <Tile tone="price" count={changed.length} label={changed.length > 1 ? "prix modifiés" : "prix modifié"} />
-              <Tile tone="gone" count={gone.length} label="plus au catalogue" />
+              <Tile tone="ok" count={ok.length} label={ok.length > 1 ? t("articles à jour") : t("article à jour")} />
+              <Tile tone="price" count={changed.length} label={changed.length > 1 ? t("prix modifiés") : t("prix modifié")} />
+              <Tile tone="gone" count={gone.length} label={t("plus au catalogue")} />
               <div className="quote-check-impact" role="listitem">
-                <span>Effet sur le total</span>
+                <span>{t("Effet sur le total")}</span>
                 <strong className={impact > 0 ? "is-up" : impact < 0 ? "is-down" : ""}>
-                  {impact === 0 ? "Aucun" : `${signedMoney(impact)}`}
+                  {impact === 0 ? t("Aucun") : `${signedMoney(impact)}`}
                 </strong>
                 <small>
-                  {money(check.totalBefore)} → {money(afterTotal ?? check.totalBefore)} HTVA
+                  {tx("{v1} → {v2} HTVA", { v1: money(check.totalBefore), v2: money(afterTotal ?? check.totalBefore) })}
                 </small>
               </div>
             </div>
             {!pending && (
               <p className="quote-check-clear" role="status">
-                Tous les articles du devis sont au prix du catalogue.
+                {t("Tous les articles du devis sont au prix du catalogue.")}
               </p>
             )}
             {changed.length > 0 && (
-              <section className="quote-check-group" aria-label="Prix modifiés">
-                <h3>Prix modifiés</h3>
+              <section className="quote-check-group" aria-label={t("Prix modifiés")}>
+                <h3>{t("Prix modifiés")}</h3>
                 <ul>
                   {changed.map((i) => (
                     <Row key={i.id} item={i}>
@@ -206,14 +209,14 @@ export function QuoteCheckDialog({
                         <span className="quote-check-old">{money(i.before)}</span>
                         <span aria-hidden="true">→</span>
                         <strong>{money(i.after ?? i.before)}</strong>
-                        <small>HTVA l’unité</small>
+                        <small>{t("HTVA l’unité")}</small>
                       </div>
                       <div className={`quote-check-delta${!i.counted || i.manual || choices[i.id] === "absorb" ? "" : i.delta > 0 ? " is-up" : i.delta < 0 ? " is-down" : ""}`}>
                         {i.manual
-                          ? "Prix saisi gardé"
+                          ? t("Prix saisi gardé")
                           : i.counted
                             ? `${signedMoney(choices[i.id] === "absorb" ? 0 : i.delta)}`
-                            : "Hors total"}
+                            : t("Hors total")}
                       </div>
                       {!locked && i.canAbsorb && (
                         <Choice
@@ -235,20 +238,19 @@ export function QuoteCheckDialog({
               </section>
             )}
             {gone.length > 0 && (
-              <section className="quote-check-group" aria-label="Plus au catalogue">
-                <h3>Plus au catalogue</h3>
+              <section className="quote-check-group" aria-label={t("Plus au catalogue")}>
+                <h3>{t("Plus au catalogue")}</h3>
                 <p className="muted">
-                  Cette finition ou ce produit a été retiré du catalogue. Le PDF
-                  ne pourra pas être préparé tant que l’article reste dans le devis.
+                  {t("Cette finition ou ce produit a été retiré du catalogue. Le PDF ne pourra pas être préparé tant que l’article reste dans le devis.")}
                 </p>
                 <ul>
                   {gone.map((i) => (
                     <Row key={i.id} item={i}>
                       <div className="quote-check-prices">
                         <strong>{money(i.before)}</strong>
-                        <small>HTVA l’unité</small>
+                        <small>{t("HTVA l’unité")}</small>
                       </div>
-                      <div className="quote-check-delta is-gone">Indisponible</div>
+                      <div className="quote-check-delta is-gone">{t("Indisponible")}</div>
                       {!locked && (
                         <Choice
                           name={`check-${i.id}`}
@@ -266,7 +268,7 @@ export function QuoteCheckDialog({
                           className="text-button quote-check-replace"
                           onClick={() => onReplace(i)}
                         >
-                          Proposer un remplaçant
+                          {t("Proposer un remplaçant")}
                         </button>
                       )}
                     </Row>
@@ -277,13 +279,13 @@ export function QuoteCheckDialog({
             {ok.length > 0 && (
               <details className="quote-check-ok">
                 <summary>
-                  {ok.length} {ok.length > 1 ? "articles à jour" : "article à jour"}
+                  {ok.length} {ok.length > 1 ? t("articles à jour") : t("article à jour")}
                 </summary>
                 <ul>
                   {ok.map((i) => (
                     <li key={i.id}>
                       <span>{i.name}</span>
-                      <span className="muted">{money(i.before)} HTVA</span>
+                      <span className="muted">{tx("{v1} HTVA", { v1: money(i.before) })}</span>
                     </li>
                   ))}
                 </ul>
@@ -295,8 +297,8 @@ export function QuoteCheckDialog({
           {check && pending > 0 && !locked && (
             <span className="muted">
               {frozen
-                ? "Appliquer prépare une nouvelle version ; la révision envoyée ne change pas."
-                : "Appliquer met le brouillon à jour ; « Annuler » le rétablit."}
+                ? t("Appliquer prépare une nouvelle version ; la révision envoyée ne change pas.")
+                : t("Appliquer met le brouillon à jour ; « Annuler » le rétablit.")}
             </span>
           )}
           <button
@@ -304,15 +306,15 @@ export function QuoteCheckDialog({
             onClick={checker.refresh}
             disabled={loading}
           >
-            {loading ? "Lecture…" : "Relire le catalogue"}
+            {loading ? t("Lecture…") : t("Relire le catalogue")}
           </button>
           {check && pending > 0 && !locked ? (
             <button type="button" className="primary" onClick={apply}>
-              Appliquer au devis
+              {t("Appliquer au devis")}
             </button>
           ) : (
             <button type="button" className="primary" onClick={onClose}>
-              Fermer
+              {t("Fermer")}
             </button>
           )}
         </footer>
