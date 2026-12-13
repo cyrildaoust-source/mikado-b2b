@@ -1423,3 +1423,208 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Refonte des échantillons au magasin (13/12/2026, Cyril : « moche », « je ne
+   comprends rien à comment ajouter ») : onglets Au magasin / Ajouter, une
+   carte par échantillon avec sa grande vignette et son bouton. */
+.stock-page .stock-brand {
+  align-items: center;
+}
+.stock-page .stock-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--line, #e3e3e3);
+}
+.stock-page .stock-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-3, #55554f);
+  font-size: 15px;
+  font-weight: 500;
+}
+.stock-page .stock-tabs button:hover {
+  color: var(--ink, #0d0d0d);
+  background: none;
+}
+.stock-page .stock-tabs button.is-on {
+  border-bottom-color: var(--mikado, #1a3f8e);
+  color: var(--ink, #0d0d0d);
+  font-weight: 600;
+}
+.stock-page .stock-tabs button span {
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--pill, 999px);
+  background: var(--ground, #f5f6f8);
+  font-size: 12px;
+  font-weight: 600;
+}
+.stock-page .stock-tabs button.is-on span {
+  background: var(--mikado-soft, #eef2f9);
+  color: var(--mikado, #1a3f8e);
+}
+.stock-page .stock-manual-add {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px dashed var(--line-strong, #c6c6c0);
+  border-radius: var(--radius-card, 14px);
+}
+.stock-page .stock-manual-add summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--mikado, #1a3f8e);
+}
+.stock-page .stock-manual-add[open] summary {
+  margin-bottom: 12px;
+}
+.stock-page .stock-empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px;
+}
+.stock-page .stock-empty p {
+  margin: 0;
+}
+.stock-page .stock-collection {
+  padding: 16px 0;
+  border-top: 1px solid var(--line, #e3e3e3);
+}
+.stock-page .stock-collection summary,
+.stock-page .stock-collection h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.stock-page .stock-collection h3 {
+  cursor: default;
+}
+.stock-page .stock-collection summary::-webkit-details-marker {
+  display: none;
+}
+.stock-page .stock-collection summary strong::before {
+  content: "▸";
+  display: inline-block;
+  width: 1.1em;
+  transition: transform 0.15s;
+}
+.stock-page .stock-collection[open] summary strong::before {
+  transform: rotate(90deg);
+}
+.stock-page .stock-collection:not([open]) summary {
+  margin-bottom: 0;
+}
+.stock-page .stock-bulk {
+  margin: -4px 0 12px;
+  font-size: 13px;
+}
+.stock-page .stock-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stock-page .stock-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.stock-page .stock-card .stock-card-action {
+  margin-top: auto;
+}
+.stock-page .stock-card .stock-thumb.is-large {
+  align-self: stretch;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+.stock-page .stock-card.is-held .stock-thumb.is-large {
+  box-shadow: 0 0 0 2px var(--ok, #2f6b4a);
+  border-color: transparent;
+}
+.stock-page .stock-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.stock-page .stock-card-note {
+  font-size: 12px;
+}
+.stock-page .stock-card-action {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--pill, 999px);
+  font-size: 13px;
+}
+.stock-page .stock-card-action.is-add {
+  border: 1px solid var(--mikado, #1a3f8e);
+  background: var(--mikado, #1a3f8e);
+  color: #fff;
+}
+.stock-page .stock-card-action.is-add:hover {
+  background: var(--mikado-hover, #15336f);
+}
+.stock-page .stock-card-action.is-remove {
+  border: 1px solid var(--line-strong, #c6c6c0);
+  background: #fff;
+  color: var(--ink-2, #3f3f3b);
+}
+.stock-page .stock-card-action.is-remove:hover {
+  border-color: var(--danger, #b42318);
+  color: var(--danger, #b42318);
+  background: #fff;
+}
+.stock-page .stock-toast:empty {
+  display: none;
+}
+.stock-page .stock-toast {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 16px auto 0;
+  padding: 10px 16px;
+  border-radius: var(--pill, 999px);
+  background: #16181a;
+  color: #fff;
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .stock-page .stock-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+  .stock-page .stock-tabs button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .stock-page .stock-card-action {
+    justify-self: stretch;
+    padding: 0 6px;
+  }
+}

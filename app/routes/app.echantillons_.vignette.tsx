@@ -4,6 +4,7 @@ import { stockThumbs } from "../services/sample-stock.server";
 import { norm } from "../domain/sample-stock";
 import { sized } from "../components/catalog/image";
 import { VITRA_IMAGE, vitraSwatch } from "../domain/vitra-materials";
+import { FERMOB_IMAGE, fermobSwatch } from "../domain/fermob-colours";
 
 // Vignette d'un échantillon (13/12/2026). Vitra : la photo de l'échantillon
 // dans sa bibliothèque couleurs et matières, jamais un meuble (Cyril). Autres
@@ -18,12 +19,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const model = (url.searchParams.get("modele") || "").slice(0, 150);
   const finish = (url.searchParams.get("finition") || "").slice(0, 200);
   if (!vendor || !finish) return new Response(null, { status: 404 });
-  if (norm(vendor) === "vitra") {
+  const brand = norm(vendor);
+  if (brand === "vitra" || brand === "fermob") {
     const group = (url.searchParams.get("groupe") || "").slice(0, 120);
-    const img = vitraSwatch(model, finish, group);
-    return VITRA_IMAGE.test(img)
+    const img = brand === "vitra" ? vitraSwatch(model, finish, group) : fermobSwatch(finish);
+    return VITRA_IMAGE.test(img) || FERMOB_IMAGE.test(img)
       ? new Response(null, { status: 302, headers: { Location: img, "Cache-Control": "private, max-age=86400" } })
-      : new Response(null, { status: 404, headers: { "Cache-Control": "private, max-age=3600" } });
+      : new Response(null, { status: 404, headers: { "Cache-Control": "private, max-age=600" } });
   }
   if (!model) return new Response(null, { status: 404 });
   const thumbs = await stockThumbs(c.admin, vendor, model).catch(() => null);
@@ -31,7 +33,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!img)
     return new Response(null, {
       status: 404,
-      headers: { "Cache-Control": thumbs ? "private, max-age=3600" : "no-store" },
+      headers: { "Cache-Control": thumbs ? "private, max-age=600" : "no-store" },
     });
   return new Response(null, {
     status: 302,
