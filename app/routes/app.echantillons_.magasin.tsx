@@ -243,13 +243,12 @@ function SampleCard({
         <label className="stock-switch">
           <input
             type="checkbox"
-            role="switch"
             checked={held}
             onChange={onToggle}
-            aria-label={`${r.model ? `${r.model} ` : ""}${name} au magasin`}
+            aria-label={`J'ai ${r.model ? `${r.model} ` : ""}${name}`}
           />
-          <span className="stock-switch-track" aria-hidden="true" />
-          <span className="stock-switch-text">{held ? "Au magasin" : "Pas au magasin"}</span>
+          <span className="stock-switch-box" aria-hidden="true" />
+          <span className="stock-switch-text">Je l'ai</span>
         </label>
       )}
     </li>
@@ -287,7 +286,7 @@ function AdminList({ d }: { d: AdminData }) {
     fd.set("items", JSON.stringify([{ model: r.model, finish: r.finish, group: r.group, kind: r.kind }]));
     fetcher.submit(fd, { method: "post" });
     const one = `${r.model && r.finish !== "—" ? `${r.model} · ` : ""}${label(r)}`;
-    setToast(on ? `${one} : au magasin. Enregistré.` : `${one} : pas au magasin. Enregistré.`);
+    setToast(on ? `${one} coché. Enregistré.` : `${one} décoché. Enregistré.`);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 3500);
   };
@@ -317,11 +316,11 @@ function AdminList({ d }: { d: AdminData }) {
     <main className="workspace stock-page stock-admin">
       <header className="list-header">
         <div>
-          <h1>Échantillons au magasin</h1>
+          <h1>Mes échantillons</h1>
           <p className="muted">
-            Tous les échantillons de la marque, chacun marqué « Au magasin »
-            ou « Pas au magasin ». L'interrupteur change l'état et
-            l'enregistre aussitôt. Les architectes voient ceux au magasin.
+            Tous les échantillons de la marque. Cochez ceux que vous avez, au fil
+            des arrivées : chaque case s'enregistre aussitôt. Les architectes
+            voient ceux qui sont cochés.
           </p>
         </div>
         <Link to="/app/echantillons" className="button">
@@ -339,7 +338,7 @@ function AdminList({ d }: { d: AdminData }) {
             {d.vendors.map((v) => (
               <option key={v.name} value={v.name}>
                 {v.name}
-                {v.count ? ` (${v.count} au magasin)` : ""}
+                {v.count ? ` (${v.count} cochés)` : ""}
               </option>
             ))}
           </select>
@@ -361,8 +360,8 @@ function AdminList({ d }: { d: AdminData }) {
         {(
           [
             ["all", "Tous", d.list.length + d.manual.length],
-            ["held", "Au magasin", heldCount],
-            ["off", "Pas au magasin", offCount],
+            ["held", "Je les ai", heldCount],
+            ["off", "Je ne les ai pas", offCount],
           ] as const
         ).map(([v, t, n]) => (
           <button
@@ -436,9 +435,9 @@ function AdminList({ d }: { d: AdminData }) {
             {q
               ? `Rien ne correspond à « ${q} ».`
               : filter === "held"
-                ? `Aucun échantillon ${d.vendor} au magasin pour l'instant.`
+                ? `Aucun échantillon ${d.vendor} coché pour l'instant.`
                 : filter === "off"
-                  ? `Tout le catalogue ${d.vendor} est au magasin.`
+                  ? `Tout le catalogue ${d.vendor} est coché.`
                   : `Aucun échantillon proposé pour ${d.vendor}.`}
           </p>
         </section>
@@ -457,7 +456,7 @@ function AdminList({ d }: { d: AdminData }) {
                   <span className="muted">
                     {(() => {
                       const all = d.list.filter((r) => (r.group || r.model || "Finitions") === group);
-                      return `${all.filter((r) => held.has(k(r))).length} sur ${all.length} au magasin`;
+                      return `${all.filter((r) => held.has(k(r))).length} sur ${all.length} cochés`;
                     })()}
                   </span>
                 </summary>
