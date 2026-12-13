@@ -11,11 +11,10 @@ import {
   useNavigation,
   useSubmit,
   type ActionFunctionArgs,
-  redirect,
   type LoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
-import { canCreateQuotes, context, ownerScope } from "../services/context.server";
+import { catalogReadOnly, context, ownerScope } from "../services/context.server";
 import {
   currentQuotePanel,
   quotePanel,
@@ -59,8 +58,9 @@ export const meta = ({ location }: { location: { search: string } }) => {
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  // Compte Mikado Deco : tableau de bord seul, sans catalogue (Cyril, 02/12/2026).
-  if (!canCreateQuotes(c)) throw redirect("/app");
+  // Compte Mikado Deco : catalogue en consultation, sans devis ouvert ni
+  // ajout rapide (Cyril, 13/12/2026).
+  const readOnly = catalogReadOnly(c);
   const u = new URL(request.url),
     filters = {
       vendors: [...new Set(u.searchParams.getAll("marque"))]
@@ -127,8 +127,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       page || browse
         ? null
         : brandFamilies(c.admin, filters.vendors, filters.rayon, filters.enStock).catch(() => []),
-      page ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
-      page
+      page || readOnly ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
+      page || readOnly
         ? null
         : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
       page || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
@@ -185,6 +185,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
 // Choisir le devis sur lequel on travaille depuis le catalogue (ou le fermer).
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
+  if (catalogReadOnly(c))
+    return { ok: false, error: "Le compte Mikado Deco consulte le catalogue sans devis." };
   const form = await readForm(request);
   if (form.get("intent") === "close")
     return data({ ok: true }, { headers: { "Set-Cookie": await rememberQuote(null) } });

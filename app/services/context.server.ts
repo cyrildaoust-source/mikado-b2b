@@ -135,6 +135,15 @@ export function canCreateQuotes(c: Context) {
   return c.user?.role !== "admin";
 }
 
+/**
+ * Catalogue en consultation : le compte Mikado Deco parcourt le catalogue et
+ * ses fiches (Cyril, 13/12/2026), sans devis ouvert ni ajout, puisqu'il n'en
+ * crée pas. Les comptes qui créent des devis gardent tout.
+ */
+export function catalogReadOnly(c: Context) {
+  return !canCreateQuotes(c);
+}
+
 export function requireCanCreateQuotes(c: Context) {
   if (!canCreateQuotes(c))
     throw new Response(
