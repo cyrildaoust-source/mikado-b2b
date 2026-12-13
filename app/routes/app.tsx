@@ -34,6 +34,8 @@ import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
+import { useT } from "../i18n/react";
+import { LangSwitch } from "../components/LangSwitch";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -107,16 +109,17 @@ export default function App() {
  */
 function PresentationBar() {
   const { pathname } = useLocation();
+  const { t } = useT();
   return (
     <header className="presentation-bar" role="banner">
-      <span className="presentation-mark">Mode présentation</span>
+      <span className="presentation-mark">{t("Mode présentation")}</span>
       <span className="muted">
-        Prix publics seulement · ni prix d'achat, ni remise, ni autres clients
+        {t("Prix publics seulement · ni prix d'achat, ni remise, ni autres clients")}
       </span>
-      <nav aria-label="Pages ouvertes">
-        <NavLink to="/app/catalogue">Catalogue</NavLink>
-        <NavLink to="/app/marques">Marques</NavLink>
-        <NavLink to="/app/selection">Sélection</NavLink>
+      <nav aria-label={t("Pages ouvertes")}>
+        <NavLink to="/app/catalogue">{t("Catalogue")}</NavLink>
+        <NavLink to="/app/marques">{t("Marques")}</NavLink>
+        <NavLink to="/app/selection">{t("Sélection")}</NavLink>
       </nav>
       <Form
         method="post"
@@ -127,9 +130,9 @@ function PresentationBar() {
         <input type="hidden" name="next" value={pathname} />
         <label className="check">
           <input type="checkbox" name="confirm" required />
-          Le client ne voit plus l'écran
+          {t("Le client ne voit plus l'écran")}
         </label>
-        <button>Quitter la présentation</button>
+        <button>{t("Quitter la présentation")}</button>
       </Form>
     </header>
   );
@@ -138,17 +141,19 @@ function PresentationBar() {
 /** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
  * application. Le détail est dans « Mon compte ». */
 function ProFooter({ vat }: { vat: string }) {
+  const { t } = useT();
   return (
     <footer className="pro-footer">
       <span>
-        Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · TVA ${vat}` : ""}
+        Mikado Deco · Rue du Doyenné 75, 1180 Uccle{vat ? ` · ${t("TVA")} ${vat}` : ""}
       </span>
       <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
-      <a href="/conditions">Conditions d'utilisation</a>
-      <a href="/mentions-legales">Mentions légales</a>
+      <a href="/conditions">{t("Conditions d'utilisation")}</a>
+      <a href="/mentions-legales">{t("Mentions légales")}</a>
       <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
-        Conditions de vente
+        {t("Conditions de vente")}
       </a>
+      <LangSwitch />
     </footer>
   );
 }
@@ -226,6 +231,7 @@ function AccountMenu({
   // 08/12/2026).
   const menu = useRef<HTMLDetailsElement>(null);
   const { pathname, search } = useLocation();
+  const { t } = useT();
   useEffect(() => {
     if (menu.current) menu.current.open = false;
   }, [pathname, search]);
@@ -244,7 +250,7 @@ function AccountMenu({
     return (
       <div className="account-menu account-static">
         {account ? (
-          <Link to="/app/compte" className={cls} title={`${user.name} · Mon compte`}>
+          <Link to="/app/compte" className={cls} title={`${user.name} · ${t("Mon compte")}`}>
             {identity}
           </Link>
         ) : (
@@ -273,11 +279,12 @@ function AccountMenu({
         }}
       >
         <div className="account-menu-links">
-          {account && <Link to="/app/compte">Mon compte</Link>}
+          {account && <Link to="/app/compte">{t("Mon compte")}</Link>}
           <SwitchView user={user} />
           <Form method="post" action="/deconnexion">
-            <button>Se déconnecter</button>
+            <button>{t("Se déconnecter")}</button>
           </Form>
+          <LangSwitch />
         </div>
       </div>
     </details>
@@ -292,10 +299,11 @@ type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true }
  * architecte, dans le menu du compte.
  */
 function SwitchView({ user }: { user: NavUser }) {
+  const { t } = useT();
   if (!user || (user.role !== "admin" && !user.fromAdmin)) return null;
   return (
     <Form method="post" action="/app/changer-de-vue">
-      <button>{user.fromAdmin ? "Revenir à l'administration" : "Ouvrir le compte architecte"}</button>
+      <button>{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</button>
     </Form>
   );
 }
@@ -392,6 +400,7 @@ function ProNav({
 }) {
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
+  const { t } = useT();
   const admin = user?.role === "admin";
   // Grand écran : barre latérale sombre comme l'admin Shopify (Cyril,
   // 07/12/2026), ouverte ou réduite aux icônes d'un clic (logo ou bouton du
@@ -483,12 +492,12 @@ function ProNav({
   }, [open]);
   useMenus();
   const ahead = useNavPrefetch();
-  const account = demo ? "Mode local · catalogue fictif" : user?.name;
+  const account = demo ? t("Mode local · catalogue fictif") : user?.name;
   return (
     <nav
       ref={navRef}
       className={`pro-nav${open ? " menu-open" : ""}${collapsed ? " is-collapsed" : ""}`}
-      aria-label="Navigation principale"
+      aria-label={t("Navigation principale")}
       {...ahead.handlers}
     >
       {ahead.links}
@@ -496,8 +505,8 @@ function ProNav({
         <button
           type="button"
           className="pro-brand nav-expand"
-          aria-label={`${APP_NAME}, ouvrir le menu`}
-          title="Ouvrir le menu"
+          aria-label={`${APP_NAME}, ${t("ouvrir le menu")}`}
+          title={t("Ouvrir le menu")}
           onClick={() => collapse(false)}
         >
           <span className="mk-wordmark">{APP_NAME}</span>
@@ -507,7 +516,7 @@ function ProNav({
           to="/app"
           end
           className="pro-brand"
-          aria-label={`${APP_NAME} : accueil`}
+          aria-label={`${APP_NAME} : ${t("accueil")}`}
         >
           <span className="mk-wordmark">{APP_NAME}</span>
         </NavLink>
@@ -516,8 +525,8 @@ function ProNav({
         <button
           type="button"
           className="nav-collapse"
-          aria-label="Réduire le menu aux icônes"
-          title="Réduire le menu aux icônes"
+          aria-label={t("Réduire le menu aux icônes")}
+          title={t("Réduire le menu aux icônes")}
           onClick={() => collapse(true)}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -527,52 +536,52 @@ function ProNav({
         </button>
       )}
       <div className="pro-nav-links" id="pro-nav-links">
-        <NavLink to="/app" end title="Accueil" className={() => (here === "/app" ? "active" : undefined)}>
+        <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
           </svg>
-          <span className="nav-label">Accueil</span>
+          <span className="nav-label">{t("Accueil")}</span>
         </NavLink>
         <NavLink
           to="/app/devis"
-          title={admin ? "Devis" : "Mes devis"}
+          title={admin ? t("Devis") : t("Mes devis")}
           className={() => (within("/app/devis", "/app/quotes") ? "active" : undefined)}
         >
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
             <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
           </svg>
-          <span className="nav-label">{admin ? "Devis" : "Mes devis"}</span>
+          <span className="nav-label">{admin ? t("Devis") : t("Mes devis")}</span>
         </NavLink>
         {/* Carnets libres (Cyril, 10/12/2026) : des notes prises à la volée,
             rattachées à un projet plus tard, ou jamais. */}
         {canQuote && (
           <NavLink
             to="/app/carnets"
-            title="Carnets"
+            title={t("Carnets")}
             className={() => (within("/app/carnets") ? "active" : undefined)}
           >
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3.5 1.5h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8z" />
               <path d="M3.5 1.5v13M2 4.5h3M2 8h3M2 11.5h3M7 5h3.5" />
             </svg>
-            <span className="nav-label">Carnets</span>
+            <span className="nav-label">{t("Carnets")}</span>
           </NavLink>
         )}
         {/* Visite au showroom d'Uccle depuis un devis (11/12/2026). */}
         {canQuote && SHOWROOM_ENABLED && (
-          <NavLink to="/app/showroom" title="Showroom" className={() => (within("/app/showroom") ? "active" : undefined)}>
+          <NavLink to="/app/showroom" title={t("Showroom")} className={() => (within("/app/showroom") ? "active" : undefined)}>
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
             </svg>
-            <span className="nav-label">Showroom</span>
+            <span className="nav-label">{t("Showroom")}</span>
           </NavLink>
         )}
         {admin && (
           <>
             <NavLink
               to="/app/commandes"
-              title="Commandes"
+              title={t("Commandes")}
               className={() =>
                 within("/app/commandes")
                   ? "active"
@@ -585,11 +594,11 @@ function ProNav({
                 <path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z" />
                 <path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7" />
               </svg>
-              <span className="nav-label">Commandes</span>
+              <span className="nav-label">{t("Commandes")}</span>
             </NavLink>
             {within("/app/commandes", "/app/a-facturer") && (
-              <NavSub aria-label="Commandes">
-                <NavLink to="/app/a-facturer" className={() => (within("/app/a-facturer") ? "active" : undefined)}>À facturer</NavLink>
+              <NavSub aria-label={t("Commandes")}>
+                <NavLink to="/app/a-facturer" className={() => (within("/app/a-facturer") ? "active" : undefined)}>{t("À facturer")}</NavLink>
               </NavSub>
             )}
           </>
@@ -599,7 +608,7 @@ function ProNav({
         {(canQuote || admin) && (
           <NavLink
             to="/app/catalogue"
-            title="Catalogue"
+            title={t("Catalogue")}
             className={() =>
               within("/app/catalogue") && !inShelf
                 ? "active"
@@ -614,51 +623,51 @@ function ProNav({
               <rect x="2" y="9" width="5" height="5" rx="1" />
               <rect x="9" y="9" width="5" height="5" rx="1" />
             </svg>
-            <span className="nav-label">Catalogue</span>
+            <span className="nav-label">{t("Catalogue")}</span>
           </NavLink>
         )}
         {user && (within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))) && (
-          <NavSub aria-label="Catalogue">
+          <NavSub aria-label={t("Catalogue")}>
             {/* Ordre voulu par Cyril (11/12/2026) : Marques, Sélection, puis les
                 pièces détachées plus bas. Mobilier, Luminaires et Objets sont des
                 onglets du catalogue ; « En stock » est une case de ses filtres. */}
-            <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>Marques</NavLink>
-            {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>Sélection</NavLink>}
-            {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>Échantillons</NavLink>}
-            {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>Matières</NavLink>}
-            {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>Pièces détachées</NavLink>}
+            <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>{t("Marques")}</NavLink>
+            {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>{t("Sélection")}</NavLink>}
+            {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>{t("Échantillons")}</NavLink>}
+            {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>{t("Matières")}</NavLink>}
+            {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
           </NavSub>
         )}
         {admin && (
           <>
-            <span className="nav-section">Gestion</span>
-            <NavLink to="/app/echantillons" title="Échantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>
+            <span className="nav-section">{t("Gestion")}</span>
+            <NavLink to="/app/echantillons" title={t("Échantillons")} className={() => (within("/app/echantillons") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="2" y="5" width="8" height="9" rx="1" />
                 <path d="M5 5V2.5h9V12h-4" />
               </svg>
-              <span className="nav-label">Échantillons</span>
+              <span className="nav-label">{t("Échantillons")}</span>
             </NavLink>
             {SHOWROOM_ENABLED && (
-              <NavLink to="/app/showroom" title="Visites" className={() => (within("/app/showroom") ? "active" : undefined)}>
+              <NavLink to="/app/showroom" title={t("Visites")} className={() => (within("/app/showroom") ? "active" : undefined)}>
                 <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
                 </svg>
-                <span className="nav-label">Visites</span>
+                <span className="nav-label">{t("Visites")}</span>
               </NavLink>
             )}
-            <NavLink to="/app/activite" title="Activité" className={() => (within("/app/activite") ? "active" : undefined)}>
+            <NavLink to="/app/activite" title={t("Activité")} className={() => (within("/app/activite") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />
               </svg>
-              <span className="nav-label">Activité</span>
+              <span className="nav-label">{t("Activité")}</span>
             </NavLink>
-            <NavLink to="/app/utilisateurs" title="Accès" className={() => (within("/app/utilisateurs") ? "active" : undefined)}>
+            <NavLink to="/app/utilisateurs" title={t("Accès")} className={() => (within("/app/utilisateurs") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="6" cy="5.5" r="2.5" />
                 <path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6" />
               </svg>
-              <span className="nav-label">Accès</span>
+              <span className="nav-label">{t("Accès")}</span>
             </NavLink>
             <NavLink to="/app/parrainage" title="Parrainage" className={() => (within("/app/parrainage") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -685,7 +694,7 @@ function ProNav({
           <>
             <NavLink
               to="/app/compte"
-              title="Mon compte"
+              title={t("Mon compte")}
               className={() =>
                 within("/app/compte", "/app/cabinet", "/app/pratique") ? "nav-account active" : "nav-account"
               }
@@ -694,15 +703,15 @@ function ProNav({
                 <circle cx="8" cy="5.5" r="2.75" />
                 <path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75" />
               </svg>
-              <span className="nav-label">Mon compte</span>
+              <span className="nav-label">{t("Mon compte")}</span>
             </NavLink>
             {within("/app/compte", "/app/cabinet", "/app/pratique") && (
-              <NavSub aria-label="Mon compte">
+              <NavSub aria-label={t("Mon compte")}>
                 <NavLink to="/app/compte" end className={() => (within("/app/compte") ? "active" : undefined)}>
-                  Profil
+                  {t("Profil")}
                 </NavLink>
-                <NavLink to="/app/cabinet" className={() => (within("/app/cabinet") ? "active" : undefined)}>Mon bureau</NavLink>
-                <NavLink to="/app/pratique" className={() => (within("/app/pratique") ? "active" : undefined)}>Ma pratique</NavLink>
+                <NavLink to="/app/cabinet" className={() => (within("/app/cabinet") ? "active" : undefined)}>{t("Mon bureau")}</NavLink>
+                <NavLink to="/app/pratique" className={() => (within("/app/pratique") ? "active" : undefined)}>{t("Ma pratique")}</NavLink>
               </NavSub>
             )}
           </>
@@ -713,18 +722,19 @@ function ProNav({
             {!demo && <SwitchView user={user} />}
             {!demo && (
               <Form method="post" action="/deconnexion">
-                <button>Se déconnecter</button>
+                <button>{t("Se déconnecter")}</button>
               </Form>
             )}
+            <LangSwitch />
           </div>
         )}
       </div>
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button aria-label="Nouveau devis" disabled={creating}>
+            <button aria-label={t("Nouveau devis")} disabled={creating}>
               <span>
-                Nouveau<span className="nav-new-suffix"> devis</span>
+                {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
             </button>
           </Form>
@@ -744,7 +754,7 @@ function ProNav({
           aria-controls="pro-nav-links"
           onClick={() => setOpen(!open)}
         >
-          {open ? "Fermer" : "Menu"}
+          {open ? t("Fermer") : t("Menu")}
         </button>
       </div>
       {open && (
@@ -827,6 +837,7 @@ export function ErrorBoundary() {
  * elle peut s'afficher, et deux chemins ramènent au travail. */
 function ErrorPage({ error }: { error: unknown }) {
   const app = useRouteLoaderData<typeof loader>("routes/app");
+  const { t } = useT();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const track = !!app?.track;
   // Suivi : une page d'erreur montre où l'architecte a buté.
@@ -844,23 +855,23 @@ function ErrorPage({ error }: { error: unknown }) {
       : "";
   const title =
     status === 404
-      ? "Page introuvable"
+      ? t("Page introuvable")
       : status === 403 || status === 401
-        ? "Accès réservé"
-        : "Une erreur est survenue";
+        ? t("Accès réservé")
+        : t("Une erreur est survenue");
   const text =
     status === 404
       ? detail && detail !== "Not Found"
-        ? `${detail}. Il a peut-être été supprimé, ou le lien est incomplet.`
-        : "Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet."
+        ? `${t(detail)}. ${t("Il a peut-être été supprimé, ou le lien est incomplet.")}`
+        : t("Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet.")
       : status === 403 || status === 401
-        ? detail || "Cette page est réservée à Mikado Deco."
-        : "Rechargez la page. Si le problème persiste, prévenez Mikado Pro.";
+        ? t(detail || "Cette page est réservée à Mikado Deco.")
+        : t("Rechargez la page. Si le problème persiste, prévenez Mikado Pro.");
   const body = (
     <main className="workspace error-page">
       <div className="error-card">
         <p className="error-code">
-          {status === 500 ? "Erreur" : `Erreur ${status}`}
+          {status === 500 ? t("Erreur") : t("Erreur {status}", { status })}
         </p>
         <h1>{title}</h1>
         <p>{text}</p>
@@ -869,11 +880,11 @@ function ErrorPage({ error }: { error: unknown }) {
             className="button primary"
             href={app && !app.embedded ? "/app/devis" : "/app"}
           >
-            Voir les devis
+            {t("Voir les devis")}
           </a>
           {app?.canQuote !== false && (
             <a className="button" href="/app/catalogue">
-              Ouvrir le catalogue
+              {t("Ouvrir le catalogue")}
             </a>
           )}
         </div>

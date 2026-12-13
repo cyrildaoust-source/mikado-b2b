@@ -584,4 +584,278 @@ export const en: Record<string, string> = {
     "This field is required.",
   "Vérifiez ce champ.":
     "Check this field.",
+  "Langue":
+    "Language",
+  "Masquer le mot de passe":
+    "Hide password",
+  "Afficher le mot de passe":
+    "Show password",
+  "Masquer":
+    "Hide",
+  "Afficher":
+    "Show",
+  "Ce que ce lien implique":
+    "What this link means",
+  "{host} reçoit de Mikado Pro {REFERRAL_RATE} % de la marchandise HTVA que Mikado Deco vous facture au prix pro, hors livraison et prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de votre accès. Cette commission ne change pas vos prix.":
+    "{host} receives from Mikado Pro {REFERRAL_RATE}% of the goods excl. VAT that Mikado Deco invoices you at trade price, excluding delivery and services, for {REFERRAL_MONTHS} months from the creation of your account. This commission does not change your prices.",
+  "{host} voit votre nom, celui de votre bureau, l'étape de votre accès, les dates de la période et le montant de sa commission, à venir ou acquise. Ni vos devis, ni vos clients, ni vos prix.":
+    "{host} sees your name, your studio's name, the stage of your account, the dates of the period and the amount of their commission, upcoming or earned. Not your quotes, your clients or your prices.",
+  "Vous préférez un accès sans parrain ? {lien}. Une question ou une contestation : écrivez à {lien1}.":
+    "Prefer an account without a referrer? {lien}. A question or a dispute: write to {lien1}.",
+  "Inscrivez-vous ici":
+    "Sign up here",
+  "{el}{host} vous invite{v1}":
+    "{el}{host} invites you{v1}",
+  "Rejoignez {host} sur {APP_NAME}":
+    "Join {host} on {APP_NAME}",
+  "{APP_NAME}, l'outil des architectes":
+    "{APP_NAME}, the tool for architects",
+  "Demande reçue":
+    "Request received",
+  "La suite arrive par e-mail à l'adresse indiquée : le lien pour choisir votre mot de passe, ou la réponse de Mikado Pro si votre bureau a déjà un accès. Pensez aux indésirables.":
+    "Next steps arrive by email at the address given: the link to choose your password, or Mikado Pro's reply if your studio already has an account. Check your spam folder.",
+  "Vous avez déjà un accès, ou rien n'arrive dans quelques minutes ? {lien}, avec la même adresse.":
+    "Already have an account, or nothing arrives within a few minutes? {lien}, with the same address.",
+  "Mot de passe oublié":
+    "Forgotten password",
+  "Créer mon accès":
+    "Create my account",
+  "Gratuit, sans engagement. Avec votre numéro d'entreprise, deux issues possibles.":
+    "Free, with no commitment. With your company number, there are two possible outcomes.",
+  "Tous les champs sont obligatoires, sauf le site web. Votre adresse de livraison n'est pas demandée ici : elle se donne au moment d'une commande.":
+    "All fields are required except the website. Your delivery address is not asked for here: you give it when you place an order.",
+  "Bureau":
+    "Studio",
+  "Le nom qui figure sur vos devis. Indépendant sans nom de bureau ? Indiquez votre prénom et votre nom.":
+    "The name shown on your quotes. Self-employed without a studio name? Enter your first and last name.",
+  "Indiquez le nom de votre bureau, ou votre prénom et votre nom.":
+    "Enter your studio's name, or your first and last name.",
+  "Indiquez le nom de votre bureau en deux lettres au moins.":
+    "Enter your studio's name, at least two letters.",
+  "Numéro de TVA":
+    "VAT number",
+  "{VAT_EXAMPLE}. Il sert à vérifier votre bureau et à vous facturer au prix pro.":
+    "{VAT_EXAMPLE}. It is used to verify your studio and to invoice you at trade price.",
+  "Numéro nouveau chez nous, avec ou sans TVA active : accès ouvert tout de suite, lien par e-mail. Mikado Pro confirme ensuite le bureau ; d'ici là, vous préparez vos devis sans les envoyer.":
+    "Number new to us, with or without active VAT: account opened straight away, link by email. Mikado Pro then confirms the studio; until then, you prepare your quotes without sending them.",
+  "Votre bureau a déjà un accès : demandez à la personne qui l'a créé de vous inviter depuis « Mon bureau ».":
+    "Your studio already has an account: ask the person who created it to invite you from “My studio”.",
+  "Adresse e-mail professionnelle":
+    "Work email address",
+  "{EMAIL_EXAMPLE}. Le lien pour choisir votre mot de passe arrive à cette adresse.":
+    "{EMAIL_EXAMPLE}. The link to choose your password arrives at this address.",
+  "Indiquez votre adresse e-mail professionnelle, comme nom@cabinet.be.":
+    "Enter your work email address, e.g. name@studio.be.",
+  "Téléphone":
+    "Phone",
+  "{PHONE_EXAMPLE}. Pour vous joindre au sujet de votre accès et de vos commandes.":
+    "{PHONE_EXAMPLE}. To reach you about your account and your orders.",
+  "Indiquez votre numéro de téléphone, comme 0470 12 34 56.":
+    "Enter your phone number, e.g. 0470 12 34 56.",
+  "Site web ou Instagram":
+    "Website or Instagram",
+  "Exemple : www.votrebureau.be ou @votrebureau. Pour découvrir votre travail.":
+    "Example: www.yourstudio.be or @yourstudio. So we can discover your work.",
+  "Site web":
+    "Website",
+  "Cochez cette case pour accepter les conditions d'utilisation.":
+    "Tick this box to accept the terms of use.",
+  "J'ai lu et j'accepte les {lien} de Mikado Pro, y compris le suivi de l'utilisation.":
+    "I have read and accept the {lien} of Mikado Pro, including usage tracking.",
+  "conditions d'utilisation":
+    "terms of use",
+  "{length} champs à corriger, signalés en rouge. Vos autres réponses sont gardées.":
+    "{length} fields to correct, marked in red. Your other answers are kept.",
+  "Vérification…":
+    "Checking…",
+  "Déjà un accès ? {lien}":
+    "Already have an account? {lien}",
+  "Se connecter":
+    "Sign in",
+  "Conditions d'utilisation":
+    "Terms of use",
+  "Mentions légales":
+    "Legal notice",
+  "Mode présentation":
+    "Presentation mode",
+  "Prix publics seulement · ni prix d'achat, ni remise, ni autres clients":
+    "Public prices only · no purchase prices, discounts or other clients",
+  "Pages ouvertes":
+    "Available pages",
+  "Catalogue":
+    "Catalogue",
+  "Marques":
+    "Brands",
+  "Sélection":
+    "Selection",
+  "Le client ne voit plus l'écran":
+    "The client can no longer see the screen",
+  "Quitter la présentation":
+    "Leave presentation",
+  "Conditions de vente":
+    "Terms of sale",
+  "Mon compte":
+    "My account",
+  "Se déconnecter":
+    "Sign out",
+  "Revenir à l'administration":
+    "Back to administration",
+  "Ouvrir le compte architecte":
+    "Open the architect account",
+  "Mode local · catalogue fictif":
+    "Local mode · sample catalogue",
+  "Navigation principale":
+    "Main navigation",
+  "ouvrir le menu":
+    "open the menu",
+  "Ouvrir le menu":
+    "Open the menu",
+  "accueil":
+    "home",
+  "Réduire le menu aux icônes":
+    "Collapse the menu to icons",
+  "Accueil":
+    "Home",
+  "Devis":
+    "Quotes",
+  "Mes devis":
+    "My quotes",
+  "Carnets":
+    "Notebooks",
+  "Showroom":
+    "Showroom",
+  "Commandes":
+    "Orders",
+  "À facturer":
+    "To invoice",
+  "Échantillons":
+    "Samples",
+  "Matières":
+    "Materials",
+  "Pièces détachées":
+    "Spare parts",
+  "Gestion":
+    "Management",
+  "Visites":
+    "Visits",
+  "Activité":
+    "Activity",
+  "Profil":
+    "Profile",
+  "Mon bureau":
+    "My studio",
+  "Ma pratique":
+    "My practice",
+  "Nouveau devis":
+    "New quote",
+  "Nouveau":
+    "New",
+  "devis":
+    "quote",
+  "Menu":
+    "Menu",
+  "Accès réservé":
+    "Restricted access",
+  "Il a peut-être été supprimé, ou le lien est incomplet.":
+    "It may have been deleted, or the link is incomplete.",
+  "Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet.":
+    "This address does not lead to any page of the tool. The link may be incomplete.",
+  "Voir les devis":
+    "View quotes",
+  "Ouvrir le catalogue":
+    "Open the catalogue",
+  "Connexion":
+    "Sign in",
+  "E-mail":
+    "Email",
+  "Mot de passe":
+    "Password",
+  "Mot de passe oublié ?":
+    "Forgotten your password?",
+  "Connexion…":
+    "Signing in…",
+  "Pas encore d'accès ?":
+    "No account yet?",
+  "Mikado Deco suit l'utilisation de l'outil pour l'améliorer.":
+    "Mikado Deco tracks use of the tool to improve it.",
+  "Invitation":
+    "Invitation",
+  "Bienvenue {name}":
+    "Welcome {name}",
+  "Choisissez votre mot de passe pour {email}. Les deux champs sont obligatoires.":
+    "Choose your password for {email}. Both fields are required.",
+  "10 caractères au moins. Une phrase courte se retient mieux, par exemple « Salon bleu 2027 ».":
+    "At least 10 characters. A short phrase is easier to remember, for example “Blue lounge 2027”.",
+  "Choisissez un mot de passe de 10 caractères au moins.":
+    "Choose a password of at least 10 characters.",
+  "Ajoutez des caractères : 10 au moins.":
+    "Add characters: at least 10.",
+  "Confirmer le mot de passe":
+    "Confirm password",
+  "Le même mot de passe, une seconde fois.":
+    "The same password, a second time.",
+  "Retapez votre mot de passe pour le confirmer.":
+    "Type your password again to confirm it.",
+  "Retapez le même mot de passe que dans le premier champ.":
+    "Type the same password as in the first field.",
+  "Ouverture…":
+    "Opening…",
+  "Ouvrir mon accès":
+    "Open my account",
+  "En ouvrant votre accès, vous acceptez les {lien}, dont le suivi de votre utilisation de l'outil par Mikado Deco.":
+    "By opening your account, you accept the {lien}, including Mikado Deco tracking your use of the tool.",
+  "Lien expiré":
+    "Link expired",
+  "Ce lien a déjà servi ou n'est plus valable.":
+    "This link has already been used or is no longer valid.",
+  "Demande transmise. Si cette adresse attend une invitation, la personne qui gère votre bureau, ou Mikado Deco, est prévenue et pourra vous en renvoyer une. Vous pouvez aussi écrire à {lien}.":
+    "Request sent. If this address is waiting for an invitation, the person who manages your studio, or Mikado Deco, has been notified and can send you a new one. You can also write to {lien}.",
+  "Votre adresse e-mail professionnelle":
+    "Your work email address",
+  "L'adresse à laquelle l'invitation vous était destinée, par exemple nom@cabinet.be.":
+    "The address the invitation was meant for, for example name@studio.be.",
+  "Indiquez votre adresse e-mail, comme nom@cabinet.be.":
+    "Enter your email address, e.g. name@studio.be.",
+  "Demander une nouvelle invitation":
+    "Ask for a new invitation",
+  "Vous avez déjà choisi votre mot de passe ? {lien} ou utilisez {lien1}.":
+    "Already chosen your password? {lien} or use {lien1}.",
+  "Connectez-vous":
+    "Sign in",
+  "Vérifiez vos e-mails":
+    "Check your email",
+  "Si un accès pro existe pour {gras}, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe. Le lien vaut une heure.":
+    "If a trade account exists for {gras}, an email has just been sent with a link to choose a new password. The link is valid for one hour.",
+  "Rien reçu après quelques minutes ? Regardez dans les indésirables, ou vérifiez l'adresse et recommencez.":
+    "Nothing after a few minutes? Check your spam folder, or check the address and try again.",
+  "Retour à la connexion":
+    "Back to sign in",
+  "Essayer une autre adresse":
+    "Try another address",
+  "Indiquez l'e-mail de votre accès. Nous vous envoyons un lien pour choisir un nouveau mot de passe.":
+    "Enter your account email. We will send you a link to choose a new password.",
+  "Envoi…":
+    "Sending…",
+  "Recevoir le lien":
+    "Get the link",
+  "Nouveau mot de passe":
+    "New password",
+  "Pour l'accès {email}.":
+    "For the account {email}.",
+  "Nouveau mot de passe (10 caractères au moins)":
+    "New password (at least 10 characters)",
+  "Enregistrer et me connecter":
+    "Save and sign in",
+  "Ce lien a déjà servi ou a dépassé une heure. Demandez-en un nouveau, il arrive en quelques secondes.":
+    "This link has already been used or is more than an hour old. Ask for a new one, it arrives in a few seconds.",
+  "Recevoir un nouveau lien":
+    "Get a new link",
+  "Lien de parrainage inconnu":
+    "Unknown referral link",
+  "Ce lien ne correspond à aucun parrain actif. Vérifiez-le auprès de la personne qui vous l'a envoyé, ou {lien}.":
+    "This link does not match any active referrer. Check it with the person who sent it, or {lien}.",
+  "créez votre accès sans parrain":
+    "create your account without a referrer",
+  "Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la commande et la livraison.":
+    "Choose, price at trade rates, send your quotes. We handle the order and delivery.",
 };

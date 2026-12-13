@@ -7,6 +7,7 @@ import {
   formatShortDate,
   formatStamp,
   translate,
+  translateValue,
   type Lang,
   type Vars,
 } from "./core";
@@ -37,7 +38,13 @@ export function richTranslate(
     i % 2 === 0 ? (
       p
     ) : (
-      <Fragment key={i}>{p in vars ? vars[p] : `{${p}}`}</Fragment>
+      <Fragment key={i}>
+        {p in vars
+          ? typeof vars[p] === "string"
+            ? translateValue(lang, vars[p] as string)
+            : vars[p]
+          : `{${p}}`}
+      </Fragment>
     ),
   );
 }

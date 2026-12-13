@@ -2201,10 +2201,11 @@ dialog::backdrop {
 /* Prénom et nom côte à côte (Cyril, 03/12/2026) */
 .name-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Une colonne quand la carte est trop étroite pour deux libellés (13/12/2026). */
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
 }
-.name-pair > label {
+.name-pair > * {
   min-width: 0;
 }
 @media (max-width: 420px) {

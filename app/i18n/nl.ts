@@ -584,4 +584,278 @@ export const nl: Record<string, string> = {
     "Dit veld is verplicht.",
   "Vérifiez ce champ.":
     "Controleer dit veld.",
+  "Langue":
+    "Taal",
+  "Masquer le mot de passe":
+    "Wachtwoord verbergen",
+  "Afficher le mot de passe":
+    "Wachtwoord tonen",
+  "Masquer":
+    "Verbergen",
+  "Afficher":
+    "Tonen",
+  "Ce que ce lien implique":
+    "Wat deze link inhoudt",
+  "{host} reçoit de Mikado Pro {REFERRAL_RATE} % de la marchandise HTVA que Mikado Deco vous facture au prix pro, hors livraison et prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de votre accès. Cette commission ne change pas vos prix.":
+    "{host} ontvangt van Mikado Pro {REFERRAL_RATE} % van de goederen excl. btw die Mikado Deco u aan pro-prijs factureert, zonder levering en diensten, gedurende {REFERRAL_MONTHS} maanden vanaf het aanmaken van uw toegang. Deze commissie verandert niets aan uw prijzen.",
+  "{host} voit votre nom, celui de votre bureau, l'étape de votre accès, les dates de la période et le montant de sa commission, à venir ou acquise. Ni vos devis, ni vos clients, ni vos prix.":
+    "{host} ziet uw naam, die van uw bureau, de stand van uw toegang, de data van de periode en het bedrag van zijn of haar commissie, toekomstig of verworven. Niet uw offertes, uw klanten of uw prijzen.",
+  "Vous préférez un accès sans parrain ? {lien}. Une question ou une contestation : écrivez à {lien1}.":
+    "Liever een toegang zonder peter of meter? {lien}. Een vraag of betwisting: schrijf naar {lien1}.",
+  "Inscrivez-vous ici":
+    "Schrijf u hier in",
+  "{el}{host} vous invite{v1}":
+    "{el}{host} nodigt u uit{v1}",
+  "Rejoignez {host} sur {APP_NAME}":
+    "Kom bij {host} op {APP_NAME}",
+  "{APP_NAME}, l'outil des architectes":
+    "{APP_NAME}, de tool voor architecten",
+  "Demande reçue":
+    "Aanvraag ontvangen",
+  "La suite arrive par e-mail à l'adresse indiquée : le lien pour choisir votre mot de passe, ou la réponse de Mikado Pro si votre bureau a déjà un accès. Pensez aux indésirables.":
+    "Het vervolg komt per e-mail op het opgegeven adres: de link om uw wachtwoord te kiezen, of het antwoord van Mikado Pro als uw bureau al een toegang heeft. Kijk ook bij de ongewenste e-mail.",
+  "Vous avez déjà un accès, ou rien n'arrive dans quelques minutes ? {lien}, avec la même adresse.":
+    "Hebt u al een toegang, of komt er na enkele minuten niets aan? {lien}, met hetzelfde adres.",
+  "Mot de passe oublié":
+    "Wachtwoord vergeten",
+  "Créer mon accès":
+    "Mijn toegang aanmaken",
+  "Gratuit, sans engagement. Avec votre numéro d'entreprise, deux issues possibles.":
+    "Gratis, vrijblijvend. Met uw ondernemingsnummer zijn er twee mogelijkheden.",
+  "Tous les champs sont obligatoires, sauf le site web. Votre adresse de livraison n'est pas demandée ici : elle se donne au moment d'une commande.":
+    "Alle velden zijn verplicht, behalve de website. Uw leveringsadres wordt hier niet gevraagd: dat geeft u op bij een bestelling.",
+  "Bureau":
+    "Bureau",
+  "Le nom qui figure sur vos devis. Indépendant sans nom de bureau ? Indiquez votre prénom et votre nom.":
+    "De naam die op uw offertes staat. Zelfstandige zonder bureaunaam? Vul uw voornaam en naam in.",
+  "Indiquez le nom de votre bureau, ou votre prénom et votre nom.":
+    "Vul de naam van uw bureau in, of uw voornaam en naam.",
+  "Indiquez le nom de votre bureau en deux lettres au moins.":
+    "Vul de naam van uw bureau in, minstens twee letters.",
+  "Numéro de TVA":
+    "Btw-nummer",
+  "{VAT_EXAMPLE}. Il sert à vérifier votre bureau et à vous facturer au prix pro.":
+    "{VAT_EXAMPLE}. Het dient om uw bureau te controleren en u aan pro-prijs te factureren.",
+  "Numéro nouveau chez nous, avec ou sans TVA active : accès ouvert tout de suite, lien par e-mail. Mikado Pro confirme ensuite le bureau ; d'ici là, vous préparez vos devis sans les envoyer.":
+    "Nummer nieuw bij ons, met of zonder actieve btw: toegang meteen geopend, link per e-mail. Mikado Pro bevestigt daarna het bureau; tot dan maakt u uw offertes op zonder ze te versturen.",
+  "Votre bureau a déjà un accès : demandez à la personne qui l'a créé de vous inviter depuis « Mon bureau ».":
+    "Uw bureau heeft al een toegang: vraag de persoon die hem aanmaakte om u uit te nodigen via « Mijn bureau ».",
+  "Adresse e-mail professionnelle":
+    "Professioneel e-mailadres",
+  "{EMAIL_EXAMPLE}. Le lien pour choisir votre mot de passe arrive à cette adresse.":
+    "{EMAIL_EXAMPLE}. De link om uw wachtwoord te kiezen komt op dit adres aan.",
+  "Indiquez votre adresse e-mail professionnelle, comme nom@cabinet.be.":
+    "Vul uw professioneel e-mailadres in, bv. naam@bureau.be.",
+  "Téléphone":
+    "Telefoon",
+  "{PHONE_EXAMPLE}. Pour vous joindre au sujet de votre accès et de vos commandes.":
+    "{PHONE_EXAMPLE}. Om u te bereiken over uw toegang en uw bestellingen.",
+  "Indiquez votre numéro de téléphone, comme 0470 12 34 56.":
+    "Vul uw telefoonnummer in, bv. 0470 12 34 56.",
+  "Site web ou Instagram":
+    "Website of Instagram",
+  "Exemple : www.votrebureau.be ou @votrebureau. Pour découvrir votre travail.":
+    "Voorbeeld: www.uwbureau.be of @uwbureau. Om uw werk te leren kennen.",
+  "Site web":
+    "Website",
+  "Cochez cette case pour accepter les conditions d'utilisation.":
+    "Vink dit vakje aan om de gebruiksvoorwaarden te aanvaarden.",
+  "J'ai lu et j'accepte les {lien} de Mikado Pro, y compris le suivi de l'utilisation.":
+    "Ik heb de {lien} van Mikado Pro gelezen en aanvaard ze, met inbegrip van de opvolging van het gebruik.",
+  "conditions d'utilisation":
+    "gebruiksvoorwaarden",
+  "{length} champs à corriger, signalés en rouge. Vos autres réponses sont gardées.":
+    "{length} velden te verbeteren, in het rood aangeduid. Uw andere antwoorden blijven bewaard.",
+  "Vérification…":
+    "Controleren…",
+  "Déjà un accès ? {lien}":
+    "Al een toegang? {lien}",
+  "Se connecter":
+    "Aanmelden",
+  "Conditions d'utilisation":
+    "Gebruiksvoorwaarden",
+  "Mentions légales":
+    "Wettelijke vermeldingen",
+  "Mode présentation":
+    "Presentatiemodus",
+  "Prix publics seulement · ni prix d'achat, ni remise, ni autres clients":
+    "Alleen publieksprijzen · geen aankoopprijzen, kortingen of andere klanten",
+  "Pages ouvertes":
+    "Open pagina's",
+  "Catalogue":
+    "Catalogus",
+  "Marques":
+    "Merken",
+  "Sélection":
+    "Selectie",
+  "Le client ne voit plus l'écran":
+    "De klant ziet het scherm niet meer",
+  "Quitter la présentation":
+    "Presentatie verlaten",
+  "Conditions de vente":
+    "Verkoopvoorwaarden",
+  "Mon compte":
+    "Mijn account",
+  "Se déconnecter":
+    "Afmelden",
+  "Revenir à l'administration":
+    "Terug naar het beheer",
+  "Ouvrir le compte architecte":
+    "Architectenaccount openen",
+  "Mode local · catalogue fictif":
+    "Lokale modus · fictieve catalogus",
+  "Navigation principale":
+    "Hoofdnavigatie",
+  "ouvrir le menu":
+    "menu openen",
+  "Ouvrir le menu":
+    "Menu openen",
+  "accueil":
+    "start",
+  "Réduire le menu aux icônes":
+    "Menu tot pictogrammen beperken",
+  "Accueil":
+    "Start",
+  "Devis":
+    "Offertes",
+  "Mes devis":
+    "Mijn offertes",
+  "Carnets":
+    "Notitieboeken",
+  "Showroom":
+    "Showroom",
+  "Commandes":
+    "Bestellingen",
+  "À facturer":
+    "Te factureren",
+  "Échantillons":
+    "Stalen",
+  "Matières":
+    "Materialen",
+  "Pièces détachées":
+    "Wisselstukken",
+  "Gestion":
+    "Beheer",
+  "Visites":
+    "Bezoeken",
+  "Activité":
+    "Activiteit",
+  "Profil":
+    "Profiel",
+  "Mon bureau":
+    "Mijn bureau",
+  "Ma pratique":
+    "Mijn praktijk",
+  "Nouveau devis":
+    "Nieuwe offerte",
+  "Nouveau":
+    "Nieuwe",
+  "devis":
+    "offerte",
+  "Menu":
+    "Menu",
+  "Accès réservé":
+    "Toegang voorbehouden",
+  "Il a peut-être été supprimé, ou le lien est incomplet.":
+    "Misschien werd het verwijderd, of is de link onvolledig.",
+  "Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet.":
+    "Dit adres leidt naar geen enkele pagina van de tool. Misschien is de link onvolledig.",
+  "Voir les devis":
+    "Offertes bekijken",
+  "Ouvrir le catalogue":
+    "Catalogus openen",
+  "Connexion":
+    "Aanmelden",
+  "E-mail":
+    "E-mail",
+  "Mot de passe":
+    "Wachtwoord",
+  "Mot de passe oublié ?":
+    "Wachtwoord vergeten?",
+  "Connexion…":
+    "Aanmelden…",
+  "Pas encore d'accès ?":
+    "Nog geen toegang?",
+  "Mikado Deco suit l'utilisation de l'outil pour l'améliorer.":
+    "Mikado Deco volgt het gebruik van de tool op om hem te verbeteren.",
+  "Invitation":
+    "Uitnodiging",
+  "Bienvenue {name}":
+    "Welkom {name}",
+  "Choisissez votre mot de passe pour {email}. Les deux champs sont obligatoires.":
+    "Kies uw wachtwoord voor {email}. Beide velden zijn verplicht.",
+  "10 caractères au moins. Une phrase courte se retient mieux, par exemple « Salon bleu 2027 ».":
+    "Minstens 10 tekens. Een korte zin onthoudt u makkelijker, bijvoorbeeld « Blauwe salon 2027 ».",
+  "Choisissez un mot de passe de 10 caractères au moins.":
+    "Kies een wachtwoord van minstens 10 tekens.",
+  "Ajoutez des caractères : 10 au moins.":
+    "Voeg tekens toe: minstens 10.",
+  "Confirmer le mot de passe":
+    "Wachtwoord bevestigen",
+  "Le même mot de passe, une seconde fois.":
+    "Hetzelfde wachtwoord, een tweede keer.",
+  "Retapez votre mot de passe pour le confirmer.":
+    "Typ uw wachtwoord opnieuw om het te bevestigen.",
+  "Retapez le même mot de passe que dans le premier champ.":
+    "Typ hetzelfde wachtwoord als in het eerste veld.",
+  "Ouverture…":
+    "Openen…",
+  "Ouvrir mon accès":
+    "Mijn toegang openen",
+  "En ouvrant votre accès, vous acceptez les {lien}, dont le suivi de votre utilisation de l'outil par Mikado Deco.":
+    "Door uw toegang te openen, aanvaardt u de {lien}, waaronder de opvolging van uw gebruik van de tool door Mikado Deco.",
+  "Lien expiré":
+    "Link verlopen",
+  "Ce lien a déjà servi ou n'est plus valable.":
+    "Deze link werd al gebruikt of is niet meer geldig.",
+  "Demande transmise. Si cette adresse attend une invitation, la personne qui gère votre bureau, ou Mikado Deco, est prévenue et pourra vous en renvoyer une. Vous pouvez aussi écrire à {lien}.":
+    "Aanvraag doorgestuurd. Als dit adres op een uitnodiging wacht, is de persoon die uw bureau beheert, of Mikado Deco, verwittigd en kan u een nieuwe sturen. U kunt ook schrijven naar {lien}.",
+  "Votre adresse e-mail professionnelle":
+    "Uw professioneel e-mailadres",
+  "L'adresse à laquelle l'invitation vous était destinée, par exemple nom@cabinet.be.":
+    "Het adres waarvoor de uitnodiging bestemd was, bijvoorbeeld naam@bureau.be.",
+  "Indiquez votre adresse e-mail, comme nom@cabinet.be.":
+    "Vul uw e-mailadres in, bv. naam@bureau.be.",
+  "Demander une nouvelle invitation":
+    "Een nieuwe uitnodiging vragen",
+  "Vous avez déjà choisi votre mot de passe ? {lien} ou utilisez {lien1}.":
+    "Hebt u al een wachtwoord gekozen? {lien} of gebruik {lien1}.",
+  "Connectez-vous":
+    "Meld u aan",
+  "Vérifiez vos e-mails":
+    "Kijk in uw mailbox",
+  "Si un accès pro existe pour {gras}, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe. Le lien vaut une heure.":
+    "Als er een pro-toegang bestaat voor {gras}, is er net een e-mail vertrokken met een link om een nieuw wachtwoord te kiezen. De link is een uur geldig.",
+  "Rien reçu après quelques minutes ? Regardez dans les indésirables, ou vérifiez l'adresse et recommencez.":
+    "Na enkele minuten niets ontvangen? Kijk bij de ongewenste e-mail, of controleer het adres en probeer opnieuw.",
+  "Retour à la connexion":
+    "Terug naar aanmelden",
+  "Essayer une autre adresse":
+    "Een ander adres proberen",
+  "Indiquez l'e-mail de votre accès. Nous vous envoyons un lien pour choisir un nouveau mot de passe.":
+    "Vul het e-mailadres van uw toegang in. We sturen u een link om een nieuw wachtwoord te kiezen.",
+  "Envoi…":
+    "Versturen…",
+  "Recevoir le lien":
+    "Link ontvangen",
+  "Nouveau mot de passe":
+    "Nieuw wachtwoord",
+  "Pour l'accès {email}.":
+    "Voor de toegang {email}.",
+  "Nouveau mot de passe (10 caractères au moins)":
+    "Nieuw wachtwoord (minstens 10 tekens)",
+  "Enregistrer et me connecter":
+    "Opslaan en aanmelden",
+  "Ce lien a déjà servi ou a dépassé une heure. Demandez-en un nouveau, il arrive en quelques secondes.":
+    "Deze link werd al gebruikt of is ouder dan een uur. Vraag een nieuwe aan, die komt binnen enkele seconden.",
+  "Recevoir un nouveau lien":
+    "Een nieuwe link ontvangen",
+  "Lien de parrainage inconnu":
+    "Onbekende referentielink",
+  "Ce lien ne correspond à aucun parrain actif. Vérifiez-le auprès de la personne qui vous l'a envoyé, ou {lien}.":
+    "Deze link hoort bij geen enkele actieve peter of meter. Controleer hem bij de persoon die hem u stuurde, of {lien}.",
+  "créez votre accès sans parrain":
+    "maak uw toegang aan zonder peter of meter",
+  "Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la commande et la livraison.":
+    "Kies, bereken aan pro-prijs, verstuur uw offertes. Wij regelen de bestelling en de levering.",
 };

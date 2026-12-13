@@ -13,8 +13,12 @@ import {
   requestPasswordReset,
 } from "../services/auth.server";
 import { pageTitle, APP_NAME } from "../domain/brand";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-export const meta = () => [{ title: pageTitle("Mot de passe oublié") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Mot de passe oublié")) },
+];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   if (!isStandalone()) throw redirect("/app");
@@ -35,6 +39,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function MotDePasseOublie() {
+  const { t, tx } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   return (
@@ -43,32 +48,28 @@ export default function MotDePasseOublie() {
         <p className="auth-brand">{APP_NAME}</p>
         {result?.sent ? (
           <>
-            <h1>Vérifiez vos e-mails</h1>
+            <h1>{t("Vérifiez vos e-mails")}</h1>
             <p className="muted" role="status">
-              Si un accès pro existe pour <strong>{result.email}</strong>, un
-              e-mail vient de partir avec un lien pour choisir un nouveau mot de
-              passe. Le lien vaut une heure.
+              {tx("Si un accès pro existe pour {gras}, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe. Le lien vaut une heure.", { gras: <strong>{result.email}</strong> })}
             </p>
             <p className="muted">
-              Rien reçu après quelques minutes ? Regardez dans les indésirables,
-              ou vérifiez l'adresse et recommencez.
+              {t("Rien reçu après quelques minutes ? Regardez dans les indésirables, ou vérifiez l'adresse et recommencez.")}
             </p>
             <a className="button primary" href="/connexion">
-              Retour à la connexion
+              {t("Retour à la connexion")}
             </a>
             <p className="auth-signup">
-              <a href="/mot-de-passe-oublie">Essayer une autre adresse</a>
+              <a href="/mot-de-passe-oublie">{t("Essayer une autre adresse")}</a>
             </p>
           </>
         ) : (
           <Form method="post">
-            <h1>Mot de passe oublié</h1>
+            <h1>{t("Mot de passe oublié")}</h1>
             <p className="muted">
-              Indiquez l'e-mail de votre accès. Nous vous envoyons un lien pour
-              choisir un nouveau mot de passe.
+              {t("Indiquez l'e-mail de votre accès. Nous vous envoyons un lien pour choisir un nouveau mot de passe.")}
             </p>
             <label>
-              E-mail
+              {t("E-mail")}
               <input
                 name="email"
                 type="email"
@@ -78,10 +79,10 @@ export default function MotDePasseOublie() {
               />
             </label>
             <button className="primary" disabled={busy}>
-              {busy ? "Envoi…" : "Recevoir le lien"}
+              {busy ? t("Envoi…") : t("Recevoir le lien")}
             </button>
             <p className="auth-signup">
-              <a href="/connexion">Retour à la connexion</a>
+              <a href="/connexion">{t("Retour à la connexion")}</a>
             </p>
           </Form>
         )}

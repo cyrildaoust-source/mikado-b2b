@@ -13,6 +13,7 @@ import { firstName } from "../domain/dashboard";
 import { pageTitle, APP_NAME } from "../domain/brand";
 import { signupPreview } from "../domain/link-preview";
 import { SignupPage } from "../components/signup/SignupPage";
+import { useT } from "../i18n/react";
 
 // Lien de parrainage : le même formulaire que /inscription, avec l'architecte
 // qui invite en tête ; le compte ouvert lui est relié.
@@ -53,6 +54,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function ReferralLanding() {
+  const { t, tx } = useT();
   const data = useLoaderData<typeof loader>();
   if (!data.valid)
     return (
@@ -60,11 +62,9 @@ export default function ReferralLanding() {
         <div className="auth-card">
           <p className="auth-brand">{APP_NAME}</p>
           {/* Un code inconnu ou retiré n'est pas une invitation expirée (audit du 11/12/2026). */}
-          <h1>Lien de parrainage inconnu</h1>
+          <h1>{t("Lien de parrainage inconnu")}</h1>
           <p className="muted">
-            Ce lien ne correspond à aucun parrain actif. Vérifiez-le auprès de la
-            personne qui vous l'a envoyé, ou{" "}
-            <a href="/inscription">créez votre accès sans parrain</a>.
+            {tx("Ce lien ne correspond à aucun parrain actif. Vérifiez-le auprès de la personne qui vous l'a envoyé, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
           </p>
         </div>
       </main>

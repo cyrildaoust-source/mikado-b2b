@@ -16,8 +16,12 @@ import {
 } from "../services/auth.server";
 import { pageTitle, APP_NAME } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-export const meta = () => [{ title: pageTitle("Nouveau mot de passe") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
+];
 
 // Le jeton est dans l'adresse : aucune page suivante ne doit le recevoir.
 export const headers = () => ({ "Referrer-Policy": "no-referrer" });
@@ -47,6 +51,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function NouveauMotDePasse() {
+  const { t, tx } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
@@ -56,8 +61,8 @@ export default function NouveauMotDePasse() {
         <p className="auth-brand">{APP_NAME}</p>
         {data.valid ? (
           <Form method="post">
-            <h1>Nouveau mot de passe</h1>
-            <p className="muted">Pour l'accès {data.email}.</p>
+            <h1>{t("Nouveau mot de passe")}</h1>
+            <p className="muted">{tx("Pour l'accès {email}.", { email: data.email })}</p>
             <input
               type="email"
               name="username"
@@ -67,7 +72,7 @@ export default function NouveauMotDePasse() {
               style={{ display: "none" }}
             />
             <label>
-              Nouveau mot de passe (10 caractères au moins)
+              {t("Nouveau mot de passe (10 caractères au moins)")}
               <PasswordField
                 name="password"
                 autoComplete="new-password"
@@ -77,7 +82,7 @@ export default function NouveauMotDePasse() {
               />
             </label>
             <label>
-              Confirmer le mot de passe
+              {t("Confirmer le mot de passe")}
               <PasswordField
                 name="confirm"
                 autoComplete="new-password"
@@ -91,21 +96,20 @@ export default function NouveauMotDePasse() {
               </p>
             )}
             <button className="primary" disabled={busy}>
-              {busy ? "Enregistrement…" : "Enregistrer et me connecter"}
+              {busy ? t("Enregistrement…") : t("Enregistrer et me connecter")}
             </button>
           </Form>
         ) : (
           <>
-            <h1>Lien expiré</h1>
+            <h1>{t("Lien expiré")}</h1>
             <p className="muted">
-              Ce lien a déjà servi ou a dépassé une heure. Demandez-en un
-              nouveau, il arrive en quelques secondes.
+              {t("Ce lien a déjà servi ou a dépassé une heure. Demandez-en un nouveau, il arrive en quelques secondes.")}
             </p>
             <a className="button primary" href="/mot-de-passe-oublie">
-              Recevoir un nouveau lien
+              {t("Recevoir un nouveau lien")}
             </a>
             <p className="auth-signup">
-              <a href="/connexion">Retour à la connexion</a>
+              <a href="/connexion">{t("Retour à la connexion")}</a>
             </p>
           </>
         )}

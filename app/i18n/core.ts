@@ -39,17 +39,26 @@ export function asLang(v: unknown, fallback: Lang = DEFAULT_LANG): Lang {
 
 export type Vars = Record<string, string | number>;
 
-function fill(text: string, vars?: Vars) {
+/** Une variable qui est elle-même un texte connu (une constante française) est traduite. */
+export function translateValue(lang: Lang, v: string): string {
+  return lang === "fr" ? v : (DICTIONARIES[lang][v] ?? v);
+}
+
+function fill(lang: Lang, text: string, vars?: Vars) {
   if (!vars) return text;
   return text.replace(/\{(\w+)\}/g, (all, k: string) =>
-    k in vars ? String(vars[k]) : all,
+    k in vars
+      ? typeof vars[k] === "string"
+        ? translateValue(lang, vars[k] as string)
+        : String(vars[k])
+      : all,
   );
 }
 
 /** Texte français `src` dans la langue `lang`, variables remplies. */
 export function translate(lang: Lang, src: string, vars?: Vars): string {
   const text = lang === "fr" ? src : (DICTIONARIES[lang][src] ?? src);
-  return fill(text, vars);
+  return fill(lang, text, vars);
 }
 
 /** Traducteur lié à une langue, pour le serveur (e-mails, PDF). */
@@ -113,4 +122,20 @@ export function langFromAcceptLanguage(header: string | null | undefined): Lang 
     if (isLang(code)) return code;
   }
   return DEFAULT_LANG;
+}
+
+/**
+ * Langue d'une page dans `meta` (pas de contexte React) : celle qu'une page
+ * impose (docLang), sinon celle du visiteur, lue dans la racine.
+ */
+export function langOfMatches(
+  matches: readonly ({ id?: string; data?: unknown } | undefined)[] | undefined,
+): Lang {
+  let lang: Lang = DEFAULT_LANG;
+  for (const m of matches ?? []) {
+    const d = m?.data as { lang?: unknown; docLang?: unknown } | undefined;
+    if (m?.id === "root" && isLang(d?.lang)) lang = d.lang;
+    if (isLang(d?.docLang)) lang = d.docLang;
+  }
+  return lang;
 }

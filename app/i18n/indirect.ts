@@ -15,6 +15,7 @@ import {
   ZIP_MESSAGE,
 } from "../domain/form-messages";
 import { COUNTRIES } from "../domain/postal-address";
+import { SIGNUP_LEAD } from "../domain/link-preview";
 
 export const INDIRECT_KEYS: string[] = [
   DEFAULT_NOTE,
@@ -28,6 +29,7 @@ export const INDIRECT_KEYS: string[] = [
   VAT_EXAMPLE,
   VAT_MESSAGE,
   ZIP_MESSAGE,
+  SIGNUP_LEAD,
   ...DELIVERY_OPTIONS.map((o) => o.label),
   ...COUNTRIES.map(([, name]) => name),
   // Accès au lieu de livraison (accessLines).
