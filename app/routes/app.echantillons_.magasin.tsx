@@ -69,7 +69,9 @@ function orderVendors(vendors: string[]) {
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
+  const t0 = Date.now();
   const c = await context(request);
+  const tAuth = Date.now() - t0;
   if (!c.user) throw redirect("/app");
   const admin = isAdmin(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
@@ -109,6 +111,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     vendor ? listStock(vendor) : [],
     stockCounts(),
   ]);
+  // Mesure (13/12/2026) : où partent les secondes d'une première ouverture.
+  console.info(
+    `[échantillons] ${vendor} auth ${tAuth} ms, total ${Date.now() - t0} ms, uptime ${Math.round(process.uptime())} s`,
+  );
   const held = new Map(stock.map((r) => [r.key, r]));
   const shown = new Set(
     (proposals ?? []).map((p) => stockKey(p.model, p.finish)),
