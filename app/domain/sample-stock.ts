@@ -23,7 +23,7 @@ export const parseKind = (v: unknown): StockKind =>
   typeof v === "string" && (STOCK_KINDS as readonly string[]).includes(v) ? (v as StockKind) : "autre";
 
 /** Marques à remplir d'abord, dans l'ordre de Cyril. */
-export const PRIORITY_VENDORS = ["Linie Design", "Vitra", "Kvadrat"];
+export const PRIORITY_VENDORS = ["Linie Design", "Vitra", "Kvadrat", "HAY", "Fermob"];
 
 /** Comparaison sans casse, accents ni espaces doubles. */
 export const norm = (s: string) =>
