@@ -640,3 +640,55 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
   assert.equal(r2.providerId, null);
   assert.equal(r2.lastError, "nothing-to-send");
 });
+
+// Audit du 12/12 : l'acompte demandé à l'architecte est figé à la
+// contresignature. Un changement du seuil « petit projet » ensuite ne change
+// ni le pourcentage ni le montant d'une commande déjà signée.
+test("acompte figé à la contresignature et à la commande directe", async () => {
+  const before = process.env.PRO_SMALL_PROJECT_MAX_EUR;
+  try {
+    delete process.env.PRO_SMALL_PROJECT_MAX_EUR;
+    const a = await setup();
+    await acceptProposal(a.token, form({}));
+    const me = { id: a.u.id, role: "architect", name: "Archi Test" };
+    await signDecision(shop, a.q.id, me, { name: "Archi Test", confirm: "on", seal: await sealOf(a.q.id, me) });
+    const b = await setup();
+    const { directOrderPreview } = await import("../../app/services/decision.server");
+    const meB = { id: b.u.id, role: "architect", name: "Archi Test" };
+    const seal = (await directOrderPreview(shop, b.q.id, 1, b.u.id))!.seal;
+    await orderDirect(shop, b.q.id, 1, meB, { firstName: "Archi", lastName: "Test", terms: "on", firm: "on", remark: "", seal });
+
+    // Seuil relevé après coup : ces montants deviendraient des « petits projets ».
+    process.env.PRO_SMALL_PROJECT_MAX_EUR = "1000000";
+    for (const q of [a.q, b.q]) {
+      const row = (await invoiceQueue(shop)).find((r) => r.quoteId === q.id)!;
+      const stored = JSON.parse(
+        (await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id } })).billing!,
+      );
+      assert.equal(stored.deposit.percent, 40, "acompte gardé en base");
+      assert.equal(row.deposit?.percent, 40);
+      assert.equal(row.deposit?.small, false);
+      assert.equal(row.deposit?.amount, Math.round((row.billing!.net * 40) / 100));
+    }
+    // Une décision signée avant ce gel garde le calcul du jour.
+    await db.quoteDecision.updateMany({
+      where: { quoteId: a.q.id },
+      data: { billing: JSON.stringify({ ...JSON.parse((await db.quoteDecision.findFirstOrThrow({ where: { quoteId: a.q.id } })).billing!), deposit: undefined }) },
+    });
+    assert.equal((await invoiceQueue(shop)).find((r) => r.quoteId === a.q.id)?.deposit?.percent, 30);
+  } finally {
+    if (before === undefined) delete process.env.PRO_SMALL_PROJECT_MAX_EUR;
+    else process.env.PRO_SMALL_PROJECT_MAX_EUR = before;
+  }
+});
+
+// Audit du 12/12 : une nouvelle révision figée ferme le lien de l'ancienne ;
+// le client ne peut plus accepter une offre que l'architecte a remplacée.
+test("nouvelle révision : l'ancien lien ne s'accepte plus", async () => {
+  const { saveQuote } = await import("../../app/services/quotes.server");
+  const { q, token } = await setup();
+  await saveQuote(shop, q.id, 1, state());
+  await publishQuote(shop, q.id, 2, null);
+  await assert.rejects(() => acceptProposal(token, form({})), /plus valable/);
+  assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
+});

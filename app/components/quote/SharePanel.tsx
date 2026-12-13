@@ -64,8 +64,10 @@ export function SharePanel({
     }
     noteCopied();
   };
-  const live = share && !share.expired;
+  const live = share && !share.expired && !share.replaced;
   const older = live && share.version !== version;
+  // Audit du 12/12 : figer une nouvelle révision ferme le lien de l'ancienne.
+  const replaced = share?.replaced ? share : null;
   return (
     <section className="share-panel" aria-label="Proposition en ligne">
       <div className="share-head">
@@ -78,6 +80,11 @@ export function SharePanel({
             {share.views
               ? `lien ouvert ${share.views} fois, la dernière le ${day(share.lastViewedAt!)} (lecteur non vérifié)`
               : "pas encore ouvert"}
+          </span>
+        ) : replaced ? (
+          <span className="muted">
+            Le lien de R{replaced.publishedNumber} est fermé : votre client y lit
+            que la proposition a été remplacée.
           </span>
         ) : share?.expired ? (
           <span className="muted">Le dernier lien a expiré.</span>
@@ -102,6 +109,12 @@ export function SharePanel({
         <p className="notice">
           Le lien montre encore R{share.publishedNumber}. Créez un nouveau lien
           pour partager R{publishedNumber} ; l’ancien cessera de fonctionner.
+        </p>
+      )}
+      {replaced && !url && replaced.publishedNumber !== publishedNumber && (
+        <p className="notice">
+          Créez le lien de R{publishedNumber} et envoyez-le à votre client : il
+          ne peut plus accepter R{replaced.publishedNumber}.
         </p>
       )}
       {live && !url && !share.copiedAt && !share.views && (

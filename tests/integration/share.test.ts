@@ -85,17 +85,27 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   assert.equal((await activeShare(q.id))?.views, 2);
   assert.equal((await activeShare(q.id))?.version, 1);
 
-  // Un nouveau lien retire l'ancien.
-  await ready(q.id, 2);
+  // Audit du 12/12 : figer une nouvelle révision ferme le lien de l'ancienne.
+  // Le client y lit qu'elle est remplacée, par quelle révision, et ne peut
+  // plus l'accepter ; l'architecte le voit sur son écran.
   assert.equal((await sharePdf(first.token))?.bytes.toString(), "pdf");
-  const second = await createShare(shop, q.id, 2, u.id);
+  await ready(q.id, 2);
   assert.equal(await sharePdf(first.token), null, "ancien lien : plus de PDF");
-  assert.equal((await resolveShare(first.token)).status, "closed");
+  const replaced = await resolveShare(first.token);
+  assert.equal(replaced.status, "closed");
+  assert.deepEqual("replaced" in replaced && replaced.replaced, { shown: 1, current: 2 });
+  assert.equal((await activeShare(q.id))?.replaced, true);
+  assert.equal((await activeShare(q.id))?.publishedNumber, 1);
+  // Un nouveau lien remplace l'ancien.
+  const second = await createShare(shop, q.id, 2, u.id);
+  assert.equal((await activeShare(q.id))?.replaced, false);
   assert.equal((await resolveShare(second.token)).status, "open");
   assert.equal(await db.quoteShare.count({ where: { quoteId: q.id, revokedAt: null } }), 1);
 
   await revokeShares(shop, q.id);
-  assert.equal((await resolveShare(second.token)).status, "closed");
+  const withdrawn = await resolveShare(second.token);
+  assert.equal(withdrawn.status, "closed");
+  assert.equal("replaced" in withdrawn && withdrawn.replaced, null, "retiré, pas remplacé");
   assert.equal(await activeShare(q.id), null);
   assert.equal((await resolveShare("x".repeat(43))).status, "unknown");
   assert.equal((await resolveShare("../../etc")).status, "unknown");
@@ -166,7 +176,10 @@ test("remplacer un lien vivant se confirme ; la copie est notée une fois", asyn
   await assert.rejects(() => createShare(shop, q.id, 1, u.id, false), /Confirmez son remplacement/);
   assert.equal((await resolveShare(token, false)).status, "open", "refus : l'ancien lien vit toujours");
   const next = await createShare(shop, q.id, 1, u.id, true);
-  assert.equal((await resolveShare(token, false)).status, "closed");
+  const old = await resolveShare(token, false);
+  assert.equal(old.status, "closed");
+  // Même révision, nouveau lien : remplacé, sans révision plus récente.
+  assert.deepEqual("replaced" in old && old.replaced, { shown: 1, current: null });
   assert.equal((await resolveShare(next.token, false)).status, "open");
   assert.equal((await activeShare(q.id))?.copiedAt, null, "nouveau lien : pas encore copié");
 

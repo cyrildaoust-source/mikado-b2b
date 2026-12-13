@@ -72,7 +72,12 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       {
         status: share.status,
         from: "seller" in share ? share.seller?.name || null : null,
-        title: "Proposition indisponible",
+        // Audit du 12/12 : un lien remplacé par une nouvelle révision le dit.
+        replaced: "replaced" in share ? share.replaced : null,
+        title:
+          "replaced" in share && share.replaced
+            ? "Proposition remplacée"
+            : "Proposition indisponible",
       },
       { status: share.status === "unknown" ? 404 : 410, headers: PRIVATE },
     );
@@ -165,6 +170,23 @@ export default function SharedQuote() {
   const result = useActionData<typeof clientAction>();
   const quote = d.status === "open" ? d.quote : null;
   const state = useMemo(() => (quote ? fromClientQuote(quote) : null), [quote]);
+  if (d.status !== "open" && d.replaced)
+    return (
+      <main className="shared-closed">
+        <div className="error-card">
+          <h1>Cette proposition a été remplacée</h1>
+          <p>
+            {d.replaced.current
+              ? `Une version plus récente (R${d.replaced.current}) a été préparée${d.replaced.shown ? ` à la place de la R${d.replaced.shown} que montrait ce lien` : ""}. `
+              : "Un nouveau lien a été créé pour cette proposition. "}
+            Ce lien ne permet plus de l'accepter.{" "}
+            {d.from
+              ? `${d.from} vous envoie le nouveau lien ; s'il ne vous est pas parvenu, demandez-le-lui.`
+              : "Demandez le nouveau lien à la personne qui vous a envoyé celui-ci."}
+          </p>
+        </div>
+      </main>
+    );
   if (d.status !== "open")
     return (
       <main className="shared-closed">
