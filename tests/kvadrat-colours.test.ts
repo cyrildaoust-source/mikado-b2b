@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { KVADRAT_IMAGE, kvadratPage, parseKvadratPage } from "../app/domain/kvadrat-colours";
+import { KVADRAT_IMAGE, kvadratPages, parseKvadratPage } from "../app/domain/kvadrat-colours";
 import { thumbUrl } from "../app/domain/sample-stock";
 
 // Extrait d'une page kvadrat.dk relevée le 13/12/2026 (identifiants raccourcis).
@@ -14,7 +14,8 @@ test("Kvadrat : une vignette par couleur, tirée de la page de la collection", (
   assert.deepEqual([...m.keys()], ["0100", "0126"]);
   assert.match(m.get("0126")!, /iri\/6F5C33C3-41A2-48B1-9DF234F9D09D62D0\?width=240/);
   for (const url of m.values()) assert.ok(KVADRAT_IMAGE.test(url), url);
-  assert.equal(kvadratPage("Steelcut Trio"), "https://www.kvadrat.dk/en/products/upholstery/2965-steelcut-trio-3");
-  assert.equal(kvadratPage("Inconnu"), "");
+  assert.deepEqual(kvadratPages("Steelcut Trio"), ["https://www.kvadrat.dk/en/products/upholstery/2965-steelcut-trio-3"]);
+  assert.equal(kvadratPages("Divina").length, 3);
+  assert.deepEqual(kvadratPages("Inconnu"), []);
   assert.match(thumbUrl({ vendor: "Kvadrat", model: "Hallingdal", finish: "0126", kind: "carte" }), /marque=Kvadrat&modele=Hallingdal&finition=0126/);
 });
