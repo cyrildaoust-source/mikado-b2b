@@ -7,7 +7,14 @@ import { useT } from "../i18n/react";
  * La langue est gardée dans le compte et sur cet appareil ; la page se
  * recharge dans la langue choisie, au même endroit.
  */
-export function LangSwitch({ className = "" }: { className?: string }) {
+export function LangSwitch({
+  className = "",
+  full = false,
+}: {
+  className?: string;
+  /** Noms complets (« Nederlands ») au lieu de FR, NL, EN : réglage de Mon compte. */
+  full?: boolean;
+}) {
   const { lang, t } = useT();
   const { pathname, search } = useLocation();
   return (
@@ -15,7 +22,7 @@ export function LangSwitch({ className = "" }: { className?: string }) {
       method="post"
       action="/langue"
       reloadDocument
-      className={`lang-switch ${className}`.trim()}
+      className={`lang-switch${full ? " lang-switch-full" : ""} ${className}`.trim()}
       aria-label={t("Langue")}
     >
       <input type="hidden" name="next" value={pathname + search} />
@@ -29,7 +36,7 @@ export function LangSwitch({ className = "" }: { className?: string }) {
           title={LANG_NAMES[l]}
           aria-label={LANG_NAMES[l]}
         >
-          {LANG_SHORT[l]}
+          {full ? LANG_NAMES[l] : LANG_SHORT[l]}
         </button>
       ))}
     </Form>

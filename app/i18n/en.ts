@@ -3742,4 +3742,162 @@ export const en: Record<string, string> = {
     "Forgot your password: {link}",
   "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.":
     "If you did not make this request, please ignore this message.",
+  "Ce lien n'est plus valable.":
+    "This link is no longer valid.",
+  "Cochez la case des conditions d'utilisation pour créer votre accès.":
+    "Tick the terms of use box to create your access.",
+  "Trop de demandes depuis cette connexion. Réessayez dans une heure.":
+    "Too many requests from this connection. Please try again in an hour.",
+  "Dites-nous quelle est votre profession.":
+    "Tell us your profession.",
+  "Choisissez une profession dans la liste.":
+    "Choose a profession from the list.",
+  "Précisez votre profession.":
+    "Please specify your profession.",
+  "Vérifiez le compte Instagram : par exemple @votrebureau.":
+    "Check the Instagram account: for example @yourstudio.",
+  "Indiquez le nom de votre bureau.":
+    "Enter the name of your firm.",
+  "Langue de l'outil et des e-mails que vous recevez de Mikado Pro.":
+    "Language of the tool and of the emails you receive from Mikado Pro.",
+  "Vos devis et leur page client se règlent à part, dans la langue de chaque client.":
+    "Your quotes and their client page are set separately, in each client’s language.",
+  "Architecte d'intérieur":
+    "Interior architect",
+  "Décorateur":
+    "Interior decorator",
+  "Autre":
+    "Other",
+  "Votre équipe":
+    "Your team",
+  "Seul":
+    "Just me",
+  "2 à 5 personnes":
+    "2 to 5 people",
+  "6 à 15 personnes":
+    "6 to 15 people",
+  "Plus de 15":
+    "More than 15",
+  "Vos projets":
+    "Your projects",
+  "Projets":
+    "Projects",
+  "Maisons et appartements":
+    "Houses and flats",
+  "Rénovations":
+    "Renovations",
+  "Constructions neuves":
+    "New builds",
+  "Bureaux":
+    "Offices",
+  "Hôtels et restaurants":
+    "Hotels and restaurants",
+  "Commerces":
+    "Shops",
+  "Lieux publics":
+    "Public spaces",
+  "Projets par an avec du mobilier ou de la décoration":
+    "Projects per year with furniture or decoration",
+  "Projets par an":
+    "Projects per year",
+  "1 à 5":
+    "1 to 5",
+  "6 à 15":
+    "6 to 15",
+  "16 à 30":
+    "16 to 30",
+  "Plus de 30":
+    "More than 30",
+  "Budget mobilier et décoration moyen par projet, HTVA":
+    "Average furniture and decoration budget per project, excl. VAT",
+  "Budget moyen par projet, HTVA":
+    "Average budget per project, excl. VAT",
+  "Moins de 10 000 €":
+    "Less than €10,000",
+  "10 000 à 30 000 €":
+    "€10,000 to €30,000",
+  "30 000 à 100 000 €":
+    "€30,000 to €100,000",
+  "Plus de 100 000 €":
+    "More than €100,000",
+  "Où vous travaillez":
+    "Where you work",
+  "Régions":
+    "Regions",
+  "Bruxelles":
+    "Brussels",
+  "Wallonie":
+    "Wallonia",
+  "Flandre":
+    "Flanders",
+  "Ailleurs":
+    "Elsewhere",
+  "Vos styles":
+    "Your styles",
+  "Styles":
+    "Styles",
+  "Contemporain":
+    "Contemporary",
+  "Minimaliste":
+    "Minimalist",
+  "Classique":
+    "Classic",
+  "Scandinave":
+    "Scandinavian",
+  "Japandi":
+    "Japandi",
+  "Industriel":
+    "Industrial",
+  "Méditerranéen":
+    "Mediterranean",
+  "Éclectique":
+    "Eclectic",
+  "Ce qui vous intéresse chez Mikado Pro":
+    "What interests you about Mikado Pro",
+  "Intérêts":
+    "Interests",
+  "Les prix pro":
+    "Trade prices",
+  "Les devis à mon nom":
+    "Quotes in my name",
+  "Le catalogue et l'inspiration":
+    "The catalogue and inspiration",
+  "Les échantillons":
+    "Samples",
+  "Le showroom à Uccle":
+    "The showroom in Uccle",
+  "Le suivi des commandes":
+    "Order tracking",
+  "Comment nous avez-vous connus ?":
+    "How did you hear about us?",
+  "Nous a connus par":
+    "Heard about us through",
+  "Un confrère ou une consœur":
+    "A colleague",
+  "Instagram":
+    "Instagram",
+  "Google":
+    "Google",
+  "Un salon ou un événement":
+    "A trade fair or event",
+  "Une marque":
+    "A brand",
+  "Profession":
+    "Profession",
+  "Marques prescrites":
+    "Brands specified",
+  "Son mot":
+    "Their note",
+  "Autre profession":
+    "Other profession",
+  "Plus de 50 marques de design, avec photos, finitions et 3D":
+    "More than 50 design brands, with photos, finishes and 3D",
+  "{rate} de remise dès l'inscription":
+    "{rate} discount from sign-up",
+  "Vos prix pro partout dans l'outil":
+    "Your trade prices throughout the tool",
+  "Des devis à votre nom, acceptés en ligne par votre client":
+    "Quotes in your name, accepted online by your client",
+  "Vous":
+    "You",
 };

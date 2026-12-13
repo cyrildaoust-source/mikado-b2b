@@ -29,6 +29,7 @@ export function ChoiceChips({
   onPick?: (code: string) => void;
   isChecked?: (code: string) => boolean;
 }) {
+  const { t } = useT();
   return (
     <div className="pq-chips">
       {choices.map(([code, label]) => (
@@ -44,7 +45,7 @@ export function ChoiceChips({
               ? { checked: selected === code, onChange: () => onPick(code) }
               : { defaultChecked: isChecked?.(code) })}
           />
-          <span>{label}</span>
+          <span>{t(label)}</span>
         </label>
       ))}
     </div>

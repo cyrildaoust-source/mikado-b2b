@@ -105,7 +105,7 @@ function Question({ k, value }: { k: PracticeKey; value: string | string[] }) {
   return (
     <fieldset className="pq-question">
       <legend>
-        {q.label}
+        {t(q.label)}
         {q.multiple && <span className="pq-hint"> {" "}{t("· plusieurs choix")}</span>}
       </legend>
       <ChoiceChips
@@ -124,7 +124,7 @@ function SourceQuestion({ practice }: { practice: Practice }) {
   const q = PRACTICE_QUESTIONS.source;
   return (
     <fieldset className="pq-question">
-      <legend>{q.label}</legend>
+      <legend>{t(q.label)}</legend>
       <ChoiceChips
         name="source"
         choices={q.choices}
@@ -177,7 +177,7 @@ export default function Pratique() {
             <dl className="pq-summary">
               {summary.map((r) => (
                 <div key={r.label}>
-                  <dt>{r.label}</dt>
+                  <dt>{t(r.label)}</dt>
                   <dd>{r.value}</dd>
                 </div>
               ))}

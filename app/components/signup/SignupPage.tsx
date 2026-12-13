@@ -18,6 +18,7 @@ import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { MIKADO_CONTACT } from "../../domain/seller";
 import { ProfessionChoice } from "../practice/ProfessionChoice";
 import { useT } from "../../i18n/react";
+import { LangSwitch } from "../LangSwitch";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -28,13 +29,13 @@ function perks(discount: Discount) {
   // Le taux de départ seulement, pas de plafond affiché (Cyril, 03/12/2026).
   const price =
     discount?.from != null
-      ? `${pct(discount.from)} de remise dès l'inscription`
-      : "Vos prix pro partout dans l'outil";
+      ? ["{rate} de remise dès l'inscription", pct(discount.from)]
+      : ["Vos prix pro partout dans l'outil", ""];
   return [
-    "Plus de 50 marques de design, avec photos, finitions et 3D",
+    ["Plus de 50 marques de design, avec photos, finitions et 3D", ""],
     price,
-    "Des devis à votre nom, acceptés en ligne par votre client",
-  ];
+    ["Des devis à votre nom, acceptés en ligne par votre client", ""],
+  ] as const;
 }
 
 /**
@@ -90,6 +91,7 @@ export function SignupPage({
   const busy = useNavigation().state !== "idle";
   return (
     <main className="ref-landing">
+      <LangSwitch className="lang-corner" />
       <div className="ref-landing-inner">
         <section className="ref-landing-intro">
           <p className="auth-brand">{APP_NAME}</p>
@@ -109,8 +111,8 @@ export function SignupPage({
             {t(SIGNUP_LEAD)}
           </p>
           <ul className="signup-perks">
-            {perks(discount).map((p) => (
-              <li key={p}>{p}</li>
+            {perks(discount).map(([p, rate]) => (
+              <li key={p}>{t(p, { rate })}</li>
             ))}
           </ul>
           {inviter && <ReferralNotice host={inviter.host} />}
@@ -300,7 +302,7 @@ export function SignupPage({
               )}
               {general && (
                 <p role="alert" className="error" ref={refusal}>
-                  {general}
+                  {t(general)}
                 </p>
               )}
               <button className="primary signup-submit" disabled={busy}>

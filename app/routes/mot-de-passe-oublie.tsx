@@ -15,6 +15,7 @@ import {
 import { pageTitle, APP_NAME } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { LangSwitch } from "../components/LangSwitch";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Mot de passe oublié")) },
@@ -44,6 +45,7 @@ export default function MotDePasseOublie() {
   const busy = useNavigation().state !== "idle";
   return (
     <main className="auth-page">
+      <LangSwitch className="lang-corner" />
       <div className="auth-card">
         <p className="auth-brand">{APP_NAME}</p>
         {result?.sent ? (
