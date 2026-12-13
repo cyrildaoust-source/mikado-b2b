@@ -1,4 +1,5 @@
 import { initials } from "../../domain/account";
+import { useT } from "../../i18n/react";
 
 const monthYear = new Intl.DateTimeFormat("fr-BE", {
   timeZone: "Europe/Brussels",
@@ -19,6 +20,7 @@ export function AccountHero({
   admin: boolean;
   since: string | null;
 }) {
+  const { t } = useT();
   return (
     <header className="account-hero">
       <span className="account-hero-mark" aria-hidden="true">
@@ -27,8 +29,8 @@ export function AccountHero({
       <div>
         <h1>{name}</h1>
         <p>
-          {admin ? "Équipe Mikado Deco" : "Compte architecte"}
-          {since && ` · depuis ${monthYear.format(new Date(since))}`}
+          {admin ? t("Équipe Mikado Deco") : t("Compte architecte")}
+          {since && t(" · depuis {v1}", { v1: monthYear.format(new Date(since)) })}
         </p>
       </div>
     </header>

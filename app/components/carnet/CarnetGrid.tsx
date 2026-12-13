@@ -3,6 +3,7 @@ import { Link, useFetcher, useNavigate } from "react-router";
 import { TITLE_MAX, displayTitle, updatedLabel } from "../../domain/carnet";
 import type { NotebookCard } from "../../services/carnets.server";
 import { PageArt } from "./PageArt";
+import { useT } from "../../i18n/react";
 
 export const fileUrl = (notebook: string) => (file: string) => `/app/carnets/${notebook}/fichier/${file}`;
 
@@ -49,6 +50,7 @@ const LONG_MS = 500;
  * l'ouvre après un court délai, le temps de voir venir un second clic.
  */
 function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; showProject: boolean; me: number | null }) {
+  const { t } = useT();
   const href = `/app/carnets/${n.id}`;
   const navigate = useNavigate();
   const fetcher = useFetcher<{ ok?: boolean; error?: string }>();
@@ -167,7 +169,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
             className="cn-card-rename"
             value={draft}
             maxLength={TITLE_MAX}
-            aria-label="Nom du carnet"
+            aria-label={t("Nom du carnet")}
             enterKeyHint="done"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onInputKey}
@@ -176,7 +178,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
         ) : (
           <strong
             className="cn-card-title"
-            title="Double-cliquer pour renommer"
+            title={t("Double-cliquer pour renommer")}
             onClick={onTitleClick}
             onDoubleClick={(e) => e.preventDefault()}
             onPointerDown={onPointerDown}
@@ -190,16 +192,16 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
         )}
         {failed && (
           <span className="cn-card-error" role="alert">
-            Nom non enregistré.
+            {t("Nom non enregistré.")}
           </span>
         )}
         {showProject && (
           <span className={`cn-card-project${n.quote ? "" : " none"}`}>
-            {n.quote ? projectLabel(n.quote) : "Sans projet"}
+            {n.quote ? projectLabel(n.quote) : t("Sans projet")}
           </span>
         )}
         <span className="cn-card-meta">
-          {n.pageCount > 1 ? `${n.pageCount} pages · ` : ""}
+          {n.pageCount > 1 ? t("{pageCount} pages · ", { pageCount: n.pageCount }) : ""}
           {updatedLabel(n.updatedAt, at)}
           {me !== null && n.ownerId !== null && n.ownerId !== me && n.author ? ` · ${n.author}` : ""}
         </span>

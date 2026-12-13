@@ -12,12 +12,16 @@ import {
   removePicked,
   type Picked,
 } from "../lib/selection";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 // Constat 49 : comparer des variantes et demander des échantillons, sans
 // créer de devis. La sélection reste dans ce navigateur ; les prix suivent le
 // mode d'affichage choisi (public ou pro).
 
-export const meta = () => [{ title: pageTitle("Sélection") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Sélection")) },
+];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -29,6 +33,7 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
 
 export default function Selection() {
+  const { t, tx } = useT();
   const [items, setItems] = useState<Picked[] | null>(null);
   const [samples, setSamples] = useState<Set<string>>(new Set());
   const [before, setBefore] = useState("");
@@ -46,25 +51,23 @@ export default function Selection() {
     <main className="workspace selection-page">
       <header className="list-header">
         <div>
-          <h1>Ma sélection</h1>
+          <h1>{t("Ma sélection")}</h1>
           <p className="muted">
-            Les finitions que vous avez mises de côté depuis le catalogue,
-            côte à côte pour les comparer, et d'où demander des échantillons.
-            Gardée sur cet appareil.
+            {t("Les finitions que vous avez mises de côté depuis le catalogue, côte à côte pour les comparer, et d'où demander des échantillons. Gardée sur cet appareil.")}
           </p>
         </div>
         <PriceViewMenu />
         {items.length > 0 && (
           <div className="selection-actions">
             <button type="button" onClick={() => window.print()}>
-              Imprimer
+              {t("Imprimer")}
             </button>
             <button
               type="button"
               className="text-button"
               onClick={() => clearSelection()}
             >
-              Tout retirer
+              {t("Tout retirer")}
             </button>
           </div>
         )}
@@ -72,13 +75,10 @@ export default function Selection() {
       {items.length === 0 ? (
         <section className="list-card empty-state">
           <p>
-            <strong>Votre sélection est vide.</strong>
+            <strong>{t("Votre sélection est vide.")}</strong>
           </p>
           <p className="muted">
-            Sur une fiche du <Link to="/app/catalogue">catalogue</Link>,
-            choisissez une finition puis « Ajouter à ma sélection ». Vos
-            finitions s'affichent ensuite ici, côte à côte, et vous pouvez en
-            demander des échantillons.
+            {tx("Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Vos finitions s'affichent ensuite ici, côte à côte, et vous pouvez en demander des échantillons.", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link> })}
           </p>
         </section>
       ) : (
@@ -102,18 +102,18 @@ export default function Selection() {
                   </Link>
                   {p.finish && <span>{p.finish}</span>}
                   <dl>
-                    <dt>Réf.</dt>
+                    <dt>{t("Réf.")}</dt>
                     <dd>{p.sku || "—"}</dd>
-                    <dt>Dimensions</dt>
-                    <dd>{p.dimensions ? tidy(p.dimensions) : "non renseignées"}</dd>
-                    <dt>Prix</dt>
+                    <dt>{t("Dimensions")}</dt>
+                    <dd>{p.dimensions ? tidy(p.dimensions) : t("non renseignées")}</dd>
+                    <dt>{t("Prix")}</dt>
                     <dd>
                       <CataloguePrice cents={p.price} className="inline" />
                     </dd>
-                    <dt>Délai</dt>
+                    <dt>{t("Délai")}</dt>
                     <dd>{p.lead}</dd>
                   </dl>
-                  <small className="muted">Ajouté le {day(p.addedAt)}</small>
+                  <small className="muted">{tx("Ajouté le {v1}", { v1: day(p.addedAt) })}</small>
                   <div className="selection-row-actions">
                     <label className="check">
                       <input
@@ -126,14 +126,14 @@ export default function Selection() {
                           setSamples(next);
                         }}
                       />
-                      Je veux un échantillon
+                      {t("Je veux un échantillon")}
                     </label>
                     <button
                       type="button"
                       className="text-button"
                       onClick={() => removePicked(p.variantId)}
                     >
-                      Retirer
+                      {t("Retirer")}
                     </button>
                   </div>
                 </div>
@@ -144,12 +144,9 @@ export default function Selection() {
             className="list-card selection-samples"
             aria-labelledby="samples-title"
           >
-            <h2 id="samples-title">Demander des échantillons</h2>
+            <h2 id="samples-title">{t("Demander des échantillons")}</h2>
             <p className="muted">
-              Cochez « Je veux un échantillon » sur les finitions voulues, puis
-              envoyez la demande. Vous la suivez dans{" "}
-              <Link to="/app/echantillons">Échantillons</Link>, et un e-mail vous
-              prévient quand ils sont prêts ou envoyés.
+              {tx("Cochez « Je veux un échantillon » sur les finitions voulues, puis envoyez la demande. Vous la suivez dans {lien}, et un e-mail vous prévient quand ils sont prêts ou envoyés.", { lien: <Link to="/app/echantillons">{t("Échantillons")}</Link> })}
             </p>
             <Form method="post" action="/app/echantillons" className="invoice-form">
               <input type="hidden" name="intent" value="create" />
@@ -169,18 +166,18 @@ export default function Selection() {
                 )}
               />
               <fieldset className="samples-delivery">
-                <legend>Remise</legend>
+                <legend>{t("Remise")}</legend>
                 <label className="check">
                   <input type="radio" name="delivery" value="magasin" defaultChecked />
-                  Je passe au magasin d'Uccle
+                  {t("Je passe au magasin d'Uccle")}
                 </label>
                 <label className="check">
                   <input type="radio" name="delivery" value="envoi" />
-                  À m'envoyer
+                  {t("À m'envoyer")}
                 </label>
               </fieldset>
               <label>
-                Projet (facultatif)
+                {t("Projet (facultatif)")}
                 <input
                   name="project"
                   value={project}
@@ -189,7 +186,7 @@ export default function Selection() {
                 />
               </label>
               <label>
-                À recevoir avant le (facultatif)
+                {t("À recevoir avant le (facultatif)")}
                 <input
                   type="date"
                   name="before"
@@ -199,21 +196,19 @@ export default function Selection() {
                 />
               </label>
               <label>
-                Message (facultatif)
-                <input name="note" maxLength={1000} placeholder="Ex. pour un rendez-vous client mardi" />
+                {t("Message (facultatif)")}
+                <input name="note" maxLength={1000} placeholder={t("Ex. pour un rendez-vous client mardi")} />
               </label>
               {chosen.length ? (
                 <button type="submit" className="button" disabled={sending}>
-                  Demander {chosen.length} échantillon
-                  {chosen.length > 1 ? "s" : ""}
+                  {(chosen.length > 1 ? tx("Demander {length} échantillons", { length: chosen.length }) : tx("Demander {length} échantillon", { length: chosen.length }))}
                 </button>
               ) : (
-                <span className="muted">Aucune finition cochée.</span>
+                <span className="muted">{t("Aucune finition cochée.")}</span>
               )}
             </Form>
             <p className="muted field-hint" id="samples-date-hint">
-              La date n'est utile que si vous avez une échéance, par exemple un
-              rendez-vous client.
+              {t("La date n'est utile que si vous avez une échéance, par exemple un rendez-vous client.")}
             </p>
           </section>
         </>

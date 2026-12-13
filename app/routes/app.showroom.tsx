@@ -37,11 +37,15 @@ import {
   requestVisit,
   visitItemsOf,
 } from "../services/showroom.server";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 // Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
 // l'architecte vient avec son client, les produits du devis sont sortis.
 
-export const meta = () => [{ title: pageTitle("Visite au showroom") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Visite au showroom")) },
+];
 
 const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
   c.user?.role === "admin" && !canCreateQuotes(c);
@@ -133,6 +137,7 @@ export async function action({ request }: ActionFunctionArgs) {
 const OPEN: VisitStatus[] = ["requested", "confirmed"];
 
 export default function Showroom() {
+  const { t, tx } = useT();
   const { admin, tomorrow, created, quotes, chosen, visits } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
@@ -145,19 +150,19 @@ export default function Showroom() {
     <main className="workspace samples-page showroom-page">
       <header className="list-header">
         <div>
-          <h1>Visite au showroom</h1>
+          <h1>{t("Visite au showroom")}</h1>
           <p className="muted">
             {admin
               ? toConfirm
-                ? `${toConfirm} visite${toConfirm > 1 ? "s" : ""} à confirmer.`
-                : "Aucune visite à confirmer."
-              : "Venez avec votre client à Uccle : les produits de votre devis sont sortis avant votre arrivée."}
+                ? (toConfirm > 1 ? t("{toConfirm} visites à confirmer.", { toConfirm }) : t("{toConfirm} visite à confirmer.", { toConfirm }))
+                : t("Aucune visite à confirmer.")
+              : t("Venez avec votre client à Uccle : les produits de votre devis sont sortis avant votre arrivée.")}
           </p>
         </div>
       </header>
       {created && (
         <p className="samples-flash" role="status">
-          Visite {created} demandée. Mikado Pro vous confirme l'heure par e-mail.
+          {tx("Visite {created} demandée. Mikado Pro vous confirme l'heure par e-mail.", { created })}
         </p>
       )}
       {result?.error && (
@@ -168,17 +173,17 @@ export default function Showroom() {
       {!admin && (
         <section className="list-card samples-card" aria-labelledby="visit-new">
           <h2 id="visit-new" className="samples-section">
-            Proposer une visite
+            {t("Proposer une visite")}
           </h2>
           <Form method="get" className="showroom-quote">
             <label>
-              Devis à préparer
+              {t("Devis à préparer")}
               <select
                 name="devis"
                 defaultValue={params.get("devis") ?? ""}
                 onChange={(e) => submit(e.currentTarget.form, { replace: true })}
               >
-                <option value="">Sans devis, une simple visite</option>
+                <option value="">{t("Sans devis, une simple visite")}</option>
                 {quotes.map((q) => (
                   <option key={q.id} value={q.id}>
                     {q.title}
@@ -191,48 +196,48 @@ export default function Showroom() {
           {chosen && (
             <Items
               items={chosen.items}
-              empty="Ce devis n'a pas encore de produit retenu : enregistrez-le d'abord."
+              empty={t("Ce devis n'a pas encore de produit retenu : enregistrez-le d'abord.")}
             />
           )}
           <Form method="post" className="showroom-form">
             <input type="hidden" name="intent" value="request" />
             {chosen && <input type="hidden" name="quote" value={chosen.id} />}
             <label>
-              Jour souhaité
+              {t("Jour souhaité")}
               <input type="date" name="day" min={tomorrow} required />
             </label>
             <fieldset className="samples-delivery">
-              <legend>Moment</legend>
+              <legend>{t("Moment")}</legend>
               <label className="check">
                 <input type="radio" name="moment" value="matin" defaultChecked />
-                Matin
+                {t("Matin")}
               </label>
               <label className="check">
                 <input type="radio" name="moment" value="apres-midi" />
-                Après-midi
+                {t("Après-midi")}
               </label>
             </fieldset>
             <label>
-              Personnes
+              {t("Personnes")}
               <input type="number" name="people" min={1} max={10} defaultValue={2} />
             </label>
             <label className="showroom-note">
-              Message (facultatif)
-              <input name="note" maxLength={1000} placeholder="Ex. le client veut s'asseoir dans les deux canapés" />
+              {t("Message (facultatif)")}
+              <input name="note" maxLength={1000} placeholder={t("Ex. le client veut s'asseoir dans les deux canapés")} />
             </label>
             <button type="submit" className="button" disabled={busy}>
-              Demander la visite
+              {t("Demander la visite")}
             </button>
           </Form>
           <p className="muted field-hint">
-            Mikado Pro confirme l'heure, ou propose un autre jour, par e-mail.
+            {t("Mikado Pro confirme l'heure, ou propose un autre jour, par e-mail.")}
           </p>
         </section>
       )}
       {open.length > 0 && (
         <section aria-labelledby="visits-open">
           <h2 id="visits-open" className="samples-section">
-            Prévues
+            {t("Prévues")}
           </h2>
           <div className="samples-list">
             {open.map((v) => (
@@ -244,7 +249,7 @@ export default function Showroom() {
       {closed.length > 0 && (
         <section aria-labelledby="visits-closed">
           <h2 id="visits-closed" className="samples-section">
-            Passées et annulées
+            {t("Passées et annulées")}
           </h2>
           <div className="samples-list">
             {closed.map((v) => (
@@ -256,7 +261,7 @@ export default function Showroom() {
       {admin && !visits.length && (
         <section className="list-card empty-state">
           <p>
-            <strong>Aucune visite demandée pour l'instant.</strong>
+            <strong>{t("Aucune visite demandée pour l'instant.")}</strong>
           </p>
         </section>
       )}
@@ -265,6 +270,7 @@ export default function Showroom() {
 }
 
 function Items({ items, empty }: { items: VisitItem[]; empty: string }) {
+  const { t } = useT();
   if (!items.length) return <p className="muted samples-meta">{empty}</p>;
   return (
     <ul className="samples-items">
@@ -281,7 +287,7 @@ function Items({ items, empty }: { items: VisitItem[]; empty: string }) {
               <small>
                 {i.finish}
                 {i.finish && i.sku ? " · " : ""}
-                {i.sku ? `réf. ${i.sku}` : ""}
+                {i.sku ? t("réf. {sku}", { sku: i.sku }) : ""}
               </small>
             )}
           </span>
@@ -294,6 +300,7 @@ function Items({ items, empty }: { items: VisitItem[]; empty: string }) {
 type Row = ReturnType<typeof useLoaderData<typeof loader>>["visits"][number];
 
 function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
+  const { t, tx } = useT();
   const status = v.status as VisitStatus;
   return (
     <article className="list-card samples-card" id={v.number}>
@@ -304,9 +311,7 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
             {v.time ? ` à ${v.time}` : `, ${MOMENT_LABELS[v.moment].toLowerCase()}`}
           </strong>
           <span className="muted">
-            {v.number} · {v.people} personne{v.people > 1 ? "s" : ""}
-            {v.quote ? ` · ${v.quote.title}` : ""}
-            {v.who ? ` · ${v.who}` : ""}
+            {v.people > 1 ? tx("{number} · {people} personnes{v2}{v3}", { number: v.number, people: v.people, v2: v.quote ? ` · ${v.quote.title}` : "", v3: v.who ? ` · ${v.who}` : "" }) : tx("{number} · {people} personne{v2}{v3}", { number: v.number, people: v.people, v2: v.quote ? ` · ${v.quote.title}` : "", v3: v.who ? ` · ${v.who}` : "" })}
           </span>
         </div>
         <span className={`samples-status is-${status === "confirmed" ? "ready" : status}`}>
@@ -316,18 +321,18 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
       {v.items.length > 0 && <Items items={v.items} empty="" />}
       {v.quote && !admin && (
         <p className="samples-meta">
-          <Link to={`/app/quotes/${v.quote.id}`}>Ouvrir le devis</Link>
+          <Link to={`/app/quotes/${v.quote.id}`}>{t("Ouvrir le devis")}</Link>
         </p>
       )}
       {v.note && (
         <blockquote className="samples-note">
-          <small className="muted">{admin ? "Message de l'architecte" : "Votre message"}</small>
+          <small className="muted">{admin ? t("Message de l'architecte") : t("Votre message")}</small>
           {v.note}
         </blockquote>
       )}
       {v.answer && (
         <blockquote className="samples-note">
-          <small className="muted">Mikado Pro</small>
+          <small className="muted">{t("Mikado Pro")}</small>
           {v.answer}
         </blockquote>
       )}
@@ -337,20 +342,20 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
           <input type="hidden" name="intent" value="move" />
           <div className="showroom-confirm">
             <label>
-              Heure
+              {t("Heure")}
               <input type="time" name="time" step={900} />
             </label>
             <label>
-              Message à l'architecte (requis pour un autre jour)
-              <input name="answer" maxLength={1000} placeholder="Ex. jeudi 17 à 10 h vous conviendrait ?" />
+              {t("Message à l'architecte (requis pour un autre jour)")}
+              <input name="answer" maxLength={1000} placeholder={t("Ex. jeudi 17 à 10 h vous conviendrait ?")} />
             </label>
           </div>
           <div className="samples-buttons">
             <button type="submit" name="to" value="confirmed" disabled={busy}>
-              Confirmer à cette heure
+              {t("Confirmer à cette heure")}
             </button>
             <button type="submit" name="to" value="declined" className="text-button" disabled={busy}>
-              Proposer un autre jour
+              {t("Proposer un autre jour")}
             </button>
           </div>
         </Form>
@@ -362,11 +367,11 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
           <div className="samples-buttons">
             {canMoveVisit(status, "done") && (
               <button type="submit" name="to" value="done" disabled={busy}>
-                Visite faite
+                {t("Visite faite")}
               </button>
             )}
             <button type="submit" name="to" value="cancelled" className="text-button" disabled={busy}>
-              Annuler la visite
+              {t("Annuler la visite")}
             </button>
           </div>
         </Form>
@@ -375,7 +380,7 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
         <Form method="post" className="samples-actions">
           <input type="hidden" name="id" value={v.id} />
           <button type="submit" name="intent" value="withdraw" className="text-button" disabled={busy}>
-            Annuler ma visite
+            {t("Annuler ma visite")}
           </button>
         </Form>
       )}

@@ -32,12 +32,16 @@ import {
   moveSampleRequest,
 } from "../services/samples.server";
 import { listStock } from "../services/sample-stock.server";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
 // demande enregistrée, de la sélection au retour. L'architecte voit les
 // siennes ; Mikado Deco les voit toutes et les fait avancer.
 
-export const meta = () => [{ title: pageTitle("Échantillons") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Échantillons")) },
+];
 
 const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
   c.user?.role === "admin" && !canCreateQuotes(c);
@@ -138,6 +142,7 @@ const day = (iso: string) =>
 const OPEN: SampleStatus[] = ["requested", "ready", "sent"];
 
 export default function Echantillons() {
+  const { t, tx } = useT();
   const { admin, created, requests, inStore } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
@@ -148,30 +153,29 @@ export default function Echantillons() {
     <main className="workspace samples-page">
       <header className="list-header">
         <div>
-          <h1>Échantillons</h1>
+          <h1>{t("Échantillons")}</h1>
           <p className="muted">
             {admin
               ? toPrepare
-                ? `${toPrepare} demande${toPrepare > 1 ? "s" : ""} à préparer.`
-                : "Aucune demande à préparer."
-              : "Vos demandes d'échantillons, de la demande au retour."}
+                ? (toPrepare > 1 ? t("{toPrepare} demandes à préparer.", { toPrepare }) : t("{toPrepare} demande à préparer.", { toPrepare }))
+                : t("Aucune demande à préparer.")
+              : t("Vos demandes d'échantillons, de la demande au retour.")}
           </p>
         </div>
         <div className="samples-header-actions">
           <Link to="/app/echantillons/magasin" className="button">
-            {admin ? "Échantillons en main" : "Au magasin"}
+            {admin ? t("Échantillons en main") : t("Au magasin")}
           </Link>
           {!admin && (
             <Link to="/app/selection" className="button">
-              Demander depuis ma sélection
+              {t("Demander depuis ma sélection")}
             </Link>
           )}
         </div>
       </header>
       {created && (
         <p className="samples-flash" role="status">
-          Demande {created} envoyée à Mikado Pro. Vous recevrez un e-mail quand
-          les échantillons seront prêts ou envoyés.
+          {tx("Demande {created} envoyée à Mikado Pro. Vous recevrez un e-mail quand les échantillons seront prêts ou envoyés.", { created })}
         </p>
       )}
       {result?.error && (
@@ -182,14 +186,11 @@ export default function Echantillons() {
       {!requests.length ? (
         <section className="list-card empty-state samples-empty">
           <p>
-            <strong>Aucune demande pour l'instant.</strong>
+            <strong>{t("Aucune demande pour l'instant.")}</strong>
           </p>
           {!admin && (
             <p className="muted">
-              Sur une fiche du <Link to="/app/catalogue">catalogue</Link>,
-              choisissez une finition puis « Ajouter à ma sélection ». Dans{" "}
-              <Link to="/app/selection">Ma sélection</Link>, cochez « Je veux un
-              échantillon » et envoyez la demande.
+              {tx("Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Dans {lien1}, cochez « Je veux un échantillon » et envoyez la demande.", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link>, lien1: <Link to="/app/selection">{t("Ma sélection")}</Link> })}
             </p>
           )}
         </section>
@@ -198,7 +199,7 @@ export default function Echantillons() {
           {open.length > 0 && (
             <section aria-labelledby="samples-open">
               <h2 id="samples-open" className="samples-section">
-                En cours
+                {t("En cours")}
               </h2>
               <div className="samples-list">
                 {open.map((r) => (
@@ -210,7 +211,7 @@ export default function Echantillons() {
           {closed.length > 0 && (
             <section aria-labelledby="samples-closed">
               <h2 id="samples-closed" className="samples-section">
-                Terminées
+                {t("Terminées")}
               </h2>
               <div className="samples-list">
                 {closed.map((r) => (
@@ -223,16 +224,16 @@ export default function Echantillons() {
       )}
       <section aria-labelledby="samples-in-store" className="samples-in-store">
         <h2 id="samples-in-store" className="samples-section">
-          Échantillons en main
+          {t("Échantillons en main")}
         </h2>
         {!inStore.length ? (
           <section className="list-card empty-state samples-empty">
             <p>
-              <strong>La liste est vide.</strong>
+              <strong>{t("La liste est vide.")}</strong>
             </p>
             {admin && (
               <p className="muted">
-                <Link to="/app/echantillons/magasin">Cochez vos échantillons, marque par marque.</Link>
+                <Link to="/app/echantillons/magasin">{t("Cochez vos échantillons, marque par marque.")}</Link>
               </p>
             )}
           </section>
@@ -242,12 +243,12 @@ export default function Echantillons() {
               <div key={v.vendor} className="stock-summary-row">
                 <div className="stock-summary-head">
                   <h3>{v.vendor}</h3>
-                  <span className="muted">{v.total} en main</span>
+                  <span className="muted">{tx("{total} en main", { total: v.total })}</span>
                   <Link
                     to={`/app/echantillons/magasin${admin ? `?marque=${encodeURIComponent(v.vendor)}` : ""}`}
                     className="text-button"
                   >
-                    {admin ? "Modifier" : "Voir le détail"}
+                    {admin ? t("Modifier") : t("Voir le détail")}
                   </Link>
                 </div>
                 <p>
@@ -270,6 +271,7 @@ export default function Echantillons() {
 type Row = ReturnType<typeof useLoaderData<typeof loader>>["requests"][number];
 
 function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) {
+  const { t } = useT();
   const status = r.status as SampleStatus;
   const steps: [string, string | null][] = [
     ["Demandée", r.createdAt],
@@ -287,11 +289,11 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           {r.who && <span className="muted">{r.who}</span>}
         </div>
         <span className={`samples-status is-${status}${r.overdue ? " is-overdue" : ""}`}>
-          {r.overdue ? "À rendre" : STATUS_LABELS[status] ?? status}
+          {r.overdue ? t("À rendre") : STATUS_LABELS[status] ?? status}
         </span>
       </header>
       {status !== "cancelled" && (
-        <ol className="samples-steps" aria-label="Avancement">
+        <ol className="samples-steps" aria-label={t("Avancement")}>
           {steps.map(([label, at]) => (
             <li key={label} className={at ? "done" : undefined}>
               <span>{label}</span>
@@ -302,7 +304,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
       )}
       <p className="samples-meta muted">
         {DELIVERY_LABELS[r.delivery]}
-        {r.neededBy ? ` · à recevoir avant le ${day(r.neededBy)}` : ""}
+        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: day(r.neededBy) }) : ""}
       </p>
       <ul className="samples-items">
         {r.items.map((i) => (
@@ -317,7 +319,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
                 <small>
                   {i.finish}
                   {i.finish && i.sku ? " · " : ""}
-                  {i.sku ? `réf. ${i.sku}` : ""}
+                  {i.sku ? t("réf. {sku}", { sku: i.sku }) : ""}
                 </small>
               )}
             </span>
@@ -326,13 +328,13 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
       </ul>
       {r.note && (
         <blockquote className="samples-note">
-          <small className="muted">{admin ? "Message de l'architecte" : "Votre message"}</small>
+          <small className="muted">{admin ? t("Message de l'architecte") : t("Votre message")}</small>
           {r.note}
         </blockquote>
       )}
       {r.answer && (
         <blockquote className="samples-note">
-          <small className="muted">Mikado Pro</small>
+          <small className="muted">{t("Mikado Pro")}</small>
           {r.answer}
         </blockquote>
       )}
@@ -341,8 +343,8 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           <input type="hidden" name="id" value={r.id} />
           <input type="hidden" name="intent" value="move" />
           <label>
-            Mot pour l'architecte (facultatif)
-            <input name="answer" maxLength={1000} placeholder="Ex. le Hallingdal 130 arrive jeudi" />
+            {t("Mot pour l'architecte (facultatif)")}
+            <input name="answer" maxLength={1000} placeholder={t("Ex. le Hallingdal 130 arrive jeudi")} />
           </label>
           <div className="samples-buttons">
             {nextStatuses(status).map((to) => (
@@ -364,7 +366,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
         <Form method="post" className="samples-actions">
           <input type="hidden" name="id" value={r.id} />
           <button type="submit" name="intent" value="withdraw" className="text-button" disabled={busy}>
-            Retirer ma demande
+            {t("Retirer ma demande")}
           </button>
         </Form>
       )}

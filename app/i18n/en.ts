@@ -1716,4 +1716,1684 @@ export const en: Record<string, string> = {
     "Lift",
   "Monte-meubles nécessaire":
     "Furniture lift needed",
+  "Glisser {name} vers une pièce ou sur un autre produit":
+    "Drag {name} to a room or onto another product",
+  "Prix unitaires HTVA":
+    "Unit prices excl. VAT",
+  "Ajouter une pièce":
+    "Add a room",
+  "Ajouter des produits":
+    "Add products",
+  "Composez votre proposition":
+    "Build your proposal",
+  "Créez une pièce par espace du projet, ajoutez-y vos produits, puis proposez des alternatives si nécessaire.":
+    "Create a room for each space in the project, add your products, then suggest alternatives if needed.",
+  "Nom de la pièce {title}":
+    "Room name {title}",
+  "Monter la pièce {title}":
+    "Move room {title} up",
+  "Monter la pièce, avec ses produits":
+    "Move the room up, with its products",
+  "Descendre la pièce {title}":
+    "Move room {title} down",
+  "Descendre la pièce, avec ses produits":
+    "Move the room down, with its products",
+  "Retirer la pièce":
+    "Remove room",
+  "Produit":
+    "Product",
+  "Remise client %":
+    "Client discount %",
+  "Choisissez l’option dans le catalogue":
+    "Choose the option from the catalogue",
+  "Choisissez l’alternative dans le catalogue":
+    "Choose the alternative from the catalogue",
+  "Saisir une option libre":
+    "Enter a custom option",
+  "Proposer une alternative":
+    "Propose an alternative",
+  "Ajouter une option":
+    "Add an option",
+  "Faire un lot":
+    "Make a bundle",
+  "Vendre ce produit avec d’autres, comme un seul choix":
+    "Sell this product with others as a single choice",
+  "Organiser":
+    "Organise",
+  "Utiliser des quantités différentes":
+    "Use different quantities",
+  "Déplacer vers la pièce":
+    "Move to room",
+  "Monter":
+    "Move up",
+  "Descendre":
+    "Move down",
+  "Ajouter un produit":
+    "Add a product",
+  "Ajouter une ligne personnalisée":
+    "Add a custom line",
+  "Vos prestations, à vos prix : pose, menuiserie, peinture… Seules les prestations cochées entrent dans le total.":
+    "Your services, at your prices: installation, joinery, painting… Only ticked services count towards the total.",
+  "Ajouter une prestation":
+    "Add a service",
+  "Inclure {name}":
+    "Include {name}",
+  "Incluse":
+    "Included",
+  "Non comprise":
+    "Not included",
+  "Mode de calcul":
+    "Calculation method",
+  "Montant fixe":
+    "Fixed amount",
+  "Pourcentage des produits":
+    "Percentage of products",
+  "Pourcentage":
+    "Percentage",
+  "Aucune description dans Shopify.":
+    "No description in Shopify.",
+  "Paiement et livraison":
+    "Payment and delivery",
+  "Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez.":
+    "Mikado Deco always invoices you 40% on order and 60% before delivery. The terms below apply between you and your client: the same 40% deposit is suggested by default, and you can change it.",
+  "Note visible sur le devis":
+    "Note shown on the quote",
+  "Historique":
+    "History",
+  " · Envoi déclaré":
+    " · Marked as sent",
+  "Préparer le fichier":
+    "Prepare the file",
+  "Marquer comme envoyé":
+    "Mark as sent",
+  "Reprendre cette version":
+    "Restore this version",
+  "Les versions PDF apparaîtront ici.":
+    "PDF versions will appear here.",
+  "Exporter le projet (ZIP)":
+    "Export project (ZIP)",
+  "chantier, sans prix":
+    "site, without prices",
+  "interne, avec coût":
+    "internal, with cost",
+  "Sauvegardes de travail":
+    "Working backups",
+  "Récapitulatif":
+    "Summary",
+  "Version conservée dans l’historique.":
+    "Version kept in the history.",
+  "Vérifiez l’aperçu avant de créer la version à transmettre.":
+    "Check the preview before creating the version to send.",
+  "Shopify":
+    "Shopify",
+  "Vérification requise avant toute nouvelle action.":
+    "Check required before any further action.",
+  "Quand votre client a choisi, créez la commande provisoire avec les produits retenus.":
+    "Once your client has chosen, create the draft order with the selected products.",
+  "Vérifier dans Shopify":
+    "Check in Shopify",
+  "Créer la commande provisoire":
+    "Create draft order",
+  "Disponible après connexion à la boutique.":
+    "Available once connected to the shop.",
+  "← Devis":
+    "← Quotes",
+  "Nom du projet":
+    "Project name",
+  "Mood board":
+    "Mood board",
+  "Carnet":
+    "Notebook",
+  "Présentations":
+    "Presentations",
+  "Autres actions":
+    "More actions",
+  "Créer une copie B2B":
+    "Create a B2B copy",
+  "Dupliquer le devis":
+    "Duplicate quote",
+  "Préparer une nouvelle version PDF":
+    "Prepare a new PDF version",
+  "Compléter les photos Shopify":
+    "Complete Shopify photos",
+  "Masquer l’historique":
+    "Hide history",
+  "Afficher l’historique":
+    "Show history",
+  "Restaurer depuis la corbeille":
+    "Restore from bin",
+  "Restaurer le devis":
+    "Restore quote",
+  "Archiver":
+    "Archive",
+  "Mettre à la corbeille":
+    "Move to bin",
+  "Mise en page…":
+    "Laying out…",
+  "Préparation…":
+    "Preparing…",
+  "Envoi déclaré le {v1}.":
+    "Marked as sent on {v1}.",
+  "Démonstration · catalogue fictif · aucune commande réelle":
+    "Demo · sample catalogue · no real orders",
+  "Une saisie non enregistrée est disponible.":
+    "Unsaved changes are available.",
+  "Restaurer la saisie":
+    "Restore changes",
+  "Ignorer la saisie":
+    "Ignore changes",
+  "Cet appareil refuse la copie de secours (stockage plein ou navigation privée). Rien n'est perdu tant que l'enregistrement en ligne réussit.":
+    "This device refuses the backup copy (storage full or private browsing). Nothing is lost as long as online saving succeeds.",
+  "Modification appliquée.":
+    "Change applied.",
+  "Ce devis est dans la corbeille, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».":
+    "This quote is in the bin, read-only. To edit it, restore it from “More actions”.",
+  "Devis archivé, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».":
+    "Archived quote, read-only. To edit it, restore it from “More actions”.",
+  "Ancien devis conservé en lecture seule. Créez une copie B2B pour le modifier.":
+    "Old quote kept read-only. Create a B2B copy to edit it.",
+  "Ce devis utilise l’ancien réglage fiscal.":
+    "This quote uses the old tax setting.",
+  "Vérifier les prix à 21 %":
+    "Check prices at 21%",
+  "Modifications non enregistrées":
+    "Unsaved changes",
+  "Abandonner":
+    "Discard",
+  "Vos pièces":
+    "Your rooms",
+  "Total du devis":
+    "Quote total",
+  "TVA non applicable":
+    "VAT not applicable",
+  "{v1} TVAC":
+    "{v1} incl. VAT",
+  "Prix pro":
+    "Trade price",
+  " (estimation)":
+    " (estimate)",
+  " · {missing} produits sans délai connu":
+    " · {missing} products with no known lead time",
+  " · {missing} produit sans délai connu":
+    " · {missing} product with no known lead time",
+  "Aller à":
+    "Go to",
+  "Ajouter le client":
+    "Add client",
+  "Client et conditions":
+    "Client and terms",
+  "Client et adresses":
+    "Client and addresses",
+  "Ajouter un client au devis":
+    "Add a client to the quote",
+  "Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement.":
+    "These details are saved in the quote. No Shopify customer record is created automatically.",
+  "Ces coordonnées restent dans votre devis. Mikado Pro ne les utilise que pour livrer.":
+    "These details stay in your quote. Mikado Pro only uses them for delivery.",
+  "Rechercher un client Shopify":
+    "Search for a Shopify customer",
+  "Pour le devis":
+    "For the quote",
+  "Seul le nom est obligatoire. Il figure sur le devis et le PDF.":
+    "Only the name is required. It appears on the quote and the PDF.",
+  "Indiquez le nom du client : il figure sur le devis.":
+    "Enter the client's name: it appears on the quote.",
+  "Société":
+    "Company",
+  "Si votre client commande au nom d'une société.":
+    "If your client orders in a company's name.",
+  "Exemple : nom@domaine.be. Pour envoyer le lien du devis à votre client.":
+    "Example: name@domain.be. To send the quote link to your client.",
+  "Numéro de TVA client":
+    "Client VAT number",
+  "Si votre client est une entreprise. {VAT_EXAMPLE}.":
+    "If your client is a business. {VAT_EXAMPLE}.",
+  "Langue du client":
+    "Client's language",
+  "Sa proposition en ligne, le PDF et les e-mails qu'il reçoit sont dans cette langue.":
+    "Their online proposal, the PDF and the emails they receive are in this language.",
+  "Téléphone pour la livraison":
+    "Phone for delivery",
+  "Le client ou la personne sur le chantier, prévenue avant la livraison. {PHONE_EXAMPLE}.":
+    "The client or the person on site, contacted before delivery. {PHONE_EXAMPLE}.",
+  "Adresse de facturation":
+    "Billing address",
+  "Facturation identique à la livraison":
+    "Billing same as delivery",
+  "Enregistrer le client":
+    "Save client",
+  "Désignation":
+    "Description",
+  "Article à livrer":
+    "Item to deliver",
+  "Ajouter l'option":
+    "Add option",
+  "Ajouter la prestation":
+    "Add service",
+  "Ajouter la ligne":
+    "Add line",
+  "Nommez la pièce (salon, cuisine, chambre…). Vous y ajouterez des produits quand vous voudrez.":
+    "Name the room (living room, kitchen, bedroom…). You can add products whenever you like.",
+  "Nom de la pièce":
+    "Room name",
+  "Ex. Terrasse":
+    "E.g. Terrace",
+  "Créer la pièce":
+    "Create room",
+  "Vérifiez le client, les produits retenus et les conditions. Une nouvelle version sera conservée après validation des montants.":
+    "Check the client, the selected products and the terms. A new version will be kept once the amounts are confirmed.",
+  "Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu revient ensuite.":
+    "The PDF carries the client's name: add it first, then the preview returns.",
+  "Pas encore d'adresse de livraison : votre client l'indiquera en acceptant en ligne, ou vous la saisirez en commandant.":
+    "No delivery address yet: your client will give it when accepting online, or you will enter it when ordering.",
+  "Compléter d'abord":
+    "Complete first",
+  "Vérifier cette version":
+    "Check this version",
+  "Créer la version PDF":
+    "Create PDF version",
+  "Vérifier le passage à 21 %":
+    "Check the switch to 21%",
+  "Les prix déjà HTVA sont conservés. Les prix source TVAC non confirmés sont divisés par 1,21. Les versions PDF précédentes restent inchangées.":
+    "Prices already excl. VAT are kept. Unconfirmed source prices incl. VAT are divided by 1.21. Earlier PDF versions remain unchanged.",
+  "Appliquer au brouillon":
+    "Apply to draft",
+  "Quitter sans enregistrer ?":
+    "Leave without saving?",
+  "Les modifications en cours ne seront pas enregistrées sur le serveur.":
+    "Current changes will not be saved to the server.",
+  "Continuer le devis":
+    "Continue the quote",
+  "Quitter":
+    "Leave",
+  "Mettre ce devis à la corbeille ?":
+    "Move this quote to the bin?",
+  "Le devis disparaîtra de la liste active. Vous pourrez le restaurer depuis la corbeille, avec ses PDF et son historique.":
+    "The quote will disappear from the active list. You can restore it from the bin, with its PDFs and history.",
+  "Archiver ce devis ?":
+    "Archive this quote?",
+  "Vous pourrez le retrouver et le restaurer depuis les archives.":
+    "You can find and restore it from the archive.",
+  "Créer la commande provisoire Shopify":
+    "Create Shopify draft order",
+  "Couleur":
+    "Colour",
+  "Épaisseur":
+    "Thickness",
+  "Retour aux carnets":
+    "Back to notebooks",
+  "Titre du carnet":
+    "Notebook title",
+  "Sans projet · Rattacher à un projet":
+    "No project · Link to a project",
+  "Recharger":
+    "Reload",
+  "Rétablir":
+    "Redo",
+  "Changer de projet":
+    "Change project",
+  "Supprimer le carnet":
+    "Delete notebook",
+  "Outils":
+    "Tools",
+  "Ajouter une photo":
+    "Add a photo",
+  "Photo":
+    "Photo",
+  "Prendre une photo":
+    "Take a photo",
+  "Choisir dans les photos":
+    "Choose from photos",
+  "Choisir des photos":
+    "Choose photos",
+  "Couleur et épaisseur":
+    "Colour and thickness",
+  "Le doigt dessine (deux doigts font défiler)":
+    "Finger draws (two fingers scroll)",
+  "Le doigt fait défiler, le stylet dessine":
+    "Finger scrolls, stylus draws",
+  "Doigt":
+    "Finger",
+  "Zoom":
+    "Zoom",
+  "Dézoomer":
+    "Zoom out",
+  "Zoomer":
+    "Zoom in",
+  "Page {v1} : papier, ajouter, supprimer":
+    "Page {v1}: paper, add, delete",
+  "Papier":
+    "Paper",
+  "Insérer une page après":
+    "Insert a page after",
+  "Supprimer la page":
+    "Delete page",
+  "Nouvelle page":
+    "New page",
+  "Documents joints":
+    "Attachments",
+  "Plans, relevés, devis d'artisans : 4 Mo au plus par fichier.":
+    "Plans, surveys, tradespeople's quotes: 4 MB max per file.",
+  "Aucun document joint.":
+    "No attachments.",
+  "Joindre un document":
+    "Attach a document",
+  "Texte":
+    "Text",
+  "Écrire…":
+    "Write…",
+  "Aucun devis n'attend de réponse pour le moment.":
+    "No quotes are awaiting a response at the moment.",
+  "Bienvenue dans Mikado Pro.":
+    "Welcome to Mikado Pro.",
+  "Parcourir le catalogue":
+    "Browse the catalogue",
+  "Commandes par marque":
+    "Orders by brand",
+  "Démonstration · données et délais fictifs":
+    "Demo · sample data and lead times",
+  "Compléter Mon bureau":
+    "Complete My practice",
+  "Merci pour vos réponses. Vous les retrouvez dans Mon compte, onglet Ma pratique.":
+    "Thank you for your answers. You can find them in My account, under My practice.",
+  "Répondre":
+    "Answer",
+  "Parrainez un confrère":
+    "Refer a colleague",
+  "Les délais et l'état des commandes n'ont pas pu être lus dans Shopify. Rechargez la page dans un instant.":
+    "Lead times and order status could not be read from Shopify. Reload the page in a moment.",
+  "Choisissez des produits dans le catalogue, composez votre proposition par pièce et préparez son PDF. Vos devis et leurs statuts s'afficheront sur cette page.":
+    "Choose products from the catalogue, build your proposal room by room and prepare its PDF. Your quotes and their status will appear on this page.",
+  "Vos devis par statut":
+    "Your quotes by status",
+  "Devis ouverts":
+    "Open quotes",
+  "brouillons et modifications":
+    "drafts and changes",
+  "En attente du client":
+    "Awaiting client",
+  "aucun devis envoyé":
+    "no quotes sent",
+  "Acceptés":
+    "Accepted",
+  "dont {v1}":
+    "including {v1}",
+  "aucun accord":
+    "no agreements",
+  "À relancer":
+    "To follow up",
+  "À faire":
+    "To do",
+  "À signer":
+    "To sign",
+  "À envoyer":
+    "To send",
+  "Urgent":
+    "Urgent",
+  "À suivre":
+    "To watch",
+  "Voir les devis envoyés":
+    "View sent quotes",
+  "Envoyé":
+    "Sent",
+  "Valable jusqu'au":
+    "Valid until",
+  "Délai le plus long":
+    "Longest lead time",
+  "dépassée":
+    "passed",
+  "Aucun devis envoyé en attente. Dans un devis, « Marquer comme envoyé » le fait apparaître ici, avec la date d'envoi.":
+    "No sent quotes pending. In a quote, “Mark as sent” makes it appear here, with the date sent.",
+  "Devis acceptés et commandes":
+    "Accepted quotes and orders",
+  "Voir les devis acceptés":
+    "View accepted quotes",
+  "Commande":
+    "Order",
+  "Délai annoncé":
+    "Stated lead time",
+  "Arrivée chez Mikado":
+    "Arrival at Mikado",
+  "Suivi":
+    "Tracking",
+  "Confirmée":
+    "Confirmed",
+  "Provisoire":
+    "Draft",
+  "Commandé directement":
+    "Ordered directly",
+  "À contresigner":
+    "To countersign",
+  "Contresigné":
+    "Countersigned",
+  "Livrée":
+    "Delivered",
+  "Arrivée":
+    "Arrived",
+  "Vers le {v1}":
+    "Around {v1}",
+  "Du {v1} au {v2}":
+    "From {v1} to {v2}",
+  "date passée : à confirmer avec Mikado Pro":
+    "date passed: to confirm with Mikado Pro",
+  "estimation partielle":
+    "partial estimate",
+  "Sur demande":
+    "On request",
+  "Dès la confirmation":
+    "From confirmation",
+  "Délai annoncé par la marque jusqu'à la boutique, pour le produit le plus long à arriver, compté en jours ouvrés depuis la commande. Une estimation, pas un engagement : Mikado Pro confirme la date de livraison.":
+    "Lead time stated by the brand to the shop, for the slowest product, counted in working days from the order. An estimate, not a commitment: Mikado Pro confirms the delivery date.",
+  "Aucune commande pour le moment. Quand un client accepte, Mikado Pro crée la commande et elle apparaît ici avec son délai.":
+    "No orders yet. When a client accepts, Mikado Pro creates the order and it appears here with its lead time.",
+  "Tous les devis":
+    "All quotes",
+  " · une révision est déjà chez le client":
+    " · a revision is already with the client",
+  "Le tableau de bord compte les 300 devis les plus récents.":
+    "The dashboard counts the 300 most recent quotes.",
+  "Texte de la planche":
+    "Board text",
+  "Disposition":
+    "Arrangement",
+  "Premier plan":
+    "Bring to front",
+  "Arrière-plan":
+    "Send to back",
+  "Dupliquer":
+    "Duplicate",
+  "Réduire":
+    "Shrink",
+  "Agrandir":
+    "Enlarge",
+  "Aligner sur la grille":
+    "Snap to grid",
+  "Annuler (Ctrl Z)":
+    "Undo (Ctrl Z)",
+  "Rétablir (Ctrl Maj Z)":
+    "Redo (Ctrl Shift Z)",
+  "Retour au devis {number}":
+    "Back to quote {number}",
+  "Exporter":
+    "Export",
+  "Tout le projet":
+    "Whole project",
+  "Une diapositive par page, s'ouvre dans Canva et Keynote":
+    "One slide per page, opens in Canva and Keynote",
+  "Une page par planche, avec le nom de la pièce":
+    "One page per board, with the room name",
+  "Une page par planche":
+    "One page per board",
+  "Page ouverte":
+    "Current page",
+  "Cette planche":
+    "This board",
+  "PNG 3840 × 2160, pour Photoshop":
+    "PNG 3840 × 2160, for Photoshop",
+  "Présenter au client, en plein écran":
+    "Present to the client, full screen",
+  "Présenter":
+    "Present",
+  "Pièces":
+    "Rooms",
+  "Planches":
+    "Boards",
+  "Aucun produit dans ce devis":
+    "No products in this quote",
+  "Ajoutez des produits au devis : chaque pièce aura sa planche, avec les photos déjà posées.":
+    "Add products to the quote: each room will get its own board, with the photos already placed.",
+  "Planche {v1}":
+    "Board {v1}",
+  "Mise en forme":
+    "Formatting",
+  "Fond":
+    "Background",
+  "Fond {label}":
+    "Background {label}",
+  "Planche":
+    "Board",
+  "Replace les photos des produits en grille":
+    "Rearranges the product photos in a grid",
+  "Remplacer":
+    "Replace",
+  "Légende":
+    "Caption",
+  "Ex. Hallingdal 65":
+    "E.g. Hallingdal 65",
+  "Éditeur":
+    "Maker",
+  "Ex. Kvadrat":
+    "E.g. Kvadrat",
+  "Ex. 130":
+    "E.g. 130",
+  "Style du texte":
+    "Text style",
+  "Alignement":
+    "Alignment",
+  "Couleur du texte":
+    "Text colour",
+  "Texte {v1}":
+    "Text {v1}",
+  "Teinte":
+    "Shade",
+  "Nom de la couleur":
+    "Colour name",
+  "Nom (ex. chêne fumé)":
+    "Name (e.g. smoked oak)",
+  "Retirer de la planche (Suppr)":
+    "Remove from board (Del)",
+  "Choisissez dans la bibliothèque la photo qui prendra ce cadre, ou":
+    "Choose a photo from the library for this frame, or",
+  "importez-en une":
+    "import one",
+  "Réessayer":
+    "Try again",
+  "Mise en page de la planche…":
+    "Laying out the board…",
+  "Planche vide. Ajoutez une photo de la bibliothèque, une matière ou un texte.":
+    "Empty board. Add a photo from the library, a material or some text.",
+  "Pages de {v1}":
+    "Pages of {v1}",
+  "Ajouter une page à cette pièce":
+    "Add a page to this room",
+  "Page":
+    "Page",
+  "Actions de la page":
+    "Page actions",
+  "Dupliquer la page":
+    "Duplicate page",
+  "Nouvelle page vide":
+    "New blank page",
+  "Une pièce garde au moins une page":
+    "A room keeps at least one page",
+  "Glissez pour déplacer, tirez le rond du coin pour la taille, double-cliquez sur un texte pour l'écrire.":
+    "Drag to move, pull the corner dot to resize, double-click a text to edit it.",
+  "Touchez pour choisir, glissez pour déplacer, touchez à nouveau un texte pour l'écrire.":
+    "Tap to select, drag to move, tap a text again to edit it.",
+  "Bibliothèque":
+    "Library",
+  "Contenu de la bibliothèque":
+    "Library contents",
+  "Photos":
+    "Photos",
+  "Replier la bibliothèque":
+    "Collapse library",
+  "Déplier la bibliothèque":
+    "Expand library",
+  "Photos à ajouter":
+    "Photos to add",
+  "Envoi en cours…":
+    "Uploading…",
+  "Importer des photos":
+    "Import photos",
+  "Supprimer la photo {name} ?":
+    "Delete photo {name}?",
+  "Supprimer":
+    "Delete",
+  "Garder":
+    "Keep",
+  "Supprimer la photo {name}":
+    "Delete photo {name}",
+  "Supprimer cette photo":
+    "Delete this photo",
+  "Aucune photo pour cette pièce. Importez les vôtres : JPEG, PNG ou WebP.":
+    "No photos for this room. Import your own: JPEG, PNG or WebP.",
+  "Photographier un échantillon":
+    "Photograph a sample",
+  "Photos d'échantillons à ajouter":
+    "Sample photos to add",
+  "Finitions des produits":
+    "Product finishes",
+  "Mes photos":
+    "My photos",
+  "Textures génériques Poly Haven, libres de droits (CC0).":
+    "Generic Poly Haven textures, royalty-free (CC0).",
+  "Ouvrir la bibliothèque":
+    "Open library",
+  "Voir":
+    "View",
+  "Recomposer depuis le devis":
+    "Rebuild from quote",
+  "Vos textes, matières, couleurs et photos importées restent sur la planche, rangés autour. Leur place actuelle est perdue, mais « Annuler » remet la planche telle qu'elle est maintenant.":
+    "Your texts, materials, colours and imported photos stay on the board, arranged around it. Their current positions are lost, but “Undo” puts the board back as it is now.",
+  "Garder ma planche":
+    "Keep my board",
+  "Recomposer":
+    "Rebuild",
+  "Présentation, {title}":
+    "Presentation, {title}",
+  "Pièce précédente":
+    "Previous room",
+  "Pièce suivante":
+    "Next room",
+  "Glissez un produit dans une pièce, ou utilisez +":
+    "Drag a product into a room, or use +",
+  "Ajouter dans":
+    "Add to",
+  "Ajoutez avec +, ou glissez dans la pièce.":
+    "Add with +, or drag into the room.",
+  "Terminé":
+    "Done",
+  "Ajoutez les produits du lot avec +.":
+    "Add the bundle's products with +.",
+  "Option pour":
+    "Option for",
+  "Alternative à":
+    "Alternative to",
+  "{v1} · {variants} finitions":
+    "{v1} · {variants} finishes",
+  "Autre finition":
+    "Other finish",
+  "Tout le catalogue":
+    "Whole catalogue",
+  "Ajoutez avec + : hors total tant que non coché.":
+    "Add with +: not in the total until ticked.",
+  "Ajoutez avec +, ou glissez sur la ligne.":
+    "Add with +, or drag onto the line.",
+  "Produit, designer, référence…":
+    "Product, designer, reference…",
+  "Tout effacer":
+    "Clear all",
+  "Déjà proposé":
+    "Already proposed",
+  "Ajouter {title} au lot {name}":
+    "Add {title} to bundle {name}",
+  "Ajouter {title} dans {name}":
+    "Add {title} to {name}",
+  "Ajouter {title} en option de {name}":
+    "Add {title} as an option to {name}",
+  "Proposer {title} en alternative à {name}":
+    "Propose {title} as an alternative to {name}",
+  "Ajouter {title} au devis":
+    "Add {title} to the quote",
+  "Ajouter au lot":
+    "Add to bundle",
+  "Ajouter dans la pièce":
+    "Add to room",
+  "Ajouter en option":
+    "Add as option",
+  "Proposer en alternative":
+    "Propose as alternative",
+  "Ajouter à la dernière pièce":
+    "Add to last room",
+  "Alternative":
+    "Alternative",
+  "Photo à venir":
+    "Photo coming",
+  "{variants} finitions":
+    "{variants} finishes",
+  "Aucun produit trouvé":
+    "No products found",
+  "Retirez un filtre ou cherchez un autre mot.":
+    "Remove a filter or search for another word.",
+  "Le catalogue est vide pour le moment.":
+    "The catalogue is empty for now.",
+  "Chargement…":
+    "Loading…",
+  "Afficher plus de produits":
+    "Show more products",
+  "Exemple : 1180":
+    "Example: 1180",
+  "Commune":
+    "Town",
+  "Exemple : Uccle":
+    "Example: Uccle",
+  "Téléphone sur place":
+    "Phone on site",
+  "Démonstration · catalogue fictif":
+    "Demo · sample catalogue",
+  "Agrandir la photo de {title}":
+    "Enlarge the photo of {title}",
+  "{hiddenVariants} finitions masquées : données incomplètes dans le catalogue. ":
+    "{hiddenVariants} finishes hidden: incomplete data in the catalogue. ",
+  "{hiddenVariants} finition masquée : données incomplètes dans le catalogue. ":
+    "{hiddenVariants} finish hidden: incomplete data in the catalogue. ",
+  "Voir la liste":
+    "View list",
+  "Ajouter à":
+    "Add to",
+  "{title} (devis ouvert)":
+    "{title} (open quote)",
+  "Emplacement":
+    "Position",
+  "Moins":
+    "Less",
+  "Plus":
+    "More",
+  "Ajout rapide":
+    "Quick add",
+  "Devis ouvert":
+    "Open quote",
+  "Annulation…":
+    "Cancelling…",
+  "Ajout en cours…":
+    "Adding…",
+  "Ce devis est encore vide.":
+    "This quote is still empty.",
+  "Ajouter ici, dans {title}":
+    "Add here, in {title}",
+  "+ Ajouter ici":
+    "+ Add here",
+  "Ajouter en alternative à {name}":
+    "Add as an alternative to {name}",
+  "+ alternative":
+    "+ alternative",
+  "Ajouter en option de {name}":
+    "Add as an option to {name}",
+  "+ option":
+    "+ option",
+  "Ne plus ajouter à ce devis":
+    "Stop adding to this quote",
+  "Rayons du catalogue":
+    "Catalogue sections",
+  "Rechercher une pièce détachée":
+    "Search for a spare part",
+  "Pièce, produit concerné, référence…":
+    "Part, related product, reference…",
+  "Produit, designer, type, référence…":
+    "Product, designer, type, reference…",
+  "En stock":
+    "In stock",
+  "Versions du modèle":
+    "Model versions",
+  "{v1} produits du catalogue correspondent aussi à « {q} ».":
+    "{v1} catalogue products also match “{q}”.",
+  "{v1} produit du catalogue correspond aussi à « {q} ».":
+    "{v1} catalogue product also matches “{q}”.",
+  "{v1} pièces détachées correspondent aussi à « {q} ».":
+    "{v1} spare parts also match “{q}”.",
+  "{v1} pièce détachée correspond aussi à « {q} ».":
+    "{v1} spare part also matches “{q}”.",
+  "Plus de 1 000":
+    "More than 1,000",
+  "Voir dans le catalogue":
+    "View in catalogue",
+  "Voir les pièces détachées":
+    "View spare parts",
+  "Pièces disponibles en ce moment au magasin d'Uccle. Pour un projet, la quantité se confirme au moment du devis.":
+    "Parts currently available at the Uccle shop. For a project, the quantity is confirmed with the quote.",
+  "Ajouter {title} au devis {title_}":
+    "Add {title} to quote {title_}",
+  "Ajouter dans {lastRoom}":
+    "Add to {lastRoom}",
+  "Voir toutes les pièces détachées":
+    "View all spare parts",
+  "Voir tout le mobilier":
+    "View all furniture",
+  "Voir tous les luminaires":
+    "View all lighting",
+  "Voir tous les objets":
+    "View all objects",
+  "Voir tout le catalogue":
+    "View the whole catalogue",
+  "Nouveau produit dans cette pièce":
+    "New product in this room",
+  "En alternative":
+    "As alternative",
+  "Devis vide":
+    "Empty quote",
+  "Déposer ici pour commencer":
+    "Drop here to start",
+  "En option":
+    "As option",
+  "Devis en cours":
+    "Current quote",
+  "Changer de devis":
+    "Change quote",
+  "Changer de pièce":
+    "Change room",
+  "Pièce":
+    "Room",
+  "{length} produits":
+    "{length} products",
+  "{length} produit":
+    "{length} product",
+  "Vide":
+    "Empty",
+  "{title} ajouté{v2}":
+    "{title} added{v2}",
+  "Choisissez le devis sur lequel vous travaillez pour y ajouter des produits en un geste.":
+    "Choose the quote you are working on to add products to it in one move.",
+  "le devis":
+    "the quote",
+  "Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE} % de leurs commandes pendant {REFERRAL_MONTHS} mois.":
+    "Introduce Mikado Pro to the practices you work with. You receive {REFERRAL_RATE}% of their orders for {REFERRAL_MONTHS} months.",
+  "Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).":
+    "Access requests left via architects' links, and the {REFERRAL_RATE}% commissions on their referrals' orders ({REFERRAL_MONTHS} months).",
+  "Fermer le catalogue":
+    "Close catalogue",
+  "{number} · {people} personnes{v2}{v3}":
+    "{number} · {people} people{v2}{v3}",
+  "{number} · {people} personne{v2}{v3}":
+    "{number} · {people} person{v2}{v3}",
+  "Équipe Mikado Deco":
+    "Mikado Deco team",
+  "Compte architecte":
+    "Architect account",
+  " · depuis {v1}":
+    " · since {v1}",
+  "Ce qui se passe":
+    "What's happening",
+  "Filtrer le journal":
+    "Filter the log",
+  "Tout":
+    "All",
+  "{windowDays} derniers jours, {v1}{v2}. Les événements plus anciens restent dans chaque devis.":
+    "Last {windowDays} days, {v1}{v2}. Older events remain in each quote.",
+  "1 événement":
+    "1 event",
+  "{total} événements":
+    "{total} events",
+  " (page {page} sur {pages})":
+    " (page {page} of {pages})",
+  "Pages du journal":
+    "Log pages",
+  "Plus récents":
+    "Newer",
+  "Plus anciens":
+    "Older",
+  "Rien depuis {windowDays} jours. Les envois, ouvertures et acceptations de vos devis s'afficheront ici.":
+    "Nothing in {windowDays} days. Sends, opens and acceptances of your quotes will appear here.",
+  "Avenue Brugmann 12":
+    "Avenue Brugmann 12",
+  "Boîte":
+    "Box",
+  "Uccle":
+    "Uccle",
+  "Le code postal {postalCode} n'existe pas en Belgique.":
+    "Postcode {postalCode} does not exist in Belgium.",
+  "Équipe":
+    "Team",
+  "Compte Mikado Studio : toute l'équipe de la boutique voit, modifie et signe déjà les devis des autres. Il n'y a personne à inviter.":
+    "Mikado Studio account: the whole shop team already sees, edits and signs each other's quotes. There is nobody to invite.",
+  "Vos collègues signent leurs devis au nom du bureau, sauf ceux que vous limitez à la préparation. Leurs commandes comptent pour votre statut commun. Pendant un congé ou après un départ, transférez leurs devis à un autre membre. Une autre structure, à un autre numéro, passe par le parrainage.":
+    "Your colleagues sign their quotes in the practice's name, except those you limit to preparing. Their orders count towards your shared tier. During leave or after someone leaves, transfer their quotes to another member. A separate business, with a different number, goes through referral.",
+  "· vous":
+    "· you",
+  "a créé le bureau":
+    "created the practice",
+  "accès retiré":
+    "access removed",
+  "dernière visite le {v1}":
+    "last visit on {v1}",
+  "accès ouvert":
+    "access open",
+  "invité le {v1}":
+    "invited on {v1}",
+  "Prépare sans engager le bureau":
+    "Prepares without committing the practice",
+  "Limiter à la préparation":
+    "Limit to preparing",
+  "Autoriser à engager le bureau":
+    "Allow to commit the practice",
+  "Renvoyer l’invitation":
+    "Resend invitation",
+  "Retirer l’accès":
+    "Remove access",
+  "Reprise de ses devis par":
+    "Quotes taken over by",
+  "Transférer":
+    "Transfer",
+  "Inviter un collègue":
+    "Invite a colleague",
+  "Les trois champs sont obligatoires. Votre collègue complète le reste en ouvrant l'invitation.":
+    "All three fields are required. Your colleague completes the rest when opening the invitation.",
+  "Indiquez le prénom de votre collègue.":
+    "Enter your colleague's first name.",
+  "Indiquez le nom de votre collègue.":
+    "Enter your colleague's last name.",
+  "Exemple : nom@cabinet.be. L'invitation part à cette adresse.":
+    "Example: name@practice.be. The invitation is sent to this address.",
+  "Indiquez l'adresse e-mail de votre collègue, comme nom@cabinet.be.":
+    "Enter your colleague's email address, such as name@practice.be.",
+  "Envoyer l’invitation":
+    "Send invitation",
+  "Un lien pour choisir son mot de passe, valable 7 jours.":
+    "A link to choose a password, valid for 7 days.",
+  "Documents joints{v1}":
+    "Attachments{v1}",
+  "Confirmer : supprimer « {shownTitle} »":
+    "Confirm: delete “{shownTitle}”",
+  "Page {v1} / {length}":
+    "Page {v1} / {length}",
+  "Rattacher à un projet":
+    "Link to a project",
+  "Le carnet suit alors le projet : on le retrouve depuis le devis. Rien n'en paraît dans le devis ni chez le client.":
+    "The notebook then follows the project: you can find it from the quote. None of it appears in the quote or to the client.",
+  "Numéro, projet ou client":
+    "Number, project or client",
+  "Chercher un projet":
+    "Search for a project",
+  "Sans projet":
+    "No project",
+  "Détacher le carnet du projet actuel":
+    "Unlink the notebook from the current project",
+  "Projet sans nom":
+    "Untitled project",
+  "Aucun projet trouvé.":
+    "No project found.",
+  "Nom du carnet":
+    "Notebook name",
+  "Double-cliquer pour renommer":
+    "Double-click to rename",
+  "Nom non enregistré.":
+    "Name not saved.",
+  "{pageCount} pages · ":
+    "{pageCount} pages · ",
+  "Finition de {title}":
+    "Finish of {title}",
+  "Chargement des finitions…":
+    "Loading finishes…",
+  "Déjà proposée dans le devis":
+    "Already proposed in the quote",
+  "Ajouter au devis":
+    "Add to quote",
+  "{length} choix":
+    "{length} choices",
+  "Déjà proposé dans le devis":
+    "Already proposed in the quote",
+  "Pas avec ce choix : l'autre option changera":
+    "Not with this choice: the other option will change",
+  "Modèles 3D":
+    "3D models",
+  "Télécharger {format}":
+    "Download {format}",
+  "Télécharger le modèle 3D":
+    "Download 3D model",
+  "Sur le site de la marque, page de {title}.":
+    "On the brand's website, {title} page.",
+  "{vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous le modèle de {title} : nous vous l'envoyons.":
+    "{vendor} keeps its 3D files for resellers. Ask us for the {title} model and we will send it to you.",
+  "Bibliothèque 3D {vendor}":
+    "{vendor} 3D library",
+  "{v1}Cherchez « {title} ». {v2}":
+    "{v1}Search for “{title}”. {v2}",
+  "Photos de {title}":
+    "Photos of {title}",
+  "Photo précédente":
+    "Previous photo",
+  "Photo suivante":
+    "Next photo",
+  "Photo {v1}":
+    "Photo {v1}",
+  "Chercher dans les {plural}":
+    "Search {plural}",
+  "Chercher…":
+    "Search…",
+  "Décocher les {length} {v2}":
+    "Untick the {length} {v2}",
+  "Décocher {v1}":
+    "Untick {v1}",
+  "Effacer ({length}) {el}":
+    "Clear ({length}) {el}",
+  "Tout désélectionner":
+    "Deselect all",
+  "Caractéristiques":
+    "Specifications",
+  "Recadrer":
+    "Crop",
+  "L'échantillon garde son cadre : choisissez la partie de la photo à montrer.":
+    "The sample keeps its frame: choose which part of the photo to show.",
+  "Proportions":
+    "Proportions",
+  "Photo entière":
+    "Whole photo",
+  "Appliquer":
+    "Apply",
+  "PowerPoint{el}":
+    "PowerPoint{el}",
+  "Word{el}":
+    "Word{el}",
+  "PDF{el}":
+    "PDF{el}",
+  "{v1}, une page":
+    "{v1}, one page",
+  "Image HD{el}":
+    "HD image{el}",
+  "Recomposer depuis le devis…{el}":
+    "Rebuild from quote…{el}",
+  "Page {v1}":
+    "Page {v1}",
+  "Supprimer la page{v1}":
+    "Delete page{v1}",
+  "La planche « {title} » est refaite à partir du devis : les photos des produits retenus sont replacées en grille et le titre en haut à gauche.":
+    "The board “{title}” is rebuilt from the quote: the selected products' photos are placed in a grid and the title at the top left.",
+  "{length} pages":
+    "{length} pages",
+  "{length} page":
+    "{length} page",
+  "{title}, page {v2}":
+    "{title}, page {v2}",
+  "Hauteur de la bibliothèque":
+    "Library height",
+  "Bibliothèque Mikado Pro":
+    "Mikado Pro library",
+  "Ex. Hallingdal 130":
+    "E.g. Hallingdal 130",
+  "Aucune matière ne correspond.":
+    "No matching material.",
+  "{v1} autres : précisez la recherche.":
+    "{v1} more: refine your search.",
+  "Ajouter la matière {alt}":
+    "Add material {alt}",
+  "Vous êtes{v1}":
+    "You are{v1}",
+  "Précisez votre profession":
+    "Specify your profession",
+  "Exemple : paysagiste, home stager, scénographe":
+    "Example: landscape designer, home stager, set designer",
+  "Précisez votre profession, par exemple paysagiste.":
+    "Specify your profession, for example landscape designer.",
+  "Précisez votre profession en deux lettres au moins.":
+    "Specify your profession in at least two letters.",
+  "Votre lien et vos commissions":
+    "Your link and commissions",
+  "Votre lien personnel":
+    "Your personal link",
+  "Le bureau qui l'ouvre demande son accès. Dès que Mikado Pro l'accepte, il devient votre filleul.":
+    "The practice that opens it requests access. Once Mikado Pro accepts it, it becomes your referral.",
+  "Crédit disponible":
+    "Available credit",
+  "À venir":
+    "Upcoming",
+  "Déjà déduit":
+    "Already deducted",
+  "Versé":
+    "Paid out",
+  "Filleuls":
+    "Referrals",
+  "Filleul":
+    "Referral",
+  "Comment ça marche":
+    "How it works",
+  "Partagez votre lien":
+    "Share your link",
+  "Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.":
+    "By email, WhatsApp or in person, with a colleague.",
+  "Le bureau rejoint l'outil":
+    "The practice joins the tool",
+  "Il demande son accès, Mikado Pro l'ouvre. Il a ses prix pro dès le premier jour.":
+    "It requests access and Mikado Pro opens it. It gets trade prices from day one.",
+  "Vous touchez {REFERRAL_RATE} %":
+    "You receive {REFERRAL_RATE}%",
+  "Sur la marchandise HTVA de chaque devis qu'il signe pendant {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a payé sa facture.":
+    "On the goods excl. VAT of every quote it signs for {REFERRAL_MONTHS} months. Upcoming at signature, earned once its invoice is paid.",
+  "Vos filleuls":
+    "Your referrals",
+  "bureaux":
+    "practices",
+  "bureau":
+    "practice",
+  "Pas encore de filleul.":
+    "No referrals yet.",
+  "Pensez aux bureaux avec qui vous partagez des chantiers : votre lien leur ouvre le catalogue et vos prix pro en deux minutes.":
+    "Think of the practices you share projects with: your link opens the catalogue and trade prices to them in two minutes.",
+  "Votre crédit":
+    "Your credit",
+  "Vos commissions acquises sont déduites automatiquement de votre prochaine facture Mikado Deco, une seule fois. Le crédit encore inutilisé en fin d'année vous est versé.":
+    "Your earned commissions are deducted automatically from your next Mikado Deco invoice, once. Credit still unused at year end is paid out to you.",
+  "Acquis":
+    "Earned",
+  "à relever":
+    "to record",
+  "Relevé à la prochaine facture":
+    "Recorded on the next invoice",
+  " · annulé par un avoir, revenu au crédit":
+    " · cancelled by a credit note, returned to credit",
+  "Virement du … ou référence":
+    "Transfer of … or reference",
+  "Référence du versement":
+    "Payment reference",
+  "Noter le versement de {v1}":
+    "Record the payment of {v1}",
+  "Votre lien de parrainage":
+    "Your referral link",
+  "Lien copié":
+    "Link copied",
+  "Envoyer par e-mail":
+    "Send by email",
+  "WhatsApp":
+    "WhatsApp",
+  "Partager…":
+    "Share…",
+  "demande du":
+    "request of",
+  "depuis le":
+    "since",
+  " · commission jusqu'au {v1}":
+    " · commission until {v1}",
+  "Étape : {label}":
+    "Step: {label}",
+  "Sans commission : {v1}":
+    "No commission: {v1}",
+  "dont {v1} à venir":
+    "including {v1} upcoming",
+  "à venir":
+    "upcoming",
+  "acquise":
+    "earned",
+  "{REFERRAL_RATE} % jusqu'au {v2}":
+    "{REFERRAL_RATE}% until {v2}",
+  "en attente de Mikado Pro":
+    "awaiting Mikado Pro",
+  "Exemple, pas un relevé":
+    "Example, not a statement",
+  "Et si vous parrainiez…":
+    "What if you referred…",
+  "Nombre de bureaux parrainés":
+    "Number of practices referred",
+  "Commandes par bureau et par an":
+    "Orders per practice per year",
+  "Commandes par cabinet et par an, HTVA":
+    "Orders per practice per year, excl. VAT",
+  "Exemple : {v1}":
+    "Example: {v1}",
+  "de commission sur un an, sans rien changer à votre façon de travailler. Exemple indicatif : {REFERRAL_RATE} % de {v1} de commandes HTVA.":
+    "in commission over a year, without changing how you work. Indicative example: {REFERRAL_RATE}% of {v1} in orders excl. VAT.",
+  "← Retour aux accès":
+    "← Back to access",
+  "Ces informations figurent sur les propositions envoyées aux clients du bureau. Mikado Deco n'y apparaît pas.":
+    "This information appears on the proposals sent to the practice's clients. Mikado Deco does not appear on them.",
+  "Bureau de {name}":
+    "{name}'s practice",
+  "Le PDF de « {title} » attend votre fiche.":
+    "The PDF for “{title}” is waiting for your details.",
+  "Il manque {v1}. Demandez à {name} de compléter la fiche du bureau.":
+    "{v1} is missing. Ask {name} to complete the practice details.",
+  "Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.":
+    "{v1} is missing.{v2} Save, and you will return to the quote to prepare the PDF.",
+  "Revenir au devis":
+    "Back to the quote",
+  "À compléter pour partager une proposition : {v1}.":
+    "To complete before sharing a proposal: {v1}.",
+  "Fiche tenue par {name}. Une modification ? Demandez-lui.":
+    "Details managed by {name}. Need a change? Ask them.",
+  "Identité":
+    "Identity",
+  "Forme juridique":
+    "Legal form",
+  "Choisir…":
+    "Choose…",
+  "Nom commercial":
+    "Trading name",
+  "Sans nom commercial, vos propositions sont à votre nom{v1}.":
+    "Without a trading name, your proposals are in your name{v1}.",
+  "Nom du bureau":
+    "Practice name",
+  "Numéro d'entreprise":
+    "Company number",
+  "BE0123456789":
+    "BE0123456789",
+  "TVA active. Décoché pour un indépendant en franchise : le PDF dit « N° d'entreprise ».":
+    "VAT active. Unticked for a self-employed person under the exemption scheme: the PDF shows “Company no.”.",
+  "Fixé à l'inscription pour que vos devis restent à votre nom. Une correction ? Écrivez à {lien}.":
+    "Set at sign-up so your quotes stay in your name. Need a correction? Write to {lien}.",
+  "shop@mikadodeco.be":
+    "shop@mikadodeco.be",
+  "{v1} et le numéro d'entreprise ne se modifient plus une fois enregistrés.":
+    "{v1} and the company number cannot be changed once saved.",
+  "Le nom commercial":
+    "The trading name",
+  "Le nom du bureau":
+    "The practice name",
+  "N° à l'Ordre des architectes":
+    "Order of Architects no.",
+  "Adresse du siège":
+    "Registered office address",
+  "Adresse enregistrée : « {v1} ». Reprenez-la dans les champs ci-dessus puis enregistrez.":
+    "Saved address: “{v1}”. Copy it into the fields above, then save.",
+  "Coordonnées":
+    "Contact details",
+  "Lien vers vos conditions de vente":
+    "Link to your terms of sale",
+  "https://":
+    "https://",
+  "Votre client les accepte en donnant son accord. Sans lien, il accepte les conditions indiquées dans votre proposition.":
+    "Your client accepts them when agreeing. Without a link, they accept the terms stated in your proposal.",
+  "Compte bancaire":
+    "Bank account",
+  "IBAN":
+    "IBAN",
+  "BE00 0000 0000 0000":
+    "BE00 0000 0000 0000",
+  "BIC":
+    "BIC",
+  "Imprimé en bas de vos propositions s'il est rempli, pour que le client sache où payer.":
+    "Printed at the bottom of your proposals if filled in, so the client knows where to pay.",
+  "Enregistrer":
+    "Save",
+  "Logo":
+    "Logo",
+  "Logo de {v1}":
+    "Logo of {v1}",
+  "Aucun logo":
+    "No logo",
+  "Remplacer le logo":
+    "Replace logo",
+  "Choisir un logo":
+    "Choose a logo",
+  "Retirer le logo":
+    "Remove logo",
+  "PNG, JPEG ou WebP, 1 Mo au plus.":
+    "PNG, JPEG or WebP, 1 MB max.",
+  "Alerte de marge":
+    "Margin alert",
+  "Privé : visible dans vos devis seulement, jamais dans le PDF, chez le client ni en mode présentation. La marge compare votre prix au client et votre prix pro Mikado Pro, livraison comprise.":
+    "Private: visible only in your quotes, never in the PDF, to the client or in presentation mode. The margin compares your client price with your Mikado Pro trade price, delivery included.",
+  "Aucun seuil.":
+    "No threshold.",
+  "Alerte sous {marginAlert} %.":
+    "Alert below {marginAlert}%.",
+  "Alerter sous cette marge (%)":
+    "Alert below this margin (%)",
+  "Ex. 15":
+    "E.g. 15",
+  "Écrivez, dessinez au doigt ou au stylet, posez vos photos. Un carnet se rattache à un projet quand vous voulez, ou jamais.":
+    "Write, draw with your finger or stylus, add your photos. A notebook can be linked to a project whenever you like, or never.",
+  "Nouveau carnet":
+    "New notebook",
+  "Carnets affichés":
+    "Notebooks shown",
+  "Chercher un carnet, un projet, un client":
+    "Search for a notebook, project or client",
+  "Chercher un carnet":
+    "Search for a notebook",
+  "Aucun carnet ici.":
+    "No notebooks here.",
+  "Aucun carnet pour l'instant":
+    "No notebooks yet",
+  "Sur place ou en rendez-vous, ouvrez un carnet : des pages blanches pour noter, croquer, prendre des photos et les annoter. Rattachez-le au projet le jour où il se concrétise.":
+    "On site or at a meeting, open a notebook: blank pages to note, sketch, take photos and annotate them. Link it to the project when it takes shape.",
+  "Échantillon au magasin d'Uccle. {lien}":
+    "Sample at the Uccle shop. {lien}",
+  "Référence {sku}":
+    "Reference {sku}",
+  "Total {v1} HTVA":
+    "Total {v1} excl. VAT",
+  "{options} prestations":
+    "{options} services",
+  "{options} prestation":
+    "{options} service",
+  "Dans votre sélection · {lien} ·":
+    "In your selection · {lien} ·",
+  "Voir ma sélection":
+    "View my selection",
+  "Ajouter à ma sélection":
+    "Add to my selection",
+  "Pour la comparer à d'autres finitions ou en demander un échantillon.":
+    "To compare it with other finishes or request a sample.",
+  "Délai habituel {vendor} : {text}{el}":
+    "Usual {vendor} lead time: {text}{el}",
+  "· estimation de la marque{v1}, pas un engagement pour le chantier. {lien}":
+    "· brand's estimate{v1}, not a commitment for the project. {lien}",
+  ", notée le {v1}":
+    ", noted on {v1}",
+  ", valeur par défaut de l'outil":
+    ", the tool's default value",
+  "Demander un délai ferme":
+    "Request a firm lead time",
+  "Délai : à confirmer. {lien}":
+    "Lead time: to be confirmed. {lien}",
+  "Erreur 404":
+    "Error 404",
+  "Fiche indisponible":
+    "Page unavailable",
+  "Produit introuvable":
+    "Product not found",
+  "Cette fiche ne s'ouvre pas":
+    "This page won't open",
+  "Ce produit n'est plus au catalogue, ou le lien est incomplet.":
+    "This product is no longer in the catalogue, or the link is incomplete.",
+  "{detail} Les autres fiches restent accessibles.":
+    "{detail} Other pages remain accessible.",
+  "Revenir à la recherche":
+    "Back to search",
+  "Demander un prix":
+    "Request a price",
+  "← Tous les modèles {v1}":
+    "← All {v1} models",
+  "{count} versions, une fiche chacune":
+    "{count} versions, one page each",
+  "{count} version, une fiche chacune":
+    "{count} version, one page each",
+  "{models} modèles · {products} fiches":
+    "{models} models · {products} pages",
+  "{models} modèle · {products} fiches":
+    "{models} model · {products} pages",
+  "Rien pour « {q} ». Résultats pour {gras}.":
+    "Nothing for “{q}”. Results for {gras}.",
+  "Vouliez-vous dire {lien} ?":
+    "Did you mean {lien}?",
+  "{count} versions":
+    "{count} versions",
+  "Déposer dans {title}":
+    "Drop into {title}",
+  "Déposez {gras} dans une pièce, en alternative ou en option, dans le panneau à droite.":
+    "Drop {gras} into a room, as an alternative or an option, in the panel on the right.",
+  "Ajout de {title}…":
+    "Adding {title}…",
+  "Ouvrir{el}":
+    "Open{el}",
+  "Mot de passe changé. Vos autres appareils sont déconnectés.":
+    "Password changed. Your other devices have been signed out.",
+  "Mot de passe actuel":
+    "Current password",
+  "Confirmer le nouveau mot de passe":
+    "Confirm new password",
+  "Vos autres appareils seront déconnectés. Celui-ci reste connecté.":
+    "Your other devices will be signed out. This one stays signed in.",
+  "Enregistrer le mot de passe":
+    "Save password",
+  "Changer le mot de passe":
+    "Change password",
+  "Votre accès":
+    "Your access",
+  "Adresse de connexion":
+    "Sign-in address",
+  "Votre statut":
+    "Your tier",
+  "{v1} de remise":
+    "{v1} discount",
+  "Statut {name} ({v1}) dans {v2} de marchandise au prix pro HTVA.":
+    "{name} tier ({v1}) in {v2} of goods at trade price excl. VAT.",
+  "Mikado Deco":
+    "Mikado Deco",
+  "Rue du Doyenné 75, 1180 Uccle":
+    "Rue du Doyenné 75, 1180 Uccle",
+  "mikadodeco.be":
+    "mikadodeco.be",
+  "Déconnecter tous les appareils":
+    "Sign out all devices",
+  "{toPrepare} demandes à préparer.":
+    "{toPrepare} requests to prepare.",
+  "{toPrepare} demande à préparer.":
+    "{toPrepare} request to prepare.",
+  "Aucune demande à préparer.":
+    "No requests to prepare.",
+  "Vos demandes d'échantillons, de la demande au retour.":
+    "Your sample requests, from request to return.",
+  "Échantillons en main":
+    "Samples on hand",
+  "Au magasin":
+    "At the shop",
+  "Demander depuis ma sélection":
+    "Request from my selection",
+  "Demande {created} envoyée à Mikado Pro. Vous recevrez un e-mail quand les échantillons seront prêts ou envoyés.":
+    "Request {created} sent to Mikado Pro. You will get an email when the samples are ready or sent.",
+  "Aucune demande pour l'instant.":
+    "No requests yet.",
+  "Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Dans {lien1}, cochez « Je veux un échantillon » et envoyez la demande.":
+    "On a {lien} page, choose a finish, then “Add to my selection”. In {lien1}, tick “I want a sample” and send the request.",
+  "catalogue":
+    "catalogue",
+  "Ma sélection":
+    "My selection",
+  "En cours":
+    "In progress",
+  "Terminées":
+    "Completed",
+  "La liste est vide.":
+    "The list is empty.",
+  "Cochez vos échantillons, marque par marque.":
+    "Tick your samples, brand by brand.",
+  "{total} en main":
+    "{total} on hand",
+  "Voir le détail":
+    "View details",
+  "À rendre":
+    "To return",
+  "Avancement":
+    "Progress",
+  " · à recevoir avant le {v1}":
+    " · to receive before {v1}",
+  "réf. {sku}":
+    "ref. {sku}",
+  "Message de l'architecte":
+    "Message from the architect",
+  "Votre message":
+    "Your message",
+  "Mikado Pro":
+    "Mikado Pro",
+  "Mot pour l'architecte (facultatif)":
+    "Note for the architect (optional)",
+  "Ex. le Hallingdal 130 arrive jeudi":
+    "E.g. the Hallingdal 130 arrives on Thursday",
+  "Retirer ma demande":
+    "Withdraw my request",
+  "Parrainage":
+    "Referral",
+  "Parrain":
+    "Referrer",
+  "Enregistrer le parrain":
+    "Save referrer",
+  "Parrain actuel : {v1}.":
+    "Current referrer: {v1}.",
+  "Pas de parrain pour l'instant.":
+    "No referrer yet.",
+  "{lien} · page de {name}":
+    "{lien} · {name}'s page",
+  "Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7 jours, pour choisir son mot de passe :":
+    "Send them this link yourself. It works once, for 7 days, to choose a password:",
+  "Lien d'invitation":
+    "Invitation link",
+  "Demandes à traiter":
+    "Requests to handle",
+  "Commissions à venir":
+    "Upcoming commissions",
+  "Commissions acquises":
+    "Earned commissions",
+  "Demandes en attente":
+    "Pending requests",
+  "Un numéro encore inconnu ouvre l'accès tout seul, même sans TVA active ou registre muet, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.":
+    "An unknown number opens access by itself, even without active VAT or a silent register, and you receive an email. Only numbers that already have a practice are shown here.",
+  "{lien}{v1} · le {v2}":
+    "{lien}{v1} · on {v2}",
+  "Parrain : {name}":
+    "Referrer: {name}",
+  "Inscription directe":
+    "Direct sign-up",
+  "TVA {vat}":
+    "VAT {vat}",
+  "En attente : {note}":
+    "Pending: {note}",
+  "Créer l'accès":
+    "Create access",
+  "Écarter et prévenir":
+    "Decline and notify",
+  "Écarter sans message":
+    "Decline without message",
+  "Aucune demande en attente.":
+    "No pending requests.",
+  "Relevés":
+    "Statements",
+  "{v1} acquis, pas encore relevés":
+    "{v1} earned, not yet recorded",
+  "Un relevé reprend, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie, et les ajoute à son crédit. Il est figé : une commission n'entre jamais sur deux relevés, et un avoir noté après coup revient en négatif sur le relevé suivant. À la facturation d'un devis du parrain, l'outil établit son relevé et déduit le crédit lui-même ; il n'y a rien à faire ici en cours d'année.":
+    "A statement takes, for each referrer, the commissions on invoices paid up to the chosen date and adds them to their credit. It is fixed: a commission never appears on two statements, and a credit note recorded afterwards comes back as a negative on the next statement. When a referrer's quote is invoiced, the tool prepares their statement and deducts the credit itself; there is nothing to do here during the year.",
+  "Payé jusqu'au":
+    "Paid up to",
+  "Établir les relevés":
+    "Prepare statements",
+  "Parrains et filleuls":
+    "Referrers and referrals",
+  "{v1} acquis · {v2} à venir{v3}{v4}":
+    "{v1} earned · {v2} upcoming{v3}{v4}",
+  " · {v1} à relever":
+    " · {v1} to record",
+  " · crédit {v1}":
+    " · credit {v1}",
+  "Voir sa page":
+    "View page",
+  "Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».":
+    "No referrals yet. Each architect finds their link under “Referral”.",
+  "Relier un compte existant":
+    "Link an existing account",
+  "Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.":
+    "For a practice that came via an architect without using their link. The {REFERRAL_MONTHS}-month period starts when the account is opened.",
+  "· plusieurs choix":
+    "· several choices",
+  "Précisez":
+    "Specify",
+  "Pratique de {name}":
+    "{name}'s practice",
+  "Questionnaire rempli, dernière mise à jour le {v1}.":
+    "Questionnaire completed, last updated on {v1}.",
+  "Questionnaire pas encore rempli.":
+    "Questionnaire not completed yet.",
+  "Aucune réponse pour l'instant.":
+    "No answers yet.",
+  "Bienvenue sur Mikado Pro":
+    "Welcome to Mikado Pro",
+  "Parlez-nous de votre pratique":
+    "Tell us about your practice",
+  "Deux minutes, surtout des cases à cocher. Vos réponses nous aident à vous proposer les bonnes marques, les bons échantillons et le bon interlocuteur. Seule l'équipe Mikado Pro les lit ; vos clients ne les voient jamais.":
+    "Two minutes, mostly tick boxes. Your answers help us suggest the right brands, samples and contact person. Only the Mikado Pro team reads them; your clients never see them.",
+  "Ce que vous faites et comment vous travaillez. Seule l'équipe Mikado Pro lit ces réponses ; vos clients ne les voient jamais.{v1}":
+    "What you do and how you work. Only the Mikado Pro team reads these answers; your clients never see them.{v1}",
+  " {answered} réponses sur {total}.":
+    " {answered} of {total} answered.",
+  "Les marques que vous prescrivez souvent":
+    "The brands you often specify",
+  "Ex. Kvadrat, Vitra, Flos":
+    "E.g. Kvadrat, Vitra, Flos",
+  "Instagram du bureau":
+    "Practice Instagram",
+  "@votrebureau":
+    "@yourpractice",
+  "Un mot pour nous":
+    "A note for us",
+  "Un projet en cours, une marque que vous cherchez…":
+    "A current project, a brand you are looking for…",
+  "Enregistrer et commencer":
+    "Save and start",
+  "Plus tard":
+    "Later",
+  "Carnets du projet":
+    "Project notebooks",
+  "Notes, croquis et photos de ce projet. Rien n'en paraît dans le devis ni chez le client.":
+    "Notes, sketches and photos for this project. None of it appears in the quote or to the client.",
+  "Rattacher un carnet":
+    "Link a notebook",
+  "Carnets sans projet":
+    "Notebooks without a project",
+  "Aucun carnet rattaché":
+    "No linked notebooks",
+  "Ouvrez un carnet pour ce projet, ou rattachez une note prise avant, quand le projet n'existait pas encore. Tous vos carnets sont dans {lien}.":
+    "Open a notebook for this project, or link a note taken earlier, before the project existed. All your notebooks are in {lien}.",
+  "Les finitions que vous avez mises de côté depuis le catalogue, côte à côte pour les comparer, et d'où demander des échantillons. Gardée sur cet appareil.":
+    "The finishes you set aside from the catalogue, side by side to compare, and from which you can request samples. Kept on this device.",
+  "Imprimer":
+    "Print",
+  "Tout retirer":
+    "Remove all",
+  "Votre sélection est vide.":
+    "Your selection is empty.",
+  "Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Vos finitions s'affichent ensuite ici, côte à côte, et vous pouvez en demander des échantillons.":
+    "On a {lien} page, choose a finish, then “Add to my selection”. Your finishes then appear here side by side, and you can request samples.",
+  "non renseignées":
+    "not specified",
+  "Ajouté le {v1}":
+    "Added on {v1}",
+  "Je veux un échantillon":
+    "I want a sample",
+  "Demander des échantillons":
+    "Request samples",
+  "Cochez « Je veux un échantillon » sur les finitions voulues, puis envoyez la demande. Vous la suivez dans {lien}, et un e-mail vous prévient quand ils sont prêts ou envoyés.":
+    "Tick “I want a sample” on the finishes you want, then send the request. You can track it in {lien}, and an email lets you know when they are ready or sent.",
+  "Remise":
+    "Collection or delivery",
+  "Je passe au magasin d'Uccle":
+    "I'll stop by the Uccle shop",
+  "À m'envoyer":
+    "Send to me",
+  "Projet (facultatif)":
+    "Project (optional)",
+  "À recevoir avant le (facultatif)":
+    "Needed by (optional)",
+  "Message (facultatif)":
+    "Message (optional)",
+  "Ex. pour un rendez-vous client mardi":
+    "E.g. for a client meeting on Tuesday",
+  "Demander {length} échantillons":
+    "Request {length} samples",
+  "Demander {length} échantillon":
+    "Request {length} sample",
+  "Aucune finition cochée.":
+    "No finish ticked.",
+  "La date n'est utile que si vous avez une échéance, par exemple un rendez-vous client.":
+    "The date is only useful if you have a deadline, such as a client meeting.",
+  "Visite au showroom":
+    "Showroom visit",
+  "{toConfirm} visites à confirmer.":
+    "{toConfirm} visits to confirm.",
+  "{toConfirm} visite à confirmer.":
+    "{toConfirm} visit to confirm.",
+  "Aucune visite à confirmer.":
+    "No visits to confirm.",
+  "Venez avec votre client à Uccle : les produits de votre devis sont sortis avant votre arrivée.":
+    "Come to Uccle with your client: the products in your quote are set out before you arrive.",
+  "Visite {created} demandée. Mikado Pro vous confirme l'heure par e-mail.":
+    "Visit {created} requested. Mikado Pro will confirm the time by email.",
+  "Proposer une visite":
+    "Suggest a visit",
+  "Devis à préparer":
+    "Quote to prepare",
+  "Sans devis, une simple visite":
+    "No quote, just a visit",
+  "Ce devis n'a pas encore de produit retenu : enregistrez-le d'abord.":
+    "This quote has no selected product yet: save it first.",
+  "Jour souhaité":
+    "Preferred day",
+  "Moment":
+    "Time of day",
+  "Matin":
+    "Morning",
+  "Après-midi":
+    "Afternoon",
+  "Personnes":
+    "People",
+  "Ex. le client veut s'asseoir dans les deux canapés":
+    "E.g. the client wants to sit in both sofas",
+  "Demander la visite":
+    "Request visit",
+  "Mikado Pro confirme l'heure, ou propose un autre jour, par e-mail.":
+    "Mikado Pro confirms the time, or suggests another day, by email.",
+  "Prévues":
+    "Scheduled",
+  "Passées et annulées":
+    "Past and cancelled",
+  "Aucune visite demandée pour l'instant.":
+    "No visits requested yet.",
+  "Ouvrir le devis":
+    "Open quote",
+  "Heure":
+    "Time",
+  "Message à l'architecte (requis pour un autre jour)":
+    "Message to the architect (required for another day)",
+  "Ex. jeudi 17 à 10 h vous conviendrait ?":
+    "E.g. would Thursday 17 at 10:00 suit you?",
+  "Confirmer à cette heure":
+    "Confirm at this time",
+  "Proposer un autre jour":
+    "Suggest another day",
+  "Visite faite":
+    "Visit done",
+  "Annuler la visite":
+    "Cancel visit",
+  "Annuler ma visite":
+    "Cancel my visit",
+  "Quitter sans enregistrer ?":
+    "Leave without saving?",
+  "Mettre ce devis à la corbeille ?":
+    "Move this quote to the bin?",
+  "Archiver ce devis ?":
+    "Archive this quote?",
+  "{title} ajouté{v1}":
+    "{title} added{v1}",
+  "Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE} % de leurs commandes pendant {REFERRAL_MONTHS} mois.":
+    "Introduce Mikado Pro to the practices you work with. You receive {REFERRAL_RATE}% of their orders for {REFERRAL_MONTHS} months.",
+  "Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).":
+    "Access requests left via architects' links, and the {REFERRAL_RATE}% commissions on their referrals' orders ({REFERRAL_MONTHS} months).",
+  "Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».":
+    "No referrals yet. Each architect finds their link under “Referral”.",
 };

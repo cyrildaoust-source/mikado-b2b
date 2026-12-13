@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useT } from "../../i18n/react";
 
 // Onglets de « Mon compte » : les réglages du compte et du bureau, rien
 // d'autre (Cyril, 09/12/2026). Le parrainage a sa propre entrée dans le menu,
@@ -13,8 +14,9 @@ const TABS: { key: AccountTab; label: string; to: string }[] = [
 ];
 
 export function AccountTabs({ current }: { current: AccountTab }) {
+  const { t: tt } = useT();
   return (
-    <nav className="account-tabs" aria-label="Mon compte">
+    <nav className="account-tabs" aria-label={tt("Mon compte")}>
       {TABS.map((t) => (
         <Link
           key={t.key}

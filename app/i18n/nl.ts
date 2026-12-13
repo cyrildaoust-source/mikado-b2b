@@ -1716,4 +1716,1684 @@ export const nl: Record<string, string> = {
     "Lift",
   "Monte-meubles nécessaire":
     "Verhuislift nodig",
+  "Glisser {name} vers une pièce ou sur un autre produit":
+    "{name} naar een ruimte of op een ander product slepen",
+  "Prix unitaires HTVA":
+    "Eenheidsprijzen excl. btw",
+  "Ajouter une pièce":
+    "Een ruimte toevoegen",
+  "Ajouter des produits":
+    "Producten toevoegen",
+  "Composez votre proposition":
+    "Stel uw voorstel samen",
+  "Créez une pièce par espace du projet, ajoutez-y vos produits, puis proposez des alternatives si nécessaire.":
+    "Maak een ruimte per zone van het project, voeg er uw producten aan toe en stel zo nodig alternatieven voor.",
+  "Nom de la pièce {title}":
+    "Naam van de ruimte {title}",
+  "Monter la pièce {title}":
+    "Ruimte {title} omhoog",
+  "Monter la pièce, avec ses produits":
+    "Ruimte omhoog, met de producten",
+  "Descendre la pièce {title}":
+    "Ruimte {title} omlaag",
+  "Descendre la pièce, avec ses produits":
+    "Ruimte omlaag, met de producten",
+  "Retirer la pièce":
+    "Ruimte verwijderen",
+  "Produit":
+    "Product",
+  "Remise client %":
+    "Klantkorting %",
+  "Choisissez l’option dans le catalogue":
+    "Kies de optie in de catalogus",
+  "Choisissez l’alternative dans le catalogue":
+    "Kies het alternatief in de catalogus",
+  "Saisir une option libre":
+    "Een vrije optie invoeren",
+  "Proposer une alternative":
+    "Een alternatief voorstellen",
+  "Ajouter une option":
+    "Een optie toevoegen",
+  "Faire un lot":
+    "Een set maken",
+  "Vendre ce produit avec d’autres, comme un seul choix":
+    "Dit product samen met andere verkopen, als één keuze",
+  "Organiser":
+    "Ordenen",
+  "Utiliser des quantités différentes":
+    "Verschillende aantallen gebruiken",
+  "Déplacer vers la pièce":
+    "Verplaatsen naar de ruimte",
+  "Monter":
+    "Omhoog",
+  "Descendre":
+    "Omlaag",
+  "Ajouter un produit":
+    "Een product toevoegen",
+  "Ajouter une ligne personnalisée":
+    "Een eigen regel toevoegen",
+  "Vos prestations, à vos prix : pose, menuiserie, peinture… Seules les prestations cochées entrent dans le total.":
+    "Uw diensten, tegen uw prijzen: plaatsing, schrijnwerk, schilderwerk… Enkel de aangevinkte diensten tellen mee in het totaal.",
+  "Ajouter une prestation":
+    "Een dienst toevoegen",
+  "Inclure {name}":
+    "{name} opnemen",
+  "Incluse":
+    "Inbegrepen",
+  "Non comprise":
+    "Niet inbegrepen",
+  "Mode de calcul":
+    "Berekeningswijze",
+  "Montant fixe":
+    "Vast bedrag",
+  "Pourcentage des produits":
+    "Percentage van de producten",
+  "Pourcentage":
+    "Percentage",
+  "Aucune description dans Shopify.":
+    "Geen beschrijving in Shopify.",
+  "Paiement et livraison":
+    "Betaling en levering",
+  "Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez.":
+    "Mikado Deco factureert u altijd 40 % bij bestelling en 60 % vóór levering. De voorwaarden hieronder gelden tussen u en uw klant: hetzelfde voorschot van 40 % wordt standaard voorgesteld, u kunt het wijzigen.",
+  "Note visible sur le devis":
+    "Opmerking zichtbaar op de offerte",
+  "Historique":
+    "Geschiedenis",
+  " · Envoi déclaré":
+    " · Verzending gemeld",
+  "Préparer le fichier":
+    "Bestand klaarmaken",
+  "Marquer comme envoyé":
+    "Als verstuurd markeren",
+  "Reprendre cette version":
+    "Deze versie terugnemen",
+  "Les versions PDF apparaîtront ici.":
+    "De pdf-versies verschijnen hier.",
+  "Exporter le projet (ZIP)":
+    "Project exporteren (ZIP)",
+  "chantier, sans prix":
+    "werf, zonder prijzen",
+  "interne, avec coût":
+    "intern, met kostprijs",
+  "Sauvegardes de travail":
+    "Werkback-ups",
+  "Récapitulatif":
+    "Overzicht",
+  "Version conservée dans l’historique.":
+    "Versie bewaard in de geschiedenis.",
+  "Vérifiez l’aperçu avant de créer la version à transmettre.":
+    "Controleer het voorbeeld voor u de te versturen versie maakt.",
+  "Shopify":
+    "Shopify",
+  "Vérification requise avant toute nouvelle action.":
+    "Controle vereist voor elke nieuwe actie.",
+  "Quand votre client a choisi, créez la commande provisoire avec les produits retenus.":
+    "Wanneer uw klant gekozen heeft, maak dan de voorlopige bestelling met de gekozen producten.",
+  "Vérifier dans Shopify":
+    "Controleren in Shopify",
+  "Créer la commande provisoire":
+    "Voorlopige bestelling maken",
+  "Disponible après connexion à la boutique.":
+    "Beschikbaar na koppeling met de winkel.",
+  "← Devis":
+    "← Offertes",
+  "Nom du projet":
+    "Projectnaam",
+  "Mood board":
+    "Moodboard",
+  "Carnet":
+    "Notitieboek",
+  "Présentations":
+    "Presentaties",
+  "Autres actions":
+    "Andere acties",
+  "Créer une copie B2B":
+    "Een B2B-kopie maken",
+  "Dupliquer le devis":
+    "Offerte dupliceren",
+  "Préparer une nouvelle version PDF":
+    "Een nieuwe pdf-versie opmaken",
+  "Compléter les photos Shopify":
+    "Shopify-foto's aanvullen",
+  "Masquer l’historique":
+    "Geschiedenis verbergen",
+  "Afficher l’historique":
+    "Geschiedenis tonen",
+  "Restaurer depuis la corbeille":
+    "Terugzetten uit de prullenbak",
+  "Restaurer le devis":
+    "Offerte terugzetten",
+  "Archiver":
+    "Archiveren",
+  "Mettre à la corbeille":
+    "Naar de prullenbak",
+  "Mise en page…":
+    "Opmaak…",
+  "Préparation…":
+    "Voorbereiden…",
+  "Envoi déclaré le {v1}.":
+    "Verzending gemeld op {v1}.",
+  "Démonstration · catalogue fictif · aucune commande réelle":
+    "Demonstratie · fictieve catalogus · geen echte bestelling",
+  "Une saisie non enregistrée est disponible.":
+    "Er is een niet-opgeslagen invoer beschikbaar.",
+  "Restaurer la saisie":
+    "Invoer terugzetten",
+  "Ignorer la saisie":
+    "Invoer negeren",
+  "Cet appareil refuse la copie de secours (stockage plein ou navigation privée). Rien n'est perdu tant que l'enregistrement en ligne réussit.":
+    "Dit toestel weigert de reservekopie (opslag vol of privénavigatie). Er gaat niets verloren zolang het online opslaan lukt.",
+  "Modification appliquée.":
+    "Wijziging toegepast.",
+  "Ce devis est dans la corbeille, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».":
+    "Deze offerte staat in de prullenbak, alleen-lezen. Zet ze terug via ‘Andere acties’ om ze te wijzigen.",
+  "Devis archivé, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».":
+    "Gearchiveerde offerte, alleen-lezen. Zet ze terug via ‘Andere acties’ om ze te wijzigen.",
+  "Ancien devis conservé en lecture seule. Créez une copie B2B pour le modifier.":
+    "Oude offerte bewaard als alleen-lezen. Maak een B2B-kopie om ze te wijzigen.",
+  "Ce devis utilise l’ancien réglage fiscal.":
+    "Deze offerte gebruikt de oude btw-instelling.",
+  "Vérifier les prix à 21 %":
+    "Prijzen aan 21 % controleren",
+  "Modifications non enregistrées":
+    "Niet-opgeslagen wijzigingen",
+  "Abandonner":
+    "Verwerpen",
+  "Vos pièces":
+    "Uw ruimtes",
+  "Total du devis":
+    "Totaal van de offerte",
+  "TVA non applicable":
+    "Btw niet van toepassing",
+  "{v1} TVAC":
+    "{v1} incl. btw",
+  "Prix pro":
+    "Pro-prijs",
+  " (estimation)":
+    " (schatting)",
+  " · {missing} produits sans délai connu":
+    " · {missing} producten zonder gekende termijn",
+  " · {missing} produit sans délai connu":
+    " · {missing} product zonder gekende termijn",
+  "Aller à":
+    "Ga naar",
+  "Ajouter le client":
+    "Klant toevoegen",
+  "Client et conditions":
+    "Klant en voorwaarden",
+  "Client et adresses":
+    "Klant en adressen",
+  "Ajouter un client au devis":
+    "Een klant aan de offerte toevoegen",
+  "Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement.":
+    "Deze gegevens worden in de offerte bewaard. Er wordt niet automatisch een Shopify-klantenfiche aangemaakt.",
+  "Ces coordonnées restent dans votre devis. Mikado Pro ne les utilise que pour livrer.":
+    "Deze gegevens blijven in uw offerte. Mikado Pro gebruikt ze enkel om te leveren.",
+  "Rechercher un client Shopify":
+    "Een Shopify-klant zoeken",
+  "Pour le devis":
+    "Voor de offerte",
+  "Seul le nom est obligatoire. Il figure sur le devis et le PDF.":
+    "Enkel de naam is verplicht. Die staat op de offerte en de pdf.",
+  "Indiquez le nom du client : il figure sur le devis.":
+    "Vul de naam van de klant in: die staat op de offerte.",
+  "Société":
+    "Bedrijf",
+  "Si votre client commande au nom d'une société.":
+    "Als uw klant op naam van een bedrijf bestelt.",
+  "Exemple : nom@domaine.be. Pour envoyer le lien du devis à votre client.":
+    "Voorbeeld: naam@domein.be. Om de link van de offerte naar uw klant te sturen.",
+  "Numéro de TVA client":
+    "Btw-nummer van de klant",
+  "Si votre client est une entreprise. {VAT_EXAMPLE}.":
+    "Als uw klant een bedrijf is. {VAT_EXAMPLE}.",
+  "Langue du client":
+    "Taal van de klant",
+  "Sa proposition en ligne, le PDF et les e-mails qu'il reçoit sont dans cette langue.":
+    "Het online voorstel, de pdf en de e-mails die de klant ontvangt, zijn in deze taal.",
+  "Téléphone pour la livraison":
+    "Telefoon voor de levering",
+  "Le client ou la personne sur le chantier, prévenue avant la livraison. {PHONE_EXAMPLE}.":
+    "De klant of de persoon op de werf, die vóór de levering verwittigd wordt. {PHONE_EXAMPLE}.",
+  "Adresse de facturation":
+    "Factuuradres",
+  "Facturation identique à la livraison":
+    "Facturatie zelfde als levering",
+  "Enregistrer le client":
+    "Klant opslaan",
+  "Désignation":
+    "Omschrijving",
+  "Article à livrer":
+    "Te leveren artikel",
+  "Ajouter l'option":
+    "Optie toevoegen",
+  "Ajouter la prestation":
+    "Dienst toevoegen",
+  "Ajouter la ligne":
+    "Regel toevoegen",
+  "Nommez la pièce (salon, cuisine, chambre…). Vous y ajouterez des produits quand vous voudrez.":
+    "Geef de ruimte een naam (woonkamer, keuken, slaapkamer…). U voegt er producten aan toe wanneer u wilt.",
+  "Nom de la pièce":
+    "Naam van de ruimte",
+  "Ex. Terrasse":
+    "Bv. Terras",
+  "Créer la pièce":
+    "Ruimte maken",
+  "Vérifiez le client, les produits retenus et les conditions. Une nouvelle version sera conservée après validation des montants.":
+    "Controleer de klant, de gekozen producten en de voorwaarden. Na bevestiging van de bedragen wordt een nieuwe versie bewaard.",
+  "Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu revient ensuite.":
+    "De pdf draagt de naam van de klant: voeg die eerst toe, daarna komt het voorbeeld terug.",
+  "Pas encore d'adresse de livraison : votre client l'indiquera en acceptant en ligne, ou vous la saisirez en commandant.":
+    "Nog geen leveringsadres: uw klant geeft het op bij de online aanvaarding, of u vult het in bij het bestellen.",
+  "Compléter d'abord":
+    "Eerst aanvullen",
+  "Vérifier cette version":
+    "Deze versie controleren",
+  "Créer la version PDF":
+    "Pdf-versie maken",
+  "Vérifier le passage à 21 %":
+    "De overgang naar 21 % controleren",
+  "Les prix déjà HTVA sont conservés. Les prix source TVAC non confirmés sont divisés par 1,21. Les versions PDF précédentes restent inchangées.":
+    "Prijzen die al excl. btw zijn, blijven behouden. Niet-bevestigde bronprijzen incl. btw worden gedeeld door 1,21. Eerdere pdf-versies blijven ongewijzigd.",
+  "Appliquer au brouillon":
+    "Toepassen op het concept",
+  "Quitter sans enregistrer ?":
+    "Afsluiten zonder opslaan?",
+  "Les modifications en cours ne seront pas enregistrées sur le serveur.":
+    "De huidige wijzigingen worden niet op de server opgeslagen.",
+  "Continuer le devis":
+    "Verder met de offerte",
+  "Quitter":
+    "Afsluiten",
+  "Mettre ce devis à la corbeille ?":
+    "Deze offerte naar de prullenbak verplaatsen?",
+  "Le devis disparaîtra de la liste active. Vous pourrez le restaurer depuis la corbeille, avec ses PDF et son historique.":
+    "De offerte verdwijnt uit de actieve lijst. U kunt ze terugzetten uit de prullenbak, met de pdf's en de geschiedenis.",
+  "Archiver ce devis ?":
+    "Deze offerte archiveren?",
+  "Vous pourrez le retrouver et le restaurer depuis les archives.":
+    "U kunt ze terugvinden en terugzetten vanuit het archief.",
+  "Créer la commande provisoire Shopify":
+    "Voorlopige Shopify-bestelling maken",
+  "Couleur":
+    "Kleur",
+  "Épaisseur":
+    "Dikte",
+  "Retour aux carnets":
+    "Terug naar de notitieboeken",
+  "Titre du carnet":
+    "Titel van het notitieboek",
+  "Sans projet · Rattacher à un projet":
+    "Zonder project · Aan een project koppelen",
+  "Recharger":
+    "Opnieuw laden",
+  "Rétablir":
+    "Opnieuw",
+  "Changer de projet":
+    "Ander project",
+  "Supprimer le carnet":
+    "Notitieboek verwijderen",
+  "Outils":
+    "Hulpmiddelen",
+  "Ajouter une photo":
+    "Een foto toevoegen",
+  "Photo":
+    "Foto",
+  "Prendre une photo":
+    "Een foto nemen",
+  "Choisir dans les photos":
+    "Kiezen uit de foto's",
+  "Choisir des photos":
+    "Foto's kiezen",
+  "Couleur et épaisseur":
+    "Kleur en dikte",
+  "Le doigt dessine (deux doigts font défiler)":
+    "De vinger tekent (met twee vingers scrollen)",
+  "Le doigt fait défiler, le stylet dessine":
+    "De vinger scrolt, de stylus tekent",
+  "Doigt":
+    "Vinger",
+  "Zoom":
+    "Zoom",
+  "Dézoomer":
+    "Uitzoomen",
+  "Zoomer":
+    "Inzoomen",
+  "Page {v1} : papier, ajouter, supprimer":
+    "Pagina {v1}: papier, toevoegen, verwijderen",
+  "Papier":
+    "Papier",
+  "Insérer une page après":
+    "Een pagina erna invoegen",
+  "Supprimer la page":
+    "Pagina verwijderen",
+  "Nouvelle page":
+    "Nieuwe pagina",
+  "Documents joints":
+    "Bijlagen",
+  "Plans, relevés, devis d'artisans : 4 Mo au plus par fichier.":
+    "Plannen, opmetingen, offertes van vakmensen: maximaal 4 MB per bestand.",
+  "Aucun document joint.":
+    "Geen bijlagen.",
+  "Joindre un document":
+    "Een document bijvoegen",
+  "Texte":
+    "Tekst",
+  "Écrire…":
+    "Schrijven…",
+  "Aucun devis n'attend de réponse pour le moment.":
+    "Er wacht momenteel geen offerte op antwoord.",
+  "Bienvenue dans Mikado Pro.":
+    "Welkom bij Mikado Pro.",
+  "Parcourir le catalogue":
+    "De catalogus doorbladeren",
+  "Commandes par marque":
+    "Bestellingen per merk",
+  "Démonstration · données et délais fictifs":
+    "Demonstratie · fictieve gegevens en termijnen",
+  "Compléter Mon bureau":
+    "Mijn bureau aanvullen",
+  "Merci pour vos réponses. Vous les retrouvez dans Mon compte, onglet Ma pratique.":
+    "Bedankt voor uw antwoorden. U vindt ze terug in Mijn account, tabblad Mijn praktijk.",
+  "Répondre":
+    "Antwoorden",
+  "Parrainez un confrère":
+    "Breng een collega aan",
+  "Les délais et l'état des commandes n'ont pas pu être lus dans Shopify. Rechargez la page dans un instant.":
+    "De termijnen en de stand van de bestellingen konden niet uit Shopify gelezen worden. Laad de pagina zo meteen opnieuw.",
+  "Choisissez des produits dans le catalogue, composez votre proposition par pièce et préparez son PDF. Vos devis et leurs statuts s'afficheront sur cette page.":
+    "Kies producten in de catalogus, stel uw voorstel per ruimte samen en maak de pdf op. Uw offertes en hun status verschijnen op deze pagina.",
+  "Vos devis par statut":
+    "Uw offertes per status",
+  "Devis ouverts":
+    "Open offertes",
+  "brouillons et modifications":
+    "concepten en wijzigingen",
+  "En attente du client":
+    "Wacht op de klant",
+  "aucun devis envoyé":
+    "geen offerte verstuurd",
+  "Acceptés":
+    "Aanvaard",
+  "dont {v1}":
+    "waarvan {v1}",
+  "aucun accord":
+    "geen akkoord",
+  "À relancer":
+    "Op te volgen",
+  "À faire":
+    "Te doen",
+  "À signer":
+    "Te ondertekenen",
+  "À envoyer":
+    "Te versturen",
+  "Urgent":
+    "Dringend",
+  "À suivre":
+    "Op te volgen",
+  "Voir les devis envoyés":
+    "Verstuurde offertes bekijken",
+  "Envoyé":
+    "Verstuurd",
+  "Valable jusqu'au":
+    "Geldig tot",
+  "Délai le plus long":
+    "Langste termijn",
+  "dépassée":
+    "verstreken",
+  "Aucun devis envoyé en attente. Dans un devis, « Marquer comme envoyé » le fait apparaître ici, avec la date d'envoi.":
+    "Geen verstuurde offertes in afwachting. In een offerte laat ‘Als verstuurd markeren’ ze hier verschijnen, met de verzenddatum.",
+  "Devis acceptés et commandes":
+    "Aanvaarde offertes en bestellingen",
+  "Voir les devis acceptés":
+    "Aanvaarde offertes bekijken",
+  "Commande":
+    "Bestelling",
+  "Délai annoncé":
+    "Aangekondigde termijn",
+  "Arrivée chez Mikado":
+    "Aankomst bij Mikado",
+  "Suivi":
+    "Opvolging",
+  "Confirmée":
+    "Bevestigd",
+  "Provisoire":
+    "Voorlopig",
+  "Commandé directement":
+    "Rechtstreeks besteld",
+  "À contresigner":
+    "Mede te ondertekenen",
+  "Contresigné":
+    "Medeondertekend",
+  "Livrée":
+    "Geleverd",
+  "Arrivée":
+    "Aangekomen",
+  "Vers le {v1}":
+    "Rond {v1}",
+  "Du {v1} au {v2}":
+    "Van {v1} tot {v2}",
+  "date passée : à confirmer avec Mikado Pro":
+    "datum verstreken: te bevestigen met Mikado Pro",
+  "estimation partielle":
+    "gedeeltelijke schatting",
+  "Sur demande":
+    "Op aanvraag",
+  "Dès la confirmation":
+    "Vanaf de bevestiging",
+  "Délai annoncé par la marque jusqu'à la boutique, pour le produit le plus long à arriver, compté en jours ouvrés depuis la commande. Une estimation, pas un engagement : Mikado Pro confirme la date de livraison.":
+    "Termijn die het merk aankondigt tot de winkel, voor het product dat het langst onderweg is, in werkdagen vanaf de bestelling. Een schatting, geen verbintenis: Mikado Pro bevestigt de leveringsdatum.",
+  "Aucune commande pour le moment. Quand un client accepte, Mikado Pro crée la commande et elle apparaît ici avec son délai.":
+    "Nog geen bestellingen. Wanneer een klant aanvaardt, maakt Mikado Pro de bestelling aan en verschijnt ze hier met haar termijn.",
+  "Tous les devis":
+    "Alle offertes",
+  " · une révision est déjà chez le client":
+    " · er is al een revisie bij de klant",
+  "Le tableau de bord compte les 300 devis les plus récents.":
+    "Het dashboard telt de 300 recentste offertes.",
+  "Texte de la planche":
+    "Tekst van de plaat",
+  "Disposition":
+    "Schikking",
+  "Premier plan":
+    "Voorgrond",
+  "Arrière-plan":
+    "Achtergrond",
+  "Dupliquer":
+    "Dupliceren",
+  "Réduire":
+    "Verkleinen",
+  "Agrandir":
+    "Vergroten",
+  "Aligner sur la grille":
+    "Op het raster uitlijnen",
+  "Annuler (Ctrl Z)":
+    "Ongedaan maken (Ctrl Z)",
+  "Rétablir (Ctrl Maj Z)":
+    "Opnieuw (Ctrl Shift Z)",
+  "Retour au devis {number}":
+    "Terug naar offerte {number}",
+  "Exporter":
+    "Exporteren",
+  "Tout le projet":
+    "Het hele project",
+  "Une diapositive par page, s'ouvre dans Canva et Keynote":
+    "Eén dia per pagina, opent in Canva en Keynote",
+  "Une page par planche, avec le nom de la pièce":
+    "Eén pagina per plaat, met de naam van de ruimte",
+  "Une page par planche":
+    "Eén pagina per plaat",
+  "Page ouverte":
+    "Open pagina",
+  "Cette planche":
+    "Deze plaat",
+  "PNG 3840 × 2160, pour Photoshop":
+    "PNG 3840 × 2160, voor Photoshop",
+  "Présenter au client, en plein écran":
+    "Aan de klant voorstellen, schermvullend",
+  "Présenter":
+    "Voorstellen",
+  "Pièces":
+    "Ruimtes",
+  "Planches":
+    "Platen",
+  "Aucun produit dans ce devis":
+    "Geen producten in deze offerte",
+  "Ajoutez des produits au devis : chaque pièce aura sa planche, avec les photos déjà posées.":
+    "Voeg producten toe aan de offerte: elke ruimte krijgt een plaat, met de foto's er al op.",
+  "Planche {v1}":
+    "Plaat {v1}",
+  "Mise en forme":
+    "Opmaak",
+  "Fond":
+    "Achtergrond",
+  "Fond {label}":
+    "Achtergrond {label}",
+  "Planche":
+    "Plaat",
+  "Replace les photos des produits en grille":
+    "Zet de productfoto's opnieuw in een raster",
+  "Remplacer":
+    "Vervangen",
+  "Légende":
+    "Bijschrift",
+  "Ex. Hallingdal 65":
+    "Bv. Hallingdal 65",
+  "Éditeur":
+    "Uitgever",
+  "Ex. Kvadrat":
+    "Bv. Kvadrat",
+  "Ex. 130":
+    "Bv. 130",
+  "Style du texte":
+    "Tekststijl",
+  "Alignement":
+    "Uitlijning",
+  "Couleur du texte":
+    "Tekstkleur",
+  "Texte {v1}":
+    "Tekst {v1}",
+  "Teinte":
+    "Tint",
+  "Nom de la couleur":
+    "Naam van de kleur",
+  "Nom (ex. chêne fumé)":
+    "Naam (bv. gerookte eik)",
+  "Retirer de la planche (Suppr)":
+    "Van de plaat halen (Del)",
+  "Choisissez dans la bibliothèque la photo qui prendra ce cadre, ou":
+    "Kies in de bibliotheek de foto voor dit kader, of",
+  "importez-en une":
+    "importeer er een",
+  "Réessayer":
+    "Opnieuw proberen",
+  "Mise en page de la planche…":
+    "Plaat wordt opgemaakt…",
+  "Planche vide. Ajoutez une photo de la bibliothèque, une matière ou un texte.":
+    "Lege plaat. Voeg een foto uit de bibliotheek, een materiaal of een tekst toe.",
+  "Pages de {v1}":
+    "Pagina's van {v1}",
+  "Ajouter une page à cette pièce":
+    "Een pagina aan deze ruimte toevoegen",
+  "Page":
+    "Pagina",
+  "Actions de la page":
+    "Acties voor de pagina",
+  "Dupliquer la page":
+    "Pagina dupliceren",
+  "Nouvelle page vide":
+    "Nieuwe lege pagina",
+  "Une pièce garde au moins une page":
+    "Een ruimte houdt minstens één pagina",
+  "Glissez pour déplacer, tirez le rond du coin pour la taille, double-cliquez sur un texte pour l'écrire.":
+    "Sleep om te verplaatsen, trek aan het bolletje in de hoek voor de grootte, dubbelklik op een tekst om te schrijven.",
+  "Touchez pour choisir, glissez pour déplacer, touchez à nouveau un texte pour l'écrire.":
+    "Tik om te kiezen, sleep om te verplaatsen, tik nogmaals op een tekst om te schrijven.",
+  "Bibliothèque":
+    "Bibliotheek",
+  "Contenu de la bibliothèque":
+    "Inhoud van de bibliotheek",
+  "Photos":
+    "Foto's",
+  "Replier la bibliothèque":
+    "Bibliotheek inklappen",
+  "Déplier la bibliothèque":
+    "Bibliotheek uitklappen",
+  "Photos à ajouter":
+    "Toe te voegen foto's",
+  "Envoi en cours…":
+    "Bezig met versturen…",
+  "Importer des photos":
+    "Foto's importeren",
+  "Supprimer la photo {name} ?":
+    "Foto {name} verwijderen?",
+  "Supprimer":
+    "Verwijderen",
+  "Garder":
+    "Behouden",
+  "Supprimer la photo {name}":
+    "Foto {name} verwijderen",
+  "Supprimer cette photo":
+    "Deze foto verwijderen",
+  "Aucune photo pour cette pièce. Importez les vôtres : JPEG, PNG ou WebP.":
+    "Geen foto's voor deze ruimte. Importeer uw eigen: JPEG, PNG of WebP.",
+  "Photographier un échantillon":
+    "Een staal fotograferen",
+  "Photos d'échantillons à ajouter":
+    "Toe te voegen staalfoto's",
+  "Finitions des produits":
+    "Afwerkingen van de producten",
+  "Mes photos":
+    "Mijn foto's",
+  "Textures génériques Poly Haven, libres de droits (CC0).":
+    "Generieke texturen van Poly Haven, rechtenvrij (CC0).",
+  "Ouvrir la bibliothèque":
+    "Bibliotheek openen",
+  "Voir":
+    "Bekijken",
+  "Recomposer depuis le devis":
+    "Opnieuw samenstellen vanuit de offerte",
+  "Vos textes, matières, couleurs et photos importées restent sur la planche, rangés autour. Leur place actuelle est perdue, mais « Annuler » remet la planche telle qu'elle est maintenant.":
+    "Uw teksten, materialen, kleuren en geïmporteerde foto's blijven op de plaat, rondom geschikt. Hun huidige plaats gaat verloren, maar ‘Ongedaan maken’ zet de plaat terug zoals ze nu is.",
+  "Garder ma planche":
+    "Mijn plaat behouden",
+  "Recomposer":
+    "Opnieuw samenstellen",
+  "Présentation, {title}":
+    "Presentatie, {title}",
+  "Pièce précédente":
+    "Vorige ruimte",
+  "Pièce suivante":
+    "Volgende ruimte",
+  "Glissez un produit dans une pièce, ou utilisez +":
+    "Sleep een product naar een ruimte, of gebruik +",
+  "Ajouter dans":
+    "Toevoegen aan",
+  "Ajoutez avec +, ou glissez dans la pièce.":
+    "Voeg toe met +, of sleep naar de ruimte.",
+  "Terminé":
+    "Klaar",
+  "Ajoutez les produits du lot avec +.":
+    "Voeg de producten van de set toe met +.",
+  "Option pour":
+    "Optie voor",
+  "Alternative à":
+    "Alternatief voor",
+  "{v1} · {variants} finitions":
+    "{v1} · {variants} afwerkingen",
+  "Autre finition":
+    "Andere afwerking",
+  "Tout le catalogue":
+    "De hele catalogus",
+  "Ajoutez avec + : hors total tant que non coché.":
+    "Voeg toe met +: niet in het totaal zolang niet aangevinkt.",
+  "Ajoutez avec +, ou glissez sur la ligne.":
+    "Voeg toe met +, of sleep op de regel.",
+  "Produit, designer, référence…":
+    "Product, ontwerper, referentie…",
+  "Tout effacer":
+    "Alles wissen",
+  "Déjà proposé":
+    "Al voorgesteld",
+  "Ajouter {title} au lot {name}":
+    "{title} aan set {name} toevoegen",
+  "Ajouter {title} dans {name}":
+    "{title} toevoegen aan {name}",
+  "Ajouter {title} en option de {name}":
+    "{title} als optie bij {name} toevoegen",
+  "Proposer {title} en alternative à {name}":
+    "{title} als alternatief voor {name} voorstellen",
+  "Ajouter {title} au devis":
+    "{title} aan de offerte toevoegen",
+  "Ajouter au lot":
+    "Aan de set toevoegen",
+  "Ajouter dans la pièce":
+    "Aan de ruimte toevoegen",
+  "Ajouter en option":
+    "Als optie toevoegen",
+  "Proposer en alternative":
+    "Als alternatief voorstellen",
+  "Ajouter à la dernière pièce":
+    "Aan de laatste ruimte toevoegen",
+  "Alternative":
+    "Alternatief",
+  "Photo à venir":
+    "Foto volgt",
+  "{variants} finitions":
+    "{variants} afwerkingen",
+  "Aucun produit trouvé":
+    "Geen producten gevonden",
+  "Retirez un filtre ou cherchez un autre mot.":
+    "Verwijder een filter of zoek op een ander woord.",
+  "Le catalogue est vide pour le moment.":
+    "De catalogus is momenteel leeg.",
+  "Chargement…":
+    "Laden…",
+  "Afficher plus de produits":
+    "Meer producten tonen",
+  "Exemple : 1180":
+    "Voorbeeld: 1180",
+  "Commune":
+    "Gemeente",
+  "Exemple : Uccle":
+    "Voorbeeld: Ukkel",
+  "Téléphone sur place":
+    "Telefoon ter plaatse",
+  "Démonstration · catalogue fictif":
+    "Demonstratie · fictieve catalogus",
+  "Agrandir la photo de {title}":
+    "Foto van {title} vergroten",
+  "{hiddenVariants} finitions masquées : données incomplètes dans le catalogue. ":
+    "{hiddenVariants} afwerkingen verborgen: onvolledige gegevens in de catalogus. ",
+  "{hiddenVariants} finition masquée : données incomplètes dans le catalogue. ":
+    "{hiddenVariants} afwerking verborgen: onvolledige gegevens in de catalogus. ",
+  "Voir la liste":
+    "Lijst bekijken",
+  "Ajouter à":
+    "Toevoegen aan",
+  "{title} (devis ouvert)":
+    "{title} (open offerte)",
+  "Emplacement":
+    "Plaats",
+  "Moins":
+    "Minder",
+  "Plus":
+    "Meer",
+  "Ajout rapide":
+    "Snel toevoegen",
+  "Devis ouvert":
+    "Open offerte",
+  "Annulation…":
+    "Annuleren…",
+  "Ajout en cours…":
+    "Wordt toegevoegd…",
+  "Ce devis est encore vide.":
+    "Deze offerte is nog leeg.",
+  "Ajouter ici, dans {title}":
+    "Hier toevoegen, in {title}",
+  "+ Ajouter ici":
+    "+ Hier toevoegen",
+  "Ajouter en alternative à {name}":
+    "Als alternatief voor {name} toevoegen",
+  "+ alternative":
+    "+ alternatief",
+  "Ajouter en option de {name}":
+    "Als optie bij {name} toevoegen",
+  "+ option":
+    "+ optie",
+  "Ne plus ajouter à ce devis":
+    "Niet meer aan deze offerte toevoegen",
+  "Rayons du catalogue":
+    "Afdelingen van de catalogus",
+  "Rechercher une pièce détachée":
+    "Een onderdeel zoeken",
+  "Pièce, produit concerné, référence…":
+    "Onderdeel, betrokken product, referentie…",
+  "Produit, designer, type, référence…":
+    "Product, ontwerper, type, referentie…",
+  "En stock":
+    "Op voorraad",
+  "Versions du modèle":
+    "Versies van het model",
+  "{v1} produits du catalogue correspondent aussi à « {q} ».":
+    "{v1} producten uit de catalogus komen ook overeen met ‘{q}’.",
+  "{v1} produit du catalogue correspond aussi à « {q} ».":
+    "{v1} product uit de catalogus komt ook overeen met ‘{q}’.",
+  "{v1} pièces détachées correspondent aussi à « {q} ».":
+    "{v1} onderdelen komen ook overeen met ‘{q}’.",
+  "{v1} pièce détachée correspond aussi à « {q} ».":
+    "{v1} onderdeel komt ook overeen met ‘{q}’.",
+  "Plus de 1 000":
+    "Meer dan 1.000",
+  "Voir dans le catalogue":
+    "Bekijken in de catalogus",
+  "Voir les pièces détachées":
+    "Onderdelen bekijken",
+  "Pièces disponibles en ce moment au magasin d'Uccle. Pour un projet, la quantité se confirme au moment du devis.":
+    "Onderdelen die nu beschikbaar zijn in de winkel in Ukkel. Voor een project wordt het aantal bij de offerte bevestigd.",
+  "Ajouter {title} au devis {title_}":
+    "{title} aan offerte {title_} toevoegen",
+  "Ajouter dans {lastRoom}":
+    "Toevoegen aan {lastRoom}",
+  "Voir toutes les pièces détachées":
+    "Alle onderdelen bekijken",
+  "Voir tout le mobilier":
+    "Alle meubelen bekijken",
+  "Voir tous les luminaires":
+    "Alle verlichting bekijken",
+  "Voir tous les objets":
+    "Alle objecten bekijken",
+  "Voir tout le catalogue":
+    "De hele catalogus bekijken",
+  "Nouveau produit dans cette pièce":
+    "Nieuw product in deze ruimte",
+  "En alternative":
+    "Als alternatief",
+  "Devis vide":
+    "Lege offerte",
+  "Déposer ici pour commencer":
+    "Hier neerzetten om te beginnen",
+  "En option":
+    "Als optie",
+  "Devis en cours":
+    "Huidige offerte",
+  "Changer de devis":
+    "Andere offerte",
+  "Changer de pièce":
+    "Andere ruimte",
+  "Pièce":
+    "Ruimte",
+  "{length} produits":
+    "{length} producten",
+  "{length} produit":
+    "{length} product",
+  "Vide":
+    "Leeg",
+  "{title} ajouté{v2}":
+    "{title} toegevoegd{v2}",
+  "Choisissez le devis sur lequel vous travaillez pour y ajouter des produits en un geste.":
+    "Kies de offerte waaraan u werkt om er met één gebaar producten aan toe te voegen.",
+  "le devis":
+    "de offerte",
+  "Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE} % de leurs commandes pendant {REFERRAL_MONTHS} mois.":
+    "Laat de bureaus waarmee u samenwerkt Mikado Pro ontdekken. U ontvangt {REFERRAL_RATE} % van hun bestellingen gedurende {REFERRAL_MONTHS} maanden.",
+  "Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).":
+    "De toegangsaanvragen via de links van de architecten, en de commissies van {REFERRAL_RATE} % op de bestellingen van hun petekinderen ({REFERRAL_MONTHS} maanden).",
+  "Fermer le catalogue":
+    "Catalogus sluiten",
+  "{number} · {people} personnes{v2}{v3}":
+    "{number} · {people} personen{v2}{v3}",
+  "{number} · {people} personne{v2}{v3}":
+    "{number} · {people} persoon{v2}{v3}",
+  "Équipe Mikado Deco":
+    "Mikado Deco-team",
+  "Compte architecte":
+    "Architectenaccount",
+  " · depuis {v1}":
+    " · sinds {v1}",
+  "Ce qui se passe":
+    "Wat er gebeurt",
+  "Filtrer le journal":
+    "Logboek filteren",
+  "Tout":
+    "Alles",
+  "{windowDays} derniers jours, {v1}{v2}. Les événements plus anciens restent dans chaque devis.":
+    "Laatste {windowDays} dagen, {v1}{v2}. Oudere gebeurtenissen blijven in elke offerte.",
+  "1 événement":
+    "1 gebeurtenis",
+  "{total} événements":
+    "{total} gebeurtenissen",
+  " (page {page} sur {pages})":
+    " (pagina {page} van {pages})",
+  "Pages du journal":
+    "Pagina's van het logboek",
+  "Plus récents":
+    "Recentere",
+  "Plus anciens":
+    "Oudere",
+  "Rien depuis {windowDays} jours. Les envois, ouvertures et acceptations de vos devis s'afficheront ici.":
+    "Niets sinds {windowDays} dagen. Het versturen, openen en aanvaarden van uw offertes verschijnt hier.",
+  "Avenue Brugmann 12":
+    "Brugmannlaan 12",
+  "Boîte":
+    "Bus",
+  "Uccle":
+    "Ukkel",
+  "Le code postal {postalCode} n'existe pas en Belgique.":
+    "De postcode {postalCode} bestaat niet in België.",
+  "Équipe":
+    "Team",
+  "Compte Mikado Studio : toute l'équipe de la boutique voit, modifie et signe déjà les devis des autres. Il n'y a personne à inviter.":
+    "Mikado Studio-account: het hele winkelteam ziet, wijzigt en ondertekent de offertes van de anderen al. Er is niemand uit te nodigen.",
+  "Vos collègues signent leurs devis au nom du bureau, sauf ceux que vous limitez à la préparation. Leurs commandes comptent pour votre statut commun. Pendant un congé ou après un départ, transférez leurs devis à un autre membre. Une autre structure, à un autre numéro, passe par le parrainage.":
+    "Uw collega's ondertekenen hun offertes op naam van het bureau, behalve wie u beperkt tot voorbereiden. Hun bestellingen tellen voor uw gezamenlijke status. Tijdens verlof of na een vertrek draagt u hun offertes over aan een ander lid. Een andere structuur, met een ander nummer, verloopt via het peterschap.",
+  "· vous":
+    "· u",
+  "a créé le bureau":
+    "heeft het bureau aangemaakt",
+  "accès retiré":
+    "toegang ingetrokken",
+  "dernière visite le {v1}":
+    "laatste bezoek op {v1}",
+  "accès ouvert":
+    "toegang geopend",
+  "invité le {v1}":
+    "uitgenodigd op {v1}",
+  "Prépare sans engager le bureau":
+    "Bereidt voor zonder het bureau te verbinden",
+  "Limiter à la préparation":
+    "Beperken tot voorbereiden",
+  "Autoriser à engager le bureau":
+    "Toestaan het bureau te verbinden",
+  "Renvoyer l’invitation":
+    "Uitnodiging opnieuw sturen",
+  "Retirer l’accès":
+    "Toegang intrekken",
+  "Reprise de ses devis par":
+    "Offertes overgenomen door",
+  "Transférer":
+    "Overdragen",
+  "Inviter un collègue":
+    "Een collega uitnodigen",
+  "Les trois champs sont obligatoires. Votre collègue complète le reste en ouvrant l'invitation.":
+    "De drie velden zijn verplicht. Uw collega vult de rest aan bij het openen van de uitnodiging.",
+  "Indiquez le prénom de votre collègue.":
+    "Vul de voornaam van uw collega in.",
+  "Indiquez le nom de votre collègue.":
+    "Vul de naam van uw collega in.",
+  "Exemple : nom@cabinet.be. L'invitation part à cette adresse.":
+    "Voorbeeld: naam@bureau.be. De uitnodiging wordt naar dit adres gestuurd.",
+  "Indiquez l'adresse e-mail de votre collègue, comme nom@cabinet.be.":
+    "Vul het e-mailadres van uw collega in, zoals naam@bureau.be.",
+  "Envoyer l’invitation":
+    "Uitnodiging versturen",
+  "Un lien pour choisir son mot de passe, valable 7 jours.":
+    "Een link om een wachtwoord te kiezen, 7 dagen geldig.",
+  "Documents joints{v1}":
+    "Bijlagen{v1}",
+  "Confirmer : supprimer « {shownTitle} »":
+    "Bevestigen: ‘{shownTitle}’ verwijderen",
+  "Page {v1} / {length}":
+    "Pagina {v1} / {length}",
+  "Rattacher à un projet":
+    "Aan een project koppelen",
+  "Le carnet suit alors le projet : on le retrouve depuis le devis. Rien n'en paraît dans le devis ni chez le client.":
+    "Het notitieboek volgt dan het project: u vindt het terug vanuit de offerte. Er verschijnt niets van in de offerte of bij de klant.",
+  "Numéro, projet ou client":
+    "Nummer, project of klant",
+  "Chercher un projet":
+    "Een project zoeken",
+  "Sans projet":
+    "Zonder project",
+  "Détacher le carnet du projet actuel":
+    "Notitieboek loskoppelen van het huidige project",
+  "Projet sans nom":
+    "Project zonder naam",
+  "Aucun projet trouvé.":
+    "Geen project gevonden.",
+  "Nom du carnet":
+    "Naam van het notitieboek",
+  "Double-cliquer pour renommer":
+    "Dubbelklikken om te hernoemen",
+  "Nom non enregistré.":
+    "Naam niet opgeslagen.",
+  "{pageCount} pages · ":
+    "{pageCount} pagina's · ",
+  "Finition de {title}":
+    "Afwerking van {title}",
+  "Chargement des finitions…":
+    "Afwerkingen worden geladen…",
+  "Déjà proposée dans le devis":
+    "Al voorgesteld in de offerte",
+  "Ajouter au devis":
+    "Aan de offerte toevoegen",
+  "{length} choix":
+    "{length} keuzes",
+  "Déjà proposé dans le devis":
+    "Al voorgesteld in de offerte",
+  "Pas avec ce choix : l'autre option changera":
+    "Niet met deze keuze: de andere optie verandert",
+  "Modèles 3D":
+    "3D-modellen",
+  "Télécharger {format}":
+    "{format} downloaden",
+  "Télécharger le modèle 3D":
+    "3D-model downloaden",
+  "Sur le site de la marque, page de {title}.":
+    "Op de website van het merk, pagina van {title}.",
+  "{vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous le modèle de {title} : nous vous l'envoyons.":
+    "{vendor} stelt zijn 3D-bestanden enkel ter beschikking van verdelers. Vraag ons het model van {title}: wij sturen het u.",
+  "Bibliothèque 3D {vendor}":
+    "3D-bibliotheek {vendor}",
+  "{v1}Cherchez « {title} ». {v2}":
+    "{v1}Zoek naar ‘{title}’. {v2}",
+  "Photos de {title}":
+    "Foto's van {title}",
+  "Photo précédente":
+    "Vorige foto",
+  "Photo suivante":
+    "Volgende foto",
+  "Photo {v1}":
+    "Foto {v1}",
+  "Chercher dans les {plural}":
+    "Zoeken in {plural}",
+  "Chercher…":
+    "Zoeken…",
+  "Décocher les {length} {v2}":
+    "De {length} {v2} uitvinken",
+  "Décocher {v1}":
+    "{v1} uitvinken",
+  "Effacer ({length}) {el}":
+    "Wissen ({length}) {el}",
+  "Tout désélectionner":
+    "Alles deselecteren",
+  "Caractéristiques":
+    "Kenmerken",
+  "Recadrer":
+    "Bijsnijden",
+  "L'échantillon garde son cadre : choisissez la partie de la photo à montrer.":
+    "Het staal behoudt zijn kader: kies welk deel van de foto u toont.",
+  "Proportions":
+    "Verhoudingen",
+  "Photo entière":
+    "Volledige foto",
+  "Appliquer":
+    "Toepassen",
+  "PowerPoint{el}":
+    "PowerPoint{el}",
+  "Word{el}":
+    "Word{el}",
+  "PDF{el}":
+    "Pdf{el}",
+  "{v1}, une page":
+    "{v1}, één pagina",
+  "Image HD{el}":
+    "Hd-afbeelding{el}",
+  "Recomposer depuis le devis…{el}":
+    "Opnieuw samenstellen vanuit de offerte…{el}",
+  "Page {v1}":
+    "Pagina {v1}",
+  "Supprimer la page{v1}":
+    "Pagina verwijderen{v1}",
+  "La planche « {title} » est refaite à partir du devis : les photos des produits retenus sont replacées en grille et le titre en haut à gauche.":
+    "De plaat ‘{title}’ wordt opnieuw opgebouwd vanuit de offerte: de foto's van de gekozen producten komen in een raster en de titel linksboven.",
+  "{length} pages":
+    "{length} pagina's",
+  "{length} page":
+    "{length} pagina",
+  "{title}, page {v2}":
+    "{title}, pagina {v2}",
+  "Hauteur de la bibliothèque":
+    "Hoogte van de bibliotheek",
+  "Bibliothèque Mikado Pro":
+    "Mikado Pro-bibliotheek",
+  "Ex. Hallingdal 130":
+    "Bv. Hallingdal 130",
+  "Aucune matière ne correspond.":
+    "Geen overeenkomend materiaal.",
+  "{v1} autres : précisez la recherche.":
+    "{v1} andere: verfijn de zoekopdracht.",
+  "Ajouter la matière {alt}":
+    "Materiaal {alt} toevoegen",
+  "Vous êtes{v1}":
+    "U bent{v1}",
+  "Précisez votre profession":
+    "Vermeld uw beroep",
+  "Exemple : paysagiste, home stager, scénographe":
+    "Voorbeeld: tuinarchitect, homestager, scenograaf",
+  "Précisez votre profession, par exemple paysagiste.":
+    "Vermeld uw beroep, bijvoorbeeld tuinarchitect.",
+  "Précisez votre profession en deux lettres au moins.":
+    "Vermeld uw beroep in minstens twee letters.",
+  "Votre lien et vos commissions":
+    "Uw link en uw commissies",
+  "Votre lien personnel":
+    "Uw persoonlijke link",
+  "Le bureau qui l'ouvre demande son accès. Dès que Mikado Pro l'accepte, il devient votre filleul.":
+    "Het bureau dat de link opent, vraagt toegang aan. Zodra Mikado Pro het aanvaardt, wordt het uw petekind.",
+  "Crédit disponible":
+    "Beschikbaar krediet",
+  "À venir":
+    "Te verwachten",
+  "Déjà déduit":
+    "Al afgetrokken",
+  "Versé":
+    "Uitbetaald",
+  "Filleuls":
+    "Petekinderen",
+  "Filleul":
+    "Petekind",
+  "Comment ça marche":
+    "Hoe het werkt",
+  "Partagez votre lien":
+    "Deel uw link",
+  "Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.":
+    "Per e-mail, WhatsApp of mondeling, met een collega.",
+  "Le bureau rejoint l'outil":
+    "Het bureau komt bij de tool",
+  "Il demande son accès, Mikado Pro l'ouvre. Il a ses prix pro dès le premier jour.":
+    "Het vraagt toegang aan, Mikado Pro opent die. Het heeft vanaf de eerste dag pro-prijzen.",
+  "Vous touchez {REFERRAL_RATE} %":
+    "U ontvangt {REFERRAL_RATE} %",
+  "Sur la marchandise HTVA de chaque devis qu'il signe pendant {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a payé sa facture.":
+    "Op de goederen excl. btw van elke offerte die het ondertekent gedurende {REFERRAL_MONTHS} maanden. Te verwachten bij ondertekening, verworven wanneer de factuur betaald is.",
+  "Vos filleuls":
+    "Uw petekinderen",
+  "bureaux":
+    "bureaus",
+  "bureau":
+    "bureau",
+  "Pas encore de filleul.":
+    "Nog geen petekinderen.",
+  "Pensez aux bureaux avec qui vous partagez des chantiers : votre lien leur ouvre le catalogue et vos prix pro en deux minutes.":
+    "Denk aan de bureaus waarmee u werven deelt: uw link opent hun de catalogus en de pro-prijzen in twee minuten.",
+  "Votre crédit":
+    "Uw krediet",
+  "Vos commissions acquises sont déduites automatiquement de votre prochaine facture Mikado Deco, une seule fois. Le crédit encore inutilisé en fin d'année vous est versé.":
+    "Uw verworven commissies worden automatisch afgetrokken van uw volgende factuur van Mikado Deco, één keer. Krediet dat op het einde van het jaar niet gebruikt is, wordt u uitbetaald.",
+  "Acquis":
+    "Verworven",
+  "à relever":
+    "op te nemen",
+  "Relevé à la prochaine facture":
+    "Opgenomen bij de volgende factuur",
+  " · annulé par un avoir, revenu au crédit":
+    " · geannuleerd door een creditnota, terug naar het krediet",
+  "Virement du … ou référence":
+    "Overschrijving van … of referentie",
+  "Référence du versement":
+    "Referentie van de uitbetaling",
+  "Noter le versement de {v1}":
+    "Uitbetaling van {v1} noteren",
+  "Votre lien de parrainage":
+    "Uw peterschapslink",
+  "Lien copié":
+    "Link gekopieerd",
+  "Envoyer par e-mail":
+    "Per e-mail versturen",
+  "WhatsApp":
+    "WhatsApp",
+  "Partager…":
+    "Delen…",
+  "demande du":
+    "aanvraag van",
+  "depuis le":
+    "sinds",
+  " · commission jusqu'au {v1}":
+    " · commissie tot {v1}",
+  "Étape : {label}":
+    "Stap: {label}",
+  "Sans commission : {v1}":
+    "Zonder commissie: {v1}",
+  "dont {v1} à venir":
+    "waarvan {v1} te verwachten",
+  "à venir":
+    "te verwachten",
+  "acquise":
+    "verworven",
+  "{REFERRAL_RATE} % jusqu'au {v2}":
+    "{REFERRAL_RATE} % tot {v2}",
+  "en attente de Mikado Pro":
+    "wacht op Mikado Pro",
+  "Exemple, pas un relevé":
+    "Voorbeeld, geen overzicht",
+  "Et si vous parrainiez…":
+    "En als u … aanbracht",
+  "Nombre de bureaux parrainés":
+    "Aantal aangebrachte bureaus",
+  "Commandes par bureau et par an":
+    "Bestellingen per bureau per jaar",
+  "Commandes par cabinet et par an, HTVA":
+    "Bestellingen per bureau per jaar, excl. btw",
+  "Exemple : {v1}":
+    "Voorbeeld: {v1}",
+  "de commission sur un an, sans rien changer à votre façon de travailler. Exemple indicatif : {REFERRAL_RATE} % de {v1} de commandes HTVA.":
+    "commissie op een jaar, zonder iets aan uw manier van werken te veranderen. Indicatief voorbeeld: {REFERRAL_RATE} % van {v1} aan bestellingen excl. btw.",
+  "← Retour aux accès":
+    "← Terug naar de toegangen",
+  "Ces informations figurent sur les propositions envoyées aux clients du bureau. Mikado Deco n'y apparaît pas.":
+    "Deze gegevens staan op de voorstellen die naar de klanten van het bureau gaan. Mikado Deco staat er niet op.",
+  "Bureau de {name}":
+    "Bureau van {name}",
+  "Le PDF de « {title} » attend votre fiche.":
+    "De pdf van ‘{title}’ wacht op uw fiche.",
+  "Il manque {v1}. Demandez à {name} de compléter la fiche du bureau.":
+    "Er ontbreekt {v1}. Vraag {name} de fiche van het bureau aan te vullen.",
+  "Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.":
+    "Er ontbreekt {v1}.{v2} Sla op, dan keert u terug naar de offerte om de pdf op te maken.",
+  "Revenir au devis":
+    "Terug naar de offerte",
+  "À compléter pour partager une proposition : {v1}.":
+    "Aan te vullen om een voorstel te delen: {v1}.",
+  "Fiche tenue par {name}. Une modification ? Demandez-lui.":
+    "Fiche beheerd door {name}. Een wijziging? Vraag het aan die persoon.",
+  "Identité":
+    "Identiteit",
+  "Forme juridique":
+    "Rechtsvorm",
+  "Choisir…":
+    "Kiezen…",
+  "Nom commercial":
+    "Handelsnaam",
+  "Sans nom commercial, vos propositions sont à votre nom{v1}.":
+    "Zonder handelsnaam staan uw voorstellen op uw naam{v1}.",
+  "Nom du bureau":
+    "Naam van het bureau",
+  "Numéro d'entreprise":
+    "Ondernemingsnummer",
+  "BE0123456789":
+    "BE0123456789",
+  "TVA active. Décoché pour un indépendant en franchise : le PDF dit « N° d'entreprise ».":
+    "Btw actief. Uitgevinkt voor een zelfstandige onder de vrijstellingsregeling: de pdf vermeldt ‘Ondernemingsnr.’.",
+  "Fixé à l'inscription pour que vos devis restent à votre nom. Une correction ? Écrivez à {lien}.":
+    "Vastgelegd bij de inschrijving zodat uw offertes op uw naam blijven. Een correctie? Schrijf naar {lien}.",
+  "shop@mikadodeco.be":
+    "shop@mikadodeco.be",
+  "{v1} et le numéro d'entreprise ne se modifient plus une fois enregistrés.":
+    "{v1} en het ondernemingsnummer kunnen na opslaan niet meer gewijzigd worden.",
+  "Le nom commercial":
+    "De handelsnaam",
+  "Le nom du bureau":
+    "De naam van het bureau",
+  "N° à l'Ordre des architectes":
+    "Nr. bij de Orde van Architecten",
+  "Adresse du siège":
+    "Adres van de zetel",
+  "Adresse enregistrée : « {v1} ». Reprenez-la dans les champs ci-dessus puis enregistrez.":
+    "Opgeslagen adres: ‘{v1}’. Neem het over in de velden hierboven en sla daarna op.",
+  "Coordonnées":
+    "Contactgegevens",
+  "Lien vers vos conditions de vente":
+    "Link naar uw verkoopvoorwaarden",
+  "https://":
+    "https://",
+  "Votre client les accepte en donnant son accord. Sans lien, il accepte les conditions indiquées dans votre proposition.":
+    "Uw klant aanvaardt ze bij het akkoord. Zonder link aanvaardt hij of zij de voorwaarden in uw voorstel.",
+  "Compte bancaire":
+    "Bankrekening",
+  "IBAN":
+    "IBAN",
+  "BE00 0000 0000 0000":
+    "BE00 0000 0000 0000",
+  "BIC":
+    "BIC",
+  "Imprimé en bas de vos propositions s'il est rempli, pour que le client sache où payer.":
+    "Onderaan uw voorstellen gedrukt als het ingevuld is, zodat de klant weet waar te betalen.",
+  "Enregistrer":
+    "Opslaan",
+  "Logo":
+    "Logo",
+  "Logo de {v1}":
+    "Logo van {v1}",
+  "Aucun logo":
+    "Geen logo",
+  "Remplacer le logo":
+    "Logo vervangen",
+  "Choisir un logo":
+    "Een logo kiezen",
+  "Retirer le logo":
+    "Logo verwijderen",
+  "PNG, JPEG ou WebP, 1 Mo au plus.":
+    "PNG, JPEG of WebP, maximaal 1 MB.",
+  "Alerte de marge":
+    "Margewaarschuwing",
+  "Privé : visible dans vos devis seulement, jamais dans le PDF, chez le client ni en mode présentation. La marge compare votre prix au client et votre prix pro Mikado Pro, livraison comprise.":
+    "Privé: enkel zichtbaar in uw offertes, nooit in de pdf, bij de klant of in presentatiemodus. De marge vergelijkt uw prijs aan de klant met uw Mikado Pro-prijs, levering inbegrepen.",
+  "Aucun seuil.":
+    "Geen drempel.",
+  "Alerte sous {marginAlert} %.":
+    "Waarschuwing onder {marginAlert} %.",
+  "Alerter sous cette marge (%)":
+    "Waarschuwen onder deze marge (%)",
+  "Ex. 15":
+    "Bv. 15",
+  "Écrivez, dessinez au doigt ou au stylet, posez vos photos. Un carnet se rattache à un projet quand vous voulez, ou jamais.":
+    "Schrijf, teken met de vinger of de stylus, plaats uw foto's. Een notitieboek koppelt u aan een project wanneer u wilt, of nooit.",
+  "Nouveau carnet":
+    "Nieuw notitieboek",
+  "Carnets affichés":
+    "Getoonde notitieboeken",
+  "Chercher un carnet, un projet, un client":
+    "Een notitieboek, project of klant zoeken",
+  "Chercher un carnet":
+    "Een notitieboek zoeken",
+  "Aucun carnet ici.":
+    "Hier geen notitieboeken.",
+  "Aucun carnet pour l'instant":
+    "Nog geen notitieboeken",
+  "Sur place ou en rendez-vous, ouvrez un carnet : des pages blanches pour noter, croquer, prendre des photos et les annoter. Rattachez-le au projet le jour où il se concrétise.":
+    "Ter plaatse of op afspraak opent u een notitieboek: blanco pagina's om te noteren, te schetsen, foto's te nemen en te annoteren. Koppel het aan het project zodra dat concreet wordt.",
+  "Échantillon au magasin d'Uccle. {lien}":
+    "Staal in de winkel in Ukkel. {lien}",
+  "Référence {sku}":
+    "Referentie {sku}",
+  "Total {v1} HTVA":
+    "Totaal {v1} excl. btw",
+  "{options} prestations":
+    "{options} diensten",
+  "{options} prestation":
+    "{options} dienst",
+  "Dans votre sélection · {lien} ·":
+    "In uw selectie · {lien} ·",
+  "Voir ma sélection":
+    "Mijn selectie bekijken",
+  "Ajouter à ma sélection":
+    "Aan mijn selectie toevoegen",
+  "Pour la comparer à d'autres finitions ou en demander un échantillon.":
+    "Om ze met andere afwerkingen te vergelijken of er een staal van te vragen.",
+  "Délai habituel {vendor} : {text}{el}":
+    "Gebruikelijke termijn {vendor}: {text}{el}",
+  "· estimation de la marque{v1}, pas un engagement pour le chantier. {lien}":
+    "· schatting van het merk{v1}, geen verbintenis voor de werf. {lien}",
+  ", notée le {v1}":
+    ", genoteerd op {v1}",
+  ", valeur par défaut de l'outil":
+    ", standaardwaarde van de tool",
+  "Demander un délai ferme":
+    "Een vaste termijn vragen",
+  "Délai : à confirmer. {lien}":
+    "Termijn: te bevestigen. {lien}",
+  "Erreur 404":
+    "Fout 404",
+  "Fiche indisponible":
+    "Fiche niet beschikbaar",
+  "Produit introuvable":
+    "Product niet gevonden",
+  "Cette fiche ne s'ouvre pas":
+    "Deze fiche gaat niet open",
+  "Ce produit n'est plus au catalogue, ou le lien est incomplet.":
+    "Dit product staat niet meer in de catalogus, of de link is onvolledig.",
+  "{detail} Les autres fiches restent accessibles.":
+    "{detail} De andere fiches blijven toegankelijk.",
+  "Revenir à la recherche":
+    "Terug naar de zoekresultaten",
+  "Demander un prix":
+    "Een prijs vragen",
+  "← Tous les modèles {v1}":
+    "← Alle modellen {v1}",
+  "{count} versions, une fiche chacune":
+    "{count} versies, elk een eigen fiche",
+  "{count} version, une fiche chacune":
+    "{count} versie, elk een eigen fiche",
+  "{models} modèles · {products} fiches":
+    "{models} modellen · {products} fiches",
+  "{models} modèle · {products} fiches":
+    "{models} model · {products} fiches",
+  "Rien pour « {q} ». Résultats pour {gras}.":
+    "Niets voor ‘{q}’. Resultaten voor {gras}.",
+  "Vouliez-vous dire {lien} ?":
+    "Bedoelde u {lien}?",
+  "{count} versions":
+    "{count} versies",
+  "Déposer dans {title}":
+    "Neerzetten in {title}",
+  "Déposez {gras} dans une pièce, en alternative ou en option, dans le panneau à droite.":
+    "Zet {gras} in een ruimte, als alternatief of als optie, in het paneel rechts.",
+  "Ajout de {title}…":
+    "{title} wordt toegevoegd…",
+  "Ouvrir{el}":
+    "Openen{el}",
+  "Mot de passe changé. Vos autres appareils sont déconnectés.":
+    "Wachtwoord gewijzigd. Uw andere toestellen zijn afgemeld.",
+  "Mot de passe actuel":
+    "Huidig wachtwoord",
+  "Confirmer le nouveau mot de passe":
+    "Nieuw wachtwoord bevestigen",
+  "Vos autres appareils seront déconnectés. Celui-ci reste connecté.":
+    "Uw andere toestellen worden afgemeld. Dit toestel blijft aangemeld.",
+  "Enregistrer le mot de passe":
+    "Wachtwoord opslaan",
+  "Changer le mot de passe":
+    "Wachtwoord wijzigen",
+  "Votre accès":
+    "Uw toegang",
+  "Adresse de connexion":
+    "Aanmeldadres",
+  "Votre statut":
+    "Uw status",
+  "{v1} de remise":
+    "{v1} korting",
+  "Statut {name} ({v1}) dans {v2} de marchandise au prix pro HTVA.":
+    "Status {name} ({v1}) binnen {v2} aan goederen tegen pro-prijs excl. btw.",
+  "Mikado Deco":
+    "Mikado Deco",
+  "Rue du Doyenné 75, 1180 Uccle":
+    "Dekenijstraat 75, 1180 Ukkel",
+  "mikadodeco.be":
+    "mikadodeco.be",
+  "Déconnecter tous les appareils":
+    "Alle toestellen afmelden",
+  "{toPrepare} demandes à préparer.":
+    "{toPrepare} aanvragen klaar te maken.",
+  "{toPrepare} demande à préparer.":
+    "{toPrepare} aanvraag klaar te maken.",
+  "Aucune demande à préparer.":
+    "Geen aanvragen klaar te maken.",
+  "Vos demandes d'échantillons, de la demande au retour.":
+    "Uw staalaanvragen, van aanvraag tot terugbezorging.",
+  "Échantillons en main":
+    "Stalen in bezit",
+  "Au magasin":
+    "In de winkel",
+  "Demander depuis ma sélection":
+    "Aanvragen vanuit mijn selectie",
+  "Demande {created} envoyée à Mikado Pro. Vous recevrez un e-mail quand les échantillons seront prêts ou envoyés.":
+    "Aanvraag {created} verstuurd naar Mikado Pro. U krijgt een e-mail wanneer de stalen klaar zijn of verstuurd werden.",
+  "Aucune demande pour l'instant.":
+    "Nog geen aanvragen.",
+  "Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Dans {lien1}, cochez « Je veux un échantillon » et envoyez la demande.":
+    "Kies op een fiche in de {lien} een afwerking en daarna ‘Aan mijn selectie toevoegen’. Vink in {lien1} ‘Ik wil een staal’ aan en verstuur de aanvraag.",
+  "catalogue":
+    "catalogus",
+  "Ma sélection":
+    "Mijn selectie",
+  "En cours":
+    "Lopend",
+  "Terminées":
+    "Afgerond",
+  "La liste est vide.":
+    "De lijst is leeg.",
+  "Cochez vos échantillons, marque par marque.":
+    "Vink uw stalen aan, merk per merk.",
+  "{total} en main":
+    "{total} in bezit",
+  "Voir le détail":
+    "Details bekijken",
+  "À rendre":
+    "Terug te bezorgen",
+  "Avancement":
+    "Voortgang",
+  " · à recevoir avant le {v1}":
+    " · te ontvangen vóór {v1}",
+  "réf. {sku}":
+    "ref. {sku}",
+  "Message de l'architecte":
+    "Bericht van de architect",
+  "Votre message":
+    "Uw bericht",
+  "Mikado Pro":
+    "Mikado Pro",
+  "Mot pour l'architecte (facultatif)":
+    "Bericht voor de architect (optioneel)",
+  "Ex. le Hallingdal 130 arrive jeudi":
+    "Bv. de Hallingdal 130 komt donderdag aan",
+  "Retirer ma demande":
+    "Mijn aanvraag intrekken",
+  "Parrainage":
+    "Peterschap",
+  "Parrain":
+    "Peter of meter",
+  "Enregistrer le parrain":
+    "Peter of meter opslaan",
+  "Parrain actuel : {v1}.":
+    "Huidige peter of meter: {v1}.",
+  "Pas de parrain pour l'instant.":
+    "Nog geen peter of meter.",
+  "{lien} · page de {name}":
+    "{lien} · pagina van {name}",
+  "Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7 jours, pour choisir son mot de passe :":
+    "Stuur deze link zelf door. Hij werkt één keer, 7 dagen lang, om een wachtwoord te kiezen:",
+  "Lien d'invitation":
+    "Uitnodigingslink",
+  "Demandes à traiter":
+    "Te behandelen aanvragen",
+  "Commissions à venir":
+    "Te verwachten commissies",
+  "Commissions acquises":
+    "Verworven commissies",
+  "Demandes en attente":
+    "Aanvragen in afwachting",
+  "Un numéro encore inconnu ouvre l'accès tout seul, même sans TVA active ou registre muet, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.":
+    "Een nog onbekend nummer opent de toegang vanzelf, ook zonder actieve btw of als het register niets meldt, en u krijgt een e-mail. Hier enkel de nummers die al een bureau hebben.",
+  "{lien}{v1} · le {v2}":
+    "{lien}{v1} · op {v2}",
+  "Parrain : {name}":
+    "Peter of meter: {name}",
+  "Inscription directe":
+    "Rechtstreekse inschrijving",
+  "TVA {vat}":
+    "Btw {vat}",
+  "En attente : {note}":
+    "In afwachting: {note}",
+  "Créer l'accès":
+    "Toegang aanmaken",
+  "Écarter et prévenir":
+    "Afwijzen en verwittigen",
+  "Écarter sans message":
+    "Afwijzen zonder bericht",
+  "Aucune demande en attente.":
+    "Geen aanvragen in afwachting.",
+  "Relevés":
+    "Overzichten",
+  "{v1} acquis, pas encore relevés":
+    "{v1} verworven, nog niet opgenomen",
+  "Un relevé reprend, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie, et les ajoute à son crédit. Il est figé : une commission n'entre jamais sur deux relevés, et un avoir noté après coup revient en négatif sur le relevé suivant. À la facturation d'un devis du parrain, l'outil établit son relevé et déduit le crédit lui-même ; il n'y a rien à faire ici en cours d'année.":
+    "Een overzicht neemt voor elke peter of meter de commissies op van de facturen die tot de gekozen datum betaald zijn, en voegt ze toe aan het krediet. Het ligt vast: een commissie komt nooit op twee overzichten, en een creditnota die later genoteerd wordt, komt negatief op het volgende overzicht. Bij de facturatie van een offerte van de peter of meter maakt de tool zelf het overzicht op en trekt het krediet af; in de loop van het jaar hoeft u hier niets te doen.",
+  "Payé jusqu'au":
+    "Betaald tot",
+  "Établir les relevés":
+    "Overzichten opmaken",
+  "Parrains et filleuls":
+    "Peters, meters en petekinderen",
+  "{v1} acquis · {v2} à venir{v3}{v4}":
+    "{v1} verworven · {v2} te verwachten{v3}{v4}",
+  " · {v1} à relever":
+    " · {v1} op te nemen",
+  " · crédit {v1}":
+    " · krediet {v1}",
+  "Voir sa page":
+    "Pagina bekijken",
+  "Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».":
+    "Nog geen peterschap. Elke architect vindt de eigen link onder ‘Peterschap’.",
+  "Relier un compte existant":
+    "Een bestaand account koppelen",
+  "Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.":
+    "Voor een bureau dat via een architect kwam zonder diens link te gebruiken. De periode van {REFERRAL_MONTHS} maanden loopt vanaf de opening van het account.",
+  "· plusieurs choix":
+    "· meerdere keuzes",
+  "Précisez":
+    "Verduidelijk",
+  "Pratique de {name}":
+    "Praktijk van {name}",
+  "Questionnaire rempli, dernière mise à jour le {v1}.":
+    "Vragenlijst ingevuld, laatst bijgewerkt op {v1}.",
+  "Questionnaire pas encore rempli.":
+    "Vragenlijst nog niet ingevuld.",
+  "Aucune réponse pour l'instant.":
+    "Nog geen antwoorden.",
+  "Bienvenue sur Mikado Pro":
+    "Welkom bij Mikado Pro",
+  "Parlez-nous de votre pratique":
+    "Vertel ons over uw praktijk",
+  "Deux minutes, surtout des cases à cocher. Vos réponses nous aident à vous proposer les bonnes marques, les bons échantillons et le bon interlocuteur. Seule l'équipe Mikado Pro les lit ; vos clients ne les voient jamais.":
+    "Twee minuten, vooral vakjes aanvinken. Uw antwoorden helpen ons u de juiste merken, stalen en contactpersoon voor te stellen. Enkel het Mikado Pro-team leest ze; uw klanten zien ze nooit.",
+  "Ce que vous faites et comment vous travaillez. Seule l'équipe Mikado Pro lit ces réponses ; vos clients ne les voient jamais.{v1}":
+    "Wat u doet en hoe u werkt. Enkel het Mikado Pro-team leest deze antwoorden; uw klanten zien ze nooit.{v1}",
+  " {answered} réponses sur {total}.":
+    " {answered} antwoorden van {total}.",
+  "Les marques que vous prescrivez souvent":
+    "De merken die u vaak voorschrijft",
+  "Ex. Kvadrat, Vitra, Flos":
+    "Bv. Kvadrat, Vitra, Flos",
+  "Instagram du bureau":
+    "Instagram van het bureau",
+  "@votrebureau":
+    "@uwbureau",
+  "Un mot pour nous":
+    "Een woordje voor ons",
+  "Un projet en cours, une marque que vous cherchez…":
+    "Een lopend project, een merk dat u zoekt…",
+  "Enregistrer et commencer":
+    "Opslaan en beginnen",
+  "Plus tard":
+    "Later",
+  "Carnets du projet":
+    "Notitieboeken van het project",
+  "Notes, croquis et photos de ce projet. Rien n'en paraît dans le devis ni chez le client.":
+    "Notities, schetsen en foto's van dit project. Er verschijnt niets van in de offerte of bij de klant.",
+  "Rattacher un carnet":
+    "Een notitieboek koppelen",
+  "Carnets sans projet":
+    "Notitieboeken zonder project",
+  "Aucun carnet rattaché":
+    "Geen gekoppelde notitieboeken",
+  "Ouvrez un carnet pour ce projet, ou rattachez une note prise avant, quand le projet n'existait pas encore. Tous vos carnets sont dans {lien}.":
+    "Open een notitieboek voor dit project, of koppel een notitie van eerder, toen het project nog niet bestond. Al uw notitieboeken staan in {lien}.",
+  "Les finitions que vous avez mises de côté depuis le catalogue, côte à côte pour les comparer, et d'où demander des échantillons. Gardée sur cet appareil.":
+    "De afwerkingen die u uit de catalogus opzij hebt gezet, naast elkaar om te vergelijken, en van waaruit u stalen aanvraagt. Bewaard op dit toestel.",
+  "Imprimer":
+    "Afdrukken",
+  "Tout retirer":
+    "Alles verwijderen",
+  "Votre sélection est vide.":
+    "Uw selectie is leeg.",
+  "Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Vos finitions s'affichent ensuite ici, côte à côte, et vous pouvez en demander des échantillons.":
+    "Kies op een fiche in de {lien} een afwerking en daarna ‘Aan mijn selectie toevoegen’. Uw afwerkingen verschijnen dan hier, naast elkaar, en u kunt er stalen van vragen.",
+  "non renseignées":
+    "niet ingevuld",
+  "Ajouté le {v1}":
+    "Toegevoegd op {v1}",
+  "Je veux un échantillon":
+    "Ik wil een staal",
+  "Demander des échantillons":
+    "Stalen aanvragen",
+  "Cochez « Je veux un échantillon » sur les finitions voulues, puis envoyez la demande. Vous la suivez dans {lien}, et un e-mail vous prévient quand ils sont prêts ou envoyés.":
+    "Vink ‘Ik wil een staal’ aan bij de gewenste afwerkingen en verstuur de aanvraag. U volgt ze op in {lien}, en een e-mail verwittigt u wanneer ze klaar zijn of verstuurd werden.",
+  "Remise":
+    "Afhaling of verzending",
+  "Je passe au magasin d'Uccle":
+    "Ik kom langs in de winkel in Ukkel",
+  "À m'envoyer":
+    "Op te sturen",
+  "Projet (facultatif)":
+    "Project (optioneel)",
+  "À recevoir avant le (facultatif)":
+    "Te ontvangen vóór (optioneel)",
+  "Message (facultatif)":
+    "Bericht (optioneel)",
+  "Ex. pour un rendez-vous client mardi":
+    "Bv. voor een klantenafspraak op dinsdag",
+  "Demander {length} échantillons":
+    "{length} stalen aanvragen",
+  "Demander {length} échantillon":
+    "{length} staal aanvragen",
+  "Aucune finition cochée.":
+    "Geen afwerking aangevinkt.",
+  "La date n'est utile que si vous avez une échéance, par exemple un rendez-vous client.":
+    "De datum is enkel nuttig als u een deadline hebt, bijvoorbeeld een klantenafspraak.",
+  "Visite au showroom":
+    "Bezoek aan de showroom",
+  "{toConfirm} visites à confirmer.":
+    "{toConfirm} bezoeken te bevestigen.",
+  "{toConfirm} visite à confirmer.":
+    "{toConfirm} bezoek te bevestigen.",
+  "Aucune visite à confirmer.":
+    "Geen bezoeken te bevestigen.",
+  "Venez avec votre client à Uccle : les produits de votre devis sont sortis avant votre arrivée.":
+    "Kom met uw klant naar Ukkel: de producten van uw offerte staan klaar voor u aankomt.",
+  "Visite {created} demandée. Mikado Pro vous confirme l'heure par e-mail.":
+    "Bezoek {created} aangevraagd. Mikado Pro bevestigt het uur per e-mail.",
+  "Proposer une visite":
+    "Een bezoek voorstellen",
+  "Devis à préparer":
+    "Offerte om klaar te zetten",
+  "Sans devis, une simple visite":
+    "Zonder offerte, gewoon een bezoek",
+  "Ce devis n'a pas encore de produit retenu : enregistrez-le d'abord.":
+    "Deze offerte heeft nog geen gekozen product: sla ze eerst op.",
+  "Jour souhaité":
+    "Gewenste dag",
+  "Moment":
+    "Moment",
+  "Matin":
+    "Voormiddag",
+  "Après-midi":
+    "Namiddag",
+  "Personnes":
+    "Personen",
+  "Ex. le client veut s'asseoir dans les deux canapés":
+    "Bv. de klant wil in de twee zetels zitten",
+  "Demander la visite":
+    "Bezoek aanvragen",
+  "Mikado Pro confirme l'heure, ou propose un autre jour, par e-mail.":
+    "Mikado Pro bevestigt het uur, of stelt een andere dag voor, per e-mail.",
+  "Prévues":
+    "Gepland",
+  "Passées et annulées":
+    "Voorbij en geannuleerd",
+  "Aucune visite demandée pour l'instant.":
+    "Nog geen bezoeken aangevraagd.",
+  "Ouvrir le devis":
+    "Offerte openen",
+  "Heure":
+    "Uur",
+  "Message à l'architecte (requis pour un autre jour)":
+    "Bericht aan de architect (vereist voor een andere dag)",
+  "Ex. jeudi 17 à 10 h vous conviendrait ?":
+    "Bv. past donderdag 17 om 10 uur?",
+  "Confirmer à cette heure":
+    "Bevestigen op dit uur",
+  "Proposer un autre jour":
+    "Een andere dag voorstellen",
+  "Visite faite":
+    "Bezoek gedaan",
+  "Annuler la visite":
+    "Bezoek annuleren",
+  "Annuler ma visite":
+    "Mijn bezoek annuleren",
+  "Quitter sans enregistrer ?":
+    "Afsluiten zonder opslaan?",
+  "Mettre ce devis à la corbeille ?":
+    "Deze offerte naar de prullenbak verplaatsen?",
+  "Archiver ce devis ?":
+    "Deze offerte archiveren?",
+  "{title} ajouté{v1}":
+    "{title} toegevoegd{v1}",
+  "Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE} % de leurs commandes pendant {REFERRAL_MONTHS} mois.":
+    "Laat de bureaus waarmee u samenwerkt Mikado Pro ontdekken. U ontvangt {REFERRAL_RATE} % van hun bestellingen gedurende {REFERRAL_MONTHS} maanden.",
+  "Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).":
+    "De toegangsaanvragen via de links van de architecten, en de commissies van {REFERRAL_RATE} % op de bestellingen van hun petekinderen ({REFERRAL_MONTHS} maanden).",
+  "Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».":
+    "Nog geen peterschap. Elke architect vindt de eigen link onder ‘Peterschap’.",
 };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BoardView } from "./BoardView";
 import type { Board, BoardItem } from "../../domain/moodboard";
+import { useT } from "../../i18n/react";
 
 /*
  * Mode Présenter (audit du 09/12/2026) : les planches en diaporama, en plein
@@ -20,6 +21,7 @@ export function Presenter({
   /** Pièce montrée en dernier : l'éditeur la rouvre. */
   onClose: (lastKey?: string) => void;
 }) {
+  const { t: tt } = useT();
   const [index, setIndex] = useState(Math.min(start, slides.length - 1));
   const [idle, setIdle] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -65,7 +67,7 @@ export function Presenter({
       className={`mbe-present-view${idle ? " idle" : ""}`}
       role="dialog"
       aria-modal="true"
-      aria-label={`Présentation, ${current.title}`}
+      aria-label={tt("Présentation, {title}", { title: current.title })}
       tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
@@ -104,7 +106,7 @@ export function Presenter({
           className="mbe-present-nav"
           onClick={() => go(-1)}
           disabled={index === 0}
-          aria-label="Pièce précédente"
+          aria-label={tt("Pièce précédente")}
         >
           ‹
         </button>
@@ -121,13 +123,13 @@ export function Presenter({
           className="mbe-present-nav"
           onClick={() => go(1)}
           disabled={index === slides.length - 1}
-          aria-label="Pièce suivante"
+          aria-label={tt("Pièce suivante")}
         >
           ›
         </button>
       </div>
       <button type="button" className="mbe-present-quit" onClick={close}>
-        Quitter
+        {tt("Quitter")}
       </button>
     </div>
   );

@@ -36,8 +36,12 @@ import {
   ReferralSections,
   date,
 } from "../components/referral/ReferralParts";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-export const meta = () => [{ title: pageTitle("Parrainage") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
+];
 
 const origin = (request: Request) => new URL(request.url).origin;
 
@@ -173,6 +177,7 @@ function LinkForm({
   busy: boolean;
   result: ReturnType<typeof useActionData<typeof action>>;
 }) {
+  const { t } = useT();
   const [user, setUser] = useState("");
   const [referrer, setReferrer] = useState("");
   const current = architects.find((a) => String(a.id) === user);
@@ -184,7 +189,7 @@ function LinkForm({
       <input type="hidden" name="intent" value="link" />
       <div className="ref-link-row">
         <label>
-          Filleul
+          {t("Filleul")}
           <select
             name="user"
             required
@@ -196,7 +201,7 @@ function LinkForm({
             }}
           >
             <option value="" disabled>
-              Choisir…
+              {t("Choisir…")}
             </option>
             {architects.map((a) => (
               <option key={a.id} value={a.id}>
@@ -206,14 +211,14 @@ function LinkForm({
           </select>
         </label>
         <label>
-          Parrain
+          {t("Parrain")}
           <select
             name="referrer"
             value={referrer}
             disabled={!user}
             onChange={(e) => setReferrer(e.target.value)}
           >
-            <option value="">Aucun</option>
+            <option value="">{t("Aucun")}</option>
             {architects
               .filter((a) => String(a.id) !== user)
               .map((a) => (
@@ -223,13 +228,13 @@ function LinkForm({
               ))}
           </select>
         </label>
-        <button disabled={busy || !user || unchanged}>Enregistrer le parrain</button>
+        <button disabled={busy || !user || unchanged}>{t("Enregistrer le parrain")}</button>
       </div>
       {current && (
         <p className="muted ref-link-now">
           {current.referredById
-            ? `Parrain actuel : ${name(current.referredById) ?? "compte retiré"}.`
-            : "Pas de parrain pour l'instant."}
+            ? t("Parrain actuel : {v1}.", { v1: name(current.referredById) ?? "compte retiré" })
+            : t("Pas de parrain pour l'instant.")}
         </p>
       )}
       {result && "linkError" in result && (
@@ -261,6 +266,7 @@ type ArchitectData = Extract<
 >;
 
 function ArchitectView({ data }: { data: ArchitectData }) {
+  const { t, tx } = useT();
   const count = data.filleuls.length;
   return (
     <main className="workspace ref-page">
@@ -268,15 +274,12 @@ function ArchitectView({ data }: { data: ArchitectData }) {
         <div>
           {data.who && (
             <p className="ref-eyebrow">
-              <Link to="/app/parrainage">Parrainage</Link> · page de{" "}
-              {data.who.name}
+              {tx("{lien} · page de {name}", { lien: <Link to="/app/parrainage">{t("Parrainage")}</Link>, name: data.who.name })}
             </p>
           )}
-          <h1>Parrainage</h1>
+          <h1>{t("Parrainage")}</h1>
           <p>
-            Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez.
-            Vous touchez {REFERRAL_RATE}&nbsp;% de leurs commandes pendant{" "}
-            {REFERRAL_MONTHS} mois.
+            {tx("Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE}\u00a0% de leurs commandes pendant {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>
@@ -292,6 +295,7 @@ type AdminData = Extract<
 >;
 
 function AdminView({ data }: { data: AdminData }) {
+  const { t, tx } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const totalEarned = data.groups.reduce((n, g) => n + g.earned, 0);
@@ -300,11 +304,9 @@ function AdminView({ data }: { data: AdminData }) {
     <main className="workspace ref-page">
       <header className="list-header">
         <div>
-          <h1>Parrainage</h1>
+          <h1>{t("Parrainage")}</h1>
           <p>
-            Les demandes d'accès laissées sur les liens des architectes, et les
-            commissions de {REFERRAL_RATE}&nbsp;% sur les commandes de leurs filleuls
-            ({REFERRAL_MONTHS} mois).
+            {tx("Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE}\u00a0% sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>
@@ -319,13 +321,12 @@ function AdminView({ data }: { data: AdminData }) {
           {"link" in result && result.link && (
             <>
               <p>
-                Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7
-                jours, pour choisir son mot de passe :
+                {t("Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7 jours, pour choisir son mot de passe :")}
               </p>
               <div className="invite-link">
                 <input
                   readOnly
-                  aria-label="Lien d'invitation"
+                  aria-label={t("Lien d'invitation")}
                   value={result.link}
                   onFocus={(e) => e.target.select()}
                 />
@@ -338,27 +339,25 @@ function AdminView({ data }: { data: AdminData }) {
 
       <dl className="ref-admin-stats">
         <div className="ref-stat">
-          <dt>Demandes à traiter</dt>
+          <dt>{t("Demandes à traiter")}</dt>
           <dd>{data.requests.length}</dd>
         </div>
         <div className="ref-stat">
-          <dt>Commissions à venir</dt>
+          <dt>{t("Commissions à venir")}</dt>
           <dd>{money(totalPending)}</dd>
         </div>
         <div className="ref-stat">
-          <dt>Commissions acquises</dt>
+          <dt>{t("Commissions acquises")}</dt>
           <dd>{money(totalEarned)}</dd>
         </div>
       </dl>
 
       <section className="list-card" aria-labelledby="ref-req-title">
         <div className="ref-section-head">
-          <h2 id="ref-req-title">Demandes en attente</h2>
+          <h2 id="ref-req-title">{t("Demandes en attente")}</h2>
         </div>
         <p className="muted ref-req-lead">
-          Un numéro encore inconnu ouvre l'accès tout seul, même sans TVA
-          active ou registre muet, et vous recevez un e-mail. Ici, seulement
-          les numéros qui ont déjà un bureau.
+          {t("Un numéro encore inconnu ouvre l'accès tout seul, même sans TVA active ou registre muet, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.")}
         </p>
         {data.requests.length ? (
           <ul className="ref-requests">
@@ -370,23 +369,22 @@ function AdminView({ data }: { data: AdminData }) {
                     {r.firm ? ` · ${r.firm}` : ""}
                   </strong>
                   <span className="muted">
-                    <a href={`mailto:${r.email}`}>{r.email}</a>
-                    {r.phone ? ` · ${r.phone}` : ""} · le {date(r.createdAt)}
+                    {tx("{lien}{v1} · le {v2}", { lien: <a href={`mailto:${r.email}`}>{r.email}</a>, v1: r.phone ? ` · ${r.phone}` : "", v2: date(r.createdAt) })}
                   </span>
                   <span className="ref-request-from">
                     {r.referrer
-                      ? `Parrain : ${r.referrer.name}`
-                      : "Inscription directe"}
+                      ? t("Parrain : {name}", { name: r.referrer.name })
+                      : t("Inscription directe")}
                     {r.profession &&
                       ` · ${professionLabel(r.profession, r.professionOther)}`}
                   </span>
                   {r.vat && (
-                    <span className="muted">TVA {r.vat}</span>
+                    <span className="muted">{tx("TVA {vat}", { vat: r.vat })}</span>
                   )}
                   {r.web && <span className="muted">{r.web}</span>}
                   {r.note && (
                     <span className="ref-request-note">
-                      En attente : {r.note}
+                      {tx("En attente : {note}", { note: r.note })}
                     </span>
                   )}
                   {r.message && <p className="ref-request-msg">{r.message}</p>}
@@ -400,7 +398,7 @@ function AdminView({ data }: { data: AdminData }) {
                       className="primary"
                       disabled={busy}
                     >
-                      Créer l'accès
+                      {t("Créer l'accès")}
                     </button>
                   </Form>
                   <Form method="post">
@@ -411,7 +409,7 @@ function AdminView({ data }: { data: AdminData }) {
                       className="text-button"
                       disabled={busy}
                     >
-                      Écarter et prévenir
+                      {t("Écarter et prévenir")}
                     </button>
                     <input type="hidden" name="notify" value="1" />
                   </Form>
@@ -424,7 +422,7 @@ function AdminView({ data }: { data: AdminData }) {
                       className="text-button"
                       disabled={busy}
                     >
-                      Écarter sans message
+                      {t("Écarter sans message")}
                     </button>
                   </Form>
                 </div>
@@ -433,7 +431,7 @@ function AdminView({ data }: { data: AdminData }) {
           </ul>
         ) : (
           <div className="empty-state ref-empty">
-            <p className="muted">Aucune demande en attente.</p>
+            <p className="muted">{t("Aucune demande en attente.")}</p>
           </div>
         )}
       </section>
@@ -443,20 +441,13 @@ function AdminView({ data }: { data: AdminData }) {
         aria-labelledby="ref-make-title"
       >
         <div className="ref-section-head">
-          <h2 id="ref-make-title">Relevés</h2>
+          <h2 id="ref-make-title">{t("Relevés")}</h2>
           <span className="muted">
-            {money(data.groups.reduce((n, g) => n + g.open, 0))} acquis, pas
-            encore relevés
+            {tx("{v1} acquis, pas encore relevés", { v1: money(data.groups.reduce((n, g) => n + g.open, 0)) })}
           </span>
         </div>
         <p className="muted">
-          Un relevé reprend, pour chaque parrain, les commissions des factures
-          payées jusqu'à la date choisie, et les ajoute à son crédit. Il est
-          figé : une commission n'entre jamais sur deux relevés, et un avoir
-          noté après coup revient en négatif sur le relevé suivant. À la
-          facturation d'un devis du parrain, l'outil établit son relevé et
-          déduit le crédit lui-même ; il n'y a rien à faire ici en cours
-          d'année.
+          {t("Un relevé reprend, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie, et les ajoute à son crédit. Il est figé : une commission n'entre jamais sur deux relevés, et un avoir noté après coup revient en négatif sur le relevé suivant. À la facturation d'un devis du parrain, l'outil établit son relevé et déduit le crédit lui-même ; il n'y a rien à faire ici en cours d'année.")}
         </p>
         <Form
           method="post"
@@ -472,7 +463,7 @@ function AdminView({ data }: { data: AdminData }) {
         >
           <input type="hidden" name="intent" value="statements" />
           <label>
-            Payé jusqu'au
+            {t("Payé jusqu'au")}
             <input
               type="date"
               name="until"
@@ -481,13 +472,13 @@ function AdminView({ data }: { data: AdminData }) {
               max={new Date().toISOString().slice(0, 10)}
             />
           </label>
-          <button disabled={busy}>Établir les relevés</button>
+          <button disabled={busy}>{t("Établir les relevés")}</button>
         </Form>
       </section>
 
       <section className="list-card" aria-labelledby="ref-groups-title">
         <div className="ref-section-head">
-          <h2 id="ref-groups-title">Parrains et filleuls</h2>
+          <h2 id="ref-groups-title">{t("Parrains et filleuls")}</h2>
         </div>
         {data.groups.length ? (
           <div className="ref-groups">
@@ -496,14 +487,12 @@ function AdminView({ data }: { data: AdminData }) {
                 <div className="ref-group-head">
                   <strong>{g.name}</strong>
                   <span className="muted">
-                    {money(g.earned)} acquis · {money(g.pending)} à venir
-                    {g.open !== 0 ? ` · ${money(g.open)} à relever` : ""}
-                    {g.credit.balance !== 0
-                      ? ` · crédit ${money(g.credit.balance)}`
-                      : ""}
+                    {tx("{v1} acquis · {v2} à venir{v3}{v4}", { v1: money(g.earned), v2: money(g.pending), v3: g.open !== 0 ? t(" · {v1} à relever", { v1: money(g.open) }) : "", v4: g.credit.balance !== 0
+                      ? t(" · crédit {v1}", { v1: money(g.credit.balance) })
+                      : "" })}
                   </span>
                   <Link to={`?compte=${g.id}`} className="text-button">
-                    Voir sa page
+                    {t("Voir sa page")}
                   </Link>
                 </div>
                 <ul className="ref-filleuls">
@@ -525,8 +514,7 @@ function AdminView({ data }: { data: AdminData }) {
         ) : (
           <div className="empty-state ref-empty">
             <p className="muted">
-              Pas encore de parrainage. Chaque architecte trouve son lien dans «
-              {"\u00a0"}Parrainage{"\u00a0"}».
+              {t("Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».")}
             </p>
           </div>
         )}
@@ -537,11 +525,10 @@ function AdminView({ data }: { data: AdminData }) {
         aria-labelledby="ref-link-title"
       >
         <div className="ref-section-head">
-          <h2 id="ref-link-title">Relier un compte existant</h2>
+          <h2 id="ref-link-title">{t("Relier un compte existant")}</h2>
         </div>
         <p className="muted">
-          Pour un bureau arrivé par une architecte sans passer par son lien. La
-          période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.
+          {tx("Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
         </p>
         <LinkForm architects={data.architects} busy={busy} result={result} />
       </section>

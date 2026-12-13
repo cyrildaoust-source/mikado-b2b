@@ -1,4 +1,5 @@
 import type { SpecGroup } from "../../domain/specs";
+import { useT } from "../../i18n/react";
 
 /**
  * Caractéristiques d'une fiche (Cyril, 04/12/2026 : « mettre les
@@ -7,14 +8,15 @@ import type { SpecGroup } from "../../domain/specs";
  * boutons. Sous la photo et la fiche, sur toute la largeur.
  */
 export function SpecsBlock({ groups }: { groups: SpecGroup[] }) {
+  const { t } = useT();
   const dims = groups.find((g) => /^dimension/i.test(g.title));
   const docs = groups.find(
     (g) => g.specs.length > 0 && g.specs.every((s) => s.url),
   );
   const rest = groups.filter((g) => g !== dims && g !== docs);
   return (
-    <section className="product-specs" aria-label="Caractéristiques">
-      <h2>Caractéristiques</h2>
+    <section className="product-specs" aria-label={t("Caractéristiques")}>
+      <h2>{t("Caractéristiques")}</h2>
       {dims && (
         <div className="spec-dims">
           <h3>{dims.title}</h3>

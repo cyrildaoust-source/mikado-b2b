@@ -14,6 +14,7 @@ import {
 } from "../../domain/referral";
 import { money } from "../../domain/quote";
 import { APP_NAME } from "../../domain/brand";
+import { useT } from "../../i18n/react";
 
 // Parrainage d'une architecte : sur « Mon compte » pour elle (Cyril,
 // 03/12/2026), et sur « Parrainage » pour Mikado Deco qui ouvre sa page.
@@ -40,78 +41,75 @@ export type ReferralData = {
 
 /** Lien, chiffres, étapes, filleuls, crédit et simulateur. */
 export function ReferralSections({ data }: { data: ReferralData }) {
+  const { t, tx } = useT();
   const count = data.filleuls.length;
   return (
     <>
-      <section className="ref-hero" aria-label="Votre lien et vos commissions">
+      <section className="ref-hero" aria-label={t("Votre lien et vos commissions")}>
         <div className="ref-hero-share">
-          <h2>Votre lien personnel</h2>
+          <h2>{t("Votre lien personnel")}</h2>
           <p className="ref-hero-text">
-            Le bureau qui l'ouvre demande son accès. Dès que Mikado Pro
-            l'accepte, il devient votre filleul.
+            {t("Le bureau qui l'ouvre demande son accès. Dès que Mikado Pro l'accepte, il devient votre filleul.")}
           </p>
           <ShareLink link={data.link} first={data.first} />
         </div>
         {/* Constat 44 : d'abord ce qui est disponible, puis à venir, déduit et versé. */}
         <dl className="ref-hero-stats">
           <div className="ref-stat ref-stat-main">
-            <dt>Crédit disponible</dt>
+            <dt>{t("Crédit disponible")}</dt>
             <dd>{money(data.credit.balance + data.open)}</dd>
           </div>
           <div className="ref-stat">
-            <dt>À venir</dt>
+            <dt>{t("À venir")}</dt>
             <dd>{money(data.pending)}</dd>
           </div>
           <div className="ref-stat">
-            <dt>Déjà déduit</dt>
+            <dt>{t("Déjà déduit")}</dt>
             <dd>{money(data.credit.deducted)}</dd>
           </div>
           {data.credit.paidOut > 0 && (
             <div className="ref-stat">
-              <dt>Versé</dt>
+              <dt>{t("Versé")}</dt>
               <dd>{money(data.credit.paidOut)}</dd>
             </div>
           )}
           <div className="ref-stat">
-            <dt>{count > 1 ? "Filleuls" : "Filleul"}</dt>
+            <dt>{count > 1 ? t("Filleuls") : t("Filleul")}</dt>
             <dd>{count}</dd>
           </div>
         </dl>
       </section>
 
-      <ol className="ref-steps" aria-label="Comment ça marche">
+      <ol className="ref-steps" aria-label={t("Comment ça marche")}>
         <li>
           <span className="ref-step-n">1</span>
-          <strong>Partagez votre lien</strong>
+          <strong>{t("Partagez votre lien")}</strong>
           <span>
-            Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.
+            {t("Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.")}
           </span>
         </li>
         <li>
           <span className="ref-step-n">2</span>
-          <strong>Le bureau rejoint l'outil</strong>
+          <strong>{t("Le bureau rejoint l'outil")}</strong>
           <span>
-            Il demande son accès, Mikado Pro l'ouvre. Il a ses prix pro dès le
-            premier jour.
+            {t("Il demande son accès, Mikado Pro l'ouvre. Il a ses prix pro dès le premier jour.")}
           </span>
         </li>
         <li>
           <span className="ref-step-n">3</span>
-          <strong>Vous touchez {REFERRAL_RATE} %</strong>
+          <strong>{tx("Vous touchez {REFERRAL_RATE} %", { REFERRAL_RATE: REFERRAL_RATE })}</strong>
           <span>
-            Sur la marchandise HTVA de chaque devis qu'il signe pendant{" "}
-            {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a
-            payé sa facture.
+            {tx("Sur la marchandise HTVA de chaque devis qu'il signe pendant {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a payé sa facture.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </span>
         </li>
       </ol>
 
       <section className="list-card ref-list" aria-labelledby="ref-list-title">
         <div className="ref-section-head">
-          <h2 id="ref-list-title">Vos filleuls</h2>
+          <h2 id="ref-list-title">{t("Vos filleuls")}</h2>
           {count > 0 && (
             <span className="muted">
-              {count} {count > 1 ? "bureaux" : "bureau"}
+              {count} {count > 1 ? t("bureaux") : t("bureau")}
             </span>
           )}
         </div>
@@ -124,11 +122,10 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         ) : (
           <div className="empty-state ref-empty">
             <p>
-              <strong>Pas encore de filleul.</strong>
+              <strong>{t("Pas encore de filleul.")}</strong>
             </p>
             <p className="muted">
-              Pensez aux bureaux avec qui vous partagez des chantiers : votre
-              lien leur ouvre le catalogue et vos prix pro en deux minutes.
+              {t("Pensez aux bureaux avec qui vous partagez des chantiers : votre lien leur ouvre le catalogue et vos prix pro en deux minutes.")}
             </p>
           </div>
         )}
@@ -140,15 +137,13 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           aria-labelledby="ref-st-title"
         >
           <div className="ref-section-head">
-            <h2 id="ref-st-title">Votre crédit</h2>
+            <h2 id="ref-st-title">{t("Votre crédit")}</h2>
             <span className="ref-credit-balance">
               {money(data.credit.balance + data.open)}
             </span>
           </div>
           <p className="muted ref-credit-help">
-            Vos commissions acquises sont déduites automatiquement de votre
-            prochaine facture Mikado Deco, une seule fois. Le crédit encore
-            inutilisé en fin d'année vous est versé.
+            {t("Vos commissions acquises sont déduites automatiquement de votre prochaine facture Mikado Deco, une seule fois. Le crédit encore inutilisé en fin d'année vous est versé.")}
           </p>
           <CreditLedger
             statements={data.statements}
@@ -178,6 +173,7 @@ export function CreditLedger({
   open: number;
   payout?: number;
 }) {
+  const { t, tx } = useT();
   const busy = useNavigation().state !== "idle";
   const moves = [
     ...statements.map((st) => ({
@@ -207,10 +203,10 @@ export function CreditLedger({
       <ul className="ref-st-list ref-ledger">
         {open !== 0 && (
           <li className="ref-ledger-open">
-            <span className="ref-st-number">Acquis</span>
-            <span className="muted">à relever</span>
+            <span className="ref-st-number">{t("Acquis")}</span>
+            <span className="muted">{t("à relever")}</span>
             <strong>{money(open)}</strong>
-            <span className="ref-st-wait">Relevé à la prochaine facture</span>
+            <span className="ref-st-wait">{t("Relevé à la prochaine facture")}</span>
           </li>
         )}
         {moves.map((m) => (
@@ -223,7 +219,7 @@ export function CreditLedger({
             </strong>
             <span className={m.cancelled ? "ref-st-wait" : "ref-st-done"}>
               {m.detail}
-              {m.cancelled ? " · annulé par un avoir, revenu au crédit" : ""}
+              {m.cancelled ? t(" · annulé par un avoir, revenu au crédit") : ""}
             </span>
           </li>
         ))}
@@ -247,11 +243,11 @@ export function CreditLedger({
             name="how"
             required
             minLength={3}
-            placeholder="Virement du … ou référence"
-            aria-label="Référence du versement"
+            placeholder={t("Virement du … ou référence")}
+            aria-label={t("Référence du versement")}
           />
           <button disabled={busy}>
-            Noter le versement de {money(credit.balance + open)}
+            {tx("Noter le versement de {v1}", { v1: money(credit.balance + open) })}
           </button>
         </Form>
       )}
@@ -261,6 +257,7 @@ export function CreditLedger({
 
 /** Le lien, et les façons de l'envoyer. */
 export function ShareLink({ link, first }: { link: string; first: string }) {
+  const { t } = useT();
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => setCanShare(typeof navigator.share === "function"), []);
@@ -271,7 +268,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
       <div className="ref-link">
         <input
           readOnly
-          aria-label="Votre lien de parrainage"
+          aria-label={t("Votre lien de parrainage")}
           value={link}
           onFocus={(e) => e.target.select()}
         />
@@ -288,7 +285,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
             }
           }}
         >
-          {copied ? "Lien copié" : "Copier le lien"}
+          {copied ? t("Lien copié") : t("Copier le lien")}
         </button>
       </div>
       <div className="ref-share-buttons">
@@ -296,7 +293,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
           className="button"
           href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}
         >
-          Envoyer par e-mail
+          {t("Envoyer par e-mail")}
         </a>
         <a
           className="button"
@@ -304,7 +301,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
           target="_blank"
           rel="noreferrer"
         >
-          WhatsApp
+          {t("WhatsApp")}
         </a>
         {canShare && (
           <button
@@ -313,7 +310,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
               navigator.share({ title: subject, text: message }).catch(() => {})
             }
           >
-            Partager…
+            {t("Partager…")}
           </button>
         )}
       </div>
@@ -322,6 +319,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
 }
 
 export function FilleulRow({ f }: { f: FilleulSummary }) {
+  const { t, tx } = useT();
   const at = stageIndex(f.stage);
   const total = f.earned + f.pending;
   return (
@@ -334,12 +332,12 @@ export function FilleulRow({ f }: { f: FilleulSummary }) {
           <strong>{f.firm || f.name}</strong>
           <span className="muted">
             {f.firm ? `${f.name} · ` : ""}
-            {f.stage === "request" ? "demande du" : "depuis le"} {date(f.since)}
-            {f.until && ` · commission jusqu'au ${date(f.until)}`}
+            {f.stage === "request" ? t("demande du") : t("depuis le")} {date(f.since)}
+            {f.until && t(" · commission jusqu'au {v1}", { v1: date(f.until) })}
           </span>
         </div>
       </div>
-      <ol className="ref-track" aria-label={`Étape : ${STAGES[at].label}`}>
+      <ol className="ref-track" aria-label={t("Étape : {label}", { label: STAGES[at].label })}>
         {STAGES.map((s, i) => (
           <li
             key={s.key}
@@ -353,24 +351,24 @@ export function FilleulRow({ f }: { f: FilleulSummary }) {
       <div className="ref-filleul-gain">
         {f.excluded ? (
           <span className="ref-excluded">
-            Sans commission : {f.excluded.toLowerCase()}
+            {tx("Sans commission : {v1}", { v1: f.excluded.toLowerCase() })}
           </span>
         ) : total > 0 ? (
           <>
             <strong>{money(total)}</strong>
             <span className="muted">
               {f.pending > 0 && f.earned > 0
-                ? `dont ${money(f.pending)} à venir`
+                ? t("dont {v1} à venir", { v1: money(f.pending) })
                 : f.pending > 0
-                  ? "à venir"
-                  : "acquise"}
+                  ? t("à venir")
+                  : t("acquise")}
             </span>
           </>
         ) : (
           <span className="muted">
             {f.until
-              ? `${REFERRAL_RATE} % jusqu'au ${date(f.until)}`
-              : "en attente de Mikado Pro"}
+              ? t("{REFERRAL_RATE} % jusqu'au {v2}", { REFERRAL_RATE, v2: date(f.until) })
+              : t("en attente de Mikado Pro")}
           </span>
         )}
       </div>
@@ -389,17 +387,18 @@ const VOLUMES = [20000, 50000, 100000, 200000];
 
 /** « Et si… » : ce que rapporteraient n cabinets sur un an. */
 function Simulator() {
+  const { t, tx } = useT();
   const [n, setN] = useState(3);
   const [volume, setVolume] = useState(50000);
   const gain = simulate(n, volume * 100);
   return (
     <section className="ref-sim" aria-labelledby="ref-sim-title">
       <div className="ref-sim-controls">
-        <p className="ref-sim-tag">Exemple, pas un relevé</p>
-        <h2 id="ref-sim-title">Et si vous parrainiez…</h2>
+        <p className="ref-sim-tag">{t("Exemple, pas un relevé")}</p>
+        <h2 id="ref-sim-title">{t("Et si vous parrainiez…")}</h2>
         <label className="ref-sim-range">
           <span>
-            <strong>{n}</strong> {n > 1 ? "bureaux" : "bureau"}
+            <strong>{n}</strong> {n > 1 ? t("bureaux") : t("bureau")}
           </span>
           <input
             type="range"
@@ -407,15 +406,15 @@ function Simulator() {
             max={10}
             value={n}
             onChange={(e) => setN(Number(e.target.value))}
-            aria-label="Nombre de bureaux parrainés"
+            aria-label={t("Nombre de bureaux parrainés")}
           />
         </label>
         <div
           className="ref-sim-volumes"
           role="group"
-          aria-label="Commandes par bureau et par an"
+          aria-label={t("Commandes par bureau et par an")}
         >
-          <span className="muted">Commandes par cabinet et par an, HTVA</span>
+          <span className="muted">{t("Commandes par cabinet et par an, HTVA")}</span>
           <div className="price-switch">
             {VOLUMES.map((v) => (
               <button
@@ -436,13 +435,11 @@ function Simulator() {
             <span key={i} className={i < n ? "on" : ""} />
           ))}
         </div>
-        <p className="ref-sim-amount" aria-label={`Exemple : ${euros(gain)}`}>
+        <p className="ref-sim-amount" aria-label={t("Exemple : {v1}", { v1: euros(gain) })}>
           {euros(gain)}
         </p>
         <p className="muted">
-          de commission sur un an, sans rien changer à votre façon de
-          travailler. Exemple indicatif : {REFERRAL_RATE} % de{" "}
-          {euros(n * volume * 100)} de commandes HTVA.
+          {tx("de commission sur un an, sans rien changer à votre façon de travailler. Exemple indicatif : {REFERRAL_RATE} % de {v1} de commandes HTVA.", { REFERRAL_RATE: REFERRAL_RATE, v1: euros(n * volume * 100) })}
         </p>
       </div>
     </section>
@@ -450,6 +447,7 @@ function Simulator() {
 }
 
 export function CopyButton({ text }: { text: string }) {
+  const { t } = useT();
   const [done, setDone] = useState(false);
   return (
     <button
@@ -464,7 +462,7 @@ export function CopyButton({ text }: { text: string }) {
         }
       }}
     >
-      {done ? "Lien copié" : "Copier le lien"}
+      {done ? t("Lien copié") : t("Copier le lien")}
     </button>
   );
 }

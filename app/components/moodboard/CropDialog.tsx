@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { Modal } from "../quote/Modal";
 import { FULL_CROP, clampCrop, visibleCrop, type Crop } from "../../domain/moodboard";
+import { useT } from "../../i18n/react";
 
 /*
  * Recadrage non destructif (audit du 09/12/2026) : la photo d'origine reste
@@ -34,6 +35,7 @@ export function CropDialog({
   onApply: (c: Crop) => void;
   onClose: () => void;
 }) {
+  const { t } = useT();
   const [ratio, setRatio] = useState<number>(frame ?? 0);
   const [c, setC] = useState<Crop>(() => (frame ? visibleCrop(crop, frame, source) : clampCrop(crop || FULL_CROP)));
   const drag = useRef<Drag | null>(null);
@@ -91,7 +93,7 @@ export function CropDialog({
 
   const whole = c.x < 0.001 && c.y < 0.001 && c.w > 0.999 && c.h > 0.999;
   return (
-    <Modal title="Recadrer" onClose={onClose} wide>
+    <Modal title={t("Recadrer")} onClose={onClose} wide>
       <div className="mbe-crop">
         <div className="mbe-crop-frame">
           <div
@@ -126,9 +128,9 @@ export function CropDialog({
           </div>
         </div>
         {frame ? (
-          <p className="muted mbe-crop-note">L'échantillon garde son cadre : choisissez la partie de la photo à montrer.</p>
+          <p className="muted mbe-crop-note">{t("L'échantillon garde son cadre : choisissez la partie de la photo à montrer.")}</p>
         ) : (
-          <div className="mbe-crop-ratios" role="group" aria-label="Proportions">
+          <div className="mbe-crop-ratios" role="group" aria-label={t("Proportions")}>
             {RATIOS.map((r) => (
               <button
                 key={r.label}
@@ -152,13 +154,13 @@ export function CropDialog({
             disabled={whole && !frame}
             onClick={() => setC(frame ? visibleCrop(FULL_CROP, frame, source) : FULL_CROP)}
           >
-            Photo entière
+            {t("Photo entière")}
           </button>
           <button type="button" onClick={onClose}>
-            Annuler
+            {t("Annuler")}
           </button>
           <button type="button" className="primary" onClick={() => onApply(c)}>
-            Appliquer
+            {t("Appliquer")}
           </button>
         </div>
       </div>

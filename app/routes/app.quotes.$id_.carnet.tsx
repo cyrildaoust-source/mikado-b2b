@@ -7,6 +7,7 @@ import { attachNotebook, createNotebook, importLegacy, listNotebooks, whoOf } fr
 import { CarnetGrid } from "../components/carnet/CarnetGrid";
 import { Breadcrumb } from "../components/Breadcrumb";
 import { pageTitle } from "../domain/brand";
+import { useT } from "../i18n/react";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
   { title: pageTitle(`Carnets ${data?.number || ""}`) },
@@ -63,6 +64,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function QuoteCarnets() {
+  const { t, tx } = useT();
   const { id, number, project, attached, free, me, now } = useLoaderData<typeof loader>();
   const nav = useNavigation();
   const busy = nav.state !== "idle" && nav.formMethod === "POST";
@@ -77,17 +79,17 @@ export default function QuoteCarnets() {
       />
       <header className="cn-head">
         <div>
-          <h1>Carnets du projet</h1>
+          <h1>{t("Carnets du projet")}</h1>
           <p className="cn-lede">
-            Notes, croquis et photos de ce projet. Rien n'en paraît dans le devis ni chez le client.
+            {t("Notes, croquis et photos de ce projet. Rien n'en paraît dans le devis ni chez le client.")}
           </p>
         </div>
         <div className="cn-head-actions">
           {free.length > 0 && (
             <details className="action-menu cn-attach-menu">
-              <summary className="button">Rattacher un carnet</summary>
+              <summary className="button">{t("Rattacher un carnet")}</summary>
               <div>
-                <span className="cn-menu-label">Carnets sans projet</span>
+                <span className="cn-menu-label">{t("Carnets sans projet")}</span>
                 <Form method="post">
                   <input type="hidden" name="intent" value="attach" />
                   {free.map((n) => (
@@ -102,7 +104,7 @@ export default function QuoteCarnets() {
           )}
           <Form method="post">
             <button className="button primary" name="intent" value="create" disabled={busy}>
-              Nouveau carnet
+              {t("Nouveau carnet")}
             </button>
           </Form>
         </div>
@@ -111,10 +113,9 @@ export default function QuoteCarnets() {
         <CarnetGrid notebooks={attached} now={now} me={me} showProject={false} />
       ) : (
         <div className="cn-empty">
-          <h2>Aucun carnet rattaché</h2>
+          <h2>{t("Aucun carnet rattaché")}</h2>
           <p>
-            Ouvrez un carnet pour ce projet, ou rattachez une note prise avant, quand le projet n'existait pas
-            encore. Tous vos carnets sont dans <Link to="/app/carnets">Carnets</Link>.
+            {tx("Ouvrez un carnet pour ce projet, ou rattachez une note prise avant, quand le projet n'existait pas encore. Tous vos carnets sont dans {lien}.", { lien: <Link to="/app/carnets">{t("Carnets")}</Link> })}
           </p>
         </div>
       )}
