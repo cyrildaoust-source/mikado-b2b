@@ -34,6 +34,8 @@ const SAME: [RegExp, string][] = [
   [/\bginger\b/g, "gingembre"],
   [/\bstone melange\b/g, "pierre melange"],
   [/\bred stone\b/g, "rouge pierre"],
+  [/\bpierre rouge\b/g, "rouge pierre"],
+  [/\bgris d'ombre\b/g, "gris umbra"],
   [/\bdark sand\b/g, "sable fonce"],
   [/\bdimgrey\b/g, "gris sombre"],
   [/^finition epoxy basic dark$/, "basic dark"],
@@ -71,11 +73,21 @@ const WOOD = ["Placage bois", "Bois massif"];
 const HARD = ["Métal", "Matière plastique", "Plastique recyclé", "Polyuréthane", "Keramik", "Marbre", "MDF", "Mélaminé", "Linoléum", "HPL", "HPL compact", "Fibre de verre", "EPP", "Liège", "OSB", "Carton ondulé"];
 
 /** Matières où chercher une finition de toute la marque, selon le nom de l'option. */
-function finishMaterials(group: string) {
+function finishMaterials(group: string): string[] {
   const g = norm(group);
   if (/cuir/.test(g)) return FABRIC_FIRST;
+  // Option « Tissu », « Revêtement », « Coussins » d'une fiche sans tissu dans son titre.
+  if (/tissu|revetement|coussin|textile/.test(g)) return [...fabricMaterials(), ...FABRIC_FIRST];
   if (/placage|bois|essence|plateau/.test(g)) return [...WOOD, ...HARD];
   return [...HARD, ...WOOD];
+}
+
+const NOT_FABRIC = new Set([...FABRIC_FIRST, ...WOOD, ...HARD].map(norm));
+let fabrics: string[] | null = null;
+/** Tissus de la bibliothèque, dans l'ordre de Vitra. */
+function fabricMaterials() {
+  fabrics ??= [...new Set(VITRA_MATERIALS.map(([m]) => m))].filter((m) => !NOT_FABRIC.has(norm(m)));
+  return fabrics;
 }
 
 let index: Map<string, Map<string, string>> | null = null;
@@ -98,13 +110,41 @@ function byMaterial() {
  * « Noir foncé »). "" quand la bibliothèque ne la connaît pas.
  */
 export function vitraSwatch(model: string, finish: string, group = "") {
-  const want = unify(norm(finish));
-  if (!want) return "";
+  if (!norm(finish)) return "";
   const lib = byMaterial();
-  const materials = model.trim() ? [model] : finishMaterials(group);
-  for (const m of materials) {
-    const hit = lib.get(norm(m))?.get(want);
-    if (hit) return hit;
+  const find = (materials: string[], text: string) => {
+    const keys = [unify(norm(text)), ...colourKeys(text)];
+    for (const m of materials) {
+      const colours = lib.get(norm(m));
+      if (!colours) continue;
+      for (const k of keys) {
+        const hit = colours.get(k);
+        if (hit) return hit;
+      }
+    }
+    return "";
+  };
+  if (model.trim()) return find([model], finish);
+  const materials = finishMaterials(group);
+  const whole = find(materials, finish);
+  if (whole) return whole;
+  // « HPL blanc », « Linoléum jade », « Basic dark, mélaminé blanc » : la
+  // matière nommée en tête d'un morceau, puis chaque morceau seul.
+  const parts = finish.split(/,\s*/).filter(Boolean);
+  const names = [...lib.keys()].sort((a, b) => b.length - a.length);
+  for (const part of parts) {
+    const p = norm(part);
+    const m = names.find((n) => p.startsWith(n + " ") || p.startsWith(n + ","));
+    if (m) {
+      const hit = find([m], part.slice(m.length));
+      if (hit) return hit;
+    }
+  }
+  if (parts.length > 1) {
+    for (const part of [...parts].reverse()) {
+      const hit = find(materials, part);
+      if (hit) return hit;
+    }
   }
   return "";
 }
