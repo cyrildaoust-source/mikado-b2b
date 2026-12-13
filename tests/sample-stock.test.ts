@@ -184,9 +184,31 @@ test("vignettes : un tissu Vitra prend la couleur de la fiche à une seule optio
     "Hopsak",
   );
   assert.equal(got.get("jaune"), cdn("tabouret"));
-  assert.equal(thumbUrl({ vendor: "Vitra", model: "", finish: "Noyer", kind: "finition" }), "");
+  assert.equal(thumbUrl({ vendor: "Fermob", model: "", finish: "Noyer", kind: "finition" }), "");
+  assert.equal(
+    thumbUrl({ vendor: "Vitra", model: "", finish: "Noyer naturel", kind: "finition", group: "Placage bois" }),
+    "/app/echantillons/vignette?marque=Vitra&modele=&finition=Noyer+naturel&groupe=Placage+bois",
+  );
   assert.equal(
     thumbUrl({ vendor: "Vitra", model: "Hopsak", finish: "Jaune", kind: "carte" }),
     "/app/echantillons/vignette?marque=Vitra&modele=Hopsak&finition=Jaune",
   );
+});
+
+test("vignettes Vitra : la photo de l'échantillon dans la bibliothèque couleurs et matières", async () => {
+  const { vitraSwatch, VITRA_IMAGE } = await import("../app/domain/vitra-materials");
+  // « 08 gris vert », « 25 electric blue », « 66 nero », « 03/12 aluminium poli/noir foncé finition epoxy (lisse) ».
+  for (const [model, finish, group] of [
+    ["Volo", "Gris vert", ""],
+    ["Volo", "Bleu électrique", ""],
+    ["Hopsak", "Rouge / marron marais", ""],
+    ["Hopsak", "Noir", ""],
+    ["Cuir Premium F", "Rouge pierre", ""],
+    ["", "Aluminium poli/noir foncé", "Piètement"],
+    ["", "Noyer naturel", "Placage bois"],
+    ["", "Neige", "Couleur cuir"],
+  ])
+    assert.match(vitraSwatch(model, finish, group), VITRA_IMAGE, `${model || group} ${finish}`);
+  assert.equal(vitraSwatch("Volo", "Rose bonbon"), "");
+  assert.notEqual(vitraSwatch("Volo", "Orange"), vitraSwatch("Volo", "Noir"));
 });

@@ -317,9 +317,15 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
   return out;
 }
 
-/** Lien de la vignette d'un échantillon (tissu ou tapis), ou "" pour une finition. */
-export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string }) {
-  if (!r.model || (r.kind !== "carte" && r.kind !== "morceau")) return "";
+/**
+ * Lien de la vignette d'un échantillon, ou "" sans photo possible. Vitra a sa
+ * bibliothèque couleurs et matières : tissus, cuirs et finitions y ont leur
+ * photo d'échantillon. Ailleurs, seuls les tissus et tapis ont une vignette.
+ */
+export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
+  const vitra = norm(r.vendor) === "vitra";
+  if (!vitra && (!r.model || (r.kind !== "carte" && r.kind !== "morceau"))) return "";
   const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
+  if (vitra && !r.model && r.group) q.set("groupe", r.group);
   return `/app/echantillons/vignette?${q}`;
 }
