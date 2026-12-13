@@ -1,4 +1,10 @@
-import { accessSchema, grossUnit, missingEssentials, type QuoteState } from "./quote";
+import {
+  accessSchema,
+  grossUnit,
+  missingEssentials,
+  needsDeliveryAddress,
+  type QuoteState,
+} from "./quote";
 
 /**
  * Ce que la page du client reçoit d'une révision figée : une liste blanche de
@@ -54,6 +60,8 @@ export function clientQuote(s: QuoteState) {
     note: s.note,
     // Constat 29 : ce qui manque pour une commande ferme (rien de privé).
     missing: missingEssentials(s),
+    // Adresse de livraison à donner avec l'accord (Cyril, 13/12/2026).
+    needsAddress: needsDeliveryAddress(s),
     hideDiscounts: s.hideDiscounts,
     taxesIncluded: s.taxesIncluded,
     // Audit architecte du 12/12/2026 : bureau en franchise (pas de TVA) et
@@ -106,7 +114,11 @@ const blankAddress = {
 };
 
 /** Révision complète pour les calculs côté navigateur, sans donnée interne. */
-export function fromClientQuote({ proClient, ...c }: ClientQuote): QuoteState {
+export function fromClientQuote({
+  proClient,
+  needsAddress: _needsAddress,
+  ...c
+}: ClientQuote): QuoteState {
   return {
     ...c,
     contact: "",

@@ -47,13 +47,17 @@ test("choix du client : rien d'autre ne bouge", () => {
 });
 
 test("constat 29 : conditions essentielles d'une commande ferme", async () => {
-  const { emptyQuote, missingEssentials } = await import("../app/domain/quote");
+  const { emptyQuote, missingEssentials, needsDeliveryAddress } = await import("../app/domain/quote");
   const s = emptyQuote();
   s.groups = [{ id: "g", section: "S", sectionId: "s", selected: "a", syncQty: true, items: [{ requiresShipping: true } as never] }];
-  assert.deepEqual(missingEssentials(s), ["les modalités de paiement", "la date de livraison souhaitée", "l'adresse de livraison"]);
+  // L'adresse de livraison se demande à la commande (Cyril, 13/12/2026) :
+  // elle ne bloque plus l'accord ferme, elle est exigée avec lui.
+  assert.deepEqual(missingEssentials(s), ["les modalités de paiement", "la date de livraison souhaitée"]);
+  assert.equal(needsDeliveryAddress(s), true);
   const ok = { ...s, payment: "full", delivery: "Sous 6 semaines", shipping: { ...s.shipping, address1: "Rue 1", city: "Bruxelles", zip: "1000" } };
   assert.deepEqual(missingEssentials(ok), []);
+  assert.equal(needsDeliveryAddress(ok), false);
   // Retrait au showroom (rien à livrer) : pas d'adresse exigée.
   const pickup = { ...ok, shipping: s.shipping, groups: [{ ...s.groups[0], items: [{ requiresShipping: false } as never] }] };
-  assert.deepEqual(missingEssentials(pickup), []);
+  assert.equal(needsDeliveryAddress(pickup), false);
 });

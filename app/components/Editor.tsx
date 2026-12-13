@@ -37,6 +37,8 @@ import {
 import { SaveBar } from "@shopify/app-bridge-react";
 import {
   missingEssentials,
+  hasDeliveryAddress,
+  needsDeliveryAddress,
   applyMikadoPolicy,
   commercialStatus,
   quoteSchema,
@@ -87,7 +89,9 @@ import { PaymentTerms } from "./quote/PaymentTerms";
 import { quoteDelivery } from "../domain/lead-time";
 import { deliveryText } from "./quote/DeliveryEstimate";
 import type { QuoteLeads } from "../services/dashboard.server";
-import { CustomerCard, AddressFields } from "./quote/CustomerCard";
+import { CustomerCard, AddressFields, ForOrder } from "./quote/CustomerCard";
+import { Champ, useVerification } from "./form/Champ";
+import { PHONE_EXAMPLE, PHONE_MESSAGE, VAT_EXAMPLE } from "../domain/form-messages";
 import { CustomerEmailAutocomplete } from "./quote/CustomerEmailAutocomplete";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import {
@@ -268,6 +272,8 @@ export default function Editor({
     // Outil pro : coordonnées en bandeau replié d'office (Cyril, 06/12/2026) :
     // le devis commence par ses produits ; le bandeau dit « Client à compléter ».
     [coordsOpen, setCoordsOpen] = useState(false);
+  // Fiche client : erreurs posées sous les champs (Cyril, 13/12/2026).
+  const clientCheck = useVerification();
   // PDF demandé sans client : on ajoute le client, puis l'aperçu revient.
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
   const busy = navigation.state !== "idle" || working,
@@ -2256,7 +2262,11 @@ export default function Editor({
             </button>
           )}
           <form
+            {...clientCheck.props}
             onSubmit={(e) => {
+              // Champs refusés : message sous chacun, rien n'est perdu.
+              clientCheck.props.onSubmit(e);
+              if (e.defaultPrevented) return;
               e.preventDefault();
               // La livraison se saisit d'abord ; « facturation identique »
               // copie la livraison vers la facturation (Cyril, 03/12/2026) :
@@ -2287,32 +2297,55 @@ export default function Editor({
             }}
           >
             <fieldset className="unframed" disabled={locked}>
+              {/* Chaque information au moment où elle sert (Cyril,
+                  13/12/2026) : le nom suffit pour le devis ; l'adresse de
+                  livraison se donne à la commande. */}
+              <div className="client-etape">
+                <h3>Pour le devis</h3>
+                <p>Seul le nom est obligatoire. Il figure sur le devis et le PDF.</p>
+              </div>
               <div className="fields">
-                {(
-                  [
-                    ["firstName", "Prénom", "given-name", false],
-                    ["lastName", "Nom", "family-name", true],
-                    ["company", "Société (facultatif)", "organization", false],
-                  ] as const
-                ).map(([k, label, auto, required]) => (
-                  <label key={k}>
-                    {label}
-                    <input
-                      type="text"
-                      name={k}
-                      autoComplete={auto}
-                      required={required}
-                      maxLength={150}
-                      value={clientDraft[k]}
-                      onChange={(e) =>
-                        setClientDraft({ ...clientDraft, [k]: e.target.value })
-                      }
-                    />
-                  </label>
-                ))}
+                <Champ label="Prénom" facultatif erreur={clientCheck.erreurs.firstName}>
+                  <input
+                    type="text"
+                    name="firstName"
+                    autoComplete="given-name"
+                    maxLength={150}
+                    value={clientDraft.firstName}
+                    onChange={(e) => setClientDraft({ ...clientDraft, firstName: e.target.value })}
+                  />
+                </Champ>
+                <Champ label="Nom" requis erreur={clientCheck.erreurs.lastName}>
+                  <input
+                    type="text"
+                    name="lastName"
+                    autoComplete="family-name"
+                    required
+                    maxLength={150}
+                    data-requis="Indiquez le nom du client : il figure sur le devis."
+                    value={clientDraft.lastName}
+                    onChange={(e) => setClientDraft({ ...clientDraft, lastName: e.target.value })}
+                  />
+                </Champ>
+                <Champ
+                  label="Société"
+                  facultatif
+                  aide="Si votre client commande au nom d'une société."
+                >
+                  <input
+                    type="text"
+                    name="company"
+                    autoComplete="organization"
+                    maxLength={150}
+                    value={clientDraft.company}
+                    onChange={(e) => setClientDraft({ ...clientDraft, company: e.target.value })}
+                  />
+                </Champ>
                 <CustomerEmailAutocomplete
                   value={clientDraft.email}
                   disabled={locked}
+                  error={clientCheck.erreurs.email}
+                  hint="Exemple : nom@domaine.be. Pour envoyer le lien du devis à votre client."
                   onChange={(email) =>
                     setClientDraft({
                       ...clientDraft,
@@ -2327,22 +2360,11 @@ export default function Editor({
                     setClientDraft(fromCustomer(clientDraft, customer))
                   }
                 />
-                <label>
-                  Téléphone pour la livraison (facultatif)
-                  <input
-                    type="tel"
-                    name="phone"
-                    autoComplete="tel"
-                    maxLength={40}
-                    placeholder="Client ou personne sur le chantier"
-                    value={clientDraft.phone}
-                    onChange={(event) =>
-                      setClientDraft({ ...clientDraft, phone: event.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Numéro de TVA client
+                <Champ
+                  label="Numéro de TVA client"
+                  facultatif
+                  aide={`Si votre client est une entreprise. ${VAT_EXAMPLE}.`}
+                >
                   <input
                     type="text"
                     name="customerVat"
@@ -2356,42 +2378,70 @@ export default function Editor({
                       })
                     }
                   />
-                </label>
+                </Champ>
               </div>
-              <h3>Adresse de livraison</h3>
-              <AddressFields
-                value={clientDraft.shipping}
-                onChange={(shipping) =>
-                  setClientDraft({ ...clientDraft, shipping })
-                }
-              />
-              <h3>Adresse de facturation</h3>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={clientDraft.billingSame}
-                  onChange={(e) =>
-                    setClientDraft({
-                      ...clientDraft,
-                      billingSame: e.target.checked,
-                      billing: e.target.checked
-                        ? clientDraft.billing
-                        : clientDraft.billing.address1
-                          ? clientDraft.billing
-                          : clientDraft.shipping,
-                    })
-                  }
-                />
-                Facturation identique à la livraison
-              </label>
-              {!clientDraft.billingSame && (
+              <ForOrder
+                initialOpen={Boolean(
+                  clientDraft.shipping.address1.trim() ||
+                    clientDraft.phone.trim() ||
+                    !clientDraft.billingSame,
+                )}
+                complete={hasDeliveryAddress(clientDraft.shipping)}
+              >
+                <Champ
+                  label="Téléphone pour la livraison"
+                  facultatif
+                  erreur={clientCheck.erreurs.phone}
+                  aide={`Le client ou la personne sur le chantier, prévenue avant la livraison. ${PHONE_EXAMPLE}.`}
+                >
+                  <input
+                    type="tel"
+                    name="phone"
+                    autoComplete="tel"
+                    maxLength={40}
+                    data-chiffres="8"
+                    data-format={PHONE_MESSAGE}
+                    value={clientDraft.phone}
+                    onChange={(event) =>
+                      setClientDraft({ ...clientDraft, phone: event.target.value })
+                    }
+                  />
+                </Champ>
+                <h4>Adresse de livraison</h4>
                 <AddressFields
-                  value={clientDraft.billing}
-                  onChange={(billing) =>
-                    setClientDraft({ ...clientDraft, billing })
+                  value={clientDraft.shipping}
+                  onChange={(shipping) =>
+                    setClientDraft({ ...clientDraft, shipping })
                   }
                 />
-              )}
+                <h4>Adresse de facturation</h4>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={clientDraft.billingSame}
+                    onChange={(e) =>
+                      setClientDraft({
+                        ...clientDraft,
+                        billingSame: e.target.checked,
+                        billing: e.target.checked
+                          ? clientDraft.billing
+                          : clientDraft.billing.address1
+                            ? clientDraft.billing
+                            : clientDraft.shipping,
+                      })
+                    }
+                  />
+                  Facturation identique à la livraison
+                </label>
+                {!clientDraft.billingSame && (
+                  <AddressFields
+                    value={clientDraft.billing}
+                    onChange={(billing) =>
+                      setClientDraft({ ...clientDraft, billing })
+                    }
+                  />
+                )}
+              </ForOrder>
               <footer className="modal-actions">
                 <button type="button" onClick={() => setModal(null)}>
                   Annuler
@@ -2550,6 +2600,13 @@ export default function Editor({
             <p className="notice">
               Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu
               revient ensuite.
+            </p>
+          )}
+          {/* L'adresse se donne à la commande (Cyril, 13/12/2026). */}
+          {s.client.trim() && needsDeliveryAddress(s) && (
+            <p className="muted">
+              Pas encore d'adresse de livraison : votre client l'indiquera en
+              acceptant en ligne, ou vous la saisirez en commandant.
             </p>
           )}
           {/* Audit architecte du 12/12/2026 : dit avant de figer, pas après. */}

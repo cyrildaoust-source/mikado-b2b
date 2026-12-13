@@ -6,6 +6,7 @@ import { assertSameOrigin, clientIp } from "./auth.server";
 import { createReferralRequest, ReferralRefused } from "./referral.server";
 import { listClasses } from "./classes.server";
 import { PracticeError, readProfession } from "../domain/practice";
+import { PHONE_MESSAGE } from "../domain/form-messages";
 
 // Inscription publique, directe (/inscription) ou par le lien d'un parrain
 // (/parrainage/:code) : même formulaire, même contrôle de la TVA.
@@ -28,7 +29,24 @@ export async function signupDiscount() {
  * non parti, vérification par Mikado Deco, adresse déjà connue). La suite
  * arrive par e-mail à l'adresse indiquée.
  */
-export type SignupResult = { done: "received" } | { error: string };
+export type SignupResult =
+  | { done: "received" }
+  | { error: string; field?: string; values?: Record<string, string> };
+
+/** Champ de l'inscription à qui revient une erreur de contrôle. */
+function fieldOf(path: (string | number)[], form: Record<string, unknown>) {
+  const k = String(path[0] ?? "");
+  if (k === "name") return String(form.firstName ?? "").trim() ? "lastName" : "firstName";
+  return ["firm", "email", "vat", "phone", "web"].includes(k) ? k : undefined;
+}
+
+/** Réponses renvoyées avec une erreur : rien n'est à retaper (sauf le piège). */
+function kept(form: Record<string, unknown>) {
+  const out: Record<string, string> = {};
+  for (const k of ["firstName", "lastName", "profession", "professionOther", "firm", "vat", "email", "phone", "web", "terms"])
+    if (typeof form[k] === "string") out[k] = String(form[k]).slice(0, 300);
+  return out;
+}
 
 export async function handleSignup(
   request: Request,
@@ -39,23 +57,35 @@ export async function handleSignup(
   // Champ piège : invisible pour une personne, rempli par un robot.
   if (form.website) return { done: "received" };
   // Profession et téléphone exigés à l'inscription (Cyril, 13/12/2026).
+  const values = kept(form);
   try {
     readProfession(form.profession, form.professionOther);
   } catch (e) {
-    if (e instanceof PracticeError) return { error: e.message };
+    if (e instanceof PracticeError) return { error: e.message, field: e.field, values };
     throw e;
   }
   if (String(form.phone ?? "").replace(/\D/g, "").length < 8)
-    return { error: "Indiquez votre numéro de téléphone." };
+    return { error: PHONE_MESSAGE, field: "phone", values };
   if (form.terms !== "on")
-    return { error: "Acceptez les conditions d'utilisation pour créer votre accès." };
+    return {
+      error: "Cochez la case des conditions d'utilisation pour créer votre accès.",
+      field: "terms",
+      values,
+    };
   try {
     await createReferralRequest(referrer, form, clientIp(request));
     return { done: "received" };
   } catch (e) {
-    if (e instanceof ZodError) return { error: e.issues[0]?.message || "Vérifiez le formulaire." };
-    if (e instanceof ReferralRefused || e instanceof PracticeError)
-      return { error: e.message };
+    if (e instanceof ZodError) {
+      const issue = e.issues[0];
+      return {
+        error: issue?.message || "Vérifiez le formulaire.",
+        field: issue ? fieldOf(issue.path, form) : undefined,
+        values,
+      };
+    }
+    if (e instanceof PracticeError) return { error: e.message, field: e.field, values };
+    if (e instanceof ReferralRefused) return { error: e.message, values };
     throw e;
   }
 }

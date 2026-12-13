@@ -14,12 +14,15 @@ import {
   acceptInvite,
   assertSameOrigin,
   findInvite,
+  passwordProblem,
   requestNewInvite,
   startSession,
 } from "../services/auth.server";
 import { MIKADO_CONTACT } from "../domain/seller";
 import { pageTitle, APP_NAME } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
+import { Champ, useVerification } from "../components/form/Champ";
+import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { publicMessage } from "../services/errors.server";
 
 export const meta = () => [{ title: pageTitle("Invitation") }];
@@ -42,8 +45,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
   const password = String(form.get("password") || ""),
     confirm = String(form.get("confirm") || "");
+  // Erreurs posées sous le champ concerné (Cyril, 13/12/2026).
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem, field: "password" };
   if (password !== confirm)
-    return { error: "Les deux mots de passe ne sont pas identiques." };
+    return {
+      error: "Retapez le même mot de passe que dans le premier champ.",
+      field: "confirm",
+    };
   try {
     const userId = await acceptInvite(String(params.token), password);
     // Premier accès d'un architecte : le questionnaire de pratique d'abord,
@@ -65,37 +74,57 @@ export default function Invitation() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
+  const refused = result && "error" in result ? result : null;
+  const fieldError =
+    refused && "field" in refused && refused.field
+      ? { error: refused.error, field: refused.field }
+      : null;
+  const check = useVerification(fieldError);
+  const reask = useVerification();
   return (
     <main className="auth-page">
       <div className="auth-card">
         <p className="auth-brand">{APP_NAME}</p>
         {data.valid ? (
-          <Form method="post">
+          <Form method="post" {...check.props}>
             <h1>Bienvenue {data.name}</h1>
             <p className="muted">
-              Choisissez votre mot de passe pour {data.email}.
+              Choisissez votre mot de passe pour {data.email}. Les deux champs
+              sont obligatoires.
             </p>
-            <label>
-              Mot de passe (10 caractères au moins)
+            <Champ
+              label="Mot de passe"
+              requis
+              erreur={check.erreurs.password}
+              aide="10 caractères au moins. Une phrase courte se retient mieux, par exemple « Salon bleu 2027 »."
+            >
               <PasswordField
                 name="password"
                 autoComplete="new-password"
                 minLength={10}
                 required
+                data-requis="Choisissez un mot de passe de 10 caractères au moins."
+                data-format="Ajoutez des caractères : 10 au moins."
               />
-            </label>
-            <label>
-              Confirmer le mot de passe
+            </Champ>
+            <Champ
+              label="Confirmer le mot de passe"
+              requis
+              erreur={check.erreurs.confirm}
+              aide="Le même mot de passe, une seconde fois."
+            >
               <PasswordField
                 name="confirm"
                 autoComplete="new-password"
                 minLength={10}
                 required
+                data-requis="Retapez votre mot de passe pour le confirmer."
+                data-format="Retapez le même mot de passe que dans le premier champ."
               />
-            </label>
-            {result?.error && (
+            </Champ>
+            {refused && !fieldError && (
               <p role="alert" className="error">
-                {result.error}
+                {refused.error}
               </p>
             )}
             <button className="primary" disabled={busy}>
@@ -123,12 +152,27 @@ export default function Invitation() {
                 <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a>.
               </p>
             ) : (
-              <Form method="post">
+              <Form method="post" {...reask.props}>
                 <input type="hidden" name="intent" value="reask" />
-                <label>
-                  Votre adresse e-mail
-                  <input name="email" type="email" autoComplete="email" required />
-                </label>
+                <Champ
+                  label="Votre adresse e-mail professionnelle"
+                  requis
+                  erreur={reask.erreurs.email}
+                  aide="L'adresse à laquelle l'invitation vous était destinée, par exemple nom@cabinet.be."
+                >
+                  <input
+                    name="email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                    pattern={EMAIL_PATTERN}
+                    data-requis="Indiquez votre adresse e-mail, comme nom@cabinet.be."
+                    data-format={EMAIL_MESSAGE}
+                  />
+                </Champ>
                 <button className="primary" disabled={busy}>
                   Demander une nouvelle invitation
                 </button>

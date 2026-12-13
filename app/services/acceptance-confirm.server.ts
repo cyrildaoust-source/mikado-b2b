@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { orderAddressFields } from "../domain/order-address";
 import db from "../db.server";
 import { money } from "../domain/quote";
 import {
@@ -84,6 +85,8 @@ export async function requestAcceptance(
         terms: "on",
         firm: "on",
         choices: JSON.stringify(input.choices),
+        // Adresse donnée avec l'accord (13/12/2026), relue à la confirmation.
+        ...(input.deliveryAddress ? orderAddressFields(input.deliveryAddress) : {}),
       }),
       ip: (meta.ip || "").slice(0, 100),
       agent: (meta.agent || "").slice(0, 300),

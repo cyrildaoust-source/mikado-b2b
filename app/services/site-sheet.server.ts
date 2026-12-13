@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { withOrderAddress } from "../domain/order-address";
 import { quoteSchema, reference } from "../domain/quote";
 import { selectChoices } from "../domain/proposal";
 import { sheetCsv, sheetRows, type SheetMode } from "../domain/site-sheet";
@@ -20,10 +21,14 @@ export async function siteSheet(shop: string, quoteId: number, mode: SheetMode) 
   const d = await db.quoteDecision.findFirst({
     where: { quoteId, status: { not: "reopened" } },
     orderBy: { acceptedAt: "desc" },
-    select: { choices: true, direct: true, acceptedAt: true, revision: { select: { state: true, publishedNumber: true } } },
+    select: { choices: true, direct: true, acceptedAt: true, deliveryAddress: true, revision: { select: { state: true, publishedNumber: true } } },
   });
   const state = d
-    ? selectChoices(quoteSchema.parse(JSON.parse(d.revision.state)), JSON.parse(d.choices))
+    ? selectChoices(
+        // Adresse donnée à la commande, si le devis n'en avait pas (13/12/2026).
+        withOrderAddress(quoteSchema.parse(JSON.parse(d.revision.state)), d.deliveryAddress),
+        JSON.parse(d.choices),
+      )
     : quoteSchema.parse(JSON.parse(q.state));
   const statut = d
     ? `${d.direct ? "Commande directe" : "Accepté par le client"} le ${day(d.acceptedAt)}${d.revision.publishedNumber ? `, révision R${d.revision.publishedNumber}` : ""}`

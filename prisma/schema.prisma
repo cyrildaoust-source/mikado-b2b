@@ -701,6 +701,10 @@ model QuoteDecision {
   architectSignedAt   DateTime?
   /// Montant facturé par Mikado à l'architecte, figé à la contresignature (JSON).
   billing             String?
+  /// Adresse de livraison donnée à la commande quand le devis n'en avait pas
+  /// (Cyril, 13/12/2026), JSON { address1, address2, zip, city, countryCode,
+  /// phone }. Null : l'adresse est celle de la révision.
+  deliveryAddress     String?
   remindedAt          DateTime?
   dueDate             DateTime?
   invoicedAt          DateTime?

@@ -40,5 +40,7 @@
 @import "./finition-ui.css";
 /* Profession à l'inscription et questionnaire « Ma pratique » (13/12/2026). */
 @import "./pratique.css";
+/* Formulaires : libellés, consignes et erreurs près du champ (13/12/2026). */
+@import "./formulaires.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

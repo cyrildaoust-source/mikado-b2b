@@ -1,4 +1,5 @@
 import { documentSeller } from "../services/seller.server";
+import { OrderAddressError } from "../domain/order-address";
 import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
 import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
 import db from "../db.server";
@@ -497,6 +498,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
   } catch (e) {
     if (e instanceof Response) throw e;
     if (isTransientDbError(e)) return { error: TRANSIENT_MESSAGE, retry: true };
+    // Adresse donnée en commandant : l'erreur va sous son champ (13/12/2026).
+    if (e instanceof OrderAddressError) return { error: e.message, field: e.field };
     return {
       error:
         e instanceof Error && e.name === "ZodError"

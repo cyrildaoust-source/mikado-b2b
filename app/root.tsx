@@ -11,6 +11,7 @@ import refonteCss from "./styles/refonte.css?url";
 import proCss from "./styles/pro.css?url";
 import adresseCss from "./styles/adresse.css?url";
 import verificationCss from "./styles/verification.css?url";
+import formulairesCss from "./styles/formulaires.css?url";
 import {
   Links,
   Meta,
@@ -41,7 +42,7 @@ export const meta = () => [
 // document.css habille le devis (aperçu), le PDF l'embarque à part.
 const STYLES = {
   pro: [ensembleCss],
-  admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss],
+  admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss],
 };
 
 export async function loader(_: LoaderFunctionArgs) {
