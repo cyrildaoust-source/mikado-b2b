@@ -1,7 +1,9 @@
-import { chromium } from "playwright";
 
 /** Chromium local (Playwright) ou, sur Vercel, la version prévue pour les fonctions. */
 export async function launchBrowser() {
+  // Chargé à la demande : importé en tête, Playwright coûtait ~0,3 s à chaque
+  // démarrage de serveur, même pour une page sans PDF.
+  const { chromium } = await import("playwright");
   if (process.env.VERCEL) {
     const { default: serverless } = await import("@sparticuz/chromium");
     return chromium.launch({
