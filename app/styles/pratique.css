@@ -1,0 +1,164 @@
+/*
+ * Profession à l'inscription et questionnaire « Ma pratique » (13/12/2026).
+ * Préfixe pq- : rien ici ne touche un autre écran.
+ */
+
+/* Choix en pastilles : la case est cachée, la pastille se remplit en bleu. */
+.pq-profession,
+.pq-question {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pq-profession > legend,
+.pq-question > legend {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pq-hint {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.pq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pq-chips > label.pq-chip {
+  position: relative;
+  display: inline-flex;
+  margin: 0;
+}
+.pq-chip > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pq-chip > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  padding: 0 var(--control-pad);
+  border: 1px solid var(--line-strong, #d5d9df);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--control-font);
+  line-height: 1.2;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.pq-chip:hover > span {
+  border-color: var(--mikado);
+}
+.pq-chip > input:checked + span {
+  border-color: var(--mikado);
+  background: var(--mikado);
+  color: #fff;
+}
+.pq-chip > input:focus-visible + span {
+  outline: 2px solid var(--mikado);
+  outline-offset: 2px;
+}
+.pq-profession > label.pq-other,
+.pq-question > label.pq-other {
+  margin: 12px 0 0;
+}
+
+/* Page « Ma pratique ». */
+.pq-page > * {
+  max-width: 760px;
+}
+.pq-page > .account-tabs {
+  margin: -12px 0 28px;
+}
+.pq-page > .pq-lead {
+  margin: 0 0 20px;
+}
+.pq-form {
+  display: grid;
+  gap: 28px;
+}
+.pq-form > label.pq-text {
+  margin: 0;
+}
+.pq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+@media (max-width: 600px) {
+  .pq-actions > button.primary {
+    flex: 1 1 100%;
+  }
+}
+
+/* Premier accès : un en-tête d'accueil à la place des onglets. */
+.pq-welcome-head {
+  margin: 8px 0 24px;
+}
+.pq-welcome-head > .pq-kicker {
+  margin: 0 0 6px;
+  color: var(--mikado);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pq-welcome-head > h1 {
+  margin: 0 0 10px;
+}
+.pq-welcome-head > p:last-child {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+/* Vue de l'équipe : les réponses en liste. */
+.pq-summary {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.pq-summary > div {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 16px;
+}
+.pq-summary dt {
+  color: var(--ink-3);
+}
+.pq-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .pq-summary > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+.pq-page > p.pq-lead {
+  max-width: 62ch;
+  color: var(--ink-2);
+}
+.pq-page > .list-card {
+  padding: 28px;
+}
+@media (max-width: 600px) {
+  .pq-page > .list-card {
+    padding: 20px 16px;
+  }
+}
+/* Dans le formulaire d'inscription, « Vous êtes » se lit comme les autres libellés. */
+.ref-form .pq-profession > legend {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}

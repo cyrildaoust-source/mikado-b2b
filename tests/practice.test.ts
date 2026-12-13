@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  isInstagram,
+  normalizeInstagram,
+  PracticeError,
+  practiceProgress,
+  practiceSummary,
+  professionLabel,
+  readPractice,
+  readProfession,
+} from "../app/domain/practice";
+
+function form(entries: [string, string][]) {
+  const f = new FormData();
+  for (const [k, v] of entries) f.append(k, v);
+  return f;
+}
+
+test("profession : exigée, « Autre » demande de préciser", () => {
+  assert.throws(() => readProfession("", ""), PracticeError);
+  assert.deepEqual(readProfession("", "", false), { profession: "", professionOther: "" });
+  assert.throws(() => readProfession("plombier", ""), /liste/);
+  assert.throws(() => readProfession("autre", " "), /Précisez/);
+  assert.deepEqual(readProfession("autre", "  Paysagiste "), {
+    profession: "autre",
+    professionOther: "Paysagiste",
+  });
+  // Le texte libre ne reste pas accroché à une profession de la liste.
+  assert.deepEqual(readProfession("decorateur", "x"), {
+    profession: "decorateur",
+    professionOther: "",
+  });
+  assert.equal(professionLabel("architecte-interieur"), "Architecte d'intérieur");
+  assert.equal(professionLabel("autre", "Scénographe"), "Scénographe");
+});
+
+test("Instagram : pseudo, @pseudo ou adresse du profil", () => {
+  assert.equal(normalizeInstagram("studio.x"), "@studio.x");
+  assert.equal(normalizeInstagram("@@studio_x"), "@studio_x");
+  assert.equal(normalizeInstagram("https://www.instagram.com/studio.x/"), "@studio.x");
+  assert.equal(normalizeInstagram(""), "");
+  assert.throws(() => normalizeInstagram("pas un compte"), PracticeError);
+  assert.ok(isInstagram("@studio.x"));
+  assert.ok(isInstagram("instagram.com/studio.x"));
+  assert.ok(!isInstagram("www.studio-x.be"));
+});
+
+test("questionnaire : les cases inconnues sont ignorées, les doublons retirés", () => {
+  const p = readPractice(
+    form([
+      ["profession", "architecte"],
+      ["teamSize", "2-5"],
+      ["projectTypes", "logements"],
+      ["projectTypes", "logements"],
+      ["projectTypes", "piscines"],
+      ["styles", "japandi"],
+      ["source", "autre"],
+      ["sourceOther", "Un article"],
+      ["instagram", "atelier.b"],
+    ]),
+  );
+  assert.deepEqual(p.projectTypes, ["logements"]);
+  assert.equal(p.teamSize, "2-5");
+  assert.equal(p.budget, "");
+  assert.equal(p.instagram, "@atelier.b");
+  assert.equal(p.sourceOther, "Un article");
+  assert.deepEqual(practiceProgress(p), { answered: 5, total: 9 });
+  const rows = practiceSummary(p);
+  assert.deepEqual(rows.find((r) => r.label === "Profession")?.value, "Architecte");
+  assert.equal(rows.find((r) => r.label === "Projets")?.value, "Maisons et appartements");
+  assert.equal(rows.find((r) => r.label === "Nous a connus par")?.value, "Un article");
+  // Une question sans réponse n'apparaît pas chez l'équipe.
+  assert.ok(!rows.some((r) => r.label.startsWith("Budget")));
+});
+
+test("questionnaire : la profession reste obligatoire", () => {
+  assert.throws(() => readPractice(form([["styles", "classique"]])), PracticeError);
+});

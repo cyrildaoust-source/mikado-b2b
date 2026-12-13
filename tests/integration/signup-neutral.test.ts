@@ -17,7 +17,7 @@ const request = (email: string, ip: string) =>
   new Request("https://pro.example/inscription", {
     method: "POST",
     headers: { origin: "https://pro.example", "x-real-ip": ip, "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ firstName: "Léa", lastName: "Test", firm: "Atelier", email, vat: vat(), terms: "on" }),
+    body: new URLSearchParams({ firstName: "Léa", lastName: "Test", profession: "architecte", firm: "Atelier", email, vat: vat(), phone: "0470 00 00 00", terms: "on" }),
   });
 
 test("inscription : même réponse pour une adresse connue et une adresse neuve", async () => {
@@ -50,10 +50,27 @@ test("inscription : sans la case des conditions d'utilisation, rien n'est enregi
   const r = new Request("https://pro.example/inscription", {
     method: "POST",
     headers: { origin: "https://pro.example", "x-real-ip": "10.9.0.9", "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ firstName: "Léa", lastName: "Test", firm: "Atelier", email, vat: vat() }),
+    body: new URLSearchParams({ firstName: "Léa", lastName: "Test", profession: "architecte", firm: "Atelier", email, vat: vat(), phone: "0470 00 00 00" }),
   });
   assert.deepEqual(await handleSignup(r, null), {
     error: "Acceptez les conditions d'utilisation pour créer votre accès.",
   });
+  assert.equal(await db.referralRequest.count({ where: { email } }), 0);
+});
+
+test("inscription : profession et téléphone exigés (Cyril, 13/12/2026)", async () => {
+  const email = mail();
+  const send = (extra: Record<string, string>) =>
+    handleSignup(
+      new Request("https://pro.example/inscription", {
+        method: "POST",
+        headers: { origin: "https://pro.example", "x-real-ip": "10.9.0.10", "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ firstName: "Léa", lastName: "Test", firm: "Atelier", email, vat: vat(), terms: "on", ...extra }),
+      }),
+      null,
+    );
+  assert.deepEqual(await send({ phone: "0470000000" }), { error: "Dites-nous quelle est votre profession." });
+  assert.deepEqual(await send({ phone: "0470000000", profession: "autre" }), { error: "Précisez votre profession." });
+  assert.deepEqual(await send({ profession: "decorateur" }), { error: "Indiquez votre numéro de téléphone." });
   assert.equal(await db.referralRequest.count({ where: { email } }), 0);
 });

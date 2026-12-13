@@ -20,6 +20,7 @@ import { DashboardView } from "../components/dashboard/Dashboard";
 import Quotes, { loader as quotesLoader, action } from "./app.devis";
 import { pageTitle } from "../domain/brand";
 import { firmMissing, getFirm } from "../services/firm.server";
+import { practicePending } from "../services/practice.server";
 import { loadFeed } from "../services/account.server";
 import { isFeedActor } from "../domain/account";
 import {
@@ -76,6 +77,16 @@ export async function loader(args: LoaderFunctionArgs) {
     canQuote: canCreateQuotes(c),
     demo: c.demo,
     firmMissing: firm ? firmMissing(firm) : [],
+    // Questionnaire de pratique (Cyril, 13/12/2026) : rappel tant qu'il n'est
+    // ni rempli ni remis à plus tard, merci au retour.
+    practice:
+      architect && !c.demo
+        ? url.searchParams.get("pratique") === "merci"
+          ? ("thanks" as const)
+          : (await practicePending({ ...architect, house: Boolean(architect.team) }))
+            ? ("pending" as const)
+            : null
+        : null,
     // Compte Mikado Studio : pas de parrainage entre comptes de la boutique.
     house: Boolean(c.user?.team),
     feed,
@@ -141,6 +152,7 @@ export default function Home() {
       demo={data.demo}
       canQuote={data.canQuote}
       firmMissing={data.firmMissing}
+      practice={data.practice}
       house={data.house}
       feed={data.feed}
       supplier={data.supplier}

@@ -685,7 +685,7 @@ function ProNav({
               to="/app/compte"
               title="Mon compte"
               className={() =>
-                within("/app/compte", "/app/cabinet") ? "nav-account active" : "nav-account"
+                within("/app/compte", "/app/cabinet", "/app/pratique") ? "nav-account active" : "nav-account"
               }
             >
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -694,12 +694,13 @@ function ProNav({
               </svg>
               <span className="nav-label">Mon compte</span>
             </NavLink>
-            {within("/app/compte", "/app/cabinet") && (
+            {within("/app/compte", "/app/cabinet", "/app/pratique") && (
               <NavSub aria-label="Mon compte">
                 <NavLink to="/app/compte" end className={() => (within("/app/compte") ? "active" : undefined)}>
                   Profil
                 </NavLink>
                 <NavLink to="/app/cabinet" className={() => (within("/app/cabinet") ? "active" : undefined)}>Mon bureau</NavLink>
+                <NavLink to="/app/pratique" className={() => (within("/app/pratique") ? "active" : undefined)}>Ma pratique</NavLink>
               </NavSub>
             )}
           </>
@@ -730,7 +731,7 @@ function ProNav({
           user={user}
           demo={demo}
           account={!!user && !admin}
-          active={within("/app/compte", "/app/cabinet")}
+          active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />
         <button

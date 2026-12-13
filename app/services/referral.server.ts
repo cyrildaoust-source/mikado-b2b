@@ -1,3 +1,5 @@
+import { isInstagram, professionLabel, readProfession } from "../domain/practice";
+import { seedPractice } from "./practice.server";
 import { TERMS_VERSION } from "../domain/legal";
 import { randomBytes } from "node:crypto";
 import { audit } from "./audit-log.server";
@@ -330,6 +332,9 @@ export async function referralAdmin(shop: string) {
         message: true,
         vat: true,
         note: true,
+        profession: true,
+        professionOther: true,
+        web: true,
         createdAt: true,
         referrer: { select: { id: true, name: true } },
       },
@@ -400,6 +405,8 @@ export const requestInput = z.object({
     }),
   phone: z.string().trim().max(40).default(""),
   message: z.string().trim().max(1000).default(""),
+  /// Site web ou compte Instagram, facultatif (Cyril, 13/12/2026).
+  web: z.string().trim().max(250).default(""),
 });
 
 export class ReferralRefused extends Error {}
@@ -427,6 +434,9 @@ export async function createReferralRequest(
   ip: string,
 ): Promise<{ outcome: RequestOutcome }> {
   const input = requestInput.parse(withFullName(raw));
+  // Profession (Cyril, 13/12/2026) : exigée par le formulaire
+  // (handleSignup), lue ici sans l'exiger.
+  const job = readProfession(raw.profession, raw.professionOther, false);
   const email = normalizeEmail(input.email);
   const vat = input.vat.display;
   // Constat 65 : l'adresse IP n'est gardée que sous forme d'empreinte, pour le quota.
@@ -494,6 +504,8 @@ export async function createReferralRequest(
     phone: input.phone,
     message: input.message,
     vat,
+    ...job,
+    web: input.web,
     referrerId: referrer?.id ?? null,
     ip,
     ...(raw.terms === "on"
@@ -502,18 +514,22 @@ export async function createReferralRequest(
   };
   const who = [
     `${input.name}, ${input.firm} (TVA ${vat}).`,
+    ...(job.profession
+      ? [`Profession : ${professionLabel(job.profession, job.professionOther)}.`]
+      : []),
+    ...(input.web ? [`Site ou Instagram : ${input.web}`] : []),
     referrer
       ? `Parrain : ${referrer.name}.`
       : "Inscription directe, sans parrain.",
     `E-mail : ${email}${input.phone ? ` · Téléphone : ${input.phone}` : ""}`,
   ];
 
-  if (registry?.status !== "valid") {
-    const note =
-      hold ||
-      (vatActive
-        ? "Registre européen de TVA indisponible au moment de la demande"
-        : "Numéro d'entreprise sans TVA active au registre européen (franchise ?)");
+  // Registre muet ou numéro sans TVA active (franchise) : l'accès s'ouvre
+  // aussi tout de suite, Mikado Deco retire l'accès après coup s'il le faut
+  // (Cyril, 13/12/2026). Seul un numéro déjà connu (hold) attend Cyril : sans
+  // cela, n'importe qui rejoindrait le bureau d'un autre.
+  if (hold || !registry) {
+    const note = hold;
     const r = await db.referralRequest.create({ data: { ...data, note } });
     await sendMail({
       to: [mikadoAlertEmail()],
@@ -548,9 +564,14 @@ export async function createReferralRequest(
     return { outcome: "pending" };
   }
 
-  const note = registry.name
-    ? `Au registre : ${registry.name}`
-    : "Numéro actif au registre";
+  const note =
+    registry.status === "valid"
+      ? registry.name
+        ? `Au registre : ${registry.name}`
+        : "Numéro actif au registre"
+      : registry.status === "invalid"
+        ? "Numéro d'entreprise sans TVA active au registre européen (franchise ?), accès ouvert sans contrôle du registre"
+        : "Registre européen de TVA indisponible au moment de la demande, accès ouvert sans contrôle du registre";
   const { user, requestId } = await db.$transaction(async (tx) => {
     const r = await tx.referralRequest.create({
       data: {
@@ -578,11 +599,14 @@ export async function createReferralRequest(
         userId: u.id,
         name: input.firm,
         vat,
-        address: registry.address,
+        vatActive,
+        address: registry.status === "valid" ? registry.address : "",
         phone: input.phone,
         email,
+        website: isInstagram(input.web) ? "" : input.web,
       },
     });
+    await seedPractice(tx, u.id, { ...job, web: input.web });
     await tx.referralRequest.update({
       where: { id: r.id },
       data: { userId: u.id },
@@ -699,8 +723,10 @@ export async function inviteFromRequest(id: number) {
           vatActive: r.vatActive,
           phone: r.phone,
           email: r.email,
+          website: isInstagram(r.web) ? "" : r.web,
         },
       });
+    await seedPractice(tx, u.id, r);
     await tx.referralRequest.update({ where: { id }, data: { userId: u.id } });
     return u;
   });

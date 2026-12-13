@@ -206,6 +206,7 @@ model User {
   favoriteFolders    FavoriteFolder[]
   sampleRequests     SampleRequest[]
   showroomVisits     ShowroomVisit[]
+  practice           PracticeProfile?
 
   @@index([officeId])
 }
@@ -381,11 +382,47 @@ model ReferralRequest {
   /// Cyril, 12/12/2026) : version (TERMS_VERSION) et heure ; vides avant.
   termsVersion    String    @default("")
   termsAcceptedAt DateTime?
+  /// Profession (app/domain/practice.ts, Cyril, 13/12/2026) : code de la
+  /// liste, et le texte libre pour « autre ». Vides avant.
+  profession      String    @default("")
+  professionOther String    @default("")
+  /// Site web ou compte Instagram donné à l'inscription, facultatif.
+  web             String    @default("")
   createdAt  DateTime  @default(now())
   handledAt  DateTime?
 
   @@index([status])
   @@index([referrerId])
+}
+
+/// Pratique de l'architecte (Cyril, 13/12/2026) : profession, demandée à
+/// l'inscription, puis le questionnaire proposé après le premier accès et
+/// modifiable dans « Ma pratique ». Mikado Deco le lit dans « Accès » pour
+/// connaître la personne. Les codes viennent des listes de
+/// app/domain/practice.ts. Propre à chaque personne, même dans un bureau
+/// partagé ; effacé avec le compte.
+model PracticeProfile {
+  userId          Int       @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profession      String    @default("")
+  professionOther String    @default("")
+  teamSize        String    @default("")
+  projectTypes    String[]  @default([])
+  projectsPerYear String    @default("")
+  budget          String    @default("")
+  regions         String[]  @default([])
+  styles          String[]  @default([])
+  interests       String[]  @default([])
+  source          String    @default("")
+  sourceOther     String    @default("")
+  brands          String    @default("")
+  instagram       String    @default("")
+  comment         String    @default("")
+  /// Questionnaire enregistré au moins une fois, ou remis à plus tard : la
+  /// page ne s'ouvre plus d'elle-même et l'accueil n'en parle plus.
+  completedAt     DateTime?
+  skippedAt       DateTime?
+  updatedAt       DateTime  @updatedAt
 }
 
 // Fiche du cabinet de l'architecte : l'identité de ses propositions client.

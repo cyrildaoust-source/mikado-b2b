@@ -399,6 +399,7 @@ export function DashboardView({
   error,
   canQuote = true,
   firmMissing = [],
+  practice = null,
   house = false,
   feed = null,
   supplier = null,
@@ -406,6 +407,8 @@ export function DashboardView({
   /** Commandes fournisseurs lues dans Shopify (équipe seule, 13/12/2026). */
   supplier?: SupplierBlock | null;
   firmMissing?: string[];
+  /** Questionnaire « Ma pratique » à remplir, ou merci au retour. */
+  practice?: "pending" | "thanks" | null;
   /** Journal « Ce qui se passe », venu de « Mon compte » (Cyril, 09/12/2026). */
   feed?: Feed | null;
   house?: boolean;
@@ -513,6 +516,18 @@ export function DashboardView({
         <p className="notice firm-notice">
           Vos PDF portent le nom de votre bureau. Il manque {liste(firmMissing)}
           . <Link to="/app/cabinet">Compléter Mon bureau</Link>
+        </p>
+      )}
+      {practice === "thanks" && (
+        <p role="status" className="success">
+          Merci pour vos réponses. Vous les retrouvez dans Mon compte, onglet
+          Ma pratique.
+        </p>
+      )}
+      {practice === "pending" && (
+        <p className="notice firm-notice">
+          Parlez-nous de votre pratique en deux minutes : vos projets, vos
+          styles, vos marques. <Link to="/app/pratique?bienvenue=1">Répondre</Link>
         </p>
       )}
       {tier && <TierCard tier={tier} />}
