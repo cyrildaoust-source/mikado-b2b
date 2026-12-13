@@ -204,9 +204,103 @@ button[aria-busy="true"] {
     color: var(--mikado);
   }
 }
-.dock-total strong.is-change {
+@keyframes mvt-pouls-bis {
+  40% {
+    transform: scale(1.08);
+    color: var(--mikado);
+  }
+}
+.dock-total strong.is-change,
+.dock-total strong.is-change-bis {
   display: inline-block;
   animation: mvt-pouls 360ms var(--mvt-courbe);
+}
+.dock-total strong.is-change-bis {
+  animation-name: mvt-pouls-bis;
+}
+
+/* ------------------------------------------------------------------ */
+/* Du catalogue à la fiche : la photo de la carte s'agrandit            */
+/* ------------------------------------------------------------------ */
+/* Le reste de la page change sans fondu : seule la photo voyage. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(fiche-photo) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--mvt-courbe);
+}
+.product-photo img {
+  view-transition-name: fiche-photo;
+}
+/* La photo de la carte, déjà chargée, tient la place de la grande. */
+button.product-photo-open {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+button.product-photo-open:has(> img[data-charge]) {
+  background-image: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Total du devis : les chiffres qui changent défilent                  */
+/* ------------------------------------------------------------------ */
+@keyframes mvt-chiffre {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+/* Pas de flex : le montant se copie et se lit d'un seul tenant. */
+.chiffres-roulants {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.chiffres-roulants > span {
+  display: inline-block;
+  white-space: pre;
+}
+.chiffres-roulants > .is-change {
+  animation: mvt-chiffre 260ms var(--mvt-courbe) both;
+  animation-delay: calc(var(--rang, 0) * 30ms);
+}
+
+/* ------------------------------------------------------------------ */
+/* « Enregistrement… » devient l'état du devis par un bref flou         */
+/* ------------------------------------------------------------------ */
+@keyframes mvt-etat {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+.status-line .etat-change {
+  display: inline-block;
+  animation: mvt-etat 240ms ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Liens « Voir les devis… » de l'accueil : le chevron avance au survol */
+/* ------------------------------------------------------------------ */
+.dash-section-head > a::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 4px;
+  transition: transform 150ms var(--mvt-courbe);
+}
+.dash-section-head > a:hover::after,
+.dash-section-head > a:focus-visible::after {
+  transform: translateX(3px);
+}
+.ref-teaser .ref-teaser-go {
+  transition: transform 150ms var(--mvt-courbe);
+}
+.ref-teaser:hover .ref-teaser-go,
+.ref-teaser:focus-visible .ref-teaser-go {
+  transform: translateX(3px);
 }
 
 /* ------------------------------------------------------------------ */
@@ -224,8 +318,19 @@ button[aria-busy="true"] {
   .catalogue-photo,
   .squelette-suite,
   .cp-accepted-coche *,
-  .dock-total strong {
+  .dock-total strong,
+  .chiffres-roulants > *,
+  .status-line .etat-change {
     animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .dash-section-head > a::after,
+  .ref-teaser .ref-teaser-go {
+    transition: none;
   }
   /* L'indicateur reste, immobile : il dit encore que le bouton travaille. */
   button[aria-busy="true"]:not(.text-button)::before {

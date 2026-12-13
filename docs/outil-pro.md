@@ -838,6 +838,12 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
   - proposition tout juste acceptée : la coche du bandeau se dessine une fois ;
   - total de la barre du bas du catalogue : il réagit à chaque ajout ;
   - connexion refusée : les deux champs se secouent ; inscription refusée : le message.
+  - options du même jour : du catalogue à la fiche, la photo de la carte s'agrandit
+    vers celle de la fiche (transition de vue, `nommerPhoto`), le reste de la page
+    change sans fondu ; les chiffres du total de la barre du catalogue qui changent
+    défilent (`ChiffresRoulants`) ; l'état du devis (« Enregistrement… » → état)
+    arrive par un bref flou ; le chevron des liens « Voir les devis… » de l'accueil
+    avance au survol.
 - Couleurs d'état (13/12/2026) : un seul rouge (`--error` = `--danger`, `#b42318`) et un
   vert sourd (`--ok` `#2f6b4a`), accordés aux gris chauds et au bleu Mikado. Hauteurs
   plein écran en `svh` : elles ne bougent plus quand la barre d'adresse du téléphone
