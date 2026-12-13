@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { HAY, hayProposals } from "../domain/hay-samples";
 import { audit } from "./audit-log.server";
 import { memo } from "./memo.server";
 import { gql, type Admin } from "./shopify-api.server";
@@ -6,6 +7,7 @@ import { demoProducts } from "./catalog.server";
 import {
   KVADRAT,
   KVADRAT_COLLECTIONS,
+  norm,
   kvadratProposals,
   proposalsOf,
   stockKey,
@@ -115,6 +117,7 @@ export function stockThumbs(admin: Admin | null, vendor: string, model: string):
 
 export async function vendorProposals(admin: Admin | null, vendor: string): Promise<Proposal[]> {
   if (vendor === KVADRAT) return kvadratProposals(await kvadratProducts(admin));
+  if (norm(vendor) === norm(HAY)) return hayProposals();
   return proposalsOf(await vendorProducts(admin, vendor), vendor);
 }
 
