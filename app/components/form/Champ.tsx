@@ -1,3 +1,5 @@
+import { useT } from "../../i18n/react";
+import { asLang, translate } from "../../i18n/core";
 import {
   cloneElement,
   useCallback,
@@ -38,6 +40,10 @@ export function Champ({
   children: ReactElement<Record<string, unknown>>;
 }) {
   const auto = useId();
+  // Libellé, aide et erreur en français dans le code : traduits ici, pour
+  // tous les formulaires (13/12/2026).
+  const { t } = useT();
+  const tr = (v: ReactNode) => (typeof v === "string" ? t(v) : v);
   const id =
     (children.props.id as string | undefined) ??
     `champ${auto.replace(/:/g, "")}`;
@@ -52,9 +58,9 @@ export function Champ({
       data-erreur={erreur ? "" : undefined}
     >
       <label htmlFor={id} className="champ-nom">
-        {label}
-        {requis && <span className="field-required">obligatoire</span>}
-        {facultatif && <span className="field-optional">facultatif</span>}
+        {tr(label)}
+        {requis && <span className="field-required">{t("obligatoire")}</span>}
+        {facultatif && <span className="field-optional">{t("facultatif")}</span>}
       </label>
       {cloneElement(children, {
         id,
@@ -63,12 +69,12 @@ export function Champ({
       })}
       {erreur && (
         <p className="champ-erreur" id={erreurId}>
-          {erreur}
+          {t(erreur)}
         </p>
       )}
       {aide && (
         <p className="champ-aide" id={aideId}>
-          {aide}
+          {tr(aide)}
         </p>
       )}
     </div>
@@ -91,6 +97,10 @@ const estControle = (e: unknown): e is Controle =>
  * longueur), `data-chiffres` (nombre minimal de chiffres, pour un téléphone).
  */
 export function messageDe(e: Controle): string {
+  const m = messageFr(e);
+  return m ? translate(asLang(e.ownerDocument?.documentElement?.lang), m) : m;
+}
+function messageFr(e: Controle): string {
   if (e.disabled || !e.name) return "";
   const v = e.validity;
   const valeur = e.value.trim();

@@ -1,3 +1,4 @@
+import { LANGS, LANG_NAMES, asLang } from "../i18n/core";
 import { SharePanel } from "./quote/SharePanel";
 import { FranchiseContext } from "./quote/Margin";
 import { liste } from "../lib/liste";
@@ -2288,6 +2289,7 @@ export default function Editor({
                 phone: d.phone.trim(),
                 customerId: d.customerId,
                 customerVat: d.customerVat,
+                language: d.language,
                 shipping: d.shipping,
                 billing: d.billingSame ? d.shipping : d.billing,
                 billingSame: d.billingSame,
@@ -2378,6 +2380,28 @@ export default function Editor({
                       })
                     }
                   />
+                </Champ>
+                {/* Langue du client (13/12/2026) : sa page, son PDF et ses e-mails. */}
+                <Champ
+                  label="Langue du client"
+                  aide="Sa proposition en ligne, le PDF et les e-mails qu'il reçoit sont dans cette langue."
+                >
+                  <select
+                    name="language"
+                    value={clientDraft.language}
+                    onChange={(event) =>
+                      setClientDraft({
+                        ...clientDraft,
+                        language: asLang(event.target.value),
+                      })
+                    }
+                  >
+                    {LANGS.map((l) => (
+                      <option key={l} value={l}>
+                        {LANG_NAMES[l]}
+                      </option>
+                    ))}
+                  </select>
                 </Champ>
               </div>
               <ForOrder

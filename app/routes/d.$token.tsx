@@ -21,6 +21,8 @@ import { clientView } from "../domain/quote";
 import { feedbackForShare, sendFeedback } from "../services/feedback.server";
 import { shareDelivery } from "../services/lead-times.server";
 import { publicMessage } from "../services/errors.server";
+import { useT } from "../i18n/react";
+import { translate, type Lang } from "../i18n/core";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -42,14 +44,21 @@ export const headers: HeadersFunction = () => PRIVATE;
 export const meta = ({
   data: d,
 }: {
-  data?: { title?: string; status?: string; seller?: { name?: string | null } | null };
+  data?: {
+    title?: string;
+    status?: string;
+    seller?: { name?: string | null } | null;
+    docLang?: Lang;
+  };
 }) => {
-  const title = d?.title || "Proposition";
+  const lang = d?.docLang ?? "fr";
+  const title =
+    d?.title || translate(lang, d?.status === "open" ? "Proposition" : "Proposition indisponible");
   const from = d?.seller?.name || "Mikado Deco";
   const description =
     d?.status === "open"
-      ? `Proposition de ${from}, à consulter et accepter en ligne.`
-      : "Cette proposition n'est plus disponible.";
+      ? translate(lang, "Proposition de {from}, à consulter et accepter en ligne.", { from })
+      : translate(lang, "Cette proposition n'est plus disponible.");
   return [
     { title },
     { name: "robots", content: "noindex, nofollow" },
@@ -72,7 +81,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       {
         status: share.status,
         from: "seller" in share ? share.seller?.name || null : null,
-        title: "Proposition indisponible",
+        title: null as string | null,
       },
       { status: share.status === "unknown" ? 404 : 410, headers: PRIVATE },
     );
@@ -87,7 +96,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   return data(
     {
       status: "open" as const,
-      title: `${share.number} · ${share.seller?.name || "Proposition"}`,
+      // Langue choisie par le bureau pour son client (13/12/2026).
+      docLang: share.state.language,
+      title: `${share.number} · ${share.seller?.name || translate(share.state.language, "Proposition")}`,
       number: share.number,
       publishedNumber: share.publishedNumber,
       issuedAt: share.issuedAt?.toISOString() ?? null,
@@ -162,6 +173,7 @@ const isFeedback = (r: object) =>
 
 export default function SharedQuote() {
   const d = useLoaderData<typeof loader>();
+  const { t } = useT();
   const result = useActionData<typeof clientAction>();
   const quote = d.status === "open" ? d.quote : null;
   const state = useMemo(() => (quote ? fromClientQuote(quote) : null), [quote]);
@@ -169,16 +181,16 @@ export default function SharedQuote() {
     return (
       <main className="shared-closed">
         <div className="error-card">
-        <h1>Proposition indisponible</h1>
+        <h1>{t("Proposition indisponible")}</h1>
         <p>
           {d.status === "expired"
-            ? "Ce lien a dépassé sa date de validité."
+            ? t("Ce lien a dépassé sa date de validité.")
             : d.status === "closed"
-              ? "Ce lien a été remplacé ou retiré."
-              : "Ce lien n'existe pas ou n'est plus valable."}{" "}
+              ? t("Ce lien a été remplacé ou retiré.")
+              : t("Ce lien n'existe pas ou n'est plus valable.")}{" "}
           {d.from
-            ? `Demandez un nouveau lien à ${d.from}.`
-            : "Demandez un nouveau lien à la personne qui vous l'a envoyé."}
+            ? t("Demandez un nouveau lien à {from}.", { from: d.from })
+            : t("Demandez un nouveau lien à la personne qui vous l'a envoyé.")}
         </p>
         </div>
       </main>

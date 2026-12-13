@@ -1,3 +1,4 @@
+import type { Lang } from "../i18n/core";
 import { createHash, randomBytes } from "node:crypto";
 import db from "../db.server";
 import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
@@ -275,10 +276,12 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
   let lines: AcceptedLine[] = [];
   let consumer = false;
+  let lang: Lang = "fr";
   try {
     const state = quoteSchema.parse(JSON.parse(revision.state));
     lines = acceptedLines(state, JSON.parse(choices));
     consumer = !state.customerVat.trim();
+    lang = state.language;
   } catch {
     lines = [];
   }
@@ -288,5 +291,5 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   } catch {
     seller = null;
   }
-  return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer };
+  return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer, lang };
 }

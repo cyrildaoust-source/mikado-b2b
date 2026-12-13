@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { orderAddressFields } from "../domain/order-address";
 import db from "../db.server";
-import { money } from "../domain/quote";
 import {
   CONFIRM_HOURS,
   CONFIRM_SECRET,
@@ -14,6 +13,7 @@ import { audit } from "./audit-log.server";
 import { checkAcceptance, recordAcceptance } from "./decision.server";
 import { appUrl, sendMail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
+import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
 import { hashToken, resolveShare } from "./share.server";
 
 /**
@@ -30,8 +30,6 @@ import { hashToken, resolveShare } from "./share.server";
 const NO_EMAIL =
   "Votre adresse e-mail ne figure pas sur cette proposition : l'accord ferme en ligne demande de la confirmer. Demandez à votre interlocuteur de l'ajouter, ou donnez votre accord de principe avec « Envoyer une remarque sans accepter ».";
 
-const when = (d: Date) =>
-  d.toLocaleString("fr-BE", { timeZone: "Europe/Brussels", dateStyle: "long", timeStyle: "short" });
 
 /** Adresse masquée à laquelle le lien partira, ou null si la proposition n'en a pas. */
 export function confirmTarget(email: string) {
@@ -49,9 +47,13 @@ export async function requestAcceptance(
   now = new Date(),
 ) {
   const { share, input } = await checkAcceptance(token, raw);
-  if (share.quoteStatus !== "draft") throw Error("Cette proposition a déjà reçu une réponse.");
+  // Messages et e-mail dans la langue du client (13/12/2026).
+  const lang: Lang = share.state.language ?? "fr";
+  const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
+  const when = (d: Date) => formatStamp(lang, d);
+  if (share.quoteStatus !== "draft") throw Error(t("Cette proposition a déjà reçu une réponse."));
   const email = share.state.email.trim();
-  if (!email) throw Error(NO_EMAIL);
+  if (!email) throw Error(t(NO_EMAIL));
   const since = new Date(now.getTime() - REQUEST_WINDOW_MINUTES * 60_000);
   const recent = await db.acceptanceRequest.count({
     where: { shareId: share.shareId, createdAt: { gt: since } },
@@ -59,7 +61,10 @@ export async function requestAcceptance(
   if (recent >= MAX_REQUESTS) {
     await audit({ kind: "accept.request.limited", ref: share.quoteId, detail: { share: share.shareId } });
     throw Error(
-      `Trop de demandes de confirmation pour cette proposition. Réessayez dans une heure, ou cherchez le message déjà envoyé à ${maskEmail(email)} (pensez aux indésirables).`,
+      t(
+        "Trop de demandes de confirmation pour cette proposition. Réessayez dans une heure, ou cherchez le message déjà envoyé à {to} (pensez aux indésirables).",
+        { to: maskEmail(email) },
+      ),
     );
   }
   const secret = randomBytes(32).toString("base64url");
@@ -101,28 +106,38 @@ export async function requestAcceptance(
     to: [email],
     fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
     ...(share.seller?.email ? { replyTo: share.seller.email } : {}),
-    subject: `Confirmez votre accord · ${share.number}`,
+    subject: `${t("Confirmez votre accord")} · ${share.number}`,
     idempotencyKey: `accept-request-${req.id}`,
     tag: `accept-request-${req.id}`,
     ...renderMail({
       ...(share.seller?.kind === "firm" ? { sender: { name: share.seller.name, email: share.seller.email } } : {}),
-      preheader: `Un clic pour confirmer votre accord sur la proposition de ${from}.`,
+      lang,
+      preheader: t("Un clic pour confirmer votre accord sur la proposition de {from}.", { from }),
       meta: [share.number],
-      title: "Confirmez votre accord.",
-      lead: `Une demande d'accord ferme a été faite au nom de ${who} sur la proposition de ${from}. Elle n'est enregistrée qu'après votre confirmation.`,
+      title: t("Confirmez votre accord."),
+      lead: t(
+        "Une demande d'accord ferme a été faite au nom de {who} sur la proposition de {from}. Elle n'est enregistrée qu'après votre confirmation.",
+        { who, from },
+      ),
       blocks: [
         {
           kind: "rows",
           rows: [
-            { label: "Proposition de", value: from },
-            { label: "Référence", value: `${share.number} · révision R${share.publishedNumber}` },
-            { label: "Accord au nom de", value: who },
+            { label: t("Proposition de"), value: from },
+            {
+              label: t("Référence"),
+              value: `${share.number} · ${t("révision R{v}", { v: share.publishedNumber })}`,
+            },
+            { label: t("Accord au nom de"), value: who },
           ],
         },
-        { kind: "button", label: "Confirmer mon accord", href },
+        { kind: "button", label: t("Confirmer mon accord"), href },
         {
           kind: "note",
-          text: `Ce lien est valable jusqu'au ${when(expiresAt)} (heure de Bruxelles), pour une seule confirmation. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : rien n'est engagé.`,
+          text: t(
+            "Ce lien est valable jusqu'au {date} (heure de Bruxelles), pour une seule confirmation. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : rien n'est engagé.",
+            { date: when(expiresAt) },
+          ),
         },
       ],
     }),
@@ -136,7 +151,7 @@ export async function requestAcceptance(
     // Le secret n'est parti nulle part : la demande est close tout de suite.
     await db.acceptanceRequest.update({ where: { id: req.id }, data: { usedAt: now } });
     throw Error(
-      `Le message de confirmation n'a pas pu partir. Réessayez dans quelques minutes ou contactez ${from}.`,
+      t("Le message de confirmation n'a pas pu partir. Réessayez dans quelques minutes ou contactez {from}.", { from }),
     );
   }
   return { sentTo: maskEmail(email), expiresAt: expiresAt.toISOString(), hours: CONFIRM_HOURS };
@@ -144,7 +159,15 @@ export async function requestAcceptance(
 
 type Peek =
   | { status: "invalid" | "closed" | "used" | "expired" | "changed" }
-  | { status: "ready"; name: string; gross: string; number: string; from: string; consumer: boolean };
+  | {
+      status: "ready";
+      name: string;
+      gross: string;
+      number: string;
+      from: string;
+      consumer: boolean;
+      lang: Lang;
+    };
 
 /** Lecture seule, pour la page ouverte depuis le message : n'engage rien. */
 export async function peekConfirmation(token: string, secret: string): Promise<Peek> {
@@ -158,10 +181,12 @@ export async function peekConfirmation(token: string, secret: string): Promise<P
   if (req.revisionId !== share.revisionId || share.quoteStatus !== "draft") return { status: "changed" };
   try {
     const { input, f } = await checkAcceptance(token, JSON.parse(req.payload));
+    const lang: Lang = share.state.language ?? "fr";
     return {
       status: "ready",
+      lang,
       name: `${input.firstName} ${input.lastName}`,
-      gross: `${money(f.gross)} TVAC`,
+      gross: `${formatMoney(lang, f.gross)} ${translate(lang, "TVAC")}`,
       number: share.number,
       from: share.seller?.name || "Mikado Deco",
       // Particulier : droit de rétractation sauf sur mesure (textes du 12/12/2026).

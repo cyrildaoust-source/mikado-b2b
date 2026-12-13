@@ -27,9 +27,13 @@ const SOCIETE = new Set([
   "app/routes/premier-acces.tsx",
   "app/components/LegacyQuoteDocument.tsx",
   "app/components/QuoteDocument.tsx",
+  // Traductions (13/12/2026) : chaque entrée reprend un texte français déjà
+  // contrôlé ici dans son fichier d'origine.
+  "app/i18n/nl.ts",
+  "app/i18n/en.ts",
 ]);
 const ADMIS =
-  /factur|conditions générales|équipe (de )?Mikado Deco|ompte Mikado Deco|Compte de la boutique|[Rr]éservée? à Mikado Deco|chez Mikado Deco|\(Mikado Deco\)|seller\?\.name|architect\?\.name|Rue du Doyenné|v !== "Mikado Deco"|<h2>Mikado Deco<\/h2>|de Mikado Deco\.$|Mikado Deco n'y apparaît pas|: "Mikado Deco";$|^Mikado Deco le \{|de Mikado Deco : ils voient|l'outil par Mikado Deco|ou Mikado Deco, est prévenue|Mikado Deco suit/i;
+  /factur|conditions générales|équipe (de )?Mikado Deco|ompte Mikado Deco|Compte de la boutique|[Rr]éservée? à Mikado Deco|chez Mikado Deco|\(Mikado Deco\)|seller\?\.name|architect\?\.name|Rue du Doyenné|v !== "Mikado Deco"|<h2>Mikado Deco<\/h2>|de Mikado Deco\.$|Mikado Deco n'y apparaît pas|: "Mikado Deco";$|^Mikado Deco le \{|de Mikado Deco : ils voient|l'outil par Mikado Deco|ou Mikado Deco, est prévenue|Mikado Deco suit|les \{link\} de Mikado Deco\./i;
 
 function* files(dir: string): Generator<string> {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

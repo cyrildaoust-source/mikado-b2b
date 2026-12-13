@@ -11,6 +11,7 @@
  *   d'autre que le délai publié »).
  * - Sinon, rien. Jamais d'« En stock ».
  */
+import { translate, type Lang } from "../i18n/core";
 import {
   addWorkingDays,
   parseLeadTime,
@@ -187,12 +188,21 @@ export function deliveryWindow(from: string, to: string) {
  * une date (la date dépend du jour où le client paie son acompte), et « à
  * confirmer » dès qu'un produit retenu n'a pas de délai connu.
  */
-export function clientLeadText(d: DeliveryEstimate | null): string {
+export function clientLeadText(d: DeliveryEstimate | null, lang: Lang = "fr"): string {
+  const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   if (!d || d.kind === "onRequest" || d.missing > 0)
-    return "À confirmer à la commande, selon les délais des fabricants.";
+    return t("À confirmer à la commande, selon les délais des fabricants.");
   const weeks = (n: number) => Math.max(1, Math.ceil(n / 5));
   const a = weeks(d.min),
     b = weeks(d.max);
-  const span = a === b ? `${b} semaine${b > 1 ? "s" : ""}` : `${a} à ${b} semaines`;
-  return `Environ ${span} après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.`;
+  const span =
+    a === b
+      ? b > 1
+        ? t("{n} semaines", { n: b })
+        : t("{n} semaine", { n: b })
+      : t("{a} à {b} semaines", { a, b });
+  return t(
+    "Environ {span} après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.",
+    { span },
+  );
 }

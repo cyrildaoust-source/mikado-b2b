@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { expandLine } from "./lot";
+import { LANGS, translate, type Lang } from "../i18n/core";
 export { expandLine, isLot } from "./lot";
 const text = z.string().max(4000);
 const cent = z.number().int().min(0).max(1000000000000);
@@ -30,15 +31,16 @@ export type DeliveryAccess = z.infer<typeof accessSchema>;
  * Accès au lieu de livraison, en lignes lisibles pour le client, le PDF et le
  * poseur. Vide si rien n'est renseigné.
  */
-export function accessLines(a: DeliveryAccess | undefined): string[] {
+export function accessLines(a: DeliveryAccess | undefined, lang: Lang = "fr"): string[] {
   if (!a) return [];
-  const yn = (v: string, yes: string, no: string) => (v === "yes" ? yes : v === "no" ? no : "");
+  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
+  const yn = (v: string, yes: string, no: string) => (v === "yes" ? t(yes) : v === "no" ? t(no) : "");
   return [
-    a.floor.trim() && `Étage : ${a.floor.trim()}`,
+    a.floor.trim() && t("Étage : {v}", { v: a.floor.trim() }),
     yn(a.lift, "Ascenseur : oui", "Ascenseur : non"),
     yn(a.hoist, "Monte-meubles : nécessaire", "Monte-meubles : non nécessaire"),
-    a.parking.trim() && `Stationnement : ${a.parking.trim()}`,
-    a.hours.trim() && `Horaires : ${a.hours.trim()}`,
+    a.parking.trim() && t("Stationnement : {v}", { v: a.parking.trim() }),
+    a.hours.trim() && t("Horaires : {v}", { v: a.hours.trim() }),
     a.notes.trim(),
   ].filter((l): l is string => Boolean(l));
 }
@@ -119,6 +121,9 @@ export const lineSchema = baseLine.extend({
 export const quoteSchema = z
   .object({
     schemaVersion: z.union([z.literal(1), z.literal(2)]).default(1),
+    // Langue du client (13/12/2026) : celle de sa page, du PDF et des e-mails
+    // qu'il reçoit. Choisie par le bureau ; le français sur les anciens devis.
+    language: z.enum(LANGS).default("fr"),
     taxPolicy: z.enum(["historical", "BE21"]).default("historical"),
     payment: z
       .enum([
@@ -278,7 +283,7 @@ export const quoteSchema = z
     const base = chargeBase(s);
     return {
       ...s,
-      terms: paymentText(s.payment, s.depositPercent, s.terms),
+      terms: paymentText(s.payment, s.depositPercent, s.terms, s.language),
       depositPercent:
         s.payment === "full"
           ? 100
@@ -292,7 +297,7 @@ export const quoteSchema = z
           ? e
           : {
               ...e,
-              name: e.deliveryFee ? deliveryFeeLabel(e.chargePercent) : e.name,
+              name: e.deliveryFee ? deliveryFeeLabel(e.chargePercent, s.language) : e.name,
               variantId: null,
               qty: 1,
               discount: 0,
@@ -731,6 +736,37 @@ export function endOfBrusselsDay(ymd: string): Date {
   t = guess - offset(t);
   return new Date(t);
 }
+/** Remarque posée sur un nouveau devis. */
+export const DEFAULT_NOTE =
+  "Les alternatives non retenues sont exclues du total. Les options sont présentées séparément.";
+/** Textes posés par l'outil (et non écrits par le bureau) : traduits pour le client. */
+const STOCK_TEXTS = [DEFAULT_NOTE, "À confirmer", "À convenir à la commande", "Produits"];
+
+/**
+ * Devis tel que son client le lit (13/12/2026) : les textes posés par l'outil
+ * (remarque par défaut, « À confirmer », conditions de paiement, libellé de la
+ * livraison) passent dans la langue du client. Le texte écrit par le bureau
+ * reste tel quel : il l'écrit dans la langue de son client.
+ */
+export function inClientLanguage(s: QuoteState): QuoteState {
+  const lang = s.language ?? "fr";
+  if (lang === "fr") return s;
+  const stock = (v: string) => (STOCK_TEXTS.includes(v.trim()) ? translate(lang, v.trim()) : v);
+  return {
+    ...s,
+    note: stock(s.note),
+    delivery: stock(s.delivery),
+    terms:
+      s.payment === "custom" || s.payment === "legacy"
+        ? stock(s.terms)
+        : paymentText(s.payment, s.depositPercent, s.terms, lang),
+    groups: s.groups.map((g) => ({ ...g, section: stock(g.section || "Produits") })),
+    extras: s.extras.map((e) =>
+      e.deliveryFee ? { ...e, name: deliveryFeeLabel(e.chargePercent, lang) } : e,
+    ),
+  };
+}
+
 export function emptyQuote(_taxesIncluded = false): QuoteState {
   return quoteSchema.parse({
     schemaVersion: 2,
@@ -750,7 +786,7 @@ export function emptyQuote(_taxesIncluded = false): QuoteState {
     depositPercent: null,
     delivery: "À confirmer",
     access: accessSchema.parse({}),
-    note: "Les alternatives non retenues sont exclues du total. Les options sont présentées séparément.",
+    note: DEFAULT_NOTE,
     currency: "EUR",
     taxesIncluded: false,
     groups: [],
@@ -912,25 +948,31 @@ export function clientView(s: QuoteState): QuoteState {
   });
 }
 
-export function paymentText(mode: string, percent: number | null, custom = "") {
+export function paymentText(mode: string, percent: number | null, custom = "", lang: Lang = "fr") {
+  const t = (src: string, v?: Record<string, number>) => translate(lang, src, v);
   if (mode === "deposit")
-    return `Acompte de ${percent ?? 0} % à la commande, solde de ${100 - (percent ?? 0)} % avant livraison`;
+    return t("Acompte de {p} % à la commande, solde de {rest} % avant livraison", {
+      p: percent ?? 0,
+      rest: 100 - (percent ?? 0),
+    });
   if (mode === "installments")
-    return "30 % d’acompte à la commande, 50 % avant livraison et 20 % après livraison";
-  if (mode === "full") return "Paiement intégral à la commande";
-  if (mode === "cash") return "Paiement comptant";
-  if (mode === "unspecified") return "À convenir à la commande";
+    return t("30 % d’acompte à la commande, 50 % avant livraison et 20 % après livraison");
+  if (mode === "full") return t("Paiement intégral à la commande");
+  if (mode === "cash") return t("Paiement comptant");
+  if (mode === "unspecified") return t("À convenir à la commande");
   return custom;
 }
-export function paymentSchedule(s: QuoteState, gross: number) {
+/** Échéances de paiement ; libellés dans la langue `lang` (celle du client par défaut). */
+export function paymentSchedule(s: QuoteState, gross: number, lang: Lang = s.language ?? "fr") {
+  const t = (src: string, v?: Record<string, number>) => translate(lang, src, v);
   if (s.payment === "installments") {
     const deposit = Math.round(gross * 0.3),
       beforeDelivery = Math.round(gross * 0.5);
     return [
-      { label: "Acompte à la commande · 30 %", amount: deposit },
-      { label: "Avant livraison · 50 %", amount: beforeDelivery },
+      { label: t("Acompte à la commande · 30 %"), amount: deposit },
+      { label: t("Avant livraison · 50 %"), amount: beforeDelivery },
       {
-        label: "Après livraison · 20 %",
+        label: t("Après livraison · 20 %"),
         amount: gross - deposit - beforeDelivery,
       },
     ];
@@ -938,9 +980,9 @@ export function paymentSchedule(s: QuoteState, gross: number) {
   if (s.depositPercent !== null) {
     const deposit = Math.round((gross * s.depositPercent) / 100);
     return [
-      { label: `Acompte · ${s.depositPercent} %`, amount: deposit },
+      { label: t("Acompte · {p} %", { p: s.depositPercent }), amount: deposit },
       {
-        label: "Solde avant livraison",
+        label: t("Solde avant livraison"),
         amount: gross - deposit,
       },
     ];
@@ -1077,10 +1119,11 @@ export const DELIVERY_OPTIONS = [
 export const DELIVERY_PERCENT = 5;
 
 /** Libellé d'une ligne de livraison d'après son taux ; un ancien taux garde le libellé avec installation. */
-export function deliveryFeeLabel(percent: number | null | undefined): string {
-  return (
+export function deliveryFeeLabel(percent: number | null | undefined, lang: Lang = "fr"): string {
+  return translate(
+    lang,
     DELIVERY_OPTIONS.find((o) => o.percent === percent)?.label ??
-    DELIVERY_OPTIONS[0].label
+      DELIVERY_OPTIONS[0].label,
   );
 }
 

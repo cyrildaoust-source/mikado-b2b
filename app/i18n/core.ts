@@ -1,0 +1,116 @@
+/**
+ * Traduction de Mikado Pro (13/12/2026) : français, néerlandais (de Belgique)
+ * et anglais. Le texte français du code sert de clé : `t("Télécharger le PDF")`
+ * affiche ce texte en français, et sa traduction en néerlandais ou en anglais
+ * quand le dictionnaire la connaît. Une clé absente retombe sur le français ;
+ * `tests/i18n.test.ts` vérifie que toutes les clés du code sont traduites.
+ *
+ * Les variables s'écrivent entre accolades : `t("Prix garantis jusqu'au {date}",
+ * { date })`. Le dictionnaire garde les mêmes noms de variables.
+ */
+import { nl } from "./nl";
+import { en } from "./en";
+
+export const LANGS = ["fr", "nl", "en"] as const;
+export type Lang = (typeof LANGS)[number];
+export const DEFAULT_LANG: Lang = "fr";
+
+/** Nom de chaque langue dans sa propre langue, pour le sélecteur. */
+export const LANG_NAMES: Record<Lang, string> = {
+  fr: "Français",
+  nl: "Nederlands",
+  en: "English",
+};
+export const LANG_SHORT: Record<Lang, string> = { fr: "FR", nl: "NL", en: "EN" };
+
+/** Locale Intl de chaque langue : dates et nombres à la belge. */
+export const INTL: Record<Lang, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-GB" };
+/** Montants en euros : « 1 234,50 € », « € 1.234,50 », « €1,234.50 ». */
+const MONEY_INTL: Record<Lang, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-IE" };
+
+export const DICTIONARIES: Record<Exclude<Lang, "fr">, Record<string, string>> = { nl, en };
+
+export function isLang(v: unknown): v is Lang {
+  return typeof v === "string" && (LANGS as readonly string[]).includes(v);
+}
+export function asLang(v: unknown, fallback: Lang = DEFAULT_LANG): Lang {
+  return isLang(v) ? v : fallback;
+}
+
+export type Vars = Record<string, string | number>;
+
+function fill(text: string, vars?: Vars) {
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (all, k: string) =>
+    k in vars ? String(vars[k]) : all,
+  );
+}
+
+/** Texte français `src` dans la langue `lang`, variables remplies. */
+export function translate(lang: Lang, src: string, vars?: Vars): string {
+  const text = lang === "fr" ? src : (DICTIONARIES[lang][src] ?? src);
+  return fill(text, vars);
+}
+
+/** Traducteur lié à une langue, pour le serveur (e-mails, PDF). */
+export function translator(lang: Lang) {
+  const t = (src: string, vars?: Vars) => translate(lang, src, vars);
+  return Object.assign(t, { lang });
+}
+export type T = ReturnType<typeof translator>;
+
+/** Le pluriel le plus simple : « 1 produit », « 2 produits ». */
+export function plural(n: number, one: string, many: string) {
+  return Math.abs(n) === 1 ? one : many;
+}
+
+export function formatMoney(lang: Lang, cents: number) {
+  return new Intl.NumberFormat(MONEY_INTL[lang], {
+    style: "currency",
+    currency: "EUR",
+  }).format(cents / 100);
+}
+
+const BRUSSELS = "Europe/Brussels";
+/** « 13 décembre 2026 », « 13 december 2026 », « 13 December 2026 ». */
+export function formatLongDate(lang: Lang, d: string | Date) {
+  return new Date(d).toLocaleDateString(INTL[lang], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: BRUSSELS,
+  });
+}
+/** Date et heure longues, heure de Bruxelles. */
+export function formatStamp(lang: Lang, d: string | Date) {
+  return new Date(d).toLocaleString(INTL[lang], {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: BRUSSELS,
+  });
+}
+/** « 13/12/2026 ». */
+export function formatShortDate(lang: Lang, d: string | Date) {
+  return new Date(d).toLocaleDateString(INTL[lang], {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: BRUSSELS,
+  });
+}
+/** « a, b et c », « a, b en c », « a, b and c ». */
+export function formatList(lang: Lang, items: readonly string[]) {
+  return new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(items);
+}
+
+/**
+ * Langue préférée d'après l'en-tête Accept-Language : la première des trois
+ * langues citée ; le français sinon.
+ */
+export function langFromAcceptLanguage(header: string | null | undefined): Lang {
+  for (const part of (header || "").split(",")) {
+    const code = part.split(";")[0].trim().slice(0, 2).toLowerCase();
+    if (isLang(code)) return code;
+  }
+  return DEFAULT_LANG;
+}

@@ -1,8 +1,9 @@
 import type { Seller } from "./seller";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { lineTotal, money, type QuoteState } from "./quote";
+import { lineTotal, type QuoteState } from "./quote";
 import { applyChoices, type Choices } from "./proposal";
 import { SALES_TERMS_URL } from "./legal";
+import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
 
 /**
  * PDF signé : le PDF figé de la révision, suivi d'une page « Acceptation du
@@ -17,12 +18,16 @@ import { SALES_TERMS_URL } from "./legal";
  */
 export const LEGAL_TEXTS_SINCE = new Date("2026-12-12T21:00:00Z");
 
-export function acceptanceTexts(r: Pick<AcceptanceRecord, "acceptedAt" | "seller" | "consumer">) {
+export function acceptanceTexts(
+  r: Pick<AcceptanceRecord, "acceptedAt" | "seller" | "consumer" | "lang">,
+) {
+  // Les cases telles que le client les a lues : dans la langue de sa page.
+  const t = (src: string, v?: Record<string, string>) => translate(r.lang ?? "fr", src, v);
   const old = {
-    terms: "J'accepte les conditions générales de vente de Mikado Deco.",
-    firm: "Je confirme que ma commande est ferme et ne peut être ni annulée ni modifiée.",
+    terms: t("J'accepte les conditions générales de vente de Mikado Deco."),
+    firm: t("Je confirme que ma commande est ferme et ne peut être ni annulée ni modifiée."),
     note: "",
-    link: `Conditions générales de vente : ${SALES_TERMS_URL}`,
+    link: t("Conditions générales de vente : {url}", { url: SALES_TERMS_URL }),
   };
   if (r.acceptedAt < LEGAL_TEXTS_SINCE) return old;
   const firm = r.seller?.kind === "firm";
@@ -31,19 +36,19 @@ export function acceptanceTexts(r: Pick<AcceptanceRecord, "acceptedAt" | "seller
     terms: !firm
       ? old.terms
       : r.seller?.termsUrl
-        ? `J'accepte les conditions de vente de ${name}.`
-        : `J'accepte les conditions de vente de ${name} indiquées dans cette proposition.`,
+        ? t("J'accepte les conditions de vente de {from}.", { from: name })
+        : t("J'accepte les conditions de vente de {from} indiquées dans cette proposition.", { from: name }),
     firm: r.consumer
-      ? "Je confirme ma commande. Je sais que les articles fabriqués à ma demande (sur mesure, tissu ou finition choisis) ne peuvent être ni annulés ni repris."
+      ? t("Je confirme ma commande. Je sais que les articles fabriqués à ma demande (sur mesure, tissu ou finition choisis) ne peuvent être ni annulés ni repris.")
       : old.firm,
     note: r.consumer
-      ? `Pour les autres articles, droit de rétractation de 14 jours après la livraison, par écrit à ${name}.`
+      ? t("Pour les autres articles, droit de rétractation de 14 jours après la livraison, par écrit à {from}.", { from: name })
       : "",
     link: !firm
       ? old.link
       : r.seller?.termsUrl
-        ? `Conditions de vente : ${r.seller.termsUrl}`
-        : "Conditions de vente : celles indiquées dans la proposition.",
+        ? t("Conditions de vente : {url}", { url: r.seller.termsUrl })
+        : t("Conditions de vente : celles indiquées dans la proposition."),
   };
 }
 
@@ -76,6 +81,8 @@ export type AcceptanceRecord = {
   issuedAt?: Date | null;
   /** Copie diffusée par le lien : sans IP (constat 24). */
   shared?: boolean;
+  /** Langue du client (13/12/2026) : celle de sa page d'acceptation. */
+  lang?: Lang;
 };
 
 /** Montants au prix pro d'une commande directe, s'ils sont lisibles. */
@@ -90,12 +97,6 @@ function proAmounts(raw: string | null | undefined) {
   }
 }
 
-const when = (d: Date) =>
-  new Intl.DateTimeFormat("fr-BE", {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "Europe/Brussels",
-  }).format(d);
 
 /** Les polices standard du PDF ne savent écrire que le jeu WinAnsi. */
 function encodable(font: PDFFont, text: string) {
@@ -128,6 +129,11 @@ function wrap(font: PDFFont, size: number, text: string, width: number) {
 }
 
 export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
+  // Commande directe : l'architecte, en français. Accord du client : sa langue.
+  const lang: Lang = r.direct ? "fr" : (r.lang ?? "fr");
+  const tr = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
+  const when = (d: Date) => formatStamp(lang, d);
+  const money = (c: number) => formatMoney(lang, c);
   const pdf = await PDFDocument.load(bytes);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -217,12 +223,14 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   const selection = (title: string) => {
     if (!r.lines?.length) return;
     text(title, { font: bold, size: 11, gap: 4 });
-    ({ page, y } = drawAcceptedLines(pdf, page, y, r.lines, { regular, bold }));
+    ({ page, y } = drawAcceptedLines(pdf, page, y, r.lines, { regular, bold }, lang));
     y -= 8;
   };
   const annex = () =>
     text(
-      `Annexe : la proposition initiale R${r.version}${r.issuedAt ? ` émise le ${when(r.issuedAt)}` : ""} suit, pour mémoire. Seule la sélection ci-dessus est acceptée.`,
+      r.issuedAt
+        ? tr("Annexe : la proposition initiale R{v} émise le {date} suit, pour mémoire. Seule la sélection ci-dessus est acceptée.", { v: r.version, date: when(r.issuedAt) })
+        : tr("Annexe : la proposition initiale R{v} suit, pour mémoire. Seule la sélection ci-dessus est acceptée.", { v: r.version }),
       { size: 9, color: muted, gap: 10 },
     );
   const finish = async () => {
@@ -268,13 +276,13 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     return finish();
   }
 
-  text("Acceptation du devis", { font: bold, size: 18, gap: 4 });
-  text(`${r.number} · révision R${r.version}`, { color: muted, gap: 18 });
+  text(tr("Acceptation du devis"), { font: bold, size: 18, gap: 4 });
+  text(`${r.number} · ${tr("révision R{v}", { v: r.version })}`, { color: muted, gap: 18 });
 
   const name = `${r.clientFirstName} ${r.clientLastName}`.trim();
-  text(`Accepté en ligne par ${name} le ${when(r.acceptedAt)}.`, { gap: 14 });
+  text(tr("Accepté en ligne par {name} le {date}.", { name, date: when(r.acceptedAt) }), { gap: 14 });
 
-  text("Cases cochées par le client avant d'accepter", {
+  text(tr("Cases cochées par le client avant d'accepter"), {
     font: bold,
     size: 11,
     gap: 4,
@@ -289,20 +297,20 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     gap: 16,
   });
 
-  selection("Sélection acceptée");
-  text("Montants acceptés", { font: bold, size: 11, gap: 4 });
-  row("Total HTVA", money(r.net));
-  row("TVA", money(r.tax));
-  row("Total TVAC", money(r.gross));
+  selection(tr("Sélection acceptée"));
+  text(tr("Montants acceptés"), { font: bold, size: 11, gap: 4 });
+  row(tr("Total HTVA"), money(r.net));
+  row(tr("TVA"), money(r.tax));
+  row(tr("Total TVAC"), money(r.gross));
   y -= 10;
 
   if (r.remark) {
-    text("Remarque du client", { font: bold, size: 11, gap: 2 });
+    text(tr("Remarque du client"), { font: bold, size: 11, gap: 2 });
     text(r.remark, { gap: 14 });
   }
   if (r.architectName && r.architectSignedAt)
     text(
-      `Contresigné par ${r.architectName} le ${when(r.architectSignedAt)}.`,
+      tr("Contresigné par {name} le {date}.", { name: r.architectName, date: when(r.architectSignedAt) }),
       {
         gap: 14,
       },
@@ -312,8 +320,8 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   // Constat 24 : la copie diffusée par le lien ne porte pas l'IP ; la preuve
   // technique reste en base, à l'accès de Mikado Deco et de l'architecte.
   const trace = [
-    `Heure de l'accord : ${r.acceptedAt.toISOString()} (UTC)`,
-    r.acceptedIp && !r.shared ? `Adresse IP : ${r.acceptedIp}` : "",
+    tr("Heure de l'accord : {iso} (UTC)", { iso: r.acceptedAt.toISOString() }),
+    r.acceptedIp && !r.shared ? tr("Adresse IP : {ip}", { ip: r.acceptedIp }) : "",
   ].filter(Boolean);
   y = Math.min(y, 90);
   for (const t of trace) text(t, { size: 8.5, color: muted });
@@ -365,14 +373,17 @@ export function drawAcceptedLines(
   y: number,
   lines: AcceptedLine[],
   fonts: { regular: PDFFont; bold: PDFFont },
+  lang: Lang = "fr",
 ) {
+  const tr = (src: string) => translate(lang, src);
+  const money = (c: number) => formatMoney(lang, c);
   const left = 56;
   const right = page.getWidth() - 56;
   const ink = rgb(0.1, 0.1, 0.1);
   const muted = rgb(0.42, 0.42, 0.42);
   let p = page;
   const head = () => {
-    for (const [label, x, align] of [["Article", left, "l"], ["Qté", right - 150, "r"], ["TVA", right - 90, "r"], ["HTVA", right, "r"]] as const) {
+    for (const [label, x, align] of [[tr("Article"), left, "l"], [tr("Qté"), right - 150, "r"], [tr("TVA"), right - 90, "r"], [tr("HTVA"), right, "r"]] as const) {
       const w = fonts.bold.widthOfTextAtSize(label, 9);
       p.drawText(label, { x: align === "r" ? x - w : x, y, size: 9, font: fonts.bold, color: muted });
     }
@@ -385,7 +396,7 @@ export function drawAcceptedLines(
       y = p.getHeight() - 70;
       head();
     }
-    const label = encodable(fonts.regular, `${l.section} · ${l.name}`);
+    const label = encodable(fonts.regular, `${tr(l.section)} · ${l.name}`);
     const wrapped = wrap(fonts.regular, 9.5, label, right - left - 170);
     wrapped.forEach((t, i) => p.drawText(t, { x: left, y: y - i * 12, size: 9.5, font: fonts.regular, color: ink }));
     const cells: [string, number][] = [
@@ -399,7 +410,7 @@ export function drawAcceptedLines(
     }
     y -= 12 * wrapped.length;
     if (l.sku) {
-      p.drawText(encodable(fonts.regular, `Réf. ${l.sku}`), { x: left, y, size: 8, font: fonts.regular, color: muted });
+      p.drawText(encodable(fonts.regular, `${tr("Réf.")} ${l.sku}`), { x: left, y, size: 8, font: fonts.regular, color: muted });
       y -= 11;
     }
     y -= 4;

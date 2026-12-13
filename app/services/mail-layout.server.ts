@@ -26,6 +26,8 @@ export type MailBlock =
   | { kind: "note"; text: string };
 
 export type MailContent = {
+  /** Langue du message (attribut lang du HTML) ; le français par défaut. */
+  lang?: "fr" | "nl" | "en";
   /** Texte d'aperçu affiché par la boîte de réception après l'objet. */
   preheader: string;
   /** En haut à droite : référence du devis, nom du bureau… */
@@ -114,7 +116,7 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
 export function renderMailHtml(c: MailContent): string {
   const meta = (c.meta ?? []).filter((m): m is string => Boolean(m)).map(html).join("<br>");
   return `<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(c.title)}</title>
+<html lang="${c.lang ?? "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(c.title)}</title>
 <style>@media (max-width:620px){.mk-card{width:100%!important}.mk-pad{padding-left:24px!important;padding-right:24px!important}.mk-h{font-size:26px!important}}</style>
 </head><body style="margin:0;padding:0;background:#f1f1ef;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(c.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>

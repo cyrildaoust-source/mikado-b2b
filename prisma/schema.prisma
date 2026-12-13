@@ -170,6 +170,9 @@ model User {
   active             Boolean             @default(true)
   createdAt          DateTime            @default(now())
   lastLoginAt        DateTime?
+  /// Langue de l'interface (fr, nl, en), choisie dans le sélecteur (13/12/2026).
+  /// Null : la langue du navigateur.
+  locale             String?
   /// Rattachement au bureau confirmé par Mikado Deco par un contact
   /// indépendant (audit, constat 61). Null : le compte prépare ses devis mais
   /// ne publie ni ne commande ni ne contresigne. Un collègue suit son bureau.

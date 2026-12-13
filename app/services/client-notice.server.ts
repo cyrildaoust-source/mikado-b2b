@@ -1,5 +1,6 @@
 import db from "../db.server";
-import { money, paymentSchedule, quoteSchema } from "../domain/quote";
+import { paymentSchedule, quoteSchema } from "../domain/quote";
+import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
 import type { Seller } from "../domain/seller";
 import type { Mail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
@@ -18,8 +19,6 @@ import { registerMail } from "./outbox.server";
 export type ClientEvent = "client-accepted" | "client-signed" | "client-reopened";
 
 
-const when = (d: Date) =>
-  d.toLocaleString("fr-BE", { timeZone: "Europe/Brussels", dateStyle: "long", timeStyle: "short" });
 
 async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail | null> {
   const d = await db.quoteDecision.findUnique({
@@ -36,17 +35,22 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   const to = parsed.success ? parsed.data.email.trim() : "";
   if (!to) return null;
   const seller: Seller | null = d.revision.documentMeta ? JSON.parse(d.revision.documentMeta) : null;
+  // Dans la langue du client (13/12/2026).
+  const lang: Lang = parsed.success ? parsed.data.language : "fr";
+  const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
+  const when = (x: Date) => formatStamp(lang, x);
+  const money = (c: number) => formatMoney(lang, c);
   const from = seller?.name || "Mikado Deco";
   const project = parsed.success ? parsed.data.project : "";
-  const ref = `${d.quote.number || ""}${d.revision.publishedNumber ? ` · révision R${d.revision.publishedNumber}` : ""}`.replace(/^ · /, "");
+  const ref = `${d.quote.number || ""}${d.revision.publishedNumber ? ` · ${t("révision R{v}", { v: d.revision.publishedNumber })}` : ""}`.replace(/^ · /, "");
   const who = `${d.clientFirstName} ${d.clientLastName}`;
   const rows = [
-    { label: "Proposition de", value: from },
-    { label: "Projet", value: project },
-    ...(ref ? [{ label: "Référence", value: ref }] : []),
-    { label: "Accord donné par", value: who },
-    { label: "Accord enregistré le", value: `${when(d.acceptedAt)} (heure de Bruxelles)` },
-    { label: "Total", value: `${money(d.gross)}${parsed.success && parsed.data.vatFranchise ? "" : " TVAC"}`, strong: true },
+    { label: t("Proposition de"), value: from },
+    { label: t("Projet"), value: project },
+    ...(ref ? [{ label: t("Référence"), value: ref }] : []),
+    { label: t("Accord donné par"), value: who },
+    { label: t("Accord enregistré le"), value: t("{date} (heure de Bruxelles)", { date: when(d.acceptedAt) }) },
+    { label: t("Total"), value: `${money(d.gross)}${parsed.success && parsed.data.vatFranchise ? "" : ` ${t("TVAC")}`}`, strong: true },
   ];
   // Audit architecte du 12/12/2026 : le client sait combien verser et où.
   const first = parsed.success ? (paymentSchedule(parsed.data, d.gross)[0] ?? null) : null;
@@ -55,7 +59,14 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     .find(Boolean);
   if (first) {
     rows.push({ label: first.label, value: money(first.amount), strong: false });
-    if (iban) rows.push({ label: "Compte", value: `${iban} (${from}), référence ${d.quote.number || ""}`.replace(/, référence $/, ""), strong: false });
+    if (iban)
+      rows.push({
+        label: t("Compte"),
+        value: d.quote.number
+          ? t("{iban} ({from}), référence {ref}", { iban, from, ref: d.quote.number })
+          : `${iban} (${from})`,
+        strong: false,
+      });
   }
   const base = {
     to: [to],
@@ -68,19 +79,28 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     const pdf = await clientSignedPdf(d.quote, d.revision);
     return {
       ...base,
-      subject: `Votre accord est enregistré${d.quote.number ? ` · ${d.quote.number}` : ""}`,
+      subject: `${t("Votre accord est enregistré")}${d.quote.number ? ` · ${d.quote.number}` : ""}`,
       ...(pdf ? { attachments: [{ filename: pdf.name, content: pdf.bytes }] } : {}),
       ...renderMail({
         ...sender,
-        preheader: `Accord enregistré le ${when(d.acceptedAt)}. ${from} doit encore confirmer la commande.`,
+        lang,
+        preheader: t("Accord enregistré le {date}. {from} doit encore confirmer la commande.", {
+          date: when(d.acceptedAt),
+          from,
+        }),
         meta: [d.quote.number],
-        title: "Votre accord est enregistré.",
-        lead: `Voici le reçu de votre accord.${pdf ? " L’exemplaire signé est joint en PDF : gardez-le." : ""}`,
+        title: t("Votre accord est enregistré."),
+        lead: pdf
+          ? `${t("Voici le reçu de votre accord.")} ${t("L’exemplaire signé est joint en PDF : gardez-le.")}`
+          : t("Voici le reçu de votre accord."),
         blocks: [
           { kind: "rows", rows },
           {
             kind: "note",
-            text: `Prochaine étape : ${from} confirme la commande. Vous recevrez un message à ce moment-là. Pour toute question, répondez à cet e-mail.`,
+            text: t(
+              "Prochaine étape : {from} confirme la commande. Vous recevrez un message à ce moment-là. Pour toute question, répondez à cet e-mail.",
+              { from },
+            ),
           },
         ],
       }),
@@ -90,13 +110,17 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     if (!d.architectSignedAt) return null;
     return {
       ...base,
-      subject: `Commande confirmée${d.quote.number ? ` · ${d.quote.number}` : ""}`,
+      subject: `${t("Commande confirmée")}${d.quote.number ? ` · ${d.quote.number}` : ""}`,
       ...renderMail({
         ...sender,
-        preheader: `${from} a confirmé votre commande le ${when(d.architectSignedAt)}.`,
+        lang,
+        preheader: t("{from} a confirmé votre commande le {date}.", { from, date: when(d.architectSignedAt) }),
         meta: [d.quote.number],
-        title: "Votre commande est confirmée.",
-        lead: `${from} a confirmé le ${when(d.architectSignedAt)} la commande que vous avez acceptée.`,
+        title: t("Votre commande est confirmée."),
+        lead: t("{from} a confirmé le {date} la commande que vous avez acceptée.", {
+          from,
+          date: when(d.architectSignedAt),
+        }),
         blocks: [{ kind: "rows", rows }],
       }),
     };
@@ -104,13 +128,17 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   if (!d.reopenedAt) return null;
   return {
     ...base,
-    subject: `Proposition rouverte${d.quote.number ? ` · ${d.quote.number}` : ""}`,
+    subject: `${t("Proposition rouverte")}${d.quote.number ? ` · ${d.quote.number}` : ""}`,
     ...renderMail({
-        ...sender,
-      preheader: `${from} a rouvert la proposition pour la réviser.`,
+      ...sender,
+      lang,
+      preheader: t("{from} a rouvert la proposition pour la réviser.", { from }),
       meta: [d.quote.number],
-      title: "La proposition est rouverte.",
-      lead: `${from} a rouvert le ${when(d.reopenedAt)} la proposition que vous aviez acceptée, pour la réviser. Une nouvelle version vous sera proposée ; l’ancien lien ne permet plus d’accepter.`,
+      title: t("La proposition est rouverte."),
+      lead: t(
+        "{from} a rouvert le {date} la proposition que vous aviez acceptée, pour la réviser. Une nouvelle version vous sera proposée ; l’ancien lien ne permet plus d’accepter.",
+        { from, date: when(d.reopenedAt) },
+      ),
       blocks: [{ kind: "rows", rows }],
     }),
   };

@@ -20,8 +20,12 @@ import {
   ScrollRestoration,
   isRouteErrorResponse,
   useRouteError,
+  useMatches,
   useRouteLoaderData,
 } from "react-router";
+import { isLang, translate, type Lang } from "./i18n/core";
+import { requestLang } from "./i18n/lang.server";
+import { LangProvider } from "./i18n/react";
 import { isDemo } from "./services/context.server";
 import { isStandalone } from "./services/mode.server";
 import { pageTitle, APP_NAME } from "./domain/brand";
@@ -45,8 +49,22 @@ const STYLES = {
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss],
 };
 
-export async function loader(_: LoaderFunctionArgs) {
-  return { pro: isDemo() || isStandalone() };
+export async function loader({ request }: LoaderFunctionArgs) {
+  return { pro: isDemo() || isStandalone(), lang: await requestLang(request) };
+}
+
+/**
+ * Langue de la page : celle d'une page qui impose la sienne (la proposition
+ * d'un client, dans la langue choisie par le bureau), sinon celle du visiteur.
+ */
+function usePageLang(): Lang {
+  const root = useRouteLoaderData<typeof loader>("root");
+  const matches = useMatches();
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const d = matches[i].data as { docLang?: unknown } | undefined;
+    if (d && isLang(d.docLang)) return d.docLang;
+  }
+  return root?.lang ?? "fr";
 }
 
 // Vercel : une seule fonction pour toute l'app, assez longue et large pour le PDF
@@ -56,6 +74,7 @@ export const config = { maxDuration: 60, memory: 2048 };
 export default function App() {
   const pro = useRouteLoaderData<typeof loader>("root")?.pro ?? false;
   const nonce = useNonce();
+  const lang = usePageLang();
   useEffect(() => {
     if (document.getElementById("polaris-script")) return;
     // Outil pro : pas de composants Polaris, outil.css habille s-section et
@@ -68,7 +87,7 @@ export default function App() {
   }, [pro]);
   useEffect(() => (pro ? installSteadyButtons() : undefined), [pro]);
   return (
-    <html lang="fr">
+    <html lang={lang}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -95,7 +114,9 @@ export default function App() {
         <Links />
       </head>
       <body>
-        <Outlet />
+        <LangProvider lang={lang}>
+          <Outlet />
+        </LangProvider>
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
       </body>
@@ -112,13 +133,15 @@ export function ErrorBoundary() {
   const error = useRouteError();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const missing = status === 404 || status === 410;
+  const lang = useRouteLoaderData<typeof loader>("root")?.lang ?? "fr";
+  const t = (src: string, vars?: Record<string, string | number>) => translate(lang, src, vars);
   return (
-    <html lang="fr">
+    <html lang={lang}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
-        <title>{missing ? "Page introuvable" : "Erreur"} · Mikado Pro</title>
+        <title>{missing ? t("Page introuvable") : t("Erreur")} · Mikado Pro</title>
         {STYLES.pro.map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
@@ -127,17 +150,17 @@ export function ErrorBoundary() {
         <main className="workspace error-page">
           <div className="error-card">
             <p className="error-code">
-              {missing ? `Erreur ${status}` : "Erreur"}
+              {missing ? t("Erreur {status}", { status }) : t("Erreur")}
             </p>
-            <h1>{missing ? "Page introuvable" : "Une erreur est survenue"}</h1>
+            <h1>{missing ? t("Page introuvable") : t("Une erreur est survenue")}</h1>
             <p>
               {missing
-                ? "Cette adresse ne mène à aucune page. Le lien est peut-être incomplet."
-                : "Rechargez la page. Si le problème persiste, prévenez Mikado Pro."}
+                ? t("Cette adresse ne mène à aucune page. Le lien est peut-être incomplet.")
+                : t("Rechargez la page. Si le problème persiste, prévenez Mikado Pro.")}
             </p>
             <div className="error-actions">
               <a className="button primary" href="/app">
-                Ouvrir {APP_NAME}
+                {t("Ouvrir {app}", { app: APP_NAME })}
               </a>
             </div>
           </div>

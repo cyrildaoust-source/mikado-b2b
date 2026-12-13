@@ -4,6 +4,7 @@ import type { Seller } from "../domain/seller";
 import { audit } from "./audit-log.server";
 import { sendMail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
+import { translate } from "../i18n/core";
 import { markSent } from "./quotes.server";
 import { hashToken, markShareCopied } from "./share.server";
 
@@ -48,25 +49,31 @@ export async function sendShareToClient(
     : null;
   const from = seller?.name || "Mikado Deco";
   const message = String(raw.message ?? "").trim().slice(0, 2000);
-  const greeting = state.firstName.trim() ? `Bonjour ${state.firstName.trim()},` : "Bonjour,";
+  // E-mail dans la langue du client (13/12/2026).
+  const lang = state.language ?? "fr";
+  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
+  const greeting = state.firstName.trim()
+    ? t("Bonjour {name},", { name: state.firstName.trim() })
+    : t("Bonjour,");
   const res = await sendMail({
     to: [to],
     ...(seller?.kind === "firm" ? { fromName: from } : {}),
     ...(seller?.email ? { replyTo: seller.email } : {}),
-    subject: `Votre proposition · ${state.project}`,
+    subject: `${t("Votre proposition")} · ${state.project}`,
     tag: `share-send-${share.id}`,
     ...renderMail({
       ...(seller?.kind === "firm" ? { sender: { name: from, email: seller.email } } : {}),
-      preheader: `${from} vous envoie sa proposition pour ${state.project}.`,
+      lang,
+      preheader: t("{from} vous envoie sa proposition pour {project}.", { from, project: state.project }),
       meta: [share.quote.number],
       title: state.project,
-      lead: `${greeting} ${from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.`,
+      lead: `${greeting} ${t("{from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.", { from })}`,
       blocks: [
         ...(message ? [{ kind: "quote" as const, text: message, by: from }] : []),
-        { kind: "button" as const, label: "Voir la proposition", href: url },
+        { kind: "button" as const, label: t("Voir la proposition"), href: url },
         {
           kind: "note" as const,
-          text: `Pour toute question, répondez simplement à cet e-mail : il arrive chez ${from}.`,
+          text: t("Pour toute question, répondez simplement à cet e-mail : il arrive chez {from}.", { from }),
         },
       ],
     }),

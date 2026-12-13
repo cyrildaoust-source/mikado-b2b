@@ -14,6 +14,8 @@ import {
   peekConfirmation,
 } from "../services/acceptance-confirm.server";
 import { publicMessage } from "../services/errors.server";
+import { useT } from "../i18n/react";
+import { translate, type Lang } from "../i18n/core";
 
 /**
  * Constat 23 : page ouverte depuis le message envoyé au client. L'ouvrir ne
@@ -29,15 +31,19 @@ const PRIVATE = {
 
 export const headers: HeadersFunction = () => PRIVATE;
 
-export const meta = () => [
-  { title: "Confirmer votre accord" },
+export const meta = ({ data: d }: { data?: { docLang?: Lang } }) => [
+  { title: translate(d?.docLang ?? "fr", "Confirmer votre accord") },
   { name: "robots", content: "noindex, nofollow" },
 ];
 
 export async function loader({ params }: LoaderFunctionArgs) {
   const peek = await peekConfirmation(String(params.token), String(params.secret));
   return data(
-    { ...peek, back: `/d/${String(params.token)}` },
+    {
+      ...peek,
+      back: `/d/${String(params.token)}`,
+      ...(peek.status === "ready" ? { docLang: peek.lang } : {}),
+    },
     { status: peek.status === "ready" ? 200 : peek.status === "invalid" ? 404 : 410, headers: PRIVATE },
   );
 }
@@ -73,34 +79,35 @@ const CLOSED: Record<string, string> = {
 
 export default function ConfirmAcceptance() {
   const d = useLoaderData<typeof loader>();
+  const { t } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   if (d.status !== "ready")
     return (
       <main className="confirm-page">
-        <h1>Confirmation impossible</h1>
-        <p>{CLOSED[d.status]}</p>
+        <h1>{t("Confirmation impossible")}</h1>
+        <p>{t(CLOSED[d.status])}</p>
         {d.status !== "invalid" && (
           <p>
-            <a href={d.back}>Revenir à la proposition</a>
+            <a href={d.back}>{t("Revenir à la proposition")}</a>
           </p>
         )}
       </main>
     );
   return (
     <main className="confirm-page">
-      <h1>Confirmer votre accord</h1>
+      <h1>{t("Confirmer votre accord")}</h1>
       <p>
         {d.consumer
-          ? `Votre accord sera enregistré sur la proposition de ${d.from}. Les articles fabriqués à votre demande ne peuvent plus être annulés ; pour les autres, le droit de rétractation de 14 jours s'applique.`
-          : `Votre accord ferme sera enregistré sur la proposition de ${d.from}. La commande ne peut ensuite être ni annulée ni modifiée.`}
+          ? t("Votre accord sera enregistré sur la proposition de {from}. Les articles fabriqués à votre demande ne peuvent plus être annulés ; pour les autres, le droit de rétractation de 14 jours s'applique.", { from: d.from })
+          : t("Votre accord ferme sera enregistré sur la proposition de {from}. La commande ne peut ensuite être ni annulée ni modifiée.", { from: d.from })}
       </p>
       <dl>
-        <dt>Référence</dt>
+        <dt>{t("Référence")}</dt>
         <dd>{d.number}</dd>
-        <dt>Accord au nom de</dt>
+        <dt>{t("Accord au nom de")}</dt>
         <dd>{d.name}</dd>
-        <dt>Total</dt>
+        <dt>{t("Total")}</dt>
         <dd>
           <strong>{d.gross}</strong>
         </dd>
@@ -116,16 +123,15 @@ export default function ConfirmAcceptance() {
       >
         {result?.error && (
           <p role="alert" className="error">
-            {result.error}
+            {t(result.error)}
           </p>
         )}
         <button className="primary" disabled={busy} aria-busy={busy || undefined}>
-          {busy ? "Enregistrement…" : "Confirmer mon accord"}
+          {busy ? t("Enregistrement…") : t("Confirmer mon accord")}
         </button>
       </Form>
       <p className="cp-note">
-        Vous n'êtes pas à l'origine de cette demande ? Fermez cette page : rien
-        n'est engagé.
+        {t("Vous n'êtes pas à l'origine de cette demande ? Fermez cette page : rien n'est engagé.")}
       </p>
     </main>
   );
