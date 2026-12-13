@@ -21,6 +21,7 @@ export function StockThumb({ src }: { src: string }) {
       alt=""
       loading="lazy"
       decoding="async"
+      referrerPolicy="no-referrer"
       width={40}
       height={40}
       onError={() => setFailed(true)}
