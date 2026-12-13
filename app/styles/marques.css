@@ -146,6 +146,11 @@
 .brand-lead strong {
   font-weight: 500;
 }
+/* Champ vide : la ligne reste, en texte discret, pour que les cartes
+   gardent la même hauteur. */
+.brand-unset {
+  color: var(--ink-3);
+}
 .brand-links {
   display: flex;
   flex-wrap: wrap;

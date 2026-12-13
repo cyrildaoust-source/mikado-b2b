@@ -12,12 +12,12 @@ import {
   useRouteError,
   isRouteErrorResponse,
   useSubmit,
-  redirect,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
 import {
   canCreateQuotes,
+  catalogReadOnly,
   context,
   ownerScope,
 } from "../services/context.server";
@@ -64,7 +64,9 @@ export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (!canCreateQuotes(c)) throw redirect("/app");
+  // Compte Mikado Deco : fiche en consultation, sans « Ajouter à » ni devis
+  // ouvert à côté (Cyril, 13/12/2026).
+  const readOnly = catalogReadOnly(c);
   // Constat 06 : une erreur Shopify ou une fiche illisible reste explicite.
   const product = await getCatalogProduct(c.admin, String(params.id), { cached: true }).catch(
     (e) => {
@@ -79,8 +81,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   );
   if (!product) throw new Response("Produit introuvable", { status: 404 });
   const [quotes, panel, brand, samples] = await Promise.all([
-    openQuotes(c.shop, ownerScope(c)),
-    currentQuotePanel(request, c.shop, ownerScope(c)),
+    readOnly ? [] : openQuotes(c.shop, ownerScope(c)),
+    readOnly ? null : currentQuotePanel(request, c.shop, ownerScope(c)),
     db.brandSetting
       .findUnique({
         where: { vendor: product.vendor },
@@ -108,11 +110,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     samples,
     demo: c.demo,
     canQuote: canCreateQuotes(c),
+    readOnly,
   };
 }
 
 export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
+  if (catalogReadOnly(c))
+    return { ok: "", error: "Le compte Mikado Deco consulte le catalogue sans devis." };
   let product;
   try {
     product = await getCatalogProduct(c.admin, String(params.id), {
@@ -186,7 +191,7 @@ type Target = {
 };
 
 export default function Product() {
-  const { product, quotes, panel, initial, lead, samples, demo, canQuote } =
+  const { product, quotes, panel, initial, lead, samples, demo, canQuote, readOnly } =
     useLoaderData<typeof loader>();
   const [quoteId, setQuoteId] = useState(
     String(panel?.id ?? quotes[0]?.id ?? "new"),
@@ -483,7 +488,7 @@ export default function Product() {
               finish={variant?.title ?? ""}
             />
           )}
-          {variant && (
+          {variant && !readOnly && (
             <SelectionToggle
               picked={{
                 variantId: variant.id,

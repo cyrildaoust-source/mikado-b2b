@@ -249,3 +249,77 @@ export function stockCsv(
   );
   return "﻿" + [head.join(";"), ...lines].join("\r\n") + "\r\n";
 }
+
+/** Fiche lue pour les vignettes : titre, type, options et photo de chaque variante. */
+export type ThumbProduct = {
+  title: string;
+  productType: string;
+  options: { name: string; values: string[] }[];
+  image: string;
+  variants: { options: { name: string; value: string }[]; image: string }[];
+};
+
+/** Photo gardée seulement si elle vient de Shopify. */
+const shopifyImage = (s: string) => {
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" && u.hostname === "cdn.shopify.com" ? s : "";
+  } catch {
+    return "";
+  }
+};
+
+/**
+ * Vignettes d'un tissu ou d'un tapis (13/12/2026, Cyril : « une petite image
+ * pour les échantillons ») : pour chaque couleur, la photo de la première
+ * variante de cette couleur, sur les fiches du modèle. Les fiches à une seule
+ * option passent d'abord : leur couleur est celle du tissu, sans coque ni
+ * piètement qui s'y mêle. Rend une table « couleur normalisée → photo ».
+ */
+export function thumbsOf(products: ThumbProduct[], vendor: string, model: string) {
+  const out = new Map<string, string>();
+  const m = norm(model);
+  if (!m) return out;
+  const mine = products
+    .filter((p) => norm(modelOf(p.title, p.productType)) === m || wordIn(p.title, model))
+    .sort((a, b) => a.options.length - b.options.length);
+  for (const p of mine) {
+    const fabric = !isModelType(p.productType) && fabricOf(vendor, p.title) !== "";
+    const finishes = p.options
+      .flatMap(splitOption)
+      .filter((o) => isFinishOption(o.name) && (!fabric || FABRIC_COLOUR.test(norm(o.name))))
+      .map((o) => norm(o.name));
+    const colour = finishes[0];
+    if (!colour) {
+      // Tapis sans couleur au choix : la ligne « — » prend la photo de la fiche.
+      const img = shopifyImage(p.image);
+      if (img && !out.has("—")) out.set("—", img);
+      continue;
+    }
+    for (const v of p.variants) {
+      const img = shopifyImage(v.image);
+      if (!img) continue;
+      const parts = v.options.flatMap((o) => {
+        const names = o.name.split(/\s+-\s+/);
+        const values = o.value.split(/\s+-\s+/);
+        return names.length > 1 && names.length === values.length
+          ? names.map((n, i) => ({ name: n, value: values[i] }))
+          : [{ name: o.name, value: o.value }];
+      });
+      const hit = parts.find((o) => norm(o.name) === colour);
+      if (hit && !out.has(norm(hit.value))) out.set(norm(hit.value), img);
+    }
+    // Fiche d'une seule couleur sans photo de variante : sa photo principale.
+    const only = p.options.flatMap(splitOption).find((o) => norm(o.name) === colour);
+    const img = shopifyImage(p.image);
+    if (img && only?.values.length === 1 && !out.has(norm(only.values[0]))) out.set(norm(only.values[0]), img);
+  }
+  return out;
+}
+
+/** Lien de la vignette d'un échantillon (tissu ou tapis), ou "" pour une finition. */
+export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string }) {
+  if (!r.model || (r.kind !== "carte" && r.kind !== "morceau")) return "";
+  const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
+  return `/app/echantillons/vignette?${q}`;
+}
