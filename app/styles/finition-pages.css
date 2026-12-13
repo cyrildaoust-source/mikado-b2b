@@ -1596,6 +1596,29 @@
   color: var(--danger, #b42318);
   background: #fff;
 }
+.stock-page .stock-card.is-off .stock-thumb.is-large {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.stock-page .stock-card-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger, #b42318);
+}
+.stock-page .stock-card-status.is-held {
+  color: var(--ok, #2f6b4a);
+}
+.stock-page .stock-toast-undo {
+  margin-left: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9db8ff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .stock-page .stock-toast:empty {
   display: none;
 }

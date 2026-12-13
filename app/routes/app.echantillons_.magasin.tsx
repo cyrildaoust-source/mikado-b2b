@@ -215,33 +215,42 @@ const label = (r: { model: string; finish: string }) =>
 function SampleCard({
   vendor,
   r,
-  action,
+  held = false,
+  status,
   onAction,
   busy,
 }: {
   vendor: string;
   r: { model: string; finish: string; group: string; kind: string; note?: string };
-  action?: "add" | "remove";
+  /** Au magasin, d'après le dernier clic. */
+  held?: boolean;
+  /** Mention sous le nom quand la carte vient de changer d'état. */
+  status?: string;
   onAction?: () => void;
   busy?: boolean;
 }) {
   const name = label(r);
+  const verb = held ? "Retirer" : status ? "Remettre" : "Ajouter";
   return (
-    <li className={`stock-card${action === "remove" ? " is-held" : ""}`}>
+    <li className={`stock-card${held ? " is-held" : ""}${status && !held ? " is-off" : ""}`}>
       <StockThumb src={thumbUrl({ ...r, vendor })} large />
       <span className="stock-card-name" title={name}>
         {name}
       </span>
-      {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
-      {action && (
+      {status ? (
+        <small className={`stock-card-status${held ? " is-held" : ""}`}>{status}</small>
+      ) : r.note ? (
+        <small className="muted stock-card-note">{r.note}</small>
+      ) : null}
+      {onAction && (
         <button
           type="button"
-          className={`stock-card-action ${action === "add" ? "is-add" : "is-remove"}`}
+          className={`stock-card-action ${held ? "is-remove" : "is-add"}`}
           onClick={onAction}
           disabled={busy}
-          aria-label={`${action === "add" ? "Ajouter" : "Retirer"} ${r.model ? `${r.model} ` : ""}${name}`}
+          aria-label={`${verb} ${r.model ? `${r.model} ` : ""}${name}`}
         >
-          {action === "add" ? "+ Ajouter" : "Retirer"}
+          {held ? "Retirer" : `+ ${verb}`}
         </button>
       )}
     </li>
@@ -262,17 +271,22 @@ function AdminList({ d }: { d: AdminData }) {
     d.list.some((r) => r.held) || d.manual.length ? "held" : "add",
   );
   const [q, setQ] = useState("");
-  const [toast, setToast] = useState("");
+  // Cartes touchées dans l'onglet ouvert : elles restent à leur place,
+  // marquées, pour qu'un clic de trop se répare d'un autre clic (13/12/2026).
+  const [pinned, setPinned] = useState<Set<string>>(() => new Set());
+  useEffect(() => setPinned(new Set()), [tab, d.vendor]);
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
-  const say = (t: string) => {
-    setToast(t);
+  const say = (text: string, undo?: () => void) => {
+    setToast({ text, undo });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 3500);
+    toastTimer.current = setTimeout(() => setToast(null), 8000);
   };
-  const send = (intent: "hold" | "release", rows: Row[]) => {
+  const send = (intent: "hold" | "release", rows: Row[], undoing = false) => {
     const next = new Set(held);
     rows.forEach((r) => (intent === "hold" ? next.add(k(r)) : next.delete(k(r))));
     setHeld(next);
+    setPinned((p) => new Set([...p, ...rows.map(k)]));
     const fd = new FormData();
     fd.set("intent", intent);
     fd.set("vendor", d.vendor);
@@ -282,15 +296,17 @@ function AdminList({ d }: { d: AdminData }) {
     );
     fetcher.submit(fd, { method: "post" });
     const one = rows.length === 1 ? `${rows[0].model && rows[0].finish !== "—" ? `${rows[0].model} · ` : ""}${label(rows[0])}` : `${rows.length} échantillons`;
-    say(intent === "hold" ? `${one} ajouté au magasin.` : `${one} retiré du magasin.`);
+    const text = intent === "hold" ? `${one} : au magasin.` : `${one} : plus au magasin.`;
+    if (undoing) say(text);
+    else say(text, () => send(intent === "hold" ? "release" : "hold", rows, true));
   };
   const words = norm(q).split(" ").filter(Boolean);
   const match = (r: Row) => {
     const hay = norm(`${r.group} ${r.model} ${r.finish}`);
     return words.every((w) => hay.includes(w));
   };
-  const heldRows = d.list.filter((r) => held.has(k(r)) && match(r));
-  const addRows = d.list.filter((r) => !held.has(k(r)) && match(r));
+  const heldRows = d.list.filter((r) => (held.has(k(r)) || (tab === "held" && pinned.has(k(r)))) && match(r));
+  const addRows = d.list.filter((r) => (!held.has(k(r)) || (tab === "add" && pinned.has(k(r)))) && match(r));
   const shown = tab === "held" ? heldRows : addRows;
   const groups = groupBy(shown, (r) => r.group || r.model || "Finitions");
   const fabricGroups = groups.filter(([g, rows]) => isFabricGroup(g, rows));
@@ -451,23 +467,33 @@ function AdminList({ d }: { d: AdminData }) {
                   <strong>{group}</strong>
                   <span className="muted">{rows.length}</span>
                 </summary>
-                {rows.length > 1 && (
-                  <button
-                    type="button"
-                    className="text-button stock-bulk"
-                    onClick={() => send(tab === "held" ? "release" : "hold", rows)}
-                  >
-                    {tab === "held" ? `Tout retirer (${rows.length})` : `Tout ajouter (${rows.length})`}
-                  </button>
-                )}
+                {(() => {
+                  const todo = rows.filter((r) => held.has(k(r)) === (tab === "held"));
+                  return todo.length > 1 ? (
+                    <button
+                      type="button"
+                      className="text-button stock-bulk"
+                      onClick={() => send(tab === "held" ? "release" : "hold", todo)}
+                    >
+                      {tab === "held" ? `Tout retirer (${todo.length})` : `Tout ajouter (${todo.length})`}
+                    </button>
+                  ) : null;
+                })()}
                 <ul className="stock-cards">
                   {rows.map((r) => (
                     <SampleCard
                       key={k(r)}
                       vendor={d.vendor}
                       r={r}
-                      action={tab === "held" ? "remove" : "add"}
-                      onAction={() => send(tab === "held" ? "release" : "hold", [r])}
+                      held={held.has(k(r))}
+                      status={
+                        pinned.has(k(r))
+                          ? held.has(k(r))
+                            ? "✓ Au magasin"
+                            : "Pas au magasin"
+                          : undefined
+                      }
+                      onAction={() => send(held.has(k(r)) ? "release" : "hold", [r])}
                     />
                   ))}
                 </ul>
@@ -501,7 +527,18 @@ function AdminList({ d }: { d: AdminData }) {
         </section>
       )}
       <p className="stock-toast" role="status" aria-live="polite">
-        {toast || manualResult?.ok || ""}
+        {toast?.text || manualResult?.ok || ""}
+        {toast?.undo && (
+          <button
+            type="button"
+            className="stock-toast-undo"
+            onClick={() => {
+              toast.undo?.();
+            }}
+          >
+            Annuler
+          </button>
+        )}
       </p>
     </main>
   );
