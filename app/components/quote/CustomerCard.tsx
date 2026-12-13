@@ -1,4 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { Champ } from "../form/Champ";
+import { ZIP_MESSAGE } from "../../domain/form-messages";
 import { type QuoteState } from "../../domain/quote";
 import { COUNTRIES } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
@@ -31,15 +33,14 @@ export function AddressFields({
   const set = (k: keyof QuoteAddress, v: string) => onChange({ ...value, [k]: v });
   return (
     <div className="fields postal-address">
-      <label>
-        Entreprise
+      <Champ label="Entreprise" facultatif aide="Si la livraison se fait au nom d'une société.">
         <input
           autoComplete="organization"
           maxLength={150}
           value={value.company}
           onChange={(e) => set("company", e.target.value)}
         />
-      </label>
+      </Champ>
       <div className="postal-grid">
         <label className="postal-street">
           Rue et numéro
@@ -56,18 +57,18 @@ export function AddressFields({
                 countryCode: a.countryCode || latest.current.countryCode,
               })
             }
-            placeholder="Avenue Brugmann 12"
           />
+          <span className="champ-aide">Exemple : Avenue Brugmann 12</span>
         </label>
         <label className="postal-box">
           Boîte, étage
           <input
             autoComplete="address-line2"
             maxLength={150}
-            placeholder="bte 3"
             value={value.address2}
             onChange={(e) => set("address2", e.target.value)}
           />
+          <span className="champ-aide">Exemple : bte 3</span>
         </label>
         <label className="postal-code">
           Code postal
@@ -125,7 +126,7 @@ export function AddressFields({
       </div>
       {unknown && (
         <p className="postal-check" role="status">
-          Le code postal {value.zip} n'existe pas en Belgique.
+          Le code postal {value.zip} n'existe pas en Belgique. {ZIP_MESSAGE}
         </p>
       )}
     </div>
@@ -134,7 +135,40 @@ export function AddressFields({
 const line = (a: QuoteState["shipping"]) =>
   [a.address1, a.address2, [a.zip, a.city].filter(Boolean).join(" ")]
     .filter(Boolean)
-    .join(", ") || "Adresse à compléter";
+    .join(", ");
+
+/**
+ * Ce qui sert à la commande (Cyril, 13/12/2026) : téléphone, livraison et
+ * facturation, repliés tant qu'ils sont vides. Le devis se prépare sans.
+ */
+export function ForOrder({
+  initialOpen,
+  complete,
+  children,
+}: {
+  initialOpen: boolean;
+  complete: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(initialOpen);
+  return (
+    <details
+      className="client-commande"
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary>
+        <h3>Pour la commande</h3>
+        <span className="muted">
+          {complete
+            ? "Adresse de livraison et facturation."
+            : "Facultatif pour le devis. L'adresse de livraison est demandée au moment de la commande : votre client la donne en acceptant en ligne, ou vous la saisissez en commandant. Vous pouvez aussi l'ajouter dès maintenant."}
+        </span>
+      </summary>
+      <div className="client-commande-corps">{children}</div>
+    </details>
+  );
+}
 
 export function CustomerCard({
   state: s,
@@ -168,10 +202,16 @@ export function CustomerCard({
           {s.customerVat && <p className="muted">N° TVA : {s.customerVat}</p>}
           <div className="address-summary">
             <h3>Livraison</h3>
-            <p>{line(s.shipping)}</p>
+            <p className={line(s.shipping) ? undefined : "a-la-commande"}>
+              {line(s.shipping) || "Demandée au moment de la commande"}
+            </p>
             <h3>Facturation</h3>
             <p>
-              {s.billingSame ? "Identique à la livraison" : line(s.billing)}
+              {s.billingSame
+                ? line(s.shipping)
+                  ? "Identique à la livraison"
+                  : "Avec l'adresse de livraison, à la commande"
+                : line(s.billing) || "À compléter"}
             </p>
           </div>
         </>

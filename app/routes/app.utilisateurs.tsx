@@ -29,6 +29,8 @@ import { money } from "../domain/quote";
 import { pageTitle } from "../domain/brand";
 import { withFullName } from "../domain/person";
 import { publicMessage } from "../services/errors.server";
+import { Champ, useVerification } from "../components/form/Champ";
+import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -331,6 +333,7 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function Users() {
   const { users, me, classes, purge } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const invite = useVerification();
   // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -514,28 +517,52 @@ export default function Users() {
       </div>
       <div className="list-card">
         {/* La clé vide le formulaire une fois l'accès créé. */}
-        <Form method="post" className="user-form" key={users.length}>
+        <Form method="post" className="user-form" key={users.length} {...invite.props}>
           <h2>Ajouter une personne</h2>
+          <p className="muted form-consigne">
+            Prénom, nom et adresse e-mail sont obligatoires. La personne
+            complète le reste en ouvrant son invitation.
+          </p>
           <div className="name-pair">
-            <label>
-              Prénom
-              <input name="firstName" required maxLength={70} autoComplete="off" />
-            </label>
-            <label>
-              Nom
-              <input name="lastName" required maxLength={70} autoComplete="off" />
-            </label>
+            <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
+              <input
+                name="firstName"
+                required
+                maxLength={70}
+                autoComplete="off"
+                data-requis="Indiquez le prénom."
+              />
+            </Champ>
+            <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
+              <input
+                name="lastName"
+                required
+                maxLength={70}
+                autoComplete="off"
+                data-requis="Indiquez le nom."
+              />
+            </Champ>
           </div>
-          <label>
-            E-mail
+          <Champ
+            label="Adresse e-mail professionnelle"
+            requis
+            erreur={invite.erreurs.email}
+            aide="Exemple : nom@cabinet.be. Le lien d'invitation est lié à cette adresse."
+          >
             <input
               name="email"
               type="email"
+              inputMode="email"
               required
               maxLength={250}
               autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              pattern={EMAIL_PATTERN}
+              data-requis="Indiquez l'adresse e-mail, comme nom@cabinet.be."
+              data-format={EMAIL_MESSAGE}
             />
-          </label>
+          </Champ>
           <label>
             Type d'accès
             <select name="kind" defaultValue="architect">

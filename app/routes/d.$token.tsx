@@ -7,6 +7,7 @@ import {
   type HeadersFunction,
   type LoaderFunctionArgs,
 } from "react-router";
+import { OrderAddressError } from "../domain/order-address";
 import { ClientProposal } from "../components/ClientProposal";
 import { keepFormOnNetworkError } from "../lib/offline";
 import { resolveShare } from "../services/share.server";
@@ -141,6 +142,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
     });
     return data({ ok: true as const, pending }, { headers: PRIVATE });
   } catch (e) {
+    // Adresse de livraison donnée avec l'accord : l'erreur va sous son champ.
+    if (e instanceof OrderAddressError)
+      return data(
+        { ok: false as const, error: e.message, field: e.field },
+        { status: 400, headers: PRIVATE },
+      );
     const error =
       e instanceof ZodError
         ? e.issues[0]?.message || "Vérifiez le formulaire."
@@ -188,6 +195,10 @@ export default function SharedQuote() {
         pdfHref={d.pdfHref}
         decision={d.decision}
         missing={d.quote.missing}
+        needsAddress={d.quote.needsAddress}
+        errorField={
+          result && !result.ok && "field" in result ? String(result.field) : undefined
+        }
         feedback={d.feedback}
         confirmTo={d.confirmTo}
         estimate={d.delivery}

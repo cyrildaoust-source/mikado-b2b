@@ -8,7 +8,17 @@ import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import type { ProDeposit } from "../domain/pro-deposit";
 import db from "../db.server";
-import { fiscalTotals, missingEssentials, money } from "../domain/quote";
+import {
+  fiscalTotals,
+  missingEssentials,
+  money,
+  needsDeliveryAddress,
+} from "../domain/quote";
+import {
+  readOrderAddress,
+  withOrderAddress,
+  type OrderAddress,
+} from "../domain/order-address";
 import { applyChoices, initialChoices, type Choices } from "../domain/proposal";
 import { quoteSchema } from "../domain/quote";
 import { proBilling } from "../domain/pro";
@@ -32,6 +42,26 @@ import {
 } from "./referral.server";
 import { invoiceBalance, netAfterCredits } from "../domain/invoice-balance";
 import { withFullName } from "../domain/person";
+
+/**
+ * Adresse donnée à la commande (13/12/2026) : reportée dans le devis de
+ * travail s'il n'en avait pas, pour la facturation, la commande Shopify et
+ * une prochaine version. La révision figée (PDF signé) ne change pas.
+ */
+async function fillQuoteAddress(
+  tx: Prisma.TransactionClient,
+  quoteId: number,
+  address: OrderAddress | null | undefined,
+) {
+  if (!address) return;
+  const q = await tx.quote.findUnique({ where: { id: quoteId }, select: { state: true } });
+  if (!q) return;
+  const parsed = quoteSchema.safeParse(JSON.parse(q.state));
+  if (!parsed.success) return;
+  const next = withOrderAddress(parsed.data, JSON.stringify(address));
+  if (next !== parsed.data)
+    await tx.quote.update({ where: { id: quoteId }, data: { state: JSON.stringify(next) } });
+}
 
 /** Délai de contresignature de l'architecte (Cyril, 26/11/2026). */
 export const SIGN_HOURS = 48;
@@ -70,7 +100,10 @@ export const acceptSchema = z.object({
 });
 
 type OpenShare = Extract<Awaited<ReturnType<typeof resolveShare>>, { status: "open" }>;
-export type AcceptInput = z.infer<typeof acceptSchema>;
+export type AcceptInput = z.infer<typeof acceptSchema> & {
+  /** Adresse donnée avec l'accord, quand le devis n'en avait pas (13/12/2026). */
+  deliveryAddress?: OrderAddress | null;
+};
 
 /**
  * Contrôles de l'accord ferme avant toute écriture : lien ouvert, conditions
@@ -89,7 +122,12 @@ export async function checkAcceptance(token: string, raw: Record<string, unknown
     throw Error(
       `Cette proposition ne peut pas encore être acceptée ferme : ${missing.join(", ")} reste${missing.length > 1 ? "nt" : ""} à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.`,
     );
-  const input = acceptSchema.parse(raw);
+  // Adresse de livraison absente du devis : le client la donne ici
+  // (Cyril, 13/12/2026). OrderAddressError nomme le champ à corriger.
+  const deliveryAddress = needsDeliveryAddress(share.state)
+    ? readOrderAddress(raw)
+    : null;
+  const input: AcceptInput = { ...acceptSchema.parse(raw), deliveryAddress };
   const chosen = applyChoices(share.state, input.choices);
   const f = fiscalTotals(chosen);
   if (!f.complete)
@@ -162,6 +200,9 @@ export async function recordAcceptance(
         remark: input.remark,
         clientFirstName: input.firstName,
         clientLastName: input.lastName,
+        deliveryAddress: input.deliveryAddress
+          ? JSON.stringify(input.deliveryAddress)
+          : null,
         acceptedAt: now,
         acceptedIp: (meta.ip || "").slice(0, 100),
         acceptedAgent: (meta.agent || "").slice(0, 300),
@@ -176,6 +217,7 @@ export async function recordAcceptance(
           : {}),
       },
     });
+    await fillQuoteAddress(tx, s.quoteId, input.deliveryAddress);
     // Constat 90 : les avis naissent avec la décision, puis partent ou sont repris.
     // Constat 35 : reçu au client, PDF signé joint.
     keys.push(
@@ -283,6 +325,8 @@ async function directOrderBasis(
     choices,
     f,
     billing,
+    // Adresse de livraison à demander en commandant (13/12/2026).
+    needsAddress: needsDeliveryAddress(state),
   };
 }
 
@@ -326,6 +370,7 @@ export async function directOrderPreview(
     const shown = { ...b.billing, deposit: proDepositFor(b.billing.net) };
     return {
       publishedNumber: b.publishedNumber,
+      needsAddress: b.needsAddress,
       ...shown,
       seal: offerSeal(shown),
     };
@@ -362,6 +407,7 @@ export async function orderDirect(
     actor.id,
     meta.admin ?? null,
   );
+  const deliveryAddress = b.needsAddress ? readOrderAddress(raw) : null;
   await requireVerifiedIdentity(actor.id);
   await requireCommitRight(actor.id);
   // Constat 75 : l'engagement porte sur le montant affiché, rien d'autre.
@@ -401,6 +447,7 @@ export async function orderDirect(
         acceptedAgent: (meta.agent || "").slice(0, 300),
         termsAccepted: true,
         firmOrder: true,
+        deliveryAddress: deliveryAddress ? JSON.stringify(deliveryAddress) : null,
         net: b.f.net,
         tax: b.f.tax,
         gross: b.f.gross,
@@ -411,6 +458,7 @@ export async function orderDirect(
         billing: JSON.stringify(b.billing),
       },
     });
+    await fillQuoteAddress(tx, quoteId, deliveryAddress);
     keys.push(await enqueueMail(tx, "direct-mikado", created.id));
     return created;
   });

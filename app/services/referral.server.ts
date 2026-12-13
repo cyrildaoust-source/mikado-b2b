@@ -26,6 +26,7 @@ import {
 import { APP_NAME } from "../domain/brand";
 import { withFullName } from "../domain/person";
 import { parseVat } from "../domain/vat";
+import { EMAIL_MESSAGE, VAT_MESSAGE } from "../domain/form-messages";
 import { firstName, percent } from "../domain/dashboard";
 import { architectStatus } from "./classes.server";
 
@@ -386,7 +387,7 @@ export const requestInput = z.object({
     .min(2, "Indiquez votre prénom et votre nom.")
     .max(150),
   firm: z.string().trim().min(2, "Indiquez le nom de votre bureau.").max(150),
-  email: z.string().trim().email("Vérifiez l'adresse e-mail.").max(250),
+  email: z.string().trim().email(EMAIL_MESSAGE).max(250),
   vat: z
     .string()
     .trim()
@@ -396,8 +397,7 @@ export const requestInput = z.object({
       if (!vat) {
         ctx.addIssue({
           code: "custom",
-          message:
-            "Vérifiez le numéro de TVA : BE suivi de 10 chiffres, par exemple BE0123456749.",
+          message: VAT_MESSAGE,
         });
         return z.NEVER;
       }

@@ -6,6 +6,8 @@ import { splitName } from "../../domain/person";
 import { SALES_TERMS_URL } from "../../domain/legal";
 import type { DirectOrderPreview } from "../../services/decision.server";
 import { Optional } from "../Optional";
+import { Champ, useVerification } from "../form/Champ";
+import { OrderAddressFields } from "./OrderAddressFields";
 
 /**
  * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
@@ -32,7 +34,10 @@ export function DirectOrderPanel({
   signerName: string;
   disabled?: boolean;
 }) {
-  const f = useFetcher<{ ok?: string; error?: string }>();
+  const f = useFetcher<{ ok?: string; error?: string; field?: string }>();
+  const check = useVerification(
+    f.data?.error && f.data.field ? { error: f.data.error, field: f.data.field } : null,
+  );
   const [open, setOpen] = useState(false);
   const busy = f.state !== "idle";
   const name = splitName(signerName);
@@ -58,7 +63,7 @@ export function DirectOrderPanel({
         </div>
       )}
       {open && (
-        <f.Form method="post" className="direct-order-form">
+        <f.Form method="post" className="direct-order-form" {...check.props}>
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="seal" value={p.seal} />
           <p className="muted direct-order-lead">
@@ -70,9 +75,19 @@ export function DirectOrderPanel({
           <p className="muted">
             {deliveryTo
               ? `Livraison : ${deliveryTo}`
-              : "Livraison : adresse à compléter dans « Client et adresses » avant de commander."}
+              : p.needsAddress
+                ? "Livraison : adresse à indiquer ci-dessous."
+                : "Livraison : rien à livrer."}
             {leadText ? ` · Délai estimé : ${leadText}` : ""}
           </p>
+          {/* Le devis est parti sans adresse : elle se donne ici, au moment
+              de commander (Cyril, 13/12/2026). */}
+          {p.needsAddress && !deliveryTo && (
+            <OrderAddressFields
+              errors={check.erreurs}
+              intro="Le devis a été préparé sans adresse. Indiquez où livrer cette commande ; le devis lui-même ne change pas."
+            />
+          )}
           <dl className="direct-order-sum">
             <div>
               <dt>
@@ -117,26 +132,26 @@ export function DirectOrderPanel({
             </div>
           </dl>
           <div className="name-pair">
-            <label>
-              Prénom
+            <Champ label="Prénom" requis erreur={check.erreurs.firstName}>
               <input
                 name="firstName"
                 autoComplete="given-name"
                 defaultValue={name.first}
                 required
                 maxLength={80}
+                data-requis="Indiquez votre prénom."
               />
-            </label>
-            <label>
-              Nom
+            </Champ>
+            <Champ label="Nom" requis erreur={check.erreurs.lastName}>
               <input
                 name="lastName"
                 autoComplete="family-name"
                 defaultValue={name.last}
                 required
                 maxLength={80}
+                data-requis="Indiquez votre nom."
               />
-            </label>
+            </Champ>
           </div>
           <label className="direct-order-remark">
             <Optional>Remarque pour Mikado Pro</Optional>
@@ -148,7 +163,13 @@ export function DirectOrderPanel({
             />
           </label>
           <label className="decision-confirm">
-            <input type="checkbox" name="terms" required />
+            <input
+              type="checkbox"
+              name="terms"
+              required
+              data-requis="Cochez cette case pour accepter les conditions générales de vente."
+              aria-invalid={check.erreurs.terms ? true : undefined}
+            />
             <span>
               J’accepte les{" "}
               <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
@@ -157,13 +178,21 @@ export function DirectOrderPanel({
               de Mikado Deco.
             </span>
           </label>
+          {check.erreurs.terms && <p className="champ-erreur">{check.erreurs.terms}</p>}
           <label className="decision-confirm">
-            <input type="checkbox" name="firm" required />
+            <input
+              type="checkbox"
+              name="firm"
+              required
+              data-requis="Cochez cette case pour confirmer que la commande est ferme."
+              aria-invalid={check.erreurs.firm ? true : undefined}
+            />
             <span>
               Cette commande est ferme : elle ne peut être ni annulée ni
               modifiée.
             </span>
           </label>
+          {check.erreurs.firm && <p className="champ-erreur">{check.erreurs.firm}</p>}
           <div className="decision-actions">
             <button className="primary" name="intent" value="order-direct" disabled={busy}>
               {busy ? "Envoi…" : "Confirmer la commande"}
@@ -177,7 +206,7 @@ export function DirectOrderPanel({
               Annuler
             </button>
           </div>
-          {f.data?.error && (
+          {f.data?.error && !f.data.field && (
             <p role="alert" className="error">
               {f.data.error}
             </p>

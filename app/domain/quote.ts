@@ -1184,24 +1184,44 @@ export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteStat
   };
 }
 
+/** Adresse de livraison utilisable : rue, code postal et commune. */
+export function hasDeliveryAddress(a: { address1: string; city: string; zip: string }) {
+  return Boolean(a.address1.trim() && a.city.trim() && a.zip.trim());
+}
+
+/** Au moins un article retenu ou proposé est à livrer. */
+export function shipsGoods(s: { groups: { items: { requiresShipping?: boolean }[] }[] }) {
+  return s.groups.some((g) => g.items.some((i) => i.requiresShipping !== false));
+}
+
+/**
+ * L'adresse de livraison manque au devis et la commande devra la demander
+ * (Cyril, 13/12/2026) : le client la donne en acceptant, l'architecte en
+ * commandant directement. Elle n'empêche plus de préparer ni d'envoyer le
+ * devis.
+ */
+export function needsDeliveryAddress(s: {
+  shipping: { address1: string; city: string; zip: string };
+  groups: { items: { requiresShipping?: boolean }[] }[];
+}) {
+  return shipsGoods(s) && !hasDeliveryAddress(s.shipping);
+}
+
 /**
  * Conditions essentielles d'une commande ferme (audit, constat 29) : tant
  * qu'elles manquent, le client ne peut donner qu'un accord de principe (une
  * remarque), jamais une acceptation avec obligation de paiement. Rend ce qui
- * manque, en mots, vide si tout est fixé.
+ * manque, en mots, vide si tout est fixé. L'adresse de livraison n'en fait
+ * plus partie (Cyril, 13/12/2026) : elle est demandée à la commande, avec
+ * l'accord (needsDeliveryAddress).
  */
 export function missingEssentials(s: {
   payment: string;
   delivery: string;
-  shipping: { address1: string; city: string; zip: string };
-  groups: { items: { requiresShipping?: boolean }[] }[];
 }) {
   const out: string[] = [];
   if (s.payment === "unspecified" || s.payment === "legacy") out.push("les modalités de paiement");
   const d = s.delivery.trim().toLowerCase();
   if (!d || d.startsWith("à confirmer") || d.startsWith("a confirmer")) out.push("la date de livraison souhaitée");
-  const ships = s.groups.some((g) => g.items.some((i) => i.requiresShipping !== false));
-  if (ships && !(s.shipping.address1.trim() && s.shipping.city.trim() && s.shipping.zip.trim()))
-    out.push("l'adresse de livraison");
   return out;
 }

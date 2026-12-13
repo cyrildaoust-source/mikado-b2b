@@ -1,0 +1,202 @@
+import {
+  cloneElement,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+
+/**
+ * Champ de formulaire (Cyril, 13/12/2026, d'après le Reel sur les
+ * formulaires) : le nom du champ reste au-dessus pendant la saisie, la mention
+ * « obligatoire » ou « facultatif » est lisible avant de taper, l'aide (à quoi
+ * sert le champ, un exemple du format attendu) reste sous le champ, et
+ * l'erreur s'affiche juste en dessous, avec ce qu'il faut faire.
+ *
+ * Le libellé et l'aide sont hors du <label> : le lecteur d'écran annonce le
+ * nom du champ, puis l'aide et l'erreur comme description.
+ */
+export function Champ({
+  label,
+  requis = false,
+  facultatif = false,
+  aide,
+  erreur,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  requis?: boolean;
+  facultatif?: boolean;
+  aide?: ReactNode;
+  erreur?: string;
+  className?: string;
+  children: ReactElement<Record<string, unknown>>;
+}) {
+  const auto = useId();
+  const id =
+    (children.props.id as string | undefined) ??
+    `champ${auto.replace(/:/g, "")}`;
+  const aideId = `${id}-aide`;
+  const erreurId = `${id}-erreur`;
+  const decrit = [erreur ? erreurId : "", aide ? aideId : ""]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <div
+      className={["champ", className].filter(Boolean).join(" ")}
+      data-erreur={erreur ? "" : undefined}
+    >
+      <label htmlFor={id} className="champ-nom">
+        {label}
+        {requis && <span className="field-required">obligatoire</span>}
+        {facultatif && <span className="field-optional">facultatif</span>}
+      </label>
+      {cloneElement(children, {
+        id,
+        "aria-describedby": decrit || undefined,
+        "aria-invalid": erreur ? true : undefined,
+      })}
+      {erreur && (
+        <p className="champ-erreur" id={erreurId}>
+          {erreur}
+        </p>
+      )}
+      {aide && (
+        <p className="champ-aide" id={aideId}>
+          {aide}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Erreur d'un champ, posée près de lui ; `champ` vaut le name du contrôle. */
+export type ErreurChamp = { error: string; field?: string };
+
+type Controle = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+const estControle = (e: unknown): e is Controle =>
+  e instanceof HTMLInputElement ||
+  e instanceof HTMLSelectElement ||
+  e instanceof HTMLTextAreaElement;
+
+/**
+ * Message d'un contrôle refusé, en mots qui disent quoi faire. Les messages
+ * viennent du champ : `data-requis` (champ vide), `data-format` (format ou
+ * longueur), `data-chiffres` (nombre minimal de chiffres, pour un téléphone).
+ */
+export function messageDe(e: Controle): string {
+  if (e.disabled || !e.name) return "";
+  const v = e.validity;
+  const valeur = e.value.trim();
+  if (
+    v.valueMissing ||
+    (e.required && !valeur && e.type !== "checkbox" && e.type !== "radio")
+  )
+    return e.dataset.requis || "Ce champ est obligatoire.";
+  if (
+    v.typeMismatch ||
+    v.patternMismatch ||
+    v.tooShort ||
+    v.tooLong ||
+    v.badInput
+  )
+    return e.dataset.format || "Vérifiez ce champ.";
+  const chiffres = Number(e.dataset.chiffres || 0);
+  if (chiffres && valeur && valeur.replace(/\D/g, "").length < chiffres)
+    return e.dataset.format || "Vérifiez ce champ.";
+  if (v.customError) return e.validationMessage;
+  return "";
+}
+
+/** Tous les champs refusés d'un formulaire, dans l'ordre de la page. */
+export function erreursDe(form: HTMLFormElement): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const e of Array.from(form.elements)) {
+    if (!estControle(e) || out[e.name]) continue;
+    const m = messageDe(e);
+    if (m) out[e.name] = m;
+  }
+  return out;
+}
+
+function premierChamp(form: HTMLFormElement, erreurs: Record<string, string>) {
+  return Array.from(form.elements).find(
+    (e): e is Controle =>
+      estControle(e) && Boolean(erreurs[e.name]) && !e.disabled,
+  );
+}
+
+/**
+ * Vérification au fil de la saisie, sans les bulles du navigateur :
+ *  - à l'envoi, chaque champ refusé reçoit son message et le premier prend
+ *    le focus ; rien ne part, rien n'est effacé ;
+ *  - en quittant un champ rempli, son format est vérifié tout de suite ;
+ *  - une erreur disparaît dès que le champ est corrigé.
+ * Une erreur rendue par le serveur pour un champ (`serveur`) s'affiche au
+ * même endroit et prend le focus.
+ */
+export function useVerification(serveur?: ErreurChamp | null) {
+  const [erreurs, setErreurs] = useState<Record<string, string>>({});
+  const form = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    if (!serveur?.field) return;
+    const next = { [serveur.field]: serveur.error };
+    setErreurs(next);
+    const f = form.current;
+    const champ = f && premierChamp(f, next);
+    champ?.focus();
+  }, [serveur]);
+
+  const onSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
+    form.current = e.currentTarget;
+    const found = erreursDe(e.currentTarget);
+    setErreurs(found);
+    if (Object.keys(found).length) {
+      e.preventDefault();
+      e.stopPropagation();
+      premierChamp(e.currentTarget, found)?.focus();
+    }
+  }, []);
+
+  const relire = useCallback((target: EventTarget, quitte: boolean) => {
+    if (!estControle(target) || !target.name) return;
+    form.current = target.form;
+    setErreurs((cur) => {
+      const deja = target.name in cur;
+      // En quittant un champ vide, rien : on ne gronde pas avant l'envoi.
+      if (!deja && !(quitte && target.value.trim())) return cur;
+      if (!deja && target.type === "checkbox") return cur;
+      const m = messageDe(target);
+      if (m === (cur[target.name] ?? "")) return cur;
+      const next = { ...cur };
+      if (m) next[target.name] = m;
+      else delete next[target.name];
+      return next;
+    });
+  }, []);
+
+  return {
+    erreurs,
+    /** Efface l'erreur d'un champ (contrôle piloté par l'état, par exemple). */
+    effacer: (name: string) =>
+      setErreurs((cur) => {
+        if (!(name in cur)) return cur;
+        const next = { ...cur };
+        delete next[name];
+        return next;
+      }),
+    props: {
+      ref: form,
+      noValidate: true,
+      onSubmit,
+      onBlur: (e: FormEvent) => relire(e.target, true),
+      onChange: (e: FormEvent) => relire(e.target, false),
+    },
+  };
+}

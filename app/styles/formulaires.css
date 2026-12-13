@@ -1,0 +1,181 @@
+/*
+ * Formulaires (Cyril, 13/12/2026, d'après le Reel sur les formulaires) :
+ * le nom du champ reste lisible au-dessus, la mention « obligatoire » ou
+ * « facultatif » se lit avant de taper, l'aide reste sous le champ et
+ * l'erreur s'affiche juste en dessous, en rouge, avec ce qu'il faut faire.
+ */
+.champ {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.champ > label.champ-nom {
+  margin: 0;
+  display: block;
+}
+.field-required {
+  margin-left: 6px;
+  color: var(--ink-3, #6b6b6b);
+  font-size: 11px;
+  font-weight: 400;
+}
+legend > .field-required {
+  vertical-align: baseline;
+}
+.champ-aide {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3, #6b6b6b);
+}
+.champ-erreur {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--danger, #b42318);
+  font-weight: 500;
+}
+.champ-erreur::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+.champ[data-erreur] > input[aria-invalid],
+.champ[data-erreur] > select[aria-invalid],
+.champ[data-erreur] > textarea[aria-invalid],
+.champ[data-erreur] .address-search input,
+.champ[data-erreur] .password-field input {
+  border-color: var(--danger, #b42318);
+  box-shadow: 0 0 0 1px var(--danger, #b42318);
+}
+fieldset[data-erreur] .pq-chip > span {
+  border-color: var(--danger, #b42318);
+}
+.champ-case[data-erreur] input[type="checkbox"] {
+  outline: 2px solid var(--danger, #b42318);
+  outline-offset: 2px;
+}
+.champ-case {
+  display: grid;
+  gap: 6px;
+}
+.champ-case > label {
+  margin: 0;
+}
+.champ-resume {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--danger-soft, #fdf0ee);
+  color: var(--danger, #b42318);
+  font-size: 12.5px;
+}
+.form-consigne {
+  margin: 0;
+  font-size: 12px;
+}
+.pq-profession > .champ.pq-other {
+  margin: 12px 0 0;
+}
+.pq-profession > .champ-erreur {
+  margin-top: 8px;
+}
+
+/* Fiche client : ce qui sert au devis, puis ce qui sert à la commande. */
+.client-etape {
+  margin: 0;
+}
+.client-etape h3 {
+  margin: 0;
+}
+.client-etape p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-3, #6b6b6b);
+}
+.client-commande {
+  margin-top: 8px;
+  border-top: 1px solid var(--line-strong, #e6e3dc);
+  padding-top: 14px;
+}
+.client-commande > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.client-commande > summary::-webkit-details-marker {
+  display: none;
+}
+.client-commande > summary h3,
+dialog form .client-commande > summary h3 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+}
+.client-commande > summary::before {
+  content: "›";
+  display: inline-block;
+  transition: transform 0.15s;
+}
+.client-commande[open] > summary::before {
+  transform: rotate(90deg);
+}
+.client-commande > summary .muted {
+  font-size: 12px;
+  flex-basis: 100%;
+  padding-left: 14px;
+}
+.client-commande-corps {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.client-commande-corps h4 {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.address-summary .a-la-commande {
+  color: var(--ink-3, #6b6b6b);
+}
+
+/* Adresse de livraison donnée à la commande (client ou architecte). */
+.order-address {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--mikado-soft, #eef2f9);
+  border: 0;
+  min-width: 0;
+}
+.order-address > legend {
+  padding: 0;
+  font-weight: 500;
+  float: left;
+  width: 100%;
+}
+.order-address > legend + * {
+  clear: both;
+}
+.order-address-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 520px) {
+  .order-address-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

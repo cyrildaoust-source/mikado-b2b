@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { Customer } from "./ProductPicker";
+import { Champ } from "../form/Champ";
+import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 
 export function CustomerEmailAutocomplete({
   value,
   disabled,
   onChange,
   onSelect,
+  error: fieldError,
+  hint,
 }: {
+  /** Erreur affichée sous le champ (Cyril, 13/12/2026). */
+  error?: string;
+  /** Aide sous le champ : à quoi sert l'adresse, un exemple. */
+  hint?: string;
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
@@ -54,11 +62,14 @@ export function CustomerEmailAutocomplete({
   const show = focused && query.length >= 2;
   return (
     <div className="email-autocomplete">
-      <label>
-        E-mail
+      <Champ label="E-mail" facultatif erreur={fieldError} aide={hint}>
         <input
           type="email"
           name="email"
+          pattern={EMAIL_PATTERN}
+          autoCapitalize="none"
+          spellCheck={false}
+          data-format={EMAIL_MESSAGE}
           autoComplete="email"
           inputMode="email"
           maxLength={254}
@@ -79,7 +90,7 @@ export function CustomerEmailAutocomplete({
             if (event.key === "Escape") setFocused(false);
           }}
         />
-      </label>
+      </Champ>
       {show && busy && (
         <p className="email-suggestions" role="status">
           Recherche dans Shopify…

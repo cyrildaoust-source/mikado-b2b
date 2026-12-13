@@ -2,6 +2,7 @@
 // commercial personnalisé et fiche de commande fournisseur, rendues à la
 // demande depuis une version enregistrée. Rien n'est conservé en base : la
 // révision figée garde son PDF d'origine, intact.
+import { withOrderAddress } from "../domain/order-address";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ReactElement } from "react";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
@@ -55,7 +56,13 @@ export async function documentSource(shop: string, id: number, version: number):
   const q = await getQuote(shop, id);
   const r = await db.revision.findUnique({ where: { quoteId_version: { quoteId: id, version } } });
   if (!r) throw new Response("Version introuvable", { status: 404 });
-  const state = quoteSchema.parse(JSON.parse(r.state));
+  // Adresse donnée à la commande (13/12/2026) : documents de livraison et
+  // bons fournisseurs la reprennent quand la révision n'en avait pas.
+  const ordered = await db.quoteDecision.findFirst({
+    where: { revisionId: r.id, status: { not: "reopened" }, deliveryAddress: { not: null } },
+    select: { deliveryAddress: true },
+  });
+  const state = withOrderAddress(quoteSchema.parse(JSON.parse(r.state)), ordered?.deliveryAddress);
   if (state.schemaVersion !== 2)
     throw new Response("Ancien devis : seul son PDF d’origine est disponible.", { status: 409 });
   const seller: Seller | null = r.documentMeta

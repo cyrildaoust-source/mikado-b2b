@@ -28,6 +28,8 @@ import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
 import { sized } from "./catalog/image";
 import { splitName } from "../domain/person";
+import { Champ, useVerification } from "./form/Champ";
+import { OrderAddressFields } from "./quote/OrderAddressFields";
 
 const stamp = (iso: string) =>
   new Date(iso).toLocaleString("fr-BE", {
@@ -167,6 +169,8 @@ export function ClientProposal({
   feedback = null,
   feedbackError,
   missing = [],
+  needsAddress = false,
+  errorField,
   confirmTo = null,
   pending = null,
   estimate = null,
@@ -179,6 +183,10 @@ export function ClientProposal({
   pending?: { sentTo: string; expiresAt: string } | null;
   /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
   missing?: string[];
+  /** Adresse de livraison absente du devis : demandée avec l'accord (13/12/2026). */
+  needsAddress?: boolean;
+  /** Champ de l'accord refusé par le serveur : l'erreur s'affiche sous lui. */
+  errorField?: string;
   /** Dernier envoi de choix et remarques sans acceptation. */
   feedback?: { name: string; at: string } | null;
   feedbackError?: string;
@@ -203,6 +211,9 @@ export function ClientProposal({
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
   const principleOnly = !locked && missing.length > 0;
+  const acceptCheck = useVerification(
+    error && errorField ? { error, field: errorField } : null,
+  );
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
   // Quel envoi est en cours : remarques ou acceptation. Les deux boutons sont
@@ -731,18 +742,35 @@ export function ClientProposal({
             commande. Votre exemplaire signé (PDF) se télécharge ensuite sur
             cette page.
           </p>
-          <Form method="post" className="cp-form">
+          <Form method="post" className="cp-form" {...acceptCheck.props}>
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
             <div className="cp-names">
-              <label>
-                Prénom
-                <input name="firstName" autoComplete="given-name" required maxLength={80} />
-              </label>
-              <label>
-                Nom
-                <input name="lastName" autoComplete="family-name" required maxLength={80} />
-              </label>
+              <Champ label="Prénom" requis erreur={acceptCheck.erreurs.firstName}>
+                <input
+                  name="firstName"
+                  autoComplete="given-name"
+                  required
+                  maxLength={80}
+                  data-requis="Indiquez votre prénom."
+                />
+              </Champ>
+              <Champ label="Nom" requis erreur={acceptCheck.erreurs.lastName}>
+                <input
+                  name="lastName"
+                  autoComplete="family-name"
+                  required
+                  maxLength={80}
+                  data-requis="Indiquez votre nom."
+                />
+              </Champ>
             </div>
+            {/* L'adresse se donne au moment de commander (Cyril, 13/12/2026). */}
+            {needsAddress && (
+              <OrderAddressFields
+                errors={acceptCheck.erreurs}
+                intro={`Où livrer votre commande ? ${from} vous contactera pour fixer le jour.`}
+              />
+            )}
             <label>
               Remarque pour {from} (facultatif)
               <textarea name="remark" rows={3} maxLength={2000} />
@@ -802,7 +830,7 @@ export function ClientProposal({
                 Les frais de retour sont à votre charge.
               </p>
             )}
-            {error && (
+            {error && !errorField && (
               <p role="alert" className="error">
                 {error}
               </p>

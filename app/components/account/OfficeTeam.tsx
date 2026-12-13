@@ -1,6 +1,8 @@
 import { Form } from "react-router";
 import type { OfficeTeam } from "../../services/office.server";
 import { initials } from "../../domain/account";
+import { Champ, useVerification } from "../form/Champ";
+import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", {
@@ -26,6 +28,7 @@ export function OfficeTeamCard({
   editable: boolean;
   busy: boolean;
 }) {
+  const check = useVerification();
   // Rien à inviter : toute la boutique voit, modifie et signe déjà les devis
   // des autres (Cyril, 07/12/2026).
   if (house)
@@ -138,21 +141,52 @@ export function OfficeTeamCard({
         ))}
       </ul>
       {editable && (
-        <Form method="post" className="office-invite">
+        <Form method="post" className="office-invite" {...check.props}>
           <h3>Inviter un collègue</h3>
+          <p className="muted form-consigne">
+            Les trois champs sont obligatoires. Votre collègue complète le reste
+            en ouvrant l'invitation.
+          </p>
           <div className="office-invite-fields">
-            <label>
-              Prénom
-              <input name="firstName" autoComplete="off" required maxLength={80} />
-            </label>
-            <label>
-              Nom
-              <input name="lastName" autoComplete="off" required maxLength={80} />
-            </label>
-            <label className="office-invite-email">
-              E-mail
-              <input name="email" type="email" autoComplete="off" required maxLength={250} />
-            </label>
+            <Champ label="Prénom" requis erreur={check.erreurs.firstName}>
+              <input
+                name="firstName"
+                autoComplete="off"
+                required
+                maxLength={80}
+                data-requis="Indiquez le prénom de votre collègue."
+              />
+            </Champ>
+            <Champ label="Nom" requis erreur={check.erreurs.lastName}>
+              <input
+                name="lastName"
+                autoComplete="off"
+                required
+                maxLength={80}
+                data-requis="Indiquez le nom de votre collègue."
+              />
+            </Champ>
+            <Champ
+              label="Adresse e-mail professionnelle"
+              requis
+              className="office-invite-email"
+              erreur={check.erreurs.email}
+              aide="Exemple : nom@cabinet.be. L'invitation part à cette adresse."
+            >
+              <input
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={250}
+                pattern={EMAIL_PATTERN}
+                data-requis="Indiquez l'adresse e-mail de votre collègue, comme nom@cabinet.be."
+                data-format={EMAIL_MESSAGE}
+              />
+            </Champ>
           </div>
           <div className="office-invite-actions">
             <button className="primary" name="intent" value="invite" disabled={busy}>

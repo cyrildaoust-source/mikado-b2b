@@ -1,7 +1,16 @@
 import { Form, useActionData, useNavigation } from "react-router";
 import { APP_NAME } from "../../domain/brand";
 import type { SignupResult } from "../../services/signup.server";
-import { Optional } from "../Optional";
+import { Champ, useVerification } from "../form/Champ";
+import {
+  EMAIL_EXAMPLE,
+  EMAIL_MESSAGE,
+  EMAIL_PATTERN,
+  PHONE_EXAMPLE,
+  PHONE_MESSAGE,
+  VAT_EXAMPLE,
+  VAT_MESSAGE,
+} from "../../domain/form-messages";
 import { secouer } from "../../lib/mouvement";
 import { SIGNUP_LEAD } from "../../domain/link-preview";
 import { useEffect, useRef } from "react";
@@ -71,11 +80,17 @@ export function SignupPage({
   inviter?: { host: string; firm: string | null };
 }) {
   const result = useActionData<SignupResult>();
-  // Refus : le message se secoue brièvement, à chaque essai.
+  const refused = result && "error" in result ? result : null;
+  // Erreur d'un champ : sous ce champ. Sans champ (quota, lien) : près du bouton.
+  const check = useVerification(refused?.field ? refused : null);
+  const errors = check.erreurs;
+  const general = refused && !refused.field ? refused.error : "";
+  const kept = refused?.values ?? {};
+  // Refus général : le message se secoue brièvement, à chaque essai.
   const refusal = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (result && "error" in result) secouer(refusal.current);
-  }, [result]);
+    if (general) secouer(refusal.current);
+  }, [result, general]);
   const busy = useNavigation().state !== "idle";
   return (
     <main className="ref-landing">
@@ -126,57 +141,84 @@ export function SignupPage({
               </p>
             </div>
           ) : (
-            <Form method="post" className="ref-form">
+            <Form method="post" className="ref-form" {...check.props}>
               <h2 id="ref-form-title">Créer mon accès</h2>
               <p className="muted">
                 Gratuit, sans engagement. Avec votre numéro d'entreprise, deux
                 issues possibles.
               </p>
+              {/* Consignes avant la saisie (Cyril, 13/12/2026). */}
+              <p className="muted form-consigne">
+                Tous les champs sont obligatoires, sauf le site web. Votre
+                adresse de livraison n'est pas demandée ici : elle se donne au
+                moment d'une commande.
+              </p>
               <div className="name-pair">
-                <label>
-                  Prénom
+                <Champ label="Prénom" requis erreur={errors.firstName}>
                   <input
                     name="firstName"
                     autoComplete="given-name"
                     required
                     maxLength={70}
+                    defaultValue={kept.firstName}
+                    data-requis="Indiquez votre prénom."
                   />
-                </label>
-                <label>
-                  Nom
+                </Champ>
+                <Champ label="Nom" requis erreur={errors.lastName}>
                   <input
                     name="lastName"
                     autoComplete="family-name"
                     required
                     maxLength={70}
+                    defaultValue={kept.lastName}
+                    data-requis="Indiquez votre nom."
                   />
-                </label>
+                </Champ>
               </div>
-              <ProfessionChoice />
-              <label>
-                Bureau
+              <ProfessionChoice
+                markRequired
+                initial={kept.profession}
+                initialOther={kept.professionOther}
+                errors={errors}
+              />
+              <Champ
+                label="Bureau"
+                requis
+                erreur={errors.firm}
+                aide="Le nom qui figure sur vos devis. Indépendant sans nom de bureau ? Indiquez votre prénom et votre nom."
+              >
                 <input
                   name="firm"
                   autoComplete="organization"
                   required
+                  minLength={2}
                   maxLength={150}
-                  aria-describedby="firm-hint"
+                  defaultValue={kept.firm}
+                  data-requis="Indiquez le nom de votre bureau, ou votre prénom et votre nom."
+                  data-format="Indiquez le nom de votre bureau en deux lettres au moins."
                 />
-                <span className="muted field-hint" id="firm-hint">
-                  Indépendant sans nom de bureau ? Indiquez votre prénom et
-                  votre nom.
-                </span>
-              </label>
-              <label>
-                Numéro de TVA
+              </Champ>
+              <Champ
+                label="Numéro de TVA"
+                requis
+                erreur={errors.vat}
+                aide={
+                  <>
+                    {VAT_EXAMPLE}. Il sert à vérifier votre bureau et à vous
+                    facturer au prix pro.
+                  </>
+                }
+              >
                 <input
                   name="vat"
                   required
                   maxLength={30}
-                  placeholder="BE0123456749"
-                  aria-describedby="signup-outcomes"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  defaultValue={kept.vat}
+                  data-requis={VAT_MESSAGE}
                 />
-              </label>
+              </Champ>
               {/* Constat 01 : ce qui se passe après l'envoi, dit avant. */}
               <ul id="signup-outcomes" className="muted signup-outcomes">
                 <li>
@@ -190,52 +232,96 @@ export function SignupPage({
                   créé de vous inviter depuis « Mon bureau ».
                 </li>
               </ul>
-              <label>
-                E-mail pro
+              <Champ
+                label="Adresse e-mail professionnelle"
+                requis
+                erreur={errors.email}
+                aide={`${EMAIL_EXAMPLE}. Le lien pour choisir votre mot de passe arrive à cette adresse.`}
+              >
                 <input
                   name="email"
                   type="email"
+                  inputMode="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
                   maxLength={250}
+                  pattern={EMAIL_PATTERN}
+                  defaultValue={kept.email}
+                  data-requis="Indiquez votre adresse e-mail professionnelle, comme nom@cabinet.be."
+                  data-format={EMAIL_MESSAGE}
                 />
-              </label>
-              <label>
-                Téléphone
+              </Champ>
+              <Champ
+                label="Téléphone"
+                requis
+                erreur={errors.phone}
+                aide={`${PHONE_EXAMPLE}. Pour vous joindre au sujet de votre accès et de vos commandes.`}
+              >
                 <input
                   name="phone"
                   type="tel"
                   autoComplete="tel"
                   required
                   maxLength={40}
+                  defaultValue={kept.phone}
+                  data-chiffres="8"
+                  data-requis="Indiquez votre numéro de téléphone, comme 0470 12 34 56."
+                  data-format={PHONE_MESSAGE}
                 />
-              </label>
-              <label>
-                <Optional>Site web ou Instagram</Optional>
+              </Champ>
+              <Champ
+                label="Site web ou Instagram"
+                facultatif
+                erreur={errors.web}
+                aide="Exemple : www.votrebureau.be ou @votrebureau. Pour découvrir votre travail."
+              >
                 <input
                   name="web"
                   autoComplete="url"
                   maxLength={250}
-                  placeholder="www.votrebureau.be ou @votrebureau"
+                  defaultValue={kept.web}
                 />
-              </label>
+              </Champ>
               <label className="ref-trap" aria-hidden="true">
                 Site web
                 <input name="website" tabIndex={-1} autoComplete="off" />
               </label>
-              <label className="signup-terms">
-                <input type="checkbox" name="terms" required />
-                <span>
-                  J'ai lu et j'accepte les{" "}
-                  <a href="/conditions" target="_blank" rel="noreferrer">
-                    conditions d'utilisation
-                  </a>{" "}
-                  de Mikado Pro, y compris le suivi de l'utilisation.
-                </span>
-              </label>
-              {result && "error" in result && (
+              <div className="champ-case" data-erreur={errors.terms ? "" : undefined}>
+                <label className="signup-terms">
+                  <input
+                    type="checkbox"
+                    name="terms"
+                    required
+                    defaultChecked={kept.terms === "on"}
+                    aria-invalid={errors.terms ? true : undefined}
+                    aria-describedby={errors.terms ? "terms-erreur" : undefined}
+                    data-requis="Cochez cette case pour accepter les conditions d'utilisation."
+                  />
+                  <span>
+                    J'ai lu et j'accepte les{" "}
+                    <a href="/conditions" target="_blank" rel="noreferrer">
+                      conditions d'utilisation
+                    </a>{" "}
+                    de Mikado Pro, y compris le suivi de l'utilisation.
+                  </span>
+                </label>
+                {errors.terms && (
+                  <p className="champ-erreur" id="terms-erreur">
+                    {errors.terms}
+                  </p>
+                )}
+              </div>
+              {Object.keys(errors).length > 1 && (
+                <p className="champ-resume" role="alert">
+                  {Object.keys(errors).length} champs à corriger, signalés en
+                  rouge. Vos autres réponses sont gardées.
+                </p>
+              )}
+              {general && (
                 <p role="alert" className="error" ref={refusal}>
-                  {result.error}
+                  {general}
                 </p>
               )}
               <button className="primary signup-submit" disabled={busy}>
