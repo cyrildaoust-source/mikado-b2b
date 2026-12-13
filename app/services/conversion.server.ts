@@ -106,6 +106,9 @@ export async function publishQuote(
       "Les montants Shopify diffèrent du devis. Corrigez l’écart avant de figer.",
     );
   return db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69) : une nouvelle révision
+    // et un accord sur l'ancienne ne se croisent pas.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const current = await tx.quote.findFirst({
       where: { id, shop, version, status: "draft" },
       include: { conversion: true },
@@ -128,6 +131,13 @@ export async function publishQuote(
     const max = await tx.revision.aggregate({
       where: { quoteId: id },
       _max: { publishedNumber: true },
+    });
+    // Audit du 12/12 : une nouvelle révision ferme le lien de l'ancienne. Le
+    // client y lit qu'elle est remplacée ; il ne peut plus l'accepter.
+    const now = new Date();
+    await tx.quoteShare.updateMany({
+      where: { quoteId: id, revokedAt: null, revisionId: { not: r.id } },
+      data: { revokedAt: now, replacedAt: now },
     });
     await tx.revision.update({
       where: { id: r.id },
