@@ -373,7 +373,11 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
  * photo d'échantillon ; Fermob, son nuancier. Ailleurs, seuls les tissus et tapis ont une vignette.
  */
 export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
-  if (norm(r.vendor) === norm(KVADRAT)) return "";
+  if (norm(r.vendor) === norm(KVADRAT)) {
+    if (!r.model) return "";
+    const q = new URLSearchParams({ marque: KVADRAT, modele: r.model, finition: r.finish });
+    return `/app/echantillons/vignette?${q}`;
+  }
   const vitra = norm(r.vendor) === "vitra";
   if (norm(r.vendor) === "fermob") {
     const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
