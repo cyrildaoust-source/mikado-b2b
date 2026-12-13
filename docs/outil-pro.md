@@ -62,8 +62,9 @@ commande Shopify (Produits › Bons de commande) et leurs transferts, par marque
 
 Lecture seule, les 100 bons les plus récents, archivés écartés. Les bons se lisent avec la
 version 2026-10 de l'API Admin (`PURCHASE_API_VERSION`), le reste de l'outil reste en
-2026-07. Droits : `read_inventory_purchase_orders` et `read_inventory_transfers`, ajoutés à
-`shopify.app.toml` ; tant qu'ils ne sont pas accordés sur la boutique, le bloc le dit.
+2026-07. Droits : `read_inventory_purchase_orders`, `read_inventory_transfers` et
+`read_inventory_shipments` (envois des transferts : quantités reçues, arrivée annoncée),
+ajoutés à `shopify.app.toml` ; tant qu'ils ne sont pas accordés sur la boutique, le bloc le dit.
 Code : `app/domain/supplier-orders.ts`, `app/services/supplier-orders.server.ts`,
 `app/components/dashboard/SupplierOrders.tsx`.
 
