@@ -405,7 +405,7 @@ s-badge[tone="critical"] {
 /* Décalages liés à la barre du haut                                   */
 /* ------------------------------------------------------------------ */
 .quote-workspace {
-  height: calc(100dvh - var(--nav-h));
+  height: calc(100svh - var(--nav-h));
 }
 s-badge[tone="info"],
 .dash-todo s-badge[tone="info"] {

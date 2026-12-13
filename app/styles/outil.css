@@ -2363,7 +2363,7 @@ s-section details > summary:hover {
 dialog {
   width: 540px;
   max-width: calc(100% - 32px);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100svh - 32px);
   padding: 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -3181,7 +3181,7 @@ html:has(.quote-workspace) {
   /* Grand écran : le catalogue s'élargit jusqu'à 640 px au lieu de rester à
      500 px, ses cartes passaient à 145 px de large (Cyril, 08/12/2026). */
   grid-template-columns: clamp(340px, 33vw, 640px) minmax(0, 1fr);
-  height: calc(100dvh - 57px);
+  height: calc(100svh - 57px);
 }
 .catalogue-pane {
   display: flex;

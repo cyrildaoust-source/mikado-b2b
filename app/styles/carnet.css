@@ -211,8 +211,8 @@
 }
 .cn-sheet.paper-grid {
   background-image:
-    linear-gradient(to right, #e6eaf0 1px, transparent 1px),
-    linear-gradient(to bottom, #e6eaf0 1px, transparent 1px);
+    linear-gradient(to right, #e7e6e1 1px, transparent 1px),
+    linear-gradient(to bottom, #e7e6e1 1px, transparent 1px);
   background-size: 3.5cqw 3.5cqw;
 }
 .cn-sheet.paper-dots {
@@ -760,7 +760,7 @@ body:has(.cn-editor) {
   display: grid;
   gap: 12px;
   width: min(520px, 100%);
-  max-height: min(640px, calc(100dvh - 32px));
+  max-height: min(640px, calc(100svh - 32px));
   padding: 20px;
   overflow: auto;
   border-radius: 14px;

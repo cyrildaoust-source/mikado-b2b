@@ -11,22 +11,33 @@ import {
 } from "../services/signup.server";
 import { firstName } from "../domain/dashboard";
 import { pageTitle, APP_NAME } from "../domain/brand";
+import { signupPreview } from "../domain/link-preview";
 import { SignupPage } from "../components/signup/SignupPage";
 
 // Lien de parrainage : le même formulaire que /inscription, avec l'architecte
 // qui invite en tête ; le compte ouvert lui est relié.
 
-export const meta = () => [
+export const meta = ({
+  data: d,
+}: {
+  data?: { valid: boolean; first?: string; origin?: string };
+}) => [
   { title: pageTitle("Invitation") },
   { name: "robots", content: "noindex, nofollow" },
+  ...signupPreview(
+    d?.valid && d.first ? `Rejoignez ${d.first} sur ${APP_NAME}` : `${APP_NAME}, l'outil des architectes`,
+    d?.origin,
+  ),
 ];
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ request, params }: LoaderFunctionArgs) {
   signupGuard();
   const referrer = await findReferrer(String(params.code));
-  if (!referrer) return { valid: false as const };
+  const origin = new URL(request.url).origin;
+  if (!referrer) return { valid: false as const, origin };
   return {
     valid: true as const,
+    origin,
     name: referrer.name,
     first: firstName(referrer.name) || referrer.name,
     firm: referrer.firm,

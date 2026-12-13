@@ -101,6 +101,7 @@ export function ProductPicker({
           {error}
         </p>
       )}
+      {busy && !items.length && <SqueletteLignes />}
       {items.length > 0 && (
         <ul className="picker-list" aria-busy={busy}>
           {items.map((i, n) =>
@@ -218,4 +219,23 @@ export async function nativeProducts(): Promise<Line[] | null> {
   const d = await r.json();
   if (!r.ok) throw Error(d.error || "Catalogue indisponible");
   return d.items;
+}
+
+/** Lignes d'une liste à choisir (produits, clients) pendant la première recherche. */
+function SqueletteLignes({ n = 4 }: { n?: number }) {
+  return (
+    <ul className="picker-list squelette-lignes" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <li key={i}>
+          <span className="picker-item">
+            <span className="picker-thumb squelette-photo" />
+            <span className="picker-text">
+              <span className="squelette-ligne" />
+              <span className="squelette-ligne squelette-court" />
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }

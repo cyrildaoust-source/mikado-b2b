@@ -35,10 +35,29 @@ const PRIVATE = {
 
 export const headers: HeadersFunction = () => PRIVATE;
 
-export const meta = ({ data: d }: { data?: { title?: string } }) => [
-  { title: d?.title || "Proposition" },
-  { name: "robots", content: "noindex, nofollow" },
-];
+// Aperçu du lien dans WhatsApp, Messages ou un e-mail (13/12/2026) : le
+// vendeur et le numéro, jamais un prix ni le nom du client. Les robots
+// d'aperçu ne comptent pas comme ouverture (constat 22).
+export const meta = ({
+  data: d,
+}: {
+  data?: { title?: string; status?: string; seller?: { name?: string | null } | null };
+}) => {
+  const title = d?.title || "Proposition";
+  const from = d?.seller?.name || "Mikado Deco";
+  const description =
+    d?.status === "open"
+      ? `Proposition de ${from}, à consulter et accepter en ligne.`
+      : "Cette proposition n'est plus disponible.";
+  return [
+    { title },
+    { name: "robots", content: "noindex, nofollow" },
+    { name: "description", content: description },
+    { property: "og:type", content: "website" },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+  ];
+};
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   // Constat 22 : aperçus de lien, préchargements et comptes connectés ne

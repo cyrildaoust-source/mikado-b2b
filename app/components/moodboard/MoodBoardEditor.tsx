@@ -14,6 +14,7 @@ import { BoardView } from "./BoardView";
 import { Modal } from "../quote/Modal";
 import { CropDialog } from "./CropDialog";
 import { Presenter } from "./Presenter";
+import { SORTIE_MS } from "../useAutoDismiss";
 import { TEXTURE_GROUPS, textureUrl } from "../../domain/materials";
 import {
   LIBRARY_SHOWN,
@@ -333,10 +334,17 @@ export function MoodBoardEditor({
     const t = setTimeout(() => setMessage(null), 6000);
     return () => clearTimeout(t);
   }, [message]);
+  // Le mot de confirmation part en fondu, plus vite qu'il n'est venu.
+  const [toastOut, setToastOut] = useState(false);
   useEffect(() => {
+    setToastOut(false);
     if (!toast) return;
+    const out = setTimeout(() => setToastOut(true), 4000 - SORTIE_MS);
     const t = setTimeout(() => setToast(null), 4000);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(out);
+      clearTimeout(t);
+    };
   }, [toast]);
 
   const resolve = useCallback(
@@ -2259,7 +2267,11 @@ export function MoodBoardEditor({
         </div>
       )}
       {(toast || undoToast) && (
-        <div className="catalogue-toast mood-toast mbe-toast" role="status">
+        <div
+          className="catalogue-toast mood-toast mbe-toast"
+          role="status"
+          data-sortie={toastOut && !undoToast ? "" : undefined}
+        >
           <span>{undoToast || toast}</span>
           {undoToast ? (
             <button

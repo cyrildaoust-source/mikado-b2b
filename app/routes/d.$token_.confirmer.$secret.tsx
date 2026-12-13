@@ -105,7 +105,15 @@ export default function ConfirmAcceptance() {
           <strong>{d.gross}</strong>
         </dd>
       </dl>
-      <Form method="post">
+      <Form
+        method="post"
+        onSubmit={() => {
+          // La proposition, rouverte juste après, dessine sa coche une fois.
+          try {
+            sessionStorage.setItem(`mikado-accord:${d.back}`, "1");
+          } catch {}
+        }}
+      >
         {result?.error && (
           <p role="alert" className="error">
             {result.error}

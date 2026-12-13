@@ -8,6 +8,7 @@ import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
 import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
+import { marquerChargee } from "../../lib/mouvement";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -429,7 +430,7 @@ export function CatalogueBrowser({
           </p>
         )}
         {items.length > 0 && (
-          <ul className="catalogue-grid" aria-busy={busy}>
+          <ul className="catalogue-grid squelette-suite" aria-busy={busy}>
             {items.map((p) => {
               // Même variante que le produit visé : on ne la propose pas deux fois.
               // Plusieurs finitions : celles déjà proposées se grisent au choix.
@@ -524,6 +525,7 @@ export function CatalogueBrowser({
                     >
                       {p.image ? (
                         <img
+                          ref={marquerChargee}
                           src={sized(p.image, 400)}
                           alt={p.imageAlt}
                           loading="lazy"
@@ -569,11 +571,7 @@ export function CatalogueBrowser({
             })}
           </ul>
         )}
-        {busy && !items.length && (
-          <p className="muted catalogue-searching" role="status">
-            Recherche…
-          </p>
-        )}
+        {busy && !items.length && <SqueletteCartes />}
         {/* Seulement une fois la recherche terminée : jamais pendant qu'elle tourne. */}
         {!busy && data && !items.length && !data.error && (
           <div className="empty-state" role="status">
@@ -640,6 +638,35 @@ export function CatalogueBrowser({
           }
         />
       )}
+    </>
+  );
+}
+
+/**
+ * Silhouettes pendant la première recherche (Cyril, 13/12/2026) : la forme des
+ * cartes à venir, au lieu d'un volet vide avec « Recherche… ». Le texte reste
+ * lu par les lecteurs d'écran ; les formes leur sont cachées.
+ */
+function SqueletteCartes({ n = 6, label = "Recherche…" }: { n?: number; label?: string }) {
+  return (
+    <>
+      <p className="visually-hidden" role="status">
+        {label}
+      </p>
+      <ul className="catalogue-grid squelette-cartes" aria-hidden="true">
+        {Array.from({ length: n }, (_, i) => (
+          <li key={i} className="catalogue-item">
+            <div className="catalogue-card">
+              <div className="catalogue-photo squelette-photo" />
+              <div className="catalogue-meta">
+                <span className="squelette-ligne squelette-court" />
+                <span className="squelette-ligne" />
+                <span className="squelette-ligne squelette-moyen" />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
