@@ -45,11 +45,12 @@ async function token() {
   return pending;
 }
 
-export function standaloneAdmin(): Admin {
+/** `version` : une lecture qui demande une version plus récente (bons de commande : 2026-10). */
+export function standaloneAdmin(version: string = API_VERSION): Admin {
   return {
     async graphql(query, options) {
       const send = async (t: string) =>
-        fetch(`https://${shopDomain()}/admin/api/${API_VERSION}/graphql.json`, {
+        fetch(`https://${shopDomain()}/admin/api/${version}/graphql.json`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

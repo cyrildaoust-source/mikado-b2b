@@ -45,6 +45,28 @@ ouvrés depuis la date de la commande confirmée (une semaine = cinq jours ouvr�
 produit sans délai est signalé, l'estimation est alors partielle. Lecture seule : rien
 n'est écrit en base ni dans Shopify. Sans Shopify, la page s'affiche sans les délais.
 
+## Commandes fournisseurs (Cyril, 13/12/2026)
+
+Sur l'accueil du compte de l'équipe, le bloc « Commandes fournisseurs » lit les bons de
+commande Shopify (Produits › Bons de commande) et leurs transferts, par marque :
+
+- un bon par ligne avec son étape : Brouillon (pas encore marqué « Commandé »), Transfert à
+  créer (commandé sans transfert, donc impossible à recevoir), En route, Reçu en partie
+  (pièces acceptées sur pièces commandées), avec l'arrivée annoncée sur l'envoi si elle est
+  saisie ;
+- par marque, les pièces commandées qui restent à recevoir ;
+- les dix derniers bons entièrement reçus, repliés ;
+- dans « Devis acceptés et commandes », pour l'équipe : les références du projet trouvées
+  sur un bon commandé (« 2/3 réf. sur un bon fournisseur (#PO12) »). C'est un repère : un bon
+  peut aussi servir au stock du magasin, l'outil ne coche rien dans « Commandes ».
+
+Lecture seule, les 100 bons les plus récents, archivés écartés. Les bons se lisent avec la
+version 2026-10 de l'API Admin (`PURCHASE_API_VERSION`), le reste de l'outil reste en
+2026-07. Droits : `read_inventory_purchase_orders` et `read_inventory_transfers`, ajoutés à
+`shopify.app.toml` ; tant qu'ils ne sont pas accordés sur la boutique, le bloc le dit.
+Code : `app/domain/supplier-orders.ts`, `app/services/supplier-orders.server.ts`,
+`app/components/dashboard/SupplierOrders.tsx`.
+
 ## Classes et remises
 
 À l'écran, une classe s'appelle un **statut** (« Votre statut », « Statut Lin », « Prochain statut », Cyril, 03/12/2026). Le code et la base gardent le mot « classe ».
