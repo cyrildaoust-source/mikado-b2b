@@ -29,6 +29,7 @@ import { parseVat } from "../domain/vat";
 import { EMAIL_MESSAGE, VAT_MESSAGE } from "../domain/form-messages";
 import { firstName, percent } from "../domain/dashboard";
 import { architectStatus } from "./classes.server";
+import { asLang, translate, type Lang } from "../i18n/core";
 
 // Parrainage : le lien personnel, les demandes d'accès laissées sur ce lien,
 // les filleuls et la commission (voir app/domain/referral.ts).
@@ -432,7 +433,10 @@ export async function createReferralRequest(
   referrer: { id: number; name: string } | null,
   raw: Record<string, unknown>,
   ip: string,
+  /** Langue du formulaire : celle des réponses au demandeur. */
+  lang: Lang = "fr",
 ): Promise<{ outcome: RequestOutcome }> {
+  const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   const input = requestInput.parse(withFullName(raw));
   // Profession (Cyril, 13/12/2026) : exigée par le formulaire
   // (handleSignup), lue ici sans l'exiger.
@@ -454,7 +458,7 @@ export async function createReferralRequest(
   // e-mail (une fois par jour au plus) ; l'écran ne dit rien de plus.
   const known = await db.user.findUnique({
     where: { email },
-    select: { id: true, name: true },
+    select: { id: true, name: true, locale: true },
   });
   if (known) {
     const since = new Date(Date.now() - 86400_000);
@@ -467,17 +471,18 @@ export async function createReferralRequest(
     });
     if (!already) {
       await audit({ kind: "signup.known", ref: known.id });
+      const tt = (src: string, v?: Record<string, string>) => translate(asLang(known.locale, lang), src, v);
       await sendMail({
         to: [email],
-        subject: `Votre accès à ${APP_NAME}`,
+        subject: tt("Votre accès à {app}", { app: APP_NAME }),
         text: [
-          `Bonjour ${firstName(known.name) || ""},`.replace(" ,", ","),
+          tt("Bonjour {name},", { name: firstName(known.name) || "" }).replace(" ,", ","),
           "",
-          `Une demande d'accès à ${APP_NAME} vient d'être faite avec votre adresse. Vous avez déjà un accès.`,
-          `Connectez-vous : ${appUrl()}/connexion`,
-          `Mot de passe oublié : ${appUrl()}/mot-de-passe-oublie`,
+          tt("Une demande d'accès à {app} vient d'être faite avec votre adresse. Vous avez déjà un accès.", { app: APP_NAME }),
+          tt("Connectez-vous : {link}", { link: `${appUrl()}/connexion` }),
+          tt("Mot de passe oublié : {link}", { link: `${appUrl()}/mot-de-passe-oublie` }),
           "",
-          "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
+          tt("Si vous n'êtes pas à l'origine de cette demande, ignorez ce message."),
           "",
           "Mikado Pro",
         ].join("\n"),
@@ -506,6 +511,7 @@ export async function createReferralRequest(
     vat,
     ...job,
     web: input.web,
+    locale: lang,
     referrerId: referrer?.id ?? null,
     ip,
     ...(raw.terms === "on"
@@ -547,13 +553,13 @@ export async function createReferralRequest(
     // Constat 89 : accusé de réception au demandeur, avec sa référence.
     await sendMail({
       to: [email],
-      subject: `Demande d’accès reçue · n° ${r.id}`,
+      subject: t("Demande d’accès reçue · n° {id}", { id: r.id }),
       text: [
-        `Bonjour ${firstName(input.name) || input.name},`,
+        t("Bonjour {name},", { name: firstName(input.name) || input.name }),
         "",
-        `Mikado Pro a bien reçu votre demande d'accès à ${APP_NAME} (référence n° ${r.id}).`,
-        "Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse.",
-        "Une question ? Répondez simplement à cet e-mail.",
+        t("Mikado Pro a bien reçu votre demande d'accès à {app} (référence n° {id}).", { app: APP_NAME, id: r.id }),
+        t("Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse."),
+        t("Une question ? Répondez simplement à cet e-mail."),
         "",
         "Mikado Pro",
       ].join("\n"),
@@ -587,6 +593,7 @@ export async function createReferralRequest(
         name: input.name,
         email,
         role: "architect",
+        locale: lang,
         referredById: referrer?.id ?? null,
         referredAt: referrer ? new Date() : null,
         // Ouverture automatique : le registre prouve le numéro, pas le mandat
@@ -616,16 +623,16 @@ export async function createReferralRequest(
   const link = `${appUrl()}/invitation/${await createInvite(user.id)}`;
   const welcome = await sendMail({
     to: [email],
-    subject: `Votre accès à ${APP_NAME} est ouvert`,
+    subject: t("Votre accès à {app} est ouvert", { app: APP_NAME }),
     text: [
-      `Bonjour ${firstName(input.name) || input.name},`,
+      t("Bonjour {name},", { name: firstName(input.name) || input.name }),
       "",
-      `Votre accès à ${APP_NAME} est prêt.`,
-      "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
+      t("Votre accès à {app} est prêt.", { app: APP_NAME }),
+      t("Choisissez votre mot de passe avec ce lien, valable 7 jours :"),
       link,
       "",
-      ...(await startingRate(user.id)),
-      "Une question ? Répondez simplement à cet e-mail.",
+      ...(await startingRate(user.id, lang)),
+      t("Une question ? Répondez simplement à cet e-mail."),
       "",
       "Mikado Pro",
     ].join("\n"),
@@ -707,6 +714,7 @@ export async function inviteFromRequest(id: number) {
         name: r.name,
         email: r.email,
         role: "architect",
+        locale: r.locale || null,
         officeId: office,
         // Mikado Deco a traité la demande à la main : rattachement vérifié.
         identityVerifiedAt: new Date(),
@@ -732,18 +740,20 @@ export async function inviteFromRequest(id: number) {
   });
   // Constat 89 : la décision part au demandeur, avec le lien, sans relais à la main.
   const token = await createInvite(user.id);
+  const lang = asLang(r.locale);
+  const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   const sent = await sendMail({
     to: [r.email],
-    subject: `Votre accès à ${APP_NAME} est ouvert · demande n° ${r.id}`,
+    subject: t("Votre accès à {app} est ouvert · demande n° {id}", { app: APP_NAME, id: r.id }),
     text: [
-      `Bonjour ${firstName(r.name) || r.name},`,
+      t("Bonjour {name},", { name: firstName(r.name) || r.name }),
       "",
-      `Votre demande d'accès à ${APP_NAME} (référence n° ${r.id}) est acceptée.`,
-      "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
+      t("Votre demande d'accès à {app} (référence n° {id}) est acceptée.", { app: APP_NAME, id: r.id }),
+      t("Choisissez votre mot de passe avec ce lien, valable 7 jours :"),
       `${appUrl()}/invitation/${token}`,
       "",
-      ...(await startingRate(user.id)),
-      "Une question ? Répondez simplement à cet e-mail.",
+      ...(await startingRate(user.id, lang)),
+      t("Une question ? Répondez simplement à cet e-mail."),
       "",
       "Mikado Pro",
     ].join("\n"),
@@ -767,7 +777,7 @@ export async function inviteFromRequest(id: number) {
 export async function dismissRequest(id: number, notify = true) {
   const r = await db.referralRequest.findUnique({
     where: { id },
-    select: { email: true, name: true },
+    select: { email: true, name: true, locale: true },
   });
   const done = await db.referralRequest.updateMany({
     where: { id, status: "open" },
@@ -775,14 +785,15 @@ export async function dismissRequest(id: number, notify = true) {
   });
   if (!done.count || !r) throw new ReferralRefused("Demande déjà traitée.");
   if (!notify) return { mailed: false };
+  const tr = (src: string, v?: Record<string, string | number>) => translate(asLang(r.locale), src, v);
   const sent = await sendMail({
     to: [r.email],
-    subject: `Votre demande d’accès · n° ${id}`,
+    subject: tr("Votre demande d’accès · n° {id}", { id }),
     text: [
-      `Bonjour ${firstName(r.name) || r.name},`,
+      tr("Bonjour {name},", { name: firstName(r.name) || r.name }),
       "",
-      `Mikado Pro n'ouvre pas d'accès à ${APP_NAME} pour votre demande (référence n° ${id}).`,
-      "Pour en parler, répondez simplement à cet e-mail.",
+      tr("Mikado Pro n'ouvre pas d'accès à {app} pour votre demande (référence n° {id}).", { app: APP_NAME, id }),
+      tr("Pour en parler, répondez simplement à cet e-mail."),
       "",
       "Mikado Pro",
     ].join("\n"),
@@ -1352,7 +1363,8 @@ async function nextStatementIn(
  * et où choisir « Votre prix pro HTVA » : l'écran affiche d'abord le prix
  * public HTVA.
  */
-export async function startingRate(userId: number) {
+export async function startingRate(userId: number, lang: Lang = "fr") {
+  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
   const status = await architectStatus(
     process.env.SHOPIFY_SHOP || "",
     userId,
@@ -1360,12 +1372,12 @@ export async function startingRate(userId: number) {
   const c = status?.current;
   return [
     c
-      ? `Votre statut de départ : ${c.name}, ${percent(c.discount)} de remise sur le prix public HTVA.`
-      : "Votre statut pro sera confirmé par Mikado Pro ; d'ici là, les prix affichés sont les prix publics.",
-    "À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :",
-    "- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;",
-    "- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix.",
-    "Ce choix est gardé sur l'appareil.",
+      ? t("Votre statut de départ : {name}, {rate} de remise sur le prix public HTVA.", { name: c.name, rate: percent(c.discount) })
+      : t("Votre statut pro sera confirmé par Mikado Pro ; d'ici là, les prix affichés sont les prix publics."),
+    t("À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :"),
+    t("- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;"),
+    t("- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix."),
+    t("Ce choix est gardé sur l'appareil."),
     "",
   ];
 }

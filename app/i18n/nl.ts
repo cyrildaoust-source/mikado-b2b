@@ -3690,4 +3690,56 @@ export const nl: Record<string, string> = {
     "Projectpresentatie",
   "Devis commercial":
     "Offerte",
+  "Invitation à rejoindre {app}":
+    "Uitnodiging voor {app}",
+  "{owner} vous invite à rejoindre {firm} sur {app}.":
+    "{owner} nodigt u uit om {firm} te vervoegen op {app}.",
+  "Choisissez votre mot de passe avec ce lien, valable 7 jours :":
+    "Kies uw wachtwoord via deze link, 7 dagen geldig:",
+  "Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut.":
+    "Uw offertes dragen de naam van het bureau, en uw bestellingen tellen mee voor zijn status.",
+  "Demande d’accès reçue · n° {id}":
+    "Toegangsaanvraag ontvangen · nr. {id}",
+  "Mikado Pro a bien reçu votre demande d'accès à {app} (référence n° {id}).":
+    "Mikado Pro heeft uw aanvraag voor toegang tot {app} goed ontvangen (referentie nr. {id}).",
+  "Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse.":
+    "Ze wordt manueel nagekeken. U krijgt het antwoord per e-mail, op dit adres.",
+  "Une question ? Répondez simplement à cet e-mail.":
+    "Een vraag? Beantwoord gewoon deze e-mail.",
+  "Votre accès à {app} est ouvert":
+    "Uw toegang tot {app} is geopend",
+  "Votre accès à {app} est prêt.":
+    "Uw toegang tot {app} is klaar.",
+  "Votre accès à {app} est ouvert · demande n° {id}":
+    "Uw toegang tot {app} is geopend · aanvraag nr. {id}",
+  "Votre demande d'accès à {app} (référence n° {id}) est acceptée.":
+    "Uw aanvraag voor toegang tot {app} (referentie nr. {id}) is aanvaard.",
+  "Votre demande d’accès · n° {id}":
+    "Uw toegangsaanvraag · nr. {id}",
+  "Mikado Pro n'ouvre pas d'accès à {app} pour votre demande (référence n° {id}).":
+    "Mikado Pro opent geen toegang tot {app} voor uw aanvraag (referentie nr. {id}).",
+  "Pour en parler, répondez simplement à cet e-mail.":
+    "Wilt u erover praten? Beantwoord gewoon deze e-mail.",
+  "Votre statut de départ : {name}, {rate} de remise sur le prix public HTVA.":
+    "Uw startstatus: {name}, {rate} korting op de publieksprijs excl. btw.",
+  "Votre statut pro sera confirmé par Mikado Pro ; d'ici là, les prix affichés sont les prix publics.":
+    "Mikado Pro bevestigt uw pro-status; tot dan ziet u de publieksprijzen.",
+  "À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :":
+    "Bij de eerste aanmelding toont de tool de publieksprijs excl. btw. Zo ziet u uw pro-prijs:",
+  "- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;":
+    "- op computer en tablet: klik rechtsboven op ‘Publieksprijs excl. btw’ en kies ‘Uw pro-prijs excl. btw’;",
+  "- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix.":
+    "- op een smartphone: open het menu (☰) en kies ‘Uw pro-prijs excl. btw’ in de prijslijst.",
+  "Ce choix est gardé sur l'appareil.":
+    "Die keuze wordt op het toestel bewaard.",
+  "Votre accès à {app}":
+    "Uw toegang tot {app}",
+  "Une demande d'accès à {app} vient d'être faite avec votre adresse. Vous avez déjà un accès.":
+    "Er werd net toegang tot {app} aangevraagd met uw adres. U hebt al toegang.",
+  "Connectez-vous : {link}":
+    "Meld u aan: {link}",
+  "Mot de passe oublié : {link}":
+    "Wachtwoord vergeten: {link}",
+  "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.":
+    "Hebt u deze aanvraag niet gedaan? Negeer dan dit bericht.",
 };

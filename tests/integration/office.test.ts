@@ -109,3 +109,20 @@ test("bureau : pas de parrainage entre deux collègues", async () => {
     setMailTransport(null);
   }
 });
+
+test("bureau néerlandophone : l'invitation et le compte du collègue en néerlandais", async () => {
+  const sent: Mail[] = [];
+  setMailTransport(async (m) => (sent.push(m), { sent: true, id: "x" }));
+  try {
+    const owner = await founder();
+    await db.user.update({ where: { id: owner.id }, data: { locale: "nl" } });
+    const email = mail();
+    await inviteColleague(owner.id, { firstName: "Joris", lastName: "Claes", email });
+    const invite = sent.find((m) => m.to.includes(email))!;
+    assert.match(invite.subject, /^Uitnodiging voor /);
+    assert.match(invite.text, /^Beste Joris,\n\nRita Fondatrice nodigt u uit om Atelier Rita te vervoegen/);
+    assert.equal((await db.user.findUniqueOrThrow({ where: { email } })).locale, "nl");
+  } finally {
+    setMailTransport(null);
+  }
+});
