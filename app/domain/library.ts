@@ -50,13 +50,16 @@ export const LIBRARY_SHOWN = 36;
  * milliers de coloris ; la page n'en reçoit que ce début, le reste arrive
  * quand on cherche.
  */
-export function libraryHead<T extends LibraryEntry>(items: T[]) {
+export function libraryHead<T extends LibraryEntry>(items: T[], shown = LIBRARY_SHOWN) {
   const groups = groupLibrary(items);
   return {
-    head: groups.flatMap((g) => g.items.slice(0, LIBRARY_SHOWN)),
+    head: groups.flatMap((g) => g.items.slice(0, shown)),
     totals: Object.fromEntries(groups.map((g) => [g.maker, g.items.length])),
   };
 }
+
+/** Matières affichées par éditeur sur la page « Matières », avant « Afficher plus ». */
+export const LIBRARY_PAGE = 120;
 
 /** Bibliothèque en lignes compactes, pour l'envoi au navigateur. */
 export type LibraryRow = [string, string, string, string, number, number];

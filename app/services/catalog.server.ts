@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DEMO_REEL } from "./demo-catalogue-reel";
 import { dashed } from "../domain/quote";
 import { memo } from "./memo.server";
@@ -266,7 +267,7 @@ export async function listCatalog(
   const pieces = shelfOf(filters.rayon) === "pieces";
   filters = await withUniverse(admin, await withCategoryTypes(admin, filters));
   const info = await shopInfo(admin);
-  const read = (f: typeof filters) => gql<{
+  const query = (f: typeof filters) => gql<{
     products: {
       nodes: RawListed[];
       pageInfo: { hasNextPage: boolean; endCursor: string };
@@ -291,7 +292,16 @@ export async function listCatalog(
   );
   // Univers : si Shopify refusait la longue liste de types, la page se lit sans
   // elle et se trie ici, d'après la catégorie de chaque fiche.
-  let data: Awaited<ReturnType<typeof read>>;
+  // La même page du catalogue (mêmes filtres, même recherche) est gardée une
+  // minute : retour depuis une fiche, filtre décoché puis recoché, page
+  // préchargée au survol puis ouverte.
+  const read = (f: typeof filters) =>
+    memo(
+      `list:${createHash("sha1").update(JSON.stringify([catalogQuery(rules, f), f.after || "", f.q?.trim() || "", !!f.enStock])).digest("base64")}`,
+      60_000,
+      () => query(f),
+    );
+  let data: Awaited<ReturnType<typeof query>>;
   let sortHere = false;
   try {
     data = await read(filters);
@@ -592,7 +602,7 @@ export async function allVendors(admin: Admin | null) {
 export async function getCatalogProduct(
   admin: Admin | null,
   numericId: string,
-  { specs: withSpecs = true }: { specs?: boolean } = {},
+  { specs: withSpecs = true, cached = false }: { specs?: boolean; cached?: boolean } = {},
 ): Promise<CatalogProduct | null> {
   if (!/^\d{1,20}$/.test(numericId)) return null;
   const rules = await brandRules();
@@ -600,8 +610,11 @@ export async function getCatalogProduct(
     const p = demoProducts.find((x) => x.numericId === numericId);
     return p && isVisible(p, rules) ? p : null;
   }
-  const [info, specs] = await Promise.all([
-    shopInfo(admin),
+  // Caractéristiques et fiche : deux lectures Shopify indépendantes, lancées
+  // ensemble (elles se suivaient, la fiche attendait la somme des deux).
+  const read = () =>
+    Promise.all([
+      shopInfo(admin),
     !withSpecs
       ? { product: null }
       : gql<{ product: { metafields: { nodes: RawMetafield[] } } | null }>(
@@ -616,8 +629,7 @@ export async function getCatalogProduct(
       }`,
       { id: `gid://shopify/Product/${numericId}` },
     ).catch(() => ({ product: null })),
-  ]);
-  const data = await gql<{
+      gql<{
     product:
       | (RawCard & {
           description: string;
@@ -649,7 +661,14 @@ export async function getCatalogProduct(
       }
     }`,
     { id: `gid://shopify/Product/${numericId}` },
-  );
+  ),
+    ]);
+  // Page de la fiche : la lecture est gardée une minute, le temps de passer
+  // d'une finition à l'autre ou de revenir du catalogue. Un ajout au devis
+  // relit toujours Shopify (cached absent).
+  const [info, specs, data] = cached
+    ? await memo(`product:${numericId}:${withSpecs}`, 60_000, read)
+    : await read();
   const p = data.product;
   if (!p || !isVisible(p, rules)) return null;
   // Constat 06 : une variante illisible (prix, options) ne fait plus tomber la

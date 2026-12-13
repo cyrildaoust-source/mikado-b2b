@@ -44,7 +44,7 @@ import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
 import { leadInfo, leadRequest, type LeadInfo } from "../domain/lead-source";
 import { addPicked, readSelection, removePicked } from "../lib/selection";
 import { money } from "../domain/quote";
-import { sized } from "../components/catalog/image";
+import { sized, widths } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
 import { SpecsBlock } from "../components/catalog/Specs";
 import { FinishPicker } from "../components/catalog/FinishPicker";
@@ -65,7 +65,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!canCreateQuotes(c)) throw redirect("/app");
   // Constat 06 : une erreur Shopify ou une fiche illisible reste explicite.
-  const product = await getCatalogProduct(c.admin, String(params.id)).catch(
+  const product = await getCatalogProduct(c.admin, String(params.id), { cached: true }).catch(
     (e) => {
       console.error(`[catalogue] fiche ${params.id} :`, e);
       throw data(
@@ -384,7 +384,12 @@ export default function Product() {
                 onClick={() => setViewer(true)}
                 aria-label={`Agrandir la photo de ${product.title}`}
               >
-                <img src={sized(photo.url, 1200)} alt={photo.alt} />
+                <img
+                  src={sized(photo.url, 1200)}
+                  srcSet={widths(photo.url, [700, 1200])}
+                  sizes="(max-width: 820px) 100vw, 700px"
+                  alt={photo.alt}
+                />
                 <span className="product-photo-zoom" aria-hidden="true">
                   <svg viewBox="0 0 16 16" width="14" height="14">
                     <path

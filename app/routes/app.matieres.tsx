@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
 import { listLibrary } from "../services/library.server";
 import {
   LIBRARY_MAX_BYTES,
   LIBRARY_MAX_SIDE,
+  LIBRARY_PAGE,
+  fromLibraryRow,
   groupLibrary,
+  libraryHead,
   kvadratColour,
   matchLibrary,
   parseKvadratProduct,
   parseSwatchName,
   type LibraryEntry,
+  type LibraryRow,
 } from "../domain/library";
 
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
@@ -21,7 +25,11 @@ export const meta = () => [{ title: pageTitle("Matières") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  return { library: await listLibrary() };
+  // La bibliothèque compte des milliers de coloris et la page en montre 120
+  // par éditeur : elle ne reçoit que ce début et les comptes. Le reste se lit
+  // à la demande (recherche, « Afficher plus », « Tout retirer »).
+  const all = await listLibrary();
+  return { ...libraryHead(all, LIBRARY_PAGE), count: all.length };
 }
 
 type Pending = { key: string; file: File; preview: string; collection: string; colour: string; error?: string };
@@ -58,7 +66,29 @@ async function post(body: FormData) {
 }
 
 export default function Materials() {
-  const { library } = useLoaderData<typeof loader>();
+  const { head, totals, count } = useLoaderData<typeof loader>();
+  // Bibliothèque entière : lue une fois qu'on en a besoin, puis relue après
+  // chaque ajout, retrait ou correction (le chargeur renvoie un nouveau début).
+  const [all, setAll] = useState<LibraryEntry[] | null>(null);
+  const wanted = useRef(false);
+  const loadAll = useCallback(async () => {
+    wanted.current = true;
+    const r = await fetch(`/app/matieres/liste?frais=${Date.now()}`, { credentials: "same-origin" });
+    if (!r.ok) throw Error("Bibliothèque indisponible.");
+    const list = ((await r.json()) as LibraryRow[]).map(fromLibraryRow);
+    setAll(list);
+    return list;
+  }, []);
+  const needAll = () => {
+    if (!wanted.current) void loadAll().catch(() => (wanted.current = false));
+  };
+  useEffect(() => {
+    if (wanted.current) void loadAll().catch(() => {});
+  }, [head, loadAll]);
+  const library = all ?? head;
+  // Nombre réel d'un éditeur, même quand la page n'a que son début.
+  const totalOf = (g: { maker: string; items: LibraryEntry[] }) =>
+    all || query.trim() ? g.items.length : (totals[g.maker] ?? g.items.length);
   const revalidator = useRevalidator();
   const [maker, setMaker] = useState("Kvadrat");
   const [pending, setPending] = useState<Pending[]>([]);
@@ -82,7 +112,7 @@ export default function Materials() {
 
   useEffect(() => () => pending.forEach((p) => URL.revokeObjectURL(p.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const makers = useMemo(() => [...new Set(library.map((m) => m.maker))], [library]);
+  const makers = useMemo(() => Object.keys(totals), [totals]);
   const groups = groupLibrary(query.trim() ? library.filter((m) => matchLibrary(m, query)) : library);
 
   function choose(input: File[]) {
@@ -427,7 +457,7 @@ export default function Materials() {
       <section className="list-card" aria-labelledby="library-list-title">
         <div className="library-list-head">
           <h2 id="library-list-title">
-            Bibliothèque <span className="muted">({library.length})</span>
+            Bibliothèque <span className="muted">({count})</span>
           </h2>
           {library.length > 0 && (
             <input
@@ -435,7 +465,11 @@ export default function Materials() {
               aria-label="Rechercher une matière"
               placeholder="Rechercher : Hallingdal 130"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onFocus={needAll}
+              onChange={(e) => {
+                needAll();
+                setQuery(e.target.value);
+              }}
             />
           )}
         </div>
@@ -445,7 +479,10 @@ export default function Materials() {
             dans les mood boards.
           </p>
         ) : (
-          groups.length === 0 ? (
+          groups.length === 0 && !all ? (
+            // La bibliothèque entière arrive : pas encore de « aucune matière ».
+            <p className="muted" role="status">Recherche…</p>
+          ) : groups.length === 0 ? (
             <p className="muted" role="status">
               Aucune matière ne correspond à « {query.trim()} ».{" "}
               <button type="button" className="text-button" onClick={() => setQuery("")}>
@@ -456,20 +493,31 @@ export default function Materials() {
             <div key={g.maker} className="library-maker">
               <div className="library-list-head">
                 <h3>
-                  {g.maker} <span className="muted">({g.items.length})</span>
+                  {g.maker} <span className="muted">({totalOf(g)})</span>
                 </h3>
                 {!query.trim() && (
                   <button
                     type="button"
                     className="text-button"
-                    onClick={() => void remove(g.items.map((m) => m.id), `toutes les matières ${g.maker}`, true)}
+                    onClick={() =>
+                      // Toutes les matières de l'éditeur, pas seulement celles affichées.
+                      void (all ? Promise.resolve(all) : loadAll())
+                        .then((list) =>
+                          remove(
+                            list.filter((m) => m.maker === g.maker).map((m) => m.id),
+                            `toutes les matières ${g.maker}`,
+                            true,
+                          ),
+                        )
+                        .catch((e) => setMessage({ tone: "error", text: errorText(e, "Retrait impossible.") }))
+                    }
                   >
                     Tout retirer
                   </button>
                 )}
               </div>
               <ul className="library-grid">
-                {g.items.slice(0, shown[g.maker] || 120).map((m) => (
+                {g.items.slice(0, shown[g.maker] || LIBRARY_PAGE).map((m) => (
                   <li key={m.id}>
                     <img src={`/app/matieres/image/${m.id}?w=240`} alt="" loading="lazy" />
                     {editing === m.id ? (
@@ -523,9 +571,16 @@ export default function Materials() {
                   </li>
                 ))}
               </ul>
-              {g.items.length > (shown[g.maker] || 120) && (
-                <button type="button" className="text-button" onClick={() => setShown((s) => ({ ...s, [g.maker]: (s[g.maker] || 120) + 120 }))}>
-                  Afficher plus ({g.items.length - (shown[g.maker] || 120)} restants)
+              {totalOf(g) > (shown[g.maker] || LIBRARY_PAGE) && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    needAll();
+                    setShown((s) => ({ ...s, [g.maker]: (s[g.maker] || LIBRARY_PAGE) + LIBRARY_PAGE }));
+                  }}
+                >
+                  Afficher plus ({totalOf(g) - (shown[g.maker] || LIBRARY_PAGE)} restants)
                 </button>
               )}
             </div>
