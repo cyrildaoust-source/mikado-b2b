@@ -1,3 +1,4 @@
+import { professionLabel } from "../domain/practice";
 import { useEffect, useRef, useState } from "react";
 import {
   Form,
@@ -51,6 +52,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
       officeId: true,
       classId: true,
       createdAt: true,
+      practice: {
+        select: { profession: true, professionOther: true, completedAt: true },
+      },
     },
   });
   const now = new Date();
@@ -67,7 +71,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
   return {
-    users: users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, ...u }) => {
+    users: users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, practice, ...u }) => {
       const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
         classes,
@@ -81,6 +85,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
         /** Bureau rejoint : le nom de la personne qui l'a créé. */
         officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
+        // Profession et questionnaire (Cyril, 13/12/2026).
+        profession: practice?.profession
+          ? professionLabel(practice.profession, practice.professionOther)
+          : null,
+        practiceDone: Boolean(practice?.completedAt),
         welcomeFailed: !passwordHash && failed.has(u.id),
         // Constat 61 : un collègue suit la vérification de son bureau.
         toVerify:
@@ -392,6 +401,7 @@ export default function Users() {
                       {u.id === me && <span className="muted"> · vous</span>}
                     </span>
                     <small>{u.email}</small>
+                    {u.profession && <small>{u.profession}</small>}
                     {u.officeOf && (
                       <small className="muted">Bureau de {u.officeOf}</small>
                     )}
@@ -407,6 +417,11 @@ export default function Users() {
                         <small>
                           <Link to={`/app/cabinet?compte=${u.id}`}>
                             Fiche bureau
+                          </Link>
+                        </small>
+                        <small>
+                          <Link to={`/app/pratique?compte=${u.id}`}>
+                            {u.practiceDone ? "Pratique" : "Pratique (pas remplie)"}
                           </Link>
                         </small>
                       </>

@@ -38,5 +38,7 @@
 @import "./presentations-ecran.css";
 /* Audit UI du 12/12/2026 : formes uniques (états vides, cartes, libellés). */
 @import "./finition-ui.css";
+/* Profession à l'inscription et questionnaire « Ma pratique » (13/12/2026). */
+@import "./pratique.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

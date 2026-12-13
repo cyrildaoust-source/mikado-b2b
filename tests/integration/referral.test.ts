@@ -33,6 +33,16 @@ function vat() {
 // Par défaut le registre se tait : la demande attend Mikado Deco.
 setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
 
+/** Demande restée ouverte (d'avant le 13/12/2026, ou numéro déjà connu). */
+async function openRequest(
+  referrer: { id: number } | null,
+  d: { name: string; firm: string; email: string },
+) {
+  return db.referralRequest.create({
+    data: { ...d, vat: vat(), referrerId: referrer?.id ?? null, note: "test" },
+  });
+}
+
 async function architect(name = "Claire Parrain") {
   return db.user.create({ data: { email: mail(), name, role: "architect" } });
 }
@@ -56,29 +66,9 @@ test("demande, accès créé, filleul relié et commission sur ses devis", async
   try {
     const p = await architect();
     const email = mail();
-    const r = await createReferralRequest(
-      p,
-      { name: "Marc Filleul", firm: "Atelier M", email: email.toUpperCase(), vat: vat(), phone: "", message: "" },
-      "10.0.0.1",
-    );
-    assert.equal(r.outcome, "pending");
-    // Alerte à Mikado Deco et, constat 89, accusé de réception au demandeur.
-    assert.equal(sent.length, 2);
-    assert.deepEqual(sent[1].to, [email]);
-    assert.match(sent[1].subject, /Demande d’accès reçue · n° \d+/);
-    assert.match(sent[1].text, /référence n° \d+/);
-    // Constat 93 : l'objet ne nomme personne ; le texte garde la demande.
-    assert.match(sent[0].subject, /Demande d’accès à vérifier · n° \d+/);
-    assert.doesNotMatch(sent[0].subject, /Marc Filleul/);
-    assert.match(sent[0].text, /Marc Filleul/);
-    // Même e-mail : pas de seconde demande ni de second e-mail.
-    const again = await createReferralRequest(
-      p,
-      { name: "Marc Filleul", firm: "Atelier M", email, vat: vat() },
-      "10.0.0.1",
-    );
-    assert.equal(again.outcome, "duplicate");
-    assert.equal(sent.length, 2);
+    // Depuis le 13/12/2026, seule une demande au numéro déjà connu attend
+    // Mikado Deco ; une demande restée ouverte d'avant se traite comme ici.
+    await openRequest(p, { name: "Marc Filleul", firm: "Atelier M", email });
 
     let view = await referralOverview(shop, p.id);
     assert.equal(view.filleuls.length, 1);
@@ -185,7 +175,7 @@ test("écarter une demande, relier à la main, pas de boucle", async () => {
     const a = await architect("A");
     const b = await architect("B");
     const zoe = mail();
-    await createReferralRequest(a, { name: "Zoé", firm: "Studio Z", email: zoe, vat: vat() }, "");
+    await openRequest(a, { name: "Zoé", firm: "Studio Z", email: zoe });
     const req = (await referralAdmin(shop)).requests.find((r) => r.referrer?.id === a.id)!;
     // Constat 89 : le refus est annoncé au demandeur, avec sa référence.
     assert.deepEqual(await dismissRequest(req.id), { mailed: true });
@@ -193,7 +183,7 @@ test("écarter une demande, relier à la main, pas de boucle", async () => {
     assert.match(sent.at(-1)!.subject, new RegExp(`n° ${req.id}`));
     await assert.rejects(() => dismissRequest(req.id), /déjà traitée/);
     // Demande abusive : écartée sans message.
-    await createReferralRequest(a, { name: "Spam", firm: "Spam", email: mail(), vat: vat() }, "");
+    await openRequest(a, { name: "Spam", firm: "Spam", email: mail() });
     const spam = (await referralAdmin(shop)).requests.find((r) => r.name === "Spam")!;
     const before = sent.length;
     assert.deepEqual(await dismissRequest(spam.id, false), { mailed: false });
@@ -305,9 +295,9 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
   }
 });
 
-test("TVA mal formée refusée ; numéro sans TVA active : demande en attente", async () => {
-  setMailTransport(async () => ({ sent: true, id: "x" }));
-  setViesLookup(async () => ({ status: "invalid" }));
+test("TVA mal formée refusée ; registre muet ou franchise : accès ouvert tout de suite", async () => {
+  const sent: Mail[] = [];
+  setMailTransport(async (m) => (sent.push(m), { sent: true, id: "x" }));
   try {
     const p = await architect();
     const email = mail();
@@ -315,21 +305,33 @@ test("TVA mal formée refusée ; numéro sans TVA active : demande en attente", 
       () => createReferralRequest(p, { name: "Max Faux", firm: "Studio F", email, vat: "BE0123456788" }, ""),
       /numéro de TVA/,
     );
-    // Indépendant en franchise (Cyril, 03/12/2026) : pas de refus, pas de compte
-    // ouvert tout seul. La demande attend, et la fiche dira « N° d'entreprise ».
+    // Indépendant en franchise : l'accès s'ouvre (Cyril, 13/12/2026), la
+    // fiche dira « N° d'entreprise » et le bureau reste à confirmer.
+    setViesLookup(async () => ({ status: "invalid" }));
     const r = await createReferralRequest(
       p,
       { name: "Max Franchise", firm: "Studio F", email, vat: vat() },
       "",
     );
-    assert.equal(r.outcome, "pending");
-    assert.equal(await db.user.count({ where: { email } }), 0);
-    const req = await db.referralRequest.findFirstOrThrow({ where: { email } });
-    assert.equal(req.vatActive, false);
-    assert.match(req.note, /sans TVA active/);
-    await inviteFromRequest(req.id);
+    assert.equal(r.outcome, "opened");
     const u = await db.user.findUniqueOrThrow({ where: { email }, include: { firm: true } });
     assert.equal(u.firm?.vatActive, false);
+    assert.equal(u.identityVerifiedAt, null);
+    assert.equal(u.referredById, p.id);
+    const req = await db.referralRequest.findFirstOrThrow({ where: { email } });
+    assert.equal(req.status, "invited");
+    assert.match(req.note, /sans TVA active/);
+    assert.match(sent.find((m) => /Nouveau compte ouvert/.test(m.subject))!.text, /sans TVA active/);
+    // Registre muet : ouvert aussi, sans adresse reprise du registre.
+    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+    const quiet = mail();
+    assert.equal(
+      (await createReferralRequest(null, { name: "Léo Muet", firm: "Studio L", email: quiet, vat: vat() }, "")).outcome,
+      "opened",
+    );
+    const l = await db.user.findUniqueOrThrow({ where: { email: quiet }, include: { firm: true } });
+    assert.equal(l.firm?.vatActive, true);
+    assert.equal(l.firm?.address, "");
   } finally {
     setMailTransport(null);
     setViesLookup(async () => ({ status: "unavailable", reason: "test" }));

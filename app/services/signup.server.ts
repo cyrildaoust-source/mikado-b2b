@@ -5,6 +5,7 @@ import { isDemo } from "./context.server";
 import { assertSameOrigin, clientIp } from "./auth.server";
 import { createReferralRequest, ReferralRefused } from "./referral.server";
 import { listClasses } from "./classes.server";
+import { PracticeError, readProfession } from "../domain/practice";
 
 // Inscription publique, directe (/inscription) ou par le lien d'un parrain
 // (/parrainage/:code) : même formulaire, même contrôle de la TVA.
@@ -37,6 +38,15 @@ export async function handleSignup(
   const form = Object.fromEntries(await request.formData());
   // Champ piège : invisible pour une personne, rempli par un robot.
   if (form.website) return { done: "received" };
+  // Profession et téléphone exigés à l'inscription (Cyril, 13/12/2026).
+  try {
+    readProfession(form.profession, form.professionOther);
+  } catch (e) {
+    if (e instanceof PracticeError) return { error: e.message };
+    throw e;
+  }
+  if (String(form.phone ?? "").replace(/\D/g, "").length < 8)
+    return { error: "Indiquez votre numéro de téléphone." };
   if (form.terms !== "on")
     return { error: "Acceptez les conditions d'utilisation pour créer votre accès." };
   try {
@@ -44,7 +54,8 @@ export async function handleSignup(
     return { done: "received" };
   } catch (e) {
     if (e instanceof ZodError) return { error: e.issues[0]?.message || "Vérifiez le formulaire." };
-    if (e instanceof ReferralRefused) return { error: e.message };
+    if (e instanceof ReferralRefused || e instanceof PracticeError)
+      return { error: e.message };
     throw e;
   }
 }

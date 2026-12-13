@@ -1,3 +1,4 @@
+import { professionLabel } from "../domain/practice";
 import { useState } from "react";
 import {
   Form,
@@ -355,8 +356,9 @@ function AdminView({ data }: { data: AdminData }) {
           <h2 id="ref-req-title">Demandes en attente</h2>
         </div>
         <p className="muted ref-req-lead">
-          Un numéro de TVA actif et encore inconnu ouvre l'accès tout seul, et
-          vous recevez un e-mail. Ici, seulement les cas à regarder.
+          Un numéro encore inconnu ouvre l'accès tout seul, même sans TVA
+          active ou registre muet, et vous recevez un e-mail. Ici, seulement
+          les numéros qui ont déjà un bureau.
         </p>
         {data.requests.length ? (
           <ul className="ref-requests">
@@ -375,10 +377,13 @@ function AdminView({ data }: { data: AdminData }) {
                     {r.referrer
                       ? `Parrain : ${r.referrer.name}`
                       : "Inscription directe"}
+                    {r.profession &&
+                      ` · ${professionLabel(r.profession, r.professionOther)}`}
                   </span>
                   {r.vat && (
                     <span className="muted">TVA {r.vat}</span>
                   )}
+                  {r.web && <span className="muted">{r.web}</span>}
                   {r.note && (
                     <span className="ref-request-note">
                       En attente : {r.note}

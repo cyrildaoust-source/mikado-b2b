@@ -8,6 +8,8 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { isStandalone } from "../services/mode.server";
+import db from "../db.server";
+import { practicePending } from "../services/practice.server";
 import {
   acceptInvite,
   assertSameOrigin,
@@ -44,7 +46,15 @@ export async function action({ request, params }: ActionFunctionArgs) {
     return { error: "Les deux mots de passe ne sont pas identiques." };
   try {
     const userId = await acceptInvite(String(params.token), password);
-    return startSession(request, userId, "/app");
+    // Premier accès d'un architecte : le questionnaire de pratique d'abord,
+    // qu'il peut remettre à plus tard (Cyril, 13/12/2026).
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, house: true },
+    });
+    const next =
+      user && (await practicePending(user)) ? "/app/pratique?bienvenue=1" : "/app";
+    return startSession(request, userId, next);
   } catch (e) {
     if (e instanceof Response) throw e;
     return { error: publicMessage(e, "invitation") };

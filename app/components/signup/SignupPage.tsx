@@ -7,6 +7,7 @@ import { SIGNUP_LEAD } from "../../domain/link-preview";
 import { useEffect, useRef } from "react";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { MIKADO_CONTACT } from "../../domain/seller";
+import { ProfessionChoice } from "../practice/ProfessionChoice";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -115,9 +116,8 @@ export function SignupPage({
               <h2 id="ref-form-title">Demande reçue</h2>
               <p>
                 La suite arrive par e-mail à l'adresse indiquée : le lien pour
-                choisir votre mot de passe si votre numéro de TVA est vérifié
-                tout de suite, sinon la réponse de Mikado Pro après contrôle.
-                Pensez aux indésirables.
+                choisir votre mot de passe, ou la réponse de Mikado Pro si votre
+                bureau a déjà un accès. Pensez aux indésirables.
               </p>
               <p>
                 Vous avez déjà un accès, ou rien n'arrive dans quelques minutes
@@ -129,8 +129,8 @@ export function SignupPage({
             <Form method="post" className="ref-form">
               <h2 id="ref-form-title">Créer mon accès</h2>
               <p className="muted">
-                Gratuit, sans engagement. Avec votre numéro de TVA, trois issues
-                possibles.
+                Gratuit, sans engagement. Avec votre numéro d'entreprise, deux
+                issues possibles.
               </p>
               <div className="name-pair">
                 <label>
@@ -152,6 +152,7 @@ export function SignupPage({
                   />
                 </label>
               </div>
+              <ProfessionChoice />
               <label>
                 Bureau
                 <input
@@ -179,14 +180,10 @@ export function SignupPage({
               {/* Constat 01 : ce qui se passe après l'envoi, dit avant. */}
               <ul id="signup-outcomes" className="muted signup-outcomes">
                 <li>
-                  Numéro actif au registre européen et nouveau chez nous : accès
+                  Numéro nouveau chez nous, avec ou sans TVA active : accès
                   ouvert tout de suite, lien par e-mail. Mikado Pro confirme
                   ensuite le bureau ; d'ici là, vous préparez vos devis sans les
                   envoyer.
-                </li>
-                <li>
-                  Registre muet ou numéro sans TVA active : Mikado Pro vérifie
-                  et vous répond par e-mail.
                 </li>
                 <li>
                   Votre bureau a déjà un accès : demandez à la personne qui l'a
@@ -204,12 +201,22 @@ export function SignupPage({
                 />
               </label>
               <label>
-                <Optional>Téléphone</Optional>
+                Téléphone
                 <input
                   name="phone"
                   type="tel"
                   autoComplete="tel"
+                  required
                   maxLength={40}
+                />
+              </label>
+              <label>
+                <Optional>Site web ou Instagram</Optional>
+                <input
+                  name="web"
+                  autoComplete="url"
+                  maxLength={250}
+                  placeholder="www.votrebureau.be ou @votrebureau"
                 />
               </label>
               <label className="ref-trap" aria-hidden="true">

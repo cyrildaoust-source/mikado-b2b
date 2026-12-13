@@ -513,15 +513,40 @@ un bureau ») ; en l'acceptant, le compte rejoint ce bureau, sans parrain ni fic
 Une autre structure, à un autre numéro, vient par le parrainage.
 
 **Numéro sans TVA active.** Un architecte indépendant peut avoir un numéro d'entreprise
-sans TVA active (franchise). Le registre européen le donne alors inactif : la demande
-n'est plus refusée, elle attend Mikado Deco avec la note « Numéro d'entreprise sans TVA
-active ». À l'acceptation, la fiche porte `vatActive = false` et le PDF écrit « N°
-d'entreprise » au lieu de « TVA ». Mikado Deco change ce drapeau dans la fiche ouverte
+sans TVA active (franchise). Le registre européen le donne alors inactif : depuis le
+13/12/2026 (choix de Cyril), l'accès s'ouvre tout de suite, comme quand le registre ne
+répond pas, avec une note dans l'e-mail à Mikado Deco. Le bureau reste « à vérifier »
+(pas d'envoi ni de commande avant confirmation), et Mikado Deco retire l'accès s'il le
+faut. Seule une demande au numéro d'un bureau existant attend encore. La fiche porte
+`vatActive = false` et le PDF écrit « N° d'entreprise » au lieu de « TVA ». Mikado Deco change ce drapeau dans la fiche ouverte
 depuis « Accès » (case « TVA active »). Le devis au client affiche toujours la TVA à
 21 % : le calcul ne change pas.
 
 Code : `app/services/office.server.ts`, `app/components/account/OfficeTeam.tsx`,
 `app/routes/app.cabinet.tsx`, migration `20261203180000_shared_office`.
+
+### Profession et pratique (Cyril, 13/12/2026)
+
+L'inscription demande en plus la profession (« Vous êtes » : architecte, architecte
+d'intérieur, décorateur, ou autre à préciser), le téléphone (devenu obligatoire) et, si
+la personne le veut, son site ou son Instagram. L'adresse n'est pas demandée : le
+registre de TVA la donne. Un compte Instagram ne devient pas le site imprimé sur les
+propositions.
+
+Au premier accès (lien d'invitation), un architecte arrive sur le questionnaire
+« Parlez-nous de votre pratique » : équipe, types de projets, projets par an, budget
+moyen, régions, styles, marques prescrites, ce qui l'intéresse, comment il nous a
+connus, Instagram, un mot libre. Tout est facultatif sauf la profession ; « Plus tard »
+le remet à plus tard. Tant qu'il n'est ni rempli ni remis, l'accueil le rappelle. Il se
+modifie dans Mon compte, onglet « Ma pratique » (`/app/pratique`).
+
+L'équipe voit la profession dans « Accès » et dans les demandes en attente, et toutes les
+réponses par le lien « Pratique » d'un compte (`/app/pratique?compte=`), en lecture
+seule. Les réponses sont propres à chaque personne, même dans un bureau partagé, et
+effacées avec le compte.
+
+Code : `app/domain/practice.ts` (questions), `app/services/practice.server.ts`,
+`app/routes/app.pratique.tsx`, migration `20261213100000_practice_profile`.
 
 ### Proposition en ligne
 
