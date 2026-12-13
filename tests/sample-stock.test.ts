@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  kvadratOf,
+  kvadratProposals,
   modelOf,
   parseChecked,
   parseStockInput,
@@ -218,4 +220,21 @@ test("vignettes Fermob : la pastille du nuancier, métal et tissu de coussin", a
   for (const c of ["Pesto", "Citron givré", "Pain d'épices", "Rosalie", "Gris flanelle", "Stéréo Gris argile"])
     assert.match(fermobSwatch(c), FERMOB_IMAGE, c);
   assert.equal(fermobSwatch("Poésie automnale"), "");
+});
+
+test("Kvadrat : collections et couleurs tirées des options des autres marques", () => {
+  assert.deepEqual(kvadratOf("Hallingdal 65 200"), { model: "Hallingdal", finish: "0200" });
+  assert.deepEqual(kvadratOf("Steelcut Trio 0105"), { model: "Steelcut Trio", finish: "0105" });
+  assert.deepEqual(kvadratOf("Re-wool 0198"), { model: "Re-wool", finish: "0198" });
+  assert.equal(kvadratOf("Tissu catégorie 3"), null);
+  assert.equal(kvadratOf("Audo Bouclé 02"), null);
+  const list = kvadratProposals([
+    { title: "Chaise", productType: "Chaise", options: [{ name: "Finition", values: ["Noir chaud - Fiord 0571", "Noir chaud - Hallingdal 0126"] }] },
+    { title: "Coussin", productType: "Coussin", options: [{ name: "Tissu", values: ["Remix 242", "Hallingdal 0126", "Cuir Scozia noir"] }] },
+  ]);
+  assert.deepEqual(list.map((p) => `${p.model} ${p.finish}`), ["Fiord 0571", "Hallingdal 0126", "Remix 0242"]);
+  assert.ok(list.every((p) => p.kind === "carte"));
+  const rows = [{ vendor: "Kvadrat", model: "Hallingdal", finish: "0126", kind: "carte" }];
+  assert.equal(stockFor(rows, { vendor: "&Tradition", title: "Chaise", productType: "Chaise" }, [{ name: "Finition", value: "Noir chaud - Hallingdal 0126" }]).length, 1);
+  assert.equal(stockFor(rows, { vendor: "&Tradition", title: "Chaise", productType: "Chaise" }, [{ name: "Finition", value: "Noir chaud - Hallingdal 0220" }]).length, 0);
 });
