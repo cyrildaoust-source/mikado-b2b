@@ -627,6 +627,10 @@ model QuoteShare {
   createdById        Int?
   expiresAt          DateTime
   revokedAt          DateTime?
+  /// Lien fermé parce qu'une nouvelle révision a été figée ou qu'un nouveau
+  /// lien l'a remplacé (audit du 12/12) : la page le dit au client, avec le
+  /// numéro de la révision en cours. Null : lien retiré, ou fermé avant ce champ.
+  replacedAt         DateTime?
   /// Premier clic sur « Copier le lien » (constat 21).
   copiedAt           DateTime?
   firstViewedAt      DateTime?

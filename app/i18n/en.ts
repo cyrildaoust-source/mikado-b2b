@@ -858,4 +858,18 @@ export const en: Record<string, string> = {
     "create your account without a referrer",
   "Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la commande et la livraison.":
     "Choose, price at trade rates, send your quotes. We handle the order and delivery.",
+  "Cette proposition a été remplacée":
+    "This proposal has been replaced",
+  "Une version plus récente (R{current}) a été préparée à la place de la R{shown} que montrait ce lien.":
+    "A more recent version (R{current}) has been prepared to replace the R{shown} this link showed.",
+  "Une version plus récente (R{current}) a été préparée.":
+    "A more recent version (R{current}) has been prepared.",
+  "Un nouveau lien a été créé pour cette proposition.":
+    "A new link has been created for this proposal.",
+  "Ce lien ne permet plus de l'accepter.":
+    "This link can no longer be used to accept it.",
+  "{from} vous envoie le nouveau lien ; s'il ne vous est pas parvenu, demandez-le-lui.":
+    "{from} will send you the new link; if you have not received it, please ask for it.",
+  "Demandez le nouveau lien à la personne qui vous a envoyé celui-ci.":
+    "Ask the person who sent you this link for the new one.",
 };

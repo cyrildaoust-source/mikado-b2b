@@ -5,11 +5,14 @@ import { norm } from "../domain/sample-stock";
 import { sized } from "../components/catalog/image";
 import { VITRA_IMAGE, vitraSwatch } from "../domain/vitra-materials";
 import { FERMOB_IMAGE, fermobSwatch } from "../domain/fermob-colours";
+import { kvadratSwatches } from "../services/kvadrat.server";
+import { KVADRAT_IMAGE } from "../domain/kvadrat-colours";
 
 // Vignette d'un échantillon (13/12/2026). Vitra : la photo de l'échantillon
 // dans sa bibliothèque couleurs et matières, jamais un meuble (Cyril). Autres
 // marques, tissus et tapis : la photo Shopify de la couleur, lue sur les
-// fiches du modèle. Chargée image par image, à l'affichage.
+// fiches du modèle. Kvadrat : l'image de la couleur sur kvadrat.dk. Chargée
+// image par image, à l'affichage.
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -26,6 +29,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return VITRA_IMAGE.test(img) || FERMOB_IMAGE.test(img)
       ? new Response(null, { status: 302, headers: { Location: img, "Cache-Control": "private, max-age=86400" } })
       : new Response(null, { status: 404, headers: { "Cache-Control": "private, max-age=600" } });
+  }
+  if (brand === "kvadrat") {
+    const swatches = model ? await kvadratSwatches(model).catch(() => null) : null;
+    const img = swatches?.get(finish.padStart(4, "0")) ?? "";
+    return KVADRAT_IMAGE.test(img)
+      ? new Response(null, { status: 302, headers: { Location: img, "Cache-Control": "private, max-age=86400" } })
+      : new Response(null, { status: 404, headers: { "Cache-Control": swatches ? "private, max-age=600" : "no-store" } });
   }
   if (!model) return new Response(null, { status: 404 });
   const thumbs = await stockThumbs(c.admin, vendor, model).catch(() => null);

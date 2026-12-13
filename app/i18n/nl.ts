@@ -858,4 +858,18 @@ export const nl: Record<string, string> = {
     "maak uw toegang aan zonder peter of meter",
   "Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la commande et la livraison.":
     "Kies, bereken aan pro-prijs, verstuur uw offertes. Wij regelen de bestelling en de levering.",
+  "Cette proposition a été remplacée":
+    "Dit voorstel werd vervangen",
+  "Une version plus récente (R{current}) a été préparée à la place de la R{shown} que montrait ce lien.":
+    "Er werd een recentere versie (R{current}) opgemaakt ter vervanging van de R{shown} die deze link toonde.",
+  "Une version plus récente (R{current}) a été préparée.":
+    "Er werd een recentere versie (R{current}) opgemaakt.",
+  "Un nouveau lien a été créé pour cette proposition.":
+    "Er werd een nieuwe link voor dit voorstel aangemaakt.",
+  "Ce lien ne permet plus de l'accepter.":
+    "Via deze link kunt u het niet meer aanvaarden.",
+  "{from} vous envoie le nouveau lien ; s'il ne vous est pas parvenu, demandez-le-lui.":
+    "{from} stuurt u de nieuwe link; hebt u die niet ontvangen, vraag er dan naar.",
+  "Demandez le nouveau lien à la personne qui vous a envoyé celui-ci.":
+    "Vraag de nieuwe link aan de persoon die u deze link stuurde.",
 };

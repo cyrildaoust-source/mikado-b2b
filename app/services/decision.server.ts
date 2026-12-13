@@ -75,15 +75,10 @@ export const acceptSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
   lastName: z.string().trim().min(1, "Indiquez votre nom.").max(80),
   terms: z.literal("on", {
-    errorMap: () => ({
-      message:
-        "Cochez la case des conditions générales de vente pour accepter.",
-    }),
+    error: "Cochez la case des conditions générales de vente pour accepter.",
   }),
   firm: z.literal("on", {
-    errorMap: () => ({
-      message: "Cochez la case de commande ferme pour accepter.",
-    }),
+    error: "Cochez la case de commande ferme pour accepter.",
   }),
   remark: z.string().trim().max(2000).default(""),
   choices: z
@@ -234,15 +229,10 @@ export const directOrderSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
   lastName: z.string().trim().min(1, "Indiquez votre nom.").max(80),
   terms: z.literal("on", {
-    errorMap: () => ({
-      message:
-        "Cochez la case des conditions générales de vente pour commander.",
-    }),
+    error: "Cochez la case des conditions générales de vente pour commander.",
   }),
   firm: z.literal("on", {
-    errorMap: () => ({
-      message: "Cochez la case de commande ferme pour commander.",
-    }),
+    error: "Cochez la case de commande ferme pour commander.",
   }),
   remark: z.string().trim().max(2000).default(""),
 });
@@ -455,7 +445,8 @@ export async function orderDirect(
         architectName: name,
         architectUserId: actor.id,
         architectSignedAt: now,
-        billing: JSON.stringify(b.billing),
+        // Acompte figé avec le montant affiché (audit du 12/12).
+        billing: JSON.stringify(shown),
       },
     });
     await fillQuoteAddress(tx, quoteId, deliveryAddress);
@@ -671,7 +662,7 @@ export async function signDecision(
         .min(2, "Indiquez votre prénom et votre nom.")
         .max(120),
       confirm: z.literal("on", {
-        errorMap: () => ({ message: "Cochez la confirmation pour signer." }),
+        error: "Cochez la confirmation pour signer.",
       }),
     })
     .parse(withFullName(raw));
@@ -698,10 +689,9 @@ export async function signDecision(
         ? `Le montant a changé depuis l'affichage : ${money(computed.net)} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.`
         : "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.",
     );
-  const billing =
-    computed.kind === "architect"
-      ? (({ deposit: _deposit, ...rest }) => rest)(computed)
-      : computed;
+  // L'acompte est figé avec le montant (audit du 12/12) : un changement du
+  // seuil « petit projet » ne modifie plus une commande déjà contresignée.
+  const billing = computed;
   const done = await db.quoteDecision.updateMany({
     where: { id: d.id, status: "accepted" },
     data: {
@@ -1043,7 +1033,7 @@ export async function invoiceQueue(shop: string, search = "") {
     /** Acompte demandé à l'architecte sur sa commande, 40 % ou 30 %. */
     deposit: (() => {
       const b = readBilling(d.billing);
-      return b?.kind === "architect" ? proDepositFor(b.net) : null;
+      return b?.kind === "architect" ? billingDeposit(b) : null;
     })(),
     clientNet: d.net,
     clientGross: d.gross,
@@ -1066,7 +1056,7 @@ export async function invoiceQueue(shop: string, search = "") {
         merchandisePro: b.merchandisePro,
         credited: d.creditedMerchandise,
         referralCredit: used.get(d.id) ?? preview.get(d.id) ?? 0,
-        deposit: proDepositFor(b.net),
+        deposit: billingDeposit(b),
       });
     })(),
   }));
@@ -1082,7 +1072,17 @@ export type BillingSnapshot = {
   net: number;
   tax?: number;
   gross?: number;
+  /** Acompte figé à la contresignature ; absent avant le 13/12/2026. */
+  deposit?: ProDeposit;
 };
+
+/**
+ * Acompte d'une commande facturée à l'architecte : celui figé à la
+ * contresignature, ou, pour une décision signée avant ce gel, le calcul du jour.
+ */
+export function billingDeposit(b: BillingSnapshot): ProDeposit {
+  return b.deposit ?? proDepositFor(b.net);
+}
 
 async function contacts(quoteId: number) {
   const q = await db.quote.findUniqueOrThrow({

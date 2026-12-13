@@ -34,7 +34,7 @@ export type SignupResult =
   | { error: string; field?: string; values?: Record<string, string> };
 
 /** Champ de l'inscription à qui revient une erreur de contrôle. */
-function fieldOf(path: (string | number)[], form: Record<string, unknown>) {
+function fieldOf(path: readonly PropertyKey[], form: Record<string, unknown>) {
   const k = String(path[0] ?? "");
   if (k === "name") return String(form.firstName ?? "").trim() ? "lastName" : "firstName";
   return ["firm", "email", "vat", "phone", "web"].includes(k) ? k : undefined;

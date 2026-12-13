@@ -80,9 +80,10 @@ export async function createShare(
     }
     const state = quoteSchema.parse(JSON.parse(r.state));
     const expiresAt = shareExpiry(state.validity, r.issuedAt ?? new Date());
+    const now = new Date();
     await tx.quoteShare.updateMany({
       where: { quoteId, revokedAt: null },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: now, replacedAt: now },
     });
     return tx.quoteShare.create({
       data: {
@@ -122,13 +123,24 @@ export async function markShareCopied(shop: string, quoteId: number) {
 
 /** Lien actif d'un devis, pour l'écran de l'architecte (sans le jeton). */
 export async function activeShare(quoteId: number) {
-  const s = await db.quoteShare.findFirst({
-    where: { quoteId, revokedAt: null },
-    orderBy: { createdAt: "desc" },
-    include: { revision: { select: { version: true, publishedNumber: true } } },
-  });
-  if (!s) return null;
+  const include = { revision: { select: { version: true, publishedNumber: true } } };
+  const s =
+    (await db.quoteShare.findFirst({
+      where: { quoteId, revokedAt: null },
+      orderBy: { createdAt: "desc" },
+      include,
+    })) ??
+    // Audit du 12/12 : sans lien actif, le dernier lien fermé par une nouvelle
+    // révision, pour dire à l'architecte que son client ne peut plus l'accepter.
+    (await db.quoteShare.findFirst({
+      where: { quoteId },
+      orderBy: { createdAt: "desc" },
+      include,
+    }));
+  if (!s || (s.revokedAt && !s.replacedAt)) return null;
   return {
+    /** Fermé par une révision plus récente : le client y lit qu'elle est remplacée. */
+    replaced: !!s.revokedAt,
     createdAt: s.createdAt.toISOString(),
     expiresAt: s.expiresAt.toISOString(),
     expired: s.expiresAt <= new Date(),
@@ -168,8 +180,14 @@ export async function resolveShare(token: string, count = true) {
   const seller: Seller | null = s.revision.documentMeta
     ? JSON.parse(s.revision.documentMeta)
     : null;
-  if (s.revokedAt || s.quote.status === "deleted" || s.quote.status === "archived")
-    return { status: "closed" as const, seller };
+  if (s.quote.status === "deleted" || s.quote.status === "archived")
+    return { status: "closed" as const, seller, replaced: null };
+  if (s.revokedAt)
+    return {
+      status: "closed" as const,
+      seller,
+      replaced: s.replacedAt ? await replacement(s.quote.id, s.revision.publishedNumber) : null,
+    };
   if (s.expiresAt <= new Date()) return { status: "expired" as const, seller };
   if (count) {
     const now = new Date();
@@ -194,6 +212,23 @@ export async function resolveShare(token: string, count = true) {
     publishedNumber: s.revision.publishedNumber || 1,
     issuedAt: s.revision.issuedAt,
     state: quoteSchema.parse(JSON.parse(s.revision.state)),
+  };
+}
+
+/**
+ * Ce qu'un lien remplacé dit au client (audit du 12/12) : la révision qu'il
+ * montrait et la plus récente figée depuis. Jamais le nouveau lien lui-même :
+ * l'architecte choisit à qui il l'envoie.
+ */
+async function replacement(quoteId: number, shown: number | null) {
+  const last = await db.revision.aggregate({
+    where: { quoteId },
+    _max: { publishedNumber: true },
+  });
+  const current = last._max.publishedNumber ?? null;
+  return {
+    shown: shown ?? null,
+    current: current && shown && current > shown ? current : null,
   };
 }
 

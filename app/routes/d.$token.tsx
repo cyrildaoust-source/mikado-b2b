@@ -53,7 +53,9 @@ export const meta = ({
 }) => {
   const lang = d?.docLang ?? "fr";
   const title =
-    d?.title || translate(lang, d?.status === "open" ? "Proposition" : "Proposition indisponible");
+    d?.status === "open" && d?.title
+      ? d.title
+      : translate(lang, d?.title || "Proposition indisponible");
   const from = d?.seller?.name || "Mikado Deco";
   const description =
     d?.status === "open"
@@ -81,7 +83,12 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       {
         status: share.status,
         from: "seller" in share ? share.seller?.name || null : null,
-        title: null as string | null,
+        // Audit du 12/12 : un lien remplacé par une nouvelle révision le dit.
+        replaced: "replaced" in share ? share.replaced : null,
+        title:
+          "replaced" in share && share.replaced
+            ? "Proposition remplacée"
+            : "Proposition indisponible",
       },
       { status: share.status === "unknown" ? 404 : 410, headers: PRIVATE },
     );
@@ -177,6 +184,25 @@ export default function SharedQuote() {
   const result = useActionData<typeof clientAction>();
   const quote = d.status === "open" ? d.quote : null;
   const state = useMemo(() => (quote ? fromClientQuote(quote) : null), [quote]);
+  if (d.status !== "open" && d.replaced)
+    return (
+      <main className="shared-closed">
+        <div className="error-card">
+          <h1>{t("Cette proposition a été remplacée")}</h1>
+          <p>
+            {d.replaced.current
+              ? d.replaced.shown
+                ? t("Une version plus récente (R{current}) a été préparée à la place de la R{shown} que montrait ce lien.", { current: d.replaced.current, shown: d.replaced.shown })
+                : t("Une version plus récente (R{current}) a été préparée.", { current: d.replaced.current })
+              : t("Un nouveau lien a été créé pour cette proposition.")}{" "}
+            {t("Ce lien ne permet plus de l'accepter.")}{" "}
+            {d.from
+              ? t("{from} vous envoie le nouveau lien ; s'il ne vous est pas parvenu, demandez-le-lui.", { from: d.from })
+              : t("Demandez le nouveau lien à la personne qui vous a envoyé celui-ci.")}
+          </p>
+        </div>
+      </main>
+    );
   if (d.status !== "open")
     return (
       <main className="shared-closed">

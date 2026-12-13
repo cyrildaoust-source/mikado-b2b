@@ -170,7 +170,7 @@ export const quoteSchema = z
     delivery: text,
     // Constat 37 : accès au lieu de livraison (étage, ascenseur, monte-meubles,
     // stationnement, horaires). Absent des anciennes révisions : vide.
-    access: accessSchema.default({}),
+    access: accessSchema.prefault({}),
     note: text,
     currency: z.literal("EUR"),
     taxesIncluded: z.boolean(),

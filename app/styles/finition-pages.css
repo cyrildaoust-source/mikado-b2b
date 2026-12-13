@@ -219,6 +219,16 @@
 .user-form button.primary {
   white-space: nowrap;
 }
+/* Formulaire d'accès (13/12/2026) : la consigne sur toute la largeur, prénom
+   et nom sur deux colonnes, pour que « obligatoire » ne passe plus sur le
+   champ voisin (contrôle visuel, portable 1280). */
+.user-form > .form-consigne {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.user-form > .name-pair {
+  grid-column: span 2;
+}
 .user-form-help {
   grid-column: 1 / -1;
   margin: -4px 0 0;
@@ -323,6 +333,9 @@
 @media (max-width: 700px) {
   .user-form {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .user-form > .name-pair {
+    grid-column: 1 / -1;
   }
   .user-form button.primary {
     justify-self: stretch;
@@ -1596,6 +1609,29 @@
   color: var(--danger, #b42318);
   background: #fff;
 }
+.stock-page .stock-card.is-off .stock-thumb.is-large {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+.stock-page .stock-card-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger, #b42318);
+}
+.stock-page .stock-card-status.is-held {
+  color: var(--ok, #2f6b4a);
+}
+.stock-page .stock-toast-undo {
+  margin-left: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9db8ff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .stock-page .stock-toast:empty {
   display: none;
 }
@@ -1627,4 +1663,54 @@
     justify-self: stretch;
     padding: 0 6px;
   }
+}
+
+/* Interrupteur « Au magasin » d'une carte d'échantillon (13/12/2026). */
+.stock-page .stock-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  min-height: 32px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3, #55554f);
+}
+.stock-page .stock-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.stock-page .stock-switch-box {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong, #c6c6c0);
+  border-radius: 6px;
+  background: #fff;
+}
+.stock-page .stock-switch input:checked + .stock-switch-box {
+  border-color: var(--ok, #2f6b4a);
+  background: var(--ok, #2f6b4a);
+}
+.stock-page .stock-switch input:checked + .stock-switch-box::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.stock-page .stock-switch input:focus-visible + .stock-switch-box {
+  outline: 2px solid var(--mikado, #1a3f8e);
+  outline-offset: 2px;
+}
+.stock-page .stock-card.is-held .stock-switch {
+  color: var(--ok, #2f6b4a);
 }
