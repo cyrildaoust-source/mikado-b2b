@@ -6,6 +6,7 @@ import {
   type PriceView,
   type ProPricing,
 } from "../domain/pro";
+import { useT } from "../i18n/react";
 
 type AppData =
   | { pro?: ProPricing | null; view?: PriceView; presentation?: boolean }
@@ -42,15 +43,16 @@ export function CataloguePrice({
   from?: boolean;
   className?: string;
 }) {
+  const { t } = useT();
   const shown = viewPrice(cents, usePriceView(), useProPricing());
   return (
     <span className={`shown-price ${className}`}>
       <span className="shown-price-amount">
-        {from ? "dès " : ""}
+        {from ? t("dès ") : ""}
         {money(shown.cents)}
       </span>
       <small className={`shown-price-kind${shown.pending ? " pending" : ""}`}>
-        {shown.kind}
+        {t(shown.kind)}
       </small>
     </span>
   );
@@ -77,6 +79,7 @@ export function ProPrice({
   /** Montant pro calculé autrement (total du devis : arrondi ligne par ligne). */
   compute?: (discount: number) => number;
 }) {
+  const { t } = useT();
   const found = useProPricing();
   const pro = found && always ? { ...found, show: true } : found;
   if (!pro) return null;
@@ -87,19 +90,19 @@ export function ProPrice({
         className={`pro-price placeholder ${className}`}
         aria-hidden="true"
       >
-        {label} {from ? "dès " : ""}
+        {t(label)} {from ? t("dès ") : ""}
         {money(cents)}
       </small>
     );
   if (pro.discount === null)
     return (
       <small className={`pro-price pending ${className}`}>
-        Prix pro à confirmer
+        {t("Prix pro à confirmer")}
       </small>
     );
   return (
     <small className={`pro-price ${className}`}>
-      {label} {from ? "dès " : ""}
+      {t(label)} {from ? t("dès ") : ""}
       {money(compute ? compute(pro.discount) : proPrice(cents, pro.discount))}
     </small>
   );

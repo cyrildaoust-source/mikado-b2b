@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PlaceAddress } from "../domain/address";
+import { useT } from "../i18n/react";
 
 type Suggestion = { id: string; main: string; secondary: string };
 
@@ -33,6 +34,7 @@ export function AddressSearch({
   autoComplete?: string;
   placeholder?: string;
 }) {
+  const { t } = useT();
   const listId = useId();
   const [items, setItems] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -156,11 +158,11 @@ export function AddressSearch({
           ))}
           {!items.length && (
             <li className="address-empty" aria-disabled="true">
-              Aucune adresse trouvée. Vous pouvez la saisir à la main.
+              {t("Aucune adresse trouvée. Vous pouvez la saisir à la main.")}
             </li>
           )}
           <li className="address-credit" aria-hidden="true">
-            Suggestions Google
+            {t("Suggestions Google")}
           </li>
         </ul>
       )}

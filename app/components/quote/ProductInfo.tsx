@@ -1,3 +1,4 @@
+import { screenLangNow, translateLead } from "../../i18n/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
 import { money, type Line } from "../../domain/quote";
@@ -5,6 +6,7 @@ import { publicUnitPrice } from "../../domain/pro";
 import type { SpecGroup } from "../../domain/specs";
 import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
+import { useT } from "../../i18n/react";
 
 type Info = {
   numericId: string;
@@ -47,6 +49,7 @@ export function ProductInfo({
    *  la fiche complète passe alors en lien discret. */
   action?: ReactNode;
 }) {
+  const { t } = useT();
   const [info, setInfo] = useState<Info | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "none" | "error">(
     line.variantId || line.sku ? "loading" : "none",
@@ -103,42 +106,42 @@ export function ProductInfo({
           <dl className="product-summary-facts">
             {info?.finish && (
               <div>
-                <dt>Finition</dt>
+                <dt>{t("Finition")}</dt>
                 <dd>{info.finish}</dd>
               </div>
             )}
             {(info?.sku || line.sku) && (
               <div>
-                <dt>Référence</dt>
+                <dt>{t("Référence")}</dt>
                 <dd>{info?.sku || line.sku}</dd>
               </div>
             )}
             {info?.family && (
               <div>
-                <dt>Famille</dt>
+                <dt>{t("Famille")}</dt>
                 <dd>{info.family}</dd>
               </div>
             )}
             <div>
-              <dt>{price ? "Prix" : "Prix public HTVA"}</dt>
+              <dt>{price ? t("Prix") : t("Prix public HTVA")}</dt>
               <dd>{price ?? money(publicUnitPrice(line as Line))}</dd>
             </div>
             {lead && (
               <div>
-                <dt>Délai</dt>
-                <dd>{lead}</dd>
+                <dt>{t("Délai")}</dt>
+                <dd>{translateLead(screenLangNow(), lead)}</dd>
               </div>
             )}
           </dl>
-          {state === "loading" && <p className="muted">Chargement de la fiche…</p>}
+          {state === "loading" && <p className="muted">{t("Chargement de la fiche…")}</p>}
           {state === "error" && (
-            <p className="muted">La fiche n’a pas pu être chargée. Réessayez dans un instant.</p>
+            <p className="muted">{t("La fiche n’a pas pu être chargée. Réessayez dans un instant.")}</p>
           )}
           {state === "none" && !line.variantId && (
-            <p className="muted">Ligne saisie à la main : pas de fiche au catalogue.</p>
+            <p className="muted">{t("Ligne saisie à la main : pas de fiche au catalogue.")}</p>
           )}
           {state === "none" && line.variantId && (
-            <p className="muted">Ce produit n’est plus au catalogue.</p>
+            <p className="muted">{t("Ce produit n’est plus au catalogue.")}</p>
           )}
           {action}
           {href && (
@@ -148,13 +151,13 @@ export function ProductInfo({
               target="_blank"
               rel="noopener"
             >
-              {admin ? "Ouvrir dans Shopify" : action ? "Voir la fiche complète" : "Ouvrir la fiche produit"}
+              {admin ? t("Ouvrir dans Shopify") : action ? t("Voir la fiche complète") : t("Ouvrir la fiche produit")}
             </a>
           )}
         </div>
         {dims && dims.specs.length > 0 && (
           <section className="product-summary-specs">
-            <h3>Dimensions</h3>
+            <h3>{t("Dimensions")}</h3>
             <dl>
               {dims.specs.map((s) => (
                 <div key={`${s.label}-${s.value}`}>
@@ -180,7 +183,7 @@ export function ProductInfo({
         ))}
         {(info?.description || line.detail).trim() && (
           <details className="product-summary-description">
-            <summary>Description</summary>
+            <summary>{t("Description")}</summary>
             <p className="preline">{info?.description || line.detail}</p>
           </details>
         )}

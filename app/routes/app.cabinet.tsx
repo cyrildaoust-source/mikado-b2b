@@ -42,10 +42,14 @@ import { withFullName } from "../domain/person";
 import { Optional } from "../components/Optional";
 import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 /** Mention « facultatif » à côté d'un libellé. */
 
-export const meta = () => [{ title: pageTitle("Mon bureau") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Mon bureau")) },
+];
 
 /**
  * Compte dont on lit la fiche : l'architecte connecté, ou pour Mikado Deco
@@ -220,6 +224,7 @@ const ISSUE_LABEL: Record<string, string> = {
 };
 
 export default function Cabinet() {
+  const { t, tx } = useT();
   const { firm, marginAlert, missing, missingFields, who, since, locked, team, house, readOnly, back, issue: stored } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -258,23 +263,21 @@ export default function Cabinet() {
     <main className="workspace cabinet-page">
       {!who.own && (
         <Link className="back-link" to="/app/utilisateurs">
-          ← Retour aux accès
+          {t("← Retour aux accès")}
         </Link>
       )}
       {who.own && <AccountHero name={who.name} admin={false} since={since} />}
       {who.own && <AccountTabs current="cabinet" />}
       {who.own ? (
         <p className="account-referral-lead cabinet-lead">
-          Ces informations figurent sur les propositions envoyées aux clients
-          du bureau. Mikado Deco n'y apparaît pas.
+          {t("Ces informations figurent sur les propositions envoyées aux clients du bureau. Mikado Deco n'y apparaît pas.")}
         </p>
       ) : (
         <header className="list-header">
           <div>
-            <h1>{`Bureau de ${who.name}`}</h1>
+            <h1>{t("Bureau de {name}", { name: who.name })}</h1>
             <p>
-              Ces informations figurent sur les propositions envoyées aux
-              clients du bureau. Mikado Deco n'y apparaît pas.
+              {t("Ces informations figurent sur les propositions envoyées aux clients du bureau. Mikado Deco n'y apparaît pas.")}
             </p>
           </div>
         </header>
@@ -282,17 +285,17 @@ export default function Cabinet() {
       {back && missing.length > 0 ? (
         <div className="firm-needed" role="status">
           <p>
-            <strong>Le PDF de « {back.title} » attend votre fiche.</strong>{" "}
+            <strong>{tx("Le PDF de « {title} » attend votre fiche.", { title: back.title })}</strong>{" "}
             {readOnly
-              ? `Il manque ${liste(missing)}. Demandez à ${team.members.find((m) => m.owner)?.name} de compléter la fiche du bureau.`
-              : `Il manque ${liste(missing)}.${issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : ""} Enregistrez, et vous revenez au devis pour préparer le PDF.`}
+              ? t("Il manque {v1}. Demandez à {name} de compléter la fiche du bureau.", { v1: liste(missing), name: team.members.find((m) => m.owner)?.name ?? "" })
+              : t("Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.", { v1: liste(missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : "" })}
           </p>
-          <Link to={back.to}>Revenir au devis</Link>
+          <Link to={back.to}>{t("Revenir au devis")}</Link>
         </div>
       ) : (
         missing.length > 0 && (
           <p className="notice" role="status">
-            À compléter pour partager une proposition : {liste(missing)}.
+            {tx("À compléter pour partager une proposition : {v1}.", { v1: liste(missing) })}
           </p>
         )
       )}
@@ -310,8 +313,7 @@ export default function Cabinet() {
       </div>
       {readOnly && (
         <p className="muted office-readonly">
-          Fiche tenue par {team.members.find((m) => m.owner)?.name}. Une
-          modification ? Demandez-lui.
+          {tx("Fiche tenue par {name}. Une modification ? Demandez-lui.", { name: team.members.find((m) => m.owner)?.name ?? "" })}
         </p>
       )}
       <div className="cabinet-grid">
@@ -322,9 +324,9 @@ export default function Cabinet() {
         >
           {back && <input type="hidden" name="retour" value={back.to} />}
           <fieldset className="unframed" disabled={readOnly}>
-          <h2>Identité</h2>
+          <h2>{t("Identité")}</h2>
           <label>
-            Forme juridique
+            {t("Forme juridique")}
             <select
               name="legalForm"
               value={legalForm}
@@ -332,7 +334,7 @@ export default function Cabinet() {
               autoFocus={focus === "legalForm"}
             >
               <option value="" disabled>
-                Choisir…
+                {t("Choisir…")}
               </option>
               {LEGAL_FORMS.map(([code, label]) => (
                 <option key={code} value={code}>
@@ -343,7 +345,7 @@ export default function Cabinet() {
           </label>
           {individual ? (
             <label>
-              <Optional>Nom commercial</Optional>
+              <Optional>{t("Nom commercial")}</Optional>
               <input
                 name="name"
                 defaultValue={firm.name}
@@ -356,14 +358,13 @@ export default function Cabinet() {
               />
               {!isLocked("name") && (
                 <span className="muted field-hint" id="own-name-hint">
-                  Sans nom commercial, vos propositions sont à votre nom
-                  {firm.person ? ` : ${firm.person}` : ""}.
+                  {tx("Sans nom commercial, vos propositions sont à votre nom{v1}.", { v1: firm.person ? ` : ${firm.person}` : "" })}
                 </span>
               )}
             </label>
           ) : (
             <label>
-              Nom du bureau
+              {t("Nom du bureau")}
               <input
                 name="name"
                 defaultValue={firm.name}
@@ -377,13 +378,13 @@ export default function Cabinet() {
             </label>
           )}
           <label>
-            Numéro d'entreprise
+            {t("Numéro d'entreprise")}
             <input
               name="vat"
               defaultValue={firm.vat}
               autoFocus={focus === "vat"}
               maxLength={20}
-              placeholder="BE0123456789"
+              placeholder={t("BE0123456789")}
               readOnly={isLocked("vat")}
               aria-describedby={isLocked("vat") ? "identity-locked" : undefined}
             />
@@ -395,8 +396,7 @@ export default function Cabinet() {
                 name="vatActive"
                 defaultChecked={firm.vatActive}
               />
-              TVA active. Décoché pour un indépendant en franchise : le PDF dit
-              « N° d'entreprise ».
+              {t("TVA active. Décoché pour un indépendant en franchise : le PDF dit « N° d'entreprise ».")}
             </label>
           )}
           {locked.length > 0 ? (
@@ -406,28 +406,25 @@ export default function Cabinet() {
                 <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
               </svg>
               <span>
-                Fixé à l'inscription pour que vos devis restent à votre nom. Une
-                correction ? Écrivez à{" "}
-                <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>.
+                {tx("Fixé à l'inscription pour que vos devis restent à votre nom. Une correction ? Écrivez à {lien}.", { lien: <a href="mailto:shop@mikadodeco.be">{t("shop@mikadodeco.be")}</a> })}
               </span>
             </p>
           ) : (
             who.own && (
               <p className="muted cabinet-locked-hint">
-                {individual ? "Le nom commercial" : "Le nom du bureau"} et le
-                numéro d'entreprise ne se modifient plus une fois enregistrés.
+                {tx("{v1} et le numéro d'entreprise ne se modifient plus une fois enregistrés.", { v1: individual ? t("Le nom commercial") : t("Le nom du bureau") })}
               </p>
             )
           )}
           <label>
-            <Optional>N° à l'Ordre des architectes</Optional>
+            <Optional>{t("N° à l'Ordre des architectes")}</Optional>
             <input
               name="orderNumber"
               defaultValue={firm.orderNumber}
               maxLength={30}
             />
           </label>
-          <h2 className="cabinet-sub">Adresse du siège</h2>
+          <h2 className="cabinet-sub">{t("Adresse du siège")}</h2>
           <FirmAddress
             initial={{
               street: firm.street,
@@ -445,14 +442,13 @@ export default function Cabinet() {
           )}
           {firm.address && !firm.street && (
             <p className="muted">
-              Adresse enregistrée : « {firm.address.replace(/\n/g, ", ")} ».
-              Reprenez-la dans les champs ci-dessus puis enregistrez.
+              {tx("Adresse enregistrée : « {v1} ». Reprenez-la dans les champs ci-dessus puis enregistrez.", { v1: firm.address.replace(/\n/g, ", ") })}
             </p>
           )}
-          <h2 className="cabinet-sub">Coordonnées</h2>
+          <h2 className="cabinet-sub">{t("Coordonnées")}</h2>
           <div className="cabinet-row">
             <label>
-              Téléphone
+              {t("Téléphone")}
               <input
                 name="phone"
                 type="tel"
@@ -461,7 +457,7 @@ export default function Cabinet() {
               />
             </label>
             <label>
-              E-mail
+              {t("E-mail")}
               <input
                 name="email"
                 type="email"
@@ -471,38 +467,37 @@ export default function Cabinet() {
             </label>
           </div>
           <label>
-            <Optional>Site web</Optional>
+            <Optional>{t("Site web")}</Optional>
             <input name="website" defaultValue={firm.website} maxLength={250} />
           </label>
           <label>
-            <Optional>Lien vers vos conditions de vente</Optional>
+            <Optional>{t("Lien vers vos conditions de vente")}</Optional>
             <input
               name="salesTermsUrl"
               type="url"
               defaultValue={firm.salesTermsUrl}
               maxLength={300}
-              placeholder="https://"
+              placeholder={t("https://")}
             />
             <span className="muted">
-              Votre client les accepte en donnant son accord. Sans lien, il
-              accepte les conditions indiquées dans votre proposition.
+              {t("Votre client les accepte en donnant son accord. Sans lien, il accepte les conditions indiquées dans votre proposition.")}
             </span>
           </label>
-          <h2 className="cabinet-sub">Compte bancaire</h2>
+          <h2 className="cabinet-sub">{t("Compte bancaire")}</h2>
           <div className="cabinet-row">
             <label>
-              <Optional>IBAN</Optional>
+              <Optional>{t("IBAN")}</Optional>
               <input
                 name="iban"
                 defaultValue={firm.iban ? formatIban(firm.iban) : ""}
                 maxLength={42}
-                placeholder="BE00 0000 0000 0000"
+                placeholder={t("BE00 0000 0000 0000")}
                 autoCapitalize="characters"
                 spellCheck={false}
               />
             </label>
             <label>
-              <Optional>BIC</Optional>
+              <Optional>{t("BIC")}</Optional>
               <input
                 name="bic"
                 defaultValue={firm.bic}
@@ -518,8 +513,7 @@ export default function Cabinet() {
             </p>
           )}
           <p className="muted">
-            Imprimé en bas de vos propositions s'il est rempli, pour que le
-            client sache où payer.
+            {t("Imprimé en bas de vos propositions s'il est rempli, pour que le client sache où payer.")}
           </p>
           <button
             className="primary"
@@ -527,17 +521,17 @@ export default function Cabinet() {
             value="save"
             disabled={busy}
           >
-            Enregistrer
+            {t("Enregistrer")}
           </button>
           </fieldset>
         </Form>
         <div className="list-card cabinet-logo">
-          <h2>Logo</h2>
+          <h2>{t("Logo")}</h2>
           <div className="cabinet-logo-preview">
             {firm.hasLogo ? (
-              <img src={logoSrc} alt={`Logo de ${firm.name || "ce bureau"}`} />
+              <img src={logoSrc} alt={t("Logo de {v1}", { v1: firm.name || "ce bureau" })} />
             ) : (
-              <span className="muted">Aucun logo</span>
+              <span className="muted">{t("Aucun logo")}</span>
             )}
           </div>
           {!readOnly && (
@@ -547,7 +541,7 @@ export default function Cabinet() {
               <Form method="post" encType="multipart/form-data">
                 <input type="hidden" name="intent" value="logo" />
                 <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
-                  {firm.hasLogo ? "Remplacer le logo" : "Choisir un logo"}
+                  {firm.hasLogo ? t("Remplacer le logo") : t("Choisir un logo")}
                   <input
                     className="visually-hidden"
                     type="file"
@@ -570,7 +564,7 @@ export default function Cabinet() {
                     value="logo-remove"
                     disabled={busy}
                   >
-                    Retirer le logo
+                    {t("Retirer le logo")}
                   </button>
                 </Form>
               )}
@@ -578,35 +572,33 @@ export default function Cabinet() {
           )}
           {!readOnly && (
             <p className="muted cabinet-logo-hint">
-              PNG, JPEG ou WebP, 1 Mo au plus.
+              {t("PNG, JPEG ou WebP, 1 Mo au plus.")}
             </p>
           )}
         </div>
       </div>
       {who.own && (
         <div className="list-card cabinet-margin">
-          <h2>Alerte de marge</h2>
+          <h2>{t("Alerte de marge")}</h2>
           <p className="muted">
-            Privé : visible dans vos devis seulement, jamais dans le PDF, chez le
-            client ni en mode présentation. La marge compare votre prix au client
-            et votre prix pro Mikado Pro, livraison comprise.
+            {t("Privé : visible dans vos devis seulement, jamais dans le PDF, chez le client ni en mode présentation. La marge compare votre prix au client et votre prix pro Mikado Pro, livraison comprise.")}
           </p>
           {readOnly ? (
-            <p>{marginAlert === null ? "Aucun seuil." : `Alerte sous ${marginAlert} %.`}</p>
+            <p>{marginAlert === null ? t("Aucun seuil.") : t("Alerte sous {marginAlert} %.", { marginAlert })}</p>
           ) : (
             <Form method="post" className="cabinet-margin-form">
               <label>
-                <Optional>Alerter sous cette marge (%)</Optional>
+                <Optional>{t("Alerter sous cette marge (%)")}</Optional>
                 <input
                   name="marginAlert"
                   inputMode="numeric"
                   defaultValue={marginAlert ?? ""}
-                  placeholder="Ex. 15"
+                  placeholder={t("Ex. 15")}
                   size={4}
                 />
               </label>
               <button name="intent" value="margin-alert" disabled={busy}>
-                Enregistrer
+                {t("Enregistrer")}
               </button>
             </Form>
           )}

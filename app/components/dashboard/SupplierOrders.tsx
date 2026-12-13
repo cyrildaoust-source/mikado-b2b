@@ -1,9 +1,11 @@
+import { screenIntl } from "../../i18n/core";
 import {
   PURCHASE_STEP_LABEL,
   type PurchaseStep,
   type PurchaseView,
   type SupplierBlock,
 } from "../../domain/supplier-orders";
+import { useT } from "../../i18n/react";
 
 // Commandes fournisseurs (Cyril, 13/12/2026) : par marque, ce qui est commandé,
 // en route et reçu, lu dans les bons de commande Shopify. Lecture seule.
@@ -11,7 +13,7 @@ import {
 const TZ = "Europe/Brussels";
 const day = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(
-    "fr-BE",
+    screenIntl(),
     {
       day: "numeric",
       month: "short",
@@ -32,37 +34,32 @@ const TONE: Record<
 };
 
 function Order({ o }: { o: PurchaseView }) {
+  const { t, tx } = useT();
   return (
     <li>
-      <s-badge tone={TONE[o.step]}>{PURCHASE_STEP_LABEL[o.step]}</s-badge>{" "}
-      <b>{o.name}</b> · {o.step === "draft" ? "créé" : "commandé"} le{" "}
-      {day(o.orderedAt)} ·{" "}
-      {o.step === "partial"
-        ? `${o.accepted} sur ${pieces(o.ordered)} reçues`
-        : pieces(o.ordered)}
-      {o.arrivesAt &&
+      <s-badge tone={TONE[o.step]}>{t(PURCHASE_STEP_LABEL[o.step])}</s-badge>{" "}{tx("{gras} · {v1} le {v2} · {v3}{v4}", { gras: <b>{o.name}</b>, v1: o.step === "draft" ? t("créé") : t("commandé"), v2: day(o.orderedAt), v3: o.step === "partial"
+        ? t("{accepted} sur {v2} reçues", { accepted: o.accepted, v2: pieces(o.ordered) })
+        : pieces(o.ordered), v4: o.arrivesAt &&
         o.step !== "draft" &&
-        ` · arrivée annoncée le ${day(o.arrivesAt)}`}
+        t(" · arrivée annoncée le {v1}", { v1: day(o.arrivesAt) }) })}
     </li>
   );
 }
 
 export function SupplierOrdersSection({ block }: { block: SupplierBlock }) {
+  const { t } = useT();
   return (
     <section className="list-card dash-section" aria-labelledby="dash-supplier">
       <div className="dash-section-head">
-        <h2 id="dash-supplier">Commandes fournisseurs</h2>
+        <h2 id="dash-supplier">{t("Commandes fournisseurs")}</h2>
       </div>
       {block.state === "access" ? (
         <p className="dash-empty">
-          L'outil n'a pas encore le droit de lire les bons de commande. Dans
-          l'admin Shopify, acceptez la mise à jour de l'app (lecture des bons de
-          commande et des transferts), puis rechargez cette page.
+          {t("L'outil n'a pas encore le droit de lire les bons de commande. Dans l'admin Shopify, acceptez la mise à jour de l'app (lecture des bons de commande et des transferts), puis rechargez cette page.")}
         </p>
       ) : block.state === "error" ? (
         <p className="dash-empty">
-          Shopify n'a pas répondu : les bons de commande s'afficheront au
-          prochain chargement.
+          {t("Shopify n'a pas répondu : les bons de commande s'afficheront au prochain chargement.")}
         </p>
       ) : (
         <SupplierBody block={block} />
@@ -76,32 +73,30 @@ function SupplierBody({
 }: {
   block: Extract<SupplierBlock, { state: "ok" }>;
 }) {
+  const { t, tx } = useT();
   const { open, received, missingTransfer } = block.summary;
   if (!open.length && !received.length)
     return (
       <p className="dash-empty">
-        Aucun bon de commande dans Shopify. Créez le bon le jour de la commande
-        chez la marque (Produits › Bons de commande), il apparaîtra ici.
+        {t("Aucun bon de commande dans Shopify. Créez le bon le jour de la commande chez la marque (Produits › Bons de commande), il apparaîtra ici.")}
       </p>
     );
   return (
     <>
       {missingTransfer > 0 && (
         <p className="dash-late" role="status">
-          {missingTransfer > 1
-            ? `${missingTransfer} bons commandés n'ont pas de transfert`
-            : "Un bon commandé n'a pas de transfert"}{" "}
-          : sur le bon, cliquez « Créer un transfert », sinon la marchandise ne
-          pourra pas être reçue.
+          {tx("{v1} : sur le bon, cliquez « Créer un transfert », sinon la marchandise ne pourra pas être reçue.", { v1: missingTransfer > 1
+            ? t("{missingTransfer} bons commandés n'ont pas de transfert", { missingTransfer })
+            : t("Un bon commandé n'a pas de transfert") })}
         </p>
       )}
       {open.length > 0 && (
         <table className="dash-table supplier-table">
           <thead>
             <tr>
-              <th>Marque</th>
-              <th>Bons</th>
-              <th>À recevoir</th>
+              <th>{t("Marque")}</th>
+              <th>{t("Bons")}</th>
+              <th>{t("À recevoir")}</th>
             </tr>
           </thead>
           <tbody>
@@ -131,7 +126,7 @@ function SupplierBody({
       )}
       {received.length > 0 && (
         <details className="supplier-received">
-          <summary>Derniers bons reçus ({received.length})</summary>
+          <summary>{tx("Derniers bons reçus ({length})", { length: received.length })}</summary>
           <ul className="supplier-orders">
             {received.map((o) => (
               <Order key={o.id} o={o} />
@@ -140,10 +135,7 @@ function SupplierBody({
         </details>
       )}
       <p className="dash-note">
-        Lu dans les bons de commande Shopify, sans rien y changer. La réception
-        se fait dans Shopify, sur le transfert du bon (Produits › Transferts ›
-        Recevoir des articles) : le stock monte à ce moment-là.
-        {block.truncated && " Seuls les 100 bons les plus récents sont lus."}
+        {tx("Lu dans les bons de commande Shopify, sans rien y changer. La réception se fait dans Shopify, sur le transfert du bon (Produits › Transferts › Recevoir des articles) : le stock monte à ce moment-là.{v1}", { v1: block.truncated && t(" Seuls les 100 bons les plus récents sont lus.") })}
       </p>
     </>
   );

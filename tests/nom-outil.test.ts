@@ -33,7 +33,7 @@ const SOCIETE = new Set([
   "app/i18n/en.ts",
 ]);
 const ADMIS =
-  /factur|conditions générales|équipe (de )?Mikado Deco|ompte Mikado Deco|Compte de la boutique|[Rr]éservée? à Mikado Deco|chez Mikado Deco|\(Mikado Deco\)|seller\?\.name|architect\?\.name|Rue du Doyenné|v !== "Mikado Deco"|<h2>Mikado Deco<\/h2>|de Mikado Deco\.$|Mikado Deco n'y apparaît pas|: "Mikado Deco";$|^Mikado Deco le \{|de Mikado Deco : ils voient|l'outil par Mikado Deco|ou Mikado Deco, est prévenue|Mikado Deco suit|les \{link\} de Mikado Deco\./i;
+  /factur|conditions générales|équipe (de )?Mikado Deco|ompte Mikado Deco|Compte de la boutique|[Rr]éservée? à Mikado Deco|chez Mikado Deco|\(Mikado Deco\)|seller\?\.name|architect\?\.name|Rue du Doyenné|v !== "Mikado Deco"|<h2>Mikado Deco<\/h2>|de Mikado Deco\.$|Mikado Deco n'y apparaît pas|: "Mikado Deco";$|^Mikado Deco le \{|de Mikado Deco : ils voient|l'outil par Mikado Deco|ou Mikado Deco, est prévenue|Mikado Deco suit|les \{(?:link|lien)\} de Mikado Deco\./i;
 
 function* files(dir: string): Generator<string> {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

@@ -42,6 +42,7 @@ import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
+import { useT } from "../i18n/react";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -220,6 +221,7 @@ export function shouldRevalidate({
   return !fetcher && defaultShouldRevalidate;
 }
 export default function Catalogue() {
+  const { t: tt, tx } = useT();
   const {
     items,
     next,
@@ -456,19 +458,19 @@ export default function Catalogue() {
   return (
     <main className="workspace catalogue">
       <header className="catalogue-head">
-        <h1>{pieces ? "Pièces détachées" : univers ? UNIVERSE_LABELS[univers] : "Catalogue"}</h1>
+        <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
         <PriceViewMenu />
       </header>
       {/* Rayons : tout, le mobilier, les luminaires, les objets (Cyril, 11/12/2026)
           et les pièces détachées, à part (Cyril, 10/12/2026). Ils vivent ici, pas
           dans le menu, pour garder le menu léger. */}
-      <nav className="catalogue-shelves" aria-label="Rayons du catalogue">
+      <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
         <Link
           to="/app/catalogue"
           aria-current={pieces || univers ? undefined : "page"}
           prefetch="intent"
         >
-          Tout
+          {tt("Tout")}
         </Link>
         {UNIVERSES.map((u) => (
           <Link
@@ -485,18 +487,18 @@ export default function Catalogue() {
           aria-current={pieces ? "page" : undefined}
           prefetch="intent"
         >
-          Pièces détachées
+          {tt("Pièces détachées")}
         </Link>
       </nav>
-      {demo && <p className="demo-ribbon">Démonstration · catalogue fictif</p>}
+      {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
       <Form method="get" className="catalogue-filters">
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}
         <input
           name="q"
           type="search"
-          aria-label={pieces ? "Rechercher une pièce détachée" : "Rechercher"}
-          placeholder={pieces ? "Pièce, produit concerné, référence…" : "Produit, designer, type, référence…"}
+          aria-label={pieces ? tt("Rechercher une pièce détachée") : tt("Rechercher")}
+          placeholder={pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…")}
           defaultValue={filters.q}
           onChange={(e) => apply(e.currentTarget.form!, 400)}
         />
@@ -556,53 +558,52 @@ export default function Catalogue() {
               defaultChecked={stocked}
               onChange={(e) => apply(e.currentTarget.form!)}
             />
-            En stock
+            {tt("En stock")}
           </label>
         )}
         {filtered && (
           <Link to={home} reloadDocument className="catalogue-reset">
-            Tout effacer
+            {tt("Tout effacer")}
           </Link>
         )}
       </Form>
       {model && (
-        <nav className="catalogue-model" aria-label="Versions du modèle">
+        <nav className="catalogue-model" aria-label={tt("Versions du modèle")}>
           <Link to={link({ model: "" })} className="text-button">
-            ← Tous les modèles {filters.vendors.join(", ")}
+            {tx("← Tous les modèles {v1}", { v1: filters.vendors.join(", ") })}
           </Link>
           <h2>{tidy(model.title)}</h2>
           <p>
-            {model.count} version{model.count > 1 ? "s" : ""}, une fiche chacune
+            {(model.count > 1 ? tx("{count} versions, une fiche chacune", { count: model.count }) : tx("{count} version, une fiche chacune", { count: model.count }))}
           </p>
         </nav>
       )}
       {!model && total && items.length > 0 && total.products > total.models && (
         <p className="catalogue-count" role="status">
-          {total.models} modèle{total.models > 1 ? "s" : ""} · {total.products} fiches
+          {(total.models > 1 ? tx("{models} modèles · {products} fiches", { models: total.models, products: total.products }) : tx("{models} modèle · {products} fiches", { models: total.models, products: total.products }))}
         </p>
       )}
       {corrected && (
         <p className="catalogue-hint" role="status">
-          Rien pour « {filters.q} ». Résultats pour <b>{corrected}</b>.
+          {tx("Rien pour « {q} ». Résultats pour {gras}.", { q: filters.q, gras: <b>{corrected}</b> })}
         </p>
       )}
       {hint && (
         <p className="catalogue-hint">
-          Vouliez-vous dire <Link to={link({ q: hint })}>{hint}</Link> ?
+          {tx("Vouliez-vous dire {lien} ?", { lien: <Link to={link({ q: hint })}>{hint}</Link> })}
         </p>
       )}
       {elsewhere > 0 && (
         <p className="catalogue-elsewhere" role="status">
           {pieces
-            ? `${elsewhere >= 1000 ? "Plus de 1 000" : elsewhere} produit${elsewhere > 1 ? "s" : ""} du catalogue correspond${elsewhere > 1 ? "ent" : ""} aussi à « ${filters.q} ».`
-            : `${elsewhere >= 1000 ? "Plus de 1 000" : elsewhere} pièce${elsewhere > 1 ? "s" : ""} détachée${elsewhere > 1 ? "s" : ""} correspond${elsewhere > 1 ? "ent" : ""} aussi à « ${filters.q} ».`}{" "}
-          <Link to={otherShelf}>{pieces ? "Voir dans le catalogue" : "Voir les pièces détachées"}</Link>
+            ? (elsewhere > 1 ? tt("{v1} produits du catalogue correspondent aussi à « {q} ».", { v1: elsewhere >= 1000 ? tt("Plus de 1 000") : elsewhere, q: filters.q }) : tt("{v1} produit du catalogue correspond aussi à « {q} ».", { v1: elsewhere, q: filters.q }))
+            : (elsewhere > 1 ? tt("{v1} pièces détachées correspondent aussi à « {q} ».", { v1: elsewhere >= 1000 ? tt("Plus de 1 000") : elsewhere, q: filters.q }) : tt("{v1} pièce détachée correspond aussi à « {q} ».", { v1: elsewhere, q: filters.q }))}{" "}
+          <Link to={otherShelf}>{pieces ? tt("Voir dans le catalogue") : tt("Voir les pièces détachées")}</Link>
         </p>
       )}
       {stocked && !error && (
         <p className="catalogue-stock-note">
-          Pièces disponibles en ce moment au magasin d'Uccle. Pour un projet, la
-          quantité se confirme au moment du devis.
+          {tt("Pièces disponibles en ce moment au magasin d'Uccle. Pour un projet, la quantité se confirme au moment du devis.")}
         </p>
       )}
       {error && (
@@ -636,8 +637,8 @@ export default function Catalogue() {
                 <button
                   type="button"
                   className="catalogue-add"
-                  aria-label={`Ajouter ${p.title} au devis ${openQuote.title}`}
-                  title={lastRoom ? `Ajouter dans ${lastRoom}` : "Ajouter au devis"}
+                  aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
+                  title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
                   disabled={adder.state !== "idle"}
                   onClick={() => void quickAdd(p)}
                 >
@@ -658,7 +659,7 @@ export default function Catalogue() {
               >
                 <div className="catalogue-photo">
                   {p.group && (
-                    <span className="catalogue-versions">{p.group.count} versions</span>
+                    <span className="catalogue-versions">{tx("{count} versions", { count: p.group.count })}</span>
                   )}
                   {p.image ? (
                     <img
@@ -674,7 +675,7 @@ export default function Catalogue() {
                   ) : (
                     <span className="catalogue-nophoto">
                       {p.vendor}
-                      <small>Photo à venir</small>
+                      <small>{tt("Photo à venir")}</small>
                     </span>
                   )}
                 </div>
@@ -689,7 +690,7 @@ export default function Catalogue() {
                       {p.group
                         ? p.group.versions.join(", ")
                         : p.variants > 1 && !p.variantTitle
-                          ? `${p.variants} finitions`
+                          ? tt("{variants} finitions", { variants: p.variants })
                           : p.variantTitle}
                     </span>
                     <span className="catalogue-price">
@@ -697,7 +698,7 @@ export default function Catalogue() {
                     </span>
                   </span>
                   {stocked ? (
-                    <small className="catalogue-lead catalogue-instock">En stock</small>
+                    <small className="catalogue-lead catalogue-instock">{tt("En stock")}</small>
                   ) : (
                     p.leadTime && <small className="catalogue-lead">{p.leadTime}</small>
                   )}
@@ -709,19 +710,19 @@ export default function Catalogue() {
       ) : (
         !error && (
           <div className="empty-state">
-            <h2>Aucun produit trouvé</h2>
-            <p>Retirez un filtre ou cherchez un autre mot.</p>
+            <h2>{tt("Aucun produit trouvé")}</h2>
+            <p>{tt("Retirez un filtre ou cherchez un autre mot.")}</p>
             {filtered && (
               <Link to={home} reloadDocument className="button">
                 {pieces
-                  ? "Voir toutes les pièces détachées"
+                  ? tt("Voir toutes les pièces détachées")
                   : univers === "mobilier"
-                    ? "Voir tout le mobilier"
+                    ? tt("Voir tout le mobilier")
                     : univers === "luminaires"
-                      ? "Voir tous les luminaires"
+                      ? tt("Voir tous les luminaires")
                       : univers === "objets"
-                      ? "Voir tous les objets"
-                      : "Voir tout le catalogue"}
+                      ? tt("Voir tous les objets")
+                      : tt("Voir tout le catalogue")}
               </Link>
             )}
           </div>
@@ -733,7 +734,7 @@ export default function Catalogue() {
           aria-hidden={!dragCard}
         >
           <header>
-            <small>Déposer dans {openQuote.title}</small>
+            <small>{tx("Déposer dans {title}", { title: openQuote.title })}</small>
             {dragCard && <strong>{dragCard.title}</strong>}
           </header>
           {openQuote.sections.map((section) => (
@@ -743,7 +744,7 @@ export default function Catalogue() {
               {...dropZone(`s:${section.id}`, `section:${section.id}`, `dans ${section.title}`)}
             >
               <h3>{section.title}</h3>
-              <p className="drop-hint">Nouveau produit dans cette pièce</p>
+              <p className="drop-hint">{tt("Nouveau produit dans cette pièce")}</p>
               {section.groups.map((g) => (
                 <div
                   key={g.id}
@@ -753,7 +754,7 @@ export default function Catalogue() {
                   {g.image ? <img src={sized(g.image, 96)} alt="" /> : <span className="thumb" />}
                   <span>
                     {g.name}
-                    <small>En alternative</small>
+                    <small>{tt("En alternative")}</small>
                   </span>
                 </div>
               ))}
@@ -764,16 +765,16 @@ export default function Catalogue() {
               className={dropKey === "end" ? "over" : ""}
               {...dropZone("end", "end", "au devis")}
             >
-              <h3>Devis vide</h3>
-              <p className="drop-hint">Déposer ici pour commencer</p>
+              <h3>{tt("Devis vide")}</h3>
+              <p className="drop-hint">{tt("Déposer ici pour commencer")}</p>
             </section>
           )}
           <section
             className={`drop-option${dropKey === "option" ? " over" : ""}`}
             {...dropZone("option", "option", "en option")}
           >
-            <h3>En option</h3>
-            <p className="drop-hint">Hors total</p>
+            <h3>{tt("En option")}</h3>
+            <p className="drop-hint">{tt("Hors total")}</p>
           </section>
         </aside>
       )}
@@ -781,15 +782,15 @@ export default function Catalogue() {
         <div
           className={`catalogue-dock${dragCard ? " dragging" : ""}`}
           role="region"
-          aria-label="Devis en cours"
+          aria-label={tt("Devis en cours")}
         >
           {/* Un seul sélecteur de devis, la pièce juste à côté (Cyril, 04/12/2026). */}
           <details className="action-menu dock-menu dock-pick dock-pick-quote">
-            <summary title="Changer de devis">
-              <small>Devis</small>
+            <summary title={tt("Changer de devis")}>
+              <small>{tt("Devis")}</small>
               {/* Barre compacte : un nom long finit en « … », le nom entier est dans
                   l'infobulle et dans le menu (contrôle visuel, coupe admise). */}
-              <strong title={openQuote?.title} data-coupe-admise="barre du catalogue">{openQuote ? openQuote.title : "Choisir…"}</strong>
+              <strong title={openQuote?.title} data-coupe-admise="barre du catalogue">{openQuote ? openQuote.title : tt("Choisir…")}</strong>
             </summary>
             <div>
               {openQuote && (
@@ -837,15 +838,15 @@ export default function Catalogue() {
                     chooseQuote(null);
                   }}
                 >
-                  Ne plus ajouter à ce devis
+                  {tt("Ne plus ajouter à ce devis")}
                 </button>
               )}
             </div>
           </details>
           {openQuote && room && openQuote.sections.length > 0 && (
             <details className="action-menu dock-menu dock-pick dock-pick-room">
-              <summary title="Changer de pièce">
-                <small>Pièce</small>
+              <summary title={tt("Changer de pièce")}>
+                <small>{tt("Pièce")}</small>
                 <strong title={room.title} data-coupe-admise="barre du catalogue">{room.title}</strong>
               </summary>
               <div>
@@ -864,8 +865,8 @@ export default function Catalogue() {
                       {section.title}
                       <small>
                         {section.groups.length
-                          ? `${section.groups.length} produit${section.groups.length > 1 ? "s" : ""}`
-                          : "Vide"}
+                          ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
+                          : tt("Vide")}
                       </small>
                     </span>
                   </button>
@@ -876,26 +877,25 @@ export default function Catalogue() {
           <span className="dock-status" role="status" {...addedPause}>
             {dragCard && openQuote ? (
               <span className="dock-hint">
-                Déposez <b>{dragCard.title}</b> dans une pièce, en alternative
-                ou en option, dans le panneau à droite.
+                {tx("Déposez {gras} dans une pièce, en alternative ou en option, dans le panneau à droite.", { gras: <b>{dragCard.title}</b> })}
               </span>
             ) : added ? (
               adder.state !== "idle" ? (
-                <>Ajout de {added.title}…</>
+                <>{tx("Ajout de {title}…", { title: added.title })}</>
               ) : adder.data?.error ? (
                 <span className="dock-error">{adder.data.error}</span>
               ) : undoer.state !== "idle" ? (
-                <>Annulation…</>
+                <>{tt("Annulation…")}</>
               ) : (
                 <>
                   <span
                     className="dock-added"
-                    title={`${added.title} ajouté${added.where ? ` ${added.where}` : ""}`}
+                    title={tt("{title} ajouté{v2}", { title: added.title, v2: added.where ? ` ${added.where}` : "" })}
                   >
-                    {added.title} ajouté{added.where ? ` ${added.where}` : ""}
+                    {tx("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" })}
                   </span>
                   <button type="button" className="text-button" onClick={undo}>
-                    Annuler
+                    {tt("Annuler")}
                   </button>
                 </>
               )
@@ -903,7 +903,7 @@ export default function Catalogue() {
               <span className="dock-error">{chooser.data.error}</span>
             ) : openQuote ? null : (
               <span className="dock-hint">
-                Choisissez le devis sur lequel vous travaillez pour y ajouter des produits en un geste.
+                {tt("Choisissez le devis sur lequel vous travaillez pour y ajouter des produits en un geste.")}
               </span>
             )}
           </span>
@@ -917,12 +917,12 @@ export default function Catalogue() {
               >
                 <ChiffresRoulants texte={money(openQuote.total)} />
               </strong>
-              <small>HTVA</small>
+              <small>{tt("HTVA")}</small>
             </span>
           )}
           {openQuote && (
             <Link to={`/app/quotes/${openQuote.id}`} className="button primary dock-open">
-              Ouvrir<span className="dock-suffix">{"\u00a0"}le devis</span>
+              {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
             </Link>
           )}
         </div>
@@ -930,7 +930,7 @@ export default function Catalogue() {
       {cursor && (
         <div className="catalogue-more" ref={sentinel}>
           <button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
-            {more.state !== "idle" ? "Chargement…" : "Afficher plus de produits"}
+            {more.state !== "idle" ? tt("Chargement…") : tt("Afficher plus de produits")}
           </button>
         </div>
       )}

@@ -33,12 +33,16 @@ import {
   ChoiceChips,
   ProfessionChoice,
 } from "../components/practice/ProfessionChoice";
+import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 // Ma pratique (Cyril, 13/12/2026) : le questionnaire proposé après le premier
 // accès (?bienvenue=1), puis modifiable ici. Mikado Deco le lit depuis
 // « Accès » (?compte=), sans le modifier.
 
-export const meta = () => [{ title: pageTitle("Ma pratique") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Ma pratique")) },
+];
 
 async function target(request: Request, c: Context) {
   if (c.embedded || !c.user) throw redirect("/app");
@@ -95,13 +99,14 @@ export async function action({ request }: ActionFunctionArgs) {
 
 /** Une question à choix : pastilles, une seule ou plusieurs. */
 function Question({ k, value }: { k: PracticeKey; value: string | string[] }) {
+  const { t } = useT();
   const q = PRACTICE_QUESTIONS[k];
   const picked = new Set(Array.isArray(value) ? value : value ? [value] : []);
   return (
     <fieldset className="pq-question">
       <legend>
         {q.label}
-        {q.multiple && <span className="pq-hint"> · plusieurs choix</span>}
+        {q.multiple && <span className="pq-hint"> {" "}{t("· plusieurs choix")}</span>}
       </legend>
       <ChoiceChips
         name={k}
@@ -114,6 +119,7 @@ function Question({ k, value }: { k: PracticeKey; value: string | string[] }) {
 }
 
 function SourceQuestion({ practice }: { practice: Practice }) {
+  const { t } = useT();
   const [source, setSource] = useState(practice.source);
   const q = PRACTICE_QUESTIONS.source;
   return (
@@ -127,7 +133,7 @@ function SourceQuestion({ practice }: { practice: Practice }) {
       />
       {source === "autre" && (
         <label className="pq-other">
-          Précisez
+          {t("Précisez")}
           <input
             name="sourceOther"
             maxLength={120}
@@ -140,6 +146,7 @@ function SourceQuestion({ practice }: { practice: Practice }) {
 }
 
 export default function Pratique() {
+  const { t, tx } = useT();
   const { who, practice, summary, completedAt, since, welcome } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -153,15 +160,15 @@ export default function Pratique() {
     return (
       <main className="workspace pq-page">
         <Link className="back-link" to="/app/utilisateurs">
-          ← Retour aux accès
+          {t("← Retour aux accès")}
         </Link>
         <header className="list-header">
           <div>
-            <h1>{`Pratique de ${who.name}`}</h1>
+            <h1>{t("Pratique de {name}", { name: who.name })}</h1>
             <p>
               {completedAt
-                ? `Questionnaire rempli, dernière mise à jour le ${new Date(completedAt).toLocaleDateString("fr-BE")}.`
-                : "Questionnaire pas encore rempli."}
+                ? t("Questionnaire rempli, dernière mise à jour le {v1}.", { v1: new Date(completedAt).toLocaleDateString(screenIntl()) })
+                : t("Questionnaire pas encore rempli.")}
             </p>
           </div>
         </header>
@@ -176,7 +183,7 @@ export default function Pratique() {
               ))}
             </dl>
           ) : (
-            <p className="muted">Aucune réponse pour l'instant.</p>
+            <p className="muted">{t("Aucune réponse pour l'instant.")}</p>
           )}
         </div>
       </main>
@@ -187,13 +194,10 @@ export default function Pratique() {
     <main className={`workspace pq-page${welcome ? " pq-welcome" : ""}`}>
       {welcome ? (
         <header className="pq-welcome-head">
-          <p className="pq-kicker">Bienvenue sur Mikado Pro</p>
-          <h1>Parlez-nous de votre pratique</h1>
+          <p className="pq-kicker">{t("Bienvenue sur Mikado Pro")}</p>
+          <h1>{t("Parlez-nous de votre pratique")}</h1>
           <p>
-            Deux minutes, surtout des cases à cocher. Vos réponses nous aident
-            à vous proposer les bonnes marques, les bons échantillons et le bon
-            interlocuteur. Seule l'équipe Mikado Pro les lit ; vos clients ne les
-            voient jamais.
+            {t("Deux minutes, surtout des cases à cocher. Vos réponses nous aident à vous proposer les bonnes marques, les bons échantillons et le bon interlocuteur. Seule l'équipe Mikado Pro les lit ; vos clients ne les voient jamais.")}
           </p>
         </header>
       ) : (
@@ -201,10 +205,8 @@ export default function Pratique() {
           <AccountHero name={who.name} admin={false} since={since} />
           <AccountTabs current="pratique" />
           <p className="pq-lead">
-            Ce que vous faites et comment vous travaillez. Seule l'équipe Mikado
-            Pro lit ces réponses ; vos clients ne les voient jamais.
-            {progress.answered < progress.total &&
-              ` ${progress.answered} réponses sur ${progress.total}.`}
+            {tx("Ce que vous faites et comment vous travaillez. Seule l'équipe Mikado Pro lit ces réponses ; vos clients ne les voient jamais.{v1}", { v1: progress.answered < progress.total &&
+              t(" {answered} réponses sur {total}.", { answered: progress.answered, total: progress.total }) })}
           </p>
         </>
       )}
@@ -233,40 +235,40 @@ export default function Pratique() {
         <Question k="regions" value={practice.regions} />
         <Question k="styles" value={practice.styles} />
         <label className="pq-text">
-          <Optional>Les marques que vous prescrivez souvent</Optional>
+          <Optional>{t("Les marques que vous prescrivez souvent")}</Optional>
           <input
             name="brands"
             maxLength={300}
             defaultValue={practice.brands}
-            placeholder="Ex. Kvadrat, Vitra, Flos"
+            placeholder={t("Ex. Kvadrat, Vitra, Flos")}
           />
         </label>
         <Question k="interests" value={practice.interests} />
         <SourceQuestion practice={practice} />
         <label className="pq-text">
-          <Optional>Instagram du bureau</Optional>
+          <Optional>{t("Instagram du bureau")}</Optional>
           <input
             name="instagram"
             maxLength={120}
             defaultValue={practice.instagram}
-            placeholder="@votrebureau"
+            placeholder={t("@votrebureau")}
             autoCapitalize="none"
             spellCheck={false}
           />
         </label>
         <label className="pq-text">
-          <Optional>Un mot pour nous</Optional>
+          <Optional>{t("Un mot pour nous")}</Optional>
           <textarea
             name="comment"
             rows={3}
             maxLength={1000}
             defaultValue={practice.comment}
-            placeholder="Un projet en cours, une marque que vous cherchez…"
+            placeholder={t("Un projet en cours, une marque que vous cherchez…")}
           />
         </label>
         <div className="pq-actions">
           <button className="primary" name="intent" value="save" disabled={busy}>
-            {welcome ? "Enregistrer et commencer" : "Enregistrer"}
+            {welcome ? t("Enregistrer et commencer") : t("Enregistrer")}
           </button>
           {welcome && (
             <button
@@ -276,7 +278,7 @@ export default function Pratique() {
               formNoValidate
               disabled={busy}
             >
-              Plus tard
+              {t("Plus tard")}
             </button>
           )}
         </div>

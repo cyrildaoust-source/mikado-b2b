@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Customer } from "./ProductPicker";
 import { Champ } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
+import { useT } from "../../i18n/react";
 
 export function CustomerEmailAutocomplete({
   value,
@@ -20,6 +21,7 @@ export function CustomerEmailAutocomplete({
   onChange: (value: string) => void;
   onSelect: (customer: Customer) => void;
 }) {
+  const { t } = useT();
   const [items, setItems] = useState<Customer[]>([]);
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,7 +64,7 @@ export function CustomerEmailAutocomplete({
   const show = focused && query.length >= 2;
   return (
     <div className="email-autocomplete">
-      <Champ label="E-mail" facultatif erreur={fieldError} aide={hint}>
+      <Champ label={t("E-mail")} facultatif erreur={fieldError} aide={hint}>
         <input
           type="email"
           name="email"
@@ -93,12 +95,12 @@ export function CustomerEmailAutocomplete({
       </Champ>
       {show && busy && (
         <p className="email-suggestions" role="status">
-          Recherche dans Shopify…
+          {t("Recherche dans Shopify…")}
         </p>
       )}
       {show && !busy && error && (
         <p className="email-suggestions" role="alert">
-          Suggestions Shopify indisponibles.
+          {t("Suggestions Shopify indisponibles.")}
         </p>
       )}
       {show && !busy && !error && items.length > 0 && (
@@ -106,7 +108,7 @@ export function CustomerEmailAutocomplete({
           id="customer-email-suggestions"
           className="email-suggestions"
           role="listbox"
-          aria-label="Clients Shopify suggérés"
+          aria-label={t("Clients Shopify suggérés")}
         >
           {items.map((customer) => (
               <button

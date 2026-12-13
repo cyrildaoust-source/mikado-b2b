@@ -9,7 +9,9 @@ import { billingMilestones } from "../../domain/billing";
 import { proBilling, publicMerchandise } from "../../domain/pro";
 import { ProPrice } from "../ProPrice";
 import { ProjectMargin } from "./Margin";
+import { useT } from "../../i18n/react";
 export function QuoteSummary({ state: real }: { state: QuoteState }) {
+  const { t, tx } = useT();
   // Bureau en franchise : montants au client TVAC, sans TVA séparée.
   const s = franchiseView(real);
   const f = fiscalTotals(s),
@@ -18,16 +20,16 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
   return (
     <div className="quote-summary">
       <div className="total-hero">
-        <span>Total HTVA</span>
+        <span>{t("Total HTVA")}</span>
         <strong>{money(breakdown.total)}</strong>
       </div>
       <div className="sumrow">
-        <span>Produits retenus</span>
+        <span>{t("Produits retenus")}</span>
         <span>{money(breakdown.products)}</span>
       </div>
       {breakdown.options !== 0 && (
         <div className="sumrow">
-          <span>Options et prestations incluses</span>
+          <span>{t("Options et prestations incluses")}</span>
           <span>{money(breakdown.options)}</span>
         </div>
       )}
@@ -39,20 +41,20 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
       )}
       {f.taxLines.map((l) => (
         <div className="sumrow" key={l.rate}>
-          <span>TVA {l.rate} %</span>
+          <span>{tx("TVA {rate} %", { rate: l.rate })}</span>
           <span>{money(l.amount)}</span>
         </div>
       ))}
       <div className="sumrow total-gross">
-        <strong>{s.vatFranchise ? "Total (TVA non applicable)" : "Total TVAC"}</strong>
-        <strong>{f.complete ? money(f.gross) : "À vérifier"}</strong>
+        <strong>{s.vatFranchise ? t("Total (TVA non applicable)") : t("Total TVAC")}</strong>
+        <strong>{f.complete ? money(f.gross) : t("À vérifier")}</strong>
       </div>
       {/* Vue privée de l'architecte : jamais reprise dans le PDF. */}
       <ProPrice
         always
         cents={publicMerchandise(real)}
               compute={(d) => proBilling(real, d).merchandisePro}
-        label="Marchandise au prix pro, HTVA :"
+        label={t("Marchandise au prix pro, HTVA :")}
         className="summary-pro"
       />
       <ProjectMargin state={real} />
@@ -68,7 +70,7 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
               )}
             </div>
           ))}
-          <small>{s.vatFranchise ? "Montants de paiement" : "Montants de paiement TVAC"}</small>
+          <small>{s.vatFranchise ? t("Montants de paiement") : t("Montants de paiement TVAC")}</small>
         </div>
       )}
     </div>

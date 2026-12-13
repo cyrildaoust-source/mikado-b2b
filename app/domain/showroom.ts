@@ -98,8 +98,8 @@ export function readVisitItems(json: string): VisitItem[] {
 export const visitNumber = (id: number) => `VIS-${String(id).padStart(4, "0")}`;
 
 /** Jour en toutes lettres, heure de Bruxelles : « mardi 15 décembre 2026 ». */
-export const longDay = (d: Date | string) =>
-  new Date(d).toLocaleDateString("fr-BE", {
+export const longDay = (d: Date | string, lang: "fr" | "nl" | "en" = "fr") =>
+  new Date(d).toLocaleDateString(lang === "fr" ? "fr-BE" : lang === "nl" ? "nl-BE" : "en-GB", {
     timeZone: "Europe/Brussels",
     weekday: "long",
     day: "numeric",

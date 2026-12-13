@@ -1,7 +1,8 @@
+import { formatMoney, translator } from "../i18n/core";
 import { z } from "zod";
 import { quoteRecipient } from "./recipient.server";
 import db from "../db.server";
-import { fiscalTotals, money, quoteSchema } from "../domain/quote";
+import { fiscalTotals, quoteSchema } from "../domain/quote";
 import {
   applyChoices,
   choiceChanges,
@@ -120,29 +121,35 @@ registerMail("feedback-architect", async (id) => {
     : [];
   const q = fb.quote;
   // Constat 87 : jamais un compte retiré, relu au moment de l'envoi.
-  const to = (await quoteRecipient(q.id)).email;
+  const recipient = await quoteRecipient(q.id);
+  const to = recipient.email;
+  // Dans la langue de l'architecte (13/12/2026).
+  const t = translator(recipient.lang);
   const mail = renderMail({
-    preheader: changes.length
-      ? `${fb.name} propose ${changes.length} changement${changes.length > 1 ? "s" : ""} et vous laisse un message.`
-      : `${fb.name} vous laisse un message sur « ${q.title} ».`,
+    lang: t.lang,
+    preheader: changes.length > 1
+      ? t("{name} propose {n} changements et vous laisse un message.", { name: fb.name, n: changes.length })
+      : changes.length
+        ? t("{name} propose 1 changement et vous laisse un message.", { name: fb.name })
+        : t("{name} vous laisse un message sur « {title} ».", { name: fb.name, title: q.title }),
     meta: [q.number],
-    title: `${fb.name} demande une révision.`,
+    title: t("{name} demande une révision.", { name: fb.name }),
     lead: fb.message
-      ? `Pas encore d'acceptation pour « ${q.title} » : votre client vous laisse ce message.`
-      : `Pas encore d'acceptation pour « ${q.title} » : votre client propose ces changements.`,
+      ? t("Pas encore d'acceptation pour « {title} » : votre client vous laisse ce message.", { title: q.title })
+      : t("Pas encore d'acceptation pour « {title} » : votre client propose ces changements.", { title: q.title }),
     blocks: [
       ...(fb.message ? [{ kind: "quote" as const, text: fb.message }] : []),
       changes.length
         ? { kind: "list", items: changes }
-        : { kind: "text", text: "Il garde la composition proposée." },
+        : { kind: "text", text: t("Il garde la composition proposée.") },
       ...(fb.gross
         ? [
             {
               kind: "rows" as const,
               rows: [
                 {
-                  label: "Total selon ses choix",
-                  value: `${money(fb.gross)} TVAC`,
+                  label: t("Total selon ses choix"),
+                  value: t("{montant} TVAC", { montant: formatMoney(t.lang, fb.gross) }),
                   strong: true,
                 },
               ],
@@ -151,18 +158,18 @@ registerMail("feedback-architect", async (id) => {
         : []),
       {
         kind: "button",
-        label: "Préparer la nouvelle version",
+        label: t("Préparer la nouvelle version"),
         href: `${appUrl()}/app/quotes/${q.id}`,
       },
       {
         kind: "note",
-        text: "Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé.",
+        text: t("Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé."),
       },
     ],
   });
   return {
     to: [to],
-    subject: `Révision demandée · ${q.number || `devis n° ${q.id}`}`,
+    subject: t("Révision demandée · {ref}", { ref: q.number || t("devis n° {id}", { id: q.id }) }),
     ...mail,
   };
 });

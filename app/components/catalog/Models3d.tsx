@@ -1,17 +1,19 @@
 import { ACCESS_NOTE, type Models3d } from "../../domain/models3d";
+import { useT } from "../../i18n/react";
 
 /** « Modèles 3D » de la fiche : fichiers du produit, page de la marque ou bibliothèque. */
 export function Models3dBlock({ models, title }: { models: Models3d; title: string }) {
+  const { t, tx } = useT();
   const link = { target: "_blank", rel: "noreferrer noopener" } as const;
   return (
-    <section className="product-models" aria-label="Modèles 3D">
-      <h2>Modèles 3D</h2>
+    <section className="product-models" aria-label={t("Modèles 3D")}>
+      <h2>{t("Modèles 3D")}</h2>
       {models.files.length > 0 && (
         <ul>
           {models.files.map((f) => (
             <li key={f.url}>
               <a className="button" href={f.url} {...link} download>
-                Télécharger {f.format}
+                {tx("Télécharger {format}", { format: f.format })}
               </a>
             </li>
           ))}
@@ -20,26 +22,24 @@ export function Models3dBlock({ models, title }: { models: Models3d; title: stri
       {models.files.length === 0 && models.page && (
         <p>
           <a className="button" href={models.page} {...link}>
-            Télécharger le modèle 3D
+            {t("Télécharger le modèle 3D")}
           </a>
-          <span className="muted">Sur le site de la marque, page de {title}.</span>
+          <span className="muted">{tx("Sur le site de la marque, page de {title}.", { title })}</span>
         </p>
       )}
       {models.library && (
         <p>
           {models.library.access === "dealer_login" ? (
             <span>
-              {models.library.vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous le
-              modèle de {title} : nous vous l'envoyons.
+              {tx("{vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous le modèle de {title} : nous vous l'envoyons.", { vendor: models.library.vendor, title })}
             </span>
           ) : (
             <>
               <a className="button" href={models.library.url} {...link}>
-                Bibliothèque 3D {models.library.vendor}
+                {tx("Bibliothèque 3D {vendor}", { vendor: models.library.vendor })}
               </a>
               <span className="muted">
-                {models.library.formats.length ? `${models.library.formats.join(", ")}. ` : ""}
-                Cherchez « {title} ». {ACCESS_NOTE[models.library.access]}
+                {tx("{v1}Cherchez « {title} ». {v2}", { v1: models.library.formats.length ? `${models.library.formats.join(", ")}. ` : "", title, v2: ACCESS_NOTE[models.library.access] })}
               </span>
             </>
           )}

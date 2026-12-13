@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "../../i18n/react";
 
 type Variant = { id: string; options: { name: string; value: string }[] };
 
@@ -18,6 +19,7 @@ export function FinishPicker({
   onChange: (id: string) => void;
   taken?: (id: string) => boolean;
 }) {
+  const { t, tx } = useT();
   const [allValues, setAllValues] = useState<string[]>([]);
   const variant = variants.find((v) => v.id === value) || variants[0];
   const axes = options.filter((o) => o.values.length > 1);
@@ -52,7 +54,7 @@ export function FinishPicker({
             <legend>
               {axis.name} · <strong>{sel}</strong>
               {axis.values.length > 6 && (
-                <span className="muted"> {axis.values.length} choix</span>
+                <span className="muted"> {" "}{tx("{length} choix", { length: axis.values.length })}</span>
               )}
             </legend>
             <div className="product-values">
@@ -69,10 +71,10 @@ export function FinishPicker({
                       .join(" ")}
                     title={
                       used
-                        ? "Déjà proposé dans le devis"
+                        ? t("Déjà proposé dans le devis")
                         : exact
                           ? undefined
-                          : "Pas avec ce choix : l'autre option changera"
+                          : t("Pas avec ce choix : l'autre option changera")
                     }
                     onClick={() => pick(axis.name, val)}
                   >

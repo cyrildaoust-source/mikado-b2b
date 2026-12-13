@@ -14,8 +14,12 @@ import { createNotebook, importLegacy, listNotebooks, whoOf } from "../services/
 import { CarnetGrid, projectLabel } from "../components/carnet/CarnetGrid";
 import { displayTitle } from "../domain/carnet";
 import { pageTitle } from "../domain/brand";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-export const meta = () => [{ title: pageTitle("Carnets") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Carnets")) },
+];
 
 /**
  * Carnets (Cyril, 10/12/2026) : des notes prises à la volée, sans projet
@@ -44,6 +48,7 @@ export async function action({ request }: ActionFunctionArgs) {
 type Filter = "all" | "free" | "linked";
 
 export default function Carnets() {
+  const { t } = useT();
   const { notebooks, me, now } = useLoaderData<typeof loader>();
   const [params, setParams] = useSearchParams();
   const filter = (["free", "linked"].includes(params.get("vue") || "") ? params.get("vue") : "all") as Filter;
@@ -75,22 +80,21 @@ export default function Carnets() {
     <main className="workspace cn-list-page">
       <header className="cn-head">
         <div>
-          <h1>Carnets</h1>
+          <h1>{t("Carnets")}</h1>
           <p className="cn-lede">
-            Écrivez, dessinez au doigt ou au stylet, posez vos photos. Un carnet se rattache à un projet quand vous
-            voulez, ou jamais.
+            {t("Écrivez, dessinez au doigt ou au stylet, posez vos photos. Un carnet se rattache à un projet quand vous voulez, ou jamais.")}
           </p>
         </div>
         <Form method="post" className="cn-head-actions">
           <button className="button primary" name="intent" value="create" disabled={creating}>
-            {creating ? "Ouverture…" : "Nouveau carnet"}
+            {creating ? t("Ouverture…") : t("Nouveau carnet")}
           </button>
         </Form>
       </header>
       {notebooks.length > 0 ? (
         <>
           <div className="cn-toolbar">
-            <nav className="cn-tabs" aria-label="Carnets affichés">
+            <nav className="cn-tabs" aria-label={t("Carnets affichés")}>
               {tabs.map(([key, label]) => (
                 <Link
                   key={key}
@@ -109,8 +113,8 @@ export default function Carnets() {
             <input
               type="search"
               className="cn-search"
-              placeholder="Chercher un carnet, un projet, un client"
-              aria-label="Chercher un carnet"
+              placeholder={t("Chercher un carnet, un projet, un client")}
+              aria-label={t("Chercher un carnet")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -118,19 +122,18 @@ export default function Carnets() {
           {shown.length ? (
             <CarnetGrid notebooks={shown} now={now} me={me} />
           ) : (
-            <p className="cn-none">Aucun carnet ici.</p>
+            <p className="cn-none">{t("Aucun carnet ici.")}</p>
           )}
         </>
       ) : (
         <div className="cn-empty">
-          <h2>Aucun carnet pour l'instant</h2>
+          <h2>{t("Aucun carnet pour l'instant")}</h2>
           <p>
-            Sur place ou en rendez-vous, ouvrez un carnet : des pages blanches pour noter, croquer, prendre des
-            photos et les annoter. Rattachez-le au projet le jour où il se concrétise.
+            {t("Sur place ou en rendez-vous, ouvrez un carnet : des pages blanches pour noter, croquer, prendre des photos et les annoter. Rattachez-le au projet le jour où il se concrétise.")}
           </p>
           <Form method="post">
             <button className="button primary" name="intent" value="create" disabled={creating}>
-              Nouveau carnet
+              {t("Nouveau carnet")}
             </button>
           </Form>
         </div>

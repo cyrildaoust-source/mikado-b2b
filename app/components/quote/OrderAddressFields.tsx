@@ -20,6 +20,7 @@ export function OrderAddressFields({
   errors: Record<string, string>;
   intro: string;
 }) {
+  const { t: tt } = useT();
   const { t } = useT();
   return (
     <fieldset className="order-address">
@@ -27,10 +28,10 @@ export function OrderAddressFields({
       <p className="muted form-consigne">{intro}</p>
       <div className="order-address-grid">
         <Champ
-          label="Rue et numéro"
+          label={tt("Rue et numéro")}
           requis
           erreur={errors[F.address1]}
-          aide="Exemple : Avenue Brugmann 12"
+          aide={tt("Exemple : Avenue Brugmann 12")}
         >
           <input
             name={F.address1}
@@ -40,7 +41,7 @@ export function OrderAddressFields({
             data-requis={t("Indiquez la rue et le numéro de la livraison, comme Avenue Brugmann 12.")}
           />
         </Champ>
-        <Champ label="Boîte, étage" facultatif aide="Exemple : bte 3">
+        <Champ label={tt("Boîte, étage")} facultatif aide={tt("Exemple : bte 3")}>
           <input
             name={F.address2}
             autoComplete="shipping address-line2"
@@ -48,10 +49,10 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ
-          label="Code postal"
+          label={tt("Code postal")}
           requis
           erreur={errors[F.zip]}
-          aide="Exemple : 1180"
+          aide={tt("Exemple : 1180")}
         >
           <input
             name={F.zip}
@@ -63,10 +64,10 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ
-          label="Commune"
+          label={tt("Commune")}
           requis
           erreur={errors[F.city]}
-          aide="Exemple : Uccle"
+          aide={tt("Exemple : Uccle")}
         >
           <input
             name={F.city}
@@ -76,7 +77,7 @@ export function OrderAddressFields({
             data-requis={t("Indiquez la commune de livraison, comme Uccle.")}
           />
         </Champ>
-        <Champ label="Pays" requis>
+        <Champ label={tt("Pays")} requis>
           <select
             name={F.countryCode}
             autoComplete="shipping country"
@@ -90,7 +91,7 @@ export function OrderAddressFields({
           </select>
         </Champ>
         <Champ
-          label="Téléphone sur place"
+          label={tt("Téléphone sur place")}
           facultatif
           erreur={errors[F.phone]}
           aide={`${t("Prévenu avant la livraison.")} ${t(PHONE_EXAMPLE)}.`}

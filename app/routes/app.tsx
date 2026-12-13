@@ -398,6 +398,7 @@ function ProNav({
   user: NavUser;
   canQuote?: boolean;
 }) {
+  const { t: tt } = useT();
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   const { t } = useT();
@@ -669,12 +670,12 @@ function ProNav({
               </svg>
               <span className="nav-label">{t("Accès")}</span>
             </NavLink>
-            <NavLink to="/app/parrainage" title="Parrainage" className={() => (within("/app/parrainage") ? "active" : undefined)}>
+            <NavLink to="/app/parrainage" title={tt("Parrainage")} className={() => (within("/app/parrainage") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="2" y="6" width="12" height="8" rx="1" />
                 <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
               </svg>
-              <span className="nav-label">Parrainage</span>
+              <span className="nav-label">{tt("Parrainage")}</span>
             </NavLink>
           </>
         )}
@@ -682,12 +683,12 @@ function ProNav({
             09/12/2026), sur tous les comptes architectes, comptes de la
             boutique compris (Cyril, 10/12/2026). */}
         {user && !admin && (
-          <NavLink to="/app/parrainage" title="Parrainage" className={() => (within("/app/parrainage") ? "active" : undefined)}>
+          <NavLink to="/app/parrainage" title={tt("Parrainage")} className={() => (within("/app/parrainage") ? "active" : undefined)}>
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
               <rect x="2" y="6" width="12" height="8" rx="1" />
               <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
             </svg>
-            <span className="nav-label">Parrainage</span>
+            <span className="nav-label">{tt("Parrainage")}</span>
           </NavLink>
         )}
         {user && !admin && (

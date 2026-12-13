@@ -6,6 +6,7 @@ import {
   formatMoney,
   formatShortDate,
   formatStamp,
+  setScreenLang,
   translate,
   translateValue,
   type Lang,
@@ -16,6 +17,7 @@ const LangContext = createContext<Lang>(DEFAULT_LANG);
 
 /** Langue des composants dessous : celle du bureau, ou celle du client du devis. */
 export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+  setScreenLang(lang);
   return <LangContext.Provider value={lang}>{children}</LangContext.Provider>;
 }
 
@@ -59,6 +61,8 @@ export function tools(lang: Lang) {
     stamp: (d: string | Date) => formatStamp(lang, d),
     shortDate: (d: string | Date) => formatShortDate(lang, d),
     list: (items: readonly string[]) => formatList(lang, items),
+    /** Statut composé « Envoyé · R2 » : chaque morceau traduit à part. */
+    parts: (src: string) => src.split(" · ").map((p) => translate(lang, p)).join(" · "),
   };
 }
 export type Tools = ReturnType<typeof tools>;

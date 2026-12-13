@@ -11,7 +11,7 @@
  *   d'autre que le délai publié »).
  * - Sinon, rien. Jamais d'« En stock ».
  */
-import { translate, type Lang } from "../i18n/core";
+import { INTL, translate, type Lang } from "../i18n/core";
 import {
   addWorkingDays,
   parseLeadTime,
@@ -161,18 +161,20 @@ export function quoteDelivery(
   return deliveryEstimate([...keys].map((k) => leads[k] ?? null), today);
 }
 
-const LONG = new Intl.DateTimeFormat("fr-BE", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
+const longFormat = (lang: Lang) =>
+  new Intl.DateTimeFormat(INTL[lang], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
-/** « entre le 5 et le 19 janvier 2027 », « le 5 janvier 2027 ». */
-export function deliveryWindow(from: string, to: string) {
+/** « entre le 5 et le 19 janvier 2027 », « le 5 janvier 2027 », dans la langue donnée. */
+export function deliveryWindow(from: string, to: string, lang: Lang = "fr") {
+  const LONG = longFormat(lang);
   const a = new Date(`${from}T00:00:00Z`),
     b = new Date(`${to}T00:00:00Z`);
-  if (from === to) return `le ${LONG.format(b)}`;
+  if (from === to) return translate(lang, "le {date}", { date: LONG.format(b) });
   const sameMonth =
     a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear();
   const start = sameMonth
@@ -180,7 +182,7 @@ export function deliveryWindow(from: string, to: string) {
     : a.getUTCFullYear() === b.getUTCFullYear()
       ? LONG.format(a).replace(/\s\d{4}$/, "")
       : LONG.format(a);
-  return `entre le ${start} et le ${LONG.format(b)}`;
+  return translate(lang, "entre le {start} et le {end}", { start, end: LONG.format(b) });
 }
 
 /**

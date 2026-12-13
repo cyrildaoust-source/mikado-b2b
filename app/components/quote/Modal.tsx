@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useT } from "../../i18n/react";
 export function Modal({
   title,
   children,
@@ -13,6 +14,7 @@ export function Modal({
   /** Classe en plus sur la fenêtre, pour une mise en page propre. */
   className?: string;
 }) {
+  const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -50,8 +52,8 @@ export function Modal({
     >
       <header className="modal-head">
         <h2>{title}</h2>
-        <button type="button" onClick={onClose} aria-label="Fermer">
-          Fermer
+        <button type="button" onClick={onClose} aria-label={t("Fermer")}>
+          {t("Fermer")}
         </button>
       </header>
       {children}

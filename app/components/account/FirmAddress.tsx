@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { COUNTRIES, type Address } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
+import { useT } from "../../i18n/react";
 
 /**
  * Adresse du bureau en champs (Cyril, 04/12/2026) : rue et numéro, boîte, code
@@ -15,6 +16,7 @@ export function FirmAddress({
   initial: Address;
   autoFocus?: boolean;
 }) {
+  const { t, tx } = useT();
   const [value, setValue] = useState(initial);
   const set = (patch: Partial<Address>) => setValue((v) => ({ ...v, ...patch }));
   // Code postal changé à la main : la commune suit. Celle de la fiche reste.
@@ -33,7 +35,7 @@ export function FirmAddress({
     <div className="postal-address">
       <div className="postal-grid">
         <label className="postal-street">
-          Rue et numéro
+          {t("Rue et numéro")}
           {/* Suggestions Google quand GOOGLE_MAPS_API_KEY est posée. */}
           <AddressSearch
             name="street"
@@ -48,11 +50,11 @@ export function FirmAddress({
               })
             }
             autoFocus={autoFocus}
-            placeholder="Avenue Brugmann 12"
+            placeholder={t("Avenue Brugmann 12")}
           />
         </label>
         <label className="postal-box">
-          Boîte
+          {t("Boîte")}
           <input
             name="box"
             value={value.box}
@@ -62,7 +64,7 @@ export function FirmAddress({
           />
         </label>
         <label className="postal-code">
-          Code postal
+          {t("Code postal")}
           <input
             name="postalCode"
             value={value.postalCode}
@@ -78,15 +80,14 @@ export function FirmAddress({
           />
         </label>
         <label className="postal-city">
-          Commune
-          {cities.length > 1 ? (
+          {tx("Commune{v1}", { v1: cities.length > 1 ? (
             <select
               name="city"
               value={value.city}
               onChange={(e) => set({ city: e.target.value })}
             >
               <option value="" disabled>
-                Choisir la localité…
+                {t("Choisir la localité…")}
               </option>
               {options.map((c) => (
                 <option key={c}>{c}</option>
@@ -99,12 +100,12 @@ export function FirmAddress({
               onChange={(e) => set({ city: e.target.value })}
               maxLength={100}
               autoComplete="address-level2"
-              placeholder={value.country === "BE" ? "Uccle" : undefined}
+              placeholder={value.country === "BE" ? t("Uccle") : undefined}
             />
-          )}
+          ) })}
         </label>
         <label className="postal-country">
-          Pays
+          {t("Pays")}
           <select
             name="country"
             value={value.country}
@@ -121,7 +122,7 @@ export function FirmAddress({
       </div>
       {unknown && (
         <p className="postal-check" role="status">
-          Le code postal {value.postalCode} n'existe pas en Belgique.
+          {tx("Le code postal {postalCode} n'existe pas en Belgique.", { postalCode: value.postalCode })}
         </p>
       )}
     </div>

@@ -5,6 +5,7 @@ import { isCataloguePrice } from "../../domain/pro";
 import { lineMargin, marginWarning, projectMargin, type Margin } from "../../domain/margin";
 import { useProPricing } from "../ProPrice";
 import { createContext, useContext } from "react";
+import { useT } from "../../i18n/react";
 
 /** Bureau en franchise de TVA : marge calculée TVAC des deux côtés. */
 export const FranchiseContext = createContext(false);
@@ -28,6 +29,7 @@ export function LineMargin({ line }: { line: Line }) {
 }
 
 export function ProjectMargin({ state }: { state: QuoteState }) {
+  const { t, tx } = useT();
   const pro = useProPricing();
   if (!pro || pro.discount === null) return null;
   const m = projectMargin(state, pro.discount);
@@ -36,18 +38,17 @@ export function ProjectMargin({ state }: { state: QuoteState }) {
   return (
     <div className={`project-margin${warn ? " is-low" : ""}`} role={warn ? "status" : undefined}>
       <div className="sumrow">
-        <span>Votre marge sur le catalogue</span>
+        <span>{t("Votre marge sur le catalogue")}</span>
         {/* Le libellé dit déjà « marge » : le montant seul. */}
         <strong>{text(m).replace(/^Marge /, "")}</strong>
       </div>
       {warn && <p className="margin-warning">{warn}</p>}
       {m.outside > 0 && (
         <small className="muted">
-          Hors calcul : {m.outside} ligne{m.outside > 1 ? "s" : ""} sans prix
-          catalogue ({money(m.outsideAmount)}), dont le coût n'est pas connu.
+          {(m.outside > 1 ? tx("Hors calcul : {outside} lignes sans prix catalogue ({v2}), dont le coût n'est pas connu.", { outside: m.outside, v2: money(m.outsideAmount) }) : tx("Hors calcul : {outside} ligne sans prix catalogue ({v2}), dont le coût n'est pas connu.", { outside: m.outside, v2: money(m.outsideAmount) }))}
         </small>
       )}
-      <small className="muted">Privé : jamais dans le PDF ni chez le client.</small>
+      <small className="muted">{t("Privé : jamais dans le PDF ni chez le client.")}</small>
     </div>
   );
 }

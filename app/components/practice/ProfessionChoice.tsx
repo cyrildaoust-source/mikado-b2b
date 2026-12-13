@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PROFESSIONS, type Choice } from "../../domain/practice";
 import { Champ } from "../form/Champ";
+import { useT } from "../../i18n/react";
 
 /**
  * Choix en pastilles (cases ou boutons radio cachés). Contrôlé avec
@@ -67,6 +68,7 @@ export function ProfessionChoice({
   /** Mention « obligatoire » à côté de « Vous êtes ». */
   markRequired?: boolean;
 }) {
+  const { t, tx } = useT();
   const [value, setValue] = useState(initial);
   const error = errors.profession;
   return (
@@ -76,8 +78,7 @@ export function ProfessionChoice({
       aria-describedby={error ? "profession-erreur" : undefined}
     >
       <legend>
-        Vous êtes
-        {markRequired && <span className="field-required">obligatoire</span>}
+        {tx("Vous êtes{v1}", { v1: markRequired && <span className="field-required">{t("obligatoire")}</span> })}
       </legend>
       <ChoiceChips
         name="profession"
@@ -95,10 +96,10 @@ export function ProfessionChoice({
       )}
       {value === "autre" && (
         <Champ
-          label="Précisez votre profession"
+          label={t("Précisez votre profession")}
           className="pq-other"
           requis={markRequired}
-          aide="Exemple : paysagiste, home stager, scénographe"
+          aide={t("Exemple : paysagiste, home stager, scénographe")}
           erreur={errors.professionOther}
         >
           <input
@@ -107,8 +108,8 @@ export function ProfessionChoice({
             minLength={2}
             maxLength={80}
             defaultValue={initialOther}
-            data-requis="Précisez votre profession, par exemple paysagiste."
-            data-format="Précisez votre profession en deux lettres au moins."
+            data-requis={t("Précisez votre profession, par exemple paysagiste.")}
+            data-format={t("Précisez votre profession en deux lettres au moins.")}
             autoFocus={!initialOther}
           />
         </Champ>

@@ -20,12 +20,16 @@ import { Swatch } from "../components/dashboard/Dashboard";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
 import { pageTitle } from "../domain/brand";
+import { langOfMatches, translate } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
 // dans le menu, le journal « Ce qui se passe » est sur l'accueil.
 
-export const meta = () => [{ title: pageTitle("Mon compte") }];
+export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
+  { title: pageTitle(translate(langOfMatches(matches), "Mon compte")) },
+];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -78,15 +82,16 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 function PasswordBlock({ email, changed }: { email: string; changed: boolean }) {
+  const { t } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state === "submitting";
   const [open, setOpen] = useState(Boolean(result?.error));
   return (
     <section className="account-block account-password" aria-labelledby="password-title">
-      <h2 id="password-title">Mot de passe</h2>
+      <h2 id="password-title">{t("Mot de passe")}</h2>
       {changed && !open && (
         <p role="status" className="success">
-          Mot de passe changé. Vos autres appareils sont déconnectés.
+          {t("Mot de passe changé. Vos autres appareils sont déconnectés.")}
         </p>
       )}
       {open ? (
@@ -101,7 +106,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             style={{ display: "none" }}
           />
           <label>
-            Mot de passe actuel
+            {t("Mot de passe actuel")}
             <PasswordField
               name="current"
               autoComplete="current-password"
@@ -110,7 +115,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             />
           </label>
           <label>
-            Nouveau mot de passe (10 caractères au moins)
+            {t("Nouveau mot de passe (10 caractères au moins)")}
             <PasswordField
               name="password"
               autoComplete="new-password"
@@ -119,7 +124,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             />
           </label>
           <label>
-            Confirmer le nouveau mot de passe
+            {t("Confirmer le nouveau mot de passe")}
             <PasswordField
               name="confirm"
               autoComplete="new-password"
@@ -133,20 +138,20 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             </p>
           )}
           <p className="muted">
-            Vos autres appareils seront déconnectés. Celui-ci reste connecté.
+            {t("Vos autres appareils seront déconnectés. Celui-ci reste connecté.")}
           </p>
           <div className="account-password-actions">
             <button className="primary" disabled={busy}>
-              Enregistrer le mot de passe
+              {t("Enregistrer le mot de passe")}
             </button>
             <button type="button" onClick={() => setOpen(false)}>
-              Annuler
+              {t("Annuler")}
             </button>
           </div>
         </Form>
       ) : (
         <button type="button" onClick={() => setOpen(true)}>
-          Changer le mot de passe
+          {t("Changer le mot de passe")}
         </button>
       )}
     </section>
@@ -154,6 +159,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
 }
 
 export default function Account() {
+  const { t, tx } = useT();
   const d = useLoaderData<typeof loader>();
   const current = d.tier?.current ?? null;
   const next = d.tier?.next ?? null;
@@ -169,9 +175,9 @@ export default function Account() {
 
       <div className="account-profile">
         <section className="account-block">
-          <h2>Votre accès</h2>
+          <h2>{t("Votre accès")}</h2>
           <p>
-            Adresse de connexion
+            {t("Adresse de connexion")}
             <br />
             <strong>{d.email}</strong>
           </p>
@@ -181,19 +187,18 @@ export default function Account() {
 
         {d.tier && (
           <section className="account-block account-class">
-            <h2>Votre statut</h2>
+            <h2>{t("Votre statut")}</h2>
             <div className="account-class-now">
               {current && <Swatch name={current.name} small />}
-              <strong>{current ? current.name : "Pas encore de statut"}</strong>
-              {current && <span>{percent(current.discount)} de remise</span>}
+              <strong>{current ? current.name : t("Pas encore de statut")}</strong>
+              {current && <span>{tx("{v1} de remise", { v1: percent(current.discount) })}</span>}
             </div>
             {next ? (
               <p>
-                Statut {next.name} ({percent(next.discount)}) dans{" "}
-                {money(d.tier.remaining)} de marchandise au prix pro HTVA.
+                {tx("Statut {name} ({v1}) dans {v2} de marchandise au prix pro HTVA.", { name: next.name, v1: percent(next.discount), v2: money(d.tier.remaining) })}
               </p>
             ) : (
-              <p>Vous êtes à la remise la plus haute.</p>
+              <p>{t("Vous êtes à la remise la plus haute.")}</p>
             )}
           </section>
         )}
@@ -201,27 +206,27 @@ export default function Account() {
         <section className="account-block">
           <h2>Mikado Deco</h2>
           <p>
-            Rue du Doyenné 75, 1180 Uccle
+            {t("Rue du Doyenné 75, 1180 Uccle")}
             <br />
-            <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
+            <a href="mailto:shop@mikadodeco.be">{t("shop@mikadodeco.be")}</a>
             <br />
             <a
               href="https://www.mikadodeco.be"
               target="_blank"
               rel="noreferrer"
             >
-              mikadodeco.be
+              {t("mikadodeco.be")}
             </a>
           </p>
-          <a href="/conditions">Conditions d'utilisation</a>
+          <a href="/conditions">{t("Conditions d'utilisation")}</a>
         </section>
 
         {!d.demo && (
           <Form method="post" action="/deconnexion" className="account-logout">
-            <button>Se déconnecter</button>
+            <button>{t("Se déconnecter")}</button>
             {/* Constat 45 : tablette perdue, session oubliée ailleurs. */}
             <button className="text-button" name="intent" value="all">
-              Déconnecter tous les appareils
+              {t("Déconnecter tous les appareils")}
             </button>
           </Form>
         )}

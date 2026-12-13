@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { sized } from "./image";
+import { useT } from "../../i18n/react";
 
 type Photo = { url: string; alt?: string | null };
 
@@ -23,6 +24,7 @@ export function PhotoViewer({
   /** Boutons en plus de « Fermer » (carnet : télécharger, mood board). */
   actions?: ReactNode;
 }) {
+  const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const start = useRef<number | null>(null);
   const count = images.length;
@@ -54,7 +56,7 @@ export function PhotoViewer({
     <dialog
       ref={ref}
       className="photo-viewer"
-      aria-label={`Photos de ${title}`}
+      aria-label={t("Photos de {title}", { title })}
       onClose={onClose}
       onCancel={(e) => {
         e.preventDefault();
@@ -73,7 +75,7 @@ export function PhotoViewer({
         )}
         {actions && <div className="photo-viewer-actions">{actions}</div>}
         <button type="button" onClick={onClose}>
-          Fermer
+          {t("Fermer")}
         </button>
       </header>
       <div
@@ -102,7 +104,7 @@ export function PhotoViewer({
             <button
               type="button"
               className="photo-viewer-nav prev"
-              aria-label="Photo précédente"
+              aria-label={t("Photo précédente")}
               onClick={() => go(-1)}
             >
               <span aria-hidden="true">‹</span>
@@ -110,7 +112,7 @@ export function PhotoViewer({
             <button
               type="button"
               className="photo-viewer-nav next"
-              aria-label="Photo suivante"
+              aria-label={t("Photo suivante")}
               onClick={() => go(1)}
             >
               <span aria-hidden="true">›</span>
@@ -126,7 +128,7 @@ export function PhotoViewer({
               type="button"
               className={i === index ? "active" : ""}
               aria-pressed={i === index}
-              aria-label={`Photo ${i + 1}`}
+              aria-label={t("Photo {v1}", { v1: i + 1 })}
               onClick={() => onIndex(i)}
             >
               <img src={sized(img.url, 160)} alt="" loading="lazy" />

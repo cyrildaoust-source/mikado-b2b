@@ -1,3 +1,4 @@
+import { asLang, translator } from "../i18n/core";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
@@ -109,7 +110,7 @@ export async function moveSampleRequest(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const r = await db.sampleRequest.findUnique({
     where: { id },
-    include: { user: { select: { name: true, email: true } }, items: true },
+    include: { user: { select: { name: true, email: true, locale: true } }, items: true },
   });
   if (!r) return { ok: false, error: "Demande introuvable." };
   if (!canMove(r.status, to)) return { ok: false, error: "Cette demande a déjà changé : rechargez la page." };
@@ -129,20 +130,27 @@ export async function moveSampleRequest(
   await audit({ kind: `samples.${to}`, ref: id });
   if (to === "ready" || to === "sent" || to === "cancelled") {
     const n = r.items.length;
+    // Dans la langue de l'architecte (13/12/2026).
+    const t = translator(asLang(r.user.locale));
     const title =
       to === "ready"
-        ? `Vos échantillons sont prêts au magasin`
+        ? t("Vos échantillons sont prêts au magasin")
         : to === "sent"
-          ? `Vos échantillons sont partis`
-          : `Demande d'échantillons annulée`;
+          ? t("Vos échantillons sont partis")
+          : t("Demande d'échantillons annulée");
     const lead =
       to === "ready"
-        ? `${n} échantillon${n > 1 ? "s" : ""} vous attend${n > 1 ? "ent" : ""} chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.`
+        ? n > 1
+          ? t("{n} échantillons vous attendent chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.", { n })
+          : t("1 échantillon vous attend chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.")
         : to === "sent"
-          ? `${n} échantillon${n > 1 ? "s" : ""} ${n > 1 ? "sont" : "est"} en route.`
-          : `Mikado Pro a annulé cette demande.`;
+          ? n > 1
+            ? t("{n} échantillons sont en route.", { n })
+            : t("1 échantillon est en route.")
+          : t("Mikado Pro a annulé cette demande.");
     const text = answer.trim();
     const mail = renderMail({
+      lang: t.lang,
       preheader: title,
       meta: [sampleNumber(id)],
       title,
@@ -154,9 +162,9 @@ export async function moveSampleRequest(
           items: r.items.map((i) => `${i.vendor} · ${i.title}${i.finish ? ` - ${i.finish}` : ""}`),
         },
         ...(to !== "cancelled"
-          ? [{ kind: "note" as const, text: "Merci de les rapporter dans les 30 jours, ou de nous dire si vous les gardez pour le projet." }]
+          ? [{ kind: "note" as const, text: t("Merci de les rapporter dans les 30 jours, ou de nous dire si vous les gardez pour le projet.") }]
           : []),
-        { kind: "button", label: "Voir mes échantillons", href: `${appUrl()}/app/echantillons` },
+        { kind: "button", label: t("Voir mes échantillons"), href: `${appUrl()}/app/echantillons` },
       ],
     });
     await sendMail({

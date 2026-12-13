@@ -4,6 +4,7 @@
 //   npm run controle:visuel -- [--base http://localhost:3001] [--admin http://localhost:3000]
 //                              [--pages /app,/app/devis] [--formats ordi,ipad,tel]
 //                              [--devis <id>] [--partage <jeton de page client>]
+//                              [--langue nl-BE] (langue du navigateur, fr-BE par défaut)
 //
 // Défauts relevés (une ligne par défaut, code de sortie 1 s'il y en a) :
 //   coin-coupe      un texte touche le coin arrondi d'un cadre qui masque ce qui dépasse
@@ -91,8 +92,8 @@ const ETATS = [
 ];
 // Vues dont le contenu est vérifié : la page attendue, pas une autre.
 const ATTENDUS = {
-  "/nouveau-mot-de-passe/lien-expire": /expir/i,
-  "/connexion": /connexion|mot de passe/i,
+  "/nouveau-mot-de-passe/lien-expire": /expir|verlopen|niet meer geldig/i,
+  "/connexion": /connexion|mot de passe|aanmelden|wachtwoord|sign in|password/i,
 };
 if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
 const ETATS_ADMIN = [["/app/marques", null, ".brand-edit-open"]];
@@ -605,7 +606,7 @@ if (!devis && targets[0]?.[0] === "archi")
 let pagesSeen = 0;
 for (const [role, base, pages] of targets) {
   for (const f of formats) {
-    const ctx = await browser.newContext({ ...FORMATS[f], deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ ...FORMATS[f], deviceScaleFactor: 1, locale: args.langue ?? "fr-BE" });
     const page = await ctx.newPage();
     const visits = [];
     for (const path of pages) {

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
+import { useT } from "../../i18n/react";
 
 /** Menu déroulant à choix multiples, avec recherche au-delà de huit choix.
  * Chaque case s'applique tout de suite ; le menu se ferme au clic dehors
@@ -31,14 +32,15 @@ export function Picker({
   selected: string[];
   onChange: (form: HTMLFormElement) => void;
 }) {
+  const { t, tx } = useT();
   const ref = useRef<HTMLDetailsElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [find, setFind] = useState("");
   const label = selected.length
     ? selected.length === 1
       ? selected[0]
-      : `${selected.length} ${plural}`
-    : all;
+      : `${selected.length} ${t(plural)}`
+    : t(all);
   const f = find.trim().toLowerCase();
   const searchable = options.length > 8;
   const clearAll = (from: Element) => {
@@ -72,8 +74,8 @@ export function Picker({
               ref={search}
               type="search"
               className="picker-search"
-              aria-label={`Chercher dans les ${plural}`}
-              placeholder="Chercher…"
+              aria-label={t("Chercher dans les {plural}", { plural })}
+              placeholder={t("Chercher…")}
               value={find}
               onChange={(e) => setFind(e.target.value)}
               form=""
@@ -82,8 +84,8 @@ export function Picker({
               <button
                 type="button"
                 className="picker-clear"
-                aria-label="Effacer la recherche"
-                title="Effacer la recherche"
+                aria-label={t("Effacer la recherche")}
+                title={t("Effacer la recherche")}
                 onClick={() => {
                   setFind("");
                   search.current?.focus();
@@ -96,14 +98,14 @@ export function Picker({
                 <button
                   type="button"
                   className="picker-clear picker-clear-all"
-                  aria-label={`Décocher les ${selected.length} ${selected.length > 1 ? plural : plural.replace(/s$/, "")}`}
-                  title={`Décocher ${selected.length > 1 ? `les ${selected.length} ${plural}` : selected[0]}`}
+                  aria-label={t("Décocher les {length} {v2}", { length: selected.length, v2: selected.length > 1 ? plural : plural.replace(/s$/, "") })}
+                  title={t("Décocher {v1}", { v1: selected.length > 1 ? t("les {n} {plural}", { n: selected.length, plural }) : selected[0] })}
                   onClick={(e) => {
                     clearAll(e.currentTarget);
                     search.current?.focus();
                   }}
                 >
-                  Effacer ({selected.length}) <span aria-hidden="true">×</span>
+                  {tx("Effacer ({length}) {el}", { length: selected.length, el: <span aria-hidden="true">×</span> })}
                 </button>
               )
             )}
@@ -140,7 +142,7 @@ export function Picker({
               className="text-button"
               onClick={(e) => clearAll(e.currentTarget)}
             >
-              Tout désélectionner
+              {t("Tout désélectionner")}
             </button>
           </div>
         )}

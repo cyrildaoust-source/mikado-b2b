@@ -15,6 +15,7 @@ import {
 } from "../../domain/carnet";
 import { PageArt, pct, textStyle } from "./PageArt";
 import { inkPath } from "./ink";
+import { useT } from "../../i18n/react";
 
 /** Sans avertissement au rendu serveur : la mesure se fait dans le navigateur. */
 const useLayoutEffect = typeof window === "undefined" ? useEffect : useClientLayoutEffect;
@@ -60,6 +61,7 @@ export function SheetEditor({
   sheetRef: (el: HTMLDivElement | null) => void;
   selectionActions: (item: Item) => ReactNode;
 }) {
+  const { t: tt } = useT();
   const sheet = useRef<HTMLDivElement | null>(null);
   const live = useRef<SVGGElement>(null);
   const content = page.content;
@@ -445,7 +447,7 @@ export function SheetEditor({
             <div className={`cn-sel-bar${box.y < 90 ? " below" : ""}`} onPointerDown={(e) => e.stopPropagation()}>
               {selected.t === "text" && (
                 <button type="button" onClick={() => setEditing(selected)}>
-                  Modifier
+                  {tt("Modifier")}
                 </button>
               )}
               {selectionActions(selected)}
@@ -458,6 +460,7 @@ export function SheetEditor({
 }
 
 function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: TextItem) => void; onDone: () => void }) {
+  const { t: tt } = useT();
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -477,8 +480,8 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
       style={textStyle(item)}
       value={item.text}
       rows={1}
-      aria-label="Texte"
-      placeholder="Écrire…"
+      aria-label={tt("Texte")}
+      placeholder={tt("Écrire…")}
       maxLength={5000}
       onChange={(e) => onChange({ ...item, text: e.target.value })}
       onBlur={onDone}

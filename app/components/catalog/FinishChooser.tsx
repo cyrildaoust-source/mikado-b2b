@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { sized } from "./image";
 import { FinishPicker } from "./FinishPicker";
 import { CataloguePrice } from "../ProPrice";
+import { useT } from "../../i18n/react";
 
 /** Ce qu'il faut pour choisir la finition d'une carte du catalogue. */
 export type FinishRequest = {
@@ -44,6 +45,7 @@ export function chooseFinish(r: FinishRequest): Promise<string | null> {
 
 /** La fenêtre de choix de finition, montée une fois dans la mise en page. */
 export function FinishChooserHost() {
+  const { t } = useT();
   const [req, setReq] = useState<FinishRequest | null>(null);
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
@@ -111,7 +113,7 @@ export function FinishChooserHost() {
     <dialog
       ref={ref}
       className="finish-dialog"
-      aria-label={req ? `Finition de ${req.title}` : "Finition"}
+      aria-label={req ? t("Finition de {title}", { title: req.title }) : t("Finition")}
       onCancel={(e) => {
         e.preventDefault();
         finish(null);
@@ -133,11 +135,11 @@ export function FinishChooserHost() {
         <>
           <header className="modal-head">
             <h2>
-              <small>{data?.vendor || "Finition"}</small>
+              <small>{data?.vendor || t("Finition")}</small>
               {req.title}
             </h2>
             <button type="button" onClick={() => finish(null)}>
-              Fermer
+              {t("Fermer")}
             </button>
           </header>
           {error ? (
@@ -147,7 +149,7 @@ export function FinishChooserHost() {
           ) : !data ? (
             <div className="finish-loading">
               <span aria-hidden="true" />
-              <p role="status">Chargement des finitions…</p>
+              <p role="status">{t("Chargement des finitions…")}</p>
             </div>
           ) : (
             <div className="finish-body">
@@ -171,7 +173,7 @@ export function FinishChooserHost() {
           <footer className="modal-actions">
             <span>
               {used ? (
-                <span className="error">Déjà proposée dans le devis</span>
+                <span className="error">{t("Déjà proposée dans le devis")}</span>
               ) : (
                 variant && (
                   <>
@@ -186,7 +188,7 @@ export function FinishChooserHost() {
               disabled={!variant || used}
               onClick={() => finish(value)}
             >
-              {req.action || "Ajouter au devis"}
+              {req.action || t("Ajouter au devis")}
             </button>
           </footer>
         </>

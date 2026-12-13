@@ -14,6 +14,7 @@ import {
   type DocumentOptions,
   type OptionKey,
 } from "../../domain/documents";
+import { useT } from "../../i18n/react";
 
 const STORE = "mikado.presentations";
 const BOOLEANS: OptionKey[] = [
@@ -91,6 +92,7 @@ export function PresentationsModal({
   onPrepare: () => void;
   onClose: () => void;
 }) {
+  const { t, tx } = useT();
   const [kind, setKind] = useState<DocumentKind>("inspiration");
   const [all, setAll] = useState<Record<DocumentKind, DocumentOptions>>(
     () =>
@@ -160,21 +162,19 @@ export function PresentationsModal({
   );
   return (
     <Modal
-      title="Présentations PDF"
+      title={t("Présentations PDF")}
       wide
       className="presentation-dialog"
       onClose={onClose}
     >
       <div className="presentation-body">
         <p className="presentation-intro">
-          Trois documents depuis le même devis, d’après la{" "}
-          {versionLabel.toLowerCase()}. Choisissez un modèle, réglez-le, puis
-          ouvrez l’aperçu.
+          {tx("Trois documents depuis le même devis, d’après la {v1}. Choisissez un modèle, réglez-le, puis ouvrez l’aperçu.", { v1: versionLabel.toLowerCase() })}
         </p>
         <div
           className="presentation-models"
           role="radiogroup"
-          aria-label="Modèle"
+          aria-label={t("Modèle")}
         >
           {DOCUMENT_KINDS.map((k) => (
             <label
@@ -191,13 +191,13 @@ export function PresentationsModal({
               <strong>{DOCUMENT_MODELS[k].title}</strong>
               <small>{DOCUMENT_MODELS[k].summary}</small>
               <em>
-                {DOCUMENT_MODELS[k].landscape ? "A4 paysage" : "A4 portrait"}
+                {DOCUMENT_MODELS[k].landscape ? t("A4 paysage") : t("A4 portrait")}
               </em>
             </label>
           ))}
         </div>
         <fieldset className="presentation-options">
-          <legend>Réglages · {model.title}</legend>
+          <legend>{tx("Réglages · {title}", { title: model.title })}</legend>
           <div className="presentation-checks">
             {model.options
               .filter((k) => BOOLEANS.includes(k))
@@ -224,22 +224,20 @@ export function PresentationsModal({
           {kind === "commercial" && (
             <p className="presentation-note">
               {blocked
-                ? "Ces réglages s’appliqueront à la révision figée par « Préparer le PDF »."
+                ? t("Ces réglages s’appliqueront à la révision figée par « Préparer le PDF ».")
                 : changed
-                  ? "Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée."
-                  : "Réglages d’origine : c’est le PDF figé de la révision, celui de la page client."}
+                  ? t("Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée.")
+                  : t("Réglages d’origine : c’est le PDF figé de la révision, celui de la page client.")}
             </p>
           )}
           {kind === "fournisseur" && (
             <p className="presentation-note">
-              Aucun prix sur ce document. Les lots sont dépliés en articles, les
-              prestations et la livraison n’y figurent pas.
+              {t("Aucun prix sur ce document. Les lots sont dépliés en articles, les prestations et la livraison n’y figurent pas.")}
             </p>
           )}
           {kind === "inspiration" && (
             <p className="presentation-note">
-              Seuls les produits retenus y figurent, sans alternatives. Les
-              planches viennent du mood board enregistré.
+              {t("Seuls les produits retenus y figurent, sans alternatives. Les planches viennent du mood board enregistré.")}
             </p>
           )}
         </fieldset>
@@ -249,12 +247,11 @@ export function PresentationsModal({
             pas et rien ne passe sous le pli (Cyril, 10/12/2026). */}
         {blocked ? (
           <span className="presentation-status warn">
-            Le devis commercial part d’une révision figée.
+            {t("Le devis commercial part d’une révision figée.")}
           </span>
         ) : dirty ? (
           <span className="presentation-status warn">
-            Modifications non enregistrées : le PDF reprend la dernière version
-            enregistrée.
+            {t("Modifications non enregistrées : le PDF reprend la dernière version enregistrée.")}
           </span>
         ) : (
           <span className="presentation-status" />
@@ -264,15 +261,15 @@ export function PresentationsModal({
           onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
           disabled={!changed}
         >
-          Réglages d’origine
+          {t("Réglages d’origine")}
         </button>
         {blocked ? (
           <>
             <button type="button" disabled>
-              Aperçu
+              {t("Aperçu")}
             </button>
             <button type="button" className="primary" onClick={onPrepare}>
-              Préparer le PDF
+              {t("Préparer le PDF")}
             </button>
           </>
         ) : (
@@ -283,10 +280,10 @@ export function PresentationsModal({
               target="_blank"
               rel="noopener"
             >
-              Aperçu
+              {t("Aperçu")}
             </a>
             <a className="button primary" href={href} download>
-              Télécharger
+              {t("Télécharger")}
             </a>
           </>
         )}

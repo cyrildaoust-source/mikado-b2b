@@ -1,3 +1,4 @@
+import { formatMoney, translate, translator, type Lang } from "../i18n/core";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
@@ -1093,46 +1094,53 @@ async function contacts(quoteId: number) {
   const to = await quoteRecipient(quoteId);
   const architect =
     to.via === "mikado" ? null : { email: to.email, name: to.name };
-  return { q, architect, link: `${appUrl()}/app/quotes/${q.id}` };
+  // Langue de l'architecte pour ses e-mails ; le français pour l'équipe (13/12/2026).
+  return { q, architect, lang: to.lang, link: `${appUrl()}/app/quotes/${q.id}` };
 }
 
 /** Référence d'un devis pour un objet d'e-mail : jamais le client ni le projet (constat 93). */
-const subjectRef = (q: { id: number; number: string | null }) =>
-  q.number || `devis n° ${q.id}`;
+const subjectRef = (q: { id: number; number: string | null }, lang: Lang = "fr") =>
+  q.number || translate(lang, "devis n° {id}", { id: q.id });
 
-registerMail("accepted-architect", async (decisionId) => {
-  const d = await db.quoteDecision.findUnique({ where: { id: decisionId } });
-  if (!d) return null;
-  const { q, architect, link } = await contacts(d.quoteId);
-  const who = `${d.clientFirstName} ${d.clientLastName}`;
-  const until = d.deadline.toLocaleString("fr-BE", {
+/** Date et heure complètes d'un e-mail, heure de Bruxelles, dans la langue du destinataire. */
+const fullStamp = (lang: Lang, d: Date) =>
+  d.toLocaleString(lang === "fr" ? "fr-BE" : lang === "nl" ? "nl-BE" : "en-GB", {
     timeZone: "Europe/Brussels",
     dateStyle: "full",
     timeStyle: "short",
   });
+
+registerMail("accepted-architect", async (decisionId) => {
+  const d = await db.quoteDecision.findUnique({ where: { id: decisionId } });
+  if (!d) return null;
+  const { q, architect, link, lang } = await contacts(d.quoteId);
+  const t = translator(lang);
+  const who = `${d.clientFirstName} ${d.clientLastName}`;
+  const until = fullStamp(lang, d.deadline);
   const rows: MailRow[] = [
-    { label: "Client", value: who },
-    { label: "Projet", value: q.title },
-    { label: "À contresigner avant", value: until },
-    { label: "Total", value: `${money(d.gross)} TVAC`, strong: true },
+    { label: t("Client"), value: who },
+    { label: t("Projet"), value: q.title },
+    { label: t("À contresigner avant"), value: until },
+    { label: t("Total"), value: t("{montant} TVAC", { montant: formatMoney(lang, d.gross) }), strong: true },
   ];
   return {
     to: [architect?.email || mikadoAlertEmail()],
-    subject: `Acceptation à contresigner · ${subjectRef(q)}`,
+    subject: t("Acceptation à contresigner · {ref}", { ref: subjectRef(q, lang) }),
     ...renderMail({
-      preheader: `Il ne manque que votre contresignature, avant le ${until}.`,
+      lang,
+      preheader: t("Il ne manque que votre contresignature, avant le {date}.", { date: until }),
       meta: [q.number],
-      title: "Votre proposition est acceptée.",
-      lead: `${who} a dit oui à « ${q.title} ». Il ne manque que votre contresignature.`,
+      title: t("Votre proposition est acceptée."),
+      lead: t("{who} a dit oui à « {title} ». Il ne manque que votre contresignature.", { who, title: q.title }),
       blocks: [
         ...(d.remark
           ? [{ kind: "quote" as const, text: d.remark, by: who }]
           : []),
         { kind: "rows", rows },
-        { kind: "button", label: "Contresigner le devis", href: link },
+        { kind: "button", label: t("Contresigner le devis"), href: link },
         {
           kind: "note",
-          text: "Une révision ? Rouvrez le devis depuis Mikado Pro. Sans contresignature, rien n'est facturé.",
+          text: t("Une révision ? Rouvrez le devis depuis Mikado Pro. Sans contresignature, rien n'est facturé."),
         },
       ],
     }),
@@ -1294,25 +1302,23 @@ async function warnBeforeDeadline(now: Date) {
   });
   let sent = 0;
   for (const d of soon) {
-    const { q, architect, link } = await contacts(d.quoteId);
-    const until = d.deadline.toLocaleString("fr-BE", {
-      timeZone: "Europe/Brussels",
-      dateStyle: "full",
-      timeStyle: "short",
-    });
+    const { q, architect, link, lang } = await contacts(d.quoteId);
+    const t = translator(lang);
+    const until = fullStamp(lang, d.deadline);
     const res = await deliverOnce(
       d.id,
       "soon",
       {
         to: [architect?.email || mikadoAlertEmail()],
-        subject: `Contresignature attendue sous 24 h · ${subjectRef(q)}`,
+        subject: t("Contresignature attendue sous 24 h · {ref}", { ref: subjectRef(q, lang) }),
         ...renderMail({
-          preheader: `Objectif de contresignature : ${until}.`,
+          lang,
+          preheader: t("Objectif de contresignature : {date}.", { date: until }),
           meta: [q.number],
-          title: "La contresignature est attendue demain.",
-          lead: `L’objectif de 48 h pour contresigner « ${q.title} » arrive à échéance le ${until}. C’est un rappel interne, sans lien avec la validité du devis.`,
+          title: t("La contresignature est attendue demain."),
+          lead: t("L’objectif de 48 h pour contresigner « {title} » arrive à échéance le {date}. C’est un rappel interne, sans lien avec la validité du devis.", { title: q.title, date: until }),
           blocks: [
-            { kind: "button", label: "Contresigner le devis", href: link },
+            { kind: "button", label: t("Contresigner le devis"), href: link },
           ],
         }),
       },
@@ -1334,21 +1340,26 @@ async function remindBatch(
 ) {
   let sent = 0;
   for (const d of late) {
-    const { q, architect, link } = await contacts(d.quoteId);
+    const { q, architect, link, lang } = await contacts(d.quoteId);
     const who = `${d.clientFirstName} ${d.clientLastName}`;
-    const subject = `Contresignature en attente · ${subjectRef(q)}`;
-    const content = (forMikado: boolean) =>
-      renderMail({
-        preheader: `${who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.`,
+    const subjectIn = (l: Lang) =>
+      translate(l, "Contresignature en attente · {ref}", { ref: subjectRef(q, l) });
+    const subject = subjectIn(lang);
+    // L'architecte lit sa langue ; l'équipe Mikado Deco garde le français.
+    const content = (forMikado: boolean) => {
+      const t = translator(forMikado ? "fr" : lang);
+      return renderMail({
+        lang: t.lang,
+        preheader: t("{who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.", { who }),
         meta: [q.number],
-        title: "La contresignature attend depuis 48 heures.",
-        lead: `${who} a accepté « ${q.title} » il y a plus de 48 heures. Elle n'est pas encore contresignée : rien n'est facturé.`,
+        title: t("La contresignature attend depuis 48 heures."),
+        lead: t("{who} a accepté « {title} » il y a plus de 48 heures. Elle n'est pas encore contresignée : rien n'est facturé.", { who, title: q.title }),
         blocks: [
           {
             kind: "rows",
             rows: [
-              { label: "Client", value: who },
-              { label: "Projet", value: q.title },
+              { label: t("Client"), value: who },
+              { label: t("Projet"), value: q.title },
               ...(forMikado
                 ? [
                     {
@@ -1361,7 +1372,7 @@ async function remindBatch(
           },
           {
             kind: "button",
-            label: forMikado ? "Ouvrir le devis" : "Contresigner le devis",
+            label: forMikado ? "Ouvrir le devis" : t("Contresigner le devis"),
             href: link,
           },
           ...(forMikado
@@ -1369,11 +1380,12 @@ async function remindBatch(
             : [
                 {
                   kind: "note" as const,
-                  text: "La contresignature reste possible ; la facturation l'attend.",
+                  text: t("La contresignature reste possible ; la facturation l'attend."),
                 },
               ]),
         ],
       });
+    };
     const mails = [
       ...(architect
         ? [
@@ -1387,7 +1399,7 @@ async function remindBatch(
         kind: "mikado",
         mail: {
           to: [mikadoAlertEmail()],
-          subject: `[Mikado Pro] ${subject}`,
+          subject: `[Mikado Pro] ${subjectIn("fr")}`,
           ...content(true),
         },
       },

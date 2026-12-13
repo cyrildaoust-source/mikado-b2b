@@ -1165,8 +1165,10 @@ dialog.photo-viewer::backdrop {
   .quote-lot .product-row {
     grid-template-columns: minmax(0, 1fr) 64px 104px 96px 104px 36px;
   }
+  /* En néerlandais ou en anglais, un titre plus long passe sur deux lignes
+     plutôt que de mordre sur la colonne voisine (13/12/2026). */
   .quote-lot .line-head > span {
-    white-space: nowrap;
+    line-height: 1.25;
   }
   .product-row > .line-fixed-price > span:not(.field-label) {
     justify-content: flex-end;

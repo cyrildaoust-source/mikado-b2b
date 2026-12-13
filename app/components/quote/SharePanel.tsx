@@ -1,10 +1,12 @@
+import { screenIntl } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { liste } from "../../lib/liste";
 import { useFetcher } from "react-router";
 import type { ActiveShare } from "../../services/share.server";
+import { useT } from "../../i18n/react";
 
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
+  new Date(iso).toLocaleDateString(screenIntl(), {
     day: "numeric",
     month: "long",
     timeZone: "Europe/Brussels",
@@ -34,6 +36,7 @@ export function SharePanel({
   share: ActiveShare | null;
   disabled?: boolean;
 }) {
+  const { t, tx } = useT();
   const f = useFetcher<{ ok?: string; error?: string; shareUrl?: string }>();
   const mark = useFetcher();
   // Audit architecte du 12/12/2026 : le lien part par e-mail au nom du bureau.
@@ -69,58 +72,49 @@ export function SharePanel({
   // Audit du 12/12 : figer une nouvelle révision ferme le lien de l'ancienne.
   const replaced = share?.replaced ? share : null;
   return (
-    <section className="share-panel" aria-label="Proposition en ligne">
+    <section className="share-panel" aria-label={t("Proposition en ligne")}>
       <div className="share-head">
-        <strong>Proposition en ligne</strong>
+        <strong>{t("Proposition en ligne")}</strong>
         {live ? (
           <span className="muted">
-            Lien actif · R{share.publishedNumber} · valable jusqu’au{" "}
-            {day(share.expiresAt)} à 23 h 59 ·{" "}
-            {share.copiedAt ? `copié le ${day(share.copiedAt)}` : "pas encore copié"} ·{" "}
-            {share.views
-              ? `lien ouvert ${share.views} fois, la dernière le ${day(share.lastViewedAt!)} (lecteur non vérifié)`
-              : "pas encore ouvert"}
+            {tx("Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}", { publishedNumber: share.publishedNumber, v1: day(share.expiresAt), v2: share.copiedAt ? t("copié le {v1}", { v1: day(share.copiedAt) }) : t("pas encore copié"), v3: share.views
+              ? t("lien ouvert {views} fois, la dernière le {v2} (lecteur non vérifié)", { views: share.views, v2: day(share.lastViewedAt!) })
+              : t("pas encore ouvert") })}
           </span>
         ) : replaced ? (
           <span className="muted">
-            Le lien de R{replaced.publishedNumber} est fermé : votre client y lit
-            que la proposition a été remplacée.
+            {tx("Le lien de R{publishedNumber} est fermé : votre client y lit que la proposition a été remplacée.", { publishedNumber: replaced.publishedNumber })}
           </span>
         ) : share?.expired ? (
-          <span className="muted">Le dernier lien a expiré.</span>
+          <span className="muted">{t("Le dernier lien a expiré.")}</span>
         ) : (
           <span className="muted">
-            Un lien privé pour votre client, sans compte.
+            {t("Un lien privé pour votre client, sans compte.")}
           </span>
         )}
       </div>
       {missing.length > 0 && (
         <p className="notice">
-          Votre client ne pourra donner qu'un accord de principe : précisez{" "}
-          {liste(missing)} pour qu'il puisse accepter ferme.{" "}
-          {onComplete && (
+          {tx("Votre client ne pourra donner qu'un accord de principe : précisez {v1} pour qu'il puisse accepter ferme. {v2}", { v1: liste(missing), v2: onComplete && (
             <button type="button" className="text-button" onClick={onComplete}>
-              Compléter
+              {t("Compléter")}
             </button>
-          )}
+          ) })}
         </p>
       )}
       {older && (
         <p className="notice">
-          Le lien montre encore R{share.publishedNumber}. Créez un nouveau lien
-          pour partager R{publishedNumber} ; l’ancien cessera de fonctionner.
+          {tx("Le lien montre encore R{publishedNumber}. Créez un nouveau lien pour partager R{publishedNumber1} ; l’ancien cessera de fonctionner.", { publishedNumber: share.publishedNumber, publishedNumber1: publishedNumber })}
         </p>
       )}
       {replaced && !url && replaced.publishedNumber !== publishedNumber && (
         <p className="notice">
-          Créez le lien de R{publishedNumber} et envoyez-le à votre client : il
-          ne peut plus accepter R{replaced.publishedNumber}.
+          {tx("Créez le lien de R{publishedNumber} et envoyez-le à votre client : il ne peut plus accepter R{publishedNumber1}.", { publishedNumber, publishedNumber1: replaced.publishedNumber })}
         </p>
       )}
       {live && !url && !share.copiedAt && !share.views && (
         <p className="notice">
-          Ce lien n’a été ni copié ni ouvert. Il ne peut plus être affiché :
-          si vous ne l’avez pas envoyé, remplacez-le, votre client n’a rien reçu.
+          {t("Ce lien n’a été ni copié ni ouvert. Il ne peut plus être affiché : si vous ne l’avez pas envoyé, remplacez-le, votre client n’a rien reçu.")}
         </p>
       )}
       {url && (
@@ -129,12 +123,12 @@ export function SharePanel({
             ref={input}
             readOnly
             value={url}
-            aria-label="Lien de la proposition"
+            aria-label={t("Lien de la proposition")}
             onFocus={(e) => e.currentTarget.select()}
             onCopy={noteCopied}
           />
           <button type="button" className="primary" onClick={copy}>
-            {copied ? "Copié" : "Copier le lien"}
+            {copied ? t("Copié") : t("Copier le lien")}
           </button>
         </div>
       )}
@@ -143,7 +137,7 @@ export function SharePanel({
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="url" value={url} />
           <label>
-            Message pour votre client (facultatif)
+            {t("Message pour votre client (facultatif)")}
             <textarea
               name="message"
               rows={3}
@@ -160,19 +154,18 @@ export function SharePanel({
             aria-busy={mail.state !== "idle" || undefined}
           >
             {mail.state !== "idle"
-              ? "Envoi…"
+              ? t("Envoi…")
               : clientEmail
-                ? `Envoyer à ${clientEmail}`
-                : "Envoyer à mon client"}
+                ? t("Envoyer à {clientEmail}", { clientEmail })
+                : t("Envoyer à mon client")}
           </button>
           {!clientEmail && (
             <p className="muted">
-              Ajoutez l'e-mail du client dans « Client et conditions » pour
-              l'envoyer d'ici, ou copiez le lien.
+              {t("Ajoutez l'e-mail du client dans « Client et conditions » pour l'envoyer d'ici, ou copiez le lien.")}
             </p>
           )}
           <p className="muted">
-            L'e-mail part au nom de votre bureau ; sa réponse arrive chez vous.
+            {t("L'e-mail part au nom de votre bureau ; sa réponse arrive chez vous.")}
           </p>
         </mail.Form>
       )}
@@ -197,17 +190,15 @@ export function SharePanel({
         </p>
       )}
       {confirming && live ? (
-        <f.Form method="post" className="share-confirm" role="group" aria-label="Remplacer le lien">
+        <f.Form method="post" className="share-confirm" role="group" aria-label={t("Remplacer le lien")}>
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="replace" value="1" />
           <p className="notice">
-            {share.views
-              ? `Votre client a déjà ouvert ce lien ${share.views} fois. `
+            {tx("{v1}Le remplacer l’arrête aussitôt : il faudra envoyer le nouveau lien à votre client.", { v1: share.views
+              ? t("Votre client a déjà ouvert ce lien {views} fois. ", { views: share.views })
               : share.copiedAt
-                ? "Ce lien a été copié, il a peut-être été envoyé. "
-                : ""}
-            Le remplacer l’arrête aussitôt : il faudra envoyer le nouveau lien
-            à votre client.
+                ? t("Ce lien a été copié, il a peut-être été envoyé. ")
+                : "" })}
           </p>
           <div className="share-actions">
             <button
@@ -217,7 +208,7 @@ export function SharePanel({
               disabled={disabled || busy}
               aria-busy={pending === "share" || undefined}
             >
-              {pending === "share" ? "Remplacement du lien…" : "Confirmer le remplacement"}
+              {pending === "share" ? t("Remplacement du lien…") : t("Confirmer le remplacement")}
             </button>
             <button
               type="button"
@@ -225,7 +216,7 @@ export function SharePanel({
               disabled={busy}
               onClick={() => setConfirming(false)}
             >
-              Garder le lien actuel
+              {t("Garder le lien actuel")}
             </button>
           </div>
         </f.Form>
@@ -238,7 +229,7 @@ export function SharePanel({
               disabled={disabled || busy}
               onClick={() => setConfirming(true)}
             >
-              Remplacer le lien
+              {t("Remplacer le lien")}
             </button>
           ) : (
             <button
@@ -248,7 +239,7 @@ export function SharePanel({
               aria-busy={pending === "share" || undefined}
               className="primary"
             >
-              {pending === "share" ? "Création du lien…" : "Créer le lien"}
+              {pending === "share" ? t("Création du lien…") : t("Créer le lien")}
             </button>
           )}
           {live && (
@@ -259,7 +250,7 @@ export function SharePanel({
               disabled={disabled || busy}
               aria-busy={pending === "unshare" || undefined}
             >
-              {pending === "unshare" ? "Retrait du lien…" : "Retirer le lien"}
+              {pending === "unshare" ? t("Retrait du lien…") : t("Retirer le lien")}
             </button>
           )}
         </f.Form>
