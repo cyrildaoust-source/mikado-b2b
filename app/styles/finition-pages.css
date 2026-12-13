@@ -219,6 +219,16 @@
 .user-form button.primary {
   white-space: nowrap;
 }
+/* Formulaire d'accès (13/12/2026) : la consigne sur toute la largeur, prénom
+   et nom sur deux colonnes, pour que « obligatoire » ne passe plus sur le
+   champ voisin (contrôle visuel, portable 1280). */
+.user-form > .form-consigne {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.user-form > .name-pair {
+  grid-column: span 2;
+}
 .user-form-help {
   grid-column: 1 / -1;
   margin: -4px 0 0;
@@ -323,6 +333,9 @@
 @media (max-width: 700px) {
   .user-form {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .user-form > .name-pair {
+    grid-column: 1 / -1;
   }
   .user-form button.primary {
     justify-self: stretch;
