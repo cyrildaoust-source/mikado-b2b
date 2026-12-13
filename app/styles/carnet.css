@@ -142,6 +142,33 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cn-card-title {
+  justify-self: start;
+  max-width: 100%;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Renommage en place : même taille que le nom, cadre de la couleur Mikado. */
+.pro-app .cn-card input.cn-card-rename.cn-card-rename.cn-card-rename {
+  width: 100%;
+  min-height: 0;
+  height: 24px;
+  margin: -3px 0 -1px -5px;
+  padding: 0 4px;
+  border: 1px solid var(--mikado);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.cn-card-error {
+  color: var(--danger);
+  font-size: 12px;
+}
 .cn-card-project {
   overflow: hidden;
   color: var(--mikado);
