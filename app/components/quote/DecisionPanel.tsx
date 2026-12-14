@@ -1,7 +1,6 @@
 import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
-import { usePresentation } from "../ProPrice";
 import type {
   CurrentDecision,
   SignPreview,
@@ -44,7 +43,6 @@ export function DecisionPanel({
   const { t, tx } = useT();
   const f = useFetcher<{ ok?: string; error?: string }>();
   const busy = f.state !== "idle";
-  const presenting = usePresentation();
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
   return (
     <section
@@ -54,7 +52,7 @@ export function DecisionPanel({
       <div className="decision-head">
         <strong>
           {d.direct
-            ? t("Commandé par {clientName}{v2}", { clientName: d.clientName, v2: d.billedNet !== null && !presenting ? ` · ${money(d.billedNet)} HTVA au prix pro` : "" })
+            ? t("Commandé par {clientName}{v2}", { clientName: d.clientName, v2: d.billedNet !== null ? ` · ${money(d.billedNet)} HTVA au prix pro` : "" })
             : t("Accepté par {clientName} · {v2} TVAC", { clientName: d.clientName, v2: money(d.gross) })}
         </strong>
         <span className="muted">
@@ -105,9 +103,7 @@ export function DecisionPanel({
           </p>
         </details>
       )}
-      {d.status === "accepted" &&
-        signPreview?.kind === "architect" &&
-        !presenting && (
+      {d.status === "accepted" && signPreview?.kind === "architect" && (
           <div className="decision-cost">
             <strong>{t("Achat chez Mikado Deco au prix pro")}</strong>
             <span className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</span>
@@ -220,7 +216,7 @@ export function DecisionPanel({
               !d.paidAt &&
               t(", échéance le {v1}", { v1: new Date(d.dueDate).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" }) }) })}
           </p>
-          {d.balance && !presenting && (
+          {d.balance && (
             <dl className="invoice-steps">
               <div>
                 <dt>{t("Facturé")}</dt>

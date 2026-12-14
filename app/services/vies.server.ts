@@ -6,9 +6,9 @@ export type ViesResult =
   | { status: "unavailable"; reason: string };
 
 type Lookup = (vat: VatNumber) => Promise<ViesResult>;
-let override: Lookup | null = null;
-export function setViesLookup(l: Lookup | null) {
-  override = l;
+let lookupForTests: Lookup | null = null;
+export function setViesLookupForTests(l: Lookup | null) {
+  lookupForTests = l;
 }
 
 const clean = (s: unknown) => {
@@ -17,7 +17,7 @@ const clean = (s: unknown) => {
 };
 
 export async function checkVies(vat: VatNumber): Promise<ViesResult> {
-  if (override) return override(vat);
+  if (lookupForTests) return lookupForTests(vat);
   const url = `https://ec.europa.eu/taxation_customs/vies/rest-api/ms/${vat.country}/vat/${vat.number}`;
   try {
     const r = await fetch(url, {

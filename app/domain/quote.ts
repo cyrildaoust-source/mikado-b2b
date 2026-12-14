@@ -53,6 +53,11 @@ export function accessMissing(s: {
   if (!a || a.lift === "unknown") out.push("l'ascenseur");
   return out;
 }
+const stashedFixedAmount = z.object({
+  price: z.number().int().min(0).max(100000000),
+  qty: z.number().int().min(1).max(10000),
+  discount: z.number().min(0).max(100),
+});
 /** Désignation d'un produit : le tiret sépare le produit et sa finition, partout
  *  (Cyril, 04/12/2026). Shopify écrit « Chaise - Chêne / Noir » pour une variante
  *  à deux options ; on garde « Chaise - Chêne - Noir ». Une barre sans espaces
@@ -81,13 +86,7 @@ const baseLine = z.object({
   sourceIncludesTax: z.boolean().default(false),
   deliveryFee: z.boolean().optional(),
   chargePercent: z.number().min(0).max(100).nullable().default(null),
-  fixed: z
-    .object({
-      price: z.number().int().min(0).max(100000000),
-      qty: z.number().int().min(1).max(10000),
-      discount: z.number().min(0).max(100),
-    })
-    .optional(),
+  fixed: stashedFixedAmount.optional(),
   sourceVatRate: z.number().min(0).max(100).nullable().default(null),
   exactGross: z.boolean().optional(),
   family: z.string().max(150).optional(),
@@ -539,12 +538,20 @@ export function removeLine(s: QuoteState, id: string): QuoteState {
     ),
   };
 }
+export type ExtraKind = "option" | "delivery" | "service";
+export const extraKind = (
+  s: { groups: { id: string }[] },
+  e: { parent?: string; deliveryFee?: boolean },
+): ExtraKind =>
+  s.groups.some((g) => g.id === e.parent)
+    ? "option"
+    : e.deliveryFee
+      ? "delivery"
+      : "service";
 export const optionsOf = (s: QuoteState, groupId: string) =>
   s.extras.filter((e) => e.parent === groupId);
 export const services = (s: QuoteState) =>
-  s.extras.filter(
-    (e) => !e.deliveryFee && !s.groups.some((g) => g.id === e.parent),
-  );
+  s.extras.filter((e) => extraKind(s, e) === "service");
 export function fromGross(l: Line, rate: number): Line {
   if (l.sourcePrice === null) throw Error("Prix source absent.");
   return {
@@ -756,10 +763,7 @@ function chargeBase(s: {
     ) +
     s.extras
       .filter(
-        (e) =>
-          e.selected &&
-          e.chargePercent === null &&
-          s.groups.some((g) => g.id === e.parent),
+        (e) => e.selected && e.chargePercent === null && extraKind(s, e) === "option",
       )
       .reduce((n, e) => n + shipped(e), 0)
   );
@@ -782,14 +786,14 @@ export function setChargeMode(
         };
       }
       if (e.chargePercent === null) return e;
-      const { fixed, ...rest } = e;
+      const { fixed: stashed, ...rest } = e;
       return {
         ...rest,
         chargePercent: null,
-        price: fixed?.price ?? 0,
-        qty: fixed?.qty ?? 1,
-        discount: fixed?.discount ?? 0,
-        priceConfirmed: Boolean(fixed),
+        price: stashed?.price ?? 0,
+        qty: stashed?.qty ?? 1,
+        discount: stashed?.discount ?? 0,
+        priceConfirmed: Boolean(stashed),
       };
     }),
   });

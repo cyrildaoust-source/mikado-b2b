@@ -840,49 +840,6 @@
     display: none;
   }
 }
-.presentation-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 12px 32px;
-  background: #11161f;
-  color: #fff;
-}
-.presentation-bar .muted {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 13px;
-}
-.presentation-mark {
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 13px;
-  padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 999px;
-}
-.presentation-bar nav {
-  display: flex;
-  gap: 12px;
-}
-.presentation-bar nav a {
-  color: #fff;
-}
-.presentation-bar nav a[aria-current="page"] {
-  text-decoration: underline;
-}
-.presentation-exit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  font-size: 13px;
-}
-.presentation-exit label {
-  color: rgba(255, 255, 255, 0.85);
-}
-
 .product-selection .selection-hint {
   display: block;
 }

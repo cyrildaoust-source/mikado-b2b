@@ -7,7 +7,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   await context(request);
   if (!placesEnabled()) return Response.json({ enabled: false, suggestions: [] });
   const url = new URL(request.url);
-  const session = (url.searchParams.get("s") || "").slice(0, 64);
+  const session = (url.searchParams.get("session") || "").slice(0, 64);
   const id = url.searchParams.get("id");
   try {
     if (id) return Response.json({ enabled: true, address: await placeAddress(id, session) });

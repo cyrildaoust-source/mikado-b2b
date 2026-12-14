@@ -50,14 +50,14 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   await saveFirm(u.id, {
     name: "Atelier Test",
     legalForm: "SRL",
-    rpm: "Bruxelles",
     iban: "BE68 5390 0754 7034",
-    address: "Rue Test 1, 1180 Uccle",
+    legacyAddress: "Rue Test 1, 1180 Uccle",
     vat: "BE0123456789",
     phone: "",
     email: "",
     website: "",
   });
+  await db.firmProfile.update({ where: { userId: u.id }, data: { rpm: "Bruxelles" } });
   await ready(q.id, 1);
   await assert.rejects(() => createShare(shop, q.id, 2, u.id), /changé/);
 
@@ -122,7 +122,7 @@ test("devis de Mikado Deco : émis au nom de Mikado Deco, sans fiche cabinet", a
 
 async function sharedQuote() {
   const u = await db.user.create({ data: { email: `arch-${Date.now()}-${Math.random()}@test.be`, name: "Archi", role: "architect" } });
-  await saveFirm(u.id, { name: "Atelier Lien", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "", iban: "BE68539007547034" });
+  await saveFirm(u.id, { name: "Atelier Lien", legalForm: "SRL", legacyAddress: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(), u.id);
   await ready(q.id, 1);
   const { token } = await createShare(shop, q.id, 1, u.id);

@@ -22,7 +22,7 @@ const text = (max: number) => z.string().trim().max(max).default("");
 export const firmSchema = z
   .object({
     name: text(150),
-    address: text(500),
+    legacyAddress: text(500),
     street: text(200),
     box: text(20),
     postalCode: text(12),
@@ -43,7 +43,6 @@ export const firmSchema = z
       .trim()
       .default("")
       .refine((v) => !v || LEGAL_FORMS.some(([c]) => c === v), "Forme juridique inconnue."),
-    rpm: text(60).transform((v) => v.replace(/^RPM\s*/i, "")),
     iban: z.string().max(42).default("").transform(normalizeIban),
     bic: z
       .string()
@@ -61,16 +60,18 @@ export const firmSchema = z
       .default("")
       .refine((v) => !v || /^https:\/\/[^\s]+\.[^\s]+$/i.test(v), "Lien des conditions de vente : une adresse en https://."),
   })
-  .transform((f) => {
-    const postalCode = normalizePostalCode(f.country, f.postalCode);
-    const fields = { ...f, postalCode };
+  .transform(({ legacyAddress, ...rest }) => {
+    const postalCode = normalizePostalCode(rest.country, rest.postalCode);
+    const fields = { ...rest, postalCode };
+    const hasDetailedAddress = Boolean(fields.street || postalCode || fields.city);
     return {
       ...fields,
-      address: f.street || postalCode || f.city ? formatAddress(fields) : f.address,
+      address: hasDetailedAddress ? formatAddress(fields) : legacyAddress,
     };
   });
 export type FirmInput = z.infer<typeof firmSchema>;
 export type Firm = FirmInput & {
+  rpm: string;
   hasLogo: boolean;
   salesTermsPdfName?: string;
   vatActive: boolean;

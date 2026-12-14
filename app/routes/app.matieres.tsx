@@ -100,7 +100,9 @@ export default function Materials() {
     return () => clearTimeout(t);
   }, [message]);
 
-  useEffect(() => () => pending.forEach((p) => URL.revokeObjectURL(p.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+  useEffect(() => () => pendingRef.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
 
   const makers = useMemo(() => Object.keys(totals), [totals]);
   const groups = groupLibrary(query.trim() ? library.filter((m) => matchLibrary(m, query)) : library);
@@ -352,7 +354,6 @@ export default function Materials() {
               multiple
               className="visually-hidden"
               disabled={busy}
-              // @ts-expect-error attribut non standard, reconnu par Chrome, Safari et Firefox
               webkitdirectory=""
               onChange={(e) => {
                 choose([...(e.target.files || [])]);

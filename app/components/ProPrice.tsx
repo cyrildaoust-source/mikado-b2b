@@ -8,14 +8,7 @@ import {
 } from "../domain/pro";
 import { useT } from "../i18n/react";
 
-type AppData =
-  | { pro?: ProPricing | null; view?: PriceView; presentation?: boolean }
-  | undefined;
-
-export function usePresentation(): boolean {
-  const data = useRouteLoaderData("routes/app") as AppData;
-  return !!data?.presentation;
-}
+type AppData = { pro?: ProPricing | null; view?: PriceView } | undefined;
 
 export function useProPricing(): ProPricing | null {
   const data = useRouteLoaderData("routes/app") as AppData;

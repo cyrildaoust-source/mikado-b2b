@@ -1,6 +1,6 @@
 import type { Lang } from "../i18n/core";
 import { createHash, randomBytes } from "node:crypto";
-import db from "../db.server";
+import db, { lockQuote } from "../db.server";
 import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
 import { endOfBrusselsDay, quoteSchema, reference, validityFrom } from "../domain/quote";
 import type { Seller } from "../domain/seller";
@@ -87,7 +87,7 @@ export async function revokeShares(shop: string, quoteId: number) {
   const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
   if (!q) throw Error("Devis introuvable.");
   await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${quoteId} FOR UPDATE`;
+    await lockQuote(tx, quoteId);
     await tx.quoteShare.updateMany({
       where: { quoteId, revokedAt: null },
       data: { revokedAt: new Date() },

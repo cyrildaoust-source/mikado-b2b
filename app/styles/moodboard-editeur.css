@@ -436,8 +436,6 @@ body:has(.mbe) {
 }
 .mbe .mbe-toolbar input.mood-color-name {
   width: 200px;
-}
-.mbe .mbe-toolbar input[type="text"][aria-label].mood-color-name:not(:disabled):not([readonly]) {
   border-radius: var(--radius-pill);
 }
 .mbe .mbe-toolbar-end {

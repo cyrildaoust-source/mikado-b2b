@@ -66,7 +66,7 @@ export function AddressSearch({
       abort.current = ctl;
       setBusy(true);
       try {
-        const qs = new URLSearchParams({ q, s: session.current, pays: country });
+        const qs = new URLSearchParams({ q, session: session.current, pays: country });
         const res = await fetch(`${endpoint}?${qs}`, { signal: ctl.signal });
         const data = await res.json();
         if (data.enabled === false) enabled.current = false;
@@ -91,7 +91,7 @@ export function AddressSearch({
     typed.current = false;
     onChange(s.main);
     try {
-      const qs = new URLSearchParams({ id: s.id, s: session.current });
+      const qs = new URLSearchParams({ id: s.id, session: session.current });
       const res = await fetch(`${endpoint}?${qs}`);
       const data = await res.json();
       if (data.address) onPick(data.address);

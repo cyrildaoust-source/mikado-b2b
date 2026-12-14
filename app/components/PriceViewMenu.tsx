@@ -9,7 +9,6 @@ type AppData =
       view?: PriceView;
       canQuote?: boolean;
       embedded?: boolean;
-      presentation?: boolean;
     }
   | undefined;
 
@@ -19,7 +18,7 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
   const { pathname, search } = useLocation();
   const submit = useSubmit();
   const menu = useRef<HTMLDetailsElement>(null);
-  if (!data || data.embedded || data.presentation || !data.canQuote) return null;
+  if (!data || data.embedded || !data.canQuote) return null;
   const pro = data.pro ?? null;
   const view = data.view ?? "htva";
   const current = !pro && view === "pro" ? "htva" : view;

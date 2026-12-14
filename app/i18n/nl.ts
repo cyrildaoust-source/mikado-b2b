@@ -675,22 +675,12 @@ export const nl: Record<string, string> = {
     "Gebruiksvoorwaarden",
   "Mentions légales":
     "Wettelijke vermeldingen",
-  "Mode présentation":
-    "Presentatiemodus",
-  "Prix publics seulement · ni prix d'achat, ni remise, ni autres clients":
-    "Alleen publieksprijzen · geen aankoopprijzen, kortingen of andere klanten",
-  "Pages ouvertes":
-    "Open pagina's",
   "Catalogue":
     "Catalogus",
   "Marques":
     "Merken",
   "Sélection":
     "Selectie",
-  "Le client ne voit plus l'écran":
-    "De klant ziet het scherm niet meer",
-  "Quitter la présentation":
-    "Presentatie verlaten",
   "Conditions de vente":
     "Verkoopvoorwaarden",
   "Mon compte":

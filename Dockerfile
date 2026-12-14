@@ -6,7 +6,7 @@ COPY package.json package-lock.json ./
 COPY prisma ./prisma
 RUN npm ci && npx playwright install --with-deps chromium
 COPY . .
-RUN npx prisma generate && npm run build && npm prune --omit=dev \
+RUN npm run build && npm prune --omit=dev \
     && chown -R node:node /app /opt/playwright
 ENV NODE_ENV=production PORT=3000
 USER node

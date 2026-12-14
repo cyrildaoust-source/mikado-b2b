@@ -13,7 +13,7 @@ import {
 import { resolveShare } from "./share.server";
 import { saveQuote } from "./quotes.server";
 import { appUrl } from "./mail.server";
-import { deliver, enqueueMail, registerMail } from "./outbox.server";
+import { deliver, enqueueMail, type Builder } from "./outbox.server";
 import { renderMail } from "./mail-layout.server";
 import { withFullName } from "../domain/person";
 
@@ -84,11 +84,11 @@ export async function sendFeedback(
     await enqueueMail(tx, "feedback-architect", created.id);
     return created;
   });
-  await deliver(`feedback-architect-${fb.id}`);
+  await deliver(`feedback-architect-${fb.id}`, feedbackArchitectMail);
   return fb;
 }
 
-registerMail("feedback-architect", async (id) => {
+export const feedbackArchitectMail: Builder = async (id) => {
   const fb = await db.quoteFeedback.findUnique({
     where: { id },
     include: {
@@ -168,7 +168,7 @@ registerMail("feedback-architect", async (id) => {
     subject: t("Révision demandée · {ref}", { ref: q.number || t("devis n° {id}", { id: q.id }) }),
     ...mail,
   };
-});
+};
 
 export async function feedbackForShare(shareId: number) {
   const fb = await db.quoteFeedback.findFirst({

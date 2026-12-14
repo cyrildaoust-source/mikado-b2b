@@ -116,9 +116,9 @@ async function salesOf(shop: string, userIds: number[]) {
         decisionId: r.id,
         signedAt: r.architectSignedAt,
         status: r.status,
-        merchandise,
+        merchandiseCents: merchandise,
         paidAt: r.paidAt,
-        credited: r.creditedMerchandise,
+        creditedCents: r.creditedMerchandise,
       },
     ]);
   }
@@ -861,7 +861,12 @@ async function statementFor(
       until,
       total,
       createdById: adminId,
-      lines: { create: lines },
+      lines: {
+        create: lines.map(({ merchandiseCents, ...l }) => ({
+          ...l,
+          merchandise: merchandiseCents,
+        })),
+      },
     },
   });
   return { number, referrerId, total };

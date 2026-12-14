@@ -94,6 +94,7 @@ import { useT } from "../i18n/react";
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
 ];
+const RECENT_REVISIONS_SENT_TO_PAGE = 20;
 async function previewSeller(ownerId: number | null) {
   const seller = await documentSeller(ownerId).catch(() => null);
   if (!seller) return null;
@@ -153,7 +154,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         : JSON.stringify({ ...st, vatFranchise: franchise });
     })(),
     revisions: full.revisions.filter(
-      (r, i) => i < 20 || r.publishedNumber || r.pdfGeneratedAt,
+      (r, i) =>
+        i < RECENT_REVISIONS_SENT_TO_PAGE || r.publishedNumber || r.pdfGeneratedAt,
     ),
   };
   const headers = { "Set-Cookie": cookie };
@@ -473,33 +475,38 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     };
   }
 }
-function useEditorKey(q: { id: number; version: number; state: string }) {
-  const sent = useRef(new Set<string>()),
-    ownVersions = useRef(new Set<number>()),
-    seen = useRef({ id: q.id, version: q.version }),
-    [epoch, setEpoch] = useState(0);
+function useKeyRemountedOnOutsideVersion(q: {
+  id: number;
+  version: number;
+  state: string;
+}) {
+  const statesWeSaved = useRef(new Set<string>()),
+    versionsOurSavesReturned = useRef(new Set<number>()),
+    shown = useRef({ id: q.id, version: q.version }),
+    [remounts, setRemounts] = useState(0);
   for (const f of useFetchers()) {
     if (f.formData?.get("intent") === "save")
-      sent.current.add(String(f.formData.get("state")));
+      statesWeSaved.current.add(String(f.formData.get("state")));
     const v = (f.data as { version?: unknown } | undefined)?.version;
-    if (typeof v === "number") ownVersions.current.add(v);
+    if (typeof v === "number") versionsOurSavesReturned.current.add(v);
   }
-  if (seen.current.id !== q.id || seen.current.version !== q.version) {
-    const own =
-      seen.current.id === q.id &&
-      (sent.current.has(q.state) || ownVersions.current.has(q.version));
-    seen.current = { id: q.id, version: q.version };
-    if (!own) setEpoch((n) => n + 1);
-    sent.current.clear();
-    ownVersions.current.clear();
+  if (shown.current.id !== q.id || shown.current.version !== q.version) {
+    const weWroteIt =
+      shown.current.id === q.id &&
+      (statesWeSaved.current.has(q.state) ||
+        versionsOurSavesReturned.current.has(q.version));
+    shown.current = { id: q.id, version: q.version };
+    if (!weWroteIt) setRemounts((n) => n + 1);
+    statesWeSaved.current.clear();
+    versionsOurSavesReturned.current.clear();
   }
-  return `${q.id}-${epoch}`;
+  return `${q.id}-${remounts}`;
 }
 export default function Quote() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const editorKey = useEditorKey(data.q);
+  const editorKey = useKeyRemountedOnOutsideVersion(data.q);
   const rooms = useMemo(() => {
     const state = readState(data.q.state);
     return state ? quoteSections(state, { empty: true }).map((x) => ({ id: x.id, title: x.title })) : [];

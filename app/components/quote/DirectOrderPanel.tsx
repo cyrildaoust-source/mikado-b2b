@@ -29,9 +29,7 @@ export function DirectOrderPanel({
 }) {
   const { t, tx } = useT();
   const f = useFetcher<{ ok?: string; error?: string; field?: string }>();
-  const check = useVerification(
-    f.data?.error && f.data.field ? { error: f.data.error, field: f.data.field } : null,
-  );
+  const check = useVerification(f.data?.field, f.data?.error);
   const [open, setOpen] = useState(false);
   const busy = f.state !== "idle";
   const name = splitName(signerName);

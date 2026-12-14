@@ -88,20 +88,9 @@ export function billingMilestones(state: QuoteState): BillingMilestone[] {
     throw Error("Vérifiez les prix et la TVA avant de préparer la facturation.");
   const defs = definitions(state);
   if (!defs.length) return [];
-  const gross = defs.map((definition, index) =>
-    index === defs.length - 1
-      ? 0
-      : Math.round((totals.gross * definition.percent) / 100),
-  );
-  gross[gross.length - 1] =
-    totals.gross - gross.slice(0, -1).reduce((sum, value) => sum + value, 0);
-  const net = defs.map((definition, index) =>
-    index === defs.length - 1
-      ? 0
-      : Math.round((totals.net * definition.percent) / 100),
-  );
-  net[net.length - 1] =
-    totals.net - net.slice(0, -1).reduce((sum, value) => sum + value, 0);
+  const percents = defs.map((definition) => definition.percent);
+  const gross = allocateWithRemainderLast(percents, totals.gross);
+  const net = allocateWithRemainderLast(percents, totals.net);
   return defs.map((definition, index) => {
     return {
       ...definition,
@@ -116,7 +105,7 @@ export type BillingInvoiceLine = { name: string; net: number; tax: number };
 
 const taxAt21 = (net: number) => Math.round(net * 0.21);
 
-function allocateNet(weights: number[], total: number) {
+function allocateWithRemainderLast(weights: number[], total: number) {
   const weightTotal = weights.reduce((sum, value) => sum + value, 0);
   let used = 0;
   return weights.map((weight, index) => {
@@ -188,7 +177,7 @@ export function billingInvoiceLines(
         { name: original.name, weight: original.weight - first },
       );
     }
-    const values = allocateNet(
+    const values = allocateWithRemainderLast(
       segments.map((segment) => segment.weight),
       milestone.net,
     );

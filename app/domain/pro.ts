@@ -9,25 +9,8 @@ export type ProPricing = {
 export type PriceView = "htva" | "pro" | "tvac";
 export const PRICE_VIEWS: PriceView[] = ["htva", "pro", "tvac"];
 export const PRICE_VIEW_COOKIE = "prix_affiche";
-export const PRO_COOKIE = "prix_pro";
+export const LEGACY_PRO_COOKIE = "prix_pro";
 export const DISPLAY_VAT = 21;
-
-export const PRESENTATION_COOKIE = "presentation";
-export function readPresentation(cookieHeader: string | null) {
-  return (cookieHeader || "")
-    .split(/;\s*/)
-    .includes(`${PRESENTATION_COOKIE}=1`);
-}
-export function presentationBlocks(pathname: string) {
-  const path = pathname.replace(/\/+$/, "");
-  return (
-    path === "/app" ||
-    /^\/app\/(a-facturer|activite|cabinet|carnets|commandes|compte|devis|parrainage|utilisateurs|prix-pro)(\/|_|$)/.test(
-      path,
-    ) ||
-    /^\/app\/quotes\/\d+\/(export|bordereau|carnet)$/.test(path)
-  );
-}
 
 export function readPriceView(cookieHeader: string | null): PriceView {
   const parts = (cookieHeader || "").split(/;\s*/);
@@ -35,25 +18,24 @@ export function readPriceView(cookieHeader: string | null): PriceView {
     .find((p) => p.startsWith(`${PRICE_VIEW_COOKIE}=`))
     ?.slice(PRICE_VIEW_COOKIE.length + 1);
   if (raw && (PRICE_VIEWS as string[]).includes(raw)) return raw as PriceView;
-  return parts.includes(`${PRO_COOKIE}=1`) ? "pro" : "htva";
+  return parts.includes(`${LEGACY_PRO_COOKIE}=1`) ? "pro" : "htva";
 }
 
 export function withTax(cents: number, rate = DISPLAY_VAT) {
   return Math.round((cents * (100 + rate)) / 100);
 }
 
-export function displayGross(net: number, rate = DISPLAY_VAT) {
+export function shopGrossFromNet(net: number, rate = DISPLAY_VAT) {
   const factor = 1 + rate / 100;
   const exact = (net * (100 + rate)) / 100;
-  const candidates: number[] = [];
-  for (let g = Math.floor(exact) - 2; g <= Math.ceil(exact) + 2; g++)
-    if (g >= 0 && Math.round(g / factor) === net) candidates.push(g);
-  if (!candidates.length) return withTax(net, rate);
-  const pick = (ok: (g: number) => boolean) => candidates.find(ok);
+  const roundTrips: number[] = [];
+  for (let gross = Math.floor(exact) - 2; gross <= Math.ceil(exact) + 2; gross++)
+    if (gross >= 0 && Math.round(gross / factor) === net) roundTrips.push(gross);
+  if (!roundTrips.length) return withTax(net, rate);
   return (
-    pick((g) => g % 100 === 0) ??
-    pick((g) => g % 10 === 0) ??
-    candidates.reduce((a, b) =>
+    roundTrips.find((g) => g % 100 === 0) ??
+    roundTrips.find((g) => g % 10 === 0) ??
+    roundTrips.reduce((a, b) =>
       Math.abs(b - exact) < Math.abs(a - exact) ? b : a,
     )
   );
@@ -64,7 +46,7 @@ export function viewPrice(
   view: PriceView,
   pro: ProPricing | null | undefined,
 ): { cents: number; kind: string; pending?: boolean } {
-  if (view === "tvac") return { cents: displayGross(cents), kind: "TVAC" };
+  if (view === "tvac") return { cents: shopGrossFromNet(cents), kind: "TVAC" };
   if (view === "pro" && pro) {
     if (pro.discount === null)
       return { cents, kind: "HTVA · prix pro à confirmer", pending: true };

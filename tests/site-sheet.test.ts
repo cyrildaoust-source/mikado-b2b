@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyQuote, lineSchema, setDeliveryFee, type QuoteState } from "../app/domain/quote";
 import { csvCell, findDimensions, sheetCsv, sheetRows, splitFinish } from "../app/domain/site-sheet";
-import { presentationBlocks } from "../app/domain/pro";
 
 const l = (id: string, name: string, extra: Record<string, unknown> = {}) =>
   lineSchema.parse({
@@ -71,5 +70,4 @@ test("bordereau : outils", () => {
   assert.equal(csvCell("@SUM(A1)"), "'@SUM(A1)");
   assert.equal(csvCell("a;b"), '"a;b"');
   assert.equal(csvCell(3), "3");
-  assert.ok(presentationBlocks("/app/quotes/4/bordereau"));
 });

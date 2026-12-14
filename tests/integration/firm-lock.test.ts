@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { getFirm, lockedFields, saveFirm } from "../../app/services/firm.server";
 
-const blank = { name: "", address: "", vat: "", phone: "", email: "", website: "" };
+const blank = { name: "", legacyAddress: "", vat: "", phone: "", email: "", website: "" };
 
 test("identité figée pour l'architecte, coordonnées libres, Mikado Deco corrige", async () => {
   const u = await db.user.create({
@@ -17,7 +17,7 @@ test("identité figée pour l'architecte, coordonnées libres, Mikado Deco corri
 
   await saveFirm(
     u.id,
-    { ...blank, name: "Autre", vat: "BE9", address: "Rue 2", phone: "2" },
+    { ...blank, name: "Autre", vat: "BE9", legacyAddress: "Rue 2", phone: "2" },
     { lockIdentity: true },
   );
   f = await getFirm(u.id);
@@ -26,7 +26,7 @@ test("identité figée pour l'architecte, coordonnées libres, Mikado Deco corri
   assert.equal(f.address, "Rue 2");
   assert.equal(f.phone, "2");
 
-  await saveFirm(u.id, { ...blank, name: "Atelier Ana SRL", vat: "BE0123456789", address: "Rue 2" });
+  await saveFirm(u.id, { ...blank, name: "Atelier Ana SRL", vat: "BE0123456789", legacyAddress: "Rue 2" });
   assert.equal((await getFirm(u.id)).name, "Atelier Ana SRL");
 });
 

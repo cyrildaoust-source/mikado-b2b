@@ -17,11 +17,11 @@ const base = {
 };
 
 test("adresse du bureau : champs, Belgique par défaut, forme imprimée", () => {
-  const f = firmSchema.parse({ ...base, address: "ancienne adresse" });
+  const f = firmSchema.parse({ ...base, legacyAddress: "ancienne adresse" });
   assert.equal(f.country, "BE");
   assert.equal(f.address, "Avenue Brugmann 12, bte 3\n1180 Uccle");
   assert.equal(
-    firmSchema.parse({ ...base, street: "", box: "", postalCode: "", city: "", address: "Rue 1" }).address,
+    firmSchema.parse({ ...base, street: "", box: "", postalCode: "", city: "", legacyAddress: "Rue 1" }).address,
     "Rue 1",
   );
   assert.equal(

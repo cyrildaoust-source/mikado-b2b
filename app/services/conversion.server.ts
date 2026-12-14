@@ -1,4 +1,4 @@
-import db from "../db.server";
+import db, { lockQuote } from "../db.server";
 import { PriceUnverified, sourceFingerprint, verifyCataloguePrices } from "./price-source.server";
 import { documentSeller } from "./seller.server";
 import { quoteLeadTimes } from "./dashboard.server";
@@ -100,7 +100,7 @@ export async function publishQuote(
       "Les montants Shopify diffèrent du devis. Corrigez l’écart avant de figer.",
     );
   return db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
+    await lockQuote(tx, id);
     const current = await tx.quote.findFirst({
       where: { id, shop, version, status: "draft" },
       include: { conversion: true },

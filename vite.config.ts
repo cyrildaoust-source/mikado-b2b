@@ -1,20 +1,6 @@
 import { reactRouter } from "@react-router/dev/vite";
-import { defineConfig, type Plugin, type UserConfig } from "vite";
+import { defineConfig, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
-import { fileURLToPath } from "node:url";
-
-const browserDictionaries = fileURLToPath(new URL("./app/i18n/dictionaries.browser.ts", import.meta.url));
-function dictionariesForBrowser(): Plugin {
-  return {
-    name: "mikado-dictionaries-browser",
-    enforce: "pre",
-    resolveId(source, importer, options) {
-      if (options?.ssr || source !== "./dictionaries") return null;
-      if (!importer?.replace(/\\/g, "/").includes("/app/i18n/")) return null;
-      return browserDictionaries;
-    },
-  };
-}
 
 // Related: https://github.com/remix-run/remix/issues/2835#issuecomment-1144102176
 // Replace the HOST env var with SHOPIFY_APP_URL so that it doesn't break the Vite server.
@@ -62,7 +48,6 @@ export default defineConfig({
     },
   },
   plugins: [
-    dictionariesForBrowser(),
     reactRouter(),
     tsconfigPaths(),
   ],

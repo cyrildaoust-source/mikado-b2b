@@ -12,6 +12,12 @@ const BUG_NAMES = new Set([
   "TimeoutError",
 ]);
 
+const PRISMA_UNIQUE_VIOLATION = "P2002";
+
+export function isUniqueViolation(e: unknown): boolean {
+  return (e as { code?: unknown } | null)?.code === PRISMA_UNIQUE_VIOLATION;
+}
+
 export function isTechnicalError(e: unknown): boolean {
   if (!(e instanceof Error)) return true;
   if (e.name.startsWith("PrismaClient") || BUG_NAMES.has(e.name)) return true;

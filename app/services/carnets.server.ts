@@ -21,6 +21,7 @@ import {
 import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from "../domain/notebook";
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
+import { isUniqueViolation } from "./errors.server";
 
 export type Who = {
   userId: number | null;
@@ -407,7 +408,7 @@ export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) 
       });
       made++;
     } catch (e) {
-      if (!(e instanceof Error && /Unique constraint/i.test(e.message))) throw e;
+      if (!isUniqueViolation(e)) throw e;
     }
   }
   return made;

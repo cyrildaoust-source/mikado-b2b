@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { byFamily, productsHref, productsQuery, thumbUrl } from "../../domain/sample-stock";
 import { useT } from "../../i18n/react";
@@ -61,7 +61,7 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const asked = useRef(false);
   const ref = useRef<HTMLDetailsElement>(null);
-  function load() {
+  const load = useCallback(() => {
     if (asked.current) return;
     asked.current = true;
     const queries = [...new Set(f.groups.flatMap(([, items]) => items.map(productsQuery)))].filter(Boolean);
@@ -78,7 +78,7 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
     )
       .then((parts) => setCounts(Object.assign({}, ...parts)))
       .catch(() => (asked.current = false));
-  }
+  }, [f]);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -90,7 +90,7 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
     });
     io.observe(el);
     return () => io.disconnect();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [load]);
   return (
     <details
       ref={ref}

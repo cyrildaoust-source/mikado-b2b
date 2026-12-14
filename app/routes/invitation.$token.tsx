@@ -78,11 +78,8 @@ export default function Invitation() {
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const refused = result && "error" in result ? result : null;
-  const fieldError =
-    refused && "field" in refused && refused.field
-      ? { error: refused.error, field: refused.field }
-      : null;
-  const check = useVerification(fieldError);
+  const refusedField = refused && "field" in refused ? refused.field : null;
+  const check = useVerification(refusedField, refused?.error);
   const reask = useVerification();
   return (
     <main className="auth-page">
@@ -125,7 +122,7 @@ export default function Invitation() {
                 data-format={t("Retapez le même mot de passe que dans le premier champ.")}
               />
             </Champ>
-            {refused && !fieldError && (
+            {refused && !refusedField && (
               <p role="alert" className="error">
                 {refused.error}
               </p>

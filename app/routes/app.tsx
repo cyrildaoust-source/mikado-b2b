@@ -22,12 +22,7 @@ import type { ReactNode } from "react";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { canCreateQuotes, context } from "../services/context.server";
-import {
-  presentation,
-  priceView,
-  proPricing,
-} from "../services/pro-price.server";
-import { presentationBlocks } from "../domain/pro";
+import { priceView, proPricing } from "../services/pro-price.server";
 import type { PriceView } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
@@ -40,11 +35,7 @@ export const shouldRevalidate = skipRevalidateWhenOffline;
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  const showing = !c.embedded && presentation(request);
-  if (showing && presentationBlocks(new URL(request.url).pathname))
-    throw redirect("/app/catalogue");
   return {
-    presentation: showing,
     apiKey: process.env.SHOPIFY_API_KEY || "",
     demo: c.demo,
     embedded: c.embedded,
@@ -65,7 +56,6 @@ export default function App() {
     canQuote,
     track,
     vat,
-    presentation,
   } = useLoaderData<typeof loader>();
   useActivity(track);
   const editor = useMatches().some(
@@ -80,50 +70,11 @@ export default function App() {
     );
   return (
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
-      {presentation ? (
-        <PresentationBar />
-      ) : (
-        <ProNav
-          demo={demo}
-          user={user}
-          canQuote={canQuote}
-        />
-      )}
+      <ProNav demo={demo} user={user} canQuote={canQuote} />
       <Outlet />
       {!editor && <ProFooter vat={vat} />}
       <FinishChooserHost />
     </div>
-  );
-}
-
-function PresentationBar() {
-  const { pathname } = useLocation();
-  const { t } = useT();
-  return (
-    <header className="presentation-bar" role="banner">
-      <span className="presentation-mark">{t("Mode présentation")}</span>
-      <span className="muted">
-        {t("Prix publics seulement · ni prix d'achat, ni remise, ni autres clients")}
-      </span>
-      <nav aria-label={t("Pages ouvertes")}>
-        <NavLink to="/app/catalogue">{t("Catalogue")}</NavLink>
-        <NavLink to="/app/marques">{t("Marques")}</NavLink>
-        <NavLink to="/app/selection">{t("Sélection")}</NavLink>
-      </nav>
-      <Form
-        method="post"
-        action="/app/presentation"
-        className="presentation-exit"
-      >
-        <input type="hidden" name="mode" value="off" />
-        <input type="hidden" name="next" value={pathname} />
-        <label className="check">
-          <input type="checkbox" name="confirm" required />
-          {t("Le client ne voit plus l'écran")}
-        </label>
-        <button>{t("Quitter la présentation")}</button>
-      </Form>
-    </header>
   );
 }
 
@@ -145,16 +96,11 @@ function ProFooter({ vat }: { vat: string }) {
   );
 }
 
-let lastSignal = { key: "", at: 0 };
 function signal(body: {
   kind: "page" | "beat" | "error";
   path: string;
   detail?: string;
 }) {
-  const key = `${body.kind}:${body.path}`,
-    now = Date.now();
-  if (key === lastSignal.key && now - lastSignal.at < 1000) return;
-  lastSignal = { key, at: now };
   fetch("/suivi", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -166,8 +112,11 @@ function signal(body: {
 
 function useActivity(enabled: boolean) {
   const { pathname } = useLocation();
+  const reportedPage = useRef<string | null>(null);
   useEffect(() => {
-    if (enabled) signal({ kind: "page", path: pathname });
+    if (!enabled || reportedPage.current === pathname) return;
+    reportedPage.current = pathname;
+    signal({ kind: "page", path: pathname });
   }, [enabled, pathname]);
   useEffect(() => {
     if (!enabled) return;
@@ -303,7 +252,7 @@ function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": stri
   );
 }
 
-const NO_PREFETCH = /^\/app\/(parrainage|matieres)(\/|\?|$)/;
+const NO_PREFETCH = /^\/app\/matieres(\/|\?|$)/;
 
 function useNavPrefetch() {
   const [page, setPage] = useState<string | null>(null);
@@ -747,13 +696,15 @@ function ErrorPage({ error }: { error: unknown }) {
   const { t } = useT();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const track = !!app?.track;
+  const reportedStatus = useRef<number | null>(null);
   useEffect(() => {
-    if (track)
-      signal({
-        kind: "error",
-        path: location.pathname,
-        detail: String(status),
-      });
+    if (!track || reportedStatus.current === status) return;
+    reportedStatus.current = status;
+    signal({
+      kind: "error",
+      path: location.pathname,
+      detail: String(status),
+    });
   }, [track, status]);
   const detail =
     isRouteErrorResponse(error) && typeof error.data === "string"
@@ -767,7 +718,7 @@ function ErrorPage({ error }: { error: unknown }) {
         : t("Une erreur est survenue");
   const text =
     status === 404
-      ? detail && detail !== "Not Found"
+      ? detail
         ? `${t(detail)}. ${t("Il a peut-être été supprimé, ou le lien est incomplet.")}`
         : t("Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet.")
       : status === 403 || status === 401

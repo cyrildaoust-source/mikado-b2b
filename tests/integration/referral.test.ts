@@ -14,7 +14,7 @@ import {
   setReferrer,
 } from "../../app/services/referral.server";
 import { addCredit, markPaid } from "../../app/services/decision.server";
-import { setViesLookup } from "../../app/services/vies.server";
+import { setViesLookupForTests } from "../../app/services/vies.server";
 import { createShare } from "../../app/services/share.server";
 import {
   confirmIdentity,
@@ -29,7 +29,7 @@ function vat() {
   const head = String(Math.floor(Math.random() * 9e7) + 1e6).padStart(8, "0");
   return `BE0${head.slice(0, 7)}${String(97 - (Number(`0${head.slice(0, 7)}`) % 97)).padStart(2, "0")}`;
 }
-setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+setViesLookupForTests(async () => ({ status: "unavailable", reason: "test" }));
 
 async function openRequest(
   referrer: { id: number } | null,
@@ -212,7 +212,7 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     sent.push(m);
     return { sent: true, id: "x" };
   });
-  setViesLookup(async () => ({ status: "valid", name: "SRL ATELIER NORD", address: "Rue Haute 1, 1000 Bruxelles" }));
+  setViesLookupForTests(async () => ({ status: "valid", name: "SRL ATELIER NORD", address: "Rue Haute 1, 1000 Bruxelles" }));
   try {
     const p = await architect();
     const email = mail();
@@ -254,7 +254,7 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     assert.ok(await db.auditLog.findFirst({ where: { kind: "identity.verified", ref: String(u.id) } }));
 
     let called = false;
-    setViesLookup(async () => {
+    setViesLookupForTests(async () => {
       called = true;
       return { status: "valid", name: "", address: "" };
     });
@@ -269,7 +269,7 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     assert.match(held.note, /déjà un bureau/);
   } finally {
     setMailTransport(null);
-    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+    setViesLookupForTests(async () => ({ status: "unavailable", reason: "test" }));
   }
 });
 
@@ -283,7 +283,7 @@ test("TVA mal formée refusée ; registre muet ou franchise : accès ouvert tout
       () => createReferralRequest(p, { name: "Max Faux", firm: "Studio F", email, vat: "BE0123456788" }, ""),
       /numéro de TVA/,
     );
-    setViesLookup(async () => ({ status: "invalid" }));
+    setViesLookupForTests(async () => ({ status: "invalid" }));
     const r = await createReferralRequest(
       p,
       { name: "Max Franchise", firm: "Studio F", email, vat: vat() },
@@ -298,7 +298,7 @@ test("TVA mal formée refusée ; registre muet ou franchise : accès ouvert tout
     assert.equal(req.status, "invited");
     assert.match(req.note, /sans TVA active/);
     assert.match(sent.find((m) => /Nouveau compte ouvert/.test(m.subject))!.text, /sans TVA active/);
-    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+    setViesLookupForTests(async () => ({ status: "unavailable", reason: "test" }));
     const quiet = mail();
     assert.equal(
       (await createReferralRequest(null, { name: "Léo Muet", firm: "Studio L", email: quiet, vat: vat() }, "")).outcome,
@@ -309,7 +309,7 @@ test("TVA mal formée refusée ; registre muet ou franchise : accès ouvert tout
     assert.equal(l.firm?.address, "");
   } finally {
     setMailTransport(null);
-    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+    setViesLookupForTests(async () => ({ status: "unavailable", reason: "test" }));
   }
 });
 
@@ -345,7 +345,7 @@ test("inscription directe : accès ouvert sans parrain", async () => {
     sent.push(m);
     return { sent: true, id: "x" };
   });
-  setViesLookup(async () => ({ status: "valid", name: "", address: "" }));
+  setViesLookupForTests(async () => ({ status: "valid", name: "", address: "" }));
   try {
     const email = mail();
     const r = await createReferralRequest(
@@ -361,14 +361,14 @@ test("inscription directe : accès ouvert sans parrain", async () => {
     assert.match(sent[1].text, /Inscription directe/);
   } finally {
     setMailTransport(null);
-    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+    setViesLookupForTests(async () => ({ status: "unavailable", reason: "test" }));
   }
 });
 
 test("bienvenue en échec : compte créé, envoi échoué signalé, reprise sans doublon", async () => {
   const { requestPasswordReset, RESET } = await import("../../app/services/auth.server");
   setMailTransport(async () => ({ sent: false, reason: "http-503" }));
-  setViesLookup(async () => ({ status: "valid", name: "SRL", address: "Rue 1, 1000 Bruxelles" }));
+  setViesLookupForTests(async () => ({ status: "valid", name: "SRL", address: "Rue 1, 1000 Bruxelles" }));
   try {
     const email = mail();
     const form = { firstName: "Mia", lastName: "Sud", firm: "Atelier Sud", email, vat: vat().slice(2) };
@@ -398,7 +398,7 @@ test("bienvenue en échec : compte créé, envoi échoué signalé, reprise sans
     assert.deepEqual(out[0].to, [email]);
   } finally {
     setMailTransport(null);
-    setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+    setViesLookupForTests(async () => ({ status: "unavailable", reason: "test" }));
   }
 });
 

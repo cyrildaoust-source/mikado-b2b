@@ -201,6 +201,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     [flush],
   );
 
+  const latest = useRef({ flush, schedule });
+  latest.current = { flush, schedule };
+
   const stash = (page: Page, content: PageContent) => {
     try {
       localStorage.setItem(STASH(page.id), JSON.stringify({ base: page.version, content }));
@@ -209,7 +212,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
   useEffect(() => {
     const restored: Page[] = [];
-    for (const p of notebook.pages) {
+    for (const p of pagesRef.current) {
       try {
         const raw = localStorage.getItem(STASH(p.id));
         if (!raw) continue;
@@ -221,11 +224,11 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     if (restored.length) {
       setPages((all) => all.map((p) => restored.find((r) => r.id === p.id) ?? p));
       pagesRef.current = pagesRef.current.map((p) => restored.find((r) => r.id === p.id) ?? p);
-      restored.forEach((p) => schedule(p.id));
+      restored.forEach((p) => latest.current.schedule(p.id));
       setNotice("Des traits pris hors ligne ont été repris de cet appareil.");
     }
     const onOnline = () => {
-      if (dirty.current.size) flush();
+      if (dirty.current.size) latest.current.flush();
     };
     const onLeave = (e: BeforeUnloadEvent) => {
       if (dirty.current.size || saving.current) e.preventDefault();
@@ -236,9 +239,8 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       window.removeEventListener("online", onOnline);
       window.removeEventListener("beforeunload", onLeave);
       clearTimeout(timer.current);
-      if (dirty.current.size) flush();
+      if (dirty.current.size) latest.current.flush();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const preview = useCallback((pageId: string, content: PageContent) => {

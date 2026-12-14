@@ -15,13 +15,13 @@ import {
 } from "../../app/services/office.server";
 
 const mail = () => `o-${Date.now()}-${Math.random()}@test.be`;
-const blank = { name: "", legalForm: "PP", address: "", vat: "", phone: "", email: "", website: "" };
+const blank = { name: "", legalForm: "PP", legacyAddress: "", vat: "", phone: "", email: "", website: "" };
 
 async function founder() {
   const u = await db.user.create({
     data: { email: mail(), name: "Rita Fondatrice", role: "architect" },
   });
-  await saveFirm(u.id, { ...blank, name: "Atelier Rita", address: "Rue 1", vat: "BE0123456789", iban: "BE68539007547034" });
+  await saveFirm(u.id, { ...blank, name: "Atelier Rita", legacyAddress: "Rue 1", vat: "BE0123456789", iban: "BE68539007547034" });
   return u;
 }
 
@@ -88,7 +88,7 @@ test("bureau : pas d'invitation sans nom ni numéro d'entreprise", async () => {
 
 test("numéro sans TVA active : le PDF du bureau dit « N° d'entreprise »", async () => {
   const owner = await founder();
-  await saveFirm(owner.id, { ...blank, name: "Atelier Rita", address: "Rue 1", vat: "BE0123456789", iban: "BE68539007547034" }, { vatActive: false });
+  await saveFirm(owner.id, { ...blank, name: "Atelier Rita", legacyAddress: "Rue 1", vat: "BE0123456789", iban: "BE68539007547034" }, { vatActive: false });
   const s = await documentSeller(owner.id);
   assert.equal(s.vatActive, false);
 });

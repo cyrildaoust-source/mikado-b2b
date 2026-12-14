@@ -675,22 +675,12 @@ export const en: Record<string, string> = {
     "Terms of use",
   "Mentions légales":
     "Legal notice",
-  "Mode présentation":
-    "Presentation mode",
-  "Prix publics seulement · ni prix d'achat, ni remise, ni autres clients":
-    "Public prices only · no purchase prices, discounts or other clients",
-  "Pages ouvertes":
-    "Available pages",
   "Catalogue":
     "Catalogue",
   "Marques":
     "Brands",
   "Sélection":
     "Selection",
-  "Le client ne voit plus l'écran":
-    "The client can no longer see the screen",
-  "Quitter la présentation":
-    "Leave presentation",
   "Conditions de vente":
     "Terms of sale",
   "Mon compte":

@@ -48,7 +48,7 @@ async function setup(house = false) {
   const u = await db.user.create({
     data: { email: `o-${Date.now()}-${Math.random()}@test.be`, name: "Archi Test", role: "architect", house },
   });
-  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
+  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", legacyAddress: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(), u.id);
   await publishQuote(shop, q.id, 1, null);
   await db.revision.update({

@@ -25,7 +25,7 @@ import { ProjectOrdersPanel } from "./orders/OrderControls";
 import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
 import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
-import { ProPrice, usePresentation } from "./ProPrice";
+import { ProPrice } from "./ProPrice";
 import { proBilling, publicMerchandise } from "../domain/pro";
 import { NumberField } from "./quote/NumberField";
 import { useEffect, useRef, useState } from "react";
@@ -147,6 +147,18 @@ const PREPARE_STEPS = [
   "Mise en page du PDF…",
 ];
 
+function takePdfRequest() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("pdf") !== "1") return false;
+  url.searchParams.delete("pdf");
+  window.history.replaceState(
+    window.history.state,
+    "",
+    url.pathname + url.search + url.hash,
+  );
+  return true;
+}
+
 export default function Editor({
   q,
   demo,
@@ -206,7 +218,6 @@ export default function Editor({
   result?: { ok?: string; error?: string };
 }) {
   const { t: tt, tx, parts } = useT();
-  const presenting = usePresentation();
   const draft = useDraft(
       q.state,
       actor ? `mikado-draft:${shop}:${actor}:${q.id}` : null,
@@ -796,17 +807,8 @@ export default function Editor({
     setModal("pdf");
   }
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("pdf") !== "1") return;
-    url.searchParams.delete("pdf");
-    window.history.replaceState(
-      window.history.state,
-      "",
-      url.pathname + url.search + url.hash,
-    );
-    if (!firmMissing.length) prepare();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (takePdfRequest() && !firmMissing.length) prepare();
+  }, [firmMissing, prepare]);
   const productsSection = (
     <s-section>
       <div className="section-toolbar">
@@ -1459,15 +1461,13 @@ export default function Editor({
             </button>
           </form>
         )}
-        {!presenting && (
-          <p className="sheet-links">
-            {tx("Bordereau des choix retenus (CSV) : {lien} · {lien1}", { lien: <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
-              {tt("chantier, sans prix")}
-            </a>, lien1: <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
-              {tt("interne, avec coût")}
-            </a> })}
-          </p>
-        )}
+        <p className="sheet-links">
+          {tx("Bordereau des choix retenus (CSV) : {lien} · {lien1}", { lien: <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
+            {tt("chantier, sans prix")}
+          </a>, lien1: <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
+            {tt("interne, avec coût")}
+          </a> })}
+        </p>
         <details>
           <summary>{tt("Sauvegardes de travail")}</summary>
           {q.revisions.slice(0, 20).map((r) => (
@@ -1632,7 +1632,7 @@ export default function Editor({
                 {statusLabel}
               </span>
             </s-badge>
-            <SyncLine at={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
+            <SyncLine confirmedAt={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
             {lastReady && lastReady.version !== q.version && (
               <button
                 className="text-button"
@@ -1927,11 +1927,7 @@ export default function Editor({
           onComplete={completeEssentials}
         />
       )}
-      {q.status === "draft" &&
-        ready &&
-        !dirty &&
-        directOrder &&
-        !presenting && (
+      {q.status === "draft" && ready && !dirty && directOrder && (
           <DirectOrderPanel
             version={q.version}
             preview={directOrder}

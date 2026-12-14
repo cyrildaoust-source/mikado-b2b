@@ -32,3 +32,5 @@ export const VAT_MESSAGE =
 export const VAT_EXAMPLE = "Exemple : BE0123456749";
 
 export const ZIP_MESSAGE = "Saisissez le code postal, comme 1180.";
+
+export const HONEYPOT_FIELD = "website";

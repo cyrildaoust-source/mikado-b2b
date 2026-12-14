@@ -13,7 +13,6 @@ import {
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
 import { readForm } from "../services/form.server";
-import { audit } from "../services/audit-log.server";
 import {
   dismissRequest,
   inviteFromRequest,
@@ -60,13 +59,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
       throw new Response("Architecte introuvable", { status: 404 });
     const full = await referralOverview(c.shop, u.id);
     const overview = admin ? full : referralForReferrer(full);
-    if (!admin)
-      await audit({
-        kind: "referral.view",
-        shop: c.shop,
-        actor: c.actor,
-        ref: u.id,
-      });
     return {
       kind: "architect" as const,
       link: `${origin(request)}/parrainage/${overview.code}`,

@@ -253,7 +253,7 @@ export async function requireUser(request: Request) {
   return user;
 }
 
-const DUMMY_HASH =
+const TIMING_DECOY_HASH =
   "scrypt17$" + Buffer.alloc(16).toString("base64") + "$" + Buffer.alloc(64).toString("base64");
 
 export const THROTTLE = {
@@ -302,9 +302,14 @@ function throttleKeys(request: Request, email: string) {
   ];
 }
 
-async function reserveAttempt(request: Request, email: string) {
+type CountedAttempt = { refundOnSuccess: () => Promise<void> };
+
+async function countAttemptAsFailure(
+  request: Request,
+  email: string,
+): Promise<CountedAttempt | null> {
   const keys = throttleKeys(request, email);
-  const allowed = await db.$transaction(async (tx) => {
+  const counted = await db.$transaction(async (tx) => {
     for (const { key } of keys)
       await tx.$executeRaw`INSERT INTO "AuthThrottle" ("key", "failures", "windowStart") VALUES (${key}, 0, now()) ON CONFLICT ("key") DO NOTHING`;
     const rows = await tx.$queryRaw<(Throttle & { key: string })[]>`
@@ -317,10 +322,10 @@ async function reserveAttempt(request: Request, email: string) {
     }
     return true;
   });
-  return allowed;
+  return counted ? { refundOnSuccess: () => refundAttempt(request, email) } : null;
 }
 
-async function releaseAttempt(request: Request, email: string) {
+async function refundAttempt(request: Request, email: string) {
   const [mail, ip] = throttleKeys(request, email);
   await db.authThrottle.deleteMany({ where: { key: mail.key } });
   if (ip)
@@ -338,18 +343,19 @@ export async function login(
   next: string,
 ) {
   const address = normalizeEmail(email);
-  if (!(await reserveAttempt(request, address)))
+  const attempt = await countAttemptAsFailure(request, address);
+  if (!attempt)
     throw new TooManyAttempts(
       "Trop d'essais. Réessayez dans un quart d'heure, ou cliquez sur « Mot de passe oublié ? ».",
     );
   const user = await db.user.findUnique({ where: { email: address } });
-  const ok = await verifyPassword(password, user?.passwordHash || DUMMY_HASH);
+  const ok = await verifyPassword(password, user?.passwordHash || TIMING_DECOY_HASH);
   if (!user || !user.active || !user.passwordHash || !ok || refusedAdmin(user)) {
     if (user?.active && user.passwordHash)
       await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
   }
-  await releaseAttempt(request, address);
+  await attempt.refundOnSuccess();
   await db.user.update({
     where: { id: user.id },
     data: {
@@ -403,13 +409,14 @@ export async function changePassword(
   next: string,
 ) {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  if (!(await reserveAttempt(request, user.email)))
+  const attempt = await countAttemptAsFailure(request, user.email);
+  if (!attempt)
     throw new TooManyAttempts(
       "Trop d'essais. Réessayez dans un quart d'heure.",
     );
   if (!(await verifyPassword(current, user.passwordHash)))
     throw Error("Le mot de passe actuel n'est pas le bon.");
-  await releaseAttempt(request, user.email);
+  await attempt.refundOnSuccess();
   const problem = passwordProblem(next);
   if (problem) throw Error(problem);
   if (next === current)
@@ -471,6 +478,26 @@ export async function findInvite(token: string) {
 
 const INVITE_EXPIRED = "Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Pro.";
 
+type OneTimeLinks = {
+  updateMany(args: {
+    where: { id: string; usedAt: null; expiresAt: { gt: Date } };
+    data: { usedAt: Date };
+  }): Promise<{ count: number }>;
+};
+
+async function claimOnce(
+  links: OneTimeLinks,
+  id: string,
+  now: Date,
+  expired: string,
+) {
+  const claimed = await links.updateMany({
+    where: { id, usedAt: null, expiresAt: { gt: now } },
+    data: { usedAt: now },
+  });
+  if (claimed.count !== 1) throw Error(expired);
+}
+
 export async function acceptInvite(token: string, password: string) {
   const invite = await findInvite(token);
   if (!invite) throw Error(INVITE_EXPIRED);
@@ -479,11 +506,7 @@ export async function acceptInvite(token: string, password: string) {
   const passwordHash = await hashPassword(password);
   const now = new Date();
   await db.$transaction(async (tx) => {
-    const claimed = await tx.invite.updateMany({
-      where: { id: invite.id, usedAt: null, expiresAt: { gt: now } },
-      data: { usedAt: now },
-    });
-    if (claimed.count !== 1) throw Error(INVITE_EXPIRED);
+    await claimOnce(tx.invite, invite.id, now, INVITE_EXPIRED);
     await tx.invite.updateMany({
       where: { userId: invite.userId, usedAt: null },
       data: { usedAt: now },
@@ -649,11 +672,7 @@ export async function completePasswordReset(token: string, password: string) {
   const passwordHash = await hashPassword(password);
   const now = new Date();
   await db.$transaction(async (tx) => {
-    const claimed = await tx.passwordReset.updateMany({
-      where: { id: reset.id, usedAt: null },
-      data: { usedAt: now },
-    });
-    if (claimed.count !== 1) throw Error(EXPIRED);
+    await claimOnce(tx.passwordReset, reset.id, now, EXPIRED);
     await tx.passwordReset.updateMany({
       where: { userId: reset.userId, usedAt: null },
       data: { usedAt: now },

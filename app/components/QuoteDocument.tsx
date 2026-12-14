@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import {
   quoteSections,
   clientView,
+  extraKind,
   lineTotal,
   costBreakdown,
   fiscalTotals,
@@ -111,9 +112,7 @@ export function QuoteDocument({
       .filter(Boolean)
       .join("\n");
   const sections = quoteSections(s),
-    prestations = s.extras.filter(
-      (e) => !s.groups.some((g) => g.id === e.parent),
-    );
+    prestations = s.extras.filter((e) => extraKind(s, e) !== "option");
   const row = (
     i: Line,
     rep: string,

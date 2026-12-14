@@ -8,12 +8,16 @@ import { ownerVatFranchise } from "./seller.server";
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
+const SEARCHED_LINE_FIELDS = ["sku", "name", "vendor"] as const;
+const asJsonStringBody = (s: string) => JSON.stringify(s).slice(1, -1);
+const asPosixRegexLiteral = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+
 export function lineSearchPattern(search: string) {
-  const t = search.trim();
-  if (t.length < 2) return null;
-  const json = JSON.stringify(t).slice(1, -1);
-  const re = json.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-  return `"(sku|name|vendor)":"([^"\\\\]|\\\\.)*${re}`;
+  const term = search.trim();
+  if (term.length < 2) return null;
+  const inJsonValue = asPosixRegexLiteral(asJsonStringBody(term));
+  const field = SEARCHED_LINE_FIELDS.join("|");
+  return `"(${field})":"([^"\\\\]|\\\\.)*${inJsonValue}`;
 }
 export async function listQuotes(
   shop: string,

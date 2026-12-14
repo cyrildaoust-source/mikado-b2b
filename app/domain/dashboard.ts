@@ -106,30 +106,49 @@ function easter(year: number) {
 }
 
 const ONE_DAY = 86_400_000;
-const holidayCache = new Map<number, Set<number>>();
-function holidays(year: number) {
-  let set = holidayCache.get(year);
+
+function legalHolidays(year: number) {
+  const easterSunday = easter(year);
+  const newYearsDay = Date.UTC(year, 0, 1);
+  const easterMonday = easterSunday + ONE_DAY;
+  const labourDay = Date.UTC(year, 4, 1);
+  const ascensionDay = easterSunday + 39 * ONE_DAY;
+  const whitMonday = easterSunday + 50 * ONE_DAY;
+  const nationalDay = Date.UTC(year, 6, 21);
+  const assumptionDay = Date.UTC(year, 7, 15);
+  const allSaintsDay = Date.UTC(year, 10, 1);
+  const armisticeDay = Date.UTC(year, 10, 11);
+  const christmasDay = Date.UTC(year, 11, 25);
+  return [
+    newYearsDay,
+    easterMonday,
+    labourDay,
+    ascensionDay,
+    whitMonday,
+    nationalDay,
+    assumptionDay,
+    allSaintsDay,
+    armisticeDay,
+    christmasDay,
+  ];
+}
+
+function yearEndClosure(year: number) {
+  return [24, 25, 26, 27, 28, 29, 30, 31].map((d) => Date.UTC(year, 11, d));
+}
+
+const closedDayCache = new Map<number, Set<number>>();
+function closedDays(year: number) {
+  let set = closedDayCache.get(year);
   if (set) return set;
-  const e = easter(year);
-  set = new Set([
-    Date.UTC(year, 0, 1),
-    e + ONE_DAY,
-    Date.UTC(year, 4, 1),
-    e + 39 * ONE_DAY,
-    e + 50 * ONE_DAY,
-    Date.UTC(year, 6, 21),
-    Date.UTC(year, 7, 15),
-    Date.UTC(year, 10, 1),
-    Date.UTC(year, 10, 11),
-    ...[24, 25, 26, 27, 28, 29, 30, 31].map((d) => Date.UTC(year, 11, d)),
-  ]);
-  holidayCache.set(year, set);
+  set = new Set([...legalHolidays(year), ...yearEndClosure(year)]);
+  closedDayCache.set(year, set);
   return set;
 }
 
 export function isWorkingDay(d: Date) {
   const w = d.getUTCDay();
-  return w !== 0 && w !== 6 && !holidays(d.getUTCFullYear()).has(d.getTime());
+  return w !== 0 && w !== 6 && !closedDays(d.getUTCFullYear()).has(d.getTime());
 }
 
 export function addWorkingDays(from: Date, days: number) {

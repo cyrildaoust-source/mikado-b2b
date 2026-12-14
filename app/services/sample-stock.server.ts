@@ -208,11 +208,11 @@ export async function stockForProduct(product: { vendor: string }) {
     .catch(() => []);
 }
 
-const RESET_BEFORE = new Date("2026-12-13T15:50:07Z");
+const STOCK_ENTERED_BEFORE_RESET = new Date("2026-12-13T15:50:07Z");
 
 let resetDone = false;
 
-export async function resetOnce() {
+export async function clearStockEnteredBeforeResetOnce() {
   if (resetDone) return;
   const done = await db.auditLog.findFirst({ where: { kind: "samples.stock.reset" }, select: { id: true } });
   if (done) {
@@ -220,7 +220,7 @@ export async function resetOnce() {
     return;
   }
   const rows = await db.sampleStock.findMany({
-    where: { createdAt: { lt: RESET_BEFORE } },
+    where: { createdAt: { lt: STOCK_ENTERED_BEFORE_RESET } },
     select: { id: true, vendor: true, model: true, finish: true, kind: true, group: true, reference: true, note: true },
   });
   await db.sampleStock.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });

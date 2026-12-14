@@ -36,7 +36,7 @@ async function setup() {
   const u = await db.user.create({
     data: { email: `o-${Date.now()}-${Math.random()}@test.be`, name: "Archi File", role: "architect" },
   });
-  await saveFirm(u.id, { name: "Bureau Discret", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
+  await saveFirm(u.id, { name: "Bureau Discret", legalForm: "PP", legacyAddress: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(), u.id);
   await publishQuote(shop, q.id, 1, null);
   await db.revision.update({
@@ -187,5 +187,19 @@ test("événements Resend : signature exigée, livraison et rejet notés une foi
     assert.equal(await applyMailEvent({ type: "email.opened", data: { email_id: `em_${key}` } }), "ignored");
   } finally {
     setMailTransport(null);
+  }
+});
+
+test("reprise des reçus : la tâche quotidienne sait bâtir chaque sorte de message", async () => {
+  const { registerMailBuilders } = await import("../../app/services/mail-builders.server");
+  const { enqueueMail } = await import("../../app/services/outbox.server");
+  registerMailBuilders();
+  const refId = Date.now() % 1_000_000;
+  const kinds = ["feedback-architect", "delay-architect", "issue-mikado", "issue-architect"];
+  for (const kind of kinds) await enqueueMail(db, kind, refId);
+  await retryOutbox();
+  for (const kind of kinds) {
+    const row = await db.mailOutbox.findUniqueOrThrow({ where: { key: `${kind}-${refId}` } });
+    assert.notEqual(row.lastError, "no-builder", kind);
   }
 });

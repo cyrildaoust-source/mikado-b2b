@@ -3,7 +3,7 @@ import { PHONE_MESSAGE } from "../../app/domain/form-messages";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { handleSignup } from "../../app/services/signup.server";
-import { setViesLookup } from "../../app/services/vies.server";
+import { setViesLookupForTests } from "../../app/services/vies.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 
 process.env.SHOPIFY_APP_URL = "https://pro.example";
@@ -20,7 +20,7 @@ const request = (email: string, ip: string) =>
   });
 
 test("inscription : même réponse pour une adresse connue et une adresse neuve", async () => {
-  setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+  setViesLookupForTests(async () => ({ status: "unavailable", reason: "test" }));
   const sent: Mail[] = [];
   setMailTransport(async (m) => (sent.push(m), { sent: true as const, id: "t" }));
   try {
@@ -39,7 +39,7 @@ test("inscription : même réponse pour une adresse connue et une adresse neuve"
     assert.equal(await db.referralRequest.count({ where: { email: known.email } }), 0);
   } finally {
     setMailTransport(null);
-    setViesLookup(null);
+    setViesLookupForTests(null);
   }
 });
 

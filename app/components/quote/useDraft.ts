@@ -53,19 +53,19 @@ export function useDraft(
     [lastSync, setLastSync] = useState<string | null>(savedAt),
     [undo, setUndo] = useState<QuoteState | null>(null);
   const own = useRef<string | null>(null);
-  const start = useRef<number | null>(null);
-  const baseVersion = start.current ?? version;
-  const scanned = useRef<string | null>(null);
+  const editedFromVersion = useRef<number | null>(null);
+  const baseVersion = editedFromVersion.current ?? version;
+  const scannedBase = useRef<string | null>(null);
   useEffect(() => {
     if (!base) return;
     own.current = `${base}:${tabId()}`;
-    const first = scanned.current !== base;
-    scanned.current = base;
+    const recoverOwnCopy = scannedBase.current !== base;
+    scannedBase.current = base;
     const store = storage();
     sweep(store);
     const current = quoteSchema.parse(JSON.parse(initial));
     for (const { key, entry } of entriesFor(store, base)) {
-      if (!first && key === own.current) continue;
+      if (!recoverOwnCopy && key === own.current) continue;
       const kind = classify(entry, version, current);
       if (kind === "recovery") return setRecovery({ ...entry, key });
       if (kind === "conflict") return setConflict({ ...entry, key });
@@ -76,7 +76,7 @@ export function useDraft(
     if (!dirty || !own.current) return;
     const key = own.current;
     const t = setTimeout(() => {
-      setStorageError(!writeEntry(storage(), key, { version: start.current ?? version, savedAt: Date.now(), state }));
+      setStorageError(!writeEntry(storage(), key, { version: editedFromVersion.current ?? version, savedAt: Date.now(), state }));
     }, 300);
     return () => clearTimeout(t);
   }, [state, dirty, version]);
@@ -90,7 +90,7 @@ export function useDraft(
     next: QuoteState | ((s: QuoteState) => QuoteState),
     reversible = false,
   ) {
-    if (start.current === null) start.current = version;
+    if (editedFromVersion.current === null) editedFromVersion.current = version;
     if (!reversible) setUndo(null);
     setState((s) => {
       if (reversible) setUndo(s);
@@ -121,17 +121,17 @@ export function useDraft(
     },
     baseVersion,
     rebase: (v: number) => {
-      start.current = v;
+      editedFromVersion.current = v;
       setLastSync(new Date().toISOString());
     },
     saved: () => {
-      start.current = null;
+      editedFromVersion.current = null;
       setDirty(false);
       setLastSync(new Date().toISOString());
       dropOwn();
     },
     discard: () => {
-      start.current = null;
+      editedFromVersion.current = null;
       setState(quoteSchema.parse(JSON.parse(initial)));
       setDirty(false);
       setUndo(null);

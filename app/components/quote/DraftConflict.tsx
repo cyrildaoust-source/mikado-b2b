@@ -7,16 +7,16 @@ import { useT } from "../../i18n/react";
 const time = (iso: string | number) =>
   new Date(iso).toLocaleString(screenIntl(), { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" });
 
-export function SyncLine({ at, pending, failed }: { at: string | null; pending: boolean; failed: boolean }) {
+export function SyncLine({ confirmedAt, pending, failed }: { confirmedAt: string | null; pending: boolean; failed: boolean }) {
   const { t } = useT();
-  if (!at) return null;
+  if (!confirmedAt) return null;
   return (
     <small className={`sync-line${failed ? " is-failed" : ""}`} role={failed ? "alert" : undefined}>
       {failed
-        ? t("Pas enregistré : dernière version enregistrée le {v1}", { v1: time(at) })
+        ? t("Pas enregistré : dernière version enregistrée le {v1}", { v1: time(confirmedAt) })
         : pending
-          ? t("Dernier enregistrement : {v1}", { v1: time(at) })
-          : t("Enregistré le {v1}", { v1: time(at) })}
+          ? t("Dernier enregistrement : {v1}", { v1: time(confirmedAt) })
+          : t("Enregistré le {v1}", { v1: time(confirmedAt) })}
     </small>
   );
 }

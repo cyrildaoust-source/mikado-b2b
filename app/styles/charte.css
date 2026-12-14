@@ -147,7 +147,7 @@ button.link-button:hover:not(:disabled) {
   outline-offset: 2px;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"])),
 select,
 textarea {
   border-radius: var(--radius-field);
@@ -420,10 +420,6 @@ button[data-steady],
 .catalogue-search input[type="search"]:focus,
 .brands-search input[type="search"]:focus {
   border-color: var(--mikado);
-}
-:is(.catalogue-filters, .catalogue-search, .brands-search)
-  input[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]) {
-  border-radius: var(--pill);
 }
 .picker-search {
   border-radius: var(--radius-field);

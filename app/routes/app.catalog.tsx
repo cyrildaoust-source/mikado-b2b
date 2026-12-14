@@ -1,4 +1,3 @@
-import { presentation } from "../services/pro-price.server";
 import type { LoaderFunctionArgs } from "react-router";
 import { context, isExternal } from "../services/context.server";
 import {
@@ -19,8 +18,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     u = new URL(request.url),
     q = (u.searchParams.get("q") || "").slice(0, 150),
     after = u.searchParams.get("after") || undefined;
-  if (u.searchParams.get("kind") === "customers" && presentation(request))
-    return Response.json({ items: [], next: null });
   if (u.searchParams.get("kind") === "customers" && isExternal(c))
     return Response.json(
       {
