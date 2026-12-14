@@ -25,7 +25,7 @@ import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
 import { officeMap } from "../services/office.server";
 import { loyaltyStatus, percent } from "../domain/dashboard";
-import { money } from "../domain/quote";
+import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { withFullName } from "../domain/person";
 import { publicMessage } from "../services/errors.server";

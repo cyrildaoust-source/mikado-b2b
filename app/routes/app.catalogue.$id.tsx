@@ -44,7 +44,7 @@ import db from "../db.server";
 import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
 import { leadInfo, leadRequest, type LeadInfo } from "../domain/lead-source";
 import { addPicked, readSelection, removePicked } from "../lib/selection";
-import { money } from "../domain/quote";
+import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
 import { marquerChargee } from "../lib/mouvement";

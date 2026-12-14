@@ -13,7 +13,7 @@ import {
   simulate,
   stageIndex,
 } from "../../domain/referral";
-import { money } from "../../domain/quote";
+import { money } from "../../domain/format";
 import { APP_NAME } from "../../domain/brand";
 import { useT } from "../../i18n/react";
 

@@ -1,5 +1,5 @@
 import { useRouteLoaderData } from "react-router";
-import { money } from "../domain/quote";
+import { money } from "../domain/format";
 import {
   proPrice,
   viewPrice,
