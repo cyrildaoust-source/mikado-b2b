@@ -36,7 +36,7 @@
   --bouton-en-ligne-survol-fond: transparent;
   --bouton-en-ligne-survol-texte: var(--ink);
   --bouton-en-ligne-survol-filet: var(--ink);
-  --bouton-en-ligne-appuye-fond: transparent;
+  --bouton-en-ligne-appuye-fond: var(--ground);
   --bouton-en-ligne-appuye-texte: var(--ink);
   --bouton-en-ligne-appuye-filet: var(--ink);
   --bouton-danger-fond: var(--surface);
@@ -48,9 +48,15 @@
   --bouton-danger-appuye-fond: var(--danger-press);
   --bouton-danger-appuye-texte: var(--danger);
   --bouton-danger-appuye-filet: var(--danger);
-  --bouton-selection-fond: var(--ink);
-  --bouton-selection-texte: var(--sur-accent);
-  --bouton-selection-filet: var(--ink);
+  --bouton-selection-fond: transparent;
+  --bouton-selection-texte: var(--ink-2);
+  --bouton-selection-filet: transparent;
+  --bouton-selection-survol-fond: transparent;
+  --bouton-selection-survol-texte: var(--ink);
+  --bouton-selection-survol-filet: transparent;
+  --bouton-selection-choisi-fond: var(--ink);
+  --bouton-selection-choisi-texte: var(--sur-accent);
+  --bouton-selection-choisi-filet: var(--ink);
   --bouton-lien-fond: transparent;
   --bouton-lien-texte: inherit;
   --bouton-lien-filet: transparent;

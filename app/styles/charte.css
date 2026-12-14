@@ -370,10 +370,21 @@ input[type="file"]::file-selector-button:hover {
 /* ------------------------------------------------------------------ */
 /* Onglets et sélection : l'encre dit où l'on est                      */
 /* ------------------------------------------------------------------ */
-.account-tabs a[aria-current="page"] {
+/* Onglets, filtres et langues : le choix et les autres suivent /mark. */
+:is(.account-tabs, .catalogue-shelves, .orders-tabs) a:not([aria-current="page"]) {
   border-color: var(--bouton-selection-filet);
   background: var(--bouton-selection-fond);
   color: var(--bouton-selection-texte);
+}
+:is(.account-tabs, .catalogue-shelves, .orders-tabs) a:not([aria-current="page"]):hover {
+  border-color: var(--bouton-selection-survol-filet);
+  background: var(--bouton-selection-survol-fond);
+  color: var(--bouton-selection-survol-texte);
+}
+.account-tabs a[aria-current="page"] {
+  border-color: var(--bouton-selection-choisi-filet);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
 }
 /* Pastilles de statut : leurs couleurs viennent de /mark. */
 s-badge,

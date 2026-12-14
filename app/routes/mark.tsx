@@ -12,7 +12,16 @@ import {
 } from "react-router";
 import markCss from "../styles/mark.css?url";
 import { context, requireAdmin } from "../services/context.server";
-import { emplois, enregistrer, historique, surcharges, type Version } from "../services/regles.server";
+import {
+  applicables,
+  boutonsAPart,
+  emplois,
+  empreinte,
+  enregistrer,
+  historique,
+  surcharges,
+  type Version,
+} from "../services/regles.server";
 import { audit } from "../services/audit-log.server";
 import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
@@ -23,6 +32,7 @@ import {
   CLE_FOCUS,
   COMMUNS,
   FIXES,
+  NB_TEINTES,
   GROUPES,
   GROUPES_MESURES,
   HERITE,
@@ -85,7 +95,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch {
     // Table pas encore créée : la page montre les valeurs du code.
   }
-  return { enregistrees, versions, emplois: emplois() };
+  return {
+    enregistrees,
+    versions,
+    emplois: emplois(),
+    base: empreinte(enregistrees),
+    ecartees: applicables(enregistrees).ecartees,
+    aPart: boutonsAPart(),
+  };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -101,7 +118,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return { ok: false, refus: [{ cle: "", message: "Envoi illisible : recharge la page." }] };
   }
   const par = c.user?.email ?? c.actor;
-  const { refus, avant, apres } = await enregistrer(brutes, par);
+  const { refus, avant, apres } = await enregistrer(brutes, par, String(form.get("base") ?? ""));
   if (refus.length) return { ok: false, refus };
   // Avant et après en entier : l'historique de /mark permet d'y revenir.
   await audit({
@@ -130,6 +147,7 @@ const SECTIONS = [
   ["ombres", "Ombres"],
   ["lisibilite", "Lisibilité"],
   ["fixes", "Règles fixes"],
+  ["hors", "Ce qui ne se règle pas ici"],
   ["historique", "Historique"],
   ["code", "Pour le code"],
 ] as const;
@@ -142,7 +160,7 @@ const ID_MESURES: Record<string, string> = {
 };
 
 const DESCRIPTIONS: Record<string, string> = {
-  Marque: "Le bleu Mikado dit ce qu'on peut faire. Il ne sert qu'aux actions.",
+  Marque: "Le bleu Mikado dit ce qu'on peut faire : boutons principaux, cases cochées, liens d'action, information Mikado.",
   Fonds: "Les surfaces sur lesquelles tout se pose.",
   "Fonds accentués": "Un fond teinté porte toujours son propre texte : le carré « Aa » montre le couple.",
   Textes: "Les couleurs du texte. Le texte principal marque aussi ce qui est choisi : onglet, filtre, langue.",
@@ -160,6 +178,7 @@ const SYNONYMES: Record<string, string> = {
   composants: "champ input formulaire pastille badge statut lien link onglet tab sélection case checkbox radio",
   lisibilite: "lisible contraste contrast accessibilité wcag",
   fixes: "fixe toujours interdit contrôle règle",
+  hors: "interligne trait épaisseur durée animation transition plan z-index rupture icône espacement tableau infobulle bandeau message ancien hors réglable",
   historique: "historique version restaurer annuler revenir",
   code: "code export fichier json claude développeur",
 };
@@ -180,7 +199,7 @@ const tech = (variable: string, n: number | undefined) =>
 const pluriel = (n: number, sing: string, plur: string) => `${n} ${n > 1 ? plur : sing}`;
 
 export default function Mark() {
-  const { enregistrees, versions, emplois: usages } = useLoaderData<typeof loader>();
+  const { enregistrees, versions, emplois: usages, base, ecartees, aPart } = useLoaderData<typeof loader>();
   const resultat = useActionData<typeof action>();
   const nav = useNavigation();
   const [s, setS] = useState<Surcharges>(enregistrees);
@@ -285,11 +304,12 @@ export default function Mark() {
     composants: autres.length > 0 || voitCases,
     lisibilite: voit("Lisibilité", SYNONYMES.lisibilite),
     fixes: fixesVues.length > 0,
+    hors: voit("Ce qui ne se règle pas ici", SYNONYMES.hors),
     historique: voit("Historique", SYNONYMES.historique),
     code: voit("Pour le code", SYNONYMES.code),
   };
   for (const g of GROUPES_MESURES) vues[ID_MESURES[g] ?? g] = mesuresVues.some((m) => m.groupe === g);
-  const trouvees = jetonsVus.length + boutons.length + autres.length + mesuresVues.length + fixesVues.length;
+  const trouvees = Object.values(vues).filter(Boolean).length;
   const rien = !!n && !Object.values(vues).some(Boolean);
 
   return (
@@ -303,8 +323,8 @@ export default function Mark() {
           <div>
             <h1>Règles du design</h1>
             <p className="mark-chapeau">
-              Change une valeur pour la voir ici. Enregistre pour l'appliquer à tout Mikado Pro, écran et PDF des devis
-              compris. Les teintes internes du code (gris d'illustration, transparences) restent fixées dans le code.
+              Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro, écran et PDF des devis
+              compris. Ce qui ne se règle pas encore ici est listé <a href="#hors">en bas de la page</a>.
             </p>
           </div>
           <label className="mark-recherche">
@@ -334,13 +354,21 @@ export default function Mark() {
       </nav>
 
       <main className="mark-corps">
+        {ecartees.length > 0 && (
+          <div className="mark-bandeau" data-grave role="alert">
+            <strong>L'outil n'applique pas {pluriel(ecartees.length, "règle enregistrée", "règles enregistrées")}</strong>{" "}
+            : le code a changé depuis. {ecartees.map((e) => e.message).join(" · ")}. Corrige-{ecartees.length > 1 ? "les" : "la"}{" "}
+            puis enregistre ; les autres règles s'appliquent normalement.
+          </div>
+        )}
         {enBase > 0 && !modifie && (
           <div className="mark-bandeau" role="status">
             <strong>
-              {pluriel(enBase, "règle réglée ici n'est", "règles réglées ici ne sont")} pas encore dans le code.
-            </strong>{" "}
-            L'outil {enBase > 1 ? "les" : "l'"}applique déjà, mais les contrôles des PR comparent encore avec
-            l'ancienne valeur. <a href="#code">Voir quoi reporter</a>
+              {pluriel(enBase, "réglage fait ici s'applique", "réglages faits ici s'appliquent")} déjà à l'outil
+            </strong>
+            , mais {enBase > 1 ? "ils ne sont" : "il n'est"} pas encore recopié{enBase > 1 ? "s" : ""} dans le code. Demande
+            à Claude de le faire depuis <a href="#code">Pour le code</a>, pour que les prochaines modifications du code
+            {enBase > 1 ? " les" : " le"} respectent.
           </div>
         )}
         {rien ? (
@@ -348,7 +376,7 @@ export default function Mark() {
         ) : (
           !!n && (
             <p className="mark-desc mark-compte" role="status">
-              {pluriel(trouvees, "règle trouvée", "règles trouvées")} pour « {q.trim()} ».{" "}
+              « {q.trim()} » : {pluriel(trouvees, "section affichée", "sections affichées")}, les autres sont masquées.{" "}
               <button type="button" className="text-button" onClick={() => setQ("")}>
                 Tout afficher
               </button>
@@ -470,7 +498,7 @@ export default function Mark() {
                     style={{ background: `var(--${fond})`, color: `var(--${encre})` }}
                   >
                     <strong>{nomCouleur(encre)}</strong>
-                    <span>sur {minuscule(nomCouleur(fond))}</span>
+                    <span>posé sur : {minuscule(nomCouleur(fond))}</span>
                     <span className="mark-ratio">{r < SEUIL ? `Illisible : ${virgule(r)} pour 1` : `${virgule(r)} pour 1`}</span>
                   </div>
                 );
@@ -490,6 +518,12 @@ export default function Mark() {
                 </li>
               ))}
             </ul>
+          </Section>
+        )}
+
+        {vues.hors && (
+          <Section id="hors" titre="Ce qui ne se règle pas ici">
+            <HorsReglage aPart={aPart} />
           </Section>
         )}
 
@@ -513,6 +547,7 @@ export default function Mark() {
         data-vide={(!modifie && refus.length === 0 && !resultat) || undefined}
       >
         <input type="hidden" name="regles" value={JSON.stringify(s)} />
+        <input type="hidden" name="base" value={base} />
         <div className="mark-etat">
           {refus.length > 0 ? (
             <Problemes refus={refus} />
@@ -714,7 +749,20 @@ function Problemes({ refus }: { refus: Constat[] }) {
       <ul>
         {refus.map((r) => (
           <li key={r.cle + r.message}>
-            <a href={`#${ancre(r.cle)}`}>{r.message}</a>
+            <a
+              href={`#${ancre(r.cle)}`}
+              onClick={(e) => {
+                const cible = document.getElementById(ancre(r.cle));
+                if (!cible) return;
+                e.preventDefault();
+                // Un volet fermé s'ouvre, puis le champ fautif prend le focus.
+                cible.closest("details")?.setAttribute("open", "");
+                cible.scrollIntoView({ block: "center" });
+                (cible.querySelector<HTMLElement>("select, input") ?? cible).focus({ preventScroll: true });
+              }}
+            >
+              {r.message}
+            </a>
           </li>
         ))}
       </ul>
@@ -781,12 +829,17 @@ function LigneCouleur({
         )}
       </div>
       {j.encre && (
-        <span
-          className="mark-echantillon"
-          style={{ ...apercu, background: `var(${j.variable})`, color: `var(--${j.encre})` }}
-          title={`${nomCouleur(j.encre)} sur ${minuscule(j.nom)} : ${virgule(r)} pour 1`}
-        >
-          Aa
+        <span className="mark-echantillon-bloc">
+          <span
+            className="mark-echantillon"
+            style={{ ...apercu, background: `var(${j.variable})`, color: `var(--${j.encre})` }}
+            aria-hidden
+          >
+            Aa
+          </span>
+          <span className={r < SEUIL ? "mark-refus" : "mark-note"}>
+            {virgule(r)} pour 1
+          </span>
         </span>
       )}
       <div className="mark-valeur">
@@ -797,7 +850,7 @@ function LigneCouleur({
   );
 }
 
-/** « 1640a6 », « #1640A6 » ou « #fff » : la couleur en #rrggbb, sinon null. */
+/** Code saisi sans dièse, en majuscules ou en trois chiffres : la couleur en #rrggbb, sinon null. */
 function hexLu(brut: string): string | null {
   let x = brut.trim().toLowerCase();
   if (!x.startsWith("#")) x = `#${x}`;
@@ -918,7 +971,7 @@ function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSPropert
     case "selection":
       return (
         <span className="mark-faux-onglet" style={style}>
-          Sélectionné
+          {etat === "choisi" ? "Choisi" : "Autre choix"}
         </span>
       );
     case "champ":
@@ -981,7 +1034,23 @@ function VraiComposant({ b }: { b: Bouton }) {
         </div>
       );
     case "navigation":
-      return <p className="mark-note">Le menu de gauche de l'outil, sur chaque page.</p>;
+      return (
+        <div className="pro-app mark-faux-app">
+          <nav className="pro-nav" aria-label="Exemple de menu">
+            <div className="pro-nav-links">
+              <a href="#composants" className="active" onClick={(e) => e.preventDefault()}>
+                Devis
+              </a>
+              <a href="#composants" onClick={(e) => e.preventDefault()}>
+                Catalogue
+              </a>
+              <a href="#composants" onClick={(e) => e.preventDefault()}>
+                Commandes
+              </a>
+            </div>
+          </nav>
+        </div>
+      );
     case "lien":
       return (
         <p className="mark-phrase">
@@ -1007,7 +1076,7 @@ const CONSIGNE_VRAI: Record<string, string> = {
   champ: "Clique dans le premier champ ; le second est en erreur.",
   pastille: "Les pastilles des listes de devis et de commandes.",
   lien: "Survole le lien.",
-  navigation: "Regarde le menu à gauche de n'importe quelle page de l'outil.",
+  navigation: "Le vrai menu : survole Catalogue ou Commandes.",
 };
 
 function RegleBouton({
@@ -1068,6 +1137,11 @@ function RegleBouton({
             {changees.length > 0 && (
               <Retablir quoi={`Rétablir tout « ${minuscule(b.nom)} »`} onClick={() => retablir(changees)} />
             )}
+          </p>
+        )}
+        {(b.section ?? "boutons") === "boutons" && (
+          <p className="mark-note">
+            Focus et désactivé : communs à tous les boutons, <a href={`#${ancre(CLE_FOCUS)}`}>réglés plus bas</a>.
           </p>
         )}
         <div className="mark-etats">
@@ -1242,8 +1316,8 @@ function DessinMesure({ m }: { m: Mesure }) {
           <button type="button" tabIndex={-1} style={{ borderRadius: v }}>
             Créer un devis
           </button>
-          <button type="button" className="tertiary" tabIndex={-1} style={{ borderRadius: v, background: "var(--ground)" }}>
-            Filtre
+          <button type="button" tabIndex={-1} style={{ borderRadius: v }}>
+            Annuler
           </button>
         </span>
       );
@@ -1355,7 +1429,7 @@ function Cases() {
   return (
     <div className="mark-bloc" style={useApercu()}>
       <h3>Cases et choix</h3>
-      <p className="mark-desc">Cochées, elles prennent le bleu Mikado.</p>
+      <p className="mark-desc">Cochées, elles prennent la couleur d'action. Elles n'ont pas de règle propre.</p>
       <div className="mark-rangee">
         <label className="check">
           <input type="checkbox" defaultChecked /> Case cochée
@@ -1370,6 +1444,50 @@ function Cases() {
           <input type="radio" name="mark-radio" /> Autre choix
         </label>
       </div>
+    </div>
+  );
+}
+
+function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
+  const total = Object.values(aPart).reduce((a, b) => a + b, 0);
+  const feuilles = Object.entries(aPart).sort((a, b) => b[1] - a[1]);
+  return (
+    <div className="mark-hors">
+      <p className="mark-desc">
+        Ces éléments suivent le code tel qu'il est écrit. Pour les changer, il faut le demander à Claude.
+      </p>
+      <h3>Des boutons anciens</h3>
+      <p>
+        <strong>{pluriel(total, "couleur de bouton posée", "couleurs de bouton posées")} à la main</strong> ne
+        {total > 1 ? " suivent" : " suit"} pas encore ces règles : icônes, articles de menu déroulant, sélecteur de prix,
+        quantité − +, bouton de repli du menu. Un test refuse toute nouvelle couleur de ce genre ; elles seront reprises
+        avec le passage de l'outil aux composants shadcn/ui.
+      </p>
+      <details className="mark-fichiers">
+        <summary>Feuille par feuille</summary>
+        <ul className="mark-diff">
+          {feuilles.map(([f, n]) => (
+            <li key={f}>
+              <span>{f}</span>
+              <span>{n}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <h3>Figé dans le code</h3>
+      <ul className="mark-fixes">
+        <li>Les {NB_TEINTES} teintes de base du code : chaque couleur ci-dessus en choisit une, les autres servent aux
+          illustrations, aux transparences et aux anciens écrans.</li>
+        <li>Les interlignes, l'espacement des lettres, les épaisseurs de trait.</li>
+        <li>L'épaisseur (2 px) et le décalage (2 px) de l'anneau de focus ; seule sa couleur se règle.</li>
+        <li>Le désactivé : seule son opacité se règle, il garde les couleurs de son bouton.</li>
+        <li>Les cases à cocher et boutons radio : ils prennent la couleur d'action.</li>
+        <li>Les espacements entre les blocs et dans les cartes, la taille des icônes.</li>
+        <li>Les durées et courbes des animations, l'ordre d'empilement des fenêtres, les largeurs où la mise en page
+          change (tablette, téléphone).</li>
+        <li>Les bandeaux et messages, les tableaux, les infobulles : ils emploient les couleurs ci-dessus, sans
+          règle propre.</li>
+      </ul>
     </div>
   );
 }
@@ -1398,7 +1516,8 @@ function Historique({
   return (
     <>
       <p className="mark-desc">
-        « Reprendre » remet une version sur la page ; rien ne change dans l'outil avant d'enregistrer.
+        Les trente derniers enregistrements. « Reprendre » remet une version sur la page ; rien ne change dans l'outil
+        avant d'enregistrer.
       </p>
       {(enBase > 0 || !vide) && (
         <div className="mark-rangee">
@@ -1435,7 +1554,22 @@ function Historique({
                         <Valeur v={v.regles[k] ?? valeurCode(k)} c={cApres} />
                       </li>
                     ))}
-                  {diff.length > 4 && <li>et {pluriel(diff.length - 4, "autre", "autres")}</li>}
+                  {diff.length > 4 && (
+                    <li>
+                      <details>
+                        <summary>et {pluriel(diff.length - 4, "autre", "autres")}</summary>
+                        <ul className="mark-version-diff">
+                          {diff.slice(4).map((k) => (
+                            <li key={k}>
+                              {libelle(k)} : <Valeur v={avant[k] ?? valeurCode(k)} c={cAvant} barre />
+                              {" → "}
+                              <Valeur v={v.regles[k] ?? valeurCode(k)} c={cApres} />
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  )}
                 </ul>
                 <button type="button" className="small" disabled={i === affichee} onClick={() => charger(v.regles)}>
                   {i === affichee ? "Sur la page" : "Reprendre"}

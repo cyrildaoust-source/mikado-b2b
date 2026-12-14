@@ -21,6 +21,11 @@
       "alias": "active current courant"
     },
     {
+      "cle": "choisi",
+      "nom": "Choisi",
+      "alias": "sélectionné selected active aria-current aria-pressed"
+    },
+    {
       "cle": "focus",
       "nom": "En cours de saisie",
       "alias": "focus actif"
@@ -123,7 +128,7 @@
       "cle": "tertiaire",
       "nom": "Tertiaire",
       "classe": "tertiary",
-      "usage": "Action discrète dans une barre ou un en-tête de carte : pas de bordure, un fond au survol.",
+      "usage": "Action discrète dans une barre ou un en-tête de carte. Par défaut : pas de bordure, un fond au survol.",
       "etats": {
         "repos": {
           "fond": "transparent",
@@ -161,7 +166,7 @@
           "filet": "ink"
         },
         "appuye": {
-          "fond": "transparent",
+          "fond": "ground",
           "texte": "ink",
           "filet": "ink"
         }
@@ -174,7 +179,7 @@
       "cle": "danger",
       "nom": "Danger",
       "classe": "danger",
-      "usage": "Ce qui supprime ou annule pour de bon : bordure rouge, jamais plein.",
+      "usage": "Ce qui supprime ou annule pour de bon. Par défaut : bordure rouge, fond plein jamais.",
       "etats": {
         "repos": {
           "fond": "surface",
@@ -197,19 +202,29 @@
     },
     {
       "cle": "selection",
-      "nom": "Choix sélectionné",
+      "nom": "Onglets, langues et filtres",
       "classe": "",
-      "usage": "Où l'on est : onglet, langue, filtre choisis. Le texte principal en fond, jamais le bleu.",
+      "usage": "Un choix parmi plusieurs : celui qui est choisi, les autres, et les autres sous la souris. Par défaut, le choisi prend le texte principal en fond.",
       "exemple": "onglet",
       "etats": {
         "repos": {
+          "fond": "transparent",
+          "texte": "ink-2",
+          "filet": "transparent"
+        },
+        "survol": {
+          "fond": "transparent",
+          "texte": "ink",
+          "filet": "transparent"
+        },
+        "choisi": {
           "fond": "ink",
           "texte": "sur-accent",
           "filet": "ink"
         }
       },
       "section": "composants",
-      "alias": "actif active sélectionné onglet filtre aria-pressed"
+      "alias": "sélection actif active onglet tab filtre langue choisi aria-pressed segment"
     },
     {
       "cle": "lien",
@@ -217,7 +232,7 @@
       "classe": "",
       "section": "composants",
       "alias": "link a souligné",
-      "usage": "Un lien dans une phrase : couleur du texte autour, souligné au survol.",
+      "usage": "Un lien dans une phrase : couleur du texte autour, souligné au survol (la bordure est le soulignement).",
       "etats": {
         "repos": {
           "fond": "transparent",
@@ -229,8 +244,7 @@
           "texte": "herite",
           "filet": "ink"
         }
-      },
-      "note": "La bordure est le soulignement."
+      }
     },
     {
       "cle": "champ",
@@ -293,7 +307,7 @@
       "classe": "",
       "section": "composants",
       "alias": "nav menu rubrique sidebar navigation",
-      "usage": "Les rubriques du menu de gauche : un ton plus foncé au survol, deux tons sur la page en cours.",
+      "usage": "Les rubriques du menu de gauche : un ton plus foncé au survol, deux tons sur la page en cours. Les sous-rubriques gardent le texte secondaire au repos.",
       "etats": {
         "repos": {
           "fond": "transparent",
@@ -327,17 +341,17 @@
   },
   "couleurs": {
     "mikado": {
-      "nom": "Bleu Mikado",
+      "nom": "Couleur d'action",
       "groupe": "Marque",
-      "role": "Ce qu'on peut faire : bouton principal, case cochée, anneau de focus."
+      "role": "Le bleu Mikado : bouton principal, case cochée, anneau de focus, lien d'action."
     },
     "mikado-hover": {
-      "nom": "Bleu au survol",
+      "nom": "Action au survol",
       "groupe": "Marque",
       "role": "Le bouton principal sous la souris."
     },
     "mikado-press": {
-      "nom": "Bleu appuyé",
+      "nom": "Action appuyée",
       "groupe": "Marque",
       "role": "Le bouton principal au moment du clic."
     },
@@ -377,7 +391,7 @@
       "role": "Tout champ à remplir."
     },
     "mikado-soft": {
-      "nom": "Fond bleu",
+      "nom": "Fond d'action",
       "groupe": "Fonds accentués",
       "role": "Ligne choisie, zone de dépôt, information Mikado.",
       "encre": "mikado"
@@ -545,6 +559,10 @@
     [
       "ink",
       "nav-actif"
+    ],
+    [
+      "info",
+      "surface"
     ]
   ],
   "mesures": [
@@ -569,8 +587,9 @@
       "exemple": "Livraison prévue la semaine du 12 janvier.",
       "echelle": [
         "--graisse-400",
-        "--graisse-450"
-      ]
+        "--graisse-500"
+      ],
+      "note": "Change toute la graisse 400 de l'outil."
     },
     {
       "cle": "graisse-500",
@@ -580,10 +599,11 @@
       "apercu": "graisse",
       "exemple": "Créer un devis",
       "echelle": [
-        "--graisse-450",
+        "--graisse-400",
         "--graisse-500",
-        "--graisse-550"
-      ]
+        "--graisse-600"
+      ],
+      "note": "Change toute la graisse 500 de l'outil."
     },
     {
       "cle": "graisse-600",
@@ -594,9 +614,8 @@
       "exemple": "Pièces du projet",
       "note": "Change toute la graisse 600 de l'outil : titres et noms mis en avant.",
       "echelle": [
-        "--graisse-550",
+        "--graisse-500",
         "--graisse-600",
-        "--graisse-650",
         "--graisse-700"
       ]
     },
@@ -974,19 +993,16 @@
     "--ombre-26": "Marquée",
     "--ombre-1": "Forte",
     "--ombre-2": "À peine",
-    "--ombre-37": "Légère",
+    "--ombre-37": "Discrète",
     "--ombre-4": "Nette",
-    "--ombre-35": "Marquée",
+    "--ombre-35": "Appuyée",
     "--rayon-999": "Pilule",
     "--police-7": "Inter",
     "--police-4": "Arial",
-    "--graisse-400": "Normale, 400",
-    "--graisse-450": "Un peu plus appuyée, 450",
-    "--graisse-500": "Moyenne, 500",
-    "--graisse-550": "Entre moyenne et semi-grasse, 550",
-    "--graisse-600": "Semi-grasse, 600",
-    "--graisse-650": "Entre semi-grasse et grasse, 650",
-    "--graisse-700": "Grasse, 700"
+    "--graisse-400": "Normale",
+    "--graisse-500": "Moyenne",
+    "--graisse-600": "Semi-grasse",
+    "--graisse-700": "Grasse"
   },
   "fixes": [
     {

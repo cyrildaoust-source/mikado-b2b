@@ -457,10 +457,10 @@ s-section,
   font-weight: var(--graisse-400);
 }
 .product-values button[aria-pressed="true"] {
-  border-color: var(--ink);
+  border-color: var(--bouton-selection-choisi-filet);
   box-shadow: none;
-  background: var(--ink);
-  color: var(--couleur-ffffff);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
 }
 .quote-title :is(input, textarea):not([type="checkbox"]) {
   padding-inline: 0;
@@ -781,9 +781,9 @@ dialog::backdrop {
   font-variant-numeric: tabular-nums;
 }
 .orders-tabs a[aria-current="page"] {
-  border-color: var(--bouton-selection-filet);
-  background: var(--bouton-selection-fond);
-  color: var(--bouton-selection-texte);
+  border-color: var(--bouton-selection-choisi-filet);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
 }
 .orders-tabs a[aria-current="page"] span {
   color: var(--couleur-ffffff-a70);

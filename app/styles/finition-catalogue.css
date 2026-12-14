@@ -410,9 +410,9 @@
   color: var(--ink);
 }
 .catalogue > .catalogue-shelves a[aria-current="page"] {
-  border-color: var(--bouton-selection-filet);
-  background: var(--bouton-selection-fond);
-  color: var(--bouton-selection-texte);
+  border-color: var(--bouton-selection-choisi-filet);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
 }
 @media (pointer: coarse) {
   .catalogue > .catalogue-shelves a {

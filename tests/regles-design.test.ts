@@ -14,6 +14,7 @@ import {
   cssSurcharges,
   exporter,
   feuilleRegles,
+  horsRegles,
   choixMesure,
   distincts,
   MESURES,
@@ -180,21 +181,14 @@ test("une mesure se choisit dans une échelle fermée, qui contient la valeur du
 // Styles de bouton posés à la main hors de la charte (icônes, menus, puces de
 // filtre…). Le compte ne peut que baisser : un nouveau bouton prend une
 // variante de /mark (relecture du 14/12/2026).
-const PLAFOND_BOUTONS_A_PART = 219;
+const PLAFOND_BOUTONS_A_PART = 214;
 test("aucun nouveau style de bouton hors des règles de /mark", () => {
   const dossier = new URL("../app/styles/", import.meta.url);
-  let n = 0;
-  for (const f of readdirSync(dossier).filter(
-    (f) => f.endsWith(".css") && !["regles.css", "jetons.css", "mark.css", "charte.css"].includes(f),
-  )) {
-    for (const m of lire(f).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (!/(^|[\s,>+~(])(button|\.button)\b/.test(m[1])) continue;
-      for (const d of m[2].matchAll(/(?:^|;)\s*(background(?:-color)?|color|border-color)\s*:\s*([^;]+)/g)) {
-        const v = d[2].trim();
-        if (/var\(--bouton-/.test(v) || /^(none|transparent|inherit|initial|unset|currentcolor)$/i.test(v)) continue;
-        n++;
-      }
-    }
-  }
+  const feuilles = Object.fromEntries(
+    readdirSync(dossier)
+      .filter((f) => f.endsWith(".css"))
+      .map((f) => [f, readFileSync(new URL(f, dossier), "utf8")]),
+  );
+  const n = Object.values(horsRegles(feuilles)).reduce((a, b) => a + b, 0);
   assert.ok(n <= PLAFOND_BOUTONS_A_PART, `${n} couleurs de bouton posées à la main (plafond ${PLAFOND_BOUTONS_A_PART})`);
 });

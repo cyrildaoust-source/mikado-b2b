@@ -10,7 +10,6 @@
   --couleur-000000-a33: #00000055;
   --couleur-000000-a60: rgb(0 0 0 / 0.6);
   --couleur-0b5cab: #0b5cab;
-  --couleur-0c2a6b: #0c2a6b;
   --couleur-0d0d0d: #0d0d0d;
   --couleur-1a1a1a: #1a1a1a;
   --couleur-1a3f8e: #1a3f8e;
@@ -251,6 +250,7 @@
   --couleur-ffffff-a96: rgba(255, 255, 255, 0.96);
   --couleur-d9d9d5: #d9d9d5;
   --couleur-e1e1dd: #e1e1dd;
+  --couleur-0a2560: #0a2560;
   /* Espacements */
   --espace-moins-1: -1px;
   --espace-moins-2: -2px;
@@ -884,8 +884,6 @@
   /* Fonds */
   --field: var(--couleur-f4f4f3);
   --field-bg: var(--field);
-  /* Filets */
-  --field-border: transparent;
   /* Formes */
   --field-radius: var(--radius-field);
   /* Ombres et focus */
@@ -916,8 +914,8 @@
   /* Marque */
   --mikado: var(--couleur-1640a6);
   --mikado-hover: var(--couleur-10327f);
-  --mikado-press: var(--couleur-0c2a6b);
-  --mikado-ring: color-mix(in srgb, var(--mikado) 18%, transparent);
+  --mikado-press: var(--couleur-0a2560);
+  --mikado-ring: color-mix(in srgb, var(--bouton-focus) 18%, transparent);
   --mikado-soft: var(--couleur-e6ecfa);
   --sur-accent: var(--couleur-ffffff);
   /* Mouvement */

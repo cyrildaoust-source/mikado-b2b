@@ -145,6 +145,15 @@ export function choixMesure(m: Mesure): { variable: string; valeur: string }[] {
   return avecCode.filter((v) => PAR_VARIABLE.has(v)).map((v) => ({ variable: v, valeur: PAR_VARIABLE.get(v)! }));
 }
 
+/**
+ * Valeur posée pour une mesure : var(--primitive) pour un rôle (--t-title),
+ * la valeur elle-même pour une primitive réglée (--graisse-600 : 700), pour
+ * qu'une graisse n'en entraîne jamais une autre.
+ */
+function valeurMesure(m: Mesure, v: string): string {
+  return primitiveMesure(m) === `--${m.cle}` ? (PAR_VARIABLE.get(v) ?? v) : `var(${v})`;
+}
+
 /** Primitive du code pour une mesure (--texte-22 pour --t-title). */
 export function primitiveMesure(m: Mesure): string {
   const brute = PAR_VARIABLE.get(`--${m.cle}`) ?? "";
@@ -216,7 +225,7 @@ function declarationsJetons(s: Surcharges): [string, string][] {
   for (const m of MESURES) {
     const v = s[cleMesure(m.cle)];
     if (v && v !== primitiveMesure(m) && choixMesure(m).some((c) => c.variable === v))
-      out.push([`--${m.cle}`, `var(${v})`]);
+      out.push([`--${m.cle}`, valeurMesure(m, v)]);
   }
   return out;
 }
@@ -265,7 +274,7 @@ export function styleApercu(s: Surcharges): Record<string, string> {
   for (const m of MESURES) {
     const x = s[cleMesure(m.cle)] ?? primitiveMesure(m);
     // Une primitive non changée (graisse) garde sa valeur : var() sur elle-même l'annulerait.
-    if (x !== `--${m.cle}`) v[`--${m.cle}`] = `var(${x})`;
+    if (x !== `--${m.cle}`) v[`--${m.cle}`] = valeurMesure(m, x);
   }
   for (const [k, x] of DERIVEES) v[k] = x;
   for (const [k, x] of declarationsBoutons(s)) v[k] = x;
@@ -360,6 +369,14 @@ export function constats(s: Surcharges): Constat[] {
       out.push({
         cle: cleJeton(encre),
         message: `${nomCouleur(encre)} sur ${minuscule(nomCouleur(fond))} : illisible, ${virgule(r)} pour 1 (il faut ${virgule(SEUIL)})`,
+      });
+  }
+  for (const j of JETONS.filter((x) => x.groupe === "Fonds accentués")) {
+    const r = contraste(c.get(j.cle) ?? "", c.get("surface") ?? "");
+    if (r < ECART)
+      out.push({
+        cle: cleJeton(j.cle),
+        message: `${j.nom} se confond avec le fond des cartes (${virgule(r)} pour 1, il faut ${virgule(ECART)})`,
       });
   }
   if (contraste(c.get(focus(s)) ?? "", c.get("surface") ?? "") < 3)
@@ -498,10 +515,37 @@ export function nuances(cle: string, apres: string): Surcharges {
     if (!j) continue;
     const [h, sat, l] = versHsl(j.valeur);
     const ratio = s0 > 0 ? sat / s0 : 1;
-    out[cleJeton(n)] = versHex([(h1 + (h - h0) + 360) % 360, borne(s1 * ratio), borne(l1 + (l - l0))]);
+    // Un fond teinté reste sous le blanc : sinon il se confondrait avec les cartes.
+    const clair = l > 0.85 ? Math.min(0.965, borne(l1 + (l - l0))) : borne(l1 + (l - l0));
+    out[cleJeton(n)] = versHex([(h1 + (h - h0) + 360) % 360, borne(s1 * ratio), clair]);
   }
   return out;
 }
 
-/** Écart de clarté entre deux couleurs : sous 1,15 pour 1 (deux couleurs égales comprises), deux états se confondent. */
-export const distincts = (a: string, b: string) => contraste(a, b) >= 1.15;
+/** Écart de clarté entre deux couleurs : en dessous, deux états se confondent (deux couleurs égales comprises). */
+export const distincts = (a: string, b: string) => contraste(a, b) >= ECART;
+/** Écart minimal entre deux états ou entre un fond teinté et la carte : 1,06 pour 1. */
+export const ECART = 1.06;
+
+/**
+ * Couleurs de bouton posées à la main hors de la charte, feuille par feuille :
+ * les styles anciens que /mark ne pilote pas encore. Le test les plafonne,
+ * /mark en affiche le compte.
+ */
+export function horsRegles(feuilles: Record<string, string>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [nom, brut] of Object.entries(feuilles)) {
+    if (["regles.css", "jetons.css", "mark.css", "charte.css"].includes(nom)) continue;
+    const css = brut.replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/(^|[\s,>+~(])(button|\.button)\b/.test(m[1])) continue;
+      for (const d of m[2].matchAll(/(?:^|;)\s*(background(?:-color)?|color|border-color)\s*:\s*([^;]+)/g)) {
+        const v = d[2].trim();
+        if (/var\(--bouton-/.test(v) || /^(none|transparent|inherit|initial|unset|currentcolor)$/i.test(v)) continue;
+        out[nom] = (out[nom] ?? 0) + 1;
+      }
+    }
+  }
+  return out;
+}
+export const NB_TEINTES = BRUTS.filter((j) => j.groupe === "Couleurs").length;

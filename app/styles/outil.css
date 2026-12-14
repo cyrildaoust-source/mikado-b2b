@@ -160,7 +160,7 @@ textarea {
   min-height: var(--control);
   margin: var(--espace-6) 0 0;
   padding: 0 var(--espace-12);
-  border: var(--trait-1) solid var(--field-border, var(--line-strong));
+  border: var(--trait-1) solid var(--bouton-champ-filet);
   border-radius: var(--field-radius, var(--radius));
   background: var(--field-bg, var(--surface));
   box-shadow: var(--field-shadow, inset 0 var(--espace-1) var(--espace-1) var(--couleur-16181a-a3));

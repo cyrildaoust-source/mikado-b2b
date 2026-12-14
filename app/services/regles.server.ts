@@ -6,6 +6,7 @@ import {
   alias,
   constats,
   cssSurcharges,
+  horsRegles,
   nettoyer,
   type Constat,
   type Surcharges,
@@ -26,16 +27,36 @@ export async function surcharges(): Promise<Surcharges> {
 export async function cssRegles(): Promise<string> {
   if (cache && Date.now() - cache.at < DUREE) return cache.css;
   try {
-    const s = await surcharges();
     // Une règle enregistrée puis rendue invalide par le code (jeton retiré)
-    // ne s'applique pas : l'outil garde les valeurs du code.
-    const css = constats(s).length ? "" : cssSurcharges(s);
+    // est seule écartée : les autres continuent de s'appliquer.
+    const css = cssSurcharges(applicables(await surcharges()).s);
     cache = { at: Date.now(), css };
     return css;
   } catch {
     // Base injoignable ou table absente : les valeurs du code suffisent.
     return "";
   }
+}
+
+/**
+ * Règles enregistrées que l'outil peut appliquer, et celles qu'il écarte
+ * parce que le code a changé depuis (jeton retiré, contraste devenu
+ * insuffisant). /mark affiche les écartées.
+ */
+export function applicables(enregistrees: Surcharges): { s: Surcharges; ecartees: Constat[] } {
+  let s = { ...enregistrees };
+  const ecartees: Constat[] = [];
+  for (let tour = 0; tour < 5; tour++) {
+    const refus = constats(s);
+    if (!refus.length) break;
+    ecartees.push(...refus);
+    const fautives = new Set(refus.map((x) => x.cle));
+    const reste = Object.fromEntries(Object.entries(s).filter(([k]) => !fautives.has(k)));
+    // Un contraste vient de la valeur du code : rien à retirer, on garde tout le reste.
+    if (Object.keys(reste).length === Object.keys(s).length) break;
+    s = reste;
+  }
+  return { s: constats(s).length ? {} : s, ecartees };
 }
 
 /**
@@ -46,11 +67,19 @@ export async function cssRegles(): Promise<string> {
 export async function enregistrer(
   brutes: Surcharges,
   par: string | null,
+  base?: string,
 ): Promise<{ refus: Constat[]; avant: Surcharges; apres: Surcharges }> {
   const apres = nettoyer(brutes);
   const refus = constats(apres);
   const avant = await surcharges();
   if (refus.length) return { refus, avant, apres };
+  // Une autre fenêtre a enregistré depuis le chargement de la page : on n'écrase pas.
+  if (base !== undefined && base !== empreinte(avant))
+    return {
+      refus: [{ cle: "", message: "Quelqu'un a enregistré d'autres règles entre-temps : recharge la page pour les voir." }],
+      avant,
+      apres,
+    };
   await db.$transaction([
     db.regleDesign.deleteMany({ where: { cle: { notIn: Object.keys(apres) } } }),
     ...Object.entries(apres).map(([cle, valeur]) =>
@@ -60,6 +89,10 @@ export async function enregistrer(
   cache = null;
   return { refus: [], avant, apres };
 }
+
+/** Empreinte d'un ensemble de règles, pour repérer un enregistrement concurrent. */
+export const empreinte = (s: Surcharges) =>
+  JSON.stringify(Object.fromEntries(Object.entries(s).sort(([a], [b]) => a.localeCompare(b))));
 
 export type Version = { id: number; le: string; par: string | null; regles: Surcharges; nombre: number };
 
@@ -87,6 +120,11 @@ const FEUILLES = import.meta.glob("../styles/*.css", { query: "?raw", import: "d
   string,
   string
 >;
+
+/** Couleurs de bouton posées à la main hors des règles, par feuille. */
+export function boutonsAPart(): Record<string, number> {
+  return horsRegles(Object.fromEntries(Object.entries(FEUILLES).map(([f, t]) => [f.split("/").pop()!, t])));
+}
 
 /** Nombre d'emplois de chaque règle dans les feuilles (alias compris). */
 export function emplois(): Record<string, number> {

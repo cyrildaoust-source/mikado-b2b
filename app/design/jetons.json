@@ -37,12 +37,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-0c2a6b",
-      "valeur": "#0c2a6b",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-0d0d0d",
       "valeur": "#0d0d0d",
       "groupe": "Couleurs",
@@ -1479,6 +1473,12 @@
     {
       "variable": "--couleur-e1e1dd",
       "valeur": "#e1e1dd",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-0a2560",
+      "valeur": "#0a2560",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -5137,12 +5137,6 @@
       "role": ""
     },
     {
-      "variable": "--field-border",
-      "valeur": "transparent",
-      "groupe": "Filets",
-      "role": ""
-    },
-    {
       "variable": "--field-radius",
       "valeur": "var(--radius-field)",
       "groupe": "Formes",
@@ -5270,15 +5264,15 @@
     },
     {
       "variable": "--mikado-press",
-      "valeur": "var(--couleur-0c2a6b)",
+      "valeur": "var(--couleur-0a2560)",
       "groupe": "Marque",
       "role": "Bleu Mikado au moment du clic"
     },
     {
       "variable": "--mikado-ring",
-      "valeur": "color-mix(in srgb, var(--mikado) 18%, transparent)",
+      "valeur": "color-mix(in srgb, var(--bouton-focus) 18%, transparent)",
       "groupe": "Marque",
-      "role": "Halo de focus des champs : suit le bleu Mikado"
+      "role": "Halo des champs en cours de saisie : la couleur de l'anneau de focus, à 18 %"
     },
     {
       "variable": "--mikado-soft",

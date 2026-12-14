@@ -593,7 +593,7 @@
     margin: 0;
     padding: 0 var(--espace-8) 0 var(--espace-32);
     border-radius: var(--rayon-8);
-    background: none;
+    background: var(--bouton-navigation-fond);
     color: var(--ink-2);
     font-size: var(--texte-13);
     font-weight: var(--graisse-450);

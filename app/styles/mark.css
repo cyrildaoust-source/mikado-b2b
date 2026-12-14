@@ -392,11 +392,22 @@
 }
 .mark-choix {
   display: grid;
-  grid-template-columns: var(--taille-64) var(--taille-12) minmax(0, 1fr);
+  grid-template-columns: var(--taille-12) minmax(0, 1fr);
+  grid-template-areas: "nom nom" "point liste";
   align-items: center;
-  gap: var(--espace-8);
+  gap: var(--espace-2) var(--espace-8);
   font-size: var(--t-small);
   scroll-margin-top: var(--espace-80);
+}
+.mark-choix > .mark-choix-nom {
+  grid-area: nom;
+}
+.mark-choix > .mark-point,
+.mark-choix > span[aria-hidden] {
+  grid-area: point;
+}
+.mark-choix > select {
+  grid-area: liste;
 }
 .mark-choix-nom {
   color: var(--ink-2);
@@ -896,6 +907,9 @@
   .mark-ligne {
     grid-template-columns: var(--taille-44) minmax(0, 1fr) auto;
   }
+  .mark-ligne .mark-valeur {
+    grid-column: 2 / -1;
+  }
   .mark-ligne .mark-echantillon {
     display: none;
   }
@@ -923,4 +937,54 @@
   .mark-bouton-resume > .mark-scene-fond {
     display: none;
   }
+}
+
+/* Échantillon « Aa » d'un fond teinté, avec son contraste écrit */
+.mark-echantillon-bloc {
+  display: grid;
+  justify-items: center;
+  gap: var(--espace-2);
+  font-size: var(--texte-11);
+}
+.mark-bandeau[data-grave] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+}
+.mark-hors {
+  display: grid;
+  gap: var(--espace-12);
+}
+.mark-hors > p {
+  margin: 0;
+  max-width: var(--taille-72ch);
+  font-size: var(--t-body);
+}
+.mark-hors > h3 {
+  margin-top: var(--espace-8);
+}
+/* Le vrai menu de gauche, sorti de sa colonne */
+.mark .mark-faux-app.pro-app {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  isolation: auto;
+}
+.mark .mark-faux-app.pro-app::before,
+.mark .mark-faux-app.pro-app::after {
+  display: none;
+}
+.mark .mark-faux-app .pro-nav.pro-nav {
+  position: static;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: var(--espace-8);
+  border-radius: var(--radius-field);
+  background: var(--ground);
+}
+.mark-vignette {
+  overflow: visible;
+}
+.mark-vignettes {
+  padding: var(--espace-4);
 }
