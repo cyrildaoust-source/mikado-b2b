@@ -12,17 +12,19 @@
 }
 
 /* Noms de projet longs : liste des devis, devis récents de l'accueil, palier
-   suivant, fil d'Ariane et en-tête du mood board. */
+   suivant, volet du devis ouvert, nom d'une ligne du devis, fil d'Ariane et
+   en-tête du mood board ; consignes sous un champ. */
 .quote-table td > a,
 .dash-recent strong,
 .dash-welcome span,
+.quote-panel header strong,
+.product-name .product-name-button,
+.breadcrumb a,
 .mbe-project,
 label .muted,
+.signup-outcomes li,
 .mbe :is(.hint-fine, .hint-coarse) {
   max-width: var(--mesure);
-}
-.breadcrumb :is(li, a) {
-  max-width: min(100%, var(--mesure));
 }
 .quote-table td > a {
   display: inline-block;

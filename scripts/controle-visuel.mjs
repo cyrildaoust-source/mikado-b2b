@@ -503,7 +503,7 @@ function inspect() {
     let ch = unCh.get(el);
     if (ch === undefined) {
       const sonde = document.createElement("span");
-      sonde.style.cssText = "display:inline-block;width:1ch;height:0;padding:0;border:0;margin:0";
+      sonde.style.cssText = "display:inline-block;flex:none;width:1ch;min-width:1ch;height:0;padding:0;border:0;margin:0";
       el.append(sonde);
       ch = sonde.getBoundingClientRect().width || 8;
       sonde.remove();
