@@ -286,6 +286,9 @@ export async function archiveQuote(
   loss: { reason: LossReason | null; note: string } = { reason: null, note: "" },
 ) {
   return db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69, vérification formelle
+    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const q = await tx.quote.findFirst({
       where: { id, shop, version, status: { not: "deleted" } },
       include: { conversion: true },
@@ -362,6 +365,9 @@ export async function unarchiveQuote(
 ) {
   await getQuote(shop, id);
   await db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69, vérification formelle
+    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const result = await tx.quote.updateMany({
       where: { id, shop, version, status: "archived" },
       // Restauré, le devis n'est plus perdu.
@@ -374,6 +380,9 @@ export async function unarchiveQuote(
 // La suppression est réversible et ne détruit aucun PDF ni historique.
 export async function trashQuote(shop: string, id: number, version: number) {
   return db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69, vérification formelle
+    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const q = await tx.quote.findFirst({
       where: { id, shop, version, status: { in: ["draft", "archived"] } },
       include: { conversion: true, billingRequests: true },
@@ -398,9 +407,14 @@ export async function restoreTrashedQuote(
   version: number,
 ) {
   await db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69, vérification formelle
+    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const result = await tx.quote.updateMany({
       where: { id, shop, version, status: "deleted" },
-      data: { status: await businessStatus(tx, id) },
+      // Comme unarchiveQuote : restauré, le devis n'est plus perdu
+      // (vérification formelle du 14/12/2026, LostMeansNoOrder).
+      data: { status: await businessStatus(tx, id), lostReason: null, lostNote: "", lostAt: null },
     });
     if (!result.count) throw Error("Ce devis a changé. Rechargez la page.");
   });
