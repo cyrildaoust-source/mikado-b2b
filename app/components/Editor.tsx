@@ -2409,6 +2409,9 @@ export default function Editor({
                     type="text"
                     name="customerVat"
                     autoComplete="off"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
                     maxLength={100}
                     value={clientDraft.customerVat}
                     onChange={(event) =>

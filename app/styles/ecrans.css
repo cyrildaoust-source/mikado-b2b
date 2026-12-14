@@ -324,9 +324,11 @@
   font-weight: 500;
   cursor: pointer;
 }
-.password-field > .password-toggle:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .password-field > .password-toggle:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 
 /* Menu de gauche (Cyril, 07/12/2026), à la manière de l'admin Shopify :
@@ -384,9 +386,11 @@
   text-align: left;
   text-decoration: none;
 }
-.account-menu-links a:hover,
-.account-menu-links button:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .account-menu-links a:hover,
+  .account-menu-links button:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 @media (max-width: 1180px) {
   .pro-nav .pro-nav-end .account-menu {
@@ -512,10 +516,12 @@
     stroke: currentColor;
     stroke-width: 1.3;
   }
-  .pro-app .pro-nav.pro-nav .nav-collapse:hover,
-  .pro-app .pro-nav.pro-nav .pro-brand:hover {
-    background: var(--ground);
-    color: var(--ink);
+  @media (hover: hover) and (pointer: fine) {
+    .pro-app .pro-nav.pro-nav .nav-collapse:hover,
+    .pro-app .pro-nav.pro-nav .pro-brand:hover {
+      background: var(--ground);
+      color: var(--ink);
+    }
   }
 
   /* « Nouveau devis » à la place du champ de recherche de Shopify */
@@ -607,10 +613,12 @@
     font-size: 12px;
     font-weight: 500;
   }
-  .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
-  .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover {
-    background: var(--ground);
-    color: var(--ink);
+  @media (hover: hover) and (pointer: fine) {
+    .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
+    .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover {
+      background: var(--ground);
+      color: var(--ink);
+    }
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
   .pro-app .pro-nav.pro-nav .nav-sub a.active {
@@ -652,9 +660,13 @@
     border-radius: 8px;
     background: none;
   }
-  .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
   .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
     background: var(--ground);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover {
+      background: var(--ground);
+    }
   }
   .pro-app .pro-nav.pro-nav .account-initials {
     flex: none;
@@ -735,10 +747,14 @@
    les entrées (Cyril, 07/12/2026 : « Mes devis » et « Catalogue » se
    soulignaient, pas les autres). */
 .pro-nav a,
-.pro-nav a:hover,
-.pro-nav a:focus-visible,
-.pro-nav summary:hover {
+.pro-nav a:focus-visible {
   text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav a:hover,
+  .pro-nav summary:hover {
+    text-decoration: none;
+  }
 }
 
 /* Boutons et champs : des rectangles aux coins de 8 px, comme la page active du
@@ -780,9 +796,11 @@
   color: var(--ink-2);
   border-radius: var(--radius-pill, 8px);
 }
-.room-move button:hover:not(:disabled) {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .room-move button:hover:not(:disabled) {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .room-move button:disabled {
   opacity: 0.3;
@@ -794,10 +812,15 @@
   color: inherit;
   text-decoration: none;
 }
-.catalogue-sheet:hover strong,
 .catalogue-sheet:focus-visible strong {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-sheet:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }
 .catalogue-sheet-link {
   justify-self: start;
@@ -808,8 +831,10 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.catalogue-sheet-link:hover {
-  color: var(--ink, #202020);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-sheet-link:hover {
+    color: var(--ink, #202020);
+  }
 }
 
 /* Tablette et téléphone : le tiroir « Menu » prend l'allure de la barre
@@ -837,9 +862,11 @@
     color: var(--ink-2);
     font-weight: 500;
   }
-  .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-  .pro-nav.menu-open .nav-sub a:not(.active):hover {
-    background: var(--ground);
+  @media (hover: hover) and (pointer: fine) {
+    .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
+    .pro-nav.menu-open .nav-sub a:not(.active):hover {
+      background: var(--ground);
+    }
   }
   .pro-nav.menu-open .pro-nav-links > a.active,
   .pro-nav.menu-open .nav-sub a.active {
@@ -932,8 +959,10 @@
   text-align: left;
   white-space: normal;
 }
-.action-menu > .price-view-list button:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .action-menu > .price-view-list button:hover {
+    background: var(--ground);
+  }
 }
 .price-view-list button > span,
 .price-view-list button > small {
@@ -1222,11 +1251,13 @@ html:has(dialog.photo-viewer[open]) {
 }
 /* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
    les autres boutons bleus, au lieu de passer en blanc. */
-.pro-app a.button.primary:hover:not(.active, .is-active, [aria-current="page"]),
-.pro-app button.primary:hover:not(:disabled, .active, .is-active) {
-  border-color: var(--mikado-hover);
-  background: var(--mikado-hover);
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .pro-app a.button.primary:hover:not(.active, .is-active, [aria-current="page"]),
+  .pro-app button.primary:hover:not(:disabled, .active, .is-active) {
+    border-color: var(--mikado-hover);
+    background: var(--mikado-hover);
+    color: #fff;
+  }
 }
 /* Accueil : les sous-titres des compteurs passent à la ligne au lieu d'être
    coupés, et les chiffres restent sur la même ligne d'une carte à l'autre. */
@@ -1311,9 +1342,11 @@ html:has(dialog.photo-viewer[open]) {
   }
 }
 /* Volet « Devis ouvert » : « Ouvrir le devis » répond au survol. */
-.quote-panel footer a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .quote-panel footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 /* Barre du bas du catalogue : calée sur le contenu de la page. */
 @media (max-width: 1180px) {
@@ -1924,9 +1957,13 @@ button.mood-photo:not(:disabled) {
   .pro-app .pro-nav.pro-nav .account-menu > a.account-link {
     cursor: pointer;
   }
-  .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
   .pro-app .pro-nav.pro-nav .account-menu > .account-link.active {
     background: #fff;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover {
+      background: #fff;
+    }
   }
   /* Rail d'icônes : logo, « + », icônes et pastille sur le même axe. */
   .pro-app .pro-nav.is-collapsed .pro-brand,
@@ -2426,15 +2463,23 @@ label > .field-hint,
 .ref-sim.ref-sim .muted {
   color: var(--ink-2);
 }
-.ref-hero.ref-hero .ref-link button,
-.ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
+.ref-hero.ref-hero .ref-link button {
   border-color: var(--mikado);
   background: var(--mikado);
   color: #fff;
 }
-.ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
-  border-color: var(--mikado-hover);
-  background: var(--mikado-hover);
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
+    border-color: var(--mikado);
+    background: var(--mikado);
+    color: #fff;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
+    border-color: var(--mikado-hover);
+    background: var(--mikado-hover);
+  }
 }
 .ref-hero.ref-hero .ref-share-buttons .button,
 .ref-hero.ref-hero .ref-share-buttons button {
@@ -2442,10 +2487,12 @@ label > .field-hint,
   background: var(--surface, #fff);
   color: var(--ink);
 }
-.ref-hero.ref-hero .ref-share-buttons .button:hover,
-.ref-hero.ref-hero .ref-share-buttons button:hover:not(:disabled) {
-  border-color: var(--line-hover);
-  background: var(--surface, #fff);
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero.ref-hero .ref-share-buttons .button:hover,
+  .ref-hero.ref-hero .ref-share-buttons button:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    background: var(--surface, #fff);
+  }
 }
 /* Les cases de chiffres gardent leur forme, en gris clair sans filet. */
 .ref-hero.ref-hero .ref-stat {
@@ -2465,14 +2512,21 @@ label > .field-hint,
 .ref-sim.ref-sim .price-switch button {
   color: var(--ink-2);
 }
-.ref-sim.ref-sim .price-switch button:hover:not(:disabled) {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim.ref-sim .price-switch button:hover:not(:disabled) {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
-.ref-sim.ref-sim .price-switch button[aria-pressed="true"],
-.ref-sim.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+.ref-sim.ref-sim .price-switch button[aria-pressed="true"] {
   background: var(--ink);
   color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--ink);
+    color: #fff;
+  }
 }
 .ref-sim.ref-sim .ref-sim-dots span {
   border-color: var(--line-strong);
@@ -2548,8 +2602,10 @@ label > .field-hint,
    cartes et de « Ajouter un produit ». Un trait plus foncé au survol rendait
    le bas de la carte plus gras que la carte voisine (Cyril, 08/12/2026). Le
    survol se lit déjà aux actions qui apparaissent en bas de la carte. */
-.quote-lot .alternative-group:hover:not(.is-target):not(.drop-over) {
-  border-color: var(--line);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .alternative-group:hover:not(.is-target):not(.drop-over) {
+    border-color: var(--line);
+  }
 }
 /* Produit visé : « Retenu dans le devis » et « Choisissez l'alternative dans
    le catalogue » en bleu, la couleur de la sélection, plus en orange. */
@@ -2574,16 +2630,20 @@ label > .field-hint,
 /* Menu de gauche : la rubrique choisie et le survol foncent le fond, ils ne
    l'éclaircissent plus (Cyril, 09/12/2026). Le survol est un ton plus foncé
    que la colonne, la rubrique choisie deux tons, sans cadre blanc. */
-.pro-app .pro-nav.pro-nav .nav-collapse:hover,
-.pro-app .pro-nav.pro-nav .pro-brand:hover,
-.pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
-.pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover,
-.pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
-.pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
-.pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link,
-.pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-.pro-nav.menu-open .nav-sub a:not(.active):hover {
+.pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
   background: rgba(24, 24, 20, 0.05);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-app .pro-nav.pro-nav .nav-collapse:hover,
+  .pro-app .pro-nav.pro-nav .pro-brand:hover,
+  .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
+  .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover,
+  .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
+  .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
+  .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
+  .pro-nav.menu-open .nav-sub a:not(.active):hover {
+    background: rgba(24, 24, 20, 0.05);
+  }
 }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
 .pro-app .pro-nav.pro-nav .nav-sub a.active,

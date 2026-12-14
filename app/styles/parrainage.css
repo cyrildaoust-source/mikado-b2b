@@ -328,14 +328,21 @@
 .ref-sim .price-switch button {
   color: rgba(255, 255, 255, 0.8);
 }
-.ref-sim .price-switch button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim .price-switch button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
 }
-.ref-sim .price-switch button[aria-pressed="true"],
-.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+.ref-sim .price-switch button[aria-pressed="true"] {
   background: #fff;
   color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+    background: #fff;
+    color: var(--ink);
+  }
 }
 .ref-sim-result {
   display: grid;
@@ -448,7 +455,7 @@
 
 /* ---------- Page publique du lien ---------- */
 .ref-landing {
-  min-height: 100vh;
+  min-height: 100svh;
   padding: 56px var(--gutter);
   background: var(--paper);
 }
@@ -673,8 +680,10 @@
 .ref-teaser strong {
   font-weight: 500;
 }
-.ref-teaser:hover {
-  border-color: var(--brass);
+@media (hover: hover) and (pointer: fine) {
+  .ref-teaser:hover {
+    border-color: var(--brass);
+  }
 }
 
 /* Relier un compte : parrain actuel et résultat sous le formulaire */

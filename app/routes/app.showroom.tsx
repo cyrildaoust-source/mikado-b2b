@@ -219,7 +219,7 @@ export default function Showroom() {
             </fieldset>
             <label>
               {t("Personnes")}
-              <input type="number" name="people" min={1} max={10} defaultValue={2} />
+              <input type="number" name="people" inputMode="numeric" min={1} max={10} defaultValue={2} />
             </label>
             <label className="showroom-note">
               {t("Message (facultatif)")}

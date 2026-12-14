@@ -50,6 +50,7 @@ function ReceivedInput({ quoteId, vendor, line }: { quoteId: number; vendor: str
       <input
         type="number"
         name="qty"
+        inputMode="numeric"
         min={0}
         max={line.qty}
         defaultValue={line.received}

@@ -322,16 +322,24 @@ button.product-photo-open:has(> img[data-charge]) {
   margin-left: 4px;
   transition: transform 150ms var(--mvt-courbe);
 }
-.dash-section-head > a:hover::after,
 .dash-section-head > a:focus-visible::after {
   transform: translateX(3px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dash-section-head > a:hover::after {
+    transform: translateX(3px);
+  }
 }
 .ref-teaser .ref-teaser-go {
   transition: transform 150ms var(--mvt-courbe);
 }
-.ref-teaser:hover .ref-teaser-go,
 .ref-teaser:focus-visible .ref-teaser-go {
   transform: translateX(3px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-teaser:hover .ref-teaser-go {
+    transform: translateX(3px);
+  }
 }
 
 /* ================================================================== */
@@ -427,11 +435,17 @@ button.catalogue-add > * {
   stroke-dasharray: 14;
   stroke-dashoffset: 14;
 }
-button.catalogue-add.is-ajoute,
-button.catalogue-add.is-ajoute:hover:not(:disabled) {
+button.catalogue-add.is-ajoute {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.catalogue-add.is-ajoute:hover:not(:disabled) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
 }
 .catalogue-add.is-ajoute > .catalogue-add-signe {
   opacity: 0;

@@ -46,8 +46,10 @@ button.primary {
     inset 0 1px 0 #ffffff14,
     0 1px 2px #0002;
 }
-button.primary:hover {
-  background: #1b1b1b;
+@media (hover: hover) and (pointer: fine) {
+  button.primary:hover {
+    background: #1b1b1b;
+  }
 }
 h1 {
   font-size: 24px;
@@ -579,10 +581,10 @@ details[open] > summary {
 }
 .wide-dialog {
   width: 1050px;
-  max-height: 92vh;
+  max-height: 92dvh;
 }
 .preview-scroll {
-  max-height: 65vh;
+  max-height: 65dvh;
   overflow: auto;
   border: 1px solid #eee;
   border-radius: 8px;
@@ -636,9 +638,13 @@ details[open] > summary {
   background: #fff;
   text-align: left;
 }
-.email-suggestions button:hover,
 .email-suggestions button:focus-visible {
   background: #f3f3f3;
+}
+@media (hover: hover) and (pointer: fine) {
+  .email-suggestions button:hover {
+    background: #f3f3f3;
+  }
 }
 .email-suggestions button:last-child {
   border-bottom: 0;
@@ -718,8 +724,10 @@ details[open] > summary {
   font-size: 10px;
   margin-top: 4px;
 }
-.quote-table tbody tr:hover {
-  background: #fafafa;
+@media (hover: hover) and (pointer: fine) {
+  .quote-table tbody tr:hover {
+    background: #fafafa;
+  }
 }
 .quote-table td:nth-child(4),
 .quote-table th:nth-child(4) {
@@ -1002,10 +1010,15 @@ details[open] > summary {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.lot-summary a:hover,
 .lot-summary a:focus-visible {
   background: #f3f3f3;
   border-color: #303030;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lot-summary a:hover {
+    background: #f3f3f3;
+    border-color: #303030;
+  }
 }
 .lot-summary small {
   color: #616161;

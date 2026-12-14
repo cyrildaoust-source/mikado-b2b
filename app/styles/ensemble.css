@@ -46,5 +46,7 @@
 @import "./langue.css";
 /* Problème à la livraison et devis perdu (14/12/2026). */
 @import "./suivi-apres-vente.css";
+/* Mobile natif : toucher, survol, encoche et champs sur téléphone et tablette (14/12/2026). */
+@import "./mobile-natif.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

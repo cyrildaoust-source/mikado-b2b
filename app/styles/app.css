@@ -19,8 +19,10 @@ a {
   color: #2463a5;
   text-decoration: none;
 }
-a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration: underline;
+  }
 }
 button,
 input,
@@ -37,8 +39,10 @@ button {
   cursor: pointer;
   font-weight: 550;
 }
-button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  background: #f6f6f6;
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+    background: #f6f6f6;
+  }
 }
 button:disabled {
   opacity: 0.5;
@@ -240,8 +244,10 @@ h3 {
   background: transparent;
   border-color: transparent;
 }
-.sectionfield input:hover {
-  border-color: #ccc;
+@media (hover: hover) and (pointer: fine) {
+  .sectionfield input:hover {
+    border-color: #ccc;
+  }
 }
 .item {
   display: grid;
@@ -391,7 +397,7 @@ dialog form > button {
   margin: 0;
 }
 .searchresults {
-  max-height: 50vh;
+  max-height: 50dvh;
   overflow: auto;
   margin: 15px 0;
 }

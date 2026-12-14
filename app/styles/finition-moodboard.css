@@ -212,8 +212,10 @@ button.mood-remove {
   background: transparent;
   box-shadow: none;
 }
-.mood-toolbar button.mood-swatch:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .mood-toolbar button.mood-swatch:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .mood-swatch > span {
   width: 22px;
@@ -221,11 +223,17 @@ button.mood-remove {
   border-radius: var(--radius-pill);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
-.mood-toolbar button.mood-swatch.active,
-.mood-toolbar button.mood-swatch.active:hover:not(:disabled) {
+.mood-toolbar button.mood-swatch.active {
   border: 0;
   background: transparent;
   box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mood-toolbar button.mood-swatch.active:hover:not(:disabled) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
 }
 .mood-swatch.active > span {
   box-shadow:
@@ -477,8 +485,10 @@ button.mood-material {
   text-align: left;
   cursor: grab;
 }
-button.mood-material:hover:not(:disabled) {
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  button.mood-material:hover:not(:disabled) {
+    background: transparent;
+  }
 }
 button.mood-material img,
 .mood-material-color {
@@ -490,10 +500,12 @@ button.mood-material img,
   box-shadow: inset 0 0 0 1px rgba(22, 24, 26, 0.08);
   background: var(--paper);
 }
-button.mood-material:hover:not(:disabled) img,
-button.mood-material:hover:not(:disabled) .mood-material-color {
-  outline: 2px solid var(--brass);
-  outline-offset: 1px;
+@media (hover: hover) and (pointer: fine) {
+  button.mood-material:hover:not(:disabled) img,
+  button.mood-material:hover:not(:disabled) .mood-material-color {
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+  }
 }
 .mood-toolbar input.mood-material-field {
   width: 170px;
@@ -693,9 +705,11 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 .mood-toolbar button.mood-history.danger {
   color: var(--error);
 }
-.mood-toolbar button.mood-history.danger:hover:not(:disabled) {
-  border-color: var(--error);
-  background: var(--error-bg);
+@media (hover: hover) and (pointer: fine) {
+  .mood-toolbar button.mood-history.danger:hover:not(:disabled) {
+    border-color: var(--error);
+    background: var(--error-bg);
+  }
 }
 .mood-toolbar-end > .danger {
   margin-right: 6px;

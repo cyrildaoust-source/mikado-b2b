@@ -8,10 +8,12 @@
   border-color: var(--error);
   color: #fff;
 }
-.modal-actions > button.danger:hover:not(:disabled) {
-  background: var(--error);
-  border-color: var(--error);
-  filter: brightness(0.92);
+@media (hover: hover) and (pointer: fine) {
+  .modal-actions > button.danger:hover:not(:disabled) {
+    background: var(--error);
+    border-color: var(--error);
+    filter: brightness(0.92);
+  }
 }
 /* Les fenêtres courtes (archiver, corbeille, nouvelle pièce) n'ont pas
    besoin d'un pied collant ni d'un grand vide au-dessus. */
@@ -276,9 +278,11 @@ p.email-suggestions {
   background: var(--surface);
   box-shadow: var(--shadow-control);
 }
-.section-toolbar > div > button.text-button:hover:not(:disabled) {
-  background: var(--paper);
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .section-toolbar > div > button.text-button:hover:not(:disabled) {
+    background: var(--paper);
+    border-color: var(--line-hover);
+  }
 }
 /* Champs d'une prestation sur téléphone : deux par rang */
 @container devis (max-width: 520px) {
@@ -296,7 +300,7 @@ p.email-suggestions {
 /* Recherche de produit ou de client : la fenêtre reste en haut pendant que
    les résultats arrivent, au lieu de sauter verticalement à chaque frappe. */
 dialog:has(> .picker-search) {
-  margin-top: max(16px, 8vh);
+  margin-top: max(16px, 8svh);
 }
 
 /* Livraison : deux formules à taux fixe (26/11/2026). */

@@ -67,9 +67,11 @@ body:has(.mbe) {
   font-size: var(--t-body);
   text-decoration: none;
 }
-.mbe .mbe-back:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-back:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .mbe .mbe-title {
   display: grid;
@@ -195,16 +197,25 @@ body:has(.mbe) {
   color: var(--ink-2);
   font-weight: 400;
 }
-.mbe .mbe-rooms button:hover:not(.active) {
-  background: transparent;
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-rooms button:hover:not(.active) {
+    background: transparent;
+    color: var(--ink);
+  }
 }
-.mbe .mbe-rooms button.active,
-.mbe .mbe-rooms button.active:hover {
+.mbe .mbe-rooms button.active {
   border-bottom-color: var(--brass);
   background: transparent;
   color: var(--ink);
   font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-rooms button.active:hover {
+    border-bottom-color: var(--brass);
+    background: transparent;
+    color: var(--ink);
+    font-weight: 500;
+  }
 }
 
 /* ——— Corps : planche et bibliothèque ——— */
@@ -288,9 +299,11 @@ body:has(.mbe) {
   color: var(--ink-3);
   transform: translateY(-50%);
 }
-.mbe button.mbe-library-edge:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-library-edge:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .mbe button.mbe-library-edge:focus-visible {
   box-shadow: var(--focus);
@@ -367,8 +380,10 @@ body:has(.mbe) {
   background: var(--surface);
   cursor: pointer;
 }
-.mbe .mbe-toolbar label.mbe-color-field:hover {
-  border-color: var(--ink-3);
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-toolbar label.mbe-color-field:hover {
+    border-color: var(--ink-3);
+  }
 }
 .mbe .mbe-toolbar label.mbe-color-field:focus-within {
   box-shadow: var(--focus);
@@ -480,9 +495,11 @@ body:has(.mbe) {
   padding: 0 12px;
   color: var(--error);
 }
-.mbe button.mbe-remove:hover:not(:disabled) {
-  border-color: var(--error);
-  background: var(--error-bg);
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-remove:hover:not(:disabled) {
+    border-color: var(--error);
+    background: var(--error-bg);
+  }
 }
 .mbe .mbe-more > summary,
 .mbe .mbe-caption > summary {
@@ -811,8 +828,10 @@ body:has(.mbe) {
   padding: 0 16px;
   transition: opacity 0.3s;
 }
-.pro-app .mbe-present-view button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .pro-app .mbe-present-view button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+  }
 }
 .mbe-present-view.idle .mbe-present-bar,
 .mbe-present-view.idle .mbe-present-quit {
@@ -1032,10 +1051,15 @@ body:has(.mbe) {
   background: var(--surface);
   box-shadow: none;
 }
-.mbe button.mbe-page.active,
-.mbe button.mbe-page.active:hover {
+.mbe button.mbe-page.active {
   border-color: var(--mikado, var(--brass));
   box-shadow: 0 0 0 1px var(--mikado, var(--brass));
+}
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-page.active:hover {
+    border-color: var(--mikado, var(--brass));
+    box-shadow: 0 0 0 1px var(--mikado, var(--brass));
+  }
 }
 .mbe .mbe-page-thumb {
   pointer-events: none;
@@ -1125,16 +1149,22 @@ body:has(.mbe) {
   font-weight: 400;
   text-align: left;
 }
-.mbe button.mbe-overview-page:hover:not(:disabled) {
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-overview-page:hover:not(:disabled) {
+    background: transparent;
+  }
 }
 .mbe button.mbe-overview-page .mbe-page-thumb {
   border-radius: var(--radius);
   box-shadow: 0 0 0 1px var(--line);
 }
-.mbe button.mbe-overview-page:hover .mbe-page-thumb,
 .mbe button.mbe-overview-page:focus-visible .mbe-page-thumb {
   box-shadow: 0 0 0 2px var(--mikado, var(--brass));
+}
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-overview-page:hover .mbe-page-thumb {
+    box-shadow: 0 0 0 2px var(--mikado, var(--brass));
+  }
 }
 @media (max-width: 700px) {
   .mbe .mbe-overview {

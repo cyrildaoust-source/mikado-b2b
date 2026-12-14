@@ -10,6 +10,7 @@ import documentCss from "./styles/document.css?url";
 import refonteCss from "./styles/refonte.css?url";
 import proCss from "./styles/pro.css?url";
 import adresseCss from "./styles/adresse.css?url";
+import mobileNatifCss from "./styles/mobile-natif.css?url";
 import verificationCss from "./styles/verification.css?url";
 import formulairesCss from "./styles/formulaires.css?url";
 import {
@@ -47,8 +48,18 @@ export const meta = () => [
 // document.css habille le devis (aperçu), le PDF l'embarque à part.
 const STYLES = {
   pro: [ensembleCss],
-  admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss],
+  admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss, mobileNatifCss],
 };
+
+/**
+ * Écran du téléphone (skill mobile-native) : la page va sous l'encoche et la
+ * barre d'accueil (viewport-fit=cover, mobile-natif.css s'en écarte par
+ * env(safe-area-inset-*)) ; sur Android, le clavier réduit la page au lieu de
+ * la recouvrir. Le zoom reste permis : les champs font 16 px sur écran tactile.
+ * Une seule couleur de barre d'état : l'outil n'a pas de thème sombre, son
+ * bandeau du haut est blanc dans les deux réglages du système.
+ */
+const VIEWPORT = "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   return {
@@ -97,7 +108,9 @@ export default function App() {
     <html lang={lang}>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="viewport" content={VIEWPORT} />
+        <meta name="theme-color" content="#ffffff" />
+        <meta name="color-scheme" content="light" />
         {!pro && (
           <>
             <link rel="preconnect" href="https://cdn.shopify.com/" />
@@ -147,7 +160,9 @@ export function ErrorBoundary() {
     <html lang={lang}>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="viewport" content={VIEWPORT} />
+        <meta name="theme-color" content="#ffffff" />
+        <meta name="color-scheme" content="light" />
         <meta name="robots" content="noindex, nofollow" />
         <title>{missing ? t("Page introuvable") : t("Erreur")} · Mikado Pro</title>
         {STYLES.pro.map((href) => (

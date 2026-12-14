@@ -395,6 +395,9 @@ export default function Cabinet() {
             <input
               name="vat"
               defaultValue={firm.vat}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
               autoFocus={focus === "vat"}
               maxLength={20}
               placeholder={t("BE0123456789")}
@@ -434,6 +437,8 @@ export default function Cabinet() {
             <input
               name="orderNumber"
               defaultValue={firm.orderNumber}
+              autoCorrect="off"
+              spellCheck={false}
               maxLength={30}
             />
           </label>
@@ -465,6 +470,7 @@ export default function Cabinet() {
               <input
                 name="phone"
                 type="tel"
+                autoComplete="tel"
                 defaultValue={firm.phone}
                 maxLength={40}
               />
@@ -474,6 +480,7 @@ export default function Cabinet() {
               <input
                 name="email"
                 type="email"
+                autoComplete="email"
                 defaultValue={firm.email}
                 maxLength={250}
               />
@@ -481,7 +488,16 @@ export default function Cabinet() {
           </div>
           <label>
             <Optional>{t("Site web")}</Optional>
-            <input name="website" defaultValue={firm.website} maxLength={250} />
+            <input
+              name="website"
+              defaultValue={firm.website}
+              maxLength={250}
+              inputMode="url"
+              autoComplete="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
           </label>
           <label>
             <Optional>{t("Lien vers vos conditions de vente")}</Optional>

@@ -12,10 +12,15 @@
   font-weight: 500;
   color: var(--ink-3, #686865); /* constat 51 */
 }
-.pro-nav a.active,
-.pro-nav a:hover {
+.pro-nav a.active {
   color: #fff;
   text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav a:hover {
+    color: #fff;
+    text-decoration: none;
+  }
 }
 .pro-nav .pro-brand {
   color: #fff;
@@ -102,8 +107,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.brand-picker-list label:hover {
-  background: #f4f2ef;
+@media (hover: hover) and (pointer: fine) {
+  .brand-picker-list label:hover {
+    background: #f4f2ef;
+  }
 }
 .brand-picker-list input {
   width: auto;
@@ -126,9 +133,11 @@
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
   transition: box-shadow 0.15s;
 }
-.catalogue-card:hover {
-  text-decoration: none;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-card:hover {
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  }
 }
 .catalogue-photo,
 .product-photo {
@@ -195,7 +204,7 @@
   border-radius: 14px;
   background: #fff;
   padding: 16px;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: auto;
 }
 .quote-panel header {
@@ -361,7 +370,7 @@ label.inline {
 }
 
 .auth-page {
-  min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 20px;
