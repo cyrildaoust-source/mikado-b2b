@@ -17,8 +17,9 @@ import { clientQuote, fromClientQuote } from "../app/domain/client-quote";
 import { applyChoices } from "../app/domain/proposal";
 import { lockPrices, proBilling, publicMerchandise } from "../app/domain/pro";
 import { goods } from "../app/domain/orders";
+import type { Line } from "../app/domain/quote";
 
-const line = (id: string, price: number, extra: object = {}) =>
+const line = (id: string, price: number, extra: Partial<Line> = {}) =>
   lineSchema.parse({
     id,
     name: id,

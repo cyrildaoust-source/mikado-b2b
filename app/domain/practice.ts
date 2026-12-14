@@ -4,6 +4,8 @@
 // Les listes sont ici, une seule fois : le formulaire, l'enregistrement et
 // l'affichage côté équipe s'en servent tous.
 
+import type { FormValue } from "./form-value";
+import type { JsonInput } from "./json-tree";
 import { keysOf } from "./one-of";
 
 export type Choice = readonly [code: string, label: string];
@@ -158,7 +160,7 @@ export const EMPTY_PRACTICE: Practice = {
 const codes = (list: readonly Choice[]) => new Set(list.map(([c]) => c));
 const labelOf = (list: readonly Choice[], code: string) =>
   list.find(([c]) => c === code)?.[1] ?? "";
-const text = (v: unknown, max: number) =>
+const text = (v: FormValue | JsonInput, max: number) =>
   String(v ?? "")
     .replace(/\s+/g, " ")
     .trim()
@@ -177,7 +179,7 @@ export class PracticeError extends Error {
  * Profession donnée à l'inscription ou dans « Ma pratique ». « Autre » exige
  * de préciser ; une valeur inconnue est refusée.
  */
-export function readProfession(code: unknown, other: unknown, required = true) {
+export function readProfession(code: FormValue | JsonInput, other: FormValue | JsonInput, required = true) {
   const profession = text(code, 40);
   const professionOther = profession === "autre" ? text(other, 80) : "";
   if (!profession) {
@@ -205,7 +207,7 @@ export function professionLabel(code: string, other = "") {
 }
 
 /** Pseudo Instagram : « @studio.x », depuis « studio.x », « @studio.x » ou l'adresse du profil. */
-export function normalizeInstagram(raw: unknown) {
+export function normalizeInstagram(raw: FormValue | JsonInput) {
   const v = text(raw, 120);
   if (!v) return "";
   const m = v.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
@@ -229,8 +231,8 @@ export function isInstagram(raw: string) {
  * rien n'est obligatoire sauf la profession.
  */
 export function readPractice(form: {
-  get(k: string): unknown;
-  getAll(k: string): unknown[];
+  get(k: string): FormValue;
+  getAll(k: string): FormValue[];
 }): Practice {
   const one = (k: PracticeKey) => {
     const v = text(form.get(k), 40);

@@ -1,3 +1,4 @@
+import type { FormValue, Received } from "../domain/form-value";
 import { z } from "zod";
 import db from "../db.server";
 import { officeOwnerId } from "./office.server";
@@ -253,7 +254,7 @@ export function firmProblem(f: FirmInput): string | null {
 }
 
 /** Le problème d'une fiche déjà enregistrée, avant toute saisie. */
-export function storedFirmIssue(f: unknown) {
+export function storedFirmIssue(f: Received) {
   const parsed = firmSchema.safeParse(f);
   return parsed.success ? firmIssue(parsed.data) : null;
 }
@@ -279,7 +280,7 @@ export function lockedFields(f: Pick<Firm, "name" | "vat">) {
 
 export async function saveFirm(
   userId: number,
-  raw: unknown,
+  raw: Received,
   {
     lockIdentity = false,
     vatActive,
@@ -388,7 +389,7 @@ export async function getLogo(userId: number) {
 }
 
 /** Constat 14 : seuil d'alerte de marge du bureau, privé, en %. null : aucun. */
-export async function saveMarginAlert(userId: number, raw: unknown) {
+export async function saveMarginAlert(userId: number, raw: FormValue) {
   userId = await officeOwnerId(userId);
   const text = String(raw ?? "").trim().replace(",", ".");
   const value = text === "" ? null : Number(text);

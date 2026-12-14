@@ -1,3 +1,5 @@
+import type { FormValue } from "../domain/form-value";
+import type { JsonInput } from "../domain/json-tree";
 import { sniffImage } from "./firm.server";
 import db from "../db.server";
 import { LIBRARY_MAX_BYTES, libraryHead, type LibraryEntry } from "../domain/library";
@@ -9,12 +11,12 @@ import { ELITIS_IMAGE } from "../domain/elitis";
 
 const MIMES = ["image/jpeg", "image/png", "image/webp"];
 const select = { id: true, maker: true, collection: true, colour: true, width: true, height: true };
-const clean = (s: unknown, max: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const clean = (s: FormValue | JsonInput, max: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** Toute la bibliothèque, sans les photos (servies à part). */
 /** Produit importé, pour le journal : collection et remplacement s'il y en a. */
 type ImportEntry = { product: string; collection?: string; imported: number; replaced?: true };
 
+/** Toute la bibliothèque, sans les photos (servies à part). */
 export async function listLibrary(): Promise<LibraryEntry[]> {
   return db.libraryMaterial.findMany({ select, orderBy: [{ maker: "asc" }, { collection: "asc" }, { colour: "asc" }] });
 }
@@ -36,7 +38,7 @@ export function libraryShelf() {
   });
 }
 
-export async function addLibrary(input: { maker: unknown; collection: unknown; colour: unknown; file: File }) {
+export async function addLibrary(input: { maker: FormValue; collection: FormValue; colour: FormValue; file: File }) {
   const maker = clean(input.maker, 80),
     collection = clean(input.collection, 120),
     colour = clean(input.colour, 60);
@@ -61,7 +63,7 @@ export async function addLibrary(input: { maker: unknown; collection: unknown; c
     : db.libraryMaterial.create({ data, select });
 }
 
-export async function updateLibrary(id: string, input: { maker: unknown; collection: unknown; colour: unknown }) {
+export async function updateLibrary(id: string, input: { maker: FormValue; collection: FormValue; colour: FormValue }) {
   const maker = clean(input.maker, 80),
     collection = clean(input.collection, 120);
   if (!maker || !collection) throw Error("L'éditeur et la collection sont obligatoires.");
@@ -284,7 +286,7 @@ export async function importDedarProduct(slug: string, dry = false) {
     const ids = [...new Set(html.match(/bc-swatch-\d+-[a-f0-9]+/g) || [])];
     const known = new Set(swatches.map((s) => s.src.match(/bc-swatch-\d+-[a-f0-9]+/)?.[0]));
     const other = ids.find((id) => !known.has(id));
-    let trace: unknown = null;
+    let trace: ReturnType<typeof dedarPayloadTrace> | string | null = null;
     try {
       trace = other ? dedarPayloadTrace(html, other) : null;
     } catch (e) {

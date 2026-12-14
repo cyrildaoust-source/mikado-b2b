@@ -19,9 +19,10 @@ import {
   quoteFeedbacks,
   sendFeedback,
 } from "../../app/services/feedback.server";
+import type { Line } from "../../app/domain/quote";
 
 const shop = `orders-${Date.now()}.local`;
-const line = (id: string, price: number, extra: object = {}) =>
+const line = (id: string, price: number, extra: Partial<Line> = {}) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price, ...extra });
 
 function state(): QuoteState {

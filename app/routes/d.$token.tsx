@@ -246,8 +246,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
 }
 
+type ActionResult = NonNullable<ReturnType<typeof useActionData<typeof clientAction>>>;
+
 /** Réponse à l'envoi des remarques (et non à l'acceptation). */
-const isFeedback = (r: object) =>
+const isFeedback = (r: ActionResult) =>
   "feedback" in r || ("intent" in r && r.intent === "feedback");
 
 export default function SharedQuote() {

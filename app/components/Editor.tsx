@@ -391,7 +391,7 @@ export default function Editor({
     } else if (autoSent.current === s) {
       draft.saved();
       setError("");
-    } else if (typeof autosave.data.version === "number") {
+    } else if (autosave.data.version !== undefined) {
       // La saisie a continué pendant l'envoi : la suite part de la version enregistrée.
       draft.rebase(autosave.data.version);
       setError("");

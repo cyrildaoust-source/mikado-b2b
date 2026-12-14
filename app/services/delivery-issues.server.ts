@@ -1,3 +1,4 @@
+import type { FormValue } from "../domain/form-value";
 import db from "../db.server";
 import {
   ISSUE_LIMIT,
@@ -88,7 +89,7 @@ export async function isOrdered(quoteId: number) {
   return !!q && (q.status === "converted" || q.decisions.length > 0);
 }
 
-async function readPhoto(file: unknown) {
+async function readPhoto(file: FormValue) {
   if (!(file instanceof File) || !file.size) return null;
   if (file.size > ISSUE_PHOTO_MAX_BYTES)
     throw new IssueRefused("La photo dépasse 4 Mo.");
@@ -103,7 +104,7 @@ export async function reportIssue(
   quoteId: number,
   userId: number | null,
   input: { kind: IssueKind; product: string; description: string },
-  file: unknown,
+  file: FormValue,
   actor?: string | null,
 ) {
   if (!(await isOrdered(quoteId)))

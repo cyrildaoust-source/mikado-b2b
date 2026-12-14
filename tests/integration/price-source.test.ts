@@ -9,13 +9,14 @@ import { demoProducts } from "../../app/services/catalog.server";
 import { PriceUnverified, verifyCataloguePrices } from "../../app/services/price-source.server";
 import { orderDirect } from "../../app/services/decision.server";
 import { saveFirm } from "../../app/services/firm.server";
+import type { Line } from "../../app/domain/quote";
 
 // Audit, constat 66 : même variante, prix source annoncé juste, à 1 € ou
 // absent. Le serveur retrouve le prix du catalogue ou refuse.
 const shop = `price-${Date.now()}.local`;
 const v = demoProducts[0].productVariants[0];
 
-function state(source: number | null, extra: object = {}): QuoteState {
+function state(source: number | null, extra: Partial<Line> = {}): QuoteState {
   const s = emptyQuote();
   s.client = "Client fictif";
   s.groups = [

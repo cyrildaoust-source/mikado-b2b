@@ -110,7 +110,7 @@ export function useDraft(
     if (!reversible) setUndo(null);
     setState((s) => {
       if (reversible) setUndo(s);
-      return repriceExtras(typeof next === "function" ? next(s) : next);
+      return repriceExtras(next instanceof Function ? next(s) : next);
     });
     setDirty(true);
   }

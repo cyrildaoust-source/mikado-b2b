@@ -1,3 +1,4 @@
+import type { FormValue } from "./form-value";
 /**
  * Problème à la livraison (Cyril, 14/12/2026, d'après l'étude de marché
  * prescripteurs : « qui gère la casse ? ») : l'architecte, vendeur auprès de
@@ -33,14 +34,14 @@ export const issueKindLabel = (k: string) =>
 export const issueStatusLabel = (k: string) =>
   ISSUE_STATUSES.find((x) => x.key === k)?.label ?? "Signalé";
 
-const clean = (v: unknown, max: number) =>
+const clean = (v: FormValue, max: number) =>
   String(v ?? "")
     .replace(/\r\n/g, "\n")
     .trim()
     .slice(0, max);
 
 /** Signalement lu dans le formulaire ; une erreur lisible sinon. */
-export function readIssue(form: { get(name: string): unknown }):
+export function readIssue(form: { get(name: string): FormValue }):
   | { kind: IssueKind; product: string; description: string }
   | { error: string } {
   const kind = ISSUE_KINDS.find((k) => k.key === String(form.get("kind") ?? ""))?.key;
@@ -56,7 +57,7 @@ export function readIssue(form: { get(name: string): unknown }):
 }
 
 /** Suivi posé par Mikado Deco : statut et réponse à l'architecte. */
-export function readIssueUpdate(form: { get(name: string): unknown }):
+export function readIssueUpdate(form: { get(name: string): FormValue }):
   | { status: IssueStatus; response: string }
   | { error: string } {
   const status = ISSUE_STATUSES.find((s) => s.key === String(form.get("status") ?? ""))?.key;

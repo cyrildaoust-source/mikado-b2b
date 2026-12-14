@@ -6,15 +6,13 @@
  * alternative comme n'importe quel produit. Les commandes et Shopify reçoivent
  * chaque produit du lot comme une ligne à part.
  */
-type Lotish = { qty: number; discount?: number; parts?: Part[] };
 type Part = { qty: number; discount?: number };
 
 /** Lignes effectives d'un choix : la ligne elle-même, ou les produits du lot
  *  multipliés par la quantité du lot, à la remise du lot. */
-export function expandLine<L extends Lotish>(l: L): Omit<L, "parts">[] {
+export function expandLine<P extends Part>(l: P & { parts?: P[] }): P[] {
   if (!l.parts?.length) return [l];
-  // SAFETY: les produits d'un lot ont les champs d'une ligne, sans parts.
-  return (l.parts as unknown as Omit<L, "parts">[]).map((p) => ({
+  return l.parts.map((p) => ({
     ...p,
     qty: p.qty * l.qty,
     discount: l.discount,

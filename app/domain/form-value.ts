@@ -22,3 +22,6 @@ export function lineText(v: FormValue | JsonInput, max: number): string {
 
 /** Champs d'un formulaire reçu, ou relus de la charge JSON qui l'a gardé. */
 export type FormFields = Readonly<Record<string, FormValue | Json>>;
+
+/** Ce qu'une route reçoit avant son schéma : champ de formulaire, champs, ou JSON. */
+export type Received = FormValue | JsonInput | FormFields;

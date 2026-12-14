@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { decodeJson, listOf } from "../domain/json-tree";
 /**
  * Constat 49 : sélection de variantes pour un projet, gardée dans ce
  * navigateur. Chaque entrée fige ce qu'on a vu (photo, référence, dimensions,
@@ -18,18 +20,36 @@ export type Picked = {
   addedAt: string;
 };
 
+const kept = z.string().catch("");
+/** Entrée gardée : l'identifiant de variante est exigé, un autre champ illisible prend sa valeur vide. */
+const pickedSchema = z.object({
+  variantId: z.string(),
+  productId: kept,
+  vendor: kept,
+  title: kept,
+  finish: kept,
+  sku: kept,
+  price: z.number().catch(0),
+  image: kept,
+  dimensions: kept,
+  lead: kept,
+  addedAt: kept,
+});
+
 const KEY = "mikado-selection-v1";
 export const SELECTION_MAX = 30;
 
 export function readSelection(): Picked[] {
+  let raw: string | null;
   try {
-    const raw = JSON.parse(window.localStorage.getItem(KEY) || "[]");
-    return Array.isArray(raw)
-      ? /* SAFETY: raw vient d'être vérifié comme tableau ; chaque entrée est filtrée ensuite. */ (raw as Picked[]).filter((p) => p && typeof p.variantId === "string")
-      : [];
+    raw = window.localStorage.getItem(KEY);
   } catch {
     return [];
   }
+  return (listOf(decodeJson(raw || "[]")) ?? []).flatMap((x) => {
+    const p = pickedSchema.safeParse(x);
+    return p.success ? [p.data] : [];
+  });
 }
 
 /** Rend false si le navigateur refuse l'écriture : l'écran le dit. */

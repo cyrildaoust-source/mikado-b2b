@@ -2,6 +2,8 @@
 // l'appareil (tous les onglets), 7 jours au plus ; une copie partie d'une
 // version dépassée n'écrase jamais rien : elle se compare et se récupère
 // dans un nouveau devis.
+import { z } from "zod";
+import { decodeJson } from "./json-tree";
 import { quoteSchema, type QuoteState } from "./quote";
 
 export const DRAFT_PREFIX = "mikado-draft:";
@@ -10,15 +12,18 @@ export const DRAFT_TTL = 7 * 24 * 3600 * 1000;
 export type DraftEntry = { version: number; savedAt: number; state: QuoteState };
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
+/** Brouillon gardé : version et date en nombres, devis conforme au schéma. */
+const entrySchema = z.object({ version: z.number(), savedAt: z.number(), state: quoteSchema });
+
 export function readEntry(store: Store | null, key: string): DraftEntry | null {
+  let raw: string | null;
   try {
-    const r = JSON.parse(store?.getItem(key) || "null");
-    if (!r || typeof r.version !== "number" || typeof r.savedAt !== "number") return null;
-    const p = quoteSchema.safeParse(r.state);
-    return p.success ? { version: r.version, savedAt: r.savedAt, state: p.data } : null;
+    raw = store?.getItem(key) ?? null;
   } catch {
     return null;
   }
+  const p = entrySchema.safeParse(decodeJson(raw || "null"));
+  return p.success ? p.data : null;
 }
 
 /** false quand l'appareil refuse la copie (stockage plein, navigation privée). */

@@ -1,3 +1,4 @@
+import type { Received } from "../domain/form-value";
 import { Prisma } from "@prisma/client";
 import { canDeclareLoss, type LossReason } from "../domain/loss";
 import db from "../db.server";
@@ -236,7 +237,7 @@ export async function saveQuote(
   shop: string,
   id: number,
   version: number,
-  raw: unknown,
+  raw: Received,
   forceRevision = false,
 ) {
   // Deuxième lecture : la livraison en % se recalcule sur les montants marqués.

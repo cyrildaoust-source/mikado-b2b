@@ -226,7 +226,7 @@ export function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
     variants: p.variantsCount?.count ?? 1,
     leadTime: leadTimeLabel(p.leadTime?.value, p.vendor),
     sparePart: isSparePart(p),
-    stock: typeof p.totalInventory === "number" ? p.totalInventory : null,
+    stock: p.totalInventory ?? null,
   };
 }
 

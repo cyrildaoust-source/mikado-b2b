@@ -1,4 +1,5 @@
-import type { FormFields } from "../domain/form-value";
+import type { FormFields, FormValue } from "../domain/form-value";
+import type { JsonInput } from "../domain/json-tree";
 import { randomBytes, randomInt } from "node:crypto";
 import { orderAddressFields } from "../domain/order-address";
 import db from "../db.server";
@@ -187,7 +188,7 @@ export async function pendingCode(shareId: number, now = new Date()) {
  */
 export async function confirmWithCode(
   token: string,
-  rawCode: unknown,
+  rawCode: FormValue | JsonInput,
   meta: { ip?: string; agent?: string } = {},
 ) {
   const share = await resolveShare(token, false);

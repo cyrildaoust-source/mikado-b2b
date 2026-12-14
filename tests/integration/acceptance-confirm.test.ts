@@ -21,6 +21,7 @@ import {
   signDecision,
   signPreview,
 } from "../../app/services/decision.server";
+import type { FormFields } from "../../app/domain/form-value";
 
 // Constat 23, puis test complet du 14/12/2026 : l'accord ferme se signe sur la
 // proposition avec un code à 6 chiffres envoyé à l'adresse du client.
@@ -68,7 +69,7 @@ async function setup(email?: string) {
   return { u, q, token };
 }
 
-const form = (extra: object = {}) => ({
+const form = (extra: FormFields = {}) => ({
   firstName: "Anne",
   lastName: "Dupont",
   terms: "on",

@@ -261,7 +261,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
-  useEffect(() => setCanShare(typeof navigator.share === "function"), []);
+  useEffect(() => setCanShare("share" in navigator), []);
   const message = `Bonjour, je travaille avec Mikado Pro pour mes projets : un catalogue de plus de 50 marques, des prix pro et des devis à notre nom. Voici mon lien pour demander ton accès : ${link}`;
   const subject = `${first ? `${first} t'invite` : "Invitation"} sur ${APP_NAME}`;
   return (

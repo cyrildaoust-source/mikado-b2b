@@ -52,7 +52,7 @@ export function canMove(from: string, to: string) {
   return isOneOf(nextStatuses(from), to);
 }
 
-export function isStatus(s: unknown): s is SampleStatus {
+export function isStatus(s: FormValue): s is SampleStatus {
   return isOneOf(SAMPLE_STATUSES, s);
 }
 

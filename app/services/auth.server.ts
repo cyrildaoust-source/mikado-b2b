@@ -166,7 +166,7 @@ export async function currentUser(
 ): Promise<SessionUser | null> {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const id = session.get("userId");
-  if (typeof id !== "number") return null;
+  if (id === undefined) return null;
   const user = await db.user.findUnique({ where: { id } });
   if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
     return null;
@@ -203,11 +203,11 @@ export function architectEmailOf(adminEmail: string) {
  * valable ? Désactivé, déconnecté partout ou remplacé : la session tombe.
  */
 async function adminBehind(
-  adminId: unknown,
-  version: unknown,
+  adminId: number | undefined,
+  version: number | undefined,
   architect: { email: string },
 ) {
-  if (typeof adminId !== "number") return false;
+  if (adminId === undefined) return false;
   const a = await db.user.findUnique({ where: { id: adminId } });
   return (
     !!a &&
@@ -275,7 +275,7 @@ export async function switchToAdmin(request: Request) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const adminId = session.get("admin");
   const user = await currentUser(request);
-  if (!user?.fromAdmin || typeof adminId !== "number")
+  if (!user?.fromAdmin || adminId === undefined)
     throw new Response("Aucune administration à retrouver", { status: 403 });
   session.set("userId", adminId);
   session.set("v", session.get("av") ?? 0);

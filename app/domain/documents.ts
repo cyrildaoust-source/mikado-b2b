@@ -155,7 +155,7 @@ export function optionsQuery(kind: DocumentKind, o: DocumentOptions): string {
   for (const k of m.options) {
     const v = o[k];
     if (v === m.defaults[k]) continue;
-    p.set(k, typeof v === "boolean" ? (v ? "1" : "0") : v);
+    p.set(k, v === true ? "1" : v === false ? "0" : v);
   }
   return p.toString();
 }

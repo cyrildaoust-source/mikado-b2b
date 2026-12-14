@@ -1,3 +1,4 @@
+import type { Received } from "../domain/form-value";
 import { sniffImage } from "./firm.server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -48,7 +49,7 @@ export async function getMood(quoteId: number): Promise<MoodState> {
   return parsed.success ? parsed.data : { boards: [] };
 }
 
-export async function saveMood(quoteId: number, raw: unknown) {
+export async function saveMood(quoteId: number, raw: Received) {
   const state = moodSchema.parse(raw);
   // Une photo ajoutée doit appartenir à ce devis.
   const uploads = new Set(

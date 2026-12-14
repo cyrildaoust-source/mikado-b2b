@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs } from "react-router";
-import { applyMailEvent, verifyResendSignature } from "../services/mail-events.server";
+import { applyMailEvent, mailEventSchema, verifyResendSignature } from "../services/mail-events.server";
 
 /** Événements de remise Resend (constat 91). Signature obligatoire. */
 export async function action({ request }: ActionFunctionArgs) {
@@ -13,8 +13,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch {
     return new Response(null, { status: 400 });
   }
-  // SAFETY: la signature Svix vient d'être vérifiée : l'événement suit le format de Resend.
-  const result = await applyMailEvent(event as Parameters<typeof applyMailEvent>[0]);
+  const result = await applyMailEvent(mailEventSchema.parse(event));
   return Response.json({ result });
 }
 

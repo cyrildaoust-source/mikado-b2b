@@ -1,3 +1,4 @@
+import { rawText } from "../domain/form-value";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { skipRevalidateWhenOffline } from "../lib/offline";
@@ -831,8 +832,7 @@ export function ErrorBoundary() {
   const error = useRouteError();
   if (
     isRouteErrorResponse(error) &&
-    typeof error.data === "string" &&
-    error.data.includes("<")
+    rawText(error.data)?.includes("<")
   )
     // Les réponses d'authentification Shopify portent du HTML à exécuter.
     return boundary.error(error);
@@ -856,9 +856,8 @@ function ErrorPage({ error }: { error: unknown }) {
       });
   }, [track, status]);
   const detail =
-    isRouteErrorResponse(error) && typeof error.data === "string"
-      ? error.data
-      : "";
+    (isRouteErrorResponse(error) ? rawText(error.data) : null) ??
+      "";
   const title =
     status === 404
       ? t("Page introuvable")

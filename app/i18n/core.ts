@@ -18,6 +18,7 @@ export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = "fr";
 
 const maybeLang = z.enum(LANGS).optional().catch(undefined);
+const textSchema = z.string();
 /**
  * Langues que porte la donnée d'une page : `lang` (racine, langue du
  * visiteur) et `docLang` (page qui impose la sienne). Absente ou inconnue :
@@ -40,10 +41,10 @@ const MONEY_INTL: Record<Lang, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-IE"
 
 export { DICTIONARIES };
 
-export function isLang(v: unknown): v is Lang {
+export function isLang(v: string | null | undefined): v is Lang {
   return isOneOf(LANGS, v);
 }
-export function asLang(v: unknown, fallback: Lang = DEFAULT_LANG): Lang {
+export function asLang(v: string | null | undefined, fallback: Lang = DEFAULT_LANG): Lang {
   return isLang(v) ? v : fallback;
 }
 
@@ -59,7 +60,8 @@ function fill(lang: Lang, text: string, vars?: Vars) {
   return text.replace(/\{(\w+)\}/g, (all, k: string) => {
     if (!(k in vars)) return all;
     const v = vars[k];
-    return typeof v === "string" ? translateValue(lang, v) : String(v);
+    const text = textSchema.safeParse(v);
+    return text.success ? translateValue(lang, text.data) : String(v);
   });
 }
 

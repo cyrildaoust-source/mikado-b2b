@@ -1,3 +1,4 @@
+import { rawText } from "../domain/form-value";
 import { screenIntl } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
@@ -953,8 +954,7 @@ export function ErrorBoundary() {
   // Réponse d'authentification Shopify (HTML) : traitée par la page parente.
   if (
     isRouteErrorResponse(error) &&
-    typeof error.data === "string" &&
-    error.data.includes("<")
+    rawText(error.data)?.includes("<")
   )
     throw error;
   const id =
@@ -963,9 +963,8 @@ export function ErrorBoundary() {
       : location.pathname.split("/").pop() || "";
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const detail =
-    isRouteErrorResponse(error) && typeof error.data === "string"
-      ? error.data
-      : "Cette fiche n'a pas pu s'afficher.";
+    (isRouteErrorResponse(error) ? rawText(error.data) : null) ??
+      "Cette fiche n'a pas pu s'afficher.";
   return (
     <main className="workspace error-page">
       <div className="error-card">

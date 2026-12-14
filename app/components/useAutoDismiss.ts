@@ -13,8 +13,8 @@ export const SORTIE_MS = 120;
  * bandeau : `<div {...pause}>`. Avant de le retirer, ils y posent
  * `data-sortie` le temps de son fondu de sortie.
  */
-export function useAutoDismiss(
-  token: unknown,
+export function useAutoDismiss<T>(
+  token: T,
   onDismiss: () => void,
   ms = UNDO_MS,
 ) {
