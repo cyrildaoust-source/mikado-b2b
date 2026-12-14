@@ -24,12 +24,29 @@ export function readCatalogueWidth(cookie: string | null | undefined): number | 
 
 /** Largeur bornée : le catalogue entre son minimum et ce que le devis lui laisse. */
 export function clampCatalogueWidth(px: number, workspace: number): number {
-  const max = Math.max(CATALOGUE_MIN, workspace - QUOTE_MIN);
-  return Math.round(Math.min(Math.max(px, CATALOGUE_MIN), max));
+  const { min, max } = catalogueBounds(workspace);
+  return Math.round(Math.min(Math.max(px, min), max));
 }
 
 /** Cookie à poser côté navigateur ; null l'efface (retour à la largeur par défaut). */
 export function catalogueWidthCookie(px: number | null): string {
   const base = `${CATALOGUE_WIDTH_COOKIE}=${px ?? ""}; Path=/app; SameSite=Lax`;
   return px === null ? `${base}; Max-Age=0` : `${base}; Max-Age=31536000`;
+}
+
+/** Bornes du catalogue pour une largeur d'espace de travail donnée. */
+export function catalogueBounds(workspace: number): { min: number; max: number } {
+  return { min: CATALOGUE_MIN, max: Math.max(CATALOGUE_MIN, workspace - QUOTE_MIN) };
+}
+
+/**
+ * Pendant le glissé, au-delà d'une borne, la séparation résiste au lieu de
+ * s'arrêter net : elle avance de moins en moins, jamais plus de `limit` px.
+ * Au lâcher, elle revient à la borne.
+ */
+export function rubberBand(px: number, min: number, max: number, limit = 48): number {
+  const pull = (over: number) => limit * (1 - 1 / ((over * 0.55) / limit + 1));
+  if (px < min) return min - pull(min - px);
+  if (px > max) return max + pull(px - max);
+  return px;
 }

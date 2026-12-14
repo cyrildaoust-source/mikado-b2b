@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useT } from "../../i18n/react";
 import {
   CATALOGUE_BIG_STEP,
+  catalogueBounds,
+  rubberBand,
   CATALOGUE_MIN,
   CATALOGUE_STEP,
   QUOTE_MIN,
@@ -12,8 +14,14 @@ import {
 /**
  * Séparation entre le catalogue et le devis (Cyril, 14/12/2026) : on la
  * glisse à gauche ou à droite, ou on la déplace aux flèches du clavier.
- * Double-clic : retour à la largeur par défaut. Pendant le glissé, seule une
- * variable CSS change : la page ne se redessine pas à chaque mouvement.
+ * Double-clic : retour à la largeur par défaut.
+ *
+ * Pendant le glissé, seules la colonne de la grille et la position de la
+ * poignée changent, une fois par image, en style direct sur ces deux
+ * éléments. La variable --catalogue-w, héritée par tout le catalogue et tout
+ * le devis, n'est écrite qu'au lâcher : l'écrire à chaque mouvement
+ * recalculait les styles de toute la page (relevé de la PR 258, skill
+ * gestures). Au-delà d'une borne, la séparation résiste, puis revient.
  */
 export function PaneDivider({
   workspace,
@@ -22,7 +30,7 @@ export function PaneDivider({
 }) {
   const { t } = useT();
   const [percent, setPercent] = useState<number | null>(null);
-  const drag = useRef<{ x: number; width: number } | null>(null);
+  const drag = useRef<{ x: number; width: number; px: number; frame: number } | null>(null);
 
   const paneWidth = () =>
     workspace.current
@@ -68,23 +76,51 @@ export function PaneDivider({
         if (e.button !== 0) return;
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, width: paneWidth() };
+        const width = paneWidth();
+        drag.current = { x: e.clientX, width, px: width, frame: 0 };
+        workspace.current?.classList.remove("is-settling");
         workspace.current?.classList.add("is-resizing");
       }}
       onPointerMove={(e) => {
-        if (!drag.current) return;
-        apply(drag.current.width + e.clientX - drag.current.x);
+        const d = drag.current,
+          ws = workspace.current;
+        if (!d || !ws) return;
+        const { min, max } = catalogueBounds(ws.clientWidth);
+        d.px = rubberBand(d.width + e.clientX - d.x, min, max);
+        const handle = e.currentTarget;
+        // Un seul changement par image affichée, même à 240 événements/s.
+        if (!d.frame)
+          d.frame = requestAnimationFrame(() => {
+            d.frame = 0;
+            ws.style.gridTemplateColumns = `${d.px}px minmax(0, 1fr)`;
+            handle.style.left = `${d.px}px`;
+          });
       }}
       onPointerUp={(e) => {
-        if (!drag.current) return;
-        const w = apply(drag.current.width + e.clientX - drag.current.x);
+        const d = drag.current;
+        if (!d) return;
+        cancelAnimationFrame(d.frame);
         drag.current = null;
-        workspace.current?.classList.remove("is-resizing");
+        const ws = workspace.current;
+        if (!ws) return;
+        ws.classList.remove("is-resizing");
+        // Retour à la borne s'il le faut, puis la largeur passe à la variable,
+        // une seule fois.
+        ws.classList.add("is-settling");
+        const w = apply(d.px);
+        ws.style.removeProperty("grid-template-columns");
+        e.currentTarget.style.removeProperty("left");
+        window.setTimeout(() => ws.classList.remove("is-settling"), 220);
         keep(w);
       }}
-      onPointerCancel={() => {
+      onPointerCancel={(e) => {
+        const d = drag.current;
+        if (d) cancelAnimationFrame(d.frame);
         drag.current = null;
-        workspace.current?.classList.remove("is-resizing");
+        const ws = workspace.current;
+        ws?.classList.remove("is-resizing");
+        ws?.style.removeProperty("grid-template-columns");
+        e.currentTarget.style.removeProperty("left");
       }}
       onDoubleClick={() => {
         workspace.current?.style.removeProperty("--catalogue-w");
