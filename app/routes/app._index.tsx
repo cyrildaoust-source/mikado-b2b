@@ -10,14 +10,16 @@ import {
   ownerScope,
 } from "../services/context.server";
 import { loadDashboard } from "../services/dashboard.server";
-import {
-  acceptedHistory,
-  architectStatus,
-  listClasses,
-} from "../services/classes.server";
-import { loyaltyStatus } from "../domain/dashboard";
+import { architectStatus } from "../services/classes.server";
 import { firstName } from "../domain/dashboard";
 import { DashboardView } from "../components/dashboard/Dashboard";
+import { AdminHome } from "../components/dashboard/AdminHome";
+import {
+  adminKpis,
+  adminTodos,
+  purchaseOrdersUrl,
+  toReceive,
+} from "../services/admin-home.server";
 import Quotes, { loader as quotesLoader, action } from "./app.devis";
 import { pageTitle } from "../domain/brand";
 import { firmMissing, getFirm } from "../services/firm.server";
@@ -45,18 +47,33 @@ export async function loader(args: LoaderFunctionArgs) {
   if (c.embedded)
     return { kind: "list" as const, ...(await quotesLoader(args)) };
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
+  // Équipe (audit du 14/12/2026, constat 3) : chiffres et file « À faire »,
+  // sans carte de fidélité.
+  if (c.user?.role === "admin") {
+    const dashboard = await loadDashboard(c.shop, ownerScope(c), c.admin, c.demo);
+    const [issues, supplier, kpis] = await Promise.all([
+      openIssues(c.shop).catch(() => []),
+      loadSupplier(c.demo, dashboard).catch(
+        () => ({ state: "error" }) as const,
+      ),
+      adminKpis(c.shop, dashboard.counts.sent),
+    ]);
+    return {
+      kind: "admin" as const,
+      kpis,
+      todos: await adminTodos(dashboard, issues),
+      receive: toReceive(supplier),
+      receiveUrl: purchaseOrdersUrl(),
+    };
+  }
   const url = new URL(args.request.url);
   const who = url.searchParams.get("qui");
   // Quatre lectures indépendantes : lancées ensemble, la page attend la plus
   // longue et non leur somme.
   const [dashboard, tier, firm, feed] = await Promise.all([
     loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),
-    // Classe et remise : pour une architecte, et en démo pour voir le bloc.
-    architect
-      ? architectStatus(c.shop, architect.id)
-      : c.demo
-        ? demoStatus(c.shop)
-        : null,
+    // Classe et remise : pour une architecte seulement.
+    architect ? architectStatus(c.shop, architect.id) : null,
     // Audit du 07/12/2026 : le PDF demandait la fiche du bureau au dernier
     // moment. L'accueil dit dès l'arrivée ce qui manque.
     architect && canCreateQuotes(c) && !c.demo ? getFirm(architect.id) : null,
@@ -77,7 +94,7 @@ export async function loader(args: LoaderFunctionArgs) {
     dashboard,
     tier,
     name: c.demo ? "" : firstName(c.user?.name),
-    admin: c.user?.role === "admin",
+    admin: false,
     canQuote: canCreateQuotes(c),
     demo: c.demo,
     firmMissing: firm ? firmMissing(firm) : [],
@@ -94,11 +111,10 @@ export async function loader(args: LoaderFunctionArgs) {
     // Compte Mikado Studio : pas de parrainage entre comptes de la boutique.
     house: Boolean(c.user?.team),
     feed,
-    // Commandes fournisseurs (Cyril, 13/12/2026) : l'équipe seule.
-    supplier:
-      c.user?.role === "admin" ? await loadSupplier(c.demo, dashboard) : null,
-    // Problèmes à la livraison pas encore réglés (14/12/2026) : l'équipe seule.
-    issues: c.user?.role === "admin" ? await openIssues(c.shop).catch(() => []) : [],
+    // Commandes fournisseurs et problèmes à la livraison : l'équipe seule,
+    // sur son propre accueil (AdminHome).
+    supplier: null,
+    issues: [],
   };
 }
 
@@ -134,21 +150,20 @@ async function loadSupplier(
   };
 }
 
-/** Démo : les classes de la base locale, avec le chiffre de tous les devis. */
-async function demoStatus(shop: string) {
-  const classes = await listClasses();
-  if (!classes.length) return null;
-  const now = new Date();
-  const all = [
-    ...(await acceptedHistory(shop, null, now, true)).values(),
-  ].flat();
-  return loyaltyStatus(classes, null, all, null, now);
-}
-
 export default function Home() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   if (data.kind === "list") return <Quotes />;
+  if (data.kind === "admin")
+    return (
+      <AdminHome
+        kpis={data.kpis}
+        todos={data.todos}
+        receive={data.receive}
+        receiveUrl={data.receiveUrl}
+        error={result && "error" in result ? result.error : undefined}
+      />
+    );
   return (
     <DashboardView
       data={data.dashboard}

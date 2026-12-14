@@ -8,22 +8,25 @@ import { adminJournal } from "../services/journal.server";
 import { JOURNAL_DAYS } from "../domain/journal";
 import { Journal } from "../components/activity/Journal";
 import { models3dUsage } from "../services/models3d-usage.server";
+import { activityTrends } from "../services/admin-home.server";
+import { Sparkline } from "../components/Sparkline";
 
 export const meta = () => [{ title: pageTitle("Activité") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  const [overview, journal, models3d] = await Promise.all([
+  const [overview, journal, models3d, trends] = await Promise.all([
     activityOverview(c.shop),
     adminJournal(c.shop),
     models3dUsage(c.shop, WINDOW_DAYS),
+    activityTrends(c.shop),
   ]);
-  return { ...overview, journal: journal.entries, models3d };
+  return { ...overview, journal: journal.entries, models3d, trends };
 }
 
 export default function Activity() {
-  const { rows, funnel: steps, totals, journal, losses, models3d } = useLoaderData<typeof loader>();
+  const { rows, funnel: steps, totals, journal, losses, models3d, trends } = useLoaderData<typeof loader>();
   const active = rows.filter((r) => r.active);
   const retired = rows.filter((r) => !r.active);
   return (
@@ -31,52 +34,40 @@ export default function Activity() {
       <header className="list-header">
         <div>
           <h1>Activité</h1>
-          <p>
-            Ce que font les architectes dans l'outil : connexions, temps passé,
-            étapes franchies et où elles s'arrêtent. Chiffres des {WINDOW_DAYS}{" "}
-            derniers jours. L'équipe Mikado Deco n'est pas suivie.
-          </p>
+          <p>Architectes, {WINDOW_DAYS} derniers jours.</p>
         </div>
       </header>
 
-      <div className="dash-stats activity-stats">
+      {/* Constat 19 : une courbe sur 12 semaines sous chaque chiffre. */}
+      <div className="dash-stats activity-stats admin-trend-stats">
         <div className="dash-stat">
           <span>Architectes venues</span>
           <strong>
             {totals.seen}
             <em> / {totals.accounts}</em>
           </strong>
-          <small>au moins une visite en {WINDOW_DAYS} jours</small>
+          <Sparkline values={trends.seen} label="Par semaine, 12 semaines" />
         </div>
         <div className="dash-stat">
           <span>Visites</span>
           <strong>{totals.visits}</strong>
-          <small>
-            {totals.visits
-              ? `${duration(totals.time / totals.visits)} en moyenne`
-              : "aucune visite"}
-          </small>
+          <Sparkline values={trends.visits} label="Par semaine, 12 semaines" />
         </div>
         <div className="dash-stat">
           <span>Temps passé</span>
           <strong>{totals.time ? duration(totals.time) : "0 min"}</strong>
-          <small>toutes architectes</small>
+          <Sparkline values={trends.time} label="Par semaine, 12 semaines" />
         </div>
         <div className="dash-stat">
-          <span>Devis</span>
+          <span>Devis créés</span>
           <strong>{totals.quotes}</strong>
-          <small>créés par les architectes</small>
+          <Sparkline values={trends.quotes} label="Par semaine, 12 semaines" />
         </div>
       </div>
 
       <section className="list-card dash-section" aria-labelledby="act-journal">
         <div className="dash-section-head">
           <h2 id="act-journal">Fil d'activité</h2>
-          <p className="muted">
-            Tout ce qui s'est passé ces {JOURNAL_DAYS} derniers jours, pour tous
-            les comptes : devis, liens client, ouvertures, retours,
-            acceptations, signatures, facturation. Un clic ouvre le devis.
-          </p>
         </div>
         <Journal
           entries={journal}
@@ -87,27 +78,27 @@ export default function Activity() {
       <section className="list-card dash-section" aria-labelledby="act-funnel">
         <div className="dash-section-head">
           <h2 id="act-funnel">Parcours</h2>
-          <p className="muted">
-            Combien d'architectes ont franchi chaque étape. La chute entre deux
-            barres montre où elles s'arrêtent.
-          </p>
         </div>
-        <ol className="activity-funnel">
+        {/* Constat 19 : barres horizontales ; la part perdue depuis l'étape
+            précédente est hachurée. */}
+        <ol className="admin-funnel">
           {steps.map((s, i) => {
-            const share = totals.accounts ? s.count / totals.accounts : 0;
-            const drop = i > 0 ? steps[i - 1].count - s.count : 0;
+            const pct = (n: number) =>
+              totals.accounts ? Math.round((n / totals.accounts) * 100) : 0;
+            const drop = i > 0 ? Math.max(0, steps[i - 1].count - s.count) : 0;
             return (
               <li key={s.key}>
-                <span className="activity-funnel-label">{s.label}</span>
-                <span className="activity-funnel-track" aria-hidden="true">
-                  <span style={{ width: `${Math.round(share * 100)}%` }} />
+                <span className="admin-funnel-label">{s.label}</span>
+                <span className="admin-funnel-bar" aria-hidden="true">
+                  <span className="admin-funnel-kept" style={{ width: `${pct(s.count)}%` }} />
+                  {drop > 0 && (
+                    <span className="admin-funnel-lost" style={{ width: `${pct(drop)}%` }} />
+                  )}
                 </span>
-                <span className="activity-funnel-count">
+                <span className="admin-funnel-count">
                   {s.count}
                   <span className="muted"> / {totals.accounts}</span>
-                </span>
-                <span className="activity-funnel-drop">
-                  {drop > 0 ? `${drop} s'arrête${drop > 1 ? "nt" : ""} ici` : ""}
+                  {drop > 0 && <span className="admin-funnel-drop"> −{drop}</span>}
                 </span>
               </li>
             );
@@ -117,26 +108,16 @@ export default function Activity() {
 
       <section className="list-card dash-section" aria-labelledby="act-models">
         <div className="dash-section-head">
-          <h2 id="act-models">Modèles 3D</h2>
-          <p className="muted">
-            Ouvertures du bouton « Ouvrir dans pCon » et demandes de fichiers
-            3D, ces {WINDOW_DAYS} derniers jours. Ces chiffres diront si une
-            licence pCon reliée au devis vaut la peine.
-          </p>
+          <h2 id="act-models">pCon et fichiers 3D</h2>
         </div>
         <div className="dash-stats activity-stats">
           <div className="dash-stat">
             <span>Ouvertures pCon</span>
             <strong>{models3d.pconOpens}</strong>
-            <small>
-              par {models3d.pconArchitects} architecte
-              {models3d.pconArchitects > 1 ? "s" : ""}
-            </small>
           </div>
           <div className="dash-stat">
             <span>Demandes de fichiers</span>
             <strong>{models3d.requests}</strong>
-            <small>envoyées à la boutique</small>
           </div>
         </div>
         {models3d.pconByVendor.length > 0 && (
@@ -147,69 +128,59 @@ export default function Activity() {
         )}
       </section>
 
-      <section className="list-card dash-section" aria-labelledby="act-losses">
-        <div className="dash-section-head">
-          <h2 id="act-losses">Devis perdus et leurs motifs</h2>
-          <p className="muted">
-            Le motif que l'architecte choisit en archivant un devis qui n'a pas
-            abouti. Depuis le début : {losses.all.total} devis perdu
-            {losses.all.total > 1 ? "s" : ""}, dont {losses.recent.total} ces{" "}
-            {WINDOW_DAYS} derniers jours. Un devis archivé en « simple
-            rangement » n'est pas compté.
-          </p>
-        </div>
-        {losses.all.total ? (
-          <>
-            <ol className="activity-funnel loss-funnel">
-              {losses.all.reasons.map((r) => (
-                <li key={r.key}>
-                  <span className="activity-funnel-label">{r.label}</span>
-                  <span className="activity-funnel-track" aria-hidden="true">
-                    <span style={{ width: `${Math.round(r.share * 100)}%` }} />
-                  </span>
-                  <span className="activity-funnel-count">
-                    {r.count}
-                    <span className="muted"> / {losses.all.total}</span>
-                  </span>
-                  <span className="activity-funnel-drop">
-                    {r.count ? `${Math.round(r.share * 100)} %` : ""}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <table className="dash-table loss-table">
-              <thead>
-                <tr>
-                  <th>Devis</th>
-                  <th>Architecte</th>
-                  <th>Motif</th>
-                  <th>Le</th>
+      {losses.all.total > 0 && (
+        <section className="list-card dash-section" aria-labelledby="act-losses">
+          <div className="dash-section-head">
+            <h2 id="act-losses">Devis perdus</h2>
+            <p className="muted">
+              {losses.all.total} au total · {losses.recent.total} en {WINDOW_DAYS} jours
+            </p>
+          </div>
+          <ol className="activity-funnel loss-funnel">
+            {losses.all.reasons.map((r) => (
+              <li key={r.key}>
+                <span className="activity-funnel-label">{r.label}</span>
+                <span className="activity-funnel-track" aria-hidden="true">
+                  <span style={{ width: `${Math.round(r.share * 100)}%` }} />
+                </span>
+                <span className="activity-funnel-count">
+                  {r.count}
+                  <span className="muted"> / {losses.all.total}</span>
+                </span>
+                <span className="activity-funnel-drop">
+                  {r.count ? `${Math.round(r.share * 100)} %` : ""}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <table className="dash-table loss-table">
+            <thead>
+              <tr>
+                <th>Devis</th>
+                <th>Architecte</th>
+                <th>Motif</th>
+                <th>Le</th>
+              </tr>
+            </thead>
+            <tbody>
+              {losses.latest.map((l) => (
+                <tr key={l.id}>
+                  <td data-label="Devis">
+                    <Link to={`/app/quotes/${l.id}`}>{l.number || l.title}</Link>
+                    {l.number && <small>{l.title}</small>}
+                  </td>
+                  <td data-label="Architecte">{l.owner}</td>
+                  <td data-label="Motif">
+                    {l.reason}
+                    {l.note && <small>« {l.note} »</small>}
+                  </td>
+                  <td data-label="Le" className="dash-num">{seen(l.at)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {losses.latest.map((l) => (
-                  <tr key={l.id}>
-                    <td data-label="Devis">
-                      <Link to={`/app/quotes/${l.id}`}>{l.number || l.title}</Link>
-                      {l.number && <small>{l.title}</small>}
-                    </td>
-                    <td data-label="Architecte">{l.owner}</td>
-                    <td data-label="Motif">
-                      {l.reason}
-                      {l.note && <small>« {l.note} »</small>}
-                    </td>
-                    <td data-label="Le" className="dash-num">{seen(l.at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        ) : (
-          <p className="dash-empty">
-            Aucun devis perdu déclaré pour l'instant.
-          </p>
-        )}
-      </section>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="list-card dash-section" aria-labelledby="act-people">
         <div className="dash-section-head">
