@@ -24,7 +24,18 @@ export function AddressSearch({
   autoFocus,
   autoComplete = "address-line1",
   placeholder = "Commencez à taper l’adresse",
+  endpoint = "/app/adresses",
+  country = "",
+  required,
+  dataAttrs,
 }: {
+  /** Adresse du service de suggestions : l'outil, ou la page client (/d/…/adresses). */
+  endpoint?: string;
+  /** Pays choisi (code ISO) : les suggestions se limitent à ce pays. */
+  country?: string;
+  required?: boolean;
+  /** Messages du contrôle de formulaire (data-requis…). */
+  dataAttrs?: Record<string, string>;
   value: string;
   onChange: (v: string) => void;
   onPick: (a: PlaceAddress) => void;
@@ -64,8 +75,8 @@ export function AddressSearch({
       abort.current = ctl;
       setBusy(true);
       try {
-        const qs = new URLSearchParams({ q, s: session.current });
-        const res = await fetch(`/app/adresses?${qs}`, { signal: ctl.signal });
+        const qs = new URLSearchParams({ q, s: session.current, pays: country });
+        const res = await fetch(`${endpoint}?${qs}`, { signal: ctl.signal });
         const data = await res.json();
         if (data.enabled === false) enabled.current = false;
         setItems(data.suggestions ?? []);
@@ -92,7 +103,7 @@ export function AddressSearch({
     onChange(s.main);
     try {
       const qs = new URLSearchParams({ id: s.id, s: session.current });
-      const res = await fetch(`/app/adresses?${qs}`);
+      const res = await fetch(`${endpoint}?${qs}`);
       const data = await res.json();
       if (data.address) onPick(data.address);
       else setError(data.error ?? "Adresse introuvable, complétez-la à la main.");
@@ -114,6 +125,8 @@ export function AddressSearch({
         autoComplete={autoComplete}
         placeholder={placeholder}
         maxLength={150}
+        required={required}
+        {...dataAttrs}
         role="combobox"
         aria-expanded={showList}
         aria-controls={listId}

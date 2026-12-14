@@ -1,6 +1,6 @@
 import { hasDeliveryAddress, type QuoteState } from "./quote";
 import { normalizePostalCode, postalCodeValid } from "./postal-address";
-import { PHONE_MESSAGE, ZIP_MESSAGE } from "./form-messages";
+import { PHONE_MESSAGE, ZIP_MESSAGE, phoneValid } from "./form-messages";
 
 /**
  * Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis
@@ -76,8 +76,13 @@ export function readOrderAddress(raw: Record<string, unknown>): OrderAddress {
       "Indiquez la commune de livraison, comme Uccle.",
       f.city,
     );
-  if (a.phone && a.phone.replace(/\D/g, "").length < 8)
-    throw new OrderAddressError(PHONE_MESSAGE, f.phone);
+  // Téléphone obligatoire : le transporteur appelle avant de livrer (14/12/2026).
+  if (!a.phone)
+    throw new OrderAddressError(
+      "Indiquez un numéro de téléphone : le livreur vous appelle avant de passer.",
+      f.phone,
+    );
+  if (!phoneValid(a.phone)) throw new OrderAddressError(PHONE_MESSAGE, f.phone);
   return a;
 }
 

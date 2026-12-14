@@ -36,6 +36,7 @@ test("devis payé : archiver puis restaurer ne rouvre pas le brouillon", async (
     shipZip: "1180",
     shipCity: "Uccle",
     shipCountry: "BE",
+    shipPhone: "0470 12 34 56",
   };
   const seal = (await directOrderPreview(shop, q.id, 1, u.id))!.seal;
   const d = await orderDirect(shop, q.id, 1, me, { ...order, seal });

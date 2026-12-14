@@ -11,6 +11,7 @@ test("adresse à la commande : chaque champ refusé nomme le champ à corriger",
     shipZip: "1180",
     shipCity: "Uccle",
     shipCountry: "BE",
+    shipPhone: "0470 12 34 56",
   };
   assert.deepEqual(readOrderAddress(ok), {
     address1: "Avenue Brugmann 12",
@@ -18,7 +19,7 @@ test("adresse à la commande : chaque champ refusé nomme le champ à corriger",
     zip: "1180",
     city: "Uccle",
     countryCode: "BE",
-    phone: "",
+    phone: "0470 12 34 56",
   });
   const field = (raw: Record<string, unknown>) => {
     try {
@@ -34,6 +35,13 @@ test("adresse à la commande : chaque champ refusé nomme le champ à corriger",
   assert.equal(field({ ...ok, shipZip: "118" }), "shipZip");
   assert.equal(field({ ...ok, shipCity: "" }), "shipCity");
   assert.equal(field({ ...ok, shipPhone: "0470" }), "shipPhone");
+  // Test complet du 14/12/2026 : le livreur appelle, le téléphone est requis.
+  assert.equal(field({ ...ok, shipPhone: "" }), "shipPhone");
+  assert.equal(field({ ...ok, shipPhone: "+32 470 12 34 56" }), "");
+  assert.equal(field({ ...ok, shipPhone: "+33 6 12 34 56 78" }), "");
+  assert.equal(field({ ...ok, shipPhone: "0470 12 34 56 7" }), "shipPhone");
+  assert.equal(field({ ...ok, shipPhone: "+32 470 12" }), "shipPhone");
+  assert.equal(field({ ...ok, shipPhone: "appelez-moi" }), "shipPhone");
   assert.equal(field({ ...ok, shipPhone: "0470 12 34 56" }), "");
 });
 

@@ -16,7 +16,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const id = url.searchParams.get("id");
   try {
     if (id) return Response.json({ enabled: true, address: await placeAddress(id, session) });
-    const suggestions = await suggestAddresses(url.searchParams.get("q") || "", session);
+    const region = (url.searchParams.get("pays") || "").toLowerCase();
+    const suggestions = await suggestAddresses(url.searchParams.get("q") || "", session, region);
     return Response.json({ enabled: true, suggestions });
   } catch (e) {
     return Response.json(

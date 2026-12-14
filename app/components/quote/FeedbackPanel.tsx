@@ -49,9 +49,9 @@ export function FeedbackPanel({
             <li key={c}>{c}</li>
           ))}
         </ul>
-      ) : (
+      ) : fb.choosable ? (
         <p className="muted">{t("Garde la composition proposée.")}</p>
-      )}
+      ) : null}
       {apply && fb.changes.length > 0 && (
         <f.Form method="post">
           <input type="hidden" name="version" value={version} />

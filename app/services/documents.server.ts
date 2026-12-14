@@ -62,7 +62,7 @@ export async function documentSource(shop: string, id: number, version: number):
   // Adresse donnée à la commande (13/12/2026) : documents de livraison et
   // bons fournisseurs la reprennent quand la révision n'en avait pas.
   const ordered = await db.quoteDecision.findFirst({
-    where: { revisionId: r.id, status: { not: "reopened" }, deliveryAddress: { not: null } },
+    where: { revisionId: r.id, status: { notIn: ["reopened", "cancelled"] }, deliveryAddress: { not: null } },
     select: { deliveryAddress: true },
   });
   const state = withOrderAddress(quoteSchema.parse(JSON.parse(r.state)), ordered?.deliveryAddress);

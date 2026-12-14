@@ -90,7 +90,7 @@ export async function architectQuotes(shop: string, userId: number) {
     take: 50,
     include: {
       conversion: { select: { status: true } },
-      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },

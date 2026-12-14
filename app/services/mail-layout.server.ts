@@ -23,7 +23,9 @@ export type MailBlock =
   /** Action principale : un seul bouton par e-mail. */
   | { kind: "button"; label: string; href: string }
   /** Petite note sous le bouton. */
-  | { kind: "note"; text: string };
+  | { kind: "note"; text: string }
+  /** Code à recopier (signature, 14/12/2026) : gros chiffres espacés. */
+  | { kind: "code"; code: string };
 
 export type MailContent = {
   /** Langue du message (attribut lang du HTML) ; le français par défaut. */
@@ -69,6 +71,8 @@ export function escapeHtml(s: string) {
     .replace(/'/g, "&#39;");
 }
 /** Échappe, garde les retours à la ligne et colle « », : ? ! à leur mot. */
+/** Texte écrit par une personne : ses retours à la ligne sont gardés. */
+const lines = (s: string) => html(s).replace(/\r?\n/g, "<br>");
 const html = (s: string) =>
   escapeHtml(s)
     .replace(/« /g, "«&nbsp;")
@@ -83,9 +87,9 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
   const follows = b.kind === "rows" && prev?.kind === "list";
   switch (b.kind) {
     case "text":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:18px;font:15px/1.6 ${FONT};color:${BODY};">${html(b.text)}</td></tr>`;
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:18px;font:15px/1.6 ${FONT};color:${BODY};">${lines(b.text)}</td></tr>`;
     case "quote":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-left:2px solid ${MIKADO};padding:2px 0 2px 18px;font:17px/1.55 ${FONT};color:${INK};">${html(b.text)}${
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-left:2px solid ${MIKADO};padding:2px 0 2px 18px;font:17px/1.55 ${FONT};color:${INK};">${lines(b.text)}${
         b.by
           ? `<div style="padding-top:8px;font:13px/1.4 ${FONT};color:${MUTE};">${html(b.by)}</div>`
           : ""
@@ -110,6 +114,8 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
       return `<tr><td class="mk-pad" style="${pad}padding-top:4px;padding-bottom:22px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MIKADO}" style="border-radius:999px;background:${MIKADO};"><a href="${escapeHtml(b.href)}" target="_blank" style="display:inline-block;padding:13px 26px;font:600 14px/1.2 ${FONT};color:#ffffff;text-decoration:none;border-radius:999px;">${html(b.label)}</a></td></tr></table></td></tr>`;
     case "note":
       return `<tr><td class="mk-pad" style="${pad}padding-bottom:22px;font:13.5px/1.55 ${FONT};color:${MUTE};">${html(b.text)}</td></tr>`;
+    case "code":
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:14px 22px;border:1px solid ${LINE};border-radius:10px;font:600 32px/1 ${FONT};letter-spacing:0.28em;color:${INK};">${escapeHtml(b.code)}</td></tr></table></td></tr>`;
   }
 }
 
@@ -148,6 +154,7 @@ export function renderMailText(c: MailContent): string {
     else if (b.kind === "rows") out.push(...b.rows.map((r) => `${r.label} : ${r.value}`), "");
     else if (b.kind === "list") out.push(...b.items.map((i) => `- ${i}`), "");
     else if (b.kind === "button") out.push(`${b.label} :`, b.href, "");
+    else if (b.kind === "code") out.push(b.code, "");
   }
   out.push("—", c.sender ? [c.sender.name, c.sender.email].filter(Boolean).join(" · ") : FOOTER);
   return out.join("\n");
