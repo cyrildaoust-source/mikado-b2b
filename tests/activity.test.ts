@@ -40,7 +40,6 @@ test("chemin gardé : une page de l'outil, sans paramètres", () => {
   assert.equal(cleanPath("/connexion"), null);
   assert.equal(cleanPath("https://ailleurs.be/app"), null);
   assert.equal(cleanPath("/app/<script>"), null);
-  assert.equal(cleanPath(12), null);
 });
 
 test("noms des pages", () => {

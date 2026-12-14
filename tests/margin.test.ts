@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyQuote, lineSchema, setDeliveryFee, type QuoteState } from "../app/domain/quote";
+import { emptyQuote, lineSchema, setDeliveryFee, type Line, type QuoteState } from "../app/domain/quote";
 import { lineMargin, marginWarning, projectMargin } from "../app/domain/margin";
 
 // 1 000 € HTVA au catalogue (1 210 € TVAC).
-const sofa = (extra: Record<string, unknown> = {}) =>
+const sofa = (extra: Partial<Line> = {}) =>
   lineSchema.parse({
     id: "a", name: "Canapé", qty: 1, price: 100000, discount: 0, vatRate: 21,
     sourcePrice: 121000, sourceIncludesTax: true, sourceVatRate: 21, ...extra,

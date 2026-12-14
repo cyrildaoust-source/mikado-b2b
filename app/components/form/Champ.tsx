@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useT } from "../../i18n/react";
 import { asLang, translate } from "../../i18n/core";
 import { phoneValid } from "../../domain/form-messages";
@@ -23,6 +24,11 @@ import {
  * Le libellé et l'aide sont hors du <label> : le lecteur d'écran annonce le
  * nom du champ, puis l'aide et l'erreur comme description.
  */
+/** Props que Champ lit et pose sur le contrôle qu'il entoure. */
+type ControleProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
+
+const texte = z.string();
+
 export function Champ({
   label,
   requis = false,
@@ -38,17 +44,17 @@ export function Champ({
   aide?: ReactNode;
   erreur?: string;
   className?: string;
-  children: ReactElement<Record<string, unknown>>;
+  children: ReactElement<ControleProps>;
 }) {
   const auto = useId();
   // Libellé, aide et erreur en français dans le code : traduits ici, pour
   // tous les formulaires (13/12/2026).
   const { t } = useT();
-  const tr = (v: ReactNode) => (typeof v === "string" ? t(v) : v);
-  const id =
-    // SAFETY: Champ n'entoure que des contrôles de formulaire, dont la prop id est une chaîne ou absente.
-    (children.props.id as string | undefined) ??
-    `champ${auto.replace(/:/g, "")}`;
+  const tr = (v: ReactNode) => {
+    const text = texte.safeParse(v);
+    return text.success ? t(text.data) : v;
+  };
+  const id = children.props.id ?? `champ${auto.replace(/:/g, "")}`;
   const aideId = `${id}-aide`;
   const erreurId = `${id}-erreur`;
   const decrit = [erreur ? erreurId : "", aide ? aideId : ""]
@@ -88,7 +94,7 @@ export type ErreurChamp = { error: string; field?: string };
 
 type Controle = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-const estControle = (e: unknown): e is Controle =>
+const estControle = (e: EventTarget): e is Controle =>
   e instanceof HTMLInputElement ||
   e instanceof HTMLSelectElement ||
   e instanceof HTMLTextAreaElement;

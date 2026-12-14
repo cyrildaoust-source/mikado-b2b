@@ -1,10 +1,11 @@
+import type { JsonInput, JsonInputObject } from "../domain/json-tree";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 export type OdooRpc = <T>(
   model: string,
   method: string,
-  args: unknown[],
-  kwargs?: Record<string, unknown>,
+  args: readonly JsonInput[],
+  kwargs?: JsonInputObject,
 ) => Promise<T>;
 export function odooConfigured() {
   return [

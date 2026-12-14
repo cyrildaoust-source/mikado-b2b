@@ -1,3 +1,4 @@
+import type { FormFields } from "../domain/form-value";
 import { z } from "zod";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
@@ -126,7 +127,7 @@ async function ownerOnly(userId: number) {
  * lien n'est envoyé qu'à son adresse (constat 63) : si l'e-mail ne part pas,
  * l'invitant renvoie l'invitation.
  */
-export async function inviteColleague(userId: number, raw: Record<string, unknown>) {
+export async function inviteColleague(userId: number, raw: FormFields) {
   const owner = await ownerOnly(userId);
   const input = colleagueSchema.parse(raw);
   const email = normalizeEmail(input.email);

@@ -1,3 +1,4 @@
+import type { JsonInputObject } from "../domain/json-tree";
 import { shopifyTimeout, type Admin } from "./shopify-api.server";
 import type { PurchaseOrder } from "../domain/supplier-orders";
 
@@ -102,7 +103,7 @@ class AccessDenied extends Error {}
 
 async function page(
   admin: Admin,
-  variables: Record<string, unknown>,
+  variables: JsonInputObject,
 ): Promise<Page> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const res = await Promise.race([

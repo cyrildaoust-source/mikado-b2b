@@ -1,3 +1,4 @@
+import { rawText, type FormFields } from "../domain/form-value";
 import { redirect } from "react-router";
 import { requestLang } from "../i18n/lang.server";
 import { ZodError } from "zod";
@@ -35,17 +36,19 @@ export type SignupResult =
   | { error: string; field?: string; values?: Record<string, string> };
 
 /** Champ de l'inscription à qui revient une erreur de contrôle. */
-function fieldOf(path: readonly PropertyKey[], form: Record<string, unknown>) {
+function fieldOf(path: readonly PropertyKey[], form: FormFields) {
   const k = String(path[0] ?? "");
   if (k === "name") return String(form.firstName ?? "").trim() ? "lastName" : "firstName";
   return ["firm", "email", "vat", "phone", "web"].includes(k) ? k : undefined;
 }
 
 /** Réponses renvoyées avec une erreur : rien n'est à retaper (sauf le piège). */
-function kept(form: Record<string, unknown>) {
+function kept(form: FormFields) {
   const out: Record<string, string> = {};
-  for (const k of ["firstName", "lastName", "profession", "professionOther", "firm", "vat", "email", "phone", "web", "terms"])
-    if (typeof form[k] === "string") out[k] = String(form[k]).slice(0, 300);
+  for (const k of ["firstName", "lastName", "profession", "professionOther", "firm", "vat", "email", "phone", "web", "terms"]) {
+    const v = rawText(form[k]);
+    if (v !== null) out[k] = v.slice(0, 300);
+  }
   return out;
 }
 

@@ -1,3 +1,4 @@
+import type { JsonInputObject } from "../../domain/json-tree";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { z } from "zod";
@@ -62,7 +63,7 @@ class ApiError extends Error {
   }
 }
 
-async function api(id: string, body: Record<string, unknown> | FormData) {
+async function api(id: string, body: JsonInputObject | FormData) {
   const isForm = body instanceof FormData;
   const res = await fetch(`/app/carnets/${id}/api`, {
     method: "POST",

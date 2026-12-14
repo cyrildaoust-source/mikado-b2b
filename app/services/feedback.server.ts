@@ -1,3 +1,4 @@
+import type { FormFields } from "../domain/form-value";
 import { formatMoney, translator } from "../i18n/core";
 import { z } from "zod";
 import { quoteRecipient } from "./recipient.server";
@@ -48,7 +49,7 @@ export const feedbackSchema = z.object({
 
 export async function sendFeedback(
   token: string,
-  raw: Record<string, unknown>,
+  raw: FormFields,
 ) {
   const share = await resolveShare(token, false);
   if (share.status !== "open")

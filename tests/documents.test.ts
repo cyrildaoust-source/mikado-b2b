@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { emptyQuote, lineSchema, setDeliveryFee, type QuoteState } from "../app/domain/quote";
+import { emptyQuote, lineSchema, setDeliveryFee, type Line, type QuoteState } from "../app/domain/quote";
 import {
   DOCUMENT_MODELS,
   coverPhotos,
@@ -21,7 +21,7 @@ import { SupplierDocument } from "../app/components/documents/SupplierDocument";
 import { InspirationDocument } from "../app/components/documents/InspirationDocument";
 
 const img = (n: string) => `https://cdn.shopify.com/s/files/${n}.jpg`;
-const l = (id: string, name: string, extra: Record<string, unknown> = {}) =>
+const l = (id: string, name: string, extra: Partial<Line> = {}) =>
   lineSchema.parse({
     id, name, qty: 2, price: 100000, discount: 10, vatRate: 21, sku: `SKU-${id}`, vendor: "Artek",
     image: img(id), detail: "<p>Bouleau <strong>massif</strong>&nbsp;cintré.</p>", variantId: "gid://shopify/ProductVariant/1",

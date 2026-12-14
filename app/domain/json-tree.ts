@@ -47,3 +47,17 @@ export function childrenOf(v: Json | undefined): Json[] {
   const object = objectOf(v);
   return object ? Object.values(object) : [];
 }
+
+/**
+ * Valeur à envoyer en JSON (variables GraphQL, corps de requête) : un champ
+ * undefined y est permis, JSON.stringify l'omet.
+ */
+export type JsonInput =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | readonly JsonInput[]
+  | { readonly [key: string]: JsonInput };
+export type JsonInputObject = { readonly [key: string]: JsonInput };

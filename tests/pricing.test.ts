@@ -1,3 +1,4 @@
+import type { JsonInputObject } from "../app/domain/json-tree";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -178,7 +179,7 @@ test("la préparation Shopify absorbe un écart d’arrondi dans la livraison", 
     presentmentMoney: { amount: (value / 100).toFixed(2), currencyCode: "EUR" },
   });
   const admin = {
-    graphql: async (query: string, options?: { variables?: Record<string, unknown> }) => {
+    graphql: async (query: string, options?: { variables?: JsonInputObject }) => {
       if (query.includes("shop {"))
         return Response.json({
           data: {

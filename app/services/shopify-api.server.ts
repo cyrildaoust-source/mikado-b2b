@@ -1,3 +1,4 @@
+import type { JsonInputObject } from "../domain/json-tree";
 import { z } from "zod";
 import { memo } from "./memo.server";
 import { operations } from "./operations";
@@ -18,7 +19,7 @@ import {
 export type Admin = {
   graphql: (
     query: string,
-    options?: { variables?: Record<string, unknown> },
+    options?: { variables?: JsonInputObject },
   ) => Promise<Response>;
 };
 export class ShopifyRejected extends Error {
@@ -108,7 +109,7 @@ const throttled = (
 export async function gql<T>(
   admin: Admin,
   query: string,
-  variables: Record<string, unknown> = {},
+  variables: JsonInputObject = {},
 ): Promise<T> {
   // Seau de points Shopify vide : il se remplit en une ou deux secondes.
   let response: Response | null = null,

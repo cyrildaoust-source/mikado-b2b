@@ -1,5 +1,6 @@
+import { z } from "zod";
 import db from "../db.server";
-import { decodeJson, listOf, objectOf } from "../domain/json-tree";
+import { decodeJson, listOf, objectOf, type Json } from "../domain/json-tree";
 import { lossCounts, lossLabel } from "../domain/loss";
 import type { SessionUser } from "./auth.server";
 import {
@@ -29,12 +30,18 @@ export const tracked = (user: SessionUser | null) =>
 
 export type Ping = { kind: "page" | "beat" | "error"; path: string; detail?: string };
 
+/** Signal de l'onglet : le code d'erreur peut venir en texte ou en nombre. */
+const pingSchema = z.object({
+  kind: z.enum(["page", "beat", "error"]),
+  path: z.string(),
+  detail: z.union([z.string(), z.number()]).optional().catch(undefined),
+});
+
 /** Lit le signal envoyé par l'onglet ; null s'il est mal formé. */
-export function readPing(body: unknown): Ping | null {
-  if (!body || typeof body !== "object") return null;
-  // SAFETY: body vient d'être vérifié comme objet non nul.
-  const b = body as Record<string, unknown>;
-  if (b.kind !== "page" && b.kind !== "beat" && b.kind !== "error") return null;
+export function readPing(body: Json | null): Ping | null {
+  const parsed = pingSchema.safeParse(body);
+  if (!parsed.success) return null;
+  const b = parsed.data;
   const path = cleanPath(b.path);
   if (!path) return null;
   const detail =

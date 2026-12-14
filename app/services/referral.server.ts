@@ -1,3 +1,4 @@
+import type { FormFields } from "../domain/form-value";
 import { isInstagram, professionLabel, readProfession } from "../domain/practice";
 import { seedPractice } from "./practice.server";
 import { TERMS_VERSION } from "../domain/legal";
@@ -424,7 +425,7 @@ export type RequestOutcome =
  */
 export async function createReferralRequest(
   referrer: { id: number; name: string } | null,
-  raw: Record<string, unknown>,
+  raw: FormFields,
   ip: string,
   /** Langue du formulaire : celle des réponses au demandeur. */
   lang: Lang = "fr",
