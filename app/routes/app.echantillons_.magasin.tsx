@@ -1,4 +1,3 @@
-import { HAY } from "../domain/hay-samples";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -13,7 +12,11 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { canCreateQuotes, context } from "../services/context.server";
+import {
+  canCreateQuotes,
+  context,
+  isMikadoDesk,
+} from "../services/context.server";
 import { pageTitle } from "../domain/brand";
 import { allVendors } from "../services/catalog.server";
 import { cached } from "../services/read-cache.server";
@@ -31,15 +34,15 @@ import {
 } from "../services/sample-stock.server";
 import {
   byFamily,
-  KVADRAT,
   KIND_LABELS,
+  mergeStock,
   norm,
   parseChecked,
   parseKind,
   parseStockInput,
-  PRIORITY_VENDORS,
-  stockKey,
   STOCK_KINDS,
+  stockKey,
+  stockVendors,
   thumbUrl,
   type Proposal,
   type StockKind,
@@ -55,26 +58,12 @@ import { StockBrowser } from "../components/samples/StockBrowser";
 
 export const meta = () => [{ title: pageTitle("Échantillons au magasin") }];
 
-const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
-  c.user?.role === "admin" && !canCreateQuotes(c);
-
-/** Marques prioritaires d'abord (Linie Design, Vitra, Kvadrat), puis l'ordre alphabétique. */
-function orderVendors(vendors: string[]) {
-  const rank = (v: string) => {
-    const i = PRIORITY_VENDORS.findIndex((p) => norm(p) === norm(v));
-    return i < 0 ? PRIORITY_VENDORS.length : i;
-  };
-  return [...vendors].sort(
-    (a, b) => rank(a) - rank(b) || a.localeCompare(b, "fr"),
-  );
-}
-
 export async function loader({ request }: LoaderFunctionArgs) {
   const t0 = Date.now();
   const c = await context(request);
   const tAuth = Date.now() - t0;
   if (!c.user) throw redirect("/app");
-  const admin = isAdmin(c);
+  const admin = isMikadoDesk(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   if (!admin) {
     const rows = await listStock();
@@ -99,12 +88,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       () => [] as string[],
     ),
   ]);
-  // Kvadrat n'a pas de fiches à son nom : ses tissus sont sur celles des autres.
-  // HAY a sa liste d'échantillons, même sans fiche en ligne.
-  const vendors = orderVendors([
-    ...catalogue,
-    ...[KVADRAT, HAY].filter((x) => !catalogue.some((v) => norm(v) === norm(x))),
-  ]);
+  const vendors = stockVendors(catalogue);
   const asked = url.searchParams.get("marque") || "";
   const vendor = vendors.find((v) => v === asked) || vendors[0] || "";
   const [proposals, stock, counts] = await Promise.all([
@@ -122,41 +106,20 @@ export async function loader({ request }: LoaderFunctionArgs) {
     `[échantillons] ${vendor} auth ${tAuth} ms, total ${Date.now() - t0} ms, uptime ${Math.round(process.uptime())} s`,
   );
   if (c.admin) void warmSamples(c.admin).catch(() => {});
-  const held = new Map(stock.map((r) => [r.key, r]));
-  const shown = new Set(
-    (proposals ?? []).map((p) => stockKey(p.model, p.finish)),
-  );
-  const list = (proposals ?? []).map((p) => {
-    const h = held.get(stockKey(p.model, p.finish));
-    return {
-      ...p,
-      held: !!h,
-      reference: h?.reference ?? "",
-      note: h?.note ?? "",
-    };
-  });
+  const { list, manual } = mergeStock(proposals ?? [], stock);
   return {
     admin: true as const,
     vendors: vendors.map((v) => ({ name: v, count: counts.get(v) ?? 0 })),
     vendor,
     unreadable: proposals === null,
     list,
-    manual: stock
-      .filter((r) => !shown.has(r.key))
-      .map((r) => ({
-        id: r.id,
-        model: r.model,
-        finish: r.finish,
-        kind: parseKind(r.kind),
-        reference: r.reference,
-        note: r.note,
-      })),
+    manual,
   };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
-  if (!isAdmin(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
+  if (!isMikadoDesk(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
   const form = await request.formData();
   const intent = form.get("intent");
   const vendor = String(form.get("vendor") || "");

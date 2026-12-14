@@ -10,7 +10,11 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { canCreateQuotes, context } from "../services/context.server";
+import {
+  canCreateQuotes,
+  context,
+  isMikadoDesk,
+} from "../services/context.server";
 import { pageTitle } from "../domain/brand";
 import { sized } from "../components/catalog/image";
 import {
@@ -44,13 +48,10 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
   { title: pageTitle(translate(langOfMatches(matches), "Échantillons")) },
 ];
 
-const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
-  c.user?.role === "admin" && !canCreateQuotes(c);
-
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user) throw redirect("/app");
-  const admin = isAdmin(c);
+  const admin = isMikadoDesk(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   // Préchauffage : les listes à cocher se lisent pendant que Mikado Deco
   // regarde cette page, et « Échantillons en main » s'ouvre ensuite d'un coup.
@@ -120,7 +121,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return r.ok ? { ok: true } : data({ error: r.error }, { status: 409 });
   }
   if (intent === "move") {
-    if (!isAdmin(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
+    if (!isMikadoDesk(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
     const to = form.get("to");
     if (!isStatus(to)) return data({ error: "État inconnu." }, { status: 400 });
     const r = await moveSampleRequest(id, to, String(form.get("answer") || ""));
