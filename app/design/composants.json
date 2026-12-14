@@ -16,6 +16,11 @@
       "alias": "active pressed clic"
     },
     {
+      "cle": "actif",
+      "nom": "Page en cours",
+      "alias": "active current courant"
+    },
+    {
       "cle": "focus",
       "nom": "En cours de saisie",
       "alias": "focus actif"
@@ -27,7 +32,8 @@
     },
     {
       "cle": "neutre",
-      "nom": "Neutre"
+      "nom": "Neutre",
+      "alias": "info brouillon gris"
     },
     {
       "cle": "succes",
@@ -193,7 +199,7 @@
       "cle": "selection",
       "nom": "Choix sélectionné",
       "classe": "",
-      "usage": "Où l'on est : onglet, langue, filtre choisis. L'encre, jamais le bleu.",
+      "usage": "Où l'on est : onglet, langue, filtre choisis. Le texte principal en fond, jamais le bleu.",
       "exemple": "onglet",
       "etats": {
         "repos": {
@@ -232,8 +238,13 @@
       "classe": "",
       "section": "composants",
       "alias": "input champ saisie formulaire",
-      "usage": "Au repos, le fond des champs. Quand on écrit dedans, et quand la valeur est refusée.",
+      "usage": "Tout champ à remplir : au repos, quand on écrit dedans, et quand la valeur est refusée.",
       "etats": {
+        "repos": {
+          "fond": "field",
+          "texte": "ink",
+          "filet": "line-strong"
+        },
         "focus": {
           "fond": "surface",
           "texte": "ink",
@@ -252,7 +263,7 @@
       "classe": "",
       "section": "composants",
       "alias": "badge statut étiquette",
-      "usage": "Le statut d'un devis ou d'une commande : un fond accentué, son encre et une bordure de la même teinte.",
+      "usage": "Le statut d'un devis ou d'une commande : un fond teinté, son texte et une bordure de la même teinte. « Neutre » sert aussi aux pastilles d'information.",
       "etats": {
         "neutre": {
           "fond": "ground",
@@ -273,6 +284,31 @@
           "fond": "danger-soft",
           "texte": "danger",
           "filet": "danger-line"
+        }
+      }
+    },
+    {
+      "cle": "navigation",
+      "nom": "Menu de gauche",
+      "classe": "",
+      "section": "composants",
+      "alias": "nav menu rubrique sidebar navigation",
+      "usage": "Les rubriques du menu de gauche : un ton plus foncé au survol, deux tons sur la page en cours.",
+      "etats": {
+        "repos": {
+          "fond": "transparent",
+          "texte": "ink",
+          "filet": "transparent"
+        },
+        "survol": {
+          "fond": "nav-survol",
+          "texte": "ink",
+          "filet": "transparent"
+        },
+        "actif": {
+          "fond": "nav-actif",
+          "texte": "ink",
+          "filet": "transparent"
         }
       }
     }
@@ -308,7 +344,7 @@
     "sur-accent": {
       "nom": "Texte sur couleur",
       "groupe": "Marque",
-      "role": "Texte posé sur le bleu Mikado ou sur l'encre."
+      "role": "Texte posé sur le bleu Mikado, ou sur le fond noir d'un choix sélectionné."
     },
     "surface": {
       "nom": "Fond des cartes",
@@ -324,6 +360,16 @@
       "nom": "Fond de page",
       "groupe": "Fonds",
       "role": "Derrière les cartes ; fond d'un bouton tertiaire au survol."
+    },
+    "nav-survol": {
+      "nom": "Menu au survol",
+      "groupe": "Fonds",
+      "role": "Rubrique du menu de gauche sous la souris."
+    },
+    "nav-actif": {
+      "nom": "Menu, page en cours",
+      "groupe": "Fonds",
+      "role": "Rubrique du menu de gauche où l'on est."
     },
     "field": {
       "nom": "Fond des champs",
@@ -361,53 +407,53 @@
       "encre": "danger"
     },
     "ink": {
-      "nom": "Encre",
-      "groupe": "Encre",
-      "role": "Texte principal et ce qui est sélectionné."
+      "nom": "Texte principal",
+      "groupe": "Textes",
+      "role": "Texte principal, et ce qui est sélectionné."
     },
     "ink-hover": {
-      "nom": "Encre au survol",
-      "groupe": "Encre",
-      "role": "Texte d'un élément d'encre sous la souris."
+      "nom": "Texte au survol",
+      "groupe": "Textes",
+      "role": "Texte d'un lien ou d'un élément sombre sous la souris."
     },
     "ink-2": {
       "nom": "Texte secondaire",
-      "groupe": "Encre",
+      "groupe": "Textes",
       "role": "Descriptions, bouton tertiaire et bouton en ligne."
     },
     "ink-3": {
       "nom": "Texte discret",
-      "groupe": "Encre",
+      "groupe": "Textes",
       "role": "Consignes, dates, mention « facultatif »."
     },
     "line": {
-      "nom": "Filet",
-      "groupe": "Filets",
+      "nom": "Séparateur",
+      "groupe": "Bordures",
       "role": "Sépare deux lignes ou deux sections."
     },
     "line-strong": {
-      "nom": "Bordure",
-      "groupe": "Filets",
+      "nom": "Bordure franche",
+      "groupe": "Bordures",
       "role": "Bordure d'un bouton secondaire ou d'une carte."
     },
     "line-hover": {
       "nom": "Bordure au survol",
-      "groupe": "Filets",
+      "groupe": "Bordures",
       "role": "Bordure sous la souris ; soulignement d'un bouton en ligne."
     },
     "ok-line": {
       "nom": "Bordure verte",
-      "groupe": "Filets",
+      "groupe": "Bordures",
       "role": "Bordure d'une pastille « accepté »."
     },
     "warn-line": {
       "nom": "Bordure orange",
-      "groupe": "Filets",
+      "groupe": "Bordures",
       "role": "Bordure d'une pastille « à vérifier »."
     },
     "danger-line": {
       "nom": "Bordure rouge",
-      "groupe": "Filets",
+      "groupe": "Bordures",
       "role": "Bordure d'une pastille « refusé »."
     },
     "danger": {
@@ -495,6 +541,10 @@
     [
       "danger",
       "surface"
+    ],
+    [
+      "ink",
+      "nav-actif"
     ]
   ],
   "mesures": [
@@ -508,6 +558,46 @@
       "echelle": [
         "--police-7",
         "--police-4"
+      ]
+    },
+    {
+      "cle": "graisse-400",
+      "nom": "Graisse du texte courant",
+      "groupe": "Typographie",
+      "famille": "Graisses",
+      "apercu": "graisse",
+      "exemple": "Livraison prévue la semaine du 12 janvier.",
+      "echelle": [
+        "--graisse-400",
+        "--graisse-450"
+      ]
+    },
+    {
+      "cle": "graisse-500",
+      "nom": "Graisse des boutons, onglets et noms",
+      "groupe": "Typographie",
+      "famille": "Graisses",
+      "apercu": "graisse",
+      "exemple": "Créer un devis",
+      "echelle": [
+        "--graisse-450",
+        "--graisse-500",
+        "--graisse-550"
+      ]
+    },
+    {
+      "cle": "graisse-600",
+      "nom": "Graisse des titres",
+      "groupe": "Typographie",
+      "famille": "Graisses",
+      "apercu": "graisse",
+      "exemple": "Pièces du projet",
+      "note": "Change toute la graisse 600 de l'outil : titres et noms mis en avant.",
+      "echelle": [
+        "--graisse-550",
+        "--graisse-600",
+        "--graisse-650",
+        "--graisse-700"
       ]
     },
     {
@@ -889,44 +979,51 @@
     "--ombre-35": "Marquée",
     "--rayon-999": "Pilule",
     "--police-7": "Inter",
-    "--police-4": "Arial"
+    "--police-4": "Arial",
+    "--graisse-400": "Normale, 400",
+    "--graisse-450": "Un peu plus appuyée, 450",
+    "--graisse-500": "Moyenne, 500",
+    "--graisse-550": "Entre moyenne et semi-grasse, 550",
+    "--graisse-600": "Semi-grasse, 600",
+    "--graisse-650": "Entre semi-grasse et grasse, 650",
+    "--graisse-700": "Grasse, 700"
   },
   "fixes": [
     {
-      "regle": "Toute couleur, taille, marge, rayon, ombre ou durée vient d'une règle de cette page. Une valeur écrite à la main est refusée.",
-      "controle": "valeur-en-dur"
+      "regle": "Toute couleur, taille, marge, rayon, ombre ou durée s'écrit avec une variable du design system (app/design/jetons.json), jamais à la main.",
+      "controle": "Refusé par le contrôle de chaque PR."
     },
     {
-      "regle": "Une variable qui n'existe pas dans les règles est refusée.",
-      "controle": "variable-inconnue"
+      "regle": "Une variable qui n'existe pas dans le design system est refusée.",
+      "controle": "Refusé par le contrôle de chaque PR."
     },
     {
-      "regle": "Une règle que plus rien n'emploie est retirée.",
-      "controle": "jeton-inutilise"
+      "regle": "Une variable que plus rien n'emploie est retirée.",
+      "controle": "Refusé par le contrôle de chaque PR."
     },
     {
-      "regle": "Une seule police, Inter : pas de police à chasse fixe.",
-      "controle": "forme-interdite"
+      "regle": "Pas de police à chasse fixe.",
+      "controle": "Refusé par le contrôle de chaque PR."
     },
     {
       "regle": "Pas de surtitre en capitales, pas de titre en deux couleurs.",
-      "controle": "forme-interdite"
+      "controle": "Refusé par le contrôle de chaque PR."
     },
     {
       "regle": "Pas de classe inventée : chaque classe posée existe dans une feuille de style.",
-      "controle": "hors-systeme"
+      "controle": "Refusé par le contrôle de chaque PR."
     },
     {
-      "regle": "Tout texte se lit sur son fond : 4,5 pour 1 au moins.",
-      "controle": "cette page"
+      "regle": "Un nouveau bouton prend une variante de cette page : aucune couleur de bouton posée à la main en plus.",
+      "controle": "Refusé par les tests de chaque PR."
     },
     {
-      "regle": "Graisses : 400 pour le texte, 500 pour les boutons et les noms, 600 pour les titres.",
-      "controle": ""
+      "regle": "Tout texte se lit sur son fond : 4,5 pour 1 au moins, 3 pour 1 pour l'anneau de focus.",
+      "controle": "Bloque l'enregistrement sur cette page."
     },
     {
       "regle": "Une seule action principale par écran.",
-      "controle": ""
+      "controle": "Vérifiée à la relecture : aucun script ne peut la juger."
     }
   ]
 }

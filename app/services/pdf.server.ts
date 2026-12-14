@@ -1,4 +1,5 @@
 import { translate, type Lang } from "../i18n/core";
+import { cssRegles } from "./regles.server";
 import { sellerLines, type Seller } from "../domain/seller";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
 import inter700 from "../../public/fonts/inter-700.woff2?inline";
@@ -106,8 +107,10 @@ async function generatePdf(
         return route.abort();
       }
     });
+    // Règles du design réglées sur /mark : le PDF suit les mêmes couleurs que l'écran.
+    const regles = await cssRegles();
     await page.setContent(
-      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? jetonsCss + legacyCss : embeddedCss}</style></head><body>${markup}</body></html>`,
+      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? jetonsCss + legacyCss : embeddedCss}${regles}</style></head><body>${markup}</body></html>`,
       { waitUntil: "networkidle", timeout: 20000 },
     );
     await page.evaluate(() => document.fonts.ready);

@@ -570,8 +570,9 @@
     padding: 0 var(--espace-8);
     gap: var(--espace-4);
     border-radius: var(--rayon-8);
-    background: none;
-    color: var(--ink);
+    border-color: var(--bouton-navigation-filet);
+    background: var(--bouton-navigation-fond);
+    color: var(--bouton-navigation-texte);
     font-size: var(--texte-13);
     font-weight: var(--graisse-500);
     line-height: var(--interligne-20);
@@ -2260,7 +2261,7 @@ button.catalogue-sheet {
 .pro-app main textarea,
 .pro-app .quote-pane input[type="search"],
 .pro-app .quote-pane select {
-  border: var(--trait-1) solid var(--line-strong);
+  border: var(--trait-1) solid var(--bouton-champ-filet);
 }
 /* Les titres qui s'écrivent en place (projet, pièce) restent sans cadre au
    repos. */
@@ -2567,7 +2568,9 @@ label > .field-hint,
 .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link,
 .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
 .pro-nav.menu-open .nav-sub a:not(.active):hover {
-  background: var(--couleur-181814-a5);
+  border-color: var(--bouton-navigation-survol-filet);
+  background: var(--bouton-navigation-survol-fond);
+  color: var(--bouton-navigation-survol-texte);
 }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
 .pro-app .pro-nav.pro-nav .nav-sub a.active,
@@ -2575,7 +2578,9 @@ label > .field-hint,
 .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active,
 .pro-nav.menu-open .pro-nav-links > a.active,
 .pro-nav.menu-open .nav-sub a.active {
-  background: var(--couleur-181814-a9);
+  border-color: var(--bouton-navigation-actif-filet);
+  background: var(--bouton-navigation-actif-fond);
+  color: var(--bouton-navigation-actif-texte);
   box-shadow: none;
 }
 

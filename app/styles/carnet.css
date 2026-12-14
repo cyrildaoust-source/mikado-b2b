@@ -127,7 +127,7 @@
   transform: translateY(var(--espace-moins-1));
 }
 .cn-card:focus-visible {
-  outline: var(--trait-2) solid var(--mikado);
+  outline: var(--trait-2) solid var(--bouton-focus);
   outline-offset: var(--espace-4);
 }
 .cn-card-body {

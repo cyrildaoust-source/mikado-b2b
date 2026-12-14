@@ -213,6 +213,8 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
 select,
 textarea {
   border-radius: var(--radius-field);
+  background-color: var(--bouton-champ-fond);
+  color: var(--bouton-champ-texte);
 }
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus,
 select:focus,
@@ -692,7 +694,7 @@ label.button.button:has(> input[type="file"]) {
   cursor: pointer;
 }
 label.button:has(> input[type="file"]:focus-visible) {
-  outline: var(--trait-2) solid var(--mikado);
+  outline: var(--trait-2) solid var(--bouton-focus);
   outline-offset: var(--espace-2);
 }
 label.button.is-busy:has(> input[type="file"]) {
@@ -982,15 +984,15 @@ dialog.photo-viewer::backdrop {
 .row-actions button.danger,
 .user-table .row-actions button.danger[value="toggle"],
 .office-actions button.danger {
-  border-color: var(--danger);
-  background: var(--surface);
-  color: var(--danger);
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 .row-actions button.danger:hover:not(:disabled),
 .office-actions button.danger:hover:not(:disabled) {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-  color: var(--danger);
+  border-color: var(--bouton-danger-survol-filet);
+  background: var(--bouton-danger-survol-fond);
+  color: var(--bouton-danger-survol-texte);
 }
 
 /* ------------------------------------------------------------------ */

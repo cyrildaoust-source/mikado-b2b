@@ -781,9 +781,9 @@ dialog::backdrop {
   font-variant-numeric: tabular-nums;
 }
 .orders-tabs a[aria-current="page"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-selection-filet);
+  background: var(--bouton-selection-fond);
+  color: var(--bouton-selection-texte);
 }
 .orders-tabs a[aria-current="page"] span {
   color: var(--couleur-ffffff-a70);
@@ -1148,8 +1148,9 @@ dialog::backdrop {
   color: var(--ink-2);
 }
 .danger-form button.danger {
-  border-color: var(--couleur-b42318);
-  color: var(--couleur-b42318);
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 
 /* ------------------------------------------------------------------ */

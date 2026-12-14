@@ -176,3 +176,25 @@ test("une mesure se choisit dans une échelle fermée, qui contient la valeur du
     assert.ok(liste.length >= 2 && liste.length <= 16, `${m.cle} : ${liste.length} choix`);
   }
 });
+
+// Styles de bouton posés à la main hors de la charte (icônes, menus, puces de
+// filtre…). Le compte ne peut que baisser : un nouveau bouton prend une
+// variante de /mark (relecture du 14/12/2026).
+const PLAFOND_BOUTONS_A_PART = 219;
+test("aucun nouveau style de bouton hors des règles de /mark", () => {
+  const dossier = new URL("../app/styles/", import.meta.url);
+  let n = 0;
+  for (const f of readdirSync(dossier).filter(
+    (f) => f.endsWith(".css") && !["regles.css", "jetons.css", "mark.css", "charte.css"].includes(f),
+  )) {
+    for (const m of lire(f).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/(^|[\s,>+~(])(button|\.button)\b/.test(m[1])) continue;
+      for (const d of m[2].matchAll(/(?:^|;)\s*(background(?:-color)?|color|border-color)\s*:\s*([^;]+)/g)) {
+        const v = d[2].trim();
+        if (/var\(--bouton-/.test(v) || /^(none|transparent|inherit|initial|unset|currentcolor)$/i.test(v)) continue;
+        n++;
+      }
+    }
+  }
+  assert.ok(n <= PLAFOND_BOUTONS_A_PART, `${n} couleurs de bouton posées à la main (plafond ${PLAFOND_BOUTONS_A_PART})`);
+});

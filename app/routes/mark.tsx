@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import {
   Form,
@@ -113,6 +113,13 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 
+/**
+ * Valeurs en cours d'essai : posées sur les seules zones d'aperçu, jamais sur
+ * la page elle-même, pour que l'éditeur reste lisible quoi qu'on essaie.
+ */
+const ApercuStyle = createContext<CSSProperties>({});
+const useApercu = () => useContext(ApercuStyle);
+
 const SECTIONS = [
   ["couleurs", "Couleurs"],
   ["boutons", "Boutons"],
@@ -137,9 +144,9 @@ const ID_MESURES: Record<string, string> = {
 const DESCRIPTIONS: Record<string, string> = {
   Marque: "Le bleu Mikado dit ce qu'on peut faire. Il ne sert qu'aux actions.",
   Fonds: "Les surfaces sur lesquelles tout se pose.",
-  "Fonds accentués": "Un fond teinté porte toujours sa propre encre : le carré « Aa » montre le couple.",
-  Encre: "L'encre dit où l'on est : texte, onglet ou filtre choisis.",
-  Filets: "Bordures et séparations.",
+  "Fonds accentués": "Un fond teinté porte toujours son propre texte : le carré « Aa » montre le couple.",
+  Textes: "Les couleurs du texte. Le texte principal marque aussi ce qui est choisi : onglet, filtre, langue.",
+  Bordures: "Bordures des champs, des cartes et des boutons, et filets qui séparent.",
   États: "Une couleur par message : erreur, réussite, avertissement, information.",
   Typographie: "Une police pour tout l'outil, et une taille par rôle.",
   "Tailles et rayons": "Hauteurs des commandes et arrondis des formes, montrés sur les vrais éléments.",
@@ -180,6 +187,7 @@ export default function Mark() {
   const [q, setQ] = useState("");
   const [confirmer, setConfirmer] = useState(false);
   const [recalculer, setRecalculer] = useState(true);
+  const [annuler, setAnnuler] = useState(false);
   // Après un enregistrement, la page repart des valeurs en base.
   useEffect(() => {
     setS(enregistrees);
@@ -195,6 +203,12 @@ export default function Mark() {
   const cles = [...new Set([...Object.keys(s), ...Object.keys(enregistrees)])];
   const changements = cles.filter((k) => s[k] !== enregistrees[k]);
   const modifie = changements.length > 0;
+  // Nuances recalculées d'office avec leur couleur de base, signalées dans la fenêtre.
+  const suiveurs = new Map(
+    changements
+      .filter((k) => k.startsWith("jeton:"))
+      .flatMap((k) => liees(k.slice(6)).map((x) => [cleJeton(x), nomCouleur(k.slice(6))] as const)),
+  );
   const enBase = Object.keys(enregistrees).length;
 
   // Quitter la page avec des changements non enregistrés : on demande.
@@ -262,21 +276,25 @@ export default function Mark() {
   const voitCases = voit(SYNONYMES.composants, "case cochée choix");
 
   const [actif, aller] = useSectionActive();
-  const rien = !!n && !contient(n);
-
-  function contient(x: string) {
-    return (
-      JETONS.some((j) => voit(j.nom, j.role, j.cle, j.groupe)) ||
-      boutons.length + autres.length > 0 ||
-      voitCommuns ||
-      MESURES.some((m) => voit(m.nom, m.note, m.cle, m.groupe)) ||
-      Object.values(SYNONYMES).some((t) => plat(t).includes(x)) ||
-      FIXES.some((f) => voit(f.regle))
-    );
-  }
+  const jetonsVus = JETONS.filter((j) => voit(j.nom, j.role, j.cle, j.groupe, SYNONYMES.couleurs));
+  const mesuresVues = MESURES.filter((m) => voit(m.nom, m.note, m.cle, m.groupe));
+  const fixesVues = voit("Règles fixes", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
+  const vues: Record<string, boolean> = {
+    couleurs: jetonsVus.length > 0,
+    boutons: boutons.length > 0 || voitCommuns,
+    composants: autres.length > 0 || voitCases,
+    lisibilite: voit("Lisibilité", SYNONYMES.lisibilite),
+    fixes: fixesVues.length > 0,
+    historique: voit("Historique", SYNONYMES.historique),
+    code: voit("Pour le code", SYNONYMES.code),
+  };
+  for (const g of GROUPES_MESURES) vues[ID_MESURES[g] ?? g] = mesuresVues.some((m) => m.groupe === g);
+  const trouvees = jetonsVus.length + boutons.length + autres.length + mesuresVues.length + fixesVues.length;
+  const rien = !!n && !Object.values(vues).some(Boolean);
 
   return (
-    <div className="mark" style={style}>
+    <ApercuStyle.Provider value={style}>
+    <div className="mark">
       <header className="mark-tete">
         <Link to="/app" className="mark-retour">
           ← Retour à l'outil
@@ -285,7 +303,8 @@ export default function Mark() {
           <div>
             <h1>Règles du design</h1>
             <p className="mark-chapeau">
-              Change une valeur pour la voir ici. Enregistre pour l'appliquer à tout Mikado Pro.
+              Change une valeur pour la voir ici. Enregistre pour l'appliquer à tout Mikado Pro, écran et PDF des devis
+              compris. Les teintes internes du code (gris d'illustration, transparences) restent fixées dans le code.
             </p>
           </div>
           <label className="mark-recherche">
@@ -301,7 +320,7 @@ export default function Mark() {
       </header>
 
       <nav className="mark-sommaire" aria-label="Sections">
-        {SECTIONS.map(([id, nom]) => (
+        {SECTIONS.filter(([id]) => vues[id]).map(([id, nom]) => (
           <a
             key={id}
             href={`#${id}`}
@@ -324,16 +343,27 @@ export default function Mark() {
             l'ancienne valeur. <a href="#code">Voir quoi reporter</a>
           </div>
         )}
-        {rien && <p className="mark-desc mark-vide">Aucune règle ne correspond à « {q.trim()} ».</p>}
+        {rien ? (
+          <p className="mark-desc mark-vide">Aucune règle ne correspond à « {q.trim()} ».</p>
+        ) : (
+          !!n && (
+            <p className="mark-desc mark-compte" role="status">
+              {pluriel(trouvees, "règle trouvée", "règles trouvées")} pour « {q.trim()} ».{" "}
+              <button type="button" className="text-button" onClick={() => setQ("")}>
+                Tout afficher
+              </button>
+            </p>
+          )
+        )}
 
-        {JETONS.some((j) => voit(j.nom, j.role, j.cle, j.groupe, SYNONYMES.couleurs)) && (
+        {vues.couleurs && (
           <Section id="couleurs" titre="Couleurs">
             <label className="check mark-recalcul">
               <input type="checkbox" checked={recalculer} onChange={(e) => setRecalculer(e.target.checked)} />
-              Quand je change une couleur, ses nuances suivent (survol, appuyé, fond doux, bordure)
+              Quand je change une couleur, ses nuances suivent (survol, appuyé, fond teinté, bordure)
             </label>
             {GROUPES.map((g) => {
-              const liste = JETONS.filter((j) => j.groupe === g && voit(j.nom, j.role, j.cle, g, SYNONYMES.couleurs));
+              const liste = jetonsVus.filter((j) => j.groupe === g);
               if (!liste.length) return null;
               return (
                 <div key={g} className="mark-groupe">
@@ -405,7 +435,7 @@ export default function Mark() {
         )}
 
         {GROUPES_MESURES.map((g) => {
-          const liste = MESURES.filter((m) => m.groupe === g && voit(m.nom, m.note, m.cle, g));
+          const liste = mesuresVues.filter((m) => m.groupe === g);
           if (!liste.length) return null;
           return (
             <Section key={g} id={ID_MESURES[g] ?? g} titre={g}>
@@ -423,13 +453,13 @@ export default function Mark() {
           );
         })}
 
-        {voit("Lisibilité", SYNONYMES.lisibilite) && (
+        {vues.lisibilite && (
           <Section id="lisibilite" titre="Lisibilité">
             <p className="mark-desc">
               Chaque texte doit se lire sur son fond : {virgule(SEUIL)} pour 1 au moins. Ces couples sont vérifiés à
               chaque enregistrement.
             </p>
-            <div className="mark-paires">
+            <div className="mark-paires" style={style}>
               {PAIRES.map(([encre, fond]) => {
                 const r = contraste(c.get(encre) ?? "", c.get(fond) ?? "");
                 return (
@@ -449,35 +479,39 @@ export default function Mark() {
           </Section>
         )}
 
-        {voit("Règles fixes", SYNONYMES.fixes, ...FIXES.map((f) => f.regle)) && (
+        {vues.fixes && (
           <Section id="fixes" titre="Règles fixes">
-            <p className="mark-desc">
-              Elles ne se règlent pas : le contrôle de chaque PR les impose à tout le code, et refuse ce qui les enfreint.
-            </p>
+            <p className="mark-desc">Elles ne se règlent pas ici. Chacune dit ce qui la fait respecter.</p>
             <ul className="mark-fixes">
-              {FIXES.map((f) => (
-                <li key={f.controle} title={`Contrôle : ${f.controle}`}>
-                  {f.regle}
+              {fixesVues.map((f) => (
+                <li key={f.regle}>
+                  <span>{f.regle}</span>
+                  <span className="mark-note">{f.controle}</span>
                 </li>
               ))}
             </ul>
           </Section>
         )}
 
-        {voit("Historique", SYNONYMES.historique) && (
+        {vues.historique && (
           <Section id="historique" titre="Historique">
             <Historique versions={versions} courant={s} enBase={enBase} charger={(r) => setS(r)} />
           </Section>
         )}
 
-        {voit("Pour le code", SYNONYMES.code) && (
+        {vues.code && (
           <Section id="code" titre="Pour le code">
             <PourLeCode enregistrees={enregistrees} s={s} />
           </Section>
         )}
       </main>
 
-      <Form method="post" className="mark-barre" aria-live="polite">
+      <Form
+        method="post"
+        className="mark-barre"
+        aria-live="polite"
+        data-vide={(!modifie && refus.length === 0 && !resultat) || undefined}
+      >
         <input type="hidden" name="regles" value={JSON.stringify(s)} />
         <div className="mark-etat">
           {refus.length > 0 ? (
@@ -497,8 +531,17 @@ export default function Mark() {
         </div>
         {modifie && (
           <>
-            <button type="button" onClick={() => setS(enregistrees)}>
-              Annuler les changements
+            <button
+              type="button"
+              onClick={() => {
+                if (annuler) {
+                  setS(enregistrees);
+                  setAnnuler(false);
+                } else setAnnuler(true);
+              }}
+              onBlur={() => setAnnuler(false)}
+            >
+              {annuler ? `Oui, annuler ${pluriel(changements.length, "changement", "changements")}` : "Annuler les changements"}
             </button>
             <button type="button" className="primary" disabled={refus.length > 0} onClick={() => setConfirmer(true)}>
               Enregistrer…
@@ -508,12 +551,15 @@ export default function Mark() {
         <Fenetre ouverte={confirmer && modifie} fermer={() => setConfirmer(false)} titre="Appliquer à tout l'outil ?">
           <p className="mark-desc">
             {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} sur tous les écrans de Mikado Pro,
-            tout de suite. L'historique permet d'y revenir.
+            dans la minute. L'historique permet d'y revenir.
           </p>
           <ul className="mark-diff">
             {changements.map((k) => (
               <li key={k}>
-                <span>{libelle(k)}</span>
+                <span>
+                  {libelle(k)}
+                  {suiveurs.has(k) && <span className="mark-note"> (suit {minuscule(suiveurs.get(k)!)})</span>}
+                </span>
                 <Valeur v={enregistrees[k] ?? valeurCode(k)} c={avant} barre />
                 <span aria-hidden>→</span>
                 <Valeur v={s[k] ?? valeurCode(k)} c={c} />
@@ -550,6 +596,7 @@ export default function Mark() {
         </div>
       </Fenetre>
     </div>
+    </ApercuStyle.Provider>
   );
 }
 
@@ -662,7 +709,7 @@ function Problemes({ refus }: { refus: Constat[] }) {
   return (
     <details className="mark-problemes">
       <summary className="mark-refus">
-        {pluriel(refus.length, "problème", "problèmes")} à corriger avant d'enregistrer : {refus[0].message}
+        {pluriel(refus.length, "problème", "problèmes")} à corriger avant d'enregistrer : voir la liste
       </summary>
       <ul>
         {refus.map((r) => (
@@ -679,7 +726,7 @@ function Problemes({ refus }: { refus: Constat[] }) {
 function Retablir({ code, onClick, quoi = "Rétablir" }: { code?: string; onClick: () => void; quoi?: string }) {
   return (
     <span className="mark-retablir">
-      {code && <span>Code : {code} · </span>}
+      {code && <span>D'origine : {code} · </span>}
       <button type="button" className="text-button" onClick={onClick}>
         {quoi}
       </button>
@@ -709,9 +756,10 @@ function LigneCouleur({
   const change = s[cle] !== undefined;
   const r = j.encre ? contraste(c.get(j.encre) ?? "", v) : 0;
   const suivent = liees(j.cle).map((x) => minuscule(nomCouleur(x)));
+  const apercu = useApercu();
   return (
     <div id={ancre(cle)} className="mark-ligne" data-change={change || undefined} data-erreur={erreur || undefined}>
-      <label className="mark-pastille" style={{ background: `var(${j.variable})` }} title="Choisir la couleur">
+      <label className="mark-pastille" style={{ ...apercu, background: `var(${j.variable})` }} title="Choisir la couleur">
         <input
           type="color"
           className="visually-hidden"
@@ -735,7 +783,7 @@ function LigneCouleur({
       {j.encre && (
         <span
           className="mark-echantillon"
-          style={{ background: `var(${j.variable})`, color: `var(--${j.encre})` }}
+          style={{ ...apercu, background: `var(${j.variable})`, color: `var(--${j.encre})` }}
           title={`${nomCouleur(j.encre)} sur ${minuscule(j.nom)} : ${virgule(r)} pour 1`}
         >
           Aa
@@ -749,11 +797,20 @@ function LigneCouleur({
   );
 }
 
+/** « 1640a6 », « #1640A6 » ou « #fff » : la couleur en #rrggbb, sinon null. */
+function hexLu(brut: string): string | null {
+  let x = brut.trim().toLowerCase();
+  if (!x.startsWith("#")) x = `#${x}`;
+  if (/^#[0-9a-f]{3}$/.test(x)) x = `#${x.slice(1).replace(/./g, "$&$&")}`;
+  return estHex(x) ? x : null;
+}
+
 /** Saisie hexadécimale : une couleur incomplète reste dans le champ, jamais dans les règles. */
 function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; onValide: (v: string) => void }) {
   const [brouillon, setBrouillon] = useState(valeur);
   useEffect(() => setBrouillon(valeur), [valeur]);
-  const valide = estHex(brouillon);
+  const lu = hexLu(brouillon);
+  const valide = lu !== null;
   return (
     <>
       <input
@@ -763,23 +820,26 @@ function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; 
         title="# suivi de 6 caractères, de 0 à 9 et de a à f"
         value={brouillon}
         spellCheck={false}
-        maxLength={7}
+        maxLength={8}
         onChange={(e) => {
           const x = e.target.value.trim();
           setBrouillon(x);
-          if (estHex(x)) onValide(x.toLowerCase());
+          const h = hexLu(x);
+          if (h) onValide(h);
         }}
-        onBlur={() => setBrouillon(valeur)}
+        onBlur={() => {
+          if (lu) setBrouillon(lu);
+        }}
       />
-      {!valide && <span className="mark-refus">6 caractères après #</span>}
+      {!valide && <span className="mark-refus">Pas une couleur : la règle reste {valeur}</span>}
     </>
   );
 }
 
 const PROPRIETE_GROUPES: Record<string, string[]> = {
-  fond: ["Fonds", "Fonds accentués", "Marque", "Encre", "États"],
-  texte: ["Encre", "Marque", "États"],
-  filet: ["Filets", "Marque", "Encre", "États"],
+  fond: ["Fonds", "Fonds accentués", "Marque", "Textes", "États"],
+  texte: ["Textes", "Marque", "États"],
+  filet: ["Bordures", "Marque", "Textes", "États"],
 };
 
 /** Choix d'une couleur de la charte, rangée par groupe, avec sa pastille. */
@@ -791,6 +851,7 @@ function ChoixCouleur({
   erreur,
   propriete,
   herite,
+  contexte,
   onChange,
 }: {
   id: string;
@@ -800,20 +861,26 @@ function ChoixCouleur({
   erreur?: boolean;
   propriete: string;
   herite?: boolean;
+  contexte?: string;
   onChange: (v: string) => void;
 }) {
   const groupes = PROPRIETE_GROUPES[propriete] ?? GROUPES;
   const vide = valeur === TRANSPARENT || valeur === HERITE;
+  const apercu = useApercu();
   return (
     <label className="mark-choix" id={id} data-change={change || undefined} data-erreur={erreur || undefined}>
       <span className="mark-choix-nom">{label}</span>
       <span
         className="mark-point"
         data-vide={vide || undefined}
-        style={vide ? undefined : { background: `var(--${valeur})` }}
+        style={vide ? undefined : { ...apercu, background: `var(--${valeur})` }}
         aria-hidden
       />
-      <select value={valeur} onChange={(e) => onChange(e.target.value)}>
+      <select
+        value={valeur}
+        aria-label={contexte ? `${contexte} : ${minuscule(label)}` : undefined}
+        onChange={(e) => onChange(e.target.value)}
+      >
         {propriete !== "texte" && <option value={TRANSPARENT}>Aucun</option>}
         {herite && <option value={HERITE}>{nomCouleur(HERITE)}</option>}
         {groupes.map((g) => (
@@ -860,10 +927,16 @@ function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSPropert
       const nom = etatsDe(b).find((e) => e.cle === etat)?.nom ?? b.nom;
       return (
         <span className="badge" style={style}>
-          {etat === "neutre" ? "Brouillon" : nom}
+          {nom}
         </span>
       );
     }
+    case "navigation":
+      return (
+        <span className="mark-faux-nav" style={style}>
+          Devis
+        </span>
+      );
     case "lien":
       return (
         <span className="mark-faux-lien">
@@ -907,6 +980,8 @@ function VraiComposant({ b }: { b: Bouton }) {
           <s-badge tone="critical">Refusé</s-badge>
         </div>
       );
+    case "navigation":
+      return <p className="mark-note">Le menu de gauche de l'outil, sur chaque page.</p>;
     case "lien":
       return (
         <p className="mark-phrase">
@@ -932,6 +1007,7 @@ const CONSIGNE_VRAI: Record<string, string> = {
   champ: "Clique dans le premier champ ; le second est en erreur.",
   pastille: "Les pastilles des listes de devis et de commandes.",
   lien: "Survole le lien.",
+  navigation: "Regarde le menu à gauche de n'importe quelle page de l'outil.",
 };
 
 function RegleBouton({
@@ -958,17 +1034,18 @@ function RegleBouton({
   const clesDe = (etat: string) => PROPRIETES.map((p) => cleBouton(b.cle, etat, p.cle));
   const changees = etats.flatMap((e) => clesDe(e.cle)).filter((k) => s[k] !== undefined);
   const erreurs = etats.flatMap((e) => clesDe(e.cle)).filter((k) => enErreur.has(k)).length;
+  const apercuStyle = useApercu();
   return (
     <details className="mark-bouton" open={ouvert || undefined} data-erreur={erreurs > 0 || undefined}>
       <summary>
         <span className="mark-bouton-titre">
-          <h3>{b.nom}</h3>
+          <strong className="mark-h3">{b.nom}</strong>
           <span className="mark-role">{b.usage}</span>
         </span>
         <span className="mark-bouton-resume">
           {changees.length > 0 && <span className="mark-note">{pluriel(changees.length, "changement", "changements")}</span>}
           {erreurs > 0 && <span className="mark-refus">{pluriel(erreurs, "problème", "problèmes")}</span>}
-          <span className="mark-scene-fond" aria-hidden>
+          <span className="mark-scene-fond" aria-hidden style={apercuStyle}>
             <Apercu
               b={b}
               etat={etats[0].cle}
@@ -1007,13 +1084,15 @@ function RegleBouton({
                   }
                 : { borderColor: `var(${varBouton(b.cle, e.cle, "filet")})` }),
             };
-            const precedent = i > 0 && ["survol", "appuye"].includes(e.cle) ? etats[i - 1] : null;
+            if (b.cle === "champ" && e.cle === "erreur")
+              apercu.boxShadow = `0 0 0 var(--espace-1) var(${varBouton(b.cle, e.cle, "filet")})`;
+            const precedent = i > 0 && ["survol", "appuye", "actif"].includes(e.cle) ? etats[i - 1] : null;
             const rapport = precedent ? comparer(b, precedent.cle, e.cle, c, s) : "different";
             const changeesEtat = clesDe(e.cle).filter((k) => s[k] !== undefined);
             return (
               <div key={e.cle} className="mark-etat-case" data-change={changeesEtat.length > 0 || undefined}>
                 <span className="mark-etat-nom">{e.nom}</span>
-                <div className="mark-scene">
+                <div className="mark-scene" style={apercuStyle}>
                   <figure className="mark-scene-fond">
                     <Apercu b={b} etat={e.cle} style={apercu} />
                     <figcaption>Sur une carte</figcaption>
@@ -1030,6 +1109,7 @@ function RegleBouton({
                       key={p.cle}
                       id={ancre(cle)}
                       label={souligne && p.cle === "filet" ? "Souligné" : p.nom}
+                      contexte={`${b.nom}, ${minuscule(e.nom)}`}
                       valeur={valeurBouton(b, e.cle, p.cle, s)}
                       change={s[cle] !== undefined}
                       erreur={enErreur.has(cle)}
@@ -1054,7 +1134,9 @@ function RegleBouton({
           })}
           <div className="mark-etat-case mark-vrai">
             <span className="mark-etat-nom">Dans l'outil</span>
-            <VraiComposant b={b} />
+            <div className="mark-vrai-zone" style={apercuStyle}>
+              <VraiComposant b={b} />
+            </div>
             <span className="mark-note">
               {CONSIGNE_VRAI[b.cle] ?? "Survole, clique, ou atteins-le avec Tab : c'est le bouton de l'outil."}
             </span>
@@ -1078,12 +1160,13 @@ function Communs({
 }) {
   const r = contraste(c.get(focus(s)) ?? "", c.get("surface") ?? "");
   const variantes = BOUTONS.filter((b) => (b.section ?? "boutons") === "boutons");
+  const apercu = useApercu();
   return (
     <div className="mark-communs">
       <article className="mark-commun" id={ancre(CLE_FOCUS)} data-erreur={enErreur.has(CLE_FOCUS) || undefined}>
         <h3>{COMMUNS.focus.nom}</h3>
         <p>{COMMUNS.focus.usage}</p>
-        <div className="mark-rangee">
+        <div className="mark-rangee mark-rangee-focus" style={apercu}>
           {variantes.map((b) => (
             <button key={b.cle} type="button" className={`${b.classe} mark-focus`.trim()} tabIndex={-1}>
               {b.nom}
@@ -1106,7 +1189,7 @@ function Communs({
       <article className="mark-commun" id={ancre(CLE_DESACTIVE)}>
         <h3>{COMMUNS.desactive.nom}</h3>
         <p>{COMMUNS.desactive.usage}</p>
-        <div className="mark-rangee">
+        <div className="mark-rangee" style={apercu}>
           {variantes.map((b) => (
             <button key={b.cle} type="button" className={b.classe || undefined} disabled>
               {b.nom}
@@ -1138,6 +1221,10 @@ function DessinMesure({ m }: { m: Mesure }) {
   switch (m.cle) {
     case "font":
       return <span style={{ fontFamily: v }}>{m.exemple}</span>;
+    case "graisse-400":
+    case "graisse-500":
+    case "graisse-600":
+      return <span style={{ fontWeight: v }}>{m.exemple}</span>;
     case "control":
     case "compact":
     case "touch":
@@ -1155,7 +1242,9 @@ function DessinMesure({ m }: { m: Mesure }) {
           <button type="button" tabIndex={-1} style={{ borderRadius: v }}>
             Créer un devis
           </button>
-          <span className="badge" style={{ borderRadius: v }}>Brouillon</span>
+          <button type="button" className="tertiary" tabIndex={-1} style={{ borderRadius: v, background: "var(--ground)" }}>
+            Filtre
+          </button>
         </span>
       );
     case "radius-field":
@@ -1195,21 +1284,22 @@ function LigneMesure({
   const cle = cleMesure(m.cle);
   const code = primitiveMesure(m);
   const v = s[cle] ?? code;
+  const apercu = useApercu();
   return (
     <div id={ancre(cle)} className="mark-mesure" data-change={s[cle] !== undefined || undefined}>
-      <div className="mark-dessin" data-apercu={m.apercu}>
-        <DessinMesure m={m} />
-      </div>
       <div className="mark-ligne-texte">
         <strong title={tech(`--${m.cle}`, emplois)}>{m.nom}</strong>
         {m.note && <span className="mark-role">{m.note}</span>}
+      </div>
+      <div className="mark-dessin" data-apercu={m.apercu} style={apercu}>
+        <DessinMesure m={m} />
       </div>
       <div className="mark-valeur">
         <select aria-label={m.nom} value={v} onChange={(e) => poser(cle, e.target.value)}>
           {choixMesure(m).map((o) => (
             <option key={o.variable} value={o.variable}>
               {lisible(o.variable)}
-              {o.variable === code ? " (code)" : ""}
+              {o.variable === code ? " (d'origine)" : ""}
             </option>
           ))}
         </select>
@@ -1234,10 +1324,11 @@ function Ombres({
   const cle = cleMesure(m.cle);
   const code = primitiveMesure(m);
   const v = s[cle] ?? code;
+  const apercu = useApercu();
   return (
     <fieldset id={ancre(cle)} className="mark-ombres" data-change={s[cle] !== undefined || undefined}>
       <legend title={tech(`--${m.cle}`, emplois)}>{m.nom}</legend>
-      <div className="mark-vignettes">
+      <div className="mark-vignettes" style={apercu}>
         {choixMesure(m).map((o) => (
           <label key={o.variable} className="mark-vignette" data-choisi={o.variable === v || undefined}>
             <input
@@ -1250,7 +1341,7 @@ function Ombres({
             <span className="mark-vignette-forme" style={{ boxShadow: `var(${o.variable})` }} />
             <span>
               {lisible(o.variable)}
-              {o.variable === code ? " (code)" : ""}
+              {o.variable === code ? " (d'origine)" : ""}
             </span>
           </label>
         ))}
@@ -1262,7 +1353,7 @@ function Ombres({
 
 function Cases() {
   return (
-    <div className="mark-bloc">
+    <div className="mark-bloc" style={useApercu()}>
       <h3>Cases et choix</h3>
       <p className="mark-desc">Cochées, elles prennent le bleu Mikado.</p>
       <div className="mark-rangee">
@@ -1294,6 +1385,7 @@ function Historique({
   enBase: number;
   charger: (r: Surcharges) => void;
 }) {
+  const [tout, setTout] = useState(false);
   const date = (iso: string) =>
     new Date(iso).toLocaleString("fr-BE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Brussels" });
   // Deux enregistrements identiques qui se suivent n'en font qu'un.
@@ -1301,6 +1393,8 @@ function Historique({
     (v, i) => i === 0 || JSON.stringify(v.regles) !== JSON.stringify(versions[i - 1].regles),
   );
   const vide = Object.keys(courant).length === 0;
+  const affichee = uniques.findIndex((v) => JSON.stringify(v.regles) === JSON.stringify(courant));
+  const liste = tout ? uniques : uniques.slice(0, 10);
   return (
     <>
       <p className="mark-desc">
@@ -1309,20 +1403,21 @@ function Historique({
       {(enBase > 0 || !vide) && (
         <div className="mark-rangee">
           <button type="button" disabled={vide} onClick={() => charger({})}>
-            {vide ? "Les valeurs du code sont sur la page" : "Reprendre les valeurs du code"}
+            {vide ? "Les valeurs d'origine sont sur la page" : "Reprendre les valeurs d'origine"}
           </button>
         </div>
       )}
       {uniques.length === 0 ? (
-        <p className="mark-desc">Aucun enregistrement pour l'instant : l'outil suit les valeurs du code.</p>
+        <p className="mark-desc">Aucun enregistrement pour l'instant : l'outil suit les valeurs d'origine.</p>
       ) : (
         <ol className="mark-versions">
-          {uniques.slice(0, 10).map((v, i) => {
-            const pareil = JSON.stringify(v.regles) === JSON.stringify(courant);
+          {liste.map((v, i) => {
             const avant = uniques[i + 1]?.regles ?? {};
             const diff = [...new Set([...Object.keys(v.regles), ...Object.keys(avant)])].filter(
               (k) => v.regles[k] !== avant[k],
             );
+            const cAvant = couleurs(avant);
+            const cApres = couleurs(v.regles);
             return (
               <li key={v.id}>
                 <span className="mark-version-qui">
@@ -1331,21 +1426,29 @@ function Historique({
                   {i === 0 && <s-badge tone="success">En service</s-badge>}
                 </span>
                 <ul className="mark-version-diff">
-                  {diff.length === 0 && <li>Aucun changement</li>}
-                  {diff.slice(0, 4).map((k) => (
-                    <li key={k}>
-                      {libelle(k)} : {lisible(avant[k] ?? valeurCode(k))} → {lisible(v.regles[k] ?? valeurCode(k))}
-                    </li>
-                  ))}
+                  {Object.keys(v.regles).length === 0 && <li>Retour aux valeurs d'origine</li>}
+                  {Object.keys(v.regles).length > 0 &&
+                    diff.slice(0, 4).map((k) => (
+                      <li key={k}>
+                        {libelle(k)} : <Valeur v={avant[k] ?? valeurCode(k)} c={cAvant} barre />
+                        {" → "}
+                        <Valeur v={v.regles[k] ?? valeurCode(k)} c={cApres} />
+                      </li>
+                    ))}
                   {diff.length > 4 && <li>et {pluriel(diff.length - 4, "autre", "autres")}</li>}
                 </ul>
-                <button type="button" className="small" disabled={pareil} onClick={() => charger(v.regles)}>
-                  {pareil ? "Version affichée" : "Reprendre"}
+                <button type="button" className="small" disabled={i === affichee} onClick={() => charger(v.regles)}>
+                  {i === affichee ? "Sur la page" : "Reprendre"}
                 </button>
               </li>
             );
           })}
         </ol>
+      )}
+      {uniques.length > 10 && (
+        <button type="button" className="text-button" onClick={() => setTout(!tout)}>
+          {tout ? "Voir les dix dernières" : `Voir les ${uniques.length} versions`}
+        </button>
       )}
     </>
   );

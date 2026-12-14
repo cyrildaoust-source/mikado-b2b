@@ -517,18 +517,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-181814-a5",
-      "valeur": "rgba(24, 24, 20, 0.05)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-181814-a9",
-      "valeur": "rgba(24, 24, 20, 0.09)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-202020",
       "valeur": "#202020",
       "groupe": "Couleurs",
@@ -1479,6 +1467,18 @@
     {
       "variable": "--couleur-ffffff-a96",
       "valeur": "rgba(255, 255, 255, 0.96)",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-d9d9d5",
+      "valeur": "#d9d9d5",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-e1e1dd",
+      "valeur": "#e1e1dd",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -4777,12 +4777,6 @@
       "role": ""
     },
     {
-      "variable": "--nombre-0-92",
-      "valeur": "0.92",
-      "groupe": "Nombres",
-      "role": ""
-    },
-    {
       "variable": "--nombre-1-3",
       "valeur": "1.3",
       "groupe": "Nombres",
@@ -5162,9 +5156,9 @@
     },
     {
       "variable": "--focus",
-      "valeur": "0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--brass)",
+      "valeur": "0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--bouton-focus)",
       "groupe": "Ombres et focus",
-      "role": "Anneau de focus au clavier"
+      "role": "Anneau de focus posé en ombre : la couleur de /mark"
     },
     {
       "variable": "--font",
@@ -5177,6 +5171,18 @@
       "valeur": "var(--couleur-ecece8)",
       "groupe": "Fonds",
       "role": "Fond en retrait"
+    },
+    {
+      "variable": "--nav-survol",
+      "valeur": "var(--couleur-e1e1dd)",
+      "groupe": "Fonds",
+      "role": "Menu de gauche : rubrique sous la souris"
+    },
+    {
+      "variable": "--nav-actif",
+      "valeur": "var(--couleur-d9d9d5)",
+      "groupe": "Fonds",
+      "role": "Menu de gauche : rubrique de la page en cours"
     },
     {
       "variable": "--gutter",

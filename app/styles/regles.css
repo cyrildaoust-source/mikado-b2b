@@ -57,6 +57,9 @@
   --bouton-lien-survol-fond: transparent;
   --bouton-lien-survol-texte: inherit;
   --bouton-lien-survol-filet: var(--ink);
+  --bouton-champ-fond: var(--field);
+  --bouton-champ-texte: var(--ink);
+  --bouton-champ-filet: var(--line-strong);
   --bouton-champ-focus-fond: var(--surface);
   --bouton-champ-focus-texte: var(--ink);
   --bouton-champ-focus-filet: var(--mikado);
@@ -75,6 +78,15 @@
   --bouton-pastille-critique-fond: var(--danger-soft);
   --bouton-pastille-critique-texte: var(--danger);
   --bouton-pastille-critique-filet: var(--danger-line);
+  --bouton-navigation-fond: transparent;
+  --bouton-navigation-texte: var(--ink);
+  --bouton-navigation-filet: transparent;
+  --bouton-navigation-survol-fond: var(--nav-survol);
+  --bouton-navigation-survol-texte: var(--ink);
+  --bouton-navigation-survol-filet: transparent;
+  --bouton-navigation-actif-fond: var(--nav-actif);
+  --bouton-navigation-actif-texte: var(--ink);
+  --bouton-navigation-actif-filet: transparent;
   --bouton-focus: var(--mikado);
   --bouton-desactive-opacite: var(--opacite-0-45);
 }

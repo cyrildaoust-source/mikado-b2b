@@ -1076,7 +1076,7 @@ body:has(.mbe) {
   bottom: calc(100% + var(--espace-6));
 }
 .mbe .mbe-more > div button.danger {
-  color: var(--error);
+  color: var(--bouton-danger-texte);
 }
 
 /* ——— Tout le projet : les pages des pièces ——— */

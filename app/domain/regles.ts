@@ -65,7 +65,7 @@ export type JetonCouleur = {
 type Libelle = { nom: string; groupe: string; role: string; encre?: string };
 const LIBELLES = composantsJson.couleurs as Record<string, Libelle>;
 
-export const GROUPES = ["Marque", "Fonds", "Fonds accentués", "Encre", "Filets", "États"];
+export const GROUPES = ["Marque", "Fonds", "Fonds accentués", "Textes", "Bordures", "États"];
 
 export const JETONS: JetonCouleur[] = Object.entries(LIBELLES)
   .filter(([cle]) => PAR_VARIABLE.has(`--${cle}`))
@@ -148,7 +148,8 @@ export function choixMesure(m: Mesure): { variable: string; valeur: string }[] {
 /** Primitive du code pour une mesure (--texte-22 pour --t-title). */
 export function primitiveMesure(m: Mesure): string {
   const brute = PAR_VARIABLE.get(`--${m.cle}`) ?? "";
-  return brute.match(/^var\((--[\w-]+)\)$/)?.[1] ?? "";
+  // Une primitive réglée elle-même (les graisses) : sa valeur du code est elle-même.
+  return brute.match(/^var\((--[\w-]+)\)$/)?.[1] ?? `--${m.cle}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -261,7 +262,11 @@ export function styleApercu(s: Surcharges): Record<string, string> {
   const v: Record<string, string> = {};
   const c = couleurs(s);
   for (const j of JETONS) v[j.variable] = c.get(j.cle)!;
-  for (const m of MESURES) v[`--${m.cle}`] = `var(${s[cleMesure(m.cle)] ?? primitiveMesure(m)})`;
+  for (const m of MESURES) {
+    const x = s[cleMesure(m.cle)] ?? primitiveMesure(m);
+    // Une primitive non changée (graisse) garde sa valeur : var() sur elle-même l'annulerait.
+    if (x !== `--${m.cle}`) v[`--${m.cle}`] = `var(${x})`;
+  }
   for (const [k, x] of DERIVEES) v[k] = x;
   for (const [k, x] of declarationsBoutons(s)) v[k] = x;
   return v;
@@ -498,5 +503,5 @@ export function nuances(cle: string, apres: string): Surcharges {
   return out;
 }
 
-/** Écart de clarté entre deux couleurs : sous 1,15 pour 1, deux états se confondent. */
-export const distincts = (a: string, b: string) => contraste(a, b) >= 1.15 || a === b;
+/** Écart de clarté entre deux couleurs : sous 1,15 pour 1 (deux couleurs égales comprises), deux états se confondent. */
+export const distincts = (a: string, b: string) => contraste(a, b) >= 1.15;

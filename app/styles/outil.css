@@ -533,7 +533,7 @@ details > summary::-webkit-details-marker {
 .action-menu > div button.danger {
   position: relative;
   margin-top: var(--espace-9);
-  color: var(--error);
+  color: var(--bouton-danger-texte);
 }
 .action-menu > div button.danger::before {
   content: "";
@@ -544,7 +544,8 @@ details > summary::-webkit-details-marker {
   border-top: var(--trait-1) solid var(--line);
 }
 .action-menu > div button.danger:hover:not(:disabled) {
-  background: var(--error-bg);
+  background: var(--bouton-danger-survol-fond);
+  color: var(--bouton-danger-survol-texte);
 }
 /* Marques et Familles : largeur fixe, le libellé change sans rien pousser */
 .brand-picker > summary {

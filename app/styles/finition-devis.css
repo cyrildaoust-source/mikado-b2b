@@ -4,14 +4,14 @@
 /* Fenêtres : l'action destructive se lit comme telle                 */
 /* ------------------------------------------------------------------ */
 .modal-actions > button.danger {
-  background: var(--error);
-  border-color: var(--error);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 .modal-actions > button.danger:hover:not(:disabled) {
-  background: var(--error);
-  border-color: var(--error);
-  filter: brightness(var(--nombre-0-92));
+  border-color: var(--bouton-danger-survol-filet);
+  background: var(--bouton-danger-survol-fond);
+  color: var(--bouton-danger-survol-texte);
 }
 /* Les fenêtres courtes (archiver, corbeille, nouvelle pièce) n'ont pas
    besoin d'un pied collant ni d'un grand vide au-dessus. */

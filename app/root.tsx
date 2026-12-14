@@ -56,8 +56,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const pro = isDemo() || isStandalone();
   return {
     pro,
-    // Règles du design changées sur /mark : posées en :root après les feuilles.
-    regles: pro ? await cssRegles() : "",
+    // Règles du design changées sur /mark : posées en :root après les feuilles,
+    // dans l'outil comme dans l'app de l'admin Shopify.
+    regles: await cssRegles(),
     lang: await requestLang(request),
     // Mesure de vitesse réelle : sur Vercel seulement (script servi par Vercel).
     insights: process.env.VERCEL === "1",
