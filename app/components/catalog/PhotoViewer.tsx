@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 type Photo = { url: string; alt?: string | null };
 
@@ -74,9 +75,9 @@ export function PhotoViewer({
           </span>
         )}
         {actions && <div className="photo-viewer-actions">{actions}</div>}
-        <button type="button" onClick={onClose}>
+        <Button type="button" onClick={onClose}>
           {t("Fermer")}
-        </button>
+        </Button>
       </header>
       <div
         className="photo-viewer-stage"
@@ -101,29 +102,29 @@ export function PhotoViewer({
         />
         {count > 1 && (
           <>
-            <button
+            <Button
               type="button"
               className="photo-viewer-nav prev"
               aria-label={t("Photo précédente")}
               onClick={() => go(-1)}
             >
               <span aria-hidden="true">‹</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               className="photo-viewer-nav next"
               aria-label={t("Photo suivante")}
               onClick={() => go(1)}
             >
               <span aria-hidden="true">›</span>
-            </button>
+            </Button>
           </>
         )}
       </div>
       {count > 1 && (
         <div className="photo-viewer-thumbs">
           {images.map((img, i) => (
-            <button
+            <Button
               key={img.url}
               type="button"
               className={i === index ? "active" : ""}
@@ -132,7 +133,7 @@ export function PhotoViewer({
               onClick={() => onIndex(i)}
             >
               <img src={sized(img.url, 160)} alt="" loading="lazy" />
-            </button>
+            </Button>
           ))}
         </div>
       )}

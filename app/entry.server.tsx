@@ -1,4 +1,3 @@
-import { PassThrough } from "stream";
 import { randomBytes } from "node:crypto";
 import { NonceContext } from "./lib/nonce";
 import { cspReportOnly } from "./lib/csp";
@@ -9,6 +8,7 @@ import { type EntryContext } from "react-router";
 import { isbot } from "isbot";
 import { addDocumentResponseHeaders } from "./shopify.server";
 import { isStandalone } from "./services/mode.server";
+import { sansOctetNul } from "./lib/sans-octet-nul";
 
 export const streamTimeout = 5000;
 
@@ -37,7 +37,7 @@ export default async function handleRequest(
       {
         nonce,
         [callbackName]: () => {
-          const body = new PassThrough();
+          const body = sansOctetNul();
           const stream = createReadableStreamFromReadable(body);
 
           responseHeaders.set("Content-Type", "text/html");

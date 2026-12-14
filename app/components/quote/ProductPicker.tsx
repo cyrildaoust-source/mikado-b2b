@@ -3,6 +3,8 @@ import { money, type Line, type QuoteState } from "../../domain/quote";
 import { Modal } from "./Modal";
 import { sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 export type Customer = {
   id: string | null;
   name: string;
@@ -76,7 +78,7 @@ export function ProductPicker({
           void lookup();
         }}
       >
-        <input
+        <Input
           type="search"
           aria-label={isProducts ? t("Rechercher un produit") : t("Rechercher un client")}
           placeholder={
@@ -110,7 +112,7 @@ export function ProductPicker({
             "price" in i ? (
               <li key={i.id}>
                 <label className="picker-item">
-                  <input
+                  <Input
                     type="checkbox"
                     checked={selected.some((x) => x.id === i.id)}
                     onChange={(e) =>
@@ -135,7 +137,7 @@ export function ProductPicker({
               </li>
             ) : (
               <li key={i.id || n}>
-                <button
+                <Button
                   type="button"
                   className="picker-item"
                   onClick={() => onSelect([i])}
@@ -158,21 +160,21 @@ export function ProductPicker({
                   <span className="picker-go" aria-hidden="true">
                     {t("Choisir")}
                   </span>
-                </button>
+                </Button>
               </li>
             ),
           )}
         </ul>
       )}
       {next && (
-        <button
+        <Button
           type="button"
-          className="text-button picker-more"
+          variant="link" className="picker-more"
           disabled={busy}
           onClick={() => void lookup(next)}
         >
           {t("Afficher plus")}
-        </button>
+        </Button>
       )}
       {isProducts && (
         <footer className="modal-actions">
@@ -181,13 +183,13 @@ export function ProductPicker({
               ? (selected.length > 1 ? t("{length} produits choisis", { length: selected.length }) : t("{length} produit choisi", { length: selected.length }))
               : t("Cochez les produits à ajouter")}
           </span>
-          <button
-            className="primary"
+          <Button
+            variant="primary"
             disabled={!selected.length || busy}
             onClick={() => onSelect(selected)}
           >
             {t("Ajouter")}
-          </button>
+          </Button>
         </footer>
       )}
     </Modal>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BoardView } from "./BoardView";
 import type { Board, BoardItem } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 /*
  * Mode Présenter (audit du 09/12/2026) : les planches en diaporama, en plein
@@ -101,7 +102,7 @@ export function Presenter({
         <BoardView board={current.board} resolve={resolve} className="mbe-present-board" />
       </div>
       <div className="mbe-present-bar">
-        <button
+        <Button
           type="button"
           className="mbe-present-nav"
           onClick={() => go(-1)}
@@ -109,7 +110,7 @@ export function Presenter({
           aria-label={tt("Pièce précédente")}
         >
           ‹
-        </button>
+        </Button>
         <span className="mbe-present-title" aria-live="polite">
           {current.title}
           {slides.length > 1 && (
@@ -118,7 +119,7 @@ export function Presenter({
             </span>
           )}
         </span>
-        <button
+        <Button
           type="button"
           className="mbe-present-nav"
           onClick={() => go(1)}
@@ -126,11 +127,11 @@ export function Presenter({
           aria-label={tt("Pièce suivante")}
         >
           ›
-        </button>
+        </Button>
       </div>
-      <button type="button" className="mbe-present-quit" onClick={close}>
+      <Button type="button" className="mbe-present-quit" onClick={close}>
         {tt("Quitter")}
-      </button>
+      </Button>
     </div>
   );
 }

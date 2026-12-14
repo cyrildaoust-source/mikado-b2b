@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
 import type { PriceView, ProPricing } from "../domain/pro";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
 
 type AppData =
   | {
@@ -65,7 +66,7 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
         </summary>
         <div className="price-view-list" role="group" aria-label={t("Prix affichés")}>
           {choices.map((c) => (
-            <button
+            <Button
               key={c.value}
               type="button"
               aria-pressed={current === c.value}
@@ -73,7 +74,7 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
             >
               <span>{c.label}</span>
               <small>{c.hint}</small>
-            </button>
+            </Button>
           ))}
         </div>
       </details>

@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointer
 import { Modal } from "../quote/Modal";
 import { FULL_CROP, clampCrop, visibleCrop, type Crop } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 /*
  * Recadrage non destructif (audit du 09/12/2026) : la photo d'origine reste
@@ -132,7 +133,7 @@ export function CropDialog({
         ) : (
           <div className="mbe-crop-ratios" role="group" aria-label={t("Proportions")}>
             {RATIOS.map((r) => (
-              <button
+              <Button
                 key={r.label}
                 type="button"
                 className={ratio === r.value ? "active" : ""}
@@ -143,25 +144,25 @@ export function CropDialog({
                 }}
               >
                 {r.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
         <div className="mbe-crop-actions">
-          <button
+          <Button
             type="button"
-            className="text-button mbe-crop-reset"
+            variant="link" className="mbe-crop-reset"
             disabled={whole && !frame}
             onClick={() => setC(frame ? visibleCrop(FULL_CROP, frame, source) : FULL_CROP)}
           >
             {t("Photo entière")}
-          </button>
-          <button type="button" onClick={onClose}>
+          </Button>
+          <Button type="button" onClick={onClose}>
             {t("Annuler")}
-          </button>
-          <button type="button" className="primary" onClick={() => onApply(c)}>
+          </Button>
+          <Button type="button" variant="primary" onClick={() => onApply(c)}>
             {t("Appliquer")}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

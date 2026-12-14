@@ -14,6 +14,8 @@ import {
 } from "../lib/selection";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 // Constat 49 : comparer des variantes et demander des échantillons, sans
 // créer de devis. La sélection reste dans ce navigateur ; les prix suivent le
@@ -59,16 +61,16 @@ export default function Selection() {
         <PriceViewMenu />
         {items.length > 0 && (
           <div className="selection-actions">
-            <button type="button" onClick={() => window.print()}>
+            <Button type="button" onClick={() => window.print()}>
               {t("Imprimer")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="text-button"
+              variant="link"
               onClick={() => clearSelection()}
             >
               {t("Tout retirer")}
-            </button>
+            </Button>
           </div>
         )}
       </header>
@@ -116,7 +118,7 @@ export default function Selection() {
                   <small className="muted">{tx("Ajouté le {v1}", { v1: day(p.addedAt) })}</small>
                   <div className="selection-row-actions">
                     <label className="check">
-                      <input
+                      <Input
                         type="checkbox"
                         checked={samples.has(p.variantId)}
                         onChange={(e) => {
@@ -128,13 +130,13 @@ export default function Selection() {
                       />
                       {t("Je veux un échantillon")}
                     </label>
-                    <button
+                    <Button
                       type="button"
-                      className="text-button"
+                      variant="link"
                       onClick={() => removePicked(p.variantId)}
                     >
                       {t("Retirer")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </article>
@@ -149,8 +151,8 @@ export default function Selection() {
               {tx("Cochez « Je veux un échantillon », puis envoyez. Suivi dans {lien}.", { lien: <Link to="/app/echantillons">{t("Échantillons")}</Link> })}
             </p>
             <Form method="post" action="/app/echantillons" className="invoice-form">
-              <input type="hidden" name="intent" value="create" />
-              <input
+              <Input type="hidden" name="intent" value="create" />
+              <Input
                 type="hidden"
                 name="items"
                 value={JSON.stringify(
@@ -168,17 +170,17 @@ export default function Selection() {
               <fieldset className="samples-delivery">
                 <legend>{t("Remise")}</legend>
                 <label className="check">
-                  <input type="radio" name="delivery" value="magasin" defaultChecked />
+                  <Input type="radio" name="delivery" value="magasin" defaultChecked />
                   {t("Je passe au magasin d'Uccle")}
                 </label>
                 <label className="check">
-                  <input type="radio" name="delivery" value="envoi" />
+                  <Input type="radio" name="delivery" value="envoi" />
                   {t("À m'envoyer")}
                 </label>
               </fieldset>
               <label>
                 {t("Projet (facultatif)")}
-                <input
+                <Input
                   name="project"
                   value={project}
                   maxLength={120}
@@ -187,7 +189,7 @@ export default function Selection() {
               </label>
               <label>
                 {t("À recevoir avant le (facultatif)")}
-                <input
+                <Input
                   type="date"
                   name="before"
                   value={before}
@@ -197,12 +199,12 @@ export default function Selection() {
               </label>
               <label>
                 {t("Message (facultatif)")}
-                <input name="note" maxLength={1000} placeholder={t("Ex. pour un rendez-vous client mardi")} />
+                <Input name="note" maxLength={1000} placeholder={t("Ex. pour un rendez-vous client mardi")} />
               </label>
               {chosen.length ? (
-                <button type="submit" className="button" disabled={sending}>
+                <Button type="submit" className="button" disabled={sending}>
                   {(chosen.length > 1 ? tx("Demander {length} échantillons", { length: chosen.length }) : tx("Demander {length} échantillon", { length: chosen.length }))}
-                </button>
+                </Button>
               ) : (
                 <span className="muted">{t("Aucune finition cochée.")}</span>
               )}

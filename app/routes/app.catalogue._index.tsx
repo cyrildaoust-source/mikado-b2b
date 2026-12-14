@@ -43,6 +43,8 @@ import { readRoom, saveRoom } from "../lib/room-choice";
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -494,9 +496,9 @@ export default function Catalogue() {
       </nav>
       {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
       <Form method="get" className="catalogue-filters">
-        {pieces && <input type="hidden" name="rayon" value="pieces" />}
-        {univers && <input type="hidden" name="univers" value={univers} />}
-        <input
+        {pieces && <Input type="hidden" name="rayon" value="pieces" />}
+        {univers && <Input type="hidden" name="univers" value={univers} />}
+        <Input
           name="q"
           type="search"
           aria-label={pieces ? tt("Rechercher une pièce détachée") : tt("Rechercher")}
@@ -548,12 +550,12 @@ export default function Catalogue() {
             onChange={(form) => apply(form)}
           />
         )}
-        {filters.model && <input type="hidden" name="modele" value={filters.model} />}
+        {filters.model && <Input type="hidden" name="modele" value={filters.model} />}
         {/* En stock : une case qui vaut pour tout le catalogue, le mobilier et
             les objets (Cyril, 11/12/2026). */}
         {!pieces && (
           <label className="catalogue-instock-toggle">
-            <input
+            <Input
               type="checkbox"
               name="stock"
               value="1"
@@ -636,7 +638,7 @@ export default function Catalogue() {
               }}
             >
               {openQuote && !p.group && (
-                <button
+                <Button
                   type="button"
                   // Le « + » devient une coche le temps du bandeau « Ajouté »
                   // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
@@ -652,7 +654,7 @@ export default function Catalogue() {
                   <svg aria-hidden="true" className="catalogue-add-coche" viewBox="0 0 20 20">
                     <path d="M5.5 10.5l3 3 6-7" />
                   </svg>
-                </button>
+                </Button>
               )}
               <Link
                 to={
@@ -814,7 +816,7 @@ export default function Catalogue() {
             </summary>
             <div>
               {openQuote && (
-                <button type="button" className="active" aria-pressed="true" onClick={(e) => {
+                <Button type="button" className="active" aria-pressed="true" onClick={(e) => {
                   e.currentTarget.closest("details")!.open = false;
                 }}>
                   <span>
@@ -831,10 +833,10 @@ export default function Catalogue() {
                         .join(" · ")}
                     </small>
                   </span>
-                </button>
+                </Button>
               )}
               {otherQuotes.map((q) => (
-                <button
+                <Button
                   key={q.id}
                   type="button"
                   onClick={(e) => {
@@ -847,10 +849,10 @@ export default function Catalogue() {
                     {/* Le numéro distingue deux devis du même nom. */}
                     <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
                   </span>
-                </button>
+                </Button>
               ))}
               {openQuote && (
-                <button
+                <Button
                   type="button"
                   className="dock-pick-leave"
                   onClick={(e) => {
@@ -859,7 +861,7 @@ export default function Catalogue() {
                   }}
                 >
                   {tt("Ne plus ajouter à ce devis")}
-                </button>
+                </Button>
               )}
             </div>
           </details>
@@ -871,7 +873,7 @@ export default function Catalogue() {
               </summary>
               <div>
                 {openQuote.sections.map((section) => (
-                  <button
+                  <Button
                     key={section.id}
                     type="button"
                     aria-pressed={section.id === room.id}
@@ -889,7 +891,7 @@ export default function Catalogue() {
                           : tt("Vide")}
                       </small>
                     </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             </details>
@@ -914,9 +916,9 @@ export default function Catalogue() {
                   >
                     {tx("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" })}
                   </span>
-                  <button type="button" className="text-button" onClick={undo}>
+                  <Button type="button" variant="link" onClick={undo}>
                     {tt("Annuler")}
-                  </button>
+                  </Button>
                 </>
               )
             ) : chooser.data?.error ? (
@@ -949,9 +951,9 @@ export default function Catalogue() {
       )}
       {cursor && (
         <div className="catalogue-more" ref={sentinel}>
-          <button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
+          <Button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
             {more.state !== "idle" ? tt("Chargement…") : tt("Afficher plus de produits")}
-          </button>
+          </Button>
         </div>
       )}
     </main>

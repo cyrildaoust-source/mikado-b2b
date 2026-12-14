@@ -16,6 +16,8 @@ import {
 import { money } from "../../domain/format";
 import { APP_NAME } from "../../domain/brand";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 // Parrainage d'une architecte : sur « Mon compte » pour elle (Cyril,
 // 03/12/2026), et sur « Parrainage » pour Mikado Deco qui ouvre sa page.
@@ -238,18 +240,18 @@ export function CreditLedger({
               e.preventDefault();
           }}
         >
-          <input type="hidden" name="intent" value="payout" />
-          <input type="hidden" name="id" value={payout} />
-          <input
+          <Input type="hidden" name="intent" value="payout" />
+          <Input type="hidden" name="id" value={payout} />
+          <Input
             name="how"
             required
             minLength={3}
             placeholder={t("Virement du … ou référence")}
             aria-label={t("Référence du versement")}
           />
-          <button disabled={busy}>
+          <Button disabled={busy}>
             {tx("Noter le versement de {v1}", { v1: money(credit.balance + open) })}
-          </button>
+          </Button>
         </Form>
       )}
     </>
@@ -267,15 +269,15 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
   return (
     <div className="ref-share">
       <div className="ref-link">
-        <input
+        <Input
           readOnly
           aria-label={t("Votre lien de parrainage")}
           value={link}
           onFocus={(e) => e.target.select()}
         />
-        <button
+        <Button
           type="button"
-          className="primary"
+          variant="primary"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(link);
@@ -287,7 +289,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
           }}
         >
           {copied ? t("Lien copié") : t("Copier le lien")}
-        </button>
+        </Button>
       </div>
       <div className="ref-share-buttons">
         <a
@@ -305,14 +307,14 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
           {t("WhatsApp")}
         </a>
         {canShare && (
-          <button
+          <Button
             type="button"
             onClick={() =>
               navigator.share({ title: subject, text: message }).catch(() => {})
             }
           >
             {t("Partager…")}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -401,7 +403,7 @@ function Simulator() {
           <span>
             <strong>{n}</strong> {n > 1 ? t("bureaux") : t("bureau")}
           </span>
-          <input
+          <Input
             type="range"
             min={1}
             max={10}
@@ -418,14 +420,14 @@ function Simulator() {
           <span className="muted">{t("Commandes par cabinet et par an, HTVA")}</span>
           <div className="price-switch">
             {VOLUMES.map((v) => (
-              <button
+              <Button
                 key={v}
                 type="button"
                 aria-pressed={volume === v}
                 onClick={() => setVolume(v)}
               >
                 {v / 1000} k€
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -451,7 +453,7 @@ export function CopyButton({ text }: { text: string }) {
   const { t } = useT();
   const [done, setDone] = useState(false);
   return (
-    <button
+    <Button
       type="button"
       onClick={async () => {
         try {
@@ -464,6 +466,6 @@ export function CopyButton({ text }: { text: string }) {
       }}
     >
       {done ? t("Lien copié") : t("Copier le lien")}
-    </button>
+    </Button>
   );
 }

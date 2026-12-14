@@ -27,6 +27,8 @@ import { publicMessage } from "../services/errors.server";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Invitation")) },
@@ -133,9 +135,9 @@ export default function Invitation() {
                 {refused.error}
               </p>
             )}
-            <button className="primary" disabled={busy}>
+            <Button variant="primary" disabled={busy}>
               {busy ? t("Ouverture…") : t("Ouvrir mon accès")}
-            </button>
+            </Button>
             <p className="auth-terms">
               {tx("En ouvrant votre accès, vous acceptez les {lien}, dont le suivi de votre utilisation de l'outil par Mikado Deco.", { lien: <a href="/conditions" target="_blank" rel="noreferrer">
                 {t("conditions d'utilisation")}
@@ -154,14 +156,14 @@ export default function Invitation() {
               </p>
             ) : (
               <Form method="post" {...reask.props}>
-                <input type="hidden" name="intent" value="reask" />
+                <Input type="hidden" name="intent" value="reask" />
                 <Champ
                   label={t("Votre adresse e-mail professionnelle")}
                   requis
                   erreur={reask.erreurs.email}
                   aide={t("L’adresse de l’invitation, ex. nom@cabinet.be.")}
                 >
-                  <input
+                  <Input
                     name="email"
                     type="email"
                     inputMode="email"
@@ -174,9 +176,9 @@ export default function Invitation() {
                     data-format={EMAIL_MESSAGE}
                   />
                 </Champ>
-                <button className="primary" disabled={busy}>
+                <Button variant="primary" disabled={busy}>
                   {t("Demander une nouvelle invitation")}
-                </button>
+                </Button>
               </Form>
             )}
             <p className="muted">

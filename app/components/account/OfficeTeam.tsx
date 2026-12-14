@@ -5,6 +5,8 @@ import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {
@@ -83,22 +85,22 @@ export function OfficeTeamCard({
             )}
             {editable && !m.owner && m.active && (
               <Form method="post" className="office-actions">
-                <input type="hidden" name="colleague" value={m.id} />
+                <Input type="hidden" name="colleague" value={m.id} />
                 {/* Constat 03 : préparer sans envoyer, commander ni contresigner. */}
-                <button
+                <Button
                   name="intent"
                   value={m.canCommit ? "commit-off" : "commit-on"}
                   disabled={busy}
                 >
                   {m.canCommit ? t("Limiter à la préparation") : t("Autoriser à engager le bureau")}
-                </button>
+                </Button>
                 {!m.ready && (
-                  <button name="intent" value="reinvite" disabled={busy}>
+                  <Button name="intent" value="reinvite" disabled={busy}>
                     {t("Renvoyer l’invitation")}
-                  </button>
+                  </Button>
                 )}
-                <button
-                  className="danger"
+                <Button
+                  variant="destructive"
                   name="intent"
                   value="remove"
                   disabled={busy}
@@ -108,12 +110,12 @@ export function OfficeTeamCard({
                   }}
                 >
                   {t("Retirer l’accès")}
-                </button>
+                </Button>
               </Form>
             )}
             {editable && !m.me && team.members.filter((o) => o.active && o.id !== m.id).length > 0 && (
               <Form method="post" className="office-actions office-transfer">
-                <input type="hidden" name="colleague" value={m.id} />
+                <Input type="hidden" name="colleague" value={m.id} />
                 <label>
                   {t("Reprise de ses devis par")}
                   <select name="to" defaultValue="">
@@ -129,9 +131,9 @@ export function OfficeTeamCard({
                       ))}
                   </select>
                 </label>
-                <button name="intent" value="transfer" disabled={busy}>
+                <Button name="intent" value="transfer" disabled={busy}>
                   {t("Transférer")}
-                </button>
+                </Button>
               </Form>
             )}
           </li>
@@ -145,7 +147,7 @@ export function OfficeTeamCard({
           </p>
           <div className="office-invite-fields">
             <Champ label={t("Prénom")} requis erreur={check.erreurs.firstName}>
-              <input
+              <Input
                 name="firstName"
                 autoComplete="off"
                 required
@@ -154,7 +156,7 @@ export function OfficeTeamCard({
               />
             </Champ>
             <Champ label={t("Nom")} requis erreur={check.erreurs.lastName}>
-              <input
+              <Input
                 name="lastName"
                 autoComplete="off"
                 required
@@ -169,7 +171,7 @@ export function OfficeTeamCard({
               erreur={check.erreurs.email}
               aide={t("Exemple : nom@cabinet.be")}
             >
-              <input
+              <Input
                 name="email"
                 type="email"
                 inputMode="email"
@@ -185,9 +187,9 @@ export function OfficeTeamCard({
             </Champ>
           </div>
           <div className="office-invite-actions">
-            <button className="primary" name="intent" value="invite" disabled={busy}>
+            <Button variant="primary" name="intent" value="invite" disabled={busy}>
               {t("Envoyer l’invitation")}
-            </button>
+            </Button>
             <span className="muted">
               {t("Lien valable 7 jours.")}
             </span>

@@ -1,6 +1,8 @@
 import { Form, useLocation } from "react-router";
 import { LANGS, LANG_NAMES, LANG_SHORT } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 /**
  * Choix de la langue de l'interface (13/12/2026) : trois boutons FR, NL, EN.
@@ -25,9 +27,9 @@ export function LangSwitch({
       className={`lang-switch${full ? " lang-switch-full" : ""} ${className}`.trim()}
       aria-label={t("Langue")}
     >
-      <input type="hidden" name="next" value={pathname + search} />
+      <Input type="hidden" name="next" value={pathname + search} />
       {LANGS.map((l) => (
-        <button
+        <Button
           key={l}
           name="lang"
           value={l}
@@ -37,7 +39,7 @@ export function LangSwitch({
           aria-label={LANG_NAMES[l]}
         >
           {full ? LANG_NAMES[l] : LANG_SHORT[l]}
-        </button>
+        </Button>
       ))}
     </Form>
   );

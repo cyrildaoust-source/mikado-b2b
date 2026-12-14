@@ -19,6 +19,8 @@ import { PasswordField } from "../components/PasswordField";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
@@ -65,7 +67,7 @@ export default function NouveauMotDePasse() {
           <Form method="post">
             <h1>{t("Nouveau mot de passe")}</h1>
             <p className="muted">{tx("Pour l'accès {email}.", { email: data.email })}</p>
-            <input
+            <Input
               type="email"
               name="username"
               autoComplete="username"
@@ -97,9 +99,9 @@ export default function NouveauMotDePasse() {
                 {result.error}
               </p>
             )}
-            <button className="primary" disabled={busy}>
+            <Button variant="primary" disabled={busy}>
               {busy ? t("Enregistrement…") : t("Enregistrer et me connecter")}
-            </button>
+            </Button>
           </Form>
         ) : (
           <>

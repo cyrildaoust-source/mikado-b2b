@@ -19,6 +19,8 @@ import { MIKADO_CONTACT } from "../../domain/seller";
 import { ProfessionChoice } from "../practice/ProfessionChoice";
 import { useT } from "../../i18n/react";
 import { LangSwitch } from "../LangSwitch";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -144,7 +146,7 @@ export function SignupPage({
               </p>
               <div className="name-pair">
                 <Champ label={t("Prénom")} requis erreur={errors.firstName}>
-                  <input
+                  <Input
                     name="firstName"
                     autoComplete="given-name"
                     required
@@ -154,7 +156,7 @@ export function SignupPage({
                   />
                 </Champ>
                 <Champ label={t("Nom")} requis erreur={errors.lastName}>
-                  <input
+                  <Input
                     name="lastName"
                     autoComplete="family-name"
                     required
@@ -176,7 +178,7 @@ export function SignupPage({
                 erreur={errors.firm}
                 aide={t("Le nom de vos devis. Sans bureau : votre prénom et votre nom.")}
               >
-                <input
+                <Input
                   name="firm"
                   autoComplete="organization"
                   required
@@ -197,7 +199,7 @@ export function SignupPage({
                   </>
                 }
               >
-                <input
+                <Input
                   name="vat"
                   required
                   maxLength={30}
@@ -222,7 +224,7 @@ export function SignupPage({
                 erreur={errors.email}
                 aide={t("{EMAIL_EXAMPLE}.", { EMAIL_EXAMPLE })}
               >
-                <input
+                <Input
                   name="email"
                   type="email"
                   inputMode="email"
@@ -243,7 +245,7 @@ export function SignupPage({
                 erreur={errors.phone}
                 aide={t("{PHONE_EXAMPLE}.", { PHONE_EXAMPLE })}
               >
-                <input
+                <Input
                   name="phone"
                   type="tel"
                   autoComplete="tel"
@@ -261,7 +263,7 @@ export function SignupPage({
                 erreur={errors.web}
                 aide={t("Exemple : www.votrebureau.be ou @votrebureau")}
               >
-                <input
+                <Input
                   name="web"
                   autoComplete="url"
                   maxLength={250}
@@ -270,11 +272,11 @@ export function SignupPage({
               </Champ>
               <label className="ref-trap" aria-hidden="true">
                 {t("Site web")}
-                <input name="website" tabIndex={-1} autoComplete="off" />
+                <Input name="website" tabIndex={-1} autoComplete="off" />
               </label>
               <div className="champ-case" data-erreur={errors.terms ? "" : undefined}>
                 <label className="signup-terms">
-                  <input
+                  <Input
                     type="checkbox"
                     name="terms"
                     required
@@ -305,9 +307,9 @@ export function SignupPage({
                   {t(general)}
                 </p>
               )}
-              <button className="primary signup-submit" disabled={busy}>
+              <Button variant="primary" className="signup-submit" disabled={busy}>
                 {busy ? t("Vérification…") : t("Créer mon accès")}
-              </button>
+              </Button>
               <p className="auth-signup">
                 {tx("Déjà un accès ? {lien}", { lien: <a href="/connexion">{t("Se connecter")}</a> })}
               </p>

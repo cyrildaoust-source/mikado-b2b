@@ -8,6 +8,8 @@ import type {
 } from "../../services/decision.server";
 import { splitName } from "../../domain/person";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export type Supplier = {
   legalName: string;
@@ -145,7 +147,7 @@ export function DecisionPanel({
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">
-              <input
+              <Input
                 type="hidden"
                 name="seal"
                 value={signPreview?.seal ?? ""}
@@ -153,7 +155,7 @@ export function DecisionPanel({
               <div className="name-pair">
                 <label>
                   {t("Prénom")}
-                  <input
+                  <Input
                     name="firstName"
                     autoComplete="given-name"
                     defaultValue={splitName(signerName).first}
@@ -163,7 +165,7 @@ export function DecisionPanel({
                 </label>
                 <label>
                   {t("Nom")}
-                  <input
+                  <Input
                     name="lastName"
                     autoComplete="family-name"
                     defaultValue={splitName(signerName).last}
@@ -173,14 +175,14 @@ export function DecisionPanel({
                 </label>
               </div>
               <label className="decision-confirm">
-                <input type="checkbox" name="confirm" required />
+                <Input type="checkbox" name="confirm" required />
                 <span>
                   {t("Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.")}
                 </span>
               </label>
               <div className="decision-actions">
-                <button
-                  className="primary"
+                <Button
+                  variant="primary"
                   name="intent"
                   value="sign"
                   disabled={busy}
@@ -189,9 +191,9 @@ export function DecisionPanel({
                   {pending === "sign"
                     ? t("Contresignature en cours…")
                     : t("Contresigner")}
-                </button>
-                <button
-                  className="text-button"
+                </Button>
+                <Button
+                  variant="link"
                   name="intent"
                   value="reopen"
                   formNoValidate
@@ -201,7 +203,7 @@ export function DecisionPanel({
                   {pending === "reopen"
                     ? t("Réouverture du devis…")
                     : t("Rouvrir pour réviser")}
-                </button>
+                </Button>
               </div>
             </f.Form>
           ) : (

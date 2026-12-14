@@ -14,6 +14,8 @@ import {
   type DeliveryAccess,
 } from "../../domain/quote";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 const longDay = (iso: string) => {
   const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     weekday: "long",
@@ -105,7 +107,7 @@ export function PaymentTerms({
       {s.payment === "deposit" && (
         <label>
           {t("Acompte %")}
-          <input
+          <Input
             type="number"
             min="0"
             max="100"
@@ -127,7 +129,7 @@ export function PaymentTerms({
         <>
           <label className="full-width">
             {t("Conditions du devis")}
-            <textarea
+            <Textarea
               value={s.terms}
               maxLength={4000}
               onChange={(e) =>
@@ -156,7 +158,7 @@ export function PaymentTerms({
           })),
         ].map((o) => (
           <label className="check" key={o.value}>
-            <input
+            <Input
               type="radio"
               name="delivery-fee"
               value={o.value}
@@ -188,7 +190,7 @@ export function PaymentTerms({
       <DeliveryEstimateNote delivery={delivery} />
       <label>
         {t("Livraison souhaitée")}
-        <input
+        <Input
           value={s.delivery}
           maxLength={4000}
           onChange={(e) => onChange({ ...s, delivery: e.target.value })}
@@ -243,7 +245,7 @@ function AccessFields({
     <fieldset className="delivery-access">
       <label>
         {t("Étage")}
-        <input
+        <Input
           value={a.floor}
           maxLength={40}
           placeholder={t("Rez, 3e, duplex 4e-5e…")}
@@ -282,7 +284,7 @@ function AccessFields({
       </label>
       <label>
         {t("Stationnement")}
-        <input
+        <Input
           value={a.parking}
           maxLength={300}
           placeholder={t("Zone de livraison, rue piétonne, garage…")}
@@ -291,7 +293,7 @@ function AccessFields({
       </label>
       <label>
         {t("Horaires possibles")}
-        <input
+        <Input
           value={a.hours}
           maxLength={300}
           placeholder={t("Jours et heures d'accès, syndic…")}
@@ -300,7 +302,7 @@ function AccessFields({
       </label>
       <label className="full-width">
         {t("Autres contraintes")}
-        <input
+        <Input
           value={a.notes}
           maxLength={1000}
           placeholder={t("Cage d'escalier étroite, porte de 80 cm…")}

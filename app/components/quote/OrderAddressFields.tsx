@@ -11,6 +11,7 @@ import {
 import { Champ } from "../form/Champ";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
 
 /**
  * Adresse de livraison demandée au moment de la commande (Cyril,
@@ -85,7 +86,7 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ label={t("Boîte, étage")} facultatif className="oa-box">
-          <input
+          <Input
             name={F.address2}
             autoComplete="shipping address-line2"
             maxLength={150}
@@ -94,7 +95,7 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ label={t("Code postal")} requis erreur={errors[F.zip]} className="oa-zip">
-          <input
+          <Input
             name={F.zip}
             autoComplete="shipping postal-code"
             inputMode="numeric"
@@ -106,7 +107,7 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ label={t("Commune")} requis erreur={errors[F.city]} className="oa-city">
-          <input
+          <Input
             name={F.city}
             autoComplete="shipping address-level2"
             required
@@ -122,7 +123,7 @@ export function OrderAddressFields({
           erreur={errors[F.phone]}
           className="oa-phone"
         >
-          <input
+          <Input
             name={F.phone}
             type="tel"
             autoComplete="tel"

@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 /** Menu déroulant à choix multiples, avec recherche au-delà de huit choix.
  * Chaque case s'applique tout de suite ; le menu se ferme au clic dehors
@@ -70,7 +72,7 @@ export function Picker({
       <div className="brand-picker-list">
         {searchable && (
           <div className="picker-find">
-            <input
+            <Input
               ref={search}
               type="search"
               className="picker-search"
@@ -81,7 +83,7 @@ export function Picker({
               form=""
             />
             {find ? (
-              <button
+              <Button
                 type="button"
                 className="picker-clear"
                 aria-label={t("Effacer la recherche")}
@@ -92,10 +94,10 @@ export function Picker({
                 }}
               >
                 <span aria-hidden="true">×</span>
-              </button>
+              </Button>
             ) : (
               selected.length > 0 && (
-                <button
+                <Button
                   type="button"
                   className="picker-clear picker-clear-all"
                   aria-label={t("Décocher les {length} {v2}", { length: selected.length, v2: selected.length > 1 ? plural : plural.replace(/s$/, "") })}
@@ -106,7 +108,7 @@ export function Picker({
                   }}
                 >
                   {tx("Effacer ({length}) {el}", { length: selected.length, el: <span aria-hidden="true">×</span> })}
-                </button>
+                </Button>
               )
             )}
           </div>
@@ -118,7 +120,7 @@ export function Picker({
             </p>
           ) : null,
           <label key={o.value} hidden={!!f && keywordMatch(o.value, o.keywords, find) === null}>
-            <input
+            <Input
               type="checkbox"
               name={name}
               value={o.value}
@@ -137,13 +139,13 @@ export function Picker({
         ])}
         {!searchable && selected.length > 0 && (
           <div className="picker-foot">
-            <button
+            <Button
               type="button"
-              className="text-button"
+              variant="link"
               onClick={(e) => clearAll(e.currentTarget)}
             >
               {t("Tout désélectionner")}
-            </button>
+            </Button>
           </div>
         )}
       </div>

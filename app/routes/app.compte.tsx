@@ -23,6 +23,8 @@ import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
@@ -98,7 +100,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
       {open ? (
         <Form method="post" className="account-password-form">
           {/* Pour le gestionnaire de mots de passe du navigateur. */}
-          <input
+          <Input
             type="email"
             name="username"
             autoComplete="username"
@@ -142,18 +144,18 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Vos autres appareils seront déconnectés.")}
           </p>
           <div className="account-password-actions">
-            <button className="primary" disabled={busy}>
+            <Button variant="primary" disabled={busy}>
               {t("Enregistrer le mot de passe")}
-            </button>
-            <button type="button" onClick={() => setOpen(false)}>
+            </Button>
+            <Button type="button" onClick={() => setOpen(false)}>
               {t("Annuler")}
-            </button>
+            </Button>
           </div>
         </Form>
       ) : (
-        <button type="button" onClick={() => setOpen(true)}>
+        <Button type="button" onClick={() => setOpen(true)}>
           {t("Changer le mot de passe")}
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -234,11 +236,11 @@ export default function Account() {
 
         {!d.demo && (
           <Form method="post" action="/deconnexion" className="account-logout">
-            <button>{t("Se déconnecter")}</button>
+            <Button>{t("Se déconnecter")}</Button>
             {/* Constat 45 : tablette perdue, session oubliée ailleurs. */}
-            <button className="text-button" name="intent" value="all">
+            <Button variant="link" name="intent" value="all">
               {t("Déconnecter tous les appareils")}
-            </button>
+            </Button>
           </Form>
         )}
       </div>

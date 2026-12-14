@@ -6,6 +6,8 @@ import { COUNTRIES } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 type QuoteAddress = QuoteState["shipping"];
 
@@ -36,7 +38,7 @@ export function AddressFields({
   return (
     <div className="fields postal-address">
       <Champ label={t("Entreprise")} facultatif aide={t("Pour une société.")}>
-        <input
+        <Input
           autoComplete="organization"
           maxLength={150}
           value={value.company}
@@ -64,7 +66,7 @@ export function AddressFields({
         </label>
         <label className="postal-box">
           {t("Boîte, étage")}
-          <input
+          <Input
             autoComplete="address-line2"
             maxLength={150}
             value={value.address2}
@@ -74,7 +76,7 @@ export function AddressFields({
         </label>
         <label className="postal-code">
           {t("Code postal")}
-          <input
+          <Input
             autoComplete="postal-code"
             maxLength={20}
             inputMode={value.countryCode === "BE" ? "numeric" : "text"}
@@ -99,7 +101,7 @@ export function AddressFields({
               )}
             </select>
           ) : (
-            <input
+            <Input
               autoComplete="address-level2"
               maxLength={150}
               value={value.city}
@@ -191,14 +193,14 @@ export function CustomerCard({
     <>
       <div className="card-title">
         <h2>{t("Client")}</h2>
-        <button
-          className="text-button"
+        <Button
+          variant="link"
           type="button"
           disabled={disabled}
           onClick={s.client || !admin ? onEdit : onSearch}
         >
           {s.client ? t("Modifier") : admin ? t("Choisir un client") : t("Ajouter le client")}
-        </button>
+        </Button>
       </div>
       {s.client ? (
         <>
@@ -228,9 +230,9 @@ export function CustomerCard({
               ? t("Client Shopify ou saisie directe.")
               : t("Coordonnées du client.")}
           </p>
-          <button type="button" disabled={disabled} onClick={onEdit}>
+          <Button type="button" disabled={disabled} onClick={onEdit}>
             {t("Ajouter un nouveau client")}
-          </button>
+          </Button>
         </>
       )}
     </>

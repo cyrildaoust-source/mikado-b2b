@@ -1,6 +1,7 @@
 import { screenIntl } from "../i18n/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
 
 // Calendrier dans la DA du studio (Cyril, 02/12/2026) : remplace le
 // sélecteur natif du navigateur pour la validité du devis. Valeur au format
@@ -97,7 +98,7 @@ export function DateField({
       <span className="date-field-label" id={`${id}-label`}>
         {label}
       </span>
-      <button
+      <Button
         type="button"
         className="date-field-trigger"
         aria-labelledby={`${id}-label ${id}-value`}
@@ -115,17 +116,17 @@ export function DateField({
           <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" />
           <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" />
         </svg>
-      </button>
+      </Button>
       {open && (
         <div className="date-pop" role="dialog" aria-label={label}>
           <div className="date-pop-head">
-            <button type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
+            <Button type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
               ‹
-            </button>
+            </Button>
             <strong>{MONTH.format(view)}</strong>
-            <button type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
+            <Button type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
               ›
-            </button>
+            </Button>
           </div>
           <div className="date-grid" role="grid">
             {WEEKDAYS.map((w, i) => (
@@ -136,7 +137,7 @@ export function DateField({
             {days.map((d) => {
               const iso = isoDay(d);
               return (
-                <button
+                <Button
                   type="button"
                   key={iso}
                   className="date-day"
@@ -148,15 +149,15 @@ export function DateField({
                   onClick={() => pick(d)}
                 >
                   {d.getDate()}
-                </button>
+                </Button>
               );
             })}
           </div>
           <div className="date-pop-quick">
             {QUICK.map((n) => (
-              <button type="button" key={n} onClick={() => pick(addDays(today, n))}>
+              <Button type="button" key={n} onClick={() => pick(addDays(today, n))}>
                 {tx("{n} jours", { n })}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

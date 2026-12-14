@@ -1,0 +1,12 @@
+/*
+ * Feuille unique de l'outil pro. Ordre des couches : le thème Tailwind, les
+ * feuilles de l'outil (couche « mikado », dans leur ordre d'ensemble.css),
+ * puis les classes des composants shadcn/ui, qui ont le dernier mot sur les
+ * éléments qu'elles habillent. Une nouvelle feuille de l'outil s'ajoute dans
+ * ensemble.css, pas ici.
+ */
+@layer theme, base, mikado, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./ensemble.css" layer(mikado);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./shadcn.css";

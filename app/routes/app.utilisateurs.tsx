@@ -31,6 +31,8 @@ import { withFullName } from "../domain/person";
 import { publicMessage } from "../services/errors.server";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -369,7 +371,7 @@ export default function Users() {
                 seule fois, pendant 7 jours, pour choisir son mot de passe :
               </p>
               <div className="invite-link">
-                <input
+                <Input
                   readOnly
                   aria-label="Lien d'invitation"
                   value={result.link}
@@ -442,9 +444,9 @@ export default function Users() {
                   <td className="row-actions">
                     {(u.active || u.id !== me) && (
                       <Form method="post">
-                        <input type="hidden" name="id" value={u.id} />
+                        <Input type="hidden" name="id" value={u.id} />
                         {u.toVerify && u.active && (
-                          <button
+                          <Button
                             name="intent"
                             value="verify"
                             onClick={(e) => {
@@ -457,15 +459,15 @@ export default function Users() {
                             }}
                           >
                             Confirmer le bureau
-                          </button>
+                          </Button>
                         )}
                         {u.active && (
-                          <button name="intent" value="invite">
+                          <Button name="intent" value="invite">
                             Nouveau lien
-                          </button>
+                          </Button>
                         )}
                         {u.role !== "admin" && u.active && (
-                          <button
+                          <Button
                             name="intent"
                             value="kind"
                             onClick={(e) => {
@@ -480,10 +482,10 @@ export default function Users() {
                             }}
                           >
                             {u.house ? "Passer en architecte" : "Passer en compte Mikado Studio"}
-                          </button>
+                          </Button>
                         )}
                         {u.id !== me && (
-                          <button
+                          <Button
                             name="intent"
                             value="toggle"
                             className={u.active ? "danger" : undefined}
@@ -499,7 +501,7 @@ export default function Users() {
                             }}
                           >
                             {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
-                          </button>
+                          </Button>
                         )}
                       </Form>
                     )}
@@ -524,7 +526,7 @@ export default function Users() {
             complète le reste en ouvrant son invitation.
           </p>
           <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
-            <input
+            <Input
               name="firstName"
               required
               maxLength={70}
@@ -533,7 +535,7 @@ export default function Users() {
             />
           </Champ>
           <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
-            <input
+            <Input
               name="lastName"
               required
               maxLength={70}
@@ -547,7 +549,7 @@ export default function Users() {
             erreur={invite.erreurs.email}
             aide="Exemple : nom@cabinet.be. Le lien d'invitation est lié à cette adresse."
           >
-            <input
+            <Input
               name="email"
               type="email"
               inputMode="email"
@@ -569,9 +571,9 @@ export default function Users() {
               </option>
             </select>
           </Champ>
-          <button className="primary" name="intent" value="create">
+          <Button variant="primary" name="intent" value="create">
             Créer l'accès
-          </button>
+          </Button>
           <p className="user-form-help">
             L'architecte voit ses propres devis et démarre au palier ouvert dès
             l'inscription (chiffre 0 €). Les comptes Mikado Studio sont l'équipe
@@ -597,11 +599,11 @@ export default function Users() {
             <Form method="post" className="danger-form" ref={purgeForm}>
               <label>
                 Recopiez {PURGE_WORD} pour confirmer
-                <input name="confirm" autoComplete="off" required />
+                <Input name="confirm" autoComplete="off" required />
               </label>
-              <button className="danger" name="intent" value="purge-quotes">
+              <Button variant="destructive" name="intent" value="purge-quotes">
                 Supprimer tous les devis
-              </button>
+              </Button>
             </Form>
           </section>
           <section className="list-card danger-card" aria-labelledby="reset-title">
@@ -620,11 +622,11 @@ export default function Users() {
             <Form method="post" className="danger-form">
               <label>
                 Recopiez {RESET_WORD} pour confirmer
-                <input name="confirm" autoComplete="off" required />
+                <Input name="confirm" autoComplete="off" required />
               </label>
-              <button className="danger" name="intent" value="reset">
+              <Button variant="destructive" name="intent" value="reset">
                 Tout effacer sauf l'équipe
-              </button>
+              </Button>
             </Form>
           </section>
         </>
@@ -652,7 +654,7 @@ function UserState({
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button
+    <Button
       type="button"
       onClick={async (e) => {
         const field = e.currentTarget.parentElement?.querySelector("input");
@@ -668,7 +670,7 @@ function CopyButton({ text }: { text: string }) {
       }}
     >
       {done ? "Lien copié" : "Copier le lien"}
-    </button>
+    </Button>
   );
 }
 
@@ -729,7 +731,7 @@ function Classes({
             {classes.map((k) => (
               <tr key={k.id}>
                 <td data-label="Statut">
-                  <input
+                  <Input
                     form={`class-${k.id}`}
                     name="name"
                     defaultValue={k.name}
@@ -739,7 +741,7 @@ function Classes({
                   />
                 </td>
                 <td data-label="Remise (%)">
-                  <input
+                  <Input
                     form={`class-${k.id}`}
                     name="discount"
                     defaultValue={String(k.discount).replace(".", ",")}
@@ -749,7 +751,7 @@ function Classes({
                   />
                 </td>
                 <td data-label="Palier, € HTVA sur 12 mois">
-                  <input
+                  <Input
                     form={`class-${k.id}`}
                     name="threshold"
                     defaultValue={euros(k.threshold)}
@@ -759,14 +761,14 @@ function Classes({
                 </td>
                 <td className="row-actions">
                   <Form method="post" id={`class-${k.id}`}>
-                    <input type="hidden" name="id" value={k.id} />
-                    <button name="intent" value="class-update">
+                    <Input type="hidden" name="id" value={k.id} />
+                    <Button name="intent" value="class-update">
                       Enregistrer
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       name="intent"
                       value="class-delete"
-                      className="danger"
+                      variant="destructive"
                       onClick={(e) => {
                         if (
                           !window.confirm(
@@ -777,14 +779,14 @@ function Classes({
                       }}
                     >
                       Supprimer
-                    </button>
+                    </Button>
                   </Form>
                 </td>
               </tr>
             ))}
             <tr className="class-new" key={`new-${classes.length}`}>
               <td data-label="Nouveau statut">
-                <input
+                <Input
                   form="class-new"
                   name="name"
                   required
@@ -796,7 +798,7 @@ function Classes({
                 />
               </td>
               <td data-label="Remise (%)">
-                <input
+                <Input
                   form="class-new"
                   name="discount"
                   inputMode="decimal"
@@ -806,7 +808,7 @@ function Classes({
                 />
               </td>
               <td data-label="Palier, € HTVA sur 12 mois">
-                <input
+                <Input
                   form="class-new"
                   name="threshold"
                   inputMode="numeric"
@@ -816,13 +818,13 @@ function Classes({
               </td>
               <td className="row-actions">
                 <Form method="post" id="class-new">
-                  <button
-                    className="primary"
+                  <Button
+                    variant="primary"
                     name="intent"
                     value="class-create"
                   >
                     Ajouter
-                  </button>
+                  </Button>
                 </Form>
               </td>
             </tr>
@@ -850,8 +852,8 @@ function Classes({
                   <td data-label="Chiffre 12 mois">{money(u.volume)} HTVA</td>
                   <td data-label="Statut choisi">
                     <Form method="post" className="class-pick">
-                      <input type="hidden" name="id" value={u.id} />
-                      <input type="hidden" name="intent" value="user-class" />
+                      <Input type="hidden" name="id" value={u.id} />
+                      <Input type="hidden" name="intent" value="user-class" />
                       <select
                         name="classId"
                         defaultValue={u.classId ?? ""}
@@ -866,7 +868,7 @@ function Classes({
                         ))}
                       </select>
                       <noscript>
-                        <button>Enregistrer</button>
+                        <Button>Enregistrer</Button>
                       </noscript>
                     </Form>
                   </td>

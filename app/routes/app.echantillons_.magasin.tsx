@@ -1,4 +1,5 @@
 import { HAY } from "../domain/hay-samples";
+import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -46,6 +47,8 @@ import {
 } from "../domain/sample-stock";
 import { StockThumb } from "../components/samples/StockThumb";
 import { StockBrowser } from "../components/samples/StockBrowser";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 // Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
 // ce qu'il a au magasin ; les architectes voient la liste. Refonte du
@@ -258,7 +261,7 @@ function SampleCard({
       {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
       {onToggle && (
         <label className="stock-switch">
-          <input
+          <Input
             type="checkbox"
             checked={held}
             onChange={onToggle}
@@ -288,8 +291,9 @@ function AdminList({ d }: { d: AdminData }) {
   // prochain changement de filtre ou de marque : rien ne disparaît sous la main.
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   useEffect(() => setPinned(new Set()), [filter, d.vendor]);
-  const [toast, setToast] = useState("");
-  const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => {
+    if (manualResult?.ok) toast(manualResult.ok, { id: "magasin", duration: 3500 });
+  }, [manualResult]);
   const toggle = (r: Row) => {
     const on = !held.has(k(r));
     const next = new Set(held);
@@ -303,9 +307,10 @@ function AdminList({ d }: { d: AdminData }) {
     fd.set("items", JSON.stringify([{ model: r.model, finish: r.finish, group: r.group, kind: r.kind }]));
     fetcher.submit(fd, { method: "post" });
     const one = `${r.model && r.finish !== "—" ? `${r.model} · ` : ""}${label(r)}`;
-    setToast(on ? `${one} coché. Enregistré.` : `${one} décoché. Enregistré.`);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 3500);
+    toast(on ? `${one} coché. Enregistré.` : `${one} décoché. Enregistré.`, {
+      id: "magasin",
+      duration: 3500,
+    });
   };
   const words = norm(q).split(" ").filter(Boolean);
   const match = (r: Row) => {
@@ -356,7 +361,7 @@ function AdminList({ d }: { d: AdminData }) {
           </select>
         </label>
         <noscript>
-          <button type="submit">Afficher</button>
+          <Button type="submit">Afficher</Button>
         </noscript>
         {d.vendor && (
           <a
@@ -376,7 +381,7 @@ function AdminList({ d }: { d: AdminData }) {
             ["off", "Je ne les ai pas", offCount],
           ] as const
         ).map(([v, t, n]) => (
-          <button
+          <Button
             key={v}
             type="button"
             aria-pressed={filter === v}
@@ -384,7 +389,7 @@ function AdminList({ d }: { d: AdminData }) {
             onClick={() => setFilter(v)}
           >
             {t} <span>{n}</span>
-          </button>
+          </Button>
         ))}
       </div>
       {(error || manualResult?.error) && (
@@ -399,7 +404,7 @@ function AdminList({ d }: { d: AdminData }) {
         </p>
       )}
       <div className="stock-tools">
-        <input
+        <Input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -411,15 +416,15 @@ function AdminList({ d }: { d: AdminData }) {
         <details className="stock-manual-add">
           <summary>Un échantillon absent de la liste ? L'ajouter à la main</summary>
           <Form method="post" className="stock-add">
-            <input type="hidden" name="intent" value="add" />
-            <input type="hidden" name="vendor" value={d.vendor} />
+            <Input type="hidden" name="intent" value="add" />
+            <Input type="hidden" name="vendor" value={d.vendor} />
             <label>
               Collection ou modèle
-              <input name="model" maxLength={150} placeholder="Ex. Lucens" />
+              <Input name="model" maxLength={150} placeholder="Ex. Lucens" />
             </label>
             <label>
               Couleur ou finition
-              <input name="finish" required maxLength={200} placeholder="Ex. Acier" />
+              <Input name="finish" required maxLength={200} placeholder="Ex. Acier" />
             </label>
             <label>
               Type
@@ -433,11 +438,11 @@ function AdminList({ d }: { d: AdminData }) {
             </label>
             <label>
               Note
-              <input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
+              <Input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
             </label>
-            <button type="submit" disabled={busy || !d.vendor}>
+            <Button type="submit" disabled={busy || !d.vendor}>
               Ajouter
-            </button>
+            </Button>
           </Form>
         </details>
       )}
@@ -501,20 +506,17 @@ function AdminList({ d }: { d: AdminData }) {
                 </span>
                 {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
                 <Form method="post">
-                  <input type="hidden" name="intent" value="remove" />
-                  <input type="hidden" name="id" value={r.id} />
-                  <button type="submit" className="stock-card-action is-remove" disabled={busy}>
+                  <Input type="hidden" name="intent" value="remove" />
+                  <Input type="hidden" name="id" value={r.id} />
+                  <Button type="submit" className="stock-card-action is-remove" disabled={busy}>
                     Retirer
-                  </button>
+                  </Button>
                 </Form>
               </li>
             ))}
           </ul>
         </section>
       )}
-      <p className="stock-toast" role="status" aria-live="polite">
-        {toast || manualResult?.ok || ""}
-      </p>
     </main>
   );
 }
@@ -564,7 +566,7 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
       ) : (
         <>
           <div className="stock-tools">
-            <input
+            <Input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}

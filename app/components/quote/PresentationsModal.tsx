@@ -15,6 +15,8 @@ import {
   type OptionKey,
 } from "../../domain/documents";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 const STORE = "mikado.presentations";
 const BOOLEANS: OptionKey[] = [
@@ -148,7 +150,7 @@ export function PresentationsModal({
       <div className="segmented">
         {values.map((v) => (
           <label key={v} className={o[key] === v ? "on" : ""}>
-            <input
+            <Input
               type="radio"
               name={`${kind}-${key}`}
               checked={o[key] === v}
@@ -181,7 +183,7 @@ export function PresentationsModal({
               key={k}
               className={`presentation-model${k === kind ? " on" : ""}`}
             >
-              <input
+              <Input
                 type="radio"
                 name="presentation-model"
                 checked={k === kind}
@@ -203,7 +205,7 @@ export function PresentationsModal({
               .filter((k) => BOOLEANS.includes(k))
               .map((k) => (
                 <label key={k} className="checkbox">
-                  <input
+                  <Input
                     type="checkbox"
                     checked={Boolean(o[k])}
                     disabled={k === "subtotals" && o.prices !== "lines"}
@@ -256,21 +258,21 @@ export function PresentationsModal({
         ) : (
           <span className="presentation-status" />
         )}
-        <button
+        <Button
           type="button"
           onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
           disabled={!changed}
         >
           {t("Réglages d’origine")}
-        </button>
+        </Button>
         {blocked ? (
           <>
-            <button type="button" disabled>
+            <Button type="button" disabled>
               {t("Aperçu")}
-            </button>
-            <button type="button" className="primary" onClick={onPrepare}>
+            </Button>
+            <Button type="button" variant="primary" onClick={onPrepare}>
               {t("Préparer le PDF")}
-            </button>
+            </Button>
           </>
         ) : (
           <>

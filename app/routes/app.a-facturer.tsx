@@ -21,6 +21,8 @@ import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -132,31 +134,31 @@ function CreditReservation({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   return (
     <f.Form method="post" className="invoice-form invoice-reserve">
-      <input type="hidden" name="id" value={row.id} />
-      <input type="hidden" name="credit" value={row.referralCredit} />
+      <Input type="hidden" name="id" value={row.id} />
+      <Input type="hidden" name="credit" value={row.referralCredit} />
       {row.creditReserved ? (
         <>
           <span className="muted">
             Crédit de {money(row.referralCredit)} réservé sur cette facture.
           </span>
-          <button
+          <Button
             name="intent"
             value="release"
-            className="text-button"
+            variant="link"
             disabled={f.state !== "idle"}
           >
             Libérer
-          </button>
+          </Button>
         </>
       ) : (
-        <button
+        <Button
           name="intent"
           value="reserve"
-          className="text-button"
+          variant="link"
           disabled={f.state !== "idle"}
         >
           Réserver le crédit de {money(row.referralCredit)} avant de facturer
-        </button>
+        </Button>
       )}
       {f.data?.error && <span className="error">{f.data.error}</span>}
     </f.Form>
@@ -184,12 +186,12 @@ function InvoiceForm({ row }: { row: Row }) {
             e.preventDefault();
         }}
       >
-        <input type="hidden" name="id" value={row.id} />
-        <input type="hidden" name="credit" value={row.referralCredit} />
+        <Input type="hidden" name="id" value={row.id} />
+        <Input type="hidden" name="credit" value={row.referralCredit} />
         {/* Constat 84 : la pièce comptable, unique, relie la décision à la comptabilité. */}
         <label>
           N° de facture
-          <input
+          <Input
             name="invoiceNumber"
             required
             maxLength={60}
@@ -199,11 +201,11 @@ function InvoiceForm({ row }: { row: Row }) {
         </label>
         <label>
           Échéance
-          <input type="date" name="dueDate" defaultValue={in30} required />
+          <Input type="date" name="dueDate" defaultValue={in30} required />
         </label>
-        <button className="primary" disabled={f.state !== "idle"}>
+        <Button variant="primary" disabled={f.state !== "idle"}>
           {f.state !== "idle" ? "Enregistrement…" : "Marquer comme facturé"}
-        </button>
+        </Button>
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
       {row.billing?.kind === "architect" &&
@@ -237,14 +239,14 @@ function CancelOrder({ row }: { row: Row }) {
             e.preventDefault();
         }}
       >
-        <input type="hidden" name="id" value={row.id} />
+        <Input type="hidden" name="id" value={row.id} />
         <label>
           Raison
-          <input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
+          <Input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
         </label>
-        <button name="intent" value="cancel" disabled={f.state !== "idle"}>
+        <Button name="intent" value="cancel" disabled={f.state !== "idle"}>
           {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
-        </button>
+        </Button>
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
     </details>
@@ -274,11 +276,11 @@ function PaymentForms({ row }: { row: Row }) {
               e.preventDefault();
           }}
         >
-          <input type="hidden" name="id" value={row.id} />
-          <input type="hidden" name="intent" value="paid" />
+          <Input type="hidden" name="id" value={row.id} />
+          <Input type="hidden" name="intent" value="paid" />
           <label>
             Payé le
-            <input
+            <Input
               type="date"
               name="paidOn"
               defaultValue={today}
@@ -286,7 +288,7 @@ function PaymentForms({ row }: { row: Row }) {
               required
             />
           </label>
-          <button disabled={paid.state !== "idle"}>Noter payé</button>
+          <Button disabled={paid.state !== "idle"}>Noter payé</Button>
         </paid.Form>
       )}
       {row.billing?.kind === "architect" && (
@@ -297,18 +299,18 @@ function PaymentForms({ row }: { row: Row }) {
               : "Noter un avoir"}
           </summary>
           <credit.Form method="post" className="invoice-form">
-            <input type="hidden" name="id" value={row.id} />
-            <input type="hidden" name="intent" value="credit" />
+            <Input type="hidden" name="id" value={row.id} />
+            <Input type="hidden" name="intent" value="credit" />
             <label>
               Marchandise HTVA au prix pro, en €
-              <input
+              <Input
                 name="amount"
                 inputMode="decimal"
                 required
                 placeholder="0,00"
               />
             </label>
-            <button disabled={credit.state !== "idle"}>Ajouter l'avoir</button>
+            <Button disabled={credit.state !== "idle"}>Ajouter l'avoir</Button>
           </credit.Form>
         </details>
       )}
@@ -449,13 +451,13 @@ function ReconcileForm() {
       encType="multipart/form-data"
       className="invoice-form invoice-reconcile"
     >
-      <input type="hidden" name="intent" value="reconcile" />
+      <Input type="hidden" name="intent" value="reconcile" />
       <span className="invoice-reconcile-title">
         Rapprocher avec l’export comptable
       </span>
       <label className={`button${busy ? " is-busy" : ""}`}>
         {busy ? "Comparaison…" : "Choisir l’export CSV"}
-        <input
+        <Input
           className="visually-hidden"
           type="file"
           name="file"
@@ -523,14 +525,14 @@ export default function ToInvoice() {
         <Form method="get" className="invoice-form" role="search">
           <label>
             Retrouver une facture émise
-            <input
+            <Input
               name="q"
               type="search"
               defaultValue={q}
               placeholder="N° de facture, devis, projet ou bureau"
             />
           </label>
-          <button>Rechercher</button>
+          <Button>Rechercher</Button>
         </Form>
         <ReconcileForm />
       </section>

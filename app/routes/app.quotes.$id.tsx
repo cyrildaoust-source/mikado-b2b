@@ -90,6 +90,7 @@ import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -633,14 +634,14 @@ export default function Quote() {
         rooms={rooms}
       />
       <div className="quote-pane">
-        <button
+        <Button
           type="button"
           className="catalogue-toggle"
           aria-expanded={catalogue}
           onClick={() => setCatalogue(!catalogue)}
         >
           {catalogue ? tt("Fermer le catalogue") : tt("Catalogue")}
-        </button>
+        </Button>
         {editor}
       </div>
     </div>

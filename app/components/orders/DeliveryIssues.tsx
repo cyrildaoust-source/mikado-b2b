@@ -3,6 +3,9 @@ import { useFetcher } from "react-router";
 import { ISSUE_KINDS, ISSUE_STATUSES } from "../../domain/delivery-issue";
 import type { IssueView } from "../../services/delivery-issues.server";
 import { orderDay } from "./OrderControls";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 // Problème à la livraison (14/12/2026) : sous le suivi de commande.
 // L'architecte signale (photo comprise) ; Mikado Deco répond et règle.
@@ -71,9 +74,9 @@ export function DeliveryIssuesPanel({
         (open ? (
           <IssueForm quoteId={quoteId} products={products} onDone={() => setOpen(false)} />
         ) : (
-          <button type="button" onClick={() => setOpen(true)}>
+          <Button type="button" onClick={() => setOpen(true)}>
             Signaler un problème
-          </button>
+          </Button>
         ))}
     </section>
   );
@@ -125,8 +128,8 @@ function IssueUpdate({ quoteId, issue: i }: { quoteId: number; issue: IssueView 
   const f = useFetcher<Result>();
   return (
     <f.Form method="post" action={`/app/quotes/${quoteId}/probleme`} className="issues-update">
-      <input type="hidden" name="intent" value="update" />
-      <input type="hidden" name="issue" value={i.id} />
+      <Input type="hidden" name="intent" value="update" />
+      <Input type="hidden" name="issue" value={i.id} />
       <label>
         Statut
         <select name="status" defaultValue={i.status}>
@@ -139,7 +142,7 @@ function IssueUpdate({ quoteId, issue: i }: { quoteId: number; issue: IssueView 
       </label>
       <label>
         Réponse à l'architecte
-        <textarea
+        <Textarea
           name="response"
           rows={2}
           maxLength={2000}
@@ -147,7 +150,7 @@ function IssueUpdate({ quoteId, issue: i }: { quoteId: number; issue: IssueView 
           placeholder="Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier"
         />
       </label>
-      <button disabled={f.state !== "idle"}>Enregistrer et prévenir l'architecte</button>
+      <Button disabled={f.state !== "idle"}>Enregistrer et prévenir l'architecte</Button>
       {f.data?.error && (
         <p className="error" role="alert">
           {f.data.error}
@@ -221,7 +224,7 @@ function IssueForm({
       </label>
       <label>
         Produit concerné
-        <input name="product" list={`issue-products-${quoteId}`} maxLength={250} autoComplete="off" />
+        <Input name="product" list={`issue-products-${quoteId}`} maxLength={250} autoComplete="off" />
         <datalist id={`issue-products-${quoteId}`}>
           {products.map((p) => (
             <option key={p} value={p} />
@@ -230,7 +233,7 @@ function IssueForm({
       </label>
       <label className="issues-form-wide">
         Ce qui s'est passé
-        <textarea
+        <Textarea
           name="description"
           required
           minLength={5}
@@ -241,15 +244,15 @@ function IssueForm({
       </label>
       <label className="issues-form-wide">
         Photo (facultatif)
-        <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
+        <Input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
       </label>
       <div className="issues-form-actions">
-        <button type="button" onClick={onDone}>
+        <Button type="button" onClick={onDone}>
           Annuler
-        </button>
-        <button className="primary" disabled={busy || f.state !== "idle"}>
+        </Button>
+        <Button variant="primary" disabled={busy || f.state !== "idle"}>
           {busy || f.state !== "idle" ? "Envoi…" : "Envoyer à Mikado Pro"}
-        </button>
+        </Button>
       </div>
       {(error || f.data?.error) && (
         <p className="error" role="alert">

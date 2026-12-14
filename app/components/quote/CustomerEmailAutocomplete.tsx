@@ -3,6 +3,8 @@ import type { Customer } from "./ProductPicker";
 import { Champ } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export function CustomerEmailAutocomplete({
   value,
@@ -65,7 +67,7 @@ export function CustomerEmailAutocomplete({
   return (
     <div className="email-autocomplete">
       <Champ label={t("E-mail")} facultatif erreur={fieldError} aide={hint}>
-        <input
+        <Input
           type="email"
           name="email"
           pattern={EMAIL_PATTERN}
@@ -111,7 +113,7 @@ export function CustomerEmailAutocomplete({
           aria-label={t("Clients Shopify suggérés")}
         >
           {items.map((customer) => (
-              <button
+              <Button
                 type="button"
                 role="option"
                 aria-selected={false}
@@ -129,7 +131,7 @@ export function CustomerEmailAutocomplete({
                     {customer.address.city ? ` · ${customer.address.city}` : ""}
                   </small>
                 </span>
-              </button>
+              </Button>
             ))}
         </div>
       )}

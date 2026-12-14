@@ -1,6 +1,9 @@
 import { useFetcher } from "react-router";
 import { ACCESS_NOTE, MODEL_REQUEST_FORMATS, pconLink, type Models3d, type Models3dRequestError } from "../../domain/models3d";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { Button } from "~/components/ui/button";
 
 /** Demande des fichiers 3D à Mikado Deco : formats cochés et mot facultatif. */
 function Models3dRequest({ vendor, title, intro }: { vendor: string; title: string; intro: boolean }) {
@@ -15,7 +18,7 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
     );
   return (
     <fetcher.Form method="post" className="models-request">
-      <input type="hidden" name="intent" value="models3d" />
+      <Input type="hidden" name="intent" value="models3d" />
       {intro && (
         <p>
           {tx("Fichiers 3D de {title} chez {vendor} : sur demande.", { vendor, title })}
@@ -25,14 +28,14 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
         <legend>{t("Formats souhaités")}</legend>
         {MODEL_REQUEST_FORMATS.map((f) => (
           <label key={f.id}>
-            <input type="checkbox" name="format" value={f.id} defaultChecked={f.id === "dwg2d" || f.id === "dwg3d"} />{" "}
+            <Input type="checkbox" name="format" value={f.id} defaultChecked={f.id === "dwg2d" || f.id === "dwg3d"} />{" "}
             {f.label}
           </label>
         ))}
       </fieldset>
       <label>
         {t("Précision (facultatif)")}
-        <textarea name="note" rows={2} maxLength={1000} />
+        <Textarea name="note" rows={2} maxLength={1000} />
       </label>
       {result?.error && (
         <p role="alert">
@@ -43,9 +46,9 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
               : t("Échec de l’envoi. Réessayez.")}
         </p>
       )}
-      <button type="submit" className="button" disabled={fetcher.state !== "idle"}>
+      <Button type="submit" className="button" disabled={fetcher.state !== "idle"}>
         {t("Demander les fichiers 3D")}
-      </button>
+      </Button>
     </fetcher.Form>
   );
 }

@@ -45,6 +45,8 @@ import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 /** Mention « facultatif » à côté d'un libellé. */
 
@@ -335,7 +337,7 @@ export default function Cabinet() {
           className="list-card cabinet-form"
           key={firm.version}
         >
-          {back && <input type="hidden" name="retour" value={back.to} />}
+          {back && <Input type="hidden" name="retour" value={back.to} />}
           <fieldset className="unframed" disabled={readOnly}>
           <h2>{t("Identité")}</h2>
           <label>
@@ -359,7 +361,7 @@ export default function Cabinet() {
           {individual ? (
             <label>
               <Optional>{t("Nom commercial")}</Optional>
-              <input
+              <Input
                 name="name"
                 defaultValue={firm.name}
                 autoFocus={focus === "name"}
@@ -378,7 +380,7 @@ export default function Cabinet() {
           ) : (
             <label>
               {t("Nom du bureau")}
-              <input
+              <Input
                 name="name"
                 defaultValue={firm.name}
                 autoFocus={focus === "name"}
@@ -392,7 +394,7 @@ export default function Cabinet() {
           )}
           <label>
             {t("Numéro d'entreprise")}
-            <input
+            <Input
               name="vat"
               defaultValue={firm.vat}
               autoFocus={focus === "vat"}
@@ -404,7 +406,7 @@ export default function Cabinet() {
           </label>
           {!who.own && (
             <label className="check">
-              <input
+              <Input
                 type="checkbox"
                 name="vatActive"
                 defaultChecked={firm.vatActive}
@@ -431,7 +433,7 @@ export default function Cabinet() {
           )}
           <label>
             <Optional>{t("N° à l'Ordre des architectes")}</Optional>
-            <input
+            <Input
               name="orderNumber"
               defaultValue={firm.orderNumber}
               maxLength={30}
@@ -462,7 +464,7 @@ export default function Cabinet() {
           <div className="cabinet-row">
             <label>
               {t("Téléphone")}
-              <input
+              <Input
                 name="phone"
                 type="tel"
                 defaultValue={firm.phone}
@@ -471,7 +473,7 @@ export default function Cabinet() {
             </label>
             <label>
               {t("E-mail")}
-              <input
+              <Input
                 name="email"
                 type="email"
                 defaultValue={firm.email}
@@ -481,11 +483,11 @@ export default function Cabinet() {
           </div>
           <label>
             <Optional>{t("Site web")}</Optional>
-            <input name="website" defaultValue={firm.website} maxLength={250} />
+            <Input name="website" defaultValue={firm.website} maxLength={250} />
           </label>
           <label>
             <Optional>{t("Lien vers vos conditions de vente")}</Optional>
-            <input
+            <Input
               name="salesTermsUrl"
               type="url"
               defaultValue={firm.salesTermsUrl}
@@ -503,7 +505,7 @@ export default function Cabinet() {
           <div className="cabinet-row">
             <label>
               {t("IBAN")}
-              <input
+              <Input
                 name="iban"
                 defaultValue={firm.iban ? formatIban(firm.iban) : ""}
                 maxLength={42}
@@ -514,7 +516,7 @@ export default function Cabinet() {
             </label>
             <label>
               <Optional>{t("BIC")}</Optional>
-              <input
+              <Input
                 name="bic"
                 defaultValue={firm.bic}
                 maxLength={11}
@@ -531,14 +533,14 @@ export default function Cabinet() {
           <p className="muted">
             {t("Imprimé en bas de vos propositions.")}
           </p>
-          <button
-            className="primary"
+          <Button
+            variant="primary"
             name="intent"
             value="save"
             disabled={busy}
           >
             {t("Enregistrer")}
-          </button>
+          </Button>
           </fieldset>
         </Form>
         <div className="list-card cabinet-logo">
@@ -555,10 +557,10 @@ export default function Cabinet() {
               {/* Un seul bouton : le choix du fichier l'envoie tout de suite
                   (Cyril, 04/12/2026 : plus de « Choose File » natif). */}
               <Form method="post" encType="multipart/form-data">
-                <input type="hidden" name="intent" value="logo" />
+                <Input type="hidden" name="intent" value="logo" />
                 <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
                   {firm.hasLogo ? t("Remplacer le logo") : t("Choisir un logo")}
-                  <input
+                  <Input
                     className="visually-hidden"
                     type="file"
                     name="logo"
@@ -574,14 +576,14 @@ export default function Cabinet() {
               </Form>
               {firm.hasLogo && (
                 <Form method="post">
-                  <button
-                    className="text-button"
+                  <Button
+                    variant="link"
                     name="intent"
                     value="logo-remove"
                     disabled={busy}
                   >
                     {t("Retirer le logo")}
-                  </button>
+                  </Button>
                 </Form>
               )}
             </div>
@@ -610,10 +612,10 @@ export default function Cabinet() {
         {!readOnly && (
           <div className="cabinet-logo-actions">
             <Form method="post" encType="multipart/form-data">
-              <input type="hidden" name="intent" value="terms-pdf" />
+              <Input type="hidden" name="intent" value="terms-pdf" />
               <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
                 {firm.salesTermsPdfName ? t("Remplacer le PDF") : t("Choisir un PDF")}
-                <input
+                <Input
                   className="visually-hidden"
                   type="file"
                   name="terms"
@@ -629,14 +631,14 @@ export default function Cabinet() {
             </Form>
             {firm.salesTermsPdfName && (
               <Form method="post">
-                <button
-                  className="text-button"
+                <Button
+                  variant="link"
                   name="intent"
                   value="terms-pdf-remove"
                   disabled={busy}
                 >
                   {t("Retirer le PDF")}
-                </button>
+                </Button>
               </Form>
             )}
           </div>
@@ -657,7 +659,7 @@ export default function Cabinet() {
             <Form method="post" className="cabinet-margin-form">
               <label>
                 <Optional>{t("Alerter sous cette marge (%)")}</Optional>
-                <input
+                <Input
                   name="marginAlert"
                   inputMode="numeric"
                   defaultValue={marginAlert ?? ""}
@@ -665,9 +667,9 @@ export default function Cabinet() {
                   size={4}
                 />
               </label>
-              <button name="intent" value="margin-alert" disabled={busy}>
+              <Button name="intent" value="margin-alert" disabled={busy}>
                 {t("Enregistrer")}
-              </button>
+              </Button>
             </Form>
           )}
         </div>

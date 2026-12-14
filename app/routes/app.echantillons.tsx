@@ -35,6 +35,8 @@ import { listStock, warmSamples } from "../services/sample-stock.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
 // demande enregistrée, de la sélection au retour. L'architecte voit les
@@ -313,15 +315,15 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
       )}
       {admin && nextStatuses(status).length > 0 && (
         <Form method="post" className="samples-actions">
-          <input type="hidden" name="id" value={r.id} />
-          <input type="hidden" name="intent" value="move" />
+          <Input type="hidden" name="id" value={r.id} />
+          <Input type="hidden" name="intent" value="move" />
           <label>
             {t("Mot pour l'architecte (facultatif)")}
-            <input name="answer" maxLength={1000} placeholder={t("Ex. le Hallingdal 130 arrive jeudi")} />
+            <Input name="answer" maxLength={1000} placeholder={t("Ex. le Hallingdal 130 arrive jeudi")} />
           </label>
           <div className="samples-buttons">
             {nextStatuses(status).map((to) => (
-              <button
+              <Button
                 key={to}
                 type="submit"
                 name="to"
@@ -330,17 +332,17 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
                 className={to === "cancelled" ? "text-button" : undefined}
               >
                 {ACTION_LABELS[to]}
-              </button>
+              </Button>
             ))}
           </div>
         </Form>
       )}
       {!admin && canCancelOwn(status) && (
         <Form method="post" className="samples-actions">
-          <input type="hidden" name="id" value={r.id} />
-          <button type="submit" name="intent" value="withdraw" className="text-button" disabled={busy}>
+          <Input type="hidden" name="id" value={r.id} />
+          <Button type="submit" name="intent" value="withdraw" variant="link" disabled={busy}>
             {t("Retirer ma demande")}
-          </button>
+          </Button>
         </Form>
       )}
     </article>
