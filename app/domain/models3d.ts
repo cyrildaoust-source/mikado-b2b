@@ -24,6 +24,8 @@ export type Models3d = {
   page?: string;
   /** Bibliothèque de la marque, quand la fiche n'a ni fichier ni page. */
   library?: BrandLibrary & { vendor: string };
+  /** Fichiers sur demande : Mikado Deco les télécharge chez la marque et les envoie. */
+  onRequest?: { vendor: string };
 };
 
 export const MODELS_3D_KEY = { namespace: "custom", key: "models_3d" } as const;
@@ -145,6 +147,32 @@ export function parseModels3d(raw: string | null | undefined): Omit<Models3d, "l
   return page ? { files, page } : { files };
 }
 
+/**
+ * Marques dont les fichiers 3D se demandent à Mikado Deco (Cyril, 14/12/2026) :
+ * Vitra ne publie pas de lien permanent, Cyril télécharge les fichiers et les
+ * envoie. Une marque qui réserve ses fichiers aux revendeurs se demande aussi.
+ */
+export const ON_REQUEST_VENDORS = new Set(["Vitra"]);
+
+/** Formats proposés dans la demande, ceux qu'utilisent les architectes. */
+export const MODEL_REQUEST_FORMATS = [
+  { id: "dwg2d", label: "DWG 2D" },
+  { id: "dwg3d", label: "DWG 3D" },
+  { id: "revit", label: "Revit" },
+  { id: "skp", label: "SketchUp" },
+  { id: "ifc", label: "IFC" },
+  { id: "fbx", label: "FBX" },
+] as const;
+
+/** Refus d'une demande : aucun format, trop de demandes du jour, e-mail non parti. */
+export type Models3dRequestError = "formats" | "limit" | "mail";
+
+export function parseModelRequestFormats(raw: unknown): string[] {
+  const values = Array.isArray(raw) ? raw : raw == null ? [] : [raw];
+  const known = new Set<string>(MODEL_REQUEST_FORMATS.map((f) => f.id));
+  return [...new Set(values.filter((v): v is string => typeof v === "string" && known.has(v)))];
+}
+
 /** Modèles 3D d'une fiche : ses fichiers, sinon sa page marque, sinon la bibliothèque. */
 export function productModels3d(
   fields: RawMetafield[],
@@ -156,8 +184,12 @@ export function productModels3d(
   );
   const own = parseModels3d(field?.value);
   if (own.files.length || own.page) return own;
+  if (ON_REQUEST_VENDORS.has(vendor)) return { files: [], onRequest: { vendor } };
   const library = libraries[vendor];
-  return library ? { files: [], library: { ...library, vendor } } : null;
+  if (!library) return null;
+  return library.access === "dealer_login"
+    ? { files: [], library: { ...library, vendor }, onRequest: { vendor } }
+    : { files: [], library: { ...library, vendor } };
 }
 
 export const ACCESS_NOTE: Record<ModelAccess, string> = {

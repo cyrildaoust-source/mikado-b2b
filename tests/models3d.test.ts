@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BRAND_LIBRARIES, parseModels3d, productModels3d } from "../app/domain/models3d";
+import { BRAND_LIBRARIES, parseModelRequestFormats, parseModels3d, productModels3d } from "../app/domain/models3d";
 import type { RawMetafield } from "../app/domain/specs";
 
 const field = (value: string): RawMetafield => ({
@@ -70,4 +70,27 @@ test("la page Muuto de la médiathèque garde son fragment", () => {
 test("Fermob et Serax ont une bibliothèque 3D", () => {
   assert.equal(BRAND_LIBRARIES.Fermob.access, "free_account");
   assert.equal(BRAND_LIBRARIES.Serax.url, "https://media.serax.com/");
+});
+
+test("Vitra : modèles 3D sur demande, sans bibliothèque", () => {
+  assert.deepEqual(productModels3d([], "Vitra"), { files: [], onRequest: { vendor: "Vitra" } });
+});
+
+test("une fiche Vitra avec ses propres fichiers les montre", () => {
+  const value = JSON.stringify({ files: [{ format: "DWG", url: "https://example.com/a.dwg" }] });
+  assert.deepEqual(productModels3d([field(value)], "Vitra"), {
+    files: [{ format: "DWG", url: "https://example.com/a.dwg" }],
+  });
+});
+
+test("marque réservée aux revendeurs : bibliothèque et demande", () => {
+  const m = productModels3d([], "Ethnicraft");
+  assert.equal(m?.library?.access, "dealer_login");
+  assert.deepEqual(m?.onRequest, { vendor: "Ethnicraft" });
+});
+
+test("formats demandés : seuls les formats connus, sans doublon", () => {
+  assert.deepEqual(parseModelRequestFormats(["dwg2d", "revit", "dwg2d", "glb", 3]), ["dwg2d", "revit"]);
+  assert.deepEqual(parseModelRequestFormats("skp"), ["skp"]);
+  assert.deepEqual(parseModelRequestFormats(null), []);
 });
