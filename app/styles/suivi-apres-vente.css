@@ -151,3 +151,12 @@
 .notice.offer-drift p {
   margin: 0;
 }
+
+/* Activité : derniers devis perdus. */
+.loss-table td small {
+  display: block;
+  color: var(--ink-2);
+}
+.loss-funnel .activity-funnel-drop {
+  color: var(--ink-2);
+}

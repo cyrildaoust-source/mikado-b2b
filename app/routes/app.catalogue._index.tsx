@@ -716,7 +716,7 @@ export default function Catalogue() {
               <p className="muted">
                 {tx("Une marque vous manque ? {lien}", {
                   lien: (
-                    <Link to={`/app/marques?demande=${encodeURIComponent(filters.q)}#demander`}>
+                    <Link to="/app/marques#demander">
                       {tt("Dites-le-nous")}
                     </Link>
                   ),

@@ -143,7 +143,7 @@ export default function Activity() {
                 </li>
               ))}
             </ol>
-            <table className="dash-table activity-table">
+            <table className="dash-table loss-table">
               <thead>
                 <tr>
                   <th>Devis</th>
@@ -164,7 +164,7 @@ export default function Activity() {
                       {l.reason}
                       {l.note && <small>« {l.note} »</small>}
                     </td>
-                    <td data-label="Le">{seen(l.at)}</td>
+                    <td data-label="Le" className="dash-num">{seen(l.at)}</td>
                   </tr>
                 ))}
               </tbody>

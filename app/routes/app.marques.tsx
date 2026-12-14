@@ -3,7 +3,6 @@ import {
   Link,
   useFetcher,
   useLoaderData,
-  useSearchParams,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
@@ -149,9 +148,6 @@ type Brand = ReturnType<typeof useLoaderData<typeof loader>>["brands"][number];
 
 export default function Brands() {
   const { brands, admin, demand } = useLoaderData<typeof loader>();
-  // Venu du catalogue sans résultat : la marque cherchée préremplit la demande.
-  const [params] = useSearchParams();
-  const asked = (params.get("demande") || "").slice(0, 80);
   const [q, setQ] = useState("");
   const shown = useMemo(
     () => brands.filter((b) => matches(b.vendor, q)),
@@ -205,7 +201,7 @@ export default function Brands() {
           ))}
         </ul>
       )}
-      {!admin && <BrandRequestForm initial={shown.length === 0 ? q : asked} />}
+      {!admin && <BrandRequestForm initial={shown.length === 0 ? q : ""} />}
       {admin && <BrandDemand rows={demand} />}
       <p className="muted brands-foot">
         Délai habituel : délai indicatif de la marque jusqu'à notre showroom, quand la
@@ -293,10 +289,10 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
       <thead>
         <tr>
           <th>Marque</th>
-          <th>Demandée</th>
-          <th>Citée</th>
-          <th>Devisée</th>
-          <th>Commandée</th>
+          <th className="dash-num">Demandée</th>
+          <th className="dash-num">Citée</th>
+          <th className="dash-num">Devisée</th>
+          <th className="dash-num">Commandée</th>
         </tr>
       </thead>
       <tbody>
