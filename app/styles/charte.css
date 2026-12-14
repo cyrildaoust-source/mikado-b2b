@@ -26,43 +26,43 @@
 /* Jetons                                                              */
 /* ------------------------------------------------------------------ */
 :root {
-  --mikado: #1a3f8e;
-  --mikado-hover: #15336f;
-  --mikado-soft: #eef2f9;
-  --mikado-ring: rgba(26, 63, 142, 0.18);
+  --mikado: var(--couleur-1a3f8e);
+  --mikado-hover: var(--couleur-15336f);
+  --mikado-soft: var(--couleur-eef2f9);
+  --mikado-ring: var(--ombre-7);
   --primary: var(--mikado);
   --primary-hover: var(--mikado-hover);
   /* L'ancien accent laiton (focus, sélection, glisser-déposer, pastilles
      d'information) devient le bleu Mikado : un seul accent dans l'outil. */
   --brass: var(--mikado);
   --brass-bg: var(--mikado-soft);
-  --danger: #b42318;
-  --danger-soft: #fdf0ee;
+  --danger: var(--couleur-b42318);
+  --danger-soft: var(--couleur-fdf0ee);
   /* Couleurs d'état accordées à la palette (13/12/2026) : un seul rouge,
      celui des suppressions, et un vert sourd qui va avec les gris chauds et
      le bleu Mikado. Avant : un rouge framboise pour les erreurs à côté du
      rouge brique des suppressions, et un vert vif. */
   --error: var(--danger);
   --error-bg: var(--danger-soft);
-  --ok: #2f6b4a;
-  --ok-bg: #e9f2ec;
+  --ok: var(--couleur-2f6b4a);
+  --ok-bg: var(--couleur-e9f2ec);
 
-  --pill: 999px;
-  --radius-field: 10px;
-  --radius-card: 14px;
+  --pill: var(--rayon-999);
+  --radius-field: var(--rayon-10);
+  --radius-card: var(--rayon-14);
   --radius: var(--radius-field);
   --field-radius: var(--radius-field);
 
-  --control: 36px;
-  --compact: 30px;
-  --control-pad: 16px;
-  --compact-pad: 12px;
-  --control-font: 13px;
+  --control: var(--taille-36);
+  --compact: var(--taille-30);
+  --control-pad: var(--espace-16);
+  --compact-pad: var(--espace-12);
+  --control-font: var(--police-2);
 }
 @media (pointer: coarse) {
   :root {
-    --control: var(--touch, 44px);
-    --compact: var(--touch, 44px);
+    --control: var(--touch, var(--taille-44));
+    --compact: var(--touch, var(--taille-44));
   }
 }
 
@@ -73,12 +73,12 @@ button,
 .button {
   min-height: var(--control);
   padding: 0 var(--control-pad);
-  border: 1px solid var(--line-strong);
+  border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--control-font);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   box-shadow: none;
 }
 /* Survol : un choix sélectionné (pastille d'option, onglet, filtre) garde son
@@ -99,8 +99,8 @@ button.primary.pdf-action,
 button.primary.signup-submit {
   border-color: var(--primary);
   background: var(--primary);
-  color: #fff;
-  font-weight: 500;
+  color: var(--couleur-ffffff);
+  font-weight: var(--graisse-500);
 }
 button.primary:hover:not(:disabled),
 .button.primary:hover,
@@ -110,7 +110,7 @@ button.primary.pdf-action:hover:not(:disabled),
 button.primary.signup-submit:hover:not(:disabled) {
   border-color: var(--primary-hover);
   background: var(--primary-hover);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 
 /* Action qui supprime : contour rouge, jamais plein. */
@@ -130,7 +130,7 @@ button.destructive:hover:not(:disabled) {
 
 button:disabled,
 .button[aria-disabled="true"] {
-  opacity: 0.45;
+  opacity: var(--opacite-0-45);
   cursor: not-allowed;
 }
 
@@ -160,7 +160,7 @@ button.small,
   min-height: var(--compact);
   padding: 0 var(--compact-pad);
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 
 /* Lien d'action : souligné discret, même couleur que les liens. */
@@ -174,10 +174,10 @@ button.link-button {
   background: none;
   color: var(--ink-2);
   font-size: inherit;
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   text-decoration: underline;
   text-decoration-color: var(--line-hover);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--espace-3);
 }
 button.text-button:hover:not(:disabled),
 button.link-button:hover:not(:disabled) {
@@ -190,8 +190,8 @@ button.link-button:hover:not(:disabled) {
 /* Focus : un seul anneau, bleu                                         */
 /* ------------------------------------------------------------------ */
 :where(button, a, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--mikado);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-2);
 }
 
 /* ------------------------------------------------------------------ */
@@ -207,19 +207,19 @@ select:focus,
 textarea:focus {
   border-color: var(--mikado);
   background-color: var(--surface);
-  box-shadow: 0 0 0 3px var(--mikado-ring);
+  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
   outline: none;
 }
 /* Quantité − 1 + : un champ comme les autres, fond gris sans filet. */
 .stepper {
   border-color: transparent;
   border-radius: var(--radius-field);
-  background: var(--field, #f4f4f3);
+  background: var(--field, var(--couleur-f4f4f3));
 }
 .stepper:focus-within {
   border-color: var(--mikado);
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--mikado-ring);
+  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
 }
 .stepper input:not([type="checkbox"]):not([type="radio"]):focus {
   border: 0;
@@ -240,7 +240,7 @@ input[type="search"],
 /* Libellé au-dessus du champ, toujours au même écart. */
 label:has(> input:not([type="checkbox"]):not([type="radio"]), > select, > textarea) {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
   align-content: start;
 }
 /* Dans un libellé, l'écart entre le texte et le champ vient du libellé (gap),
@@ -253,9 +253,9 @@ label textarea {
 
 /* Mention « facultatif » sur la même ligne que le nom du champ. */
 .field-optional {
-  margin-left: 4px;
+  margin-left: var(--espace-4);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--texte-11);
 }
 
 /* Champ figé (identité du bureau) : la valeur se lit comme un texte, sans
@@ -296,18 +296,18 @@ label > input[type="file"] {
   border: 0;
   background: none;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 input[type="file"]::file-selector-button {
   min-height: var(--control);
-  margin-right: 12px;
+  margin-right: var(--espace-12);
   padding: 0 var(--control-pad);
-  border: 1px solid var(--line-strong);
+  border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   cursor: pointer;
 }
 input[type="file"]::file-selector-button:hover {
@@ -341,11 +341,11 @@ input[type="file"]::file-selector-button:hover {
    de largeur (sinon la page défile de côté). */
 .visually-hidden {
   position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
+  width: var(--taille-1) !important;
+  height: var(--taille-1) !important;
   min-width: 0 !important;
   padding: 0 !important;
-  margin: -1px !important;
+  margin: var(--espace-moins-1) !important;
   border: 0 !important;
   overflow: hidden !important;
   clip: rect(0 0 0 0) !important;
@@ -357,7 +357,7 @@ input[type="file"]::file-selector-button:hover {
 /* ------------------------------------------------------------------ */
 .account-tabs a[aria-current="page"] {
   background: var(--ink);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 
 /* ------------------------------------------------------------------ */
@@ -368,7 +368,7 @@ input[type="file"]::file-selector-button:hover {
 .cp-to-accept {
   border-color: var(--primary);
   background: var(--primary);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 .class-table .row-actions button.primary:hover:not(:disabled),
 .cp a.cp-to-accept:hover {
@@ -378,13 +378,13 @@ input[type="file"]::file-selector-button:hover {
 .cp a.cp-to-accept,
 .cp-to-accept {
   border-radius: var(--pill);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 button.catalogue-add:hover:not(:disabled),
 .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
   border-color: var(--primary);
   background: var(--primary);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 .switch input[type="checkbox"]:checked {
   background: var(--primary);
@@ -397,19 +397,19 @@ button.catalogue-add:hover:not(:disabled),
    libellés collés au champ du dessus, « Enregistrer » collé au site web. */
 .cabinet-form > fieldset.unframed {
   display: grid;
-  gap: 16px;
+  gap: var(--espace-16);
 }
 .cabinet-form > fieldset.unframed > h2 {
   margin: 0;
 }
 .cabinet-form > fieldset.unframed > h2.cabinet-sub {
-  margin-top: 8px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
+  margin-top: var(--espace-8);
+  padding-top: var(--espace-20);
+  border-top: var(--trait-1) solid var(--line);
 }
 .cabinet-form > fieldset.unframed > button.primary {
   justify-self: start;
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 @media (max-width: 700px) {
   .cabinet-form > fieldset.unframed > button.primary {
@@ -417,15 +417,15 @@ button.catalogue-add:hover:not(:disabled),
   }
 }
 .cabinet-form .cabinet-locked {
-  margin: -6px 0 0;
+  margin: var(--espace-moins-6) 0 0;
 }
 .cabinet-form,
 .cabinet-logo,
 .office-team {
-  padding: 24px;
+  padding: var(--espace-24);
 }
 .cabinet-logo-preview {
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
   background: var(--ground);
 }
@@ -436,10 +436,10 @@ button.catalogue-add:hover:not(:disabled),
 /* Mon bureau garde l'en-tête de Mon compte, comme Activité et Parrainage
    (Cyril, 03/12/2026). */
 .cabinet-page > .account-tabs {
-  margin: -12px 0 28px;
+  margin: var(--espace-moins-12) 0 var(--espace-28);
 }
 .cabinet-page > .cabinet-lead {
-  margin: 0 0 20px;
+  margin: 0 0 var(--espace-20);
 }
 
 /* Bouton « Catalogue » du devis (iPad vertical, téléphone) : dans la page,
@@ -449,7 +449,7 @@ button.catalogue-add:hover:not(:disabled),
     position: static;
     display: flex;
     width: calc(100% - 2 * var(--gutter));
-    margin: 16px var(--gutter) 0;
+    margin: var(--espace-16) var(--gutter) 0;
     border-color: var(--line-strong);
     background: var(--surface);
     color: var(--ink);
@@ -461,7 +461,7 @@ button.catalogue-add:hover:not(:disabled),
     color: var(--ink);
   }
   .quote-pane .quote-editor {
-    padding-bottom: 32px;
+    padding-bottom: var(--espace-32);
   }
 }
 
@@ -481,7 +481,7 @@ button.primary:active:not(:disabled),
 .pro-nav .pro-new-quote button:active:not(:disabled) {
   border-color: var(--mikado-hover);
   background: var(--mikado-hover);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 /* Un bouton dont le libellé change pendant l'envoi garde sa largeur
    (app/lib/steady-buttons.ts) : le texte se centre dans la place prise. */
@@ -508,7 +508,7 @@ button[data-steady],
 .brands-search input[type="search"],
 .catalogue-filters .brand-picker > summary {
   min-height: var(--control);
-  border: 1px solid var(--line-strong);
+  border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
   background: var(--surface);
   padding: 0 var(--control-pad);
@@ -534,7 +534,7 @@ button[data-steady],
    pilules (la règle des boutons leur donnait un contour en ovale). */
 button.mood-photo {
   border-radius: var(--radius-field);
-  padding: 6px;
+  padding: var(--espace-6);
 }
 
 /* Calendrier de validité : le champ reste dans sa colonne (il
@@ -559,7 +559,7 @@ button.mood-photo {
 @media (hover: hover) and (pointer: fine) {
   .quote-lot .group-footer,
   .quote-lot .product-row .product-details {
-    opacity: 1;
+    opacity: var(--opacite-1);
   }
   .quote-lot .group-footer button.add-action,
   .quote-lot .group-footer details > summary,
@@ -579,9 +579,9 @@ button.mood-photo {
 .product-row .field-label,
 .product-row > .line-amount > span:first-child {
   color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-size: var(--texte-10);
+  font-weight: var(--graisse-500);
+  letter-spacing: var(--approche-0-06em);
   text-transform: uppercase;
 }
 
@@ -619,8 +619,8 @@ button.mood-photo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
-  margin-top: 16px;
+  gap: var(--espace-12) var(--espace-16);
+  margin-top: var(--espace-16);
 }
 .cabinet-logo-actions form {
   margin: 0;
@@ -636,20 +636,20 @@ label.button.button:has(> input[type="file"]) {
   min-height: var(--control);
   padding: 0 var(--control-pad);
   font-size: var(--control-font);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   cursor: pointer;
 }
 label.button:has(> input[type="file"]:focus-visible) {
-  outline: 2px solid var(--mikado);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-2);
 }
 label.button.is-busy:has(> input[type="file"]) {
-  opacity: 0.45;
+  opacity: var(--opacite-0-45);
   cursor: progress;
 }
 .cabinet-logo-hint {
-  margin: 8px 0 0;
-  font-size: 12px;
+  margin: var(--espace-8) 0 0;
+  font-size: var(--texte-12);
 }
 
 /* ------------------------------------------------------------------ */
@@ -678,33 +678,33 @@ button.product-photo-open img {
 }
 .product-photo-zoom {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: var(--espace-12);
+  bottom: var(--espace-12);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
+  gap: var(--espace-6);
+  height: var(--taille-30);
+  padding: 0 var(--espace-12);
+  border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--couleur-ffffff-a92);
   color: var(--ink);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--texte-12);
+  font-weight: var(--graisse-500);
   pointer-events: none;
 }
 
 /* Visionneuse plein écran */
 dialog.photo-viewer {
-  width: 100vw;
+  width: var(--taille-100vw);
   max-width: none;
-  height: 100svh;
+  height: var(--taille-100svh);
   max-height: none;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: #fff;
+  background: var(--couleur-ffffff);
   color: var(--ink);
 }
 dialog.photo-viewer[open] {
@@ -712,25 +712,25 @@ dialog.photo-viewer[open] {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 dialog.photo-viewer::backdrop {
-  background: #fff;
+  background: var(--couleur-ffffff);
 }
 .photo-viewer > header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px var(--gutter, 24px);
-  border-bottom: 1px solid var(--line);
+  gap: var(--espace-16);
+  padding: var(--espace-12) var(--gutter, var(--espace-24));
+  border-bottom: var(--trait-1) solid var(--line);
 }
 /* Nom du produit en entier, sur deux lignes au besoin (téléphone, 10/12/2026). */
 .photo-viewer-title {
   flex: 1;
   min-width: 0;
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   overflow-wrap: break-word;
 }
 .photo-viewer-count {
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--texte-13);
   font-variant-numeric: tabular-nums;
 }
 .photo-viewer-stage {
@@ -738,54 +738,54 @@ dialog.photo-viewer::backdrop {
   display: grid;
   place-items: center;
   min-height: 0;
-  padding: 24px 72px;
+  padding: var(--espace-24) var(--espace-72);
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
 }
 .photo-viewer-stage img {
   max-width: 100%;
-  max-height: min(100%, calc(100svh - 200px));
+  max-height: min(100%, calc(var(--taille-100svh) - var(--taille-200)));
   object-fit: contain;
 }
 .photo-viewer .photo-viewer-nav {
   position: absolute;
   top: 50%;
-  width: 44px;
-  min-height: 44px;
-  height: 44px;
+  width: var(--taille-44);
+  min-height: var(--taille-44);
+  height: var(--taille-44);
   padding: 0;
-  margin-top: -22px;
-  font-size: 24px;
-  line-height: 1;
+  margin-top: var(--espace-moins-22);
+  font-size: var(--texte-24);
+  line-height: var(--interligne-1);
 }
 .photo-viewer-nav.prev {
-  left: 16px;
+  left: var(--espace-16);
 }
 .photo-viewer-nav.next {
-  right: 16px;
+  right: var(--espace-16);
 }
 .photo-viewer-thumbs {
   display: flex;
   justify-content: center;
-  gap: 8px;
-  padding: 12px var(--gutter, 24px) max(16px, env(safe-area-inset-bottom));
+  gap: var(--espace-8);
+  padding: var(--espace-12) var(--gutter, var(--espace-24)) max(var(--espace-16), env(safe-area-inset-bottom));
   overflow-x: auto;
 }
 .photo-viewer-thumbs button {
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: var(--taille-56);
+  height: var(--taille-56);
   min-height: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
   background: var(--paper);
 }
 .photo-viewer-thumbs button.active {
   border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
+  box-shadow: 0 0 0 var(--espace-1) var(--ink);
 }
 .photo-viewer-thumbs img {
   width: 100%;
@@ -794,22 +794,22 @@ dialog.photo-viewer::backdrop {
 }
 @media (max-width: 700px) {
   .photo-viewer-stage {
-    padding: 12px;
+    padding: var(--espace-12);
   }
   .photo-viewer .photo-viewer-nav {
     top: auto;
-    bottom: 16px;
+    bottom: var(--espace-16);
     margin: 0;
-    background: rgba(255, 255, 255, 0.92);
+    background: var(--couleur-ffffff-a92);
   }
 }
 
 /* Caractéristiques : sous la photo et la fiche, sur toute la largeur. */
 .product-layout > .product-specs {
   grid-column: 1 / -1;
-  gap: 24px;
-  margin-top: 8px;
-  padding-top: 32px;
+  gap: var(--espace-24);
+  margin-top: var(--espace-8);
+  padding-top: var(--espace-32);
 }
 @media (min-width: 701px) {
   .product-layout.with-quote > .product-specs {
@@ -827,62 +827,62 @@ dialog.photo-viewer::backdrop {
 .spec-dims h3,
 .spec-docs h3,
 .spec-cards .spec-group h3 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--espace-12);
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-size: var(--texte-11);
+  font-weight: var(--graisse-500);
+  letter-spacing: var(--approche-0-06em);
   text-transform: uppercase;
 }
 .spec-dims dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(var(--taille-120), 1fr));
+  gap: var(--espace-8);
   margin: 0;
 }
 .spec-dims dl > div {
   display: grid;
-  gap: 2px;
-  padding: 14px 16px;
+  gap: var(--espace-2);
+  padding: var(--espace-14) var(--espace-16);
   border-radius: var(--radius-card);
-  background: var(--field, #f4f4f3);
+  background: var(--field, var(--couleur-f4f4f3));
 }
 .spec-dims dt {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 .spec-dims dd {
   margin: 0;
-  font-size: 20px;
-  font-weight: 500;
+  font-size: var(--texte-20);
+  font-weight: var(--graisse-500);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--approche-moins-0-01em);
 }
 .spec-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(var(--taille-280), 1fr));
+  gap: var(--espace-12);
   align-items: start;
 }
 .spec-cards .spec-group {
   display: block;
-  padding: 16px 18px 8px;
-  border: 1px solid var(--line);
+  padding: var(--espace-16) var(--espace-18) var(--espace-8);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-card);
 }
 .spec-cards .spec-group dl > div {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  padding: 9px 0;
+  padding: var(--espace-9) 0;
 }
 .spec-docs > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .spec-docs a.button {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--espace-4);
   text-decoration: none;
 }
 
@@ -896,7 +896,7 @@ dialog.photo-viewer::backdrop {
 @container devis (max-width: 520px) {
   .product-row .field-label,
   .product-row > .line-amount > span:first-child {
-    letter-spacing: 0.02em;
+    letter-spacing: var(--approche-0-02em);
     white-space: nowrap;
   }
 }
@@ -907,7 +907,7 @@ dialog.photo-viewer::backdrop {
   .share-panel:not(:has(.share-url)) {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    padding: 14px 16px;
+    padding: var(--espace-14) var(--espace-16);
   }
   .share-panel:not(:has(.share-url)) > .share-actions {
     grid-area: auto;
@@ -918,7 +918,7 @@ dialog.photo-viewer::backdrop {
 /* Livraison estimée et validité : côte à côte s'il y a la place, l'une
    sous l'autre sinon (la date se coupait sur iPad). */
 .fields:has(> .date-field) {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--taille-220), 1fr));
 }
 
 /* Prix d'une ligne : centré sur la hauteur des champs voisins. */
@@ -949,8 +949,8 @@ dialog.photo-viewer::backdrop {
 /* ------------------------------------------------------------------ */
 .catalogue-dock {
   flex-wrap: nowrap;
-  gap: 8px;
-  padding: 6px;
+  gap: var(--espace-8);
+  padding: var(--espace-6);
   border-radius: var(--pill);
 }
 .catalogue-dock .dock-pick {
@@ -961,16 +961,16 @@ dialog.photo-viewer::backdrop {
 .catalogue-dock .dock-pick > summary {
   display: flex;
   align-items: center;
-  gap: 6px;
-  max-width: 260px;
+  gap: var(--espace-6);
+  max-width: var(--taille-260);
   height: var(--control);
   min-height: 0;
-  padding: 0 12px 0 14px;
-  border: 1px solid var(--line-strong);
+  padding: 0 var(--espace-12) 0 var(--espace-14);
+  border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
   background: var(--surface);
-  font-size: 13px;
-  line-height: 1;
+  font-size: var(--texte-13);
+  line-height: var(--interligne-1);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -983,12 +983,12 @@ dialog.photo-viewer::backdrop {
 .dock-pick > summary small {
   flex: none;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 .dock-pick > summary strong {
   min-width: 0;
   overflow: hidden;
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   text-overflow: ellipsis;
 }
 /* Nom du devis lisible (Cyril, 10/12/2026) : la hauteur de ligne de la pilule
@@ -996,11 +996,11 @@ dialog.photo-viewer::backdrop {
    prend la place avant la pièce, et un nom trop long finit en « … », le nom
    entier restant dans l'infobulle et dans le menu. */
 .catalogue-dock .dock-pick > summary strong {
-  padding-block: 2px;
-  line-height: 1.3;
+  padding-block: var(--espace-2);
+  line-height: var(--interligne-1-3);
 }
 .catalogue-dock .dock-pick-quote > summary {
-  max-width: 380px;
+  max-width: var(--taille-380);
 }
 .catalogue-dock .dock-pick-room {
   flex-shrink: 3;
@@ -1008,20 +1008,20 @@ dialog.photo-viewer::backdrop {
 /* Le devis et la pièce retenus sont marqués à l'encre, comme un filtre choisi. */
 .dock-pick > div button.active {
   background: var(--ground);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .dock-pick > div button.active::after {
   content: "✓";
   margin-left: auto;
-  padding-left: 12px;
+  padding-left: var(--espace-12);
   color: var(--ink);
 }
 .dock-pick > div .dock-pick-leave {
-  border-top: 1px solid var(--line);
+  border-top: var(--trait-1) solid var(--line);
   color: var(--ink-2);
 }
 .catalogue-dock .dock-pick-quote > div {
-  left: 8px;
+  left: var(--espace-8);
   right: auto;
 }
 .catalogue-dock .dock-pick-room > div {
@@ -1034,9 +1034,9 @@ dialog.photo-viewer::backdrop {
   flex: 1 1 0;
   flex-wrap: nowrap;
   min-width: 0;
-  padding-left: 8px;
+  padding-left: var(--espace-8);
   border-left: 0;
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 .catalogue-dock .dock-status:empty {
   padding: 0;
@@ -1049,13 +1049,13 @@ dialog.photo-viewer::backdrop {
 .catalogue-dock .dock-total {
   display: flex;
   align-items: baseline;
-  gap: 4px;
-  padding: 0 4px 0 0;
+  gap: var(--espace-4);
+  padding: 0 var(--espace-4) 0 0;
   border-left: 0;
   white-space: nowrap;
 }
 .catalogue-dock .dock-total small {
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 .catalogue-dock .dock-open {
   flex: none;
@@ -1064,19 +1064,19 @@ dialog.photo-viewer::backdrop {
   min-height: 0;
 }
 .catalogue:has(.catalogue-dock) {
-  padding-bottom: 88px;
+  padding-bottom: var(--espace-88);
 }
 .pro-app:has(.catalogue-dock) .pro-footer {
-  padding-bottom: 88px;
+  padding-bottom: var(--espace-88);
 }
 
 /* iPad : le message d'ajout passe avant le total. */
 @media (max-width: 1100px) {
   .catalogue-dock .dock-pick > summary {
-    max-width: 200px;
+    max-width: var(--taille-200);
   }
   .catalogue-dock .dock-pick-quote > summary {
-    max-width: 280px;
+    max-width: var(--taille-280);
   }
   .catalogue-dock:has(.dock-added) .dock-total {
     display: none;
@@ -1086,8 +1086,8 @@ dialog.photo-viewer::backdrop {
    le message d'ajout s'affiche au-dessus de la barre. */
 @media (max-width: 700px) {
   .catalogue-dock {
-    gap: 6px;
-    padding: 6px;
+    gap: var(--espace-6);
+    padding: var(--espace-6);
   }
   .catalogue-dock .dock-pick {
     flex: 1 1 0;
@@ -1099,7 +1099,7 @@ dialog.photo-viewer::backdrop {
   .catalogue-dock .dock-pick > summary {
     max-width: none;
     justify-content: space-between;
-    padding: 0 10px 0 12px;
+    padding: 0 var(--espace-10) 0 var(--espace-12);
   }
   .catalogue-dock .dock-pick > summary small {
     display: none;
@@ -1109,9 +1109,9 @@ dialog.photo-viewer::backdrop {
   }
   .catalogue-dock .dock-status {
     position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: calc(100% + 6px);
+    left: var(--espace-12);
+    right: var(--espace-12);
+    bottom: calc(100% + var(--espace-6));
     order: 0;
     flex-basis: auto;
     padding: 0;
@@ -1119,7 +1119,7 @@ dialog.photo-viewer::backdrop {
     pointer-events: none;
   }
   .catalogue-dock .dock-status:not(:empty) {
-    padding: 8px 12px;
+    padding: var(--espace-8) var(--espace-12);
     border-radius: var(--radius-field);
     background: var(--surface);
     box-shadow: var(--shadow-float);
@@ -1131,15 +1131,15 @@ dialog.photo-viewer::backdrop {
   .catalogue-dock .dock-pick > div,
   .catalogue-dock .dock-pick-quote > div,
   .catalogue-dock .dock-pick-room > div {
-    left: 8px;
-    right: 8px;
+    left: var(--espace-8);
+    right: var(--espace-8);
     width: auto;
     min-width: 0;
     max-width: none;
   }
   .catalogue:has(.catalogue-dock),
   .pro-app:has(.catalogue-dock) .pro-footer {
-    padding-bottom: 80px;
+    padding-bottom: var(--espace-80);
   }
 }
 
@@ -1153,8 +1153,8 @@ dialog.photo-viewer::backdrop {
 }
 .quote-lot.is-target {
   border-radius: var(--radius-card);
-  outline: 2px solid var(--mikado);
-  outline-offset: 8px;
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-8);
 }
 
 /* Lignes du devis sur une rangée : chaque chiffre est calé à droite, sous son
@@ -1163,12 +1163,12 @@ dialog.photo-viewer::backdrop {
 @container devis (min-width: 761px) {
   .quote-lot .line-head,
   .quote-lot .product-row {
-    grid-template-columns: minmax(0, 1fr) 64px 104px 96px 104px 36px;
+    grid-template-columns: minmax(0, 1fr) var(--taille-64) var(--taille-104) var(--taille-96) var(--taille-104) var(--taille-36);
   }
   /* En néerlandais ou en anglais, un titre plus long passe sur deux lignes
      plutôt que de mordre sur la colonne voisine (13/12/2026). */
   .quote-lot .line-head > span {
-    line-height: 1.25;
+    line-height: var(--interligne-1-25);
   }
   .product-row > .line-fixed-price > span:not(.field-label) {
     justify-content: flex-end;
@@ -1183,8 +1183,8 @@ dialog.photo-viewer::backdrop {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 16px;
-  row-gap: 2px;
+  column-gap: var(--espace-16);
+  row-gap: var(--espace-2);
 }
 .lot-summary > div > .lot-total > span {
   margin-right: auto;
@@ -1215,13 +1215,13 @@ dialog.photo-viewer::backdrop {
   .quote-lot .product-row > .line-amount > strong {
     height: auto;
     min-height: 0;
-    line-height: 1.3;
+    line-height: var(--interligne-1-3);
   }
   .quote-lot .group-footer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 20px;
+    column-gap: var(--espace-20);
     row-gap: 0;
   }
   .quote-lot .group-footer > details {
@@ -1229,7 +1229,7 @@ dialog.photo-viewer::backdrop {
   }
   .quote-lot .product-row .product-details summary,
   .quote-lot .group-footer button.add-action {
-    min-height: 36px;
+    min-height: var(--taille-36);
   }
   .quote-lot .group-footer button.add-action {
     padding-left: 0;
@@ -1246,16 +1246,16 @@ dialog.photo-viewer::backdrop {
   height: auto;
   resize: none;
   overflow: hidden;
-  line-height: 1.35;
+  line-height: var(--interligne-1-35);
   overflow-wrap: anywhere;
   margin: 0;
-  padding: 2px 6px;
-  margin-left: -6px;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  padding: var(--espace-2) var(--espace-6);
+  margin-left: var(--espace-moins-6);
+  border: var(--trait-1) solid transparent;
+  border-radius: var(--rayon-6);
   background: transparent;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--graisse-600);
   color: var(--ink);
 }
 .lot-row textarea.lot-name.lot-name:hover {
@@ -1264,41 +1264,41 @@ dialog.photo-viewer::backdrop {
 /* Écran tactile : pas de survol, un filet discret dit que le nom se modifie. */
 @media (hover: none) {
   .lot-row textarea.lot-name.lot-name:not(:focus) {
-    border-bottom: 1px dashed var(--line);
-    border-radius: 6px 6px 0 0;
+    border-bottom: var(--trait-1) dashed var(--line);
+    border-radius: var(--rayon-6) var(--rayon-6) 0 0;
   }
 }
 .lot-row textarea.lot-name.lot-name:focus {
   border-color: var(--mikado);
-  background: #fff;
+  background: var(--couleur-ffffff);
   outline: none;
 }
 .lot-badge {
   align-self: flex-start;
-  margin-top: 2px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #e8edf7;
+  margin-top: var(--espace-2);
+  padding: var(--espace-1) var(--espace-8);
+  border-radius: var(--rayon-999);
+  background: var(--couleur-e8edf7);
   color: var(--mikado);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--texte-11);
+  font-weight: var(--graisse-600);
   white-space: nowrap;
 }
 .lot-parts {
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  margin: 2px 0 4px 16px;
-  padding-left: 14px;
-  border-left: 2px solid var(--line);
+  margin: var(--espace-2) 0 var(--espace-4) var(--espace-16);
+  padding-left: var(--espace-14);
+  border-left: var(--trait-2) solid var(--line);
 }
 .lot-part {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px 104px 36px;
-  column-gap: 12px;
+  grid-template-columns: minmax(0, 1fr) var(--taille-64) var(--taille-104) var(--taille-36);
+  column-gap: var(--espace-12);
   align-items: center;
-  padding: 4px 0;
-  font-size: 13px;
+  padding: var(--espace-4) 0;
+  font-size: var(--texte-13);
 }
 .lot-part-name {
   display: flex;
@@ -1309,15 +1309,15 @@ dialog.photo-viewer::backdrop {
   overflow-wrap: anywhere;
 }
 .lot-part-name > .muted {
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 .lot-part > label {
   margin: 0;
 }
 .lot-part > label > .field-label {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--taille-1);
+  height: var(--taille-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -1337,7 +1337,7 @@ dialog.photo-viewer::backdrop {
 }
 .quote-lot .lot-parts > button.lot-add {
   align-self: flex-start;
-  min-height: 36px;
+  min-height: var(--taille-36);
   padding-left: 0;
   color: var(--ink-3);
 }
@@ -1351,7 +1351,7 @@ dialog.photo-viewer::backdrop {
   /* Sur une rangée : quantité et prix sous les colonnes du devis.
      Le retrait (18 + 2 + 14 px) se reprend sur la première colonne. */
   .lot-part {
-    grid-template-columns: minmax(0, 1fr) 64px 104px 96px 104px 36px;
+    grid-template-columns: minmax(0, 1fr) var(--taille-64) var(--taille-104) var(--taille-96) var(--taille-104) var(--taille-36);
   }
   .lot-part > .icon-button {
     grid-column: 6;
@@ -1362,23 +1362,23 @@ dialog.photo-viewer::backdrop {
     margin-left: 0;
   }
   .lot-part {
-    grid-template-columns: minmax(0, 1fr) 56px 84px 36px;
-    column-gap: 8px;
+    grid-template-columns: minmax(0, 1fr) var(--taille-56) var(--taille-84) var(--taille-36);
+    column-gap: var(--espace-8);
   }
 }
 .lot-tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--espace-4) var(--espace-8);
 }
 .lot-tags > .lot-badge {
   margin-top: 0;
 }
 .quote-lot .lot-tags > button.lot-rename {
-  min-height: 24px;
+  min-height: var(--taille-24);
   padding: 0;
-  font-size: 12px;
+  font-size: var(--texte-12);
   color: var(--ink-3);
 }
 .quote-lot .lot-tags > button.lot-rename:hover:not(:disabled) {
@@ -1386,7 +1386,7 @@ dialog.photo-viewer::backdrop {
 }
 @container devis (max-width: 520px) {
   .lot-part {
-    grid-template-columns: minmax(0, 1fr) 52px 76px 32px;
+    grid-template-columns: minmax(0, 1fr) var(--taille-52) var(--taille-76) var(--taille-32);
   }
 }
 
@@ -1396,54 +1396,54 @@ dialog.photo-viewer::backdrop {
 }
 .cp-parts {
   display: grid;
-  gap: 1px;
-  margin-top: 2px;
-  padding-left: 10px;
-  border-left: 2px solid var(--line);
+  gap: var(--espace-1);
+  margin-top: var(--espace-2);
+  padding-left: var(--espace-10);
+  border-left: var(--trait-2) solid var(--line);
   color: var(--ink-3);
   font-size: var(--t-small);
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
 
 /* Conditions de Mikado Deco envers l'architecte : une note au-dessus des
    modalités de son client, pas une légende sous le menu. */
 p.payment-between {
   margin: 0;
-  padding: 10px 14px;
+  padding: var(--espace-10) var(--espace-14);
   border-radius: var(--radius-field);
-  background: #e8edf7;
+  background: var(--couleur-e8edf7);
   color: var(--ink);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--texte-13);
+  line-height: var(--interligne-1-45);
 }
 
 /* Validité du devis : un mois, affichée sans champ à modifier. */
 .validity-fixed {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: var(--espace-6);
   min-width: 0;
 }
 /* Même libellé que les champs voisins (« Livraison souhaitée »). */
 .validity-fixed > .field-label {
-  color: rgb(111, 111, 108);
-  font-size: 12px;
-  line-height: 1.43;
+  color: var(--couleur-6f6f6c);
+  font-size: var(--texte-12);
+  line-height: var(--interligne-1-43);
 }
 .validity-fixed > .validity-date {
   display: flex;
   align-items: center;
   min-height: var(--control);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .validity-fixed > small {
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--texte-12);
+  line-height: var(--interligne-1-4);
 }
 .cp-delivery-note {
   display: block;
   color: var(--ink-3);
-  font-size: var(--t-small, 12px);
+  font-size: var(--t-small, var(--texte-12));
 }
 
 /* Produit du devis : un clic sur sa photo ou son nom ouvre sa fiche
@@ -1459,7 +1459,7 @@ p.payment-between {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--graisse-600);
   text-align: left;
   cursor: pointer;
   /* Les boutons ne passent pas à la ligne d'office : un nom long passait
@@ -1468,14 +1468,14 @@ p.payment-between {
   overflow-wrap: anywhere;
 }
 .lot-part button.product-name-button {
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
 .quote-lot button.product-name-button:hover:not(:disabled),
 .lot-part button.product-name-button:hover:not(:disabled) {
   background: none;
   color: var(--mikado);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--espace-3);
 }
 .quote-lot button.product-thumb-button {
   flex: none;
@@ -1489,12 +1489,12 @@ p.payment-between {
 }
 .quote-lot button.product-thumb-button:hover:not(:disabled) {
   background: none;
-  opacity: 0.85;
+  opacity: var(--opacite-0-85);
 }
 .quote-lot .product-details > button.product-info-open {
-  min-height: 32px;
+  min-height: var(--taille-32);
   padding: 0;
-  font-size: 12px;
+  font-size: var(--texte-12);
   color: var(--ink-3);
   text-decoration: none;
 }
@@ -1510,9 +1510,9 @@ p.payment-between {
    devis : la fiche du catalogue garde sa mise en page (constats 16 et 17). */
 .product-summary {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 20px 24px;
-  padding-top: 8px;
+  grid-template-columns: var(--taille-220) minmax(0, 1fr);
+  gap: var(--espace-20) var(--espace-24);
+  padding-top: var(--espace-8);
 }
 .product-summary-photo {
   aspect-ratio: 1;
@@ -1522,7 +1522,7 @@ p.payment-between {
   background: var(--field);
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 28px;
+  font-size: var(--texte-28);
 }
 .product-summary-photo img {
   width: 100%;
@@ -1532,7 +1532,7 @@ p.payment-between {
 .product-summary-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--espace-8);
   min-width: 0;
 }
 .product-summary-body > p {
@@ -1540,27 +1540,27 @@ p.payment-between {
 }
 .product-summary-vendor {
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: var(--texte-11);
+  font-weight: var(--graisse-600);
+  letter-spacing: var(--approche-0-06em);
   text-transform: uppercase;
 }
 .product-summary-name {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: var(--texte-18);
+  font-weight: var(--graisse-600);
+  line-height: var(--interligne-1-3);
   overflow-wrap: anywhere;
 }
 .product-summary dl {
   display: grid;
-  gap: 6px;
-  margin: 4px 0 0;
+  gap: var(--espace-6);
+  margin: var(--espace-4) 0 0;
 }
 .product-summary dl > div {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  gap: 12px;
-  font-size: 13px;
+  grid-template-columns: var(--taille-140) minmax(0, 1fr);
+  gap: var(--espace-12);
+  font-size: var(--texte-13);
 }
 .product-summary dt {
   color: var(--ink-3);
@@ -1576,18 +1576,18 @@ p.payment-between {
 .product-summary-specs,
 .product-summary-description {
   grid-column: 1 / -1;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  padding-top: var(--espace-14);
+  border-top: var(--trait-1) solid var(--line);
 }
 .product-summary-specs h3 {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
+  margin: 0 0 var(--espace-4);
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-600);
 }
 .product-summary-description p {
-  margin: 8px 0 0;
-  font-size: 13px;
-  max-height: 220px;
+  margin: var(--espace-8) 0 0;
+  font-size: var(--texte-13);
+  max-height: var(--taille-220);
   overflow: auto;
 }
 @media (max-width: 600px) {
@@ -1595,7 +1595,7 @@ p.payment-between {
     grid-template-columns: minmax(0, 1fr);
   }
   .product-summary-photo {
-    max-width: 180px;
+    max-width: var(--taille-180);
   }
   .product-summary a.product-summary-link {
     align-self: stretch;
@@ -1606,36 +1606,36 @@ p.payment-between {
 /* Livraison estimée du devis (11/12/2026) : au-dessus de la date souhaitée. */
 .delivery-estimate {
   display: grid;
-  gap: 4px;
-  padding: 12px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  gap: var(--espace-4);
+  padding: var(--espace-12) var(--espace-14);
+  border: var(--trait-1) solid var(--line-strong);
+  border-radius: var(--rayon-10);
   background: var(--mikado-soft);
 }
 .delivery-estimate > strong {
-  font-size: 1.05rem;
+  font-size: var(--texte-1-05rem);
 }
 .delivery-estimate-tag {
-  margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  margin-left: var(--espace-8);
+  padding: var(--espace-1) var(--espace-8);
+  border-radius: var(--rayon-999);
   background: var(--surface);
-  border: 1px solid var(--line-strong);
-  font-size: 0.75rem;
-  font-weight: 500;
+  border: var(--trait-1) solid var(--line-strong);
+  font-size: var(--texte-0-75rem);
+  font-weight: var(--graisse-500);
   text-transform: none;
 }
 /* Livraison estimée sous le total des pièces, visible sans ouvrir les conditions. */
 .lot-delivery {
-  margin: 8px 2px 0;
-  color: var(--muted, #6b6b66);
-  font-size: 0.9rem;
+  margin: var(--espace-8) var(--espace-2) 0;
+  color: var(--muted, var(--couleur-6b6b66));
+  font-size: var(--texte-0-9rem);
 }
 .lot-delivery > strong {
   color: inherit;
-  font-weight: 600;
+  font-weight: var(--graisse-600);
 }
 /* « Conditions générales de vente » : l'allure de la carte « Alerte de marge ». */
 .cabinet-page > .cabinet-terms .cabinet-logo-actions {
-  margin-top: 4px;
+  margin-top: var(--espace-4);
 }

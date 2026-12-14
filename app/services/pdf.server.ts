@@ -10,8 +10,10 @@ import { quoteSchema, reference } from "../domain/quote";
 import { QuoteDocument } from "../components/QuoteDocument";
 import legacyCss from "../styles/legacy-document.css?raw";
 import css from "../styles/document.css?raw";
+// Jetons du design system : les feuilles lisent var(--…), le PDF les embarque.
+import jetonsCss from "../styles/jetons.css?raw";
 // Polices intégrées au build : aucun accès disque à l'exécution (Vercel).
-const embeddedCss = css
+const embeddedCss = (jetonsCss + css)
   .replaceAll("/fonts/inter-400.woff2", inter400)
   .replaceAll("/fonts/inter-700.woff2", inter700);
 
@@ -104,7 +106,7 @@ async function generatePdf(
       }
     });
     await page.setContent(
-      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? legacyCss : embeddedCss}</style></head><body>${markup}</body></html>`,
+      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? jetonsCss + legacyCss : embeddedCss}</style></head><body>${markup}</body></html>`,
       { waitUntil: "networkidle", timeout: 20000 },
     );
     await page.evaluate(() => document.fonts.ready);

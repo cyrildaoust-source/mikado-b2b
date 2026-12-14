@@ -4,6 +4,8 @@
  * un seul fichier au lieu de 22 : la page s'affiche après une seule réponse.
  * Pour ajouter une feuille, ajouter sa ligne ici, à sa place dans l'ordre.
  */
+/* Jetons du design system (générés depuis app/design/jetons.json), en premier. */
+@import "./jetons.css";
 @import "./document.css";
 @import "./outil.css";
 @import "./finition-pages.css";

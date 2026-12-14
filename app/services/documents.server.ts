@@ -8,6 +8,7 @@ import { createElement, type ReactElement } from "react";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
 import inter700 from "../../public/fonts/inter-700.woff2?inline";
 import presentationsCss from "../styles/presentations.css?raw";
+import jetonsCss from "../styles/jetons.css?raw";
 import db from "../db.server";
 import { getQuote } from "./quotes.server";
 import { documentSeller } from "./seller.server";
@@ -31,7 +32,7 @@ import { translate, type Lang } from "../i18n/core";
 
 const fonts = (css: string) =>
   css.replaceAll("/fonts/inter-400.woff2", inter400).replaceAll("/fonts/inter-700.woff2", inter700);
-const PRESENTATIONS_CSS = fonts(presentationsCss);
+const PRESENTATIONS_CSS = fonts(jetonsCss + presentationsCss);
 
 const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

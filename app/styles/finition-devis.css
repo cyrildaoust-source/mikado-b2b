@@ -6,17 +6,17 @@
 .modal-actions > button.danger {
   background: var(--error);
   border-color: var(--error);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 .modal-actions > button.danger:hover:not(:disabled) {
   background: var(--error);
   border-color: var(--error);
-  filter: brightness(0.92);
+  filter: brightness(var(--nombre-0-92));
 }
 /* Les fenêtres courtes (archiver, corbeille, nouvelle pièce) n'ont pas
    besoin d'un pied collant ni d'un grand vide au-dessus. */
 dialog:not(.wide-dialog) > p + .modal-actions {
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 dialog .modal-head h2 {
   min-width: 0;
@@ -37,7 +37,7 @@ dialog .modal-head h2 {
 /* Historique : arrivée par « Autres actions », sous l'en-tête collant */
 /* ------------------------------------------------------------------ */
 #historique {
-  scroll-margin-top: 80px;
+  scroll-margin-top: var(--espace-80);
 }
 .timeline-row > button {
   min-height: var(--control);
@@ -51,8 +51,8 @@ dialog .modal-head h2 {
   .quote-pane .total-bar {
     justify-self: stretch;
     justify-content: flex-end;
-    margin-left: 112px;
-    bottom: max(16px, env(safe-area-inset-bottom));
+    margin-left: var(--espace-112);
+    bottom: max(var(--espace-16), env(safe-area-inset-bottom));
   }
   .quote-pane .total-bar > span:first-child {
     margin-right: auto;
@@ -72,7 +72,7 @@ dialog .modal-head h2 {
   .quote-header .header-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--espace-8);
   }
   .quote-header .header-actions > * {
     width: 100%;
@@ -112,9 +112,9 @@ dialog .modal-head h2 {
   }
   .section-toolbar > div > button {
     min-width: 0;
-    padding-inline: 8px;
+    padding-inline: var(--espace-8);
     white-space: normal;
-    line-height: 1.2;
+    line-height: var(--interligne-1-2);
   }
 }
 @media (max-width: 380px) {
@@ -134,9 +134,9 @@ dialog .modal-head h2 {
     justify-content: center;
     min-width: 0;
     min-height: var(--touch);
-    padding-inline: 6px;
+    padding-inline: var(--espace-6);
     white-space: normal;
-    line-height: 1.2;
+    line-height: var(--interligne-1-2);
   }
   .group-footer > details,
   .group-footer > .alternative-hint {
@@ -167,7 +167,7 @@ dialog .modal-head h2 {
 @container devis (max-width: 520px) {
   .product-row {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    column-gap: 8px;
+    column-gap: var(--espace-8);
   }
   .product-row > .product-heading {
     grid-column: 1 / 6;
@@ -179,7 +179,7 @@ dialog .modal-head h2 {
     grid-column: span 2;
   }
   .product-row > label input:not([type="checkbox"]):not([type="radio"]) {
-    padding: 0 8px;
+    padding: 0 var(--espace-8);
   }
 }
 
@@ -188,10 +188,10 @@ dialog .modal-head h2 {
 @media (min-width: 701px) {
   .quote-header {
     flex-wrap: wrap;
-    row-gap: 16px;
+    row-gap: var(--espace-16);
   }
   .quote-header > div:first-child {
-    flex: 1 1 300px;
+    flex: 1 1 var(--taille-300);
   }
 }
 .status-line > button.text-button {
@@ -203,7 +203,7 @@ dialog .modal-head h2 {
 @media (max-width: 600px) {
   .preview-scroll .paperheader {
     flex-wrap: wrap;
-    gap: 8px 16px;
+    gap: var(--espace-8) var(--espace-16);
   }
   .preview-scroll .paperheader > div:last-child {
     white-space: nowrap;
@@ -211,7 +211,7 @@ dialog .modal-head h2 {
   }
   .preview-scroll .doc-addresses {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--espace-12);
     overflow-wrap: break-word;
   }
 }
@@ -219,7 +219,7 @@ dialog .modal-head h2 {
 /* Suggestions d'e-mail client : messages et choix à la bonne taille */
 p.email-suggestions {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--espace-8) var(--espace-10);
   font-size: var(--t-small);
 }
 @media (pointer: coarse) {
@@ -246,11 +246,11 @@ p.email-suggestions {
 
 /* Le total collant en bas ne masque pas le champ qui reçoit le focus. */
 .quote-pane {
-  scroll-padding-bottom: 88px;
+  scroll-padding-bottom: var(--espace-88);
 }
 @media (max-width: 1000px) {
   html:has(.quote-workspace) {
-    scroll-padding-bottom: 88px;
+    scroll-padding-bottom: var(--espace-88);
   }
 }
 
@@ -271,8 +271,8 @@ p.email-suggestions {
    « Ajouter une prestation ». */
 .section-toolbar > div > button.text-button {
   min-height: var(--control);
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
+  padding: 0 var(--espace-14);
+  border: var(--trait-1) solid var(--line-strong);
   background: var(--surface);
   box-shadow: var(--shadow-control);
 }
@@ -296,13 +296,13 @@ p.email-suggestions {
 /* Recherche de produit ou de client : la fenêtre reste en haut pendant que
    les résultats arrivent, au lieu de sauter verticalement à chaque frappe. */
 dialog:has(> .picker-search) {
-  margin-top: max(16px, 8vh);
+  margin-top: max(var(--espace-16), var(--espace-8vh));
 }
 
 /* Livraison : deux formules à taux fixe (26/11/2026). */
 .delivery-choice{border:0;margin:0;padding:0;display:grid;gap:0;min-width:0}
-.delivery-choice legend{font-weight:600;padding:0;margin-bottom:.25rem}
-.delivery-choice .check{min-height:44px;align-items:center}
+.delivery-choice legend{font-weight:var(--graisse-600);padding:0;margin-bottom:var(--espace-0-25rem)}
+.delivery-choice .check{min-height:var(--taille-44);align-items:center}
 
 /* ================================================================== */
 /* Passe du 27/11                                                      */
@@ -312,7 +312,7 @@ dialog:has(> .picker-search) {
 .recap {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--espace-16);
 }
 .summary-footnote {
   text-align: left;
@@ -335,7 +335,7 @@ dialog:has(> .picker-search) {
 
 /* Détails ouverts : la description ne touche plus les boutons du dessous */
 .product-details > details[open] {
-  padding-bottom: 8px;
+  padding-bottom: var(--espace-8);
 }
 
 /* Pied de produit : « Choisissez l'alternative… » et « Organiser » sur
@@ -354,7 +354,7 @@ dialog:has(> .picker-search) {
     .quote-title :is(input, textarea):not([type="checkbox"]) {
       field-sizing: content;
       width: auto;
-      min-width: min(300px, 100%);
+      min-width: min(var(--taille-300), 100%);
       max-width: 100%;
     }
     .quote-header > div:first-child {
@@ -380,7 +380,7 @@ dialog:has(> .picker-search) {
   display: inline-flex;
   align-items: center;
   min-height: var(--control);
-  opacity: 0.45;
+  opacity: var(--opacite-0-45);
   box-shadow: none;
   cursor: default;
   pointer-events: none;
@@ -400,7 +400,7 @@ dialog:has(> .picker-search) {
    « Produit », et le bas du document passe en une colonne. */
 @media (max-width: 600px) {
   .preview-scroll {
-    padding: 8px;
+    padding: var(--espace-8);
   }
   .preview-scroll .b2b-paper table td:nth-child(2) {
     width: auto;
@@ -414,15 +414,15 @@ dialog:has(> .picker-search) {
 }
 @media (max-width: 380px) {
   .preview-scroll {
-    margin-inline: -12px;
-    padding: 4px;
+    margin-inline: var(--espace-moins-12);
+    padding: var(--espace-4);
   }
   .preview-scroll .paper {
-    padding: 16px 8px;
+    padding: var(--espace-16) var(--espace-8);
   }
   .preview-scroll .paper th,
   .preview-scroll .paper td {
-    padding: 8px 2px;
+    padding: var(--espace-8) var(--espace-2);
   }
   .preview-scroll .b2b-paper table td:first-child {
     width: auto;
@@ -446,15 +446,15 @@ dialog:has(> .picker-search) {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  line-height: 1.2;
-  padding-top: 5px;
-  padding-bottom: 5px;
+  line-height: var(--interligne-1-2);
+  padding-top: var(--espace-5);
+  padding-bottom: var(--espace-5);
 }
 .lot-heading textarea.titre-champ {
   flex: 1 1 auto;
-  line-height: 1.3;
-  padding-top: 7px;
-  padding-bottom: 7px;
+  line-height: var(--interligne-1-3);
+  padding-top: var(--espace-7);
+  padding-bottom: var(--espace-7);
 }
 
 /* Fil d'Ariane du devis : une seule ligne, le nom du projet se raccourcit */
@@ -478,14 +478,14 @@ dialog:has(> .picker-search) {
    Catalogue au lieu de rester 80 px plus haut. */
 @media (max-width: 1000px) {
   .quote-pane .quote-editor {
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    padding-bottom: max(var(--espace-16), env(safe-area-inset-bottom));
   }
 }
 
 /* Téléphone très étroit : un prix à six chiffres tient dans son champ */
 @container devis (max-width: 300px) {
   .product-row > label input:not([type="checkbox"]):not([type="radio"]) {
-    padding: 0 4px;
+    padding: 0 var(--espace-4);
   }
 }
 
@@ -493,11 +493,11 @@ dialog:has(> .picker-search) {
    bande « Catalogue / Total », sur une seule ligne. */
 @media (max-width: 1000px) {
   .quote-pane .quote-editor > .undo-notice {
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
+    bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-56));
     width: max-content;
   }
   .quote-pane .quote-editor > .error[role="alert"] {
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 132px);
+    bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-132));
   }
 }
 
@@ -513,7 +513,7 @@ dialog:has(> .picker-search) {
   box-shadow: none;
 }
 .quote-editor fieldset:disabled button.icon-button {
-  opacity: 0.4;
+  opacity: var(--opacite-0-4);
 }
 /* Sans bouton Catalogue (devis verrouillé), le total reprend toute la bande */
 @media (max-width: 700px) {
@@ -521,7 +521,7 @@ dialog:has(> .picker-search) {
     margin-left: 0;
   }
   .quote-pane .quote-editor .total-bar {
-    margin-left: 112px;
+    margin-left: var(--espace-112);
   }
 }
 /* « 27 devis · page 1 sur 2 » ne se coupe plus : les boutons passent dessous */
@@ -553,7 +553,7 @@ dialog:has(> .picker-search) {
    16 px, comme un champ ordinaire). */
 @media (max-width: 700px) {
   .pro-app .quote-title :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
-    font-size: 20px;
+    font-size: var(--texte-20);
   }
 }
 /* Prestation : la croix a la même cible tactile que celle des lignes */
@@ -564,14 +564,14 @@ dialog:has(> .picker-search) {
   }
 }
 /* Constat 37 : accès au lieu de livraison. */
-.delivery-access{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;min-width:0}
-.delivery-access legend{font-weight:600;padding:0;margin-bottom:.25rem}
+.delivery-access{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--taille-180),1fr));gap:var(--espace-12);min-width:0}
+.delivery-access legend{font-weight:var(--graisse-600);padding:0;margin-bottom:var(--espace-0-25rem)}
 .delivery-access .full-width{grid-column:1/-1}
 /* Rapprochement comptable (12/12/2026) : titre, bouton du design system,
    aide en dessous ; plus de champ fichier natif. */
 .invoice-reconcile {
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--espace-8) var(--espace-12);
 }
 .invoice-reconcile-title {
   flex-basis: 100%;
