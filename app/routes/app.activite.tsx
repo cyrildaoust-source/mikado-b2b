@@ -21,7 +21,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function Activity() {
-  const { rows, funnel: steps, totals, journal } = useLoaderData<typeof loader>();
+  const { rows, funnel: steps, totals, journal, losses } = useLoaderData<typeof loader>();
   const active = rows.filter((r) => r.active);
   const retired = rows.filter((r) => !r.active);
   return (
@@ -111,6 +111,70 @@ export default function Activity() {
             );
           })}
         </ol>
+      </section>
+
+      <section className="list-card dash-section" aria-labelledby="act-losses">
+        <div className="dash-section-head">
+          <h2 id="act-losses">Devis perdus et leurs motifs</h2>
+          <p className="muted">
+            Le motif que l'architecte choisit en archivant un devis qui n'a pas
+            abouti. Depuis le début : {losses.all.total} devis perdu
+            {losses.all.total > 1 ? "s" : ""}, dont {losses.recent.total} ces{" "}
+            {WINDOW_DAYS} derniers jours. Un devis archivé en « simple
+            rangement » n'est pas compté.
+          </p>
+        </div>
+        {losses.all.total ? (
+          <>
+            <ol className="activity-funnel loss-funnel">
+              {losses.all.reasons.map((r) => (
+                <li key={r.key}>
+                  <span className="activity-funnel-label">{r.label}</span>
+                  <span className="activity-funnel-track" aria-hidden="true">
+                    <span style={{ width: `${Math.round(r.share * 100)}%` }} />
+                  </span>
+                  <span className="activity-funnel-count">
+                    {r.count}
+                    <span className="muted"> / {losses.all.total}</span>
+                  </span>
+                  <span className="activity-funnel-drop">
+                    {r.count ? `${Math.round(r.share * 100)} %` : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <table className="dash-table loss-table">
+              <thead>
+                <tr>
+                  <th>Devis</th>
+                  <th>Architecte</th>
+                  <th>Motif</th>
+                  <th>Le</th>
+                </tr>
+              </thead>
+              <tbody>
+                {losses.latest.map((l) => (
+                  <tr key={l.id}>
+                    <td data-label="Devis">
+                      <Link to={`/app/quotes/${l.id}`}>{l.number || l.title}</Link>
+                      {l.number && <small>{l.title}</small>}
+                    </td>
+                    <td data-label="Architecte">{l.owner}</td>
+                    <td data-label="Motif">
+                      {l.reason}
+                      {l.note && <small>« {l.note} »</small>}
+                    </td>
+                    <td data-label="Le" className="dash-num">{seen(l.at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <p className="dash-empty">
+            Aucun devis perdu déclaré pour l'instant.
+          </p>
+        )}
       </section>
 
       <section className="list-card dash-section" aria-labelledby="act-people">
