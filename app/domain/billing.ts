@@ -262,11 +262,29 @@ const billingSnapshotSchema = z.looseObject({
   deposit: depositSchema.optional(),
 }) satisfies z.ZodType<BillingSnapshot>;
 
-/** Montants figés relus en base ; `null` s'ils sont absents ou illisibles. */
+/**
+ * Montants figés relus en base ; `null` s'ils sont absents, illisibles ou sans
+ * `kind`. Un ancien enregistrement sans `net` donne NaN, comme le calcul le
+ * donnait avant ce schéma, plutôt que d'écarter toute la facture.
+ */
 export const readBilling = (raw: string | null | undefined): BillingSnapshot | null => {
   if (!raw) return null;
   try {
-    const r = billingSnapshotSchema.safeParse(JSON.parse(raw));
+    const r = billingSnapshotSchema.partial().safeParse(JSON.parse(raw));
+    return r.success && r.data.kind !== undefined ? { ...r.data, kind: r.data.kind, net: r.data.net ?? NaN } : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Champs lisibles d'un `billing`, sans exiger le reste : pour les lectures qui
+ * ne regardent qu'un montant (commission, comptabilité, PDF d'acceptation).
+ */
+export const readBillingFields = (raw: string | null | undefined): Partial<BillingSnapshot> | null => {
+  if (!raw) return null;
+  try {
+    const r = billingSnapshotSchema.partial().safeParse(JSON.parse(raw));
     return r.success ? r.data : null;
   } catch {
     return null;

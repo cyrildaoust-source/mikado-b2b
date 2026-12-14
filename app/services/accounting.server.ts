@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { readBilling } from "../domain/billing";
+import { readBillingFields } from "../domain/billing";
 import { parseAccountingCsv, reconcile } from "../domain/accounting-csv";
 import { audit } from "./audit-log.server";
 
@@ -32,7 +32,7 @@ export async function reconcileAccounting(
     ).map((u) => [u.decisionId!, u.amount]),
   );
   const pro = invoiced.map((d) => {
-    const b = readBilling(d.billing);
+    const b = readBillingFields(d.billing);
     return {
       id: d.id,
       invoiceNumber: d.invoiceNumber,

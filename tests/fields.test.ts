@@ -15,7 +15,8 @@ test("fieldOf et errorText lisent une valeur inconnue sans planter", () => {
 test("readBilling garde les champs inconnus et refuse un montant illisible", () => {
   const b = readBilling('{"kind":"architect","net":1000,"extra":"gardé"}');
   assert.deepEqual(b, { kind: "architect", net: 1000, extra: "gardé" });
-  assert.equal(readBilling('{"kind":"architect"}'), null);
+  assert.ok(Number.isNaN(readBilling('{"kind":"architect"}')?.net));
+  assert.equal(readBilling('{"net":10}'), null);
   assert.equal(readBilling("{oups"), null);
   assert.equal(readBilling(null), null);
 });
