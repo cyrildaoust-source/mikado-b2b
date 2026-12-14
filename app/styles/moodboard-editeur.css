@@ -755,6 +755,8 @@ body:has(.mbe) {
   outline: none;
   touch-action: pan-y;
   user-select: none;
+  /* La planche qu'on balaie sort par le bord de l'écran. */
+  overflow: clip;
 }
 .mbe-present-stage {
   display: grid;
@@ -862,6 +864,8 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     visibility: visible;
+    /* La zone de prise de la poignée dépasse le bord haut. */
+    overflow: visible;
     height: var(--mbe-sheet, 42svh);
     border-top: 1px solid var(--line);
     border-right: 0;
@@ -882,11 +886,20 @@ body:has(.mbe) {
     transform: rotate(90deg);
   }
   .mbe .mbe-sheet-handle {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
-    height: 20px;
+    height: 24px;
     cursor: ns-resize;
     touch-action: none;
+  }
+  /* Zone de prise de 44 px : elle déborde au-dessus du panneau et un peu
+     dessous, sans agrandir la poignée visible. */
+  .mbe .mbe-sheet-handle::before {
+    content: "";
+    position: absolute;
+    inset: -12px 0 -8px;
   }
   .mbe.mbe-library-closed .mbe-sheet-handle {
     visibility: hidden;

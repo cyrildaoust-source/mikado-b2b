@@ -2208,3 +2208,11 @@ main.shared-quote .order-address {
     grid-template-columns: 1fr;
   }
 }
+
+/* Tiroir « Menu » : le doigt le referme vers son bord (gestures.ts) ; il
+   défile toujours à la verticale. */
+@media (max-width: 1180px) {
+  .pro-nav.menu-open .pro-nav-links {
+    touch-action: pan-y;
+  }
+}

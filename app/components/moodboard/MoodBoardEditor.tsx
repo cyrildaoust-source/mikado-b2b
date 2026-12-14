@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { BoardView } from "./BoardView";
 import { Modal } from "../quote/Modal";
@@ -58,6 +59,16 @@ import {
   type TextStyle,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import {
+  ELASTIC,
+  FLICK,
+  afterTransition,
+  currentXY,
+  SNAP_BACK,
+  prefersReducedMotion,
+  rubberBand,
+  velocityTracker,
+} from "../gestures";
 
 type Upload = { id: string; name: string; width: number; height: number };
 type Props = {
@@ -86,6 +97,10 @@ type Gesture = {
   snapshot: Board[];
   /** Seuil avant de déplacer : 8 px au doigt, 4 à la souris. */
   slop: number;
+  /** Élément à l'écran : le geste écrit sur lui, sans rendu React. */
+  el: HTMLElement | null;
+  /** Dernière place valable (dans la planche), retenue au lâcher. */
+  last: BoardItem | null;
 };
 
 const TAGS: Record<PaletteItem["tag"], string> = {
@@ -820,8 +835,9 @@ export function MoodBoardEditor({
   }, [boards, page, key, overview]);
 
   // ——— Glisser dans la planche (souris, doigt, stylet)
-  const frame = useRef(0);
-  const pendingMove = useRef<BoardItem | null>(null);
+  // Pendant le geste, l'élément suit le pointeur par son `transform` (ou sa
+  // taille) écrit directement : la planche ne se redessine pas. L'état
+  // React ne change qu'au lâcher, une fois.
   const onItemDown = (
     e: ReactPointerEvent,
     it: BoardItem,
@@ -832,24 +848,33 @@ export function MoodBoardEditor({
     e.stopPropagation();
     const rect = boardRef.current!.getBoundingClientRect();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const el = (e.currentTarget as HTMLElement).closest<HTMLElement>(".mood-item");
+    // Rattrapé pendant son retour au bord : il repart d'où il est, sans saut.
+    const shown = el ? currentXY(el) : { x: 0, y: 0 };
+    if (el && mode === "move" && (shown.x || shown.y)) {
+      el.style.transition = "none";
+      el.style.transform = `translate3d(${shown.x}px, ${shown.y}px, 0)`;
+    }
     gesture.current = {
       id: it.id,
       mode,
-      startX: e.clientX,
-      startY: e.clientY,
+      startX: e.clientX - (mode === "move" ? shown.x : 0),
+      startY: e.clientY - (mode === "move" ? shown.y : 0),
       item: it,
       rect,
       moved: false,
       wasSelected: selected === it.id,
       snapshot: boards,
       slop: e.pointerType === "mouse" ? 4 : 8,
+      el,
+      last: null,
     };
     setSelected(it.id);
     if (editing && editing !== it.id) setEditing(null);
   };
   const onItemMove = (e: ReactPointerEvent) => {
     const g = gesture.current;
-    if (!g) return;
+    if (!g?.el) return;
     const dx = (e.clientX - g.startX) / g.rect.width,
       dy = (e.clientY - g.startY) / g.rect.height;
     if (
@@ -858,54 +883,68 @@ export function MoodBoardEditor({
     )
       return;
     g.moved = true;
-    const next =
-      g.mode === "move"
-        ? keepInside({ ...g.item, x: g.item.x + dx, y: g.item.y + dy })
-        : resize(g.item, g.item.w + dx, g.item.h + dy);
-    // Une mise à jour par image affichée, pas par événement du pointeur.
-    pendingMove.current = next;
-    if (frame.current) return;
-    frame.current = requestAnimationFrame(() => {
-      frame.current = 0;
-      const moved = pendingMove.current;
-      pendingMove.current = null;
-      if (!moved) return;
-      setBoards((cur) =>
-        cur.map((b) =>
-          b.key === page
-            ? {
-                ...b,
-                items: b.items.map((i) => (i.id === moved.id ? moved : i)),
-              }
-            : b,
-        ),
-      );
-    });
+    if (g.mode === "move") {
+      const want = { ...g.item, x: g.item.x + dx, y: g.item.y + dy };
+      const kept = keepInside(want);
+      // Au-delà du bord, l'élément résiste au lieu de s'arrêter net.
+      const x = kept.x + (want.x - kept.x) * ELASTIC,
+        y = kept.y + (want.y - kept.y) * ELASTIC;
+      g.last = kept;
+      g.el.style.transition = "none";
+      g.el.style.transform = `translate3d(${(x - g.item.x) * g.rect.width}px, ${(y - g.item.y) * g.rect.height}px, 0)`;
+    } else {
+      const next = resize(g.item, g.item.w + dx, g.item.h + dy);
+      g.last = next;
+      g.el.style.width = `${next.w * 100}%`;
+      g.el.style.height = `${next.h * 100}%`;
+    }
   };
   const onItemUp = () => {
-    if (frame.current) cancelAnimationFrame(frame.current);
-    frame.current = 0;
-    const last = pendingMove.current;
-    pendingMove.current = null;
-    if (last)
-      setBoards((cur) =>
-        cur.map((b) =>
-          b.key === page
-            ? { ...b, items: b.items.map((i) => (i.id === last.id ? last : i)) }
-            : b,
-        ),
-      );
     const g = gesture.current;
     gesture.current = null;
     if (!g) return;
-    if (g.moved) {
+    const last = g.last;
+    if (g.moved && last && g.el) {
+      const el = g.el;
+      // Ce qu'on voit, en pixels, avant que la place soit enregistrée.
+      const shown = currentXY(el);
+      flushSync(() =>
+        setBoards((cur) =>
+          cur.map((b) =>
+            b.key === page
+              ? { ...b, items: b.items.map((i) => (i.id === last.id ? last : i)) }
+              : b,
+          ),
+        ),
+      );
+      if (g.mode === "move") {
+        // Lâché au-delà du bord : il revient vite à sa place, sans saut.
+        const rx = shown.x - (last.x - g.item.x) * g.rect.width,
+          ry = shown.y - (last.y - g.item.y) * g.rect.height;
+        el.style.transition = "none";
+        el.style.transform =
+          Math.abs(rx) + Math.abs(ry) > 0.5 ? `translate3d(${rx}px, ${ry}px, 0)` : "";
+        if (el.style.transform && !prefersReducedMotion()) {
+          void el.offsetWidth;
+          el.style.transition = `transform ${SNAP_BACK}`;
+          el.style.transform = "";
+          afterTransition(el, "transform", 200, () => (el.style.transition = ""));
+        } else {
+          el.style.transform = "";
+          el.style.transition = "";
+        }
+      }
       setBoards((cur) => {
         setPast((p) => [...p.slice(-49), g.snapshot]);
         setFuture([]);
         scheduleSave(cur);
         return cur;
       });
-    } else if (g.wasSelected && g.item.kind === "text") setEditing(g.id);
+    } else if (g.el) {
+      g.el.style.transform = "";
+      g.el.style.transition = "";
+    }
+    if (!g.moved && g.wasSelected && g.item.kind === "text") setEditing(g.id);
   };
 
   // Clavier : flèches, Suppr, Annuler.
@@ -1966,8 +2005,9 @@ export function MoodBoardEditor({
             }
           >
             <SheetHandle
-              onResize={(h) => setSheet(h)}
+              onCollapse={() => toggleLibrary(false)}
               onDone={(h) => {
+                setSheet(h);
                 try {
                   localStorage.setItem("mood-sheet", String(Math.round(h)));
                 } catch {
@@ -2417,17 +2457,48 @@ function ProjectOverview({
   );
 }
 
-/** Poignée du panneau bas (tablette, téléphone) : on la tire pour régler sa hauteur. */
+/**
+ * Poignée du panneau bas (tablette, téléphone) : on la tire pour régler sa
+ * hauteur. Pendant le geste, seule la hauteur du panneau change, écrite sur
+ * l'élément : l'éditeur ne se redessine pas. Au-delà des bornes, le panneau
+ * résiste ; un balayage rapide vers le bas le replie.
+ */
 function SheetHandle({
-  onResize,
   onDone,
+  onCollapse,
 }: {
-  onResize: (h: number) => void;
   onDone: (h: number) => void;
+  onCollapse: () => void;
 }) {
   const { t } = useT();
-  const drag = useRef<{ y: number; h: number; last: number } | null>(null);
-  const limit = (h: number) => Math.min(innerHeight * 0.75, Math.max(96, h));
+  const drag = useRef<{
+    id: number;
+    y: number;
+    h: number;
+    last: number;
+    panel: HTMLElement;
+    v: ReturnType<typeof velocityTracker>;
+  } | null>(null);
+  const bounds = () => [96, innerHeight * 0.75] as const;
+  const limit = (h: number) => {
+    const [min, max] = bounds();
+    return Math.min(max, Math.max(min, h));
+  };
+  const release = (panel: HTMLElement, h: number) => {
+    // Retour rapide dans les bornes, puis la hauteur repasse par React.
+    panel.style.transition = prefersReducedMotion() ? "none" : `height ${SNAP_BACK}`;
+    panel.style.height = `${h}px`;
+    const done = () => {
+      if (drag.current) return; // repris au doigt entre-temps
+      // La variable d'abord : la hauteur ne saute pas avant le rendu suivant.
+      panel.style.setProperty("--mbe-sheet", `${h}px`);
+      panel.style.transition = "";
+      panel.style.height = "";
+      onDone(h);
+    };
+    if (prefersReducedMotion() || Math.abs(panel.getBoundingClientRect().height - h) < 1) done();
+    else afterTransition(panel, "height", 200, done);
+  };
   return (
     <div
       className="mbe-sheet-handle"
@@ -2442,28 +2513,46 @@ function SheetHandle({
         const step = e.key === "ArrowUp" ? 40 : e.key === "ArrowDown" ? -40 : 0;
         if (!step) return;
         e.preventDefault();
-        const h = limit(panel + step);
-        onResize(h);
-        onDone(h);
+        onDone(limit(panel + step));
       }}
       onPointerDown={(e) => {
-        const panel = (
-          e.currentTarget.parentElement as HTMLElement
-        ).getBoundingClientRect().height;
-        drag.current = { y: e.clientY, h: panel, last: panel };
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        const panel = e.currentTarget.parentElement as HTMLElement;
+        const h = panel.getBoundingClientRect().height;
+        panel.style.transition = "none";
+        panel.style.height = `${h}px`;
+        const v = velocityTracker();
+        v.add(e.clientY);
+        drag.current = { id: e.pointerId, y: e.clientY, h, last: h, panel, v };
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
         const d = drag.current;
-        if (!d) return;
-        d.last = limit(d.h + d.y - e.clientY);
-        onResize(d.last);
+        if (!d || d.id !== e.pointerId) return;
+        const [min, max] = bounds();
+        d.last = rubberBand(d.h + d.y - e.clientY, min, max);
+        d.v.add(e.clientY);
+        d.panel.style.height = `${d.last}px`;
       }}
-      onPointerUp={() => {
-        if (drag.current) onDone(drag.current.last);
+      onPointerUp={(e) => {
+        const d = drag.current;
         drag.current = null;
+        if (!d || d.id !== e.pointerId) return;
+        // Vers le bas, vite, ou tiré nettement sous la hauteur minimale : replié.
+        const [min] = bounds();
+        if ((d.v.velocity() > FLICK && d.last < d.h) || d.last < min - 24) {
+          d.panel.style.transition = "";
+          d.panel.style.height = "";
+          onCollapse();
+          return;
+        }
+        release(d.panel, limit(d.last));
       }}
-      onPointerCancel={() => (drag.current = null)}
+      onPointerCancel={() => {
+        const d = drag.current;
+        drag.current = null;
+        if (d) release(d.panel, limit(d.h));
+      }}
     >
       <span aria-hidden="true" />
     </div>

@@ -36,6 +36,7 @@ import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { useSwipeToClose } from "../components/gestures";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -491,6 +492,12 @@ function ProNav({
     return () => hidden.forEach((el) => el.removeAttribute("inert"));
   }, [open]);
   useMenus();
+  // Tiroir de l'iPad : il se referme en le poussant vers son bord.
+  const drawer = useSwipeToClose({
+    panel: () => navRef.current?.querySelector<HTMLElement>("#pro-nav-links") ?? null,
+    scrim: () => navRef.current?.querySelector<HTMLElement>(".pro-nav-scrim") ?? null,
+    onClose: () => setOpen(false),
+  });
   const ahead = useNavPrefetch();
   const account = demo ? t("Mode local · catalogue fictif") : user?.name;
   return (
@@ -535,7 +542,7 @@ function ProNav({
           </svg>
         </button>
       )}
-      <div className="pro-nav-links" id="pro-nav-links">
+      <div className="pro-nav-links" id="pro-nav-links" {...(open ? drawer : {})}>
         <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
