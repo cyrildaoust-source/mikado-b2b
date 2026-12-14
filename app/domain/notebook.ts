@@ -17,7 +17,7 @@ export const MAX_FILES_PER_NOTE = 20;
 export type FileKind = "photo" | "file";
 
 /** Formats acceptés, par extension. Les photos sont ramenées en JPEG ou PNG. */
-const TYPES: Record<string, string> = {
+const TYPES: ReadonlyMap<string, string> = new Map(Object.entries({
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   png: "image/png",
@@ -38,10 +38,10 @@ const TYPES: Record<string, string> = {
   dxf: "application/dxf",
   skp: "application/vnd.sketchup.skp",
   zip: "application/zip",
-};
+}));
 
 /** Valeur de l'attribut accept du sélecteur de documents. */
-export const FILE_ACCEPT = Object.keys(TYPES)
+export const FILE_ACCEPT = [...TYPES.keys()]
   .map((e) => `.${e}`)
   .join(",");
 
@@ -54,7 +54,7 @@ export function extension(name: string) {
 
 /** Type enregistré d'un fichier accepté, ou null. Le nom fait foi, pas le navigateur. */
 export function acceptedType(name: string): string | null {
-  return TYPES[extension(name)] ?? null;
+  return TYPES.get(extension(name)) ?? null;
 }
 
 /** Photo affichée dans la grille, ou document listé sous la note. */

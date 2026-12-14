@@ -130,7 +130,7 @@ function messageFr(e: Controle): string {
 }
 
 /** Tous les champs refusés d'un formulaire, dans l'ordre de la page. */
-export function erreursDe(form: HTMLFormElement): Record<string, string> {
+export function erreursDe(form: HTMLFormElement) {
   const out: Record<string, string> = {};
   for (const e of Array.from(form.elements)) {
     if (!estControle(e) || out[e.name]) continue;

@@ -13,7 +13,7 @@ const SITE = "https://www.kvadrat.dk/en/products/upholstery/";
  * Collection telle que nos fiches la nomment → pages kvadrat.dk, dernière
  * édition d'abord. Une couleur se cherche page après page.
  */
-export const KVADRAT_PAGES: Record<string, string | string[]> = {
+export const KVADRAT_PAGES: ReadonlyMap<string, string | string[]> = new Map(Object.entries({
   atlas: "1310-atlas",
   canvas: "1221-canvas-2",
   cifrado: "600765-cifrado",
@@ -37,14 +37,14 @@ export const KVADRAT_PAGES: Record<string, string | string[]> = {
   "steelcut trio": "2965-steelcut-trio-3",
   tonus: "1110-tonus-4",
   vidar: "8484-vidar-4",
-};
+}));
 
 export const KVADRAT_IMAGE =
   /^https:\/\/kvadrat-imageresizer\.azureedge\.net\/iri\/[A-F0-9-]{20,40}\?width=240&height=240&mode=crop&scale=both&format=webp$/;
 
 /** Pages kvadrat.dk d'une collection ; vide si elle n'est pas relevée. */
 export function kvadratPages(collection: string): string[] {
-  const slugs = KVADRAT_PAGES[norm(collection)] ?? [];
+  const slugs = KVADRAT_PAGES.get(norm(collection)) ?? [];
   return (Array.isArray(slugs) ? slugs : [slugs]).map((s) => SITE + s);
 }
 

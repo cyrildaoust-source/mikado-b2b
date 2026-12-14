@@ -59,7 +59,7 @@ export function distance(a: string, b: string, max = 2) {
 const tolerance = (w: string) => (w.length < 4 ? 0 : w.length < 7 ? 1 : 2);
 
 /** Mots courants des architectes, en anglais ou en raccourci, et le mot du catalogue. */
-const SYNONYMS: Record<string, string[]> = {
+const SYNONYMS: ReadonlyMap<string, string[]> = new Map(Object.entries({
   coffee: ["basse"],
   dining: ["manger", "repa"],
   side: ["appoint", "gueridon"],
@@ -83,7 +83,7 @@ const SYNONYMS: Record<string, string[]> = {
   gueridon: ["table"],
   siege: ["chaise", "fauteuil", "tabouret", "banc"],
   assise: ["chaise", "fauteuil", "tabouret", "banc", "canape"],
-};
+}));
 
 export type SearchDoc = {
   title: string;
@@ -109,7 +109,7 @@ export function docWords(d: SearchDoc) {
 /** Note d'un mot tapé contre les mots d'une fiche : 0 s'il n'y est pas. */
 function wordScore(q: string, doc: Map<string, number>) {
   let best = 0;
-  const alternatives = [q, ...(SYNONYMS[q] || [])];
+  const alternatives = [q, ...(SYNONYMS.get(q) || [])];
   for (const [w, weight] of doc) {
     for (const a of alternatives) {
       const synonym = a !== q ? 0.8 : 1;

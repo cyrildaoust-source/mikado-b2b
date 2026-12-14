@@ -25,11 +25,11 @@ export function deviceOf(userAgent: string): Device {
   return "desktop";
 }
 
-export const DEVICE_LABEL: Record<string, string> = {
+export const DEVICE_LABEL: ReadonlyMap<string, string> = new Map(Object.entries({
   phone: "Téléphone",
   tablet: "Tablette",
   desktop: "Ordinateur",
-};
+}));
 
 /**
  * Chemin gardé : une page de l'outil, sans paramètres (une recherche saisie

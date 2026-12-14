@@ -384,7 +384,7 @@ export default function Quotes() {
   );
 }
 
-const EMPTY: Record<string, [string, string]> = {
+const EMPTY: ReadonlyMap<string, [string, string]> = new Map(Object.entries({
   open: ["Aucun devis ouvert", "Les devis pas encore envoyés au client apparaîtront ici."],
   relance: [
     "Aucun devis à relancer",
@@ -399,7 +399,7 @@ const EMPTY: Record<string, [string, string]> = {
   ordered: ["Aucune commande", "Les devis transformés en commande apparaîtront ici."],
   archived: ["Aucun devis archivé", "Les devis que vous archivez sont rangés ici."],
   deleted: ["La corbeille est vide", "Les devis supprimés restent ici, prêts à être restaurés."],
-};
+}));
 
 /** État vide : un premier devis à créer, ou une recherche sans résultat
  * qu'on efface d'un clic. */
@@ -428,7 +428,7 @@ function EmptyList({
       </div>
     );
   if (filter !== "all") {
-    const [title, text] = EMPTY[filter] || ["Aucun devis", ""];
+    const [title, text] = EMPTY.get(filter) || ["Aucun devis", ""];
     return (
       <div className="empty-state">
         <h2>{title}</h2>

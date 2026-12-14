@@ -228,13 +228,13 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 
-const ISSUE_LABEL: Record<string, string> = {
+const ISSUE_LABEL: ReadonlyMap<string, string> = new Map(Object.entries({
   street: "l'adresse",
   postalCode: "le code postal",
   city: "la commune",
   iban: "l'IBAN",
   bic: "le BIC",
-};
+}));
 
 export default function Cabinet() {
   const { t, tx } = useT();
@@ -304,7 +304,7 @@ export default function Cabinet() {
             <strong>{tx("Le PDF de « {title} » attend votre fiche.", { title: back.title })}</strong>{" "}
             {readOnly
               ? t("Il manque {v1}. Demandez à {name} de compléter la fiche du bureau.", { v1: liste(missing), name: team.members.find((m) => m.owner)?.name ?? "" })
-              : t("Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.", { v1: liste(missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : "" })}
+              : t("Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.", { v1: liste(missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL.get(issue.field)}, voir sous le champ.` : "" })}
           </p>
           <Link to={back.to}>{t("Revenir au devis")}</Link>
         </div>

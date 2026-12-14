@@ -321,15 +321,15 @@ export const HAY_SAMPLES: readonly (readonly [code: string, group: string, finis
   ["AF603-F583", "Really", "Cotton cream"],
 ];
 
-const KIND: Record<string, StockKind> = {
+const KIND: ReadonlyMap<string, StockKind> = new Map(Object.entries({
   "Cartes de tissu": "carte",
   "Tissus sur cintre": "carte",
   "Échantillons de tapis": "morceau",
-};
+}));
 
 /** Liste à cocher HAY : la matière en modèle et en groupe, la couleur HAY en finition. */
 export function hayProposals(): Proposal[] {
-  return HAY_SAMPLES.map(([, group, finish]) => ({ model: group, finish, group, kind: KIND[group] ?? "finition" }));
+  return HAY_SAMPLES.map(([, group, finish]) => ({ model: group, finish, group, kind: KIND.get(group) ?? "finition" }));
 }
 
 const SWATCH = new Map(

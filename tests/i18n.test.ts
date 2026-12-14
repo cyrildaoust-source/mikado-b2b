@@ -56,9 +56,8 @@ test("traduction : langue du navigateur", () => {
 });
 
 test("devis : la langue du client vaut le français sur un ancien devis", () => {
-  // SAFETY: le test retire un champ d'un devis, comme un ancien enregistrement.
-  const old = { ...emptyQuote() } as Record<string, unknown>;
-  delete old.language;
+  // Un ancien enregistrement : le devis sans son champ de langue.
+  const { language: _language, ...old } = emptyQuote();
   assert.equal(quoteSchema.parse(old).language, "fr");
 });
 

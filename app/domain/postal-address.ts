@@ -29,7 +29,7 @@ export const countryName = (code: string) =>
   COUNTRIES.find(([c]) => c === code)?.[1] ?? code;
 
 /** Format du code postal par pays ; un pays hors liste n'est pas contrôlé. */
-const POSTAL: Record<string, RegExp> = {
+const POSTAL: ReadonlyMap<string, RegExp> = new Map(Object.entries({
   BE: /^[1-9]\d{3}$/,
   LU: /^\d{4}$/,
   NL: /^\d{4} ?[A-Z]{2}$/,
@@ -38,10 +38,10 @@ const POSTAL: Record<string, RegExp> = {
   CH: /^\d{4}$/,
   IT: /^\d{5}$/,
   ES: /^\d{5}$/,
-};
+}));
 
 export function postalCodeValid(country: string, code: string) {
-  const re = POSTAL[country];
+  const re = POSTAL.get(country);
   return re ? re.test(code) : code.length > 0;
 }
 
@@ -81,7 +81,7 @@ export function formatAddress(a: Address) {
     .join("\n");
 }
 
-const COUNTRY_WORDS: Record<string, string> = {
+const COUNTRY_WORDS: ReadonlyMap<string, string> = new Map(Object.entries({
   belgique: "BE",
   belgium: "BE",
   belgie: "BE",
@@ -90,7 +90,7 @@ const COUNTRY_WORDS: Record<string, string> = {
   luxembourg: "LU",
   "pays-bas": "NL",
   nederland: "NL",
-};
+}));
 
 /**
  * Découpe une ancienne adresse libre (avant le 04/12/2026, ou lue à l'inscription) en champs. Rend null
@@ -103,8 +103,9 @@ export function parseLegacyAddress(text: string): Address | null {
     .filter(Boolean);
   let country = "BE";
   const last = parts.at(-1)?.toLowerCase();
-  if (last && COUNTRY_WORDS[last]) {
-    country = COUNTRY_WORDS[last];
+  const named = last ? COUNTRY_WORDS.get(last) : undefined;
+  if (named) {
+    country = named;
     parts = parts.slice(0, -1);
   }
   const cityPart = parts.at(-1);

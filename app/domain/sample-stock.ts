@@ -96,20 +96,20 @@ function splitOption(o: { name: string; values: string[] }) {
  * couleur de la fiche est celle du tissu, l'échantillon est une carte de ce
  * tissu. Noms relevés sur les fiches Vitra du 12/12/2026, les plus longs d'abord.
  */
-export const FABRICS: Record<string, string[]> = {
+export const FABRICS: ReadonlyMap<string, string[]> = new Map(Object.entries({
   vitra: [
     "Laser RE", "Cosy 2", "Iroko 2", "Fiord 2", "Volo", "Tonus", "Hola", "Cento", "Laser",
     "Hopsak", "Twill", "Plano", "Track", "Flocca", "Checker", "Dumet", "Credo", "Mello",
     "Dinamica", "Corsaro", "Nubia", "Rivo", "Aura", "Cura",
   ],
-};
+}));
 
 const wordIn = (hay: string, word: string) =>
   ` ${norm(hay).replace(/[^a-z0-9]+/g, " ")} `.includes(` ${norm(word).replace(/[^a-z0-9]+/g, " ")} `);
 
 /** Tissu nommé dans le titre d'une fiche de la marque, ou "" . */
 export function fabricOf(vendor: string, title: string) {
-  const list = [...(FABRICS[norm(vendor)] ?? [])].sort((a, b) => b.length - a.length);
+  const list = [...(FABRICS.get(norm(vendor)) ?? [])].sort((a, b) => b.length - a.length);
   return list.find((f) => wordIn(title, f)) ?? "";
 }
 

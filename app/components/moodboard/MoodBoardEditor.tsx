@@ -98,8 +98,8 @@ const TAGS: Record<PaletteItem["tag"], string> = {
   ajout: "Ajoutée",
   finition: "Finition",
 };
-const INKS = ["#16181a", "#5f5d58", "#8a6a3d", "#ffffff"];
-const INK_NAMES: Record<string, string> = {
+const INKS = ["#16181a", "#5f5d58", "#8a6a3d", "#ffffff"] as const;
+const INK_NAMES: Record<(typeof INKS)[number], string> = {
   "#16181a": "noir",
   "#5f5d58": "gris",
   "#8a6a3d": "laiton",
@@ -191,19 +191,19 @@ function errorText(e: unknown, fallback: string) {
 }
 
 /** Nouveau fond : les textes aux couleurs par défaut restent lisibles. */
-const SWAP: Record<string, string> = {
+const SWAP: ReadonlyMap<string, string> = new Map(Object.entries({
   "#16181a": "#ffffff",
   "#ffffff": "#16181a",
   "#5f5d58": "#d6d3cc",
   "#d6d3cc": "#5f5d58",
-};
+}));
 function withBackground(b: Board, background: string): Board {
   if (isDark(b.background) === isDark(background)) return { ...b, background };
   return {
     ...b,
     background,
     items: b.items.map((i) =>
-      i.kind === "text" && SWAP[i.color] ? { ...i, color: SWAP[i.color] } : i,
+      i.kind === "text" && SWAP.get(i.color) ? { ...i, color: SWAP.get(i.color) ?? i.color } : i,
     ),
   };
 }
@@ -939,13 +939,13 @@ export function MoodBoardEditor({
         return;
       }
       const step = e.shiftKey ? 0.05 : 0.005;
-      const moves: Record<string, [number, number]> = {
+      const moves: ReadonlyMap<string, [number, number]> = new Map(Object.entries({
         ArrowLeft: [-step, 0],
         ArrowRight: [step, 0],
         ArrowUp: [0, -step * BOARD_RATIO],
         ArrowDown: [0, step * BOARD_RATIO],
-      };
-      const m = moves[e.key];
+      }));
+      const m = moves.get(e.key);
       if (!m) return;
       e.preventDefault();
       const moved = keepInside({ ...item, x: item.x + m[0], y: item.y + m[1] });
