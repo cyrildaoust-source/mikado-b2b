@@ -23,6 +23,7 @@ import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { publicMessage } from "../services/errors.server";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
@@ -76,9 +77,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return await changePassword(request, c.user.id, current, next);
   } catch (e) {
     if (e instanceof Response) throw e;
-    return {
-      error: e instanceof Error ? e.message : "Le mot de passe n'a pas changé.",
-    };
+    return { error: publicMessage(e, "account.password") };
   }
 }
 

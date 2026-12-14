@@ -30,6 +30,7 @@ import { EMAIL_MESSAGE, VAT_MESSAGE } from "../domain/form-messages";
 import { firstName, percent } from "../domain/dashboard";
 import { architectStatus } from "./classes.server";
 import { asLang, translate, type Lang } from "../i18n/core";
+import { UserRefusal } from "../domain/refusal";
 
 // Parrainage : le lien personnel, les demandes d'accès laissées sur ce lien,
 // les filleuls et la commission (voir app/domain/referral.ts).
@@ -410,7 +411,7 @@ export const requestInput = z.object({
   web: z.string().trim().max(250).default(""),
 });
 
-export class ReferralRefused extends Error {}
+export class ReferralRefused extends UserRefusal {}
 
 /**
  * « opened-unsent » : le compte existe mais l'e-mail du lien n'est pas parti

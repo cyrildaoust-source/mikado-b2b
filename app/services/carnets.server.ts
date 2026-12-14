@@ -21,6 +21,7 @@ import {
 import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from "../domain/notebook";
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
+import { UserRefusal } from "../domain/refusal";
 
 /**
  * Carnets libres (Cyril, 10/12/2026). Qui voit un carnet : son auteur (et,
@@ -219,7 +220,7 @@ export async function deletePage(who: Who, id: string, pageId: string) {
   await touch(id);
 }
 
-export class Conflict extends Error {}
+export class Conflict extends UserRefusal {}
 
 /**
  * Enregistre une page. `version` est celle que le navigateur a lue : si un

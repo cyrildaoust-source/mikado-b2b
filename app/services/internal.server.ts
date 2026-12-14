@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { UserRefusal } from "../domain/refusal";
 
 /**
  * Accès aux routes /internal/* de remplissage de la bibliothèque.
@@ -43,7 +44,7 @@ export async function requireInternal(request: Request) {
 }
 
 /** Paramètre refusé par une route interne : 400 et le texte tel quel. */
-export class InternalRefusal extends Error {
+export class InternalRefusal extends UserRefusal {
   constructor(
     message: string,
     readonly status = 400,

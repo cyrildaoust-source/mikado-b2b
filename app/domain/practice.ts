@@ -1,3 +1,5 @@
+import { UserRefusal } from "./refusal";
+
 // Profession et pratique des architectes (Cyril, 13/12/2026) : la profession
 // se demande à l'inscription, le reste dans un questionnaire après le premier
 // accès, modifiable dans « Ma pratique » et lu par Mikado Deco dans « Accès ».
@@ -162,7 +164,7 @@ const text = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
-export class PracticeError extends Error {
+export class PracticeError extends UserRefusal {
   constructor(
     message: string,
     readonly field: string,

@@ -27,6 +27,7 @@ import {
 } from "../domain/brand-page";
 import { ACCESS_NOTE } from "../domain/models3d";
 import { closest, matches } from "../domain/search-fold";
+import { publicMessage } from "../services/errors.server";
 
 export const meta = () => [{ title: pageTitle("Marques") }];
 
@@ -102,7 +103,7 @@ export async function action({ request }: ActionFunctionArgs) {
           : `${r.brand} : demande enregistrée. Nous vous tenons au courant.`,
       };
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Demande refusée." };
+      return { error: publicMessage(e, "brand.request") };
     }
   }
   requireAdmin(c);
@@ -116,7 +117,7 @@ export async function action({ request }: ActionFunctionArgs) {
     try {
       await saveBrandLogo(vendor, intent === "logo" ? (file as File) : null);
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Logo refusé." };
+      return { error: publicMessage(e, "brand.logo") };
     }
     return { ok: intent === "logo" ? `${vendor} : logo enregistré.` : `${vendor} : logo retiré.` };
   }

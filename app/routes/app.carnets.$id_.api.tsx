@@ -15,6 +15,7 @@ import {
   savePage,
   whoOf,
 } from "../services/carnets.server";
+import { publicMessage } from "../services/errors.server";
 
 /** Carnet : pages, photos, titre et projet (réponses JSON). */
 export async function action({ request, params }: ActionFunctionArgs) {
@@ -64,7 +65,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   } catch (e) {
     if (e instanceof Response) throw e;
     return Response.json(
-      { error: e instanceof Error ? e.message : "Action impossible." },
+      { error: publicMessage(e, "notebook.api") },
       { status: e instanceof Conflict ? 409 : 400 },
     );
   }

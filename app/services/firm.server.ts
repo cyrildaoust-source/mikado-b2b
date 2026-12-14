@@ -16,6 +16,7 @@ import {
   postalCodeValid,
 } from "../domain/postal-address";
 import { citiesFor } from "./postcodes.server";
+import { UserRefusal } from "../domain/refusal";
 
 const text = (max: number) => z.string().trim().max(max).default("");
 
@@ -205,7 +206,7 @@ export function firmMissingFields(f: Required) {
 }
 
 /** Refus d'enregistrement qui nomme le champ à corriger. */
-export class FirmIssueError extends Error {
+export class FirmIssueError extends UserRefusal {
   constructor(
     readonly field: FirmField,
     message: string,

@@ -1,6 +1,7 @@
 import { hasDeliveryAddress, type QuoteState } from "./quote";
 import { normalizePostalCode, postalCodeValid } from "./postal-address";
 import { PHONE_MESSAGE, ZIP_MESSAGE, phoneValid } from "./form-messages";
+import { UserRefusal } from "./refusal";
 
 /**
  * Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis
@@ -28,7 +29,7 @@ export const ORDER_ADDRESS_FIELDS = {
 } as const;
 
 /** Refus d'un champ de l'adresse, avec le nom du champ à corriger. */
-export class OrderAddressError extends Error {
+export class OrderAddressError extends UserRefusal {
   constructor(
     message: string,
     readonly field: string,
