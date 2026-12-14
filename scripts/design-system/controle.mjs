@@ -44,6 +44,36 @@ export function fichiers(dossier, extensions) {
 
 const rel = (p) => relative(RACINE, p);
 
+// Composants shadcn (app/components/ui) : code livré tel quel par shadcn, avec
+// ses classes Tailwind (Cyril, 14/12/2026 : « shadcn full natif »). Seule la
+// règle des couleurs Tailwind s'y applique : ses couleurs viennent du thème.
+const SHADCN = join(RACINE, "app/components/ui");
+
+// Utilitaires Tailwind : reconnus comme classes du système (le thème shadcn les
+// habille), sans feuille .nom à côté.
+const TW_SEUL =
+  /^(?:container|sr-only|not-sr-only|hidden|block|inline|inline-block|inline-flex|inline-grid|flex|grid|contents|table|flow-root|static|fixed|absolute|relative|sticky|visible|invisible|collapse|truncate|underline|overline|line-through|no-underline|italic|not-italic|uppercase|lowercase|capitalize|normal-case|antialiased|grow|shrink|transform|transition|isolate|group|peer|outline-none|outline-hidden|shadow|rounded|border|ring|resize|filter|blur|grayscale|invert|sepia)$/;
+const TW_PREFIXE =
+  "flex|grid|items|justify|content|self|place|order|col|row|basis|grow|shrink|gap|space|divide|p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|w|h|size|min-w|min-h|max-w|max-h|inset|top|right|bottom|left|start|end|z|text|font|leading|tracking|line-clamp|whitespace|break|align|list|decoration|underline-offset|indent|bg|border|rounded|outline|ring|ring-offset|shadow|opacity|blur|backdrop|transition|duration|ease|delay|animate|scale|rotate|translate|skew|origin|cursor|pointer-events|select|touch|scroll|snap|overflow|overscroll|aspect|object|fill|stroke|zoom|fade|slide|spin|field-sizing";
+const TW_VALEUR =
+  "-?\\d+(?:\\.\\d+)?|\\d+\\/\\d+|px|full|screen|svh|dvh|min|max|fit|auto|none|xs|sm|base|md|lg|xl|[2-9]xl|center|start|end|between|around|evenly|stretch|baseline|wrap|nowrap|reverse|row|col|x|y|t|b|l|r|s|e|tl|tr|bl|br|hidden|visible|scroll|clip|ellipsis|normal|medium|semibold|bold|light|thin|extrabold|tight|tighter|snug|relaxed|loose|wide|wider|widest|inherit|current|transparent|pointer|default|not-allowed|text|all|colors|opacity|transform|shadow|in|out|in-out|linear|square|video|cover|contain|inside|outside|disc|decimal|left|right|top|bottom|anywhere|words|keep|pre|pre-line|pre-wrap|balance|pretty|content|sizing|span|smooth|hover|focus|none";
+const TW_ECHELLE = new RegExp(
+  `^-?(?:${TW_PREFIXE})(?:-[a-z]+)*-(?:${TW_VALEUR})$`,
+);
+// Couleurs du thème shadcn (app/styles/shadcn.css), lues dans les jetons.
+const TW_THEME =
+  /^(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration|shadow)-(?:primary|secondary|muted|accent|destructive|foreground|background|card|popover|border|input|ring|sidebar(?:-[a-z]+)?|chart-\d)(?:-foreground)?(?:\/\d+)?$/;
+export const estTailwind = (nom) =>
+  /[:[\]/]/.test(nom) ||
+  TW_SEUL.test(nom) ||
+  TW_ECHELLE.test(nom) ||
+  TW_THEME.test(nom);
+
+// Couleur Tailwind hors thème : valeur arbitraire (bg-[#…], text-[rgb(…)]) ou
+// palette brute (bg-blue-500, text-white). Le voile shadcn bg-black/50 est admis.
+export const COULEUR_TAILWIND =
+  /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border|border-[xytrblse]|ring|ring-offset|outline|fill|stroke|from|via|to|shadow|decoration|accent|caret|divide|placeholder)-(?:\[(?:#|rgb|hsl|oklch|oklab|lab|lch|color)[^\]]*\]|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|black|white)(?:\/[\w.[\]]+)?(?![\w-])/g;
+
 export function controler() {
   const violations = [];
   const ajouter = (fichier, ligne, regle, detail) =>
@@ -182,6 +212,20 @@ export function controler() {
     for (const m of texte.matchAll(/"(--[a-zA-Z][\w-]*)"/g))
       variablesDefinies.add(m[1]);
     const ligneDe = (pos) => texte.slice(0, pos).split("\n").length;
+    if (f.endsWith(".tsx")) {
+      for (const m of chainesDe(texte)) {
+        for (const c of m.texte.matchAll(COULEUR_TAILWIND)) {
+          if (/^(?:[\w-]+:)*bg-black\/50$/.test(c[0])) continue;
+          ajouter(
+            f,
+            ligneDe(m.index + c.index),
+            "valeur-en-dur",
+            `classe ${c[0]} : couleur hors thème → bg-primary, text-muted-foreground, border-input…`,
+          );
+        }
+      }
+    }
+    if (f.startsWith(SHADCN + "/")) continue;
     for (const m of texte.matchAll(
       /(?<=["'`\s:(=,;])(?<!&)#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\w-])/g,
     )) {
@@ -268,10 +312,12 @@ export function controler() {
   }
 
   // Classes : toute classe posée par un composant est habillée par une feuille.
-  for (const f of sources.filter((x) => x.endsWith(".tsx"))) {
+  for (const f of sources.filter(
+    (x) => x.endsWith(".tsx") && !x.startsWith(SHADCN + "/"),
+  )) {
     const texte = sansCommentaires(readFileSync(f, "utf8"));
     for (const c of classesDe(texte)) {
-      if (!classesDefinies.has(c.nom)) {
+      if (!classesDefinies.has(c.nom) && !estTailwind(c.nom)) {
         ajouter(
           f,
           texte.slice(0, c.index).split("\n").length,

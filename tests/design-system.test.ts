@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { controler } from "../scripts/design-system/controle.mjs";
+import {
+  COULEUR_TAILWIND,
+  controler,
+  estTailwind,
+} from "../scripts/design-system/controle.mjs";
 import {
   formesInterdites,
   valeursEnDur,
@@ -72,4 +76,17 @@ test("design system : mono, surtitres et titres bicolores refusés", () => {
   assert.equal(formes(".eyebrow", "color", "var(--ink-3)"), 1);
   assert.equal(formes("h1 em", "color", "var(--mikado)"), 1);
   assert.equal(formes("h1", "color", "var(--ink)"), 0);
+});
+
+test("shadcn : classes Tailwind reconnues, couleurs hors thème refusées", () => {
+  for (const c of ["h-9", "rounded-md", "bg-primary", "hover:bg-primary/90", "text-muted-foreground", "border-input", "data-[state=open]:animate-in"])
+    assert.ok(estTailwind(c), c);
+  for (const c of ["list-card", "text-button", "row-actions"])
+    assert.ok(!estTailwind(c), c);
+  const couleurs = (t: string) =>
+    [...t.matchAll(COULEUR_TAILWIND as RegExp)].map((m) => m[0]);
+  assert.deepEqual(
+    couleurs("bg-[#fff] bg-blue-500 hover:text-white bg-primary text-muted-foreground"),
+    ["bg-[#fff]", "bg-blue-500", "hover:text-white"],
+  );
 });
