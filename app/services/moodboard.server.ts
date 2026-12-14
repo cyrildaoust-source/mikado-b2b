@@ -6,22 +6,24 @@ import db from "../db.server";
 import { quoteSchema, quoteSections, type QuoteState } from "../domain/quote";
 import {
   BOARD_RATIO,
-  TEXT_STYLES,
-  WHOLE_PROJECT,
-  moodSchema,
-  sized,
+  frameRatio,
   isDark,
   materialCaption,
-  frameRatio,
+  MAX_UPLOADS,
+  moodSchema,
+  sized,
   sourceRatio,
-  visibleCrop,
+  sourceRef,
+  TEXT_STYLES,
   type Board,
   type BoardSection,
   type MaterialItem,
-  type PhotoItem,
   type MoodState,
   type PaletteItem,
-  MAX_UPLOADS,
+  type PhotoItem,
+  uploadId,
+  visibleCrop,
+  WHOLE_PROJECT,
 } from "../domain/moodboard";
 import { BoardView } from "../components/moodboard/BoardView";
 import { TEXTURE_SOURCE } from "../domain/materials";
@@ -54,9 +56,10 @@ export async function saveMood(quoteId: number, raw: unknown) {
     ).map((i) => i.id),
   );
   for (const b of state.boards)
-    for (const i of b.items)
-      if ((i.kind === "photo" || i.kind === "material") && i.src.startsWith("upload:") && !uploads.has(i.src.slice(7)))
-        throw Error("Une photo ajoutée n'est plus disponible.");
+    for (const i of b.items) {
+      const upload = i.kind === "photo" || i.kind === "material" ? uploadId(i.src) : null;
+      if (upload !== null && !uploads.has(upload)) throw Error("Une photo ajoutée n'est plus disponible.");
+    }
   const json = JSON.stringify(state);
   await db.moodBoard.upsert({
     where: { quoteId },
@@ -260,12 +263,13 @@ async function embed(quoteId: number, src: string, width: number) {
       : Buffer.from(decodeURIComponent(src.slice(src.indexOf(",") + 1)));
     return { mime: "image/svg+xml", data: svg };
   }
-  if (src.startsWith("upload:")) {
-    const img = await getUpload(quoteId, src.slice(7));
+  const ref = sourceRef(src);
+  if (ref?.kind === "upload") {
+    const img = await getUpload(quoteId, ref.id);
     return img ? { mime: img.mime, data: Buffer.from(img.data) } : null;
   }
   if (LIBRARY_SOURCE.test(src)) {
-    const img = await getLibraryImageSized(src.slice(8), 1600);
+    const img = await getLibraryImageSized(ref!.id, 1600);
     return img ? { mime: img.mime, data: Buffer.from(img.data) } : null;
   }
   // Hôtes admis : le CDN Shopify et les textures CC0 de Poly Haven.
