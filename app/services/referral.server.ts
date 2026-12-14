@@ -445,7 +445,7 @@ export async function createReferralRequest(
     });
     if (recent >= 5)
       throw new ReferralRefused(
-        "Trop de demandes depuis cette connexion. Réessayez dans une heure.",
+        "Trop de demandes. Réessayez dans une heure.",
       );
   }
   // Constat 64 : une adresse qui a déjà un accès reçoit la marche à suivre par
@@ -472,11 +472,11 @@ export async function createReferralRequest(
         text: [
           tt("Bonjour {name},", { name: firstName(known.name) || "" }).replace(" ,", ","),
           "",
-          tt("Une demande d'accès à {app} vient d'être faite avec votre adresse. Vous avez déjà un accès.", { app: APP_NAME }),
+          tt("Une demande d’accès à {app} a été faite avec votre adresse, qui a déjà un accès.", { app: APP_NAME }),
           tt("Connectez-vous : {link}", { link: `${appUrl()}/connexion` }),
           tt("Mot de passe oublié : {link}", { link: `${appUrl()}/mot-de-passe-oublie` }),
           "",
-          tt("Si vous n'êtes pas à l'origine de cette demande, ignorez ce message."),
+          tt("Pas vous ? Ignorez ce message."),
           "",
           "Mikado Pro",
         ].join("\n"),
@@ -550,9 +550,9 @@ export async function createReferralRequest(
       text: [
         t("Bonjour {name},", { name: firstName(input.name) || input.name }),
         "",
-        t("Mikado Pro a bien reçu votre demande d'accès à {app} (référence n° {id}).", { app: APP_NAME, id: r.id }),
-        t("Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse."),
-        t("Une question ? Répondez simplement à cet e-mail."),
+        t("Demande d’accès à {app} reçue (n° {id}).", { app: APP_NAME, id: r.id }),
+        t("Nous la vérifions et répondons par e-mail."),
+        t("Une question ? Répondez à cet e-mail."),
         "",
         "Mikado Pro",
       ].join("\n"),
@@ -625,7 +625,7 @@ export async function createReferralRequest(
       link,
       "",
       ...(await startingRate(user.id, lang)),
-      t("Une question ? Répondez simplement à cet e-mail."),
+      t("Une question ? Répondez à cet e-mail."),
       "",
       "Mikado Pro",
     ].join("\n"),
@@ -741,12 +741,12 @@ export async function inviteFromRequest(id: number) {
     text: [
       t("Bonjour {name},", { name: firstName(r.name) || r.name }),
       "",
-      t("Votre demande d'accès à {app} (référence n° {id}) est acceptée.", { app: APP_NAME, id: r.id }),
+      t("Demande d’accès à {app} acceptée (n° {id}).", { app: APP_NAME, id: r.id }),
       t("Choisissez votre mot de passe avec ce lien, valable 7 jours :"),
       `${appUrl()}/invitation/${token}`,
       "",
       ...(await startingRate(user.id, lang)),
-      t("Une question ? Répondez simplement à cet e-mail."),
+      t("Une question ? Répondez à cet e-mail."),
       "",
       "Mikado Pro",
     ].join("\n"),
@@ -785,8 +785,8 @@ export async function dismissRequest(id: number, notify = true) {
     text: [
       tr("Bonjour {name},", { name: firstName(r.name) || r.name }),
       "",
-      tr("Mikado Pro n'ouvre pas d'accès à {app} pour votre demande (référence n° {id}).", { app: APP_NAME, id }),
-      tr("Pour en parler, répondez simplement à cet e-mail."),
+      tr("Mikado Pro n’ouvre pas d’accès à {app} pour cette demande (n° {id}).", { app: APP_NAME, id }),
+      tr("Pour en parler, répondez à cet e-mail."),
       "",
       "Mikado Pro",
     ].join("\n"),
@@ -1365,11 +1365,11 @@ export async function startingRate(userId: number, lang: Lang = "fr") {
   const c = status?.current;
   return [
     c
-      ? t("Votre statut de départ : {name}, {rate} de remise sur le prix public HTVA.", { name: c.name, rate: percent(c.discount) })
-      : t("Votre statut pro sera confirmé par Mikado Pro ; d'ici là, les prix affichés sont les prix publics."),
-    t("À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :"),
-    t("- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;"),
-    t("- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix."),
+      ? t("Statut de départ : {name}, {rate} de remise.", { name: c.name, rate: percent(c.discount) })
+      : t("Prix publics affichés jusqu’à la confirmation de votre statut."),
+    t("Pour voir votre prix pro :"),
+    t("- ordinateur et tablette : « Prix public HTVA » en haut à droite, puis « Votre prix pro HTVA » ;"),
+    t("- téléphone : menu (☰), puis « Votre prix pro HTVA »."),
     t("Ce choix est gardé sur l'appareil."),
     "",
   ];

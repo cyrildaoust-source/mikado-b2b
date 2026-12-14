@@ -4,13 +4,13 @@
  * serveur, pour qu'une erreur ne change pas de forme selon qui la voit.
  */
 export const EMAIL_MESSAGE =
-  "Saisissez une adresse e-mail complète, comme nom@cabinet.be.";
+  "Adresse e-mail incomplète, ex. nom@cabinet.be.";
 export const EMAIL_EXAMPLE = "Exemple : nom@cabinet.be";
 /** Une adresse avec un point après l'arobase (type="email" accepte « nom@cabinet »). */
 export const EMAIL_PATTERN = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+";
 
 export const PHONE_MESSAGE =
-  "Saisissez un numéro de téléphone complet, comme 0470 12 34 56 ou +32 470 12 34 56.";
+  "Numéro incomplet, ex. 0470 12 34 56.";
 
 /**
  * Numéro joignable (test complet du 14/12/2026) : chiffres, espaces, points,
@@ -30,10 +30,10 @@ export function phoneValid(value: string) {
   if (digits.startsWith("0")) return digits.length === 9 || digits.length === 10;
   return false;
 }
-export const PHONE_EXAMPLE = "Exemple : 0470 12 34 56 ou +32 2 345 67 89";
+export const PHONE_EXAMPLE = "Ex. 0470 12 34 56";
 
 export const VAT_MESSAGE =
-  "Saisissez le numéro de TVA : BE suivi de 10 chiffres, comme BE0123456749.";
+  "TVA : BE et 10 chiffres, ex. BE0123456749.";
 export const VAT_EXAMPLE = "Exemple : BE0123456749";
 
-export const ZIP_MESSAGE = "Saisissez le code postal, comme 1180.";
+export const ZIP_MESSAGE = "Code postal, ex. 1180.";

@@ -117,7 +117,7 @@ function PresentationBar() {
     <header className="presentation-bar" role="banner">
       <span className="presentation-mark">{t("Mode présentation")}</span>
       <span className="muted">
-        {t("Prix publics seulement · ni prix d'achat, ni remise, ni autres clients")}
+        {t("Prix publics seulement")}
       </span>
       <nav aria-label={t("Pages ouvertes")}>
         <NavLink to="/app/catalogue">{t("Catalogue")}</NavLink>
@@ -867,11 +867,11 @@ function ErrorPage({ error }: { error: unknown }) {
   const text =
     status === 404
       ? detail && detail !== "Not Found"
-        ? `${t(detail)}. ${t("Il a peut-être été supprimé, ou le lien est incomplet.")}`
-        : t("Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet.")
+        ? `${t(detail)}. ${t("Supprimé, ou lien incomplet.")}`
+        : t("Le lien est peut-être incomplet.")
       : status === 403 || status === 401
         ? t(detail || "Cette page est réservée à Mikado Deco.")
-        : t("Rechargez la page. Si le problème persiste, prévenez Mikado Pro.");
+        : t("Rechargez la page, ou prévenez Mikado Pro.");
   const body = (
     <main className="workspace error-page">
       <div className="error-card">

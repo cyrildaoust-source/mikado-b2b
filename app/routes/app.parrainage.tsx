@@ -278,7 +278,7 @@ function ArchitectView({ data }: { data: ArchitectData }) {
           )}
           <h1>{t("Parrainage")}</h1>
           <p>
-            {tx("Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE}\u00a0% de leurs commandes pendant {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {tx("Vous touchez {REFERRAL_RATE}\u00a0% des commandes des bureaux que vous parrainez, pendant {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>
@@ -305,7 +305,7 @@ function AdminView({ data }: { data: AdminData }) {
         <div>
           <h1>{t("Parrainage")}</h1>
           <p>
-            {tx("Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE}\u00a0% sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {tx("Demandes d’accès par parrainage et commissions de {REFERRAL_RATE}\u00a0% ({REFERRAL_MONTHS} mois).", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>
@@ -320,7 +320,7 @@ function AdminView({ data }: { data: AdminData }) {
           {"link" in result && result.link && (
             <>
               <p>
-                {t("Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7 jours, pour choisir son mot de passe :")}
+                {t("Envoyez-lui ce lien, valable une fois pendant 7 jours :")}
               </p>
               <div className="invite-link">
                 <input
@@ -356,7 +356,7 @@ function AdminView({ data }: { data: AdminData }) {
           <h2 id="ref-req-title">{t("Demandes en attente")}</h2>
         </div>
         <p className="muted ref-req-lead">
-          {t("Un numéro encore inconnu ouvre l'accès tout seul, même sans TVA active ou registre muet, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.")}
+          {t("Seulement les numéros déjà liés à un bureau. Les autres ouvrent l’accès seuls.")}
         </p>
         {data.requests.length ? (
           <ul className="ref-requests">
@@ -446,7 +446,7 @@ function AdminView({ data }: { data: AdminData }) {
           </span>
         </div>
         <p className="muted">
-          {t("Un relevé reprend, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie, et les ajoute à son crédit. Il est figé : une commission n'entre jamais sur deux relevés, et un avoir noté après coup revient en négatif sur le relevé suivant. À la facturation d'un devis du parrain, l'outil établit son relevé et déduit le crédit lui-même ; il n'y a rien à faire ici en cours d'année.")}
+          {t("Un relevé ajoute au crédit de chaque parrain les commissions des factures payées jusqu’à la date choisie. Une commission n’entre que sur un relevé ; un avoir ultérieur passe en négatif sur le suivant. En cours d’année, l’outil déduit le crédit seul.")}
         </p>
         <Form
           method="post"
@@ -513,7 +513,7 @@ function AdminView({ data }: { data: AdminData }) {
         ) : (
           <div className="empty-state ref-empty">
             <p className="muted">
-              {t("Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».")}
+              {t("Pas encore de parrainage.")}
             </p>
           </div>
         )}
@@ -527,7 +527,7 @@ function AdminView({ data }: { data: AdminData }) {
           <h2 id="ref-link-title">{t("Relier un compte existant")}</h2>
         </div>
         <p className="muted">
-          {tx("Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
+          {tx("Pour un bureau venu sans le lien. Les {REFERRAL_MONTHS} mois partent de l’ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
         </p>
         <LinkForm architects={data.architects} busy={busy} result={result} />
       </section>

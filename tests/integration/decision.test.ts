@@ -131,7 +131,7 @@ test("révision : l'architecte rouvre, le lien est retiré, rappel unique après
   await reopenDecision(shop, q.id, me);
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
   assert.equal(await currentDecision(q.id), null);
-  await assert.rejects(() => acceptProposal(token, form({})), /plus valable/);
+  await assert.rejects(() => acceptProposal(token, form({})), /Lien périmé/);
 
   const again = await createShare(shop, q.id, 1, u.id);
   const d = await acceptProposal(again.token, form({}));
@@ -207,7 +207,7 @@ test("commande directe : l'architecte commande sans son client, au prix pro", as
   assert.equal(d.architectName, "Archi Test");
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "accepted");
   // Le lien client est retiré : le client ne peut plus accepter par-dessus.
-  await assert.rejects(() => acceptProposal(token, form({})), /plus valable/);
+  await assert.rejects(() => acceptProposal(token, form({})), /Lien périmé/);
   await assert.rejects(() => orderDirect(shop, q.id, 1, me, order), /déjà reçu une réponse/);
 
   // Composition du devis : alternative a (1 000 au prix public), option non cochée.
@@ -555,13 +555,13 @@ test("retrait du lien et accord simultanés : jamais d'accord sur un lien retir�
     await new Promise((r) => setTimeout(r, 50));
     const accept = acceptProposal(token, form({}));
     await revoke;
-    await assert.rejects(accept, /plus valable/);
+    await assert.rejects(accept, /Lien périmé/);
     assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
   }
   // Retrait d'abord, puis accord : refusé.
   const { q, token } = await setup();
   await revokeShares(shop, q.id);
-  await assert.rejects(() => acceptProposal(token, form({})), /plus valable/);
+  await assert.rejects(() => acceptProposal(token, form({})), /Lien périmé/);
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
   assert.ok(refused >= 0);
 });
@@ -618,7 +618,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
     assert.equal(receipt.idempotencyKey, `client-accepted-${d.id}`);
     assert.match(receipt.text, /Zoé Client/);
     assert.match(receipt.text, /heure de Bruxelles/);
-    assert.match(receipt.text, /Prochaine étape : Atelier Reçu confirme la commande/);
+    assert.match(receipt.text, /Atelier Reçu doit encore confirmer la commande/);
     assert.equal(receipt.attachments?.length, 1);
     assert.match(receipt.attachments![0].filename, /-signe\.pdf$/);
     const signed = receipt.attachments![0].content.toString("latin1");
@@ -657,7 +657,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
     await acceptProposal(s3.token, form({}));
     await reopenDecision(shop, q3.id, me);
     assert.match(toClient().at(-1)!.subject, /Proposition rouverte/);
-    assert.match(toClient().at(-1)!.text, /ne permet plus d’accepter/);
+    assert.match(toClient().at(-1)!.text, /l’ancien lien est fermé/);
   } finally {
     setMailTransport(null);
   }
@@ -718,6 +718,6 @@ test("nouvelle révision : l'ancien lien ne s'accepte plus", async () => {
   const { q, token } = await setup();
   await saveQuote(shop, q.id, 1, state());
   await publishQuote(shop, q.id, 2, null);
-  await assert.rejects(() => acceptProposal(token, form({})), /plus valable/);
+  await assert.rejects(() => acceptProposal(token, form({})), /Lien périmé/);
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
 });

@@ -95,13 +95,13 @@ export const PRACTICE_QUESTIONS = {
   projectTypes: { short: "Projets", label: "Vos projets", choices: PROJECT_TYPES, multiple: true },
   projectsPerYear: {
     short: "Projets par an",
-    label: "Projets par an avec du mobilier ou de la décoration",
+    label: "Projets avec mobilier par an",
     choices: PROJECTS_PER_YEAR,
     multiple: false,
   },
   budget: {
     short: "Budget moyen par projet, HTVA",
-    label: "Budget mobilier et décoration moyen par projet, HTVA",
+    label: "Budget mobilier moyen par projet, HTVA",
     choices: BUDGETS,
     multiple: false,
   },
@@ -185,7 +185,7 @@ export function readProfession(code: FormValue | JsonInput, other: FormValue | J
   if (!profession) {
     if (required)
       throw new PracticeError(
-        "Dites-nous quelle est votre profession.",
+        "Votre profession ?",
         "profession",
       );
     return { profession: "", professionOther: "" };
@@ -214,7 +214,7 @@ export function normalizeInstagram(raw: FormValue | JsonInput) {
   const handle = (m ? m[1] : v.replace(/^@+/, "")).replace(/\/+$/, "");
   if (!/^[A-Za-z0-9._]{1,30}$/.test(handle))
     throw new PracticeError(
-      "Vérifiez le compte Instagram : par exemple @votrebureau.",
+      "Compte Instagram, ex. @votrebureau.",
       "instagram",
     );
   return `@${handle}`;

@@ -172,7 +172,7 @@ export function PresentationsModal({
     >
       <div className="presentation-body">
         <p className="presentation-intro">
-          {tx("Trois documents depuis le même devis, d’après la {v1}. Choisissez un modèle, réglez-le, puis ouvrez l’aperçu.", { v1: versionLabel.toLowerCase() })}
+          {tx("Trois documents d’après la {v1}.", { v1: versionLabel.toLowerCase() })}
         </p>
         <div
           className="presentation-models"
@@ -228,20 +228,20 @@ export function PresentationsModal({
           {kind === "commercial" && (
             <p className="presentation-note">
               {blocked
-                ? t("Ces réglages s’appliqueront à la révision figée par « Préparer le PDF ».")
+                ? t("S’applique à la révision figée par « Préparer le PDF ».")
                 : changed
-                  ? t("Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée.")
-                  : t("Réglages d’origine : c’est le PDF figé de la révision, celui de la page client.")}
+                  ? t("Montants et conditions de la révision figée.")
+                  : t("Réglages d’origine : le PDF de la page client.")}
             </p>
           )}
           {kind === "fournisseur" && (
             <p className="presentation-note">
-              {t("Aucun prix sur ce document. Les lots sont dépliés en articles, les prestations et la livraison n’y figurent pas.")}
+              {t("Sans prix, lots dépliés, sans prestations ni livraison.")}
             </p>
           )}
           {kind === "inspiration" && (
             <p className="presentation-note">
-              {t("Seuls les produits retenus y figurent, sans alternatives. Les planches viennent du mood board enregistré.")}
+              {t("Produits retenus seulement, planches du mood board.")}
             </p>
           )}
         </fieldset>
@@ -255,7 +255,7 @@ export function PresentationsModal({
           </span>
         ) : dirty ? (
           <span className="presentation-status warn">
-            {t("Modifications non enregistrées : le PDF reprend la dernière version enregistrée.")}
+            {t("Non enregistré : le PDF reprend la dernière version enregistrée.")}
           </span>
         ) : (
           <span className="presentation-status" />

@@ -478,7 +478,7 @@ export default function Product() {
           />
           {!!product.hiddenVariants && (
             <p className="notice">
-              {(product.hiddenVariants > 1 ? tt("{hiddenVariants} finitions masquées : données incomplètes dans le catalogue. ", { hiddenVariants: product.hiddenVariants }) : tt("{hiddenVariants} finition masquée : données incomplètes dans le catalogue. ", { hiddenVariants: product.hiddenVariants }))}
+              {(product.hiddenVariants > 1 ? tt("{hiddenVariants} finitions masquées, données incomplètes.", { hiddenVariants: product.hiddenVariants }) : tt("{hiddenVariants} finition masquée, données incomplètes.", { hiddenVariants: product.hiddenVariants }))}
               <a href={priceRequest(product.numericId, product.title)}>
                 {tt("Demander un prix")}
               </a>
@@ -896,7 +896,7 @@ function SelectionToggle({
       )}
       {!inside && (
         <small className="muted field-hint selection-hint">
-          {t("Pour la comparer à d'autres finitions ou en demander un échantillon.")}
+          {t("Pour comparer ou demander un échantillon.")}
         </small>
       )}
       {error && <span className="error"> {error}</span>}
@@ -924,7 +924,7 @@ function LeadLine({
     return (
       <p className="product-lead">
         {tx("Délai habituel {vendor} : {text}{el}", { vendor: lead.vendor, text: lead.text, el: <small className="muted">
-          {" "}{tx("· estimation de la marque{v1}, pas un engagement pour le chantier. {lien}", { v1: lead.setOn
+          {" "}{tx("· estimation de la marque{v1}. {lien}", { v1: lead.setOn
             ? t(", notée le {v1}", { v1: dayFr(lead.setOn) })
             : t(", valeur par défaut de l'outil"), lien: <a href={leadRequest(title, sku, 1)}>{t("Demander un délai ferme")}</a> })}
         </small> })}
@@ -978,7 +978,7 @@ export function ErrorBoundary() {
         </h1>
         <p>
           {status === 404
-            ? t("Ce produit n'est plus au catalogue, ou le lien est incomplet.")
+            ? t("Produit retiré, ou lien incomplet.")
             : t("{detail} Les autres fiches restent accessibles.", { detail })}
         </p>
         <div className="error-actions">

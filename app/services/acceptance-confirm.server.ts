@@ -73,7 +73,7 @@ export async function requestAcceptance(
     await audit({ kind: "accept.request.limited", ref: share.quoteId, detail: { share: share.shareId } });
     throw Error(
       t(
-        "Trop de demandes de confirmation pour cette proposition. Réessayez dans une heure, ou cherchez le message déjà envoyé à {to} (pensez aux indésirables).",
+        "Trop de demandes. Réessayez dans une heure, ou cherchez le message envoyé à {to}.",
         { to: maskEmail(email) },
       ),
     );
@@ -130,13 +130,13 @@ export async function requestAcceptance(
       preheader: t("Tapez ce code sur la proposition de {from} pour la signer.", { from }),
       meta: [share.number],
       title: t("Votre code de signature"),
-      lead: t("Tapez ce code sur la page de la proposition de {from}, au nom de {who}, pour la signer.", { who, from }),
+      lead: t("Tapez ce code sur la proposition de {from} au nom de {who}.", { who, from }),
       blocks: [
         { kind: "code", code },
         {
           kind: "note",
           text: t(
-            "Valable {minutes} minutes, jusqu'à {date} (heure de Bruxelles). Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message : rien n'est signé sans ce code.",
+            "Valable {minutes} minutes, jusqu’à {date} (heure de Bruxelles). Pas vous ? Ignorez ce message : rien n’est signé sans ce code.",
             { minutes: CODE_MINUTES, date: when(expiresAt) },
           ),
         },
@@ -152,7 +152,7 @@ export async function requestAcceptance(
     // Le secret n'est parti nulle part : la demande est close tout de suite.
     await db.acceptanceRequest.update({ where: { id: req.id }, data: { usedAt: now } });
     throw Error(
-      t("Le message de confirmation n'a pas pu partir. Réessayez dans quelques minutes ou contactez {from}.", { from }),
+      t("Envoi impossible. Réessayez plus tard ou contactez {from}.", { from }),
     );
   }
   return { sentTo: maskEmail(email), expiresAt: expiresAt.toISOString() };
@@ -161,7 +161,7 @@ export async function requestAcceptance(
 /** « Renvoyer un code » : la dernière saisie du client, envoyée à nouveau. */
 export async function resendCode(token: string, meta: { ip?: string; agent?: string } = {}) {
   const share = await resolveShare(token, false);
-  if (share.status !== "open") throw Error("Ce lien n'est plus valable : la proposition ne peut plus être acceptée.");
+  if (share.status !== "open") throw Error("Lien périmé : acceptation impossible.");
   const last = await db.acceptanceRequest.findFirst({
     where: { shareId: share.shareId },
     orderBy: { createdAt: "desc" },
@@ -192,11 +192,11 @@ export async function confirmWithCode(
   meta: { ip?: string; agent?: string } = {},
 ) {
   const share = await resolveShare(token, false);
-  if (share.status !== "open") throw Error("Ce lien n'est plus valable : la proposition ne peut plus être acceptée.");
+  if (share.status !== "open") throw Error("Lien périmé : acceptation impossible.");
   const lang: Lang = share.state.language ?? "fr";
   const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   const code = cleanCode(rawCode);
-  if (!CODE_PATTERN.test(code)) throw Error(t("Tapez les 6 chiffres du code reçu par e-mail."));
+  if (!CODE_PATTERN.test(code)) throw Error(t("Code à 6 chiffres reçu par e-mail."));
   const now = new Date();
   const req = await db.acceptanceRequest.findFirst({
     where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now }, codeHash: { not: null } },
@@ -212,7 +212,7 @@ export async function confirmWithCode(
     await audit({ kind: "accept.code.wrong", ref: req.quoteId, detail: { share: req.shareId, request: req.id } });
     throw Error(
       left <= 0
-        ? t("Trop d'essais : ce code ne vaut plus. Demandez-en un nouveau avec « Signer ».")
+        ? t("Trop d’essais. Demandez un nouveau code avec « Signer ».")
         : left === 1
           ? t("Ce code ne correspond pas. Il vous reste 1 essai.")
           : t("Ce code ne correspond pas. Il vous reste {n} essais.", { n: left }),
@@ -233,7 +233,7 @@ async function consume(
   const { share, input, f } = await checkAcceptance(token, JSON.parse(req.payload));
   if (req.shareId !== share.shareId) throw invalid;
   if (req.revisionId !== share.revisionId || req.email !== share.state.email.trim())
-    throw Error("La proposition a changé depuis votre demande. Recommencez depuis le lien de la proposition.");
+    throw Error("La proposition a changé. Recommencez depuis son lien.");
   return recordAcceptance(share, input, f, meta, {
     claim: async (tx) => {
       const now = new Date();

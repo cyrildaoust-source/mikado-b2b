@@ -55,11 +55,11 @@ export function SupplierOrdersSection({ block }: { block: SupplierBlock }) {
       </div>
       {block.state === "access" ? (
         <p className="dash-empty">
-          {t("L'outil n'a pas encore le droit de lire les bons de commande. Dans l'admin Shopify, acceptez la mise à jour de l'app (lecture des bons de commande et des transferts), puis rechargez cette page.")}
+          {t("Accès aux bons de commande refusé. Acceptez la mise à jour de l’app dans l’admin Shopify, puis rechargez.")}
         </p>
       ) : block.state === "error" ? (
         <p className="dash-empty">
-          {t("Shopify n'a pas répondu : les bons de commande s'afficheront au prochain chargement.")}
+          {t("Shopify n’a pas répondu. Rechargez la page.")}
         </p>
       ) : (
         <SupplierBody block={block} />
@@ -78,14 +78,14 @@ function SupplierBody({
   if (!open.length && !received.length)
     return (
       <p className="dash-empty">
-        {t("Aucun bon de commande dans Shopify. Créez le bon le jour de la commande chez la marque (Produits › Bons de commande), il apparaîtra ici.")}
+        {t("Aucun bon de commande. Créez-le dans Shopify (Produits › Bons de commande) le jour de la commande.")}
       </p>
     );
   return (
     <>
       {missingTransfer > 0 && (
         <p className="dash-late" role="status">
-          {tx("{v1} : sur le bon, cliquez « Créer un transfert », sinon la marchandise ne pourra pas être reçue.", { v1: missingTransfer > 1
+          {tx("{v1} : sur le bon, « Créer un transfert », sinon pas de réception.", { v1: missingTransfer > 1
             ? t("{missingTransfer} bons commandés n'ont pas de transfert", { missingTransfer })
             : t("Un bon commandé n'a pas de transfert") })}
         </p>
@@ -135,7 +135,7 @@ function SupplierBody({
         </details>
       )}
       <p className="dash-note">
-        {tx("Lu dans les bons de commande Shopify, sans rien y changer. La réception se fait dans Shopify, sur le transfert du bon (Produits › Transferts › Recevoir des articles) : le stock monte à ce moment-là.{v1}", { v1: block.truncated && t(" Seuls les 100 bons les plus récents sont lus.") })}
+        {tx("Lecture seule. Recevez dans Shopify (Produits › Transferts › Recevoir des articles).{v1}", { v1: block.truncated && t(" Seuls les 100 bons les plus récents sont lus.") })}
       </p>
     </>
   );
