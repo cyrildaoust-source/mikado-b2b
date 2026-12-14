@@ -374,9 +374,12 @@ function inspect() {
     if (!parts.length) return null;
     return (Math.min(...parts.map((r) => r.top)) + Math.max(...parts.map((r) => r.bottom))) / 2;
   };
-  const ctrls = [...document.querySelectorAll("button, a[href], summary")].filter((e) => visible(e) && e.getBoundingClientRect().height <= 64)
-    .map((e) => { const r = e.getBoundingClientRect(); return { e, r, mid: (r.top + r.bottom) / 2, c: inner(e) }; })
-    .filter((x) => x.c !== null);
+  const ctrls = [...document.querySelectorAll("button, a[href], summary")].flatMap((e) => {
+    if (!visible(e) || e.getBoundingClientRect().height > 64) return [];
+    const r = e.getBoundingClientRect();
+    const c = inner(e);
+    return c === null ? [] : [{ e, r, mid: (r.top + r.bottom) / 2, c }];
+  });
   const seenRow = new Set();
   for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
     const a = ctrls[i], b = ctrls[j];
@@ -477,7 +480,7 @@ function inspect() {
       const range = document.createRange();
       range.setStart(n, m.index);
       range.setEnd(n, m.index + m[0].length);
-      const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0.5).map((r) => Math.round(r.top)));
+      const tops = new Set([...range.getClientRects()].flatMap((r) => (r.width > 0.5 ? [Math.round(r.top)] : [])));
       if (tops.size < 2) continue;
       const k = `${label(el)}|${m[0]}`;
       if (seenWord.has(k)) continue;

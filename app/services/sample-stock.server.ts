@@ -311,7 +311,7 @@ const countKey = (q: string) => `samples:products:${norm(q)}`;
  * et gardés six heures en base pour toutes les instances.
  */
 export async function sampleProductCounts(admin: Admin | null, queries: string[]): Promise<Record<string, number>> {
-  const wanted = [...new Set(queries.map((q) => q.trim()).filter(Boolean))];
+  const wanted = [...new Set(queries.flatMap((q) => q.trim() || []))];
   if (!admin) return catalogCounts(null, wanted);
   const out: Record<string, number> = {};
   const rows = await db.readCache

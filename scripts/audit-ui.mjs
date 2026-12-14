@@ -411,7 +411,7 @@ function inspect(CHARTE) {
     for (const parent of new Set(controls.map((c) => c.parentElement))) {
       const row = [...parent.children].filter((k) => k.matches("button, a.button") && visible(k) && boxed(k));
       if (row.length < 2) continue;
-      const radii = new Set(row.filter((k) => Math.abs(k.getBoundingClientRect().width - k.getBoundingClientRect().height) > 1.5).map((k) => styleOf(k).borderTopLeftRadius));
+      const radii = new Set(row.flatMap((k) => (Math.abs(k.getBoundingClientRect().width - k.getBoundingClientRect().height) > 1.5 ? [styleOf(k).borderTopLeftRadius] : [])));
       if (radii.size > 1) add("coherence", "rayons-voisins", `boutons voisins de rayons différents (${[...radii].join(", ")}) : ${label(row[0])}`);
     }
   }

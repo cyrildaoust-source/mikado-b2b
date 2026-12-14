@@ -19,3 +19,13 @@ export function splitName(full: string | null | undefined) {
   if (parts.length < 2) return { first: parts[0] ?? "", last: "" };
   return { first: parts[0], last: parts.slice(1).join(" ") };
 }
+
+/** Noms distincts et non vides, dans l'ordre : un particulier (société = contact) n'apparaît qu'une fois. */
+export function distinctNames(values: (string | null | undefined)[]): string[] {
+  const names = new Set<string>();
+  for (const value of values) {
+    const name = (value ?? "").trim();
+    if (name) names.add(name);
+  }
+  return [...names];
+}

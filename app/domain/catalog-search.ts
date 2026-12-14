@@ -142,8 +142,10 @@ export function score(query: string, doc: Map<string, number>) {
 export function search<T extends SearchDoc>(items: T[], query: string): T[] {
   if (!words(query).length) return items;
   return items
-    .map((item, i) => ({ item, i, s: score(query, docWords(item)) }))
-    .filter((x) => x.s > 0)
+    .flatMap((item, i) => {
+      const s = score(query, docWords(item));
+      return s > 0 ? [{ item, i, s }] : [];
+    })
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.item);
 }
@@ -169,9 +171,7 @@ export function versionWords(titles: string[], min = 4) {
     }
   }
   // « RE », « F » seuls ne sont pas des matières : « Laser RE », « Cuir Premium F » oui.
-  const found = [...ends]
-    .filter(([s, p]) => p.size >= min && s.length > 2)
-    .map(([s]) => s);
+  const found = [...ends].flatMap(([s, p]) => (p.size >= min && s.length > 2 ? [s] : []));
   // « Highback Cento » n'est pas une matière quand « Cento » en est une ; « Cuir Premium F » oui.
   return new Set(
     found.filter(
@@ -244,7 +244,7 @@ export function groupVersions<T extends { title: string; vendor: string }>(
   const maps = new Map<string, Map<string, Version>>();
   const versionOf = (p: T) => {
     if (!maps.has(p.vendor))
-      maps.set(p.vendor, versionsOf(allTitlesByVendor.get(p.vendor) || items.filter((i) => i.vendor === p.vendor).map((i) => i.title)));
+      maps.set(p.vendor, versionsOf(allTitlesByVendor.get(p.vendor) || items.flatMap((i) => (i.vendor === p.vendor ? [i.title] : []))));
     return maps.get(p.vendor)!.get(p.title) || { model: p.title, version: "" };
   };
   const out: Grouped<T>[] = [];

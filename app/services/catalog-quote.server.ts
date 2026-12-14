@@ -48,17 +48,12 @@ export function addLineToState(
     // Option d'un produit : sous ce produit, hors total tant qu'elle n'est pas cochée.
     if (placement.group && !s.groups.some((g) => g.id === placement.group))
       throw Error("Ce produit n'est plus dans le devis. Rechargez la page.");
+    const extra: typeof item & { selected: boolean; parent?: string } = { ...item, selected: false };
+    if (placement.group) extra.parent = placement.group;
     return repriceExtras(
       quoteSchema.parse({
         ...s,
-        extras: [
-          ...s.extras,
-          {
-            ...item,
-            selected: false,
-            ...(placement.group ? { parent: placement.group } : {}),
-          },
-        ],
+        extras: [...s.extras, extra],
       }),
     );
   }

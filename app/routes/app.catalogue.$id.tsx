@@ -551,17 +551,17 @@ export default function Product() {
                     setPlacement("end");
                   }}
                 >
-                  {all
-                    .filter(
-                      (t, i) => all.findIndex((u) => u.quote === t.quote) === i,
-                    )
-                    .map((t) => (
-                      <option key={t.quote} value={t.quote}>
-                        {panel && t.quote === String(panel.id)
-                          ? tt("{title} (devis ouvert)", { title: panel.title })
-                          : t.label}
-                      </option>
-                    ))}
+                  {all.flatMap((t, i) =>
+                    all.findIndex((u) => u.quote === t.quote) === i
+                      ? [
+                          <option key={t.quote} value={t.quote}>
+                            {panel && t.quote === String(panel.id)
+                              ? tt("{title} (devis ouvert)", { title: panel.title })
+                              : t.label}
+                          </option>,
+                        ]
+                      : [],
+                  )}
                 </select>
               </label>
               {all.filter((t) => t.quote === chosen.quote).length > 1 && (
@@ -575,13 +575,10 @@ export default function Product() {
                       setPlacement(pl);
                     }}
                   >
-                    {targets
-                      .map((g) => ({
-                        ...g,
-                        items: g.items.filter((t) => t.quote === chosen.quote),
-                      }))
-                      .filter((g) => g.items.length)
-                      .map((g) => (
+                    {targets.flatMap((g) => {
+                      const items = g.items.filter((t) => t.quote === chosen.quote);
+                      if (!items.length) return [];
+                      return [
                         <optgroup
                           key={g.group}
                           label={
@@ -590,13 +587,14 @@ export default function Product() {
                               : tt("Devis")
                           }
                         >
-                          {g.items.map((t) => (
+                          {items.map((t) => (
                             <option key={key(t)} value={key(t)}>
                               {t.label}
                             </option>
                           ))}
-                        </optgroup>
-                      ))}
+                        </optgroup>,
+                      ];
+                    })}
                   </select>
                 </label>
               )}

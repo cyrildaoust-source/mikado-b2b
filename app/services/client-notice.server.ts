@@ -70,19 +70,19 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
         strong: false,
       });
   }
-  const base = {
-    to: [to],
-    ...(seller?.email ? { replyTo: seller.email } : {}),
-    // Au nom du bureau, pas de « Mikado Pro » (audit du 12/12/2026).
-    ...(seller?.kind === "firm" ? { fromName: seller.name } : {}),
-  };
+  const base: Pick<Mail, "to" | "replyTo" | "fromName"> = { to: [to] };
+  if (seller?.email) base.replyTo = seller.email;
+  // Au nom du bureau, pas de « Mikado Pro » (audit du 12/12/2026).
+  if (seller?.kind === "firm") base.fromName = seller.name;
   const sender = seller?.kind === "firm" ? { sender: { name: seller.name, email: seller.email } } : {};
   if (kind === "client-accepted") {
     const pdf = await clientSignedPdf(d.quote, d.revision);
+    const signed: Pick<Mail, "attachments"> = {};
+    if (pdf) signed.attachments = [{ filename: pdf.name, content: pdf.bytes }];
     return {
       ...base,
       subject: `${t("Votre accord est enregistré")}${d.quote.number ? ` · ${d.quote.number}` : ""}`,
-      ...(pdf ? { attachments: [{ filename: pdf.name, content: pdf.bytes }] } : {}),
+      ...signed,
       ...renderMail({
         ...sender,
         lang,

@@ -210,9 +210,7 @@ export function productSpecs(fields: RawMetafield[]): SpecGroup[] {
   };
   GROUPS.slice(0, -1).forEach(take);
   const documents = GROUPS[GROUPS.length - 1];
-  const rest = [...byKey]
-    .filter(([k]) => !used.has(k) && !documents.keys.includes(k))
-    .map(([, s]) => s);
+  const rest = [...byKey].flatMap(([k, s]) => (!used.has(k) && !documents.keys.includes(k) ? [s] : []));
   if (rest.length) groups.push({ title: "Autres caractéristiques", specs: rest });
   take(documents);
   // Une même valeur sous deux libellés identiques ne s'affiche qu'une fois.

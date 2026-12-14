@@ -219,9 +219,8 @@ export async function recordAcceptance(
         tax: f.tax,
         gross: f.gross,
         deadline: new Date(now.getTime() + SIGN_HOURS * 3600_000),
-        ...(confirmed
-          ? { confirmedEmail: confirmed.email, requestedAt: confirmed.requestedAt }
-          : {}),
+        confirmedEmail: confirmed?.email,
+        requestedAt: confirmed?.requestedAt,
       },
     });
     await fillQuoteAddress(tx, s.quoteId, input.deliveryAddress);
@@ -1025,7 +1024,7 @@ export async function invoiceQueue(shop: string, search = "") {
           ],
         },
     orderBy: [{ acceptedAt: "asc" }, { id: "asc" }],
-    ...(term ? { take: 50 } : {}),
+    take: term ? 50 : undefined,
     include: {
       quote: {
         select: {
@@ -1315,14 +1314,12 @@ export async function remindOverdue(now = new Date()) {
         status: "accepted",
         deadline: { lte: now },
         remindedAt: null,
-        ...(after
-          ? {
-              OR: [
-                { deadline: { gt: after.deadline } },
-                { deadline: after.deadline, id: { gt: after.id } },
-              ],
-            }
-          : {}),
+        OR: after
+          ? [
+              { deadline: { gt: after.deadline } },
+              { deadline: after.deadline, id: { gt: after.id } },
+            ]
+          : undefined,
       },
       orderBy: [{ deadline: "asc" }, { id: "asc" }],
       select: {

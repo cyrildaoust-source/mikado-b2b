@@ -142,8 +142,9 @@ export async function moveVisit(
     where: { id, status: v.status },
     data: {
       status: to,
-      ...(time ? { time, confirmedAt: new Date() } : {}),
-      ...(answer ? { answer } : {}),
+      time: time || undefined,
+      confirmedAt: time ? new Date() : undefined,
+      answer: answer || undefined,
     },
   });
   if (!done.count) return { ok: false, error: "Cette visite a déjà changé : rechargez la page." };

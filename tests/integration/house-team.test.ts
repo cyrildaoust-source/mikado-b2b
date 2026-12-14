@@ -8,7 +8,7 @@ import { saveFirm } from "../../app/services/firm.server";
 import { createShare } from "../../app/services/share.server";
 import { setMailTransport } from "../../app/services/mail.server";
 import { acceptProposal, signDecision, signPreview } from "../../app/services/decision.server";
-import { houseTeam } from "../../app/services/auth.server";
+import { houseTeam, type SessionUser } from "../../app/services/auth.server";
 import { ownerScope, type Context } from "../../app/services/context.server";
 import { openQuotes } from "../../app/services/catalog-quote.server";
 
@@ -37,10 +37,11 @@ async function account(house: boolean, name: string) {
   return u;
 }
 
-const ctx = (u: { id: number; name: string; email: string }, team?: number[]): Context => ({
-  shop, admin: null, demo: false, actor: `user:${u.id}`, embedded: false,
-  user: { id: u.id, email: u.email, name: u.name, role: "architect", ...(team ? { team } : {}) },
-});
+const ctx = (u: { id: number; name: string; email: string }, team?: number[]): Context => {
+  const user: SessionUser = { id: u.id, email: u.email, name: u.name, role: "architect" };
+  if (team) user.team = team;
+  return { shop, admin: null, demo: false, actor: `user:${u.id}`, embedded: false, user };
+};
 
 test("comptes boutique : devis communs à l'équipe, l'architecte reste chez lui", async () => {
   const a = await account(true, "Boutique A");

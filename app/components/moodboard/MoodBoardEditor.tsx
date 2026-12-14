@@ -677,14 +677,15 @@ export function MoodBoardEditor({
     at?: { x: number; y: number },
     fromLibrary = false,
   ) => {
-    if (replacing)
-      return replaceWith(replacing, {
-        src: m.src,
-        alt: m.name,
-        ...(fromLibrary
-          ? { name: m.name, maker: m.maker, reference: m.reference }
-          : {}),
-      });
+    if (replacing) {
+      const next: Parameters<typeof replaceWith>[1] = { src: m.src, alt: m.name };
+      if (fromLibrary) {
+        next.name = m.name;
+        next.maker = m.maker;
+        next.reference = m.reference;
+      }
+      return replaceWith(replacing, next);
+    }
     const ratio = await measure(m.src);
     const w = 0.12,
       h = w * BOARD_RATIO;
@@ -766,11 +767,11 @@ export function MoodBoardEditor({
     setConfirmRecompose(false);
     if (!section) return;
     const made = await layoutFor(section, board.background, board.items);
-    updateBoard((b) => ({
-      ...made,
-      key: b.key,
-      ...(b.room ? { room: b.room } : {}),
-    }));
+    updateBoard((b) => {
+      const next: Board = { ...made, key: b.key };
+      if (b.room) next.room = b.room;
+      return next;
+    });
     setSelected(null);
     setUndoToast(`Planche « ${section.title} » recomposée depuis le devis.`);
   };

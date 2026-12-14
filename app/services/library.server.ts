@@ -341,7 +341,13 @@ export async function importRubelliPage(page: number, dry = false) {
     try {
       const rep = await importRubelliProduct(slug);
       imported += rep.imported;
-      done.push({ product: slug, collection: "collection" in rep ? rep.collection : undefined, imported: rep.imported, ...("replaced" in rep ? { replaced: true } : {}) });
+      const entry: { product: string; collection?: string; imported: number; replaced?: true } = {
+        product: slug,
+        collection: "collection" in rep ? rep.collection : undefined,
+        imported: rep.imported,
+      };
+      if ("replaced" in rep) entry.replaced = true;
+      done.push(entry);
     } catch (e) {
       done.push({ product: slug, error: e instanceof Error ? e.message : "erreur" });
     }

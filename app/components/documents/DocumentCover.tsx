@@ -1,4 +1,5 @@
 import type { QuoteState } from "../../domain/quote";
+import { distinctNames } from "../../domain/person";
 import type { Seller } from "../../domain/seller";
 import { safeLogo, sellerLines } from "../../domain/seller";
 import { tools } from "../../i18n/react";
@@ -38,10 +39,7 @@ export function DocumentCover({
   const { t, longDate, shortDate } = tools(s.language ?? "fr");
   const logo = safeLogo(seller?.logo);
   const lines = sellerLines(seller);
-  const client = [s.client, s.contact]
-    .map((v) => (v || "").trim())
-    .filter((v, i, all) => v && all.indexOf(v) === i)
-    .join(" · ");
+  const client = distinctNames([s.client, s.contact]).join(" · ");
   const place = [s.shipping.zip, s.shipping.city].filter(Boolean).join(" ");
   const date = longDate(issuedAt || new Date());
   return (

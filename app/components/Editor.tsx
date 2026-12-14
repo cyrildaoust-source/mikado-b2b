@@ -507,11 +507,11 @@ export default function Editor({
           ...previous,
           extras: [
             ...previous.extras,
-            ...lines.map((i) => ({
-              ...i,
-              selected: false,
-              ...(target.parent ? { parent: target.parent } : {}),
-            })),
+            ...lines.map((i) => {
+              const line: QuoteState["extras"][number] = { ...i, selected: false };
+              if (target.parent) line.parent = target.parent;
+              return line;
+            }),
           ],
         };
       if (target.group)
@@ -2024,8 +2024,7 @@ export default function Editor({
               s.shipping.address2,
               `${s.shipping.zip} ${s.shipping.city}`.trim(),
             ]
-              .map((x) => x.trim())
-              .filter(Boolean)
+              .flatMap((x) => x.trim() || [])
               .join(", ")}
             leadText={clientLeadText(delivery, screenLangNow())}
           />

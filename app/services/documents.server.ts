@@ -109,7 +109,7 @@ const html = (css: string, body: ReactElement, page: string, lang: Lang = "fr") 
 
 /** Pied de la présentation inspiration : projet et émetteur à gauche, page à droite. */
 function deckChrome(src: DocumentSource) {
-  const left = [src.state.project, src.seller?.name || "Mikado Deco"].filter(Boolean).map(esc).join(" · ");
+  const left = [src.state.project, src.seller?.name || "Mikado Deco"].flatMap((part) => (part ? [esc(part)] : [])).join(" · ");
   return {
     headerTemplate: "<span></span>",
     footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;color:#8d8a83;width:100%;margin:0 16mm;display:flex;justify-content:space-between;gap:12px;letter-spacing:.04em"><span>${left}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,

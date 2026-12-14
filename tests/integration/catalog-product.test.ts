@@ -11,9 +11,7 @@ const gap = new Set(["Olive|Corde noire", "Blanc|Corde noire"]);
 
 function fixture() {
   const variants = ropes.flatMap((r) =>
-    colors
-      .filter((c) => !gap.has(`${c}|${r}`))
-      .map((c) => ({
+    colors.flatMap((c) => gap.has(`${c}|${r}`) ? [] : [{
         id: `gid://shopify/ProductVariant/${c}-${r.length}`,
         title: `${c} / ${r}`,
         sku: `TEST-${c}-${r.length}`,
@@ -23,7 +21,7 @@ function fixture() {
           { name: "Cordage", value: r },
         ],
         media: { nodes: [{ preview: { image: { url: `https://cdn.example/${c}.jpg` } } }] },
-      })),
+      }]),
   );
   const product = {
     id: "gid://shopify/Product/10254131921225",

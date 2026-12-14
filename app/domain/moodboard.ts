@@ -318,13 +318,19 @@ export function replacePhoto<T extends PhotoItem | MaterialItem>(
       ratio: frame,
       crop: whole ? undefined : crop,
     };
+  // Matière de la bibliothèque : sa légende remplace l'ancienne ; une photo
+  // importée garde la légende saisie.
+  const caption: { name?: string; maker?: string; reference?: string } = {};
+  if (next.name !== undefined) {
+    caption.name = next.name;
+    caption.maker = next.maker ?? "";
+    caption.reference = next.reference ?? "";
+  }
   return {
     ...item,
     src: next.src,
     ratio: next.ratio,
-    // Matière de la bibliothèque : sa légende remplace l'ancienne ; une photo
-    // importée garde la légende saisie.
-    ...(next.name !== undefined ? { name: next.name, maker: next.maker ?? "", reference: next.reference ?? "" } : {}),
+    ...caption,
     crop: undefined,
   };
 }

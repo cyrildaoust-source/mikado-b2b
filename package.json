@@ -13,6 +13,7 @@
     "docker-start": "npm run setup && npm run start",
     "setup": "prisma generate && prisma migrate deploy",
     "lint": "tsc --noEmit",
+    "lint:anti-slop": "oxlint -c .oxlintrc.anti-slop.json app scripts tests",
     "shopify": "shopify",
     "prisma": "prisma",
     "vite": "vite",
@@ -64,12 +65,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@oxlint/plugins": "1.98.0",
     "@shopify/polaris-types": "1.0.1",
     "@types/node": "^25.5.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.25",
     "@types/react-dom": "^18.3.7",
     "axe-core": "^4.14.1",
+    "oxlint": "1.98.0",
     "prettier": "^3.9.8",
     "tsx": "^4.20.0",
     "typescript": "^5.9.3",

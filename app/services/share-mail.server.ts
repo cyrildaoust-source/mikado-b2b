@@ -2,7 +2,7 @@ import db from "../db.server";
 import { quoteSchema } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 import { audit } from "./audit-log.server";
-import { appUrl, sendMail } from "./mail.server";
+import { appUrl, sendMail, type Mail } from "./mail.server";
 import { quoteRecipient } from "./recipient.server";
 import { underLimit } from "./throttle.server";
 import { mailDomainExists } from "./mail-domain.server";
@@ -62,14 +62,16 @@ export async function sendShareToClient(
   const greeting = state.firstName.trim()
     ? t("Bonjour {name},", { name: state.firstName.trim() })
     : t("Bonjour,");
+  const sentAs: Pick<Mail, "fromName" | "replyTo"> = {};
+  if (seller?.kind === "firm") sentAs.fromName = from;
+  if (seller?.email) sentAs.replyTo = seller.email;
   const res = await sendMail({
     to: [to],
-    ...(seller?.kind === "firm" ? { fromName: from } : {}),
-    ...(seller?.email ? { replyTo: seller.email } : {}),
+    ...sentAs,
     subject: `${t("Votre proposition")} · ${state.project}`,
     tag: `share-send-${share.id}`,
     ...renderMail({
-      ...(seller?.kind === "firm" ? { sender: { name: from, email: seller.email } } : {}),
+      sender: seller?.kind === "firm" ? { name: from, email: seller.email } : undefined,
       lang,
       preheader: t("{from} vous envoie sa proposition pour {project}.", { from, project: state.project }),
       meta: [share.quote.number],
@@ -77,11 +79,9 @@ export async function sendShareToClient(
       // Test complet du 14/12/2026 : quand l'architecte écrit son mot, il
       // remplace le texte d'accueil (pas de second « Bonjour » ni de seconde
       // signature) ; reste une ligne discrète sous le bouton.
-      ...(message
-        ? {}
-        : {
-            lead: `${greeting} ${t("{from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.", { from })}`,
-          }),
+      lead: message
+        ? undefined
+        : `${greeting} ${t("{from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.", { from })}`,
       blocks: [
         ...(message ? [{ kind: "text" as const, text: message }] : []),
         { kind: "button" as const, label: t("Voir la proposition"), href: url },
@@ -131,7 +131,7 @@ export async function askForNewLink(token: string) {
   const state = quoteSchema.parse(JSON.parse(share.revision.state));
   const to = await quoteRecipient(share.quote.id);
   const t = (src: string, v?: Record<string, string>) => translate(to.lang, src, v);
-  const client = [state.firstName, state.lastName].map((s) => s.trim()).filter(Boolean).join(" ") || state.client || t("Votre client");
+  const client = [state.firstName, state.lastName].flatMap((s) => s.trim() || []).join(" ") || state.client || t("Votre client");
   const res = await sendMail({
     to: [to.email],
     subject: `${t("{client} demande le nouveau lien", { client })} · ${share.quote.number || state.project}`,

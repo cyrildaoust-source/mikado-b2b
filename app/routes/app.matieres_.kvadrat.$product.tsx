@@ -26,14 +26,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     const size = Number(r.headers.get("content-length") || 0);
     if (!r.ok || !r.body) return new Response(`Kvadrat ne fournit pas de pack pour le produit ${product}.`, { status: 502 });
     if (size > MAX) return new Response("Pack d'images trop lourd.", { status: 413 });
-    return new Response(r.body, {
-      headers: {
-        "Content-Type": "application/zip",
-        ...(size ? { "Content-Length": String(size) } : {}),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    const headers = new Headers({ "Content-Type": "application/zip" });
+    if (size) headers.set("Content-Length", String(size));
+    headers.set("Cache-Control", "private, no-store");
+    headers.set("X-Content-Type-Options", "nosniff");
+    return new Response(r.body, { headers });
   } catch {
     return new Response("Kvadrat ne répond pas. Réessayez dans un moment.", { status: 504 });
   } finally {

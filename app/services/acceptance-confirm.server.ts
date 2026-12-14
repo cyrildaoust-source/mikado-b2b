@@ -87,6 +87,7 @@ export async function requestAcceptance(
     where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now } },
     data: { expiresAt: now },
   });
+  const deliveryFields = input.deliveryAddress ? orderAddressFields(input.deliveryAddress) : undefined;
   const req = await db.acceptanceRequest.create({
     data: {
       shareId: share.shareId,
@@ -103,7 +104,7 @@ export async function requestAcceptance(
         firm: "on",
         choices: JSON.stringify(input.choices),
         // Adresse donnée avec l'accord (13/12/2026), relue à la confirmation.
-        ...(input.deliveryAddress ? orderAddressFields(input.deliveryAddress) : {}),
+        ...deliveryFields,
       }),
       ip: (meta.ip || "").slice(0, 100),
       agent: (meta.agent || "").slice(0, 300),
@@ -113,15 +114,17 @@ export async function requestAcceptance(
   });
   const from = share.seller?.name || "Mikado Deco";
   const who = `${input.firstName} ${input.lastName}`;
+  const reply: { replyTo?: string } = {};
+  if (share.seller?.email) reply.replyTo = share.seller.email;
   const res = await sendMail({
     to: [email],
     fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
-    ...(share.seller?.email ? { replyTo: share.seller.email } : {}),
+    ...reply,
     subject: `${t("Votre code de signature : {code}", { code })} · ${share.number}`,
     idempotencyKey: `accept-request-${req.id}`,
     tag: `accept-request-${req.id}`,
     ...renderMail({
-      ...(share.seller?.kind === "firm" ? { sender: { name: share.seller.name, email: share.seller.email } } : {}),
+      sender: share.seller?.kind === "firm" ? { name: share.seller.name, email: share.seller.email } : undefined,
       lang,
       preheader: t("Tapez ce code sur la proposition de {from} pour la signer.", { from }),
       meta: [share.number],
@@ -203,7 +206,7 @@ export async function confirmWithCode(
     const left = CODE_ATTEMPTS - req.attempts - 1;
     await db.acceptanceRequest.update({
       where: { id: req.id },
-      data: { attempts: { increment: 1 }, ...(left <= 0 ? { expiresAt: now } : {}) },
+      data: { attempts: { increment: 1 }, expiresAt: left <= 0 ? now : undefined },
     });
     await audit({ kind: "accept.code.wrong", ref: req.quoteId, detail: { share: req.shareId, request: req.id } });
     throw Error(

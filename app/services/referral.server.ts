@@ -514,9 +514,8 @@ export async function createReferralRequest(
     locale: lang,
     referrerId: referrer?.id ?? null,
     ip,
-    ...(raw.terms === "on"
-      ? { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() }
-      : {}),
+    termsVersion: raw.terms === "on" ? TERMS_VERSION : undefined,
+    termsAcceptedAt: raw.terms === "on" ? new Date() : undefined,
   };
   const who = [
     `${input.name}, ${input.firm} (TVA ${vat}).`,

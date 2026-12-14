@@ -213,9 +213,9 @@ export function SheetEditor({
         tool,
         color: s.color,
         size: s.size,
-        ...(e.pointerType === "pen" ? { pr: true } : {}),
         pts: [round1(p.x), round1(p.y), round2(pressure)],
       };
+      if (e.pointerType === "pen") item.pr = true;
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("fill", s.color);
       if (tool === "marker") path.setAttribute("class", "cn-marker");

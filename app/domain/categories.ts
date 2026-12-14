@@ -314,10 +314,10 @@ export function categoryCounts(typeCounts: { type: string; count: number }[]) {
     const name = categoryOf(type);
     if (name) counts.set(name, (counts.get(name) || 0) + count);
   }
-  return CATEGORY_NAMES.filter((n) => counts.has(n)).map((n) => ({
-    type: n,
-    count: counts.get(n)!,
-  }));
+  return CATEGORY_NAMES.flatMap((n) => {
+    const count = counts.get(n);
+    return count === undefined ? [] : [{ type: n, count }];
+  });
 }
 
 /** Groupe du menu (« Sièges », « Luminaires »…) d'une catégorie. */

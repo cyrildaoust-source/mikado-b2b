@@ -202,17 +202,17 @@ export function lockPrices<
   const lock = (l: L): L => {
     const catalogue = isCataloguePrice(l);
     const parts = (l as L & { parts?: (L & { qty: number })[] }).parts;
-    return {
-      ...l,
-      ...(catalogue ? { price: publicUnitPrice(l), priceConfirmed: true } : {}),
-      // Lot : chaque produit garde son prix du catalogue, le lot en fait la somme.
-      ...(parts?.length
-        ? {
-            parts: parts.map(lock),
-            price: parts.reduce((n, p) => n + lock(p).price * p.qty, 0),
-          }
-        : {}),
-    };
+    const locked: { price?: number; priceConfirmed?: boolean; parts?: L[] } = {};
+    if (catalogue) {
+      locked.price = publicUnitPrice(l);
+      locked.priceConfirmed = true;
+    }
+    // Lot : chaque produit garde son prix du catalogue, le lot en fait la somme.
+    if (parts?.length) {
+      locked.parts = parts.map(lock);
+      locked.price = parts.reduce((n, p) => n + lock(p).price * p.qty, 0);
+    }
+    return { ...l, ...locked };
   };
   return {
     ...s,

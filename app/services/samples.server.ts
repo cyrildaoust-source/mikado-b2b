@@ -120,10 +120,10 @@ export async function moveSampleRequest(
     data: {
       status: to,
       answer: answer.trim().slice(0, 1000) || r.answer,
-      ...(to === "ready" ? { readyAt: now } : {}),
-      ...(to === "sent" ? { sentAt: now } : {}),
-      ...(to === "returned" ? { returnedAt: now } : {}),
-      ...(to === "cancelled" ? { cancelledAt: now } : {}),
+      readyAt: to === "ready" ? now : undefined,
+      sentAt: to === "sent" ? now : undefined,
+      returnedAt: to === "returned" ? now : undefined,
+      cancelledAt: to === "cancelled" ? now : undefined,
     },
   });
   if (!updated.count) return { ok: false, error: "Cette demande a déjà changé : rechargez la page." };

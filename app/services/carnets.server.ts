@@ -398,9 +398,9 @@ export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => str
 export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) {
   const quotes = await db.quote.findMany({
     where: {
-      ...(quoteIds ? { id: { in: quoteIds } } : {}),
+      id: quoteIds ? { in: quoteIds } : undefined,
       shop,
-      ...(who.owners === null || who.admin ? {} : { ownerId: { in: who.owners } }),
+      ownerId: who.owners === null || who.admin ? undefined : { in: who.owners },
       notes: { some: {} },
     },
     select: { id: true, title: true, ownerId: true },

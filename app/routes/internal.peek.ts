@@ -51,12 +51,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
         const o = v as Record<string, unknown>;
         if (typeof o.code === "string" && pattern.test(o.code)) {
           count++;
-          if (hits.length < 4) hits.push({ path, value: shape(o, 3) });
+          if (hits.length < 4) hits.push({ path, value: preview(o, 3) });
         }
         for (const [k, child] of Object.entries(o)) walk(child, `${path}.${k}`);
       };
       walk(state, "$");
-      nuxt = { parsed: !!state, top: state ? shape(state, 2) : null, count, hits };
+      nuxt = { parsed: !!state, top: state ? preview(state, 2) : null, count, hits };
     }
     const at = find ? text.indexOf(find) : -1;
     return Response.json(
@@ -81,11 +81,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 /** Aperçu tronqué d'une valeur, pour voir la forme des données. */
-function shape(v: unknown, depth: number): unknown {
-  if (Array.isArray(v)) return depth <= 0 ? `[${v.length}]` : [v.length, ...v.slice(0, 2).map((x) => shape(x, depth - 1))];
+function preview(v: unknown, depth: number): unknown {
+  if (Array.isArray(v)) return depth <= 0 ? `[${v.length}]` : [v.length, ...v.slice(0, 2).map((x) => preview(x, depth - 1))];
   if (v && typeof v === "object") {
     if (depth <= 0) return `{${Object.keys(v).slice(0, 12).join(",")}}`;
-    return Object.fromEntries(Object.entries(v).slice(0, 40).map(([k, x]) => [k, shape(x, depth - 1)]));
+    return Object.fromEntries(Object.entries(v).slice(0, 40).map(([k, x]) => [k, preview(x, depth - 1)]));
   }
   return typeof v === "string" && v.length > 200 ? v.slice(0, 200) + "…" : v;
 }

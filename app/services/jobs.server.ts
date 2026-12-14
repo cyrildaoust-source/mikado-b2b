@@ -23,11 +23,9 @@ export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
   const started = Date.now();
   try {
     const result = await fn();
-    await audit({
-      kind: "job.ok",
-      ref: name,
-      detail: { ms: Date.now() - started, ...(typeof result === "number" ? { count: result } : {}) },
-    });
+    const detail: { ms: number; count?: number } = { ms: Date.now() - started };
+    if (typeof result === "number") detail.count = result;
+    await audit({ kind: "job.ok", ref: name, detail });
     return { ok: true as const, result };
   } catch (e) {
     const error = e instanceof Error ? e.name : "Erreur";

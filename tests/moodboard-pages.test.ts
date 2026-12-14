@@ -11,7 +11,11 @@ import {
   type Board,
 } from "../app/domain/moodboard";
 
-const page = (key: string, room?: string): Board => ({ key, ...(room ? { room } : {}), background: "#ffffff", items: [] });
+const page = (key: string, room?: string): Board => {
+  const board: Board = { key, background: "#ffffff", items: [] };
+  if (room) board.room = room;
+  return board;
+};
 
 test("une pièce a plusieurs pages, dans l'ordre", () => {
   const boards = [page("salon"), page("sam"), page("salon#pb", "salon"), page("salon#pc", "salon")];

@@ -375,6 +375,15 @@ export function draftInput(
           : basePrice;
       if (price < 0)
         throw Error("L’ajustement d’arrondi rend un prix invalide.");
+      const discount: {
+        appliedDiscount?: { value: number; valueType: "PERCENTAGE"; title: string };
+      } = {};
+      if (l.discount)
+        discount.appliedDiscount = {
+          value: l.discount,
+          valueType: "PERCENTAGE",
+          title: "Remise devis",
+        };
       return {
         quantity: l.qty,
         uuid: l.id,
@@ -396,15 +405,7 @@ export function draftInput(
               taxable: l.taxable,
               requiresShipping: l.requiresShipping,
             }),
-        ...(l.discount
-          ? {
-              appliedDiscount: {
-                value: l.discount,
-                valueType: "PERCENTAGE",
-                title: "Remise devis",
-              },
-            }
-          : {}),
+        ...discount,
       };
     }),
   };

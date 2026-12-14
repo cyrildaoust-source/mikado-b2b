@@ -333,7 +333,9 @@ export function hayProposals(): Proposal[] {
 }
 
 const SWATCH = new Map(
-  HAY_SAMPLES.filter((r) => r[3]).map(([code, group, finish]) => [`${group}|${finish}`.toLowerCase(), code]),
+  HAY_SAMPLES.flatMap(([code, group, finish, swatch]): [string, string][] =>
+    swatch ? [[`${group}|${finish}`.toLowerCase(), code]] : [],
+  ),
 );
 
 /** Pastille de couleur HAY d'un échantillon, ou "" sans pastille dans la Sample Box. */

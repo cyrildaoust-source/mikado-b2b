@@ -16,13 +16,14 @@ export const placesEnabled = () => key() !== "";
 export type PlaceSuggestion = { id: string; main: string; secondary: string };
 
 async function call(url: string, init: RequestInit, fieldMask?: string) {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    "X-Goog-Api-Key": key(),
+  });
+  if (fieldMask) headers.set("X-Goog-FieldMask", fieldMask);
   const res = await fetch(url, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Goog-Api-Key": key(),
-      ...(fieldMask ? { "X-Goog-FieldMask": fieldMask } : {}),
-    },
+    headers,
     signal: AbortSignal.timeout(5000),
   });
   if (!res.ok) {

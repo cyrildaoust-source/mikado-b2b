@@ -220,9 +220,10 @@ export function stockFor<R extends StockRow>(
   const kvadrat = new Set(
     variantOptions
       .flatMap((o) => o.value.split(/\s+-\s+/))
-      .map(kvadratOf)
-      .filter((f): f is { model: string; finish: string } => !!f)
-      .map((f) => stockKey(f.model, f.finish)),
+      .flatMap((value) => {
+        const f = kvadratOf(value);
+        return f ? [stockKey(f.model, f.finish)] : [];
+      }),
   );
   return rows.filter(
     (r) =>
@@ -444,8 +445,10 @@ export function byFamily<R extends { group: string; model: string; kind: string 
     groups.set(g, [...(groups.get(g) ?? []), r]);
     out.set(f, groups);
   }
-  return MATERIAL_FAMILIES.filter((f) => out.has(f)).map((f) => {
-    const groups = [...out.get(f)!];
-    return { family: f, count: groups.reduce((n, [, rs]) => n + rs.length, 0), groups };
+  return MATERIAL_FAMILIES.flatMap((f) => {
+    const family = out.get(f);
+    if (!family) return [];
+    const groups = [...family];
+    return [{ family: f, count: groups.reduce((n, [, rs]) => n + rs.length, 0), groups }];
   });
 }

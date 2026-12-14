@@ -80,16 +80,13 @@ export async function acceptedHistory(
   const rows = await db.quote.findMany({
     where: {
       shop,
-      ...(unowned
-        ? {}
-        : {
-            ownerId:
-              owner === null
-                ? { not: null }
-                : Array.isArray(owner)
-                  ? { in: owner }
-                  : owner,
-          }),
+      ownerId: unowned
+        ? undefined
+        : owner === null
+          ? { not: null }
+          : Array.isArray(owner)
+            ? { in: owner }
+            : owner,
       OR: [
         {
           conversion: {

@@ -460,9 +460,11 @@ export function franchiseView(s: QuoteState): QuoteState {
     const parts = l.parts?.map(conv);
     const rate = l.taxable && l.vatRate !== null ? l.vatRate : 0;
     const unit = grossUnit(l) ?? Math.round(l.price * (1 + rate / 100));
+    const lot: { parts?: typeof parts } = {};
+    if (parts) lot.parts = parts;
     return {
       ...l,
-      ...(parts ? { parts } : {}),
+      ...lot,
       price: parts ? parts.reduce((n, p) => n + p.price * p.qty, 0) : unit,
       vatRate: 0,
       sourcePrice: null,

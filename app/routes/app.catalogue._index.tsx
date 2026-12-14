@@ -65,17 +65,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const u = new URL(request.url),
     filters = {
       vendors: [...new Set(u.searchParams.getAll("marque"))]
-        .map((v) => v.slice(0, 150))
-        .filter(Boolean)
+        .flatMap((v) => v.slice(0, 150) || [])
         .slice(0, 30),
       type: "",
       types: [...new Set(u.searchParams.getAll("famille"))]
-        .map((t) => t.slice(0, 150))
-        .filter(Boolean)
+        .flatMap((t) => t.slice(0, 150) || [])
         .slice(0, 30),
       designers: [...new Set(u.searchParams.getAll("designer"))]
-        .map((d) => d.slice(0, 150))
-        .filter(Boolean)
+        .flatMap((d) => d.slice(0, 150) || [])
         .slice(0, 30),
       model: (u.searchParams.get("modele") || "").slice(0, 200),
       q: (u.searchParams.get("q") || "").slice(0, 150),

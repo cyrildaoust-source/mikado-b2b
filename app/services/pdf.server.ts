@@ -35,8 +35,7 @@ export function documentChrome(head: string, seller?: Seller | null, lang: Lang 
       sellerLines(seller).address.replace(/\s*\n\s*/g, ", "),
       ...sellerLines(seller).contact,
     ]
-      .filter(Boolean)
-      .map((value) => escapeHtml(String(value)))
+      .flatMap((value) => (value ? [escapeHtml(String(value))] : []))
       .join(" · ")}</span><span><span class="pageNumber"></span> ${escapeHtml(translate(lang, "sur"))} <span class="totalPages"></span></span></div>`,
   };
 }

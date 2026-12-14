@@ -161,7 +161,7 @@ export function updatedLabel(date: Date | string, now: Date) {
     timeZone: zone,
     day: "numeric",
     month: "long",
-    ...(day(d).slice(0, 4) === day(now).slice(0, 4) ? {} : { year: "numeric" }),
+    year: day(d).slice(0, 4) === day(now).slice(0, 4) ? undefined : "numeric",
   }).format(d);
 }
 

@@ -176,14 +176,15 @@ export async function currentUser(
   if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), user)))
     return null;
   const team = await houseTeam(user);
-  return {
+  const found: SessionUser = {
     id: user.id,
     email: user.email,
     name: user.name,
     role: user.role === "admin" ? "admin" : "architect",
-    ...(team ? { team } : {}),
-    ...(adminId !== undefined ? { fromAdmin: true as const } : {}),
   };
+  if (team) found.team = team;
+  if (adminId !== undefined) found.fromAdmin = true;
+  return found;
 }
 
 /**
@@ -252,9 +253,9 @@ export async function switchToArchitect(request: Request, adminId: number) {
       where: { id: user.id },
       data: {
         active: true,
-        ...(user.passwordHash
-          ? {}
-          : { passwordHash: await hashPassword(randomBytes(32).toString("base64url")) }),
+        passwordHash: user.passwordHash
+          ? undefined
+          : await hashPassword(randomBytes(32).toString("base64url")),
       },
     });
   }
@@ -417,7 +418,7 @@ export async function login(
     where: { id: user.id },
     data: {
       lastLoginAt: new Date(),
-      ...(weakHash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {}),
+      passwordHash: weakHash(user.passwordHash) ? await hashPassword(password) : undefined,
     },
   });
   await recordAccount(user.id, "login").catch(() => null);

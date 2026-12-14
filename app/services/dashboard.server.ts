@@ -196,7 +196,7 @@ export async function quoteLeadTimes(
     ...state.extras,
   ];
   const ids = admin
-    ? lines.map((l) => l.variantId).filter((v): v is string => !!v)
+    ? lines.flatMap((l) => l.variantId || [])
     : [];
   // Délais habituels (base) et délais publiés (Shopify) : lus ensemble.
   const [usual, nodes] = await Promise.all([

@@ -141,7 +141,7 @@ export function dayLabel(date: Date, now: Date) {
     weekday: "long",
     day: "numeric",
     month: "long",
-    ...(sameYear ? {} : { year: "numeric" }),
+    year: sameYear ? undefined : "numeric",
   }).format(date);
   return label.charAt(0).toUpperCase() + label.slice(1);
 }

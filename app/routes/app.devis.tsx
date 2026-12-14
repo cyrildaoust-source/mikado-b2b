@@ -192,15 +192,10 @@ export default function Quotes() {
     );
   }
   function href(p: number) {
-    return (
-      "?" +
-      new URLSearchParams({
-        q: search,
-        status: filter,
-        ...(archi ? { archi: String(archi) } : {}),
-        page: String(p),
-      })
-    );
+    const params = new URLSearchParams({ q: search, status: filter });
+    if (archi) params.set("archi", String(archi));
+    params.set("page", String(p));
+    return "?" + params;
   }
   return (
     <main className="workspace">

@@ -85,7 +85,7 @@ const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
 
 /** Requête de recherche Shopify qui limite le catalogue à ce que Mikado Deco ouvre aux pros. */
 export function visibilityQuery(rules: BrandRule[], status = "status") {
-  const hidden = rules.filter((r) => !r.visible).map((r) => r.vendor);
+  const hidden = rules.flatMap((r) => (r.visible ? [] : [r.vendor]));
   return `((${[`(${status}:active OR ${status}:draft)`, ...hidden.map((v) => `-vendor:${quoted(v)}`)].join(" AND ")}))`;
 }
 
@@ -419,7 +419,7 @@ export async function catalogFacets(admin: Admin | null) {
       keywords: categoryKeywords(demoProducts.map((p) => p.productType)),
     };
   const [data, types] = await Promise.all([shopVendors(admin), allProductTypes(admin)]);
-  const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
+  const hidden = new Set(rules.flatMap((r) => (r.visible ? [] : [r.vendor])));
   return {
     vendors: data.productVendors.nodes.filter((v) => v && !hidden.has(v)),
     // Catégories du site (Cyril, 10/12/2026), pas les 700 types Shopify.
@@ -446,7 +446,7 @@ function shopVendors(admin: Admin) {
 export async function visibleVendors(admin: Admin | null): Promise<string[]> {
   if (!admin) return (await catalogFacets(admin)).vendors;
   const [rules, data] = await Promise.all([brandRules(), shopVendors(admin)]);
-  const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
+  const hidden = new Set(rules.flatMap((r) => (r.visible ? [] : [r.vendor])));
   return data.productVendors.nodes.filter((v) => v && !hidden.has(v));
 }
 
@@ -454,7 +454,7 @@ export async function visibleVendors(admin: Admin | null): Promise<string[]> {
  * les fiches au type vague rangées d'après leur titre. */
 async function presentCategories(admin: Admin, types: string[]) {
   const names = new Set(
-    categoryCounts(types.filter((t) => !isVagueType(t)).map((type) => ({ type, count: 0 }))).map(
+    categoryCounts(types.flatMap((type) => (isVagueType(type) ? [] : [{ type, count: 0 }]))).map(
       (c) => c.type,
     ),
   );

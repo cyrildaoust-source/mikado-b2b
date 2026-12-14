@@ -184,7 +184,7 @@ export function projectPurchase(
   skus: string[],
   pos: PurchaseOrder[],
 ): ProjectPurchase | null {
-  const wanted = [...new Set(skus.map((s) => s.trim()).filter(Boolean))];
+  const wanted = [...new Set(skus.flatMap((s) => s.trim() || []))];
   if (!wanted.length) return null;
   const found = new Set<string>(),
     received = new Set<string>(),

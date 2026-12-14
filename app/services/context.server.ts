@@ -42,13 +42,14 @@ async function demoAs(): Promise<SessionUser | null> {
   if (!u) return null;
   const { houseTeam } = await import("./auth.server");
   const team = await houseTeam(u);
-  return {
+  const user: SessionUser = {
     id: u.id,
     email: u.email,
     name: u.name,
     role: u.role === "admin" ? "admin" : "architect",
-    ...(team ? { team } : {}),
   };
+  if (team) user.team = team;
+  return user;
 }
 
 export async function context(request: Request): Promise<Context> {

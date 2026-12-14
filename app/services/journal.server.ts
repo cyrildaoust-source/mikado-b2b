@@ -16,7 +16,7 @@ export async function adminJournal(
   const quotes = await db.quote.findMany({
     where: {
       shop,
-      ...(userId ? { ownerId: userId } : {}),
+      ownerId: userId || undefined,
       OR: [
         { updatedAt: after },
         { shares: { some: { OR: [{ createdAt: after }, { lastViewedAt: after }] } } },
@@ -75,7 +75,7 @@ export async function adminJournal(
     where: {
       role: "architect",
       createdAt: after,
-      ...(userId ? { id: userId } : {}),
+      id: userId || undefined,
     },
     select: { id: true, name: true, createdAt: true, house: true },
   });

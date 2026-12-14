@@ -65,7 +65,8 @@ export async function recordPing(
         where: { id: live.id },
         data: {
           lastSeenAt: now,
-          ...(page ? { pages: { increment: 1 }, exitPath: ping.path } : {}),
+          pages: page ? { increment: 1 } : undefined,
+          exitPath: page ? ping.path : undefined,
         },
       })
     : await db.proVisit.create({

@@ -75,7 +75,7 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
   const demo = !admin;
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
   const lines = [...state.groups.flatMap((g) => g.items), ...state.extras].flatMap((l) => all(l as AnyLine));
-  const keys = [...new Set(lines.map((l) => catalogueKey(l, demo)).filter((k): k is string => !!k))];
+  const keys = [...new Set(lines.flatMap((l) => catalogueKey(l, demo) || []))];
   let trusted: Map<string, Trusted>;
   try {
     trusted = await lookup(admin, keys);
@@ -98,10 +98,12 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
   const fix = <L extends AnyLine>(l: L): L => {
     const k = catalogueKey(l, demo);
     const t = k ? trusted.get(k) : undefined;
+    const lot: { parts?: AnyLine[] } = {};
+    if (l.parts?.length) lot.parts = l.parts.map(fix);
     return {
       ...l,
       ...(t ?? {}),
-      ...(l.parts?.length ? { parts: l.parts.map(fix) } : {}),
+      ...lot,
     };
   };
   return {

@@ -251,7 +251,10 @@ export function dedarVariants(html: string, slug: string): DedarSwatch[] {
     if ((!src && !image) || codes.has(code)) continue;
     codes.add(code);
     const tint = typeof v.color === "string" ? decode(v.color) : "";
-    out.push({ name, colour: code, src: src || image!, ...(image ? { image } : {}), ...(tint ? { tint } : {}) });
+    const swatch: DedarSwatch = { name, colour: code, src: src || image! };
+    if (image) swatch.image = image;
+    if (tint) swatch.tint = tint;
+    out.push(swatch);
   }
   return out;
 }
