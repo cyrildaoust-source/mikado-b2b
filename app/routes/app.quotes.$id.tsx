@@ -86,6 +86,7 @@ import {
 } from "../services/share.server";
 import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
 import { loadOrders } from "../services/orders.server";
+import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
@@ -131,6 +132,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     seller,
     leadTimes,
     directOrder,
+    issues,
   ] = await Promise.all([
     // Bureau en franchise de TVA : l'éditeur compte sans TVA dès l'ouverture.
     ownerVatFranchise(full.ownerId),
@@ -155,6 +157,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     full.status === "draft" && c.user?.role === "architect"
       ? directOrderPreview(c.shop, full.id, full.version, c.user.id, c.admin)
       : null,
+    // Problèmes à la livraison signalés sur ce projet (14/12/2026).
+    quoteIssues(full.id).catch(() => []),
   ]);
   // Chaque enregistrement automatique ajoute une version : la page ne reçoit
   // que les 20 dernières et celles qui portent un PDF ou une révision, pour
@@ -190,6 +194,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     feedbacks,
     orders: orders?.projects[0] ?? null,
     ordersEditable: !isExternal(c),
+    issues,
     // Compte Mikado Deco : pas de catalogue à côté du devis.
     canQuote: canCreateQuotes(c),
     signerName: c.user?.name ?? "",

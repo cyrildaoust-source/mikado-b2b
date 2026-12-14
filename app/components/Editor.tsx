@@ -22,6 +22,8 @@ import {
   useQuoteCheck,
 } from "./quote/QuoteCheck";
 import { ProjectOrdersPanel } from "./orders/OrderControls";
+import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
+import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
 import { ProPrice, usePresentation } from "./ProPrice";
 import { proBilling, publicMerchandise } from "../domain/pro";
@@ -171,6 +173,7 @@ export default function Editor({
   feedbacks = [],
   orders = null,
   ordersEditable = false,
+  issues = [],
   previewSeller = null,
   leadTimes = { labels: {}, leads: {}, delivery: null },
   canQuote = true,
@@ -192,6 +195,8 @@ export default function Editor({
   feedbacks?: QuoteFeedbackView[];
   orders?: ProjectOrders | null;
   ordersEditable?: boolean;
+  /** Problèmes à la livraison signalés sur ce projet (14/12/2026). */
+  issues?: IssueView[];
   signerName?: string;
   canSign?: boolean;
   /** Commande directe ouverte : montant que Mikado Deco facturera. */
@@ -1941,6 +1946,14 @@ export default function Editor({
       )}
       {orders && (
         <ProjectOrdersPanel project={orders} editable={ordersEditable} />
+      )}
+      {(orders || issues.length > 0) && (
+        <DeliveryIssuesPanel
+          quoteId={q.id}
+          issues={issues}
+          products={[...new Set((orders?.brands ?? []).flatMap((b) => b.lines.map((l) => l.name)))]}
+          team={ordersEditable}
+        />
       )}
       {q.status === "draft" && feedbacks.length > 0 && (
         <FeedbackPanel

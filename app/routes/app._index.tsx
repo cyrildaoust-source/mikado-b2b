@@ -3,6 +3,7 @@ import {
   useActionData,
   type LoaderFunctionArgs,
 } from "react-router";
+import { openIssues } from "../services/delivery-issues.server";
 import {
   canCreateQuotes,
   context,
@@ -96,6 +97,8 @@ export async function loader(args: LoaderFunctionArgs) {
     // Commandes fournisseurs (Cyril, 13/12/2026) : l'équipe seule.
     supplier:
       c.user?.role === "admin" ? await loadSupplier(c.demo, dashboard) : null,
+    // Problèmes à la livraison pas encore réglés (14/12/2026) : l'équipe seule.
+    issues: c.user?.role === "admin" ? await openIssues(c.shop).catch(() => []) : [],
   };
 }
 
@@ -159,6 +162,7 @@ export default function Home() {
       house={data.house}
       feed={data.feed}
       supplier={data.supplier}
+      issues={data.issues}
       error={result && "error" in result ? result.error : undefined}
     />
   );

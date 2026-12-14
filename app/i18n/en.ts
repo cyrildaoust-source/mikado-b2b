@@ -3902,4 +3902,41 @@ export const en: Record<string, string> = {
     "Quotes in your name, accepted online by your client",
   "Vous":
     "You",
+  // Étude de marché prescripteurs (14/12/2026).
+  "Devis perdu : {reason}":
+    "Quote lost: {reason}",
+  "Marque (facultatif)":
+    "Brand (optional)",
+  "Un produit hors catalogue ? Sa marque nous dit ce qui vous manque.":
+    "A product outside the catalogue? Its brand tells us what you are missing.",
+  "Le projet s'arrête ? Dites-nous pourquoi":
+    "Is the project stopping? Tell us why",
+  "Facultatif. Mikado Pro compte ces raisons pour améliorer l'outil et le catalogue.":
+    "Optional. Mikado Pro counts these reasons to improve the tool and the catalogue.",
+  "Simple rangement, le devis n'est pas perdu":
+    "Just tidying up, the quote is not lost",
+  "Précision (facultatif)":
+    "Details (optional)",
+  "Par exemple : chaises trouvées 8 % moins cher sur un site allemand":
+    "For example: chairs found 8% cheaper on a German website",
+  "Archiver comme perdu":
+    "Archive as lost",
+  "Une marque vous manque ? {lien}":
+    "Missing a brand? {lien}",
+  "Dites-le-nous":
+    "Let us know",
+  "Le client a trouvé moins cher ailleurs":
+    "The client found it cheaper elsewhere",
+  "Le client a acheté lui-même, en magasin ou en ligne":
+    "The client bought it themselves, in store or online",
+  "Facturer moi-même ne convenait pas (TVA, acompte, garantie)":
+    "Invoicing it myself did not suit me (VAT, deposit, warranty)",
+  "Délai trop long ou pas de date de livraison":
+    "Lead time too long or no delivery date",
+  "Marque ou produit absent du catalogue":
+    "Brand or product not in the catalogue",
+  "Projet abandonné ou reporté":
+    "Project dropped or postponed",
+  "Autre raison":
+    "Other reason",
 };

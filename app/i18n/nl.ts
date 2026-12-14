@@ -3902,4 +3902,41 @@ export const nl: Record<string, string> = {
     "Offertes op uw naam, online aanvaard door uw klant",
   "Vous":
     "U",
+  // Étude de marché prescripteurs (14/12/2026).
+  "Devis perdu : {reason}":
+    "Offerte verloren: {reason}",
+  "Marque (facultatif)":
+    "Merk (optioneel)",
+  "Un produit hors catalogue ? Sa marque nous dit ce qui vous manque.":
+    "Een product buiten de catalogus? Het merk vertelt ons wat u mist.",
+  "Le projet s'arrête ? Dites-nous pourquoi":
+    "Stopt het project? Zeg ons waarom",
+  "Facultatif. Mikado Pro compte ces raisons pour améliorer l'outil et le catalogue.":
+    "Optioneel. Mikado Pro telt deze redenen om de tool en de catalogus te verbeteren.",
+  "Simple rangement, le devis n'est pas perdu":
+    "Gewoon opbergen, de offerte is niet verloren",
+  "Précision (facultatif)":
+    "Toelichting (optioneel)",
+  "Par exemple : chaises trouvées 8 % moins cher sur un site allemand":
+    "Bijvoorbeeld: stoelen 8 % goedkoper gevonden op een Duitse site",
+  "Archiver comme perdu":
+    "Archiveren als verloren",
+  "Une marque vous manque ? {lien}":
+    "Mist u een merk? {lien}",
+  "Dites-le-nous":
+    "Laat het ons weten",
+  "Le client a trouvé moins cher ailleurs":
+    "De klant vond het elders goedkoper",
+  "Le client a acheté lui-même, en magasin ou en ligne":
+    "De klant kocht zelf, in de winkel of online",
+  "Facturer moi-même ne convenait pas (TVA, acompte, garantie)":
+    "Zelf factureren paste niet (btw, voorschot, garantie)",
+  "Délai trop long ou pas de date de livraison":
+    "Levertijd te lang of geen leverdatum",
+  "Marque ou produit absent du catalogue":
+    "Merk of product niet in de catalogus",
+  "Projet abandonné ou reporté":
+    "Project stopgezet of uitgesteld",
+  "Autre raison":
+    "Andere reden",
 };

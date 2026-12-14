@@ -29,7 +29,7 @@ export function ArchiveDialog({
         <fieldset className="loss-reasons">
           <legend>{t("Le projet s'arrête ? Dites-nous pourquoi")}</legend>
           <p className="muted">
-            {t("Facultatif. Mikado Deco compte ces raisons pour améliorer l'outil et le catalogue.")}
+            {t("Facultatif. Mikado Pro compte ces raisons pour améliorer l'outil et le catalogue.")}
           </p>
           <label className="check">
             <input

@@ -374,7 +374,7 @@
 .brand-request h2,
 .brand-demand h2 {
   margin: 0 0 4px;
-  font-size: var(--t-section, 1.15rem);
+  font-size: var(--t-section);
   font-weight: 500;
 }
 .brand-request > p.muted,
