@@ -8,7 +8,8 @@ import {
 } from "react-router";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
-import { allVendors, brandCovers, brandRules, catalogFacets } from "../services/catalog.server";
+import { allVendors, brandCovers, brandRules, visibleVendors } from "../services/catalog.server";
+import { cached } from "../services/read-cache.server";
 import { readForm } from "../services/form.server";
 import { saveBrandLogo } from "../services/brand-logo.server";
 import { Modal } from "../components/quote/Modal";
@@ -37,11 +38,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Réglages des marques (base) et liste des marques (Shopify) : lus ensemble.
   const [ruleRows, listed] = await Promise.all([
     brandRules(),
-    admin
-      ? allVendors(c.admin).catch(() => [] as string[])
-      : catalogFacets(c.admin)
-          .then((f) => f.vendors)
-          .catch(() => [] as string[]),
+    (admin
+      ? c.admin
+        ? cached("samples:vendors", 3600000, () => allVendors(c.admin))
+        : allVendors(c.admin)
+      : visibleVendors(c.admin)
+    ).catch(() => [] as string[]),
   ]);
   const rows = ruleRows as (BrandRow & { logoMime?: string | null; updatedAt?: Date })[];
   const vendors = admin

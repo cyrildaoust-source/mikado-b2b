@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { DEMO_REEL } from "./demo-catalogue-reel";
 import { dashed } from "../domain/quote";
 import { memo } from "./memo.server";
+import { cached } from "./read-cache.server";
 import {
   CATEGORY_NAMES,
   categoryCounts,
@@ -391,15 +392,7 @@ export async function catalogFacets(admin: Admin | null) {
       ),
       keywords: categoryKeywords(demoProducts.map((p) => p.productType)),
     };
-  const [data, types] = await Promise.all([
-    memo("facets", 300000, () =>
-      gql<{ productVendors: { nodes: string[] } }>(
-        admin,
-        `query Facets { productVendors(first: 250) { nodes } }`,
-      ),
-    ),
-    allProductTypes(admin),
-  ]);
+  const [data, types] = await Promise.all([shopVendors(admin), allProductTypes(admin)]);
   const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
   return {
     vendors: data.productVendors.nodes.filter((v) => v && !hidden.has(v)),
@@ -407,6 +400,28 @@ export async function catalogFacets(admin: Admin | null) {
     types: await presentCategories(admin, types),
     keywords: categoryKeywords(types),
   };
+}
+
+/** Marques de la boutique (liste Shopify), gardées cinq minutes. */
+function shopVendors(admin: Admin) {
+  return memo("facets", 300000, () =>
+    gql<{ productVendors: { nodes: string[] } }>(
+      admin,
+      `query Facets { productVendors(first: 250) { nodes } }`,
+    ),
+  );
+}
+
+/**
+ * Marques montrées aux architectes : celles de la boutique, sans les marques
+ * masquées. La page « Marques » n'a besoin que de cette liste ; elle passait
+ * par les filtres complets du catalogue (catégories, fiches au type vague).
+ */
+export async function visibleVendors(admin: Admin | null): Promise<string[]> {
+  if (!admin) return (await catalogFacets(admin)).vendors;
+  const [rules, data] = await Promise.all([brandRules(), shopVendors(admin)]);
+  const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
+  return data.productVendors.nodes.filter((v) => v && !hidden.has(v));
 }
 
 /** Catégories qui ont au moins une fiche : par leurs types précis, et par
@@ -928,24 +943,38 @@ export async function brandCovers(
     }
     return out;
   }
-  const key = `brand-covers:${vendors.join("|")}:${rules.map((r) => `${r.vendor}=${r.visible}`).join("|")}`;
-  return memo(key, 3600000, async () => {
-    const out: Record<string, BrandCover> = {};
-    for (let i = 0; i < vendors.length; i += 20) {
-      const chunk = vendors.slice(i, i + 20);
-      const parts = chunk.map((v, j) => {
-        const q = JSON.stringify(catalogQuery(rules, { vendors: [v] }));
-        return `p${j}: products(first: 1, query: ${q}, sortKey: UPDATED_AT, reverse: true) {
+  // Une requête de 40 recherches par tranche de 20 marques : la page attendait
+  // 2 à 8 s, tranches lues l'une après l'autre et cache perdu à chaque instance.
+  // Les tranches partent ensemble et le résultat est gardé en base pour toutes
+  // les instances : périmé après une heure, il est servi tout de suite et relu
+  // en arrière-plan (14/12/2026).
+  const chunks: { vendors: string[]; query: string }[] = [];
+  for (let i = 0; i < vendors.length; i += 20) {
+    const chunk = vendors.slice(i, i + 20);
+    const parts = chunk.map((v, j) => {
+      const q = JSON.stringify(catalogQuery(rules, { vendors: [v] }));
+      return `p${j}: products(first: 1, query: ${q}, sortKey: UPDATED_AT, reverse: true) {
             nodes { title featuredMedia { preview { image { url(transform: { maxWidth: 640 }) altText } } } }
           }
           c${j}: productsCount(query: ${q}) { count }`;
-      });
-      type Res = Record<
-        string,
-        | { nodes: { title: string; featuredMedia: RawCard["featuredMedia"] }[] }
-        | { count: number }
-      >;
-      const data = await gql<Res>(admin, `query BrandCovers { ${parts.join("\n")} }`);
+    });
+    chunks.push({ vendors: chunk, query: `query BrandCovers { ${parts.join("\n")} }` });
+  }
+  // La clé suit les recherches elles-mêmes : une marque masquée ou ajoutée en
+  // donne une autre.
+  const key = `brand-covers:${createHash("sha256")
+    .update(chunks.map((c) => c.query).join("\n"))
+    .digest("hex")
+    .slice(0, 32)}`;
+  type Res = Record<
+    string,
+    { nodes: { title: string; featuredMedia: RawCard["featuredMedia"] }[] } | { count: number }
+  >;
+  return cached(key, 3600000, async () => {
+    const out: Record<string, BrandCover> = {};
+    const results = await Promise.all(chunks.map((c) => gql<Res>(admin, c.query)));
+    chunks.forEach(({ vendors: chunk }, k) => {
+      const data = results[k];
       chunk.forEach((v, j) => {
         const first = (data[`p${j}`] as { nodes?: { title: string; featuredMedia: RawCard["featuredMedia"] }[] })
           ?.nodes?.[0];
@@ -956,7 +985,7 @@ export async function brandCovers(
           count: (data[`c${j}`] as { count?: number })?.count ?? 0,
         };
       });
-    }
+    });
     return out;
   });
 }

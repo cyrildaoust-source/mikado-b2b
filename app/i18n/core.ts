@@ -8,8 +8,8 @@
  * Les variables s'écrivent entre accolades : `t("Prix garantis jusqu'au {date}",
  * { date })`. Le dictionnaire garde les mêmes noms de variables.
  */
-import { nl } from "./nl";
-import { en } from "./en";
+import { DICTIONARIES } from "./dictionaries";
+export { hasDictionary, loadDictionary } from "./dictionaries";
 
 export const LANGS = ["fr", "nl", "en"] as const;
 export type Lang = (typeof LANGS)[number];
@@ -28,7 +28,7 @@ export const INTL: Record<Lang, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-GB
 /** Montants en euros : « 1 234,50 € », « € 1.234,50 », « €1,234.50 ». */
 const MONEY_INTL: Record<Lang, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-IE" };
 
-export const DICTIONARIES: Record<Exclude<Lang, "fr">, Record<string, string>> = { nl, en };
+export { DICTIONARIES };
 
 export function isLang(v: unknown): v is Lang {
   return typeof v === "string" && (LANGS as readonly string[]).includes(v);
