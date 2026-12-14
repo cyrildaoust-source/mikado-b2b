@@ -116,7 +116,7 @@ export default function Carnets() {
             <input
               type="search"
               className="cn-search"
-              placeholder={t("Chercher un carnet, un projet, un client")}
+              placeholder={t("Carnet, projet, client")}
               aria-label={t("Chercher un carnet")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}

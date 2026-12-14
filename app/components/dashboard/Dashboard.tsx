@@ -244,17 +244,17 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
           }
         >
           {tx("Votre remise de {v1} est garantie jusqu'au {v2}. {v3}", { v1: percent(current.discount), v2: longDate(guarantee.until), v3: guarantee.soon
-            ? t("Encore {v1} de marchandise au prix pro HTVA d'ici là pour la garder.", { v1: money(guarantee.keep) })
+            ? t("Encore {v1} HTVA d’ici là pour la garder.", { v1: money(guarantee.keep) })
             : t("Un statut atteint reste acquis 12 mois.") })}
         </p>
       ) : current && tier.earned ? (
         <p className="dash-tier-note">
-          {t("Un statut atteint reste acquis 12 mois, même si votre chiffre baisse ensuite.")}
+          {t("Un statut atteint reste acquis 12 mois.")}
         </p>
       ) : null}
       {tier.welcome === "counted" ? (
         <p className="dash-tier-note">
-          {t("Votre premier devis accepté a compté double. Bienvenue chez Mikado Pro.")}
+          {t("Votre premier devis accepté a compté double.")}
         </p>
       ) : tier.welcome === "open" ? (
         <p className="dash-welcome">
@@ -263,12 +263,12 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
           </b>
           <span>
             <strong>
-              {t("Bonus de bienvenue : votre premier devis accepté compte double")}
+              {t("Bonus : votre premier devis accepté compte double")}
             </strong>
             <span>
               {tier.welcomeUntil
-                ? t("S'il est accepté au plus tard le {v1}, son montant compte deux fois pour atteindre le palier suivant. Il compte à la commande confirmée, ou à la facture de Mikado Deco pour une commande sans boutique.", { v1: longDate(tier.welcomeUntil) })
-                : t("S'il est accepté dans les 60 jours suivant votre inscription, son montant compte deux fois pour atteindre le palier suivant.")}
+                ? t("S’il est accepté au plus tard le {v1}. Il compte à la commande confirmée.", { v1: longDate(tier.welcomeUntil) })
+                : t("S’il est accepté dans les 60 jours suivant votre inscription.")}
             </span>
           </span>
         </p>
@@ -311,7 +311,7 @@ function OrderSimulation({ tier }: { tier: ClassStatus }) {
   return (
     <div className="dash-simulation">
       <label>
-        {t("Simuler une commande au prix pro HTVA (€)")}
+        {t("Simuler une commande HTVA (€)")}
         <input
           inputMode="decimal"
           value={euros}
@@ -321,7 +321,7 @@ function OrderSimulation({ tier }: { tier: ClassStatus }) {
       </label>
       {r && (
         <p role="status">
-          {tx("Elle compterait pour {v1}{v2} : cumul de {v3} sur 12 mois. {v4} Exemple, pas un engagement.", { v1: money(r.counted), v2: tier.welcome === "open" ? t(" (bonus de bienvenue)") : "", v3: money(r.volume), v4: r.reaches
+          {tx("Elle compterait pour {v1}{v2}, soit {v3} sur 12 mois. {v4}", { v1: money(r.counted), v2: tier.welcome === "open" ? t(" (bonus de bienvenue)") : "", v3: money(r.volume), v4: r.reaches
             ? t("Statut {name} atteint, {v2} de remise.", { name: r.reaches.name, v2: percent(r.reaches.discount) })
             : tier.next
               ? t("Encore {v1} pour le statut {name}.", { v1: money(r.remaining), name: tier.next.name })
@@ -367,7 +367,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
               <span style={{ width: `${Math.max(2, tier.progress * 100)}%` }} />
             </div>
             <small>
-              {tx("Encore {v1} de marchandise au prix pro HTVA. Vous en êtes à {v2} sur les 12 derniers mois.", { v1: money(tier.remaining), v2: money(tier.volume) })}
+              {tx("Encore {v1} HTVA. Vous êtes à {v2} sur 12 mois.", { v1: money(tier.remaining), v2: money(tier.volume) })}
             </small>
             <TierPromise tier={tier} />
             <OrderSimulation tier={tier} />
@@ -376,7 +376,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
           <>
             <p>{t("Vous êtes à la remise la plus haute.")}</p>
             <small>
-              {tx("{v1} de marchandise au prix pro HTVA sur les 15 derniers mois. Merci pour votre confiance.", { v1: money(tier.volume) })}
+              {tx("{v1} HTVA sur les 15 derniers mois.", { v1: money(tier.volume) })}
             </small>
             <TierPromise tier={tier} />
           </>
@@ -475,7 +475,7 @@ export function DashboardView({
             {quotes.length
               ? summary.length
                 ? summary.join(", ").replace(/^./, (c) => c.toUpperCase()) + "."
-                : tt("Aucun devis n'attend de réponse pour le moment.")
+                : tt("Aucun devis en attente de réponse.")
               : tt("Bienvenue dans Mikado Pro.")}
           </p>
         </div>
@@ -513,17 +513,17 @@ export function DashboardView({
       )}
       {firmMissing.length > 0 && (
         <p className="notice firm-notice">
-          {tx("Vos PDF portent le nom de votre bureau. Il manque {v1}. {lien}", { v1: liste(firmMissing), lien: <Link to="/app/cabinet">{tt("Compléter Mon bureau")}</Link> })}
+          {tx("Il manque {v1} pour vos PDF. {lien}", { v1: liste(firmMissing), lien: <Link to="/app/cabinet">{tt("Compléter Mon bureau")}</Link> })}
         </p>
       )}
       {practice === "thanks" && (
         <p role="status" className="success">
-          {tt("Merci pour vos réponses. Vous les retrouvez dans Mon compte, onglet Ma pratique.")}
+          {tt("Merci. Vos réponses sont dans Mon compte, Ma pratique.")}
         </p>
       )}
       {practice === "pending" && (
         <p className="notice firm-notice">
-          {tx("Parlez-nous de votre pratique en deux minutes : vos projets, vos styles, vos marques. {lien}", { lien: <Link to="/app/pratique?bienvenue=1">{tt("Répondre")}</Link> })}
+          {tx("Deux minutes sur votre pratique : {lien}", { lien: <Link to="/app/pratique?bienvenue=1">{tt("Répondre")}</Link> })}
         </p>
       )}
       {tier && !admin && <TierCard tier={tier} />}
@@ -542,7 +542,7 @@ export function DashboardView({
       )}
       {data.shopifyError && (
         <p className="notice">
-          {tt("Les délais et l'état des commandes n'ont pas pu être lus dans Shopify. Rechargez la page dans un instant.")}
+          {tt("Shopify n’a pas répondu. Rechargez la page.")}
         </p>
       )}
 
@@ -552,7 +552,7 @@ export function DashboardView({
             <div className="empty-state">
               <h2>{tt("Votre premier projet commence ici")}</h2>
               <p>
-                {tt("Choisissez des produits dans le catalogue, composez votre proposition par pièce et préparez son PDF. Vos devis et leurs statuts s'afficheront sur cette page.")}
+                {tt("Vos devis s’afficheront ici.")}
               </p>
               <Form method="post" action="/app/devis">
                 <button className="primary" disabled={creating}>
@@ -702,7 +702,7 @@ export function DashboardView({
               </table>
             ) : (
               <p className="dash-empty">
-                {tt("Aucun devis envoyé en attente. Dans un devis, « Marquer comme envoyé » le fait apparaître ici, avec la date d'envoi.")}
+                {tt("Aucun devis envoyé en attente.")}
               </p>
             )}
           </section>
@@ -822,12 +822,12 @@ export function DashboardView({
                   </tbody>
                 </table>
                 <p className="dash-note">
-                  {tt("Délai annoncé par la marque jusqu'à la boutique, pour le produit le plus long à arriver, compté en jours ouvrés depuis la commande. Une estimation, pas un engagement : Mikado Pro confirme la date de livraison.")}
+                  {tt("Estimation de la marque pour le produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.")}
                 </p>
               </>
             ) : (
               <p className="dash-empty">
-                {tt("Aucune commande pour le moment. Quand un client accepte, Mikado Pro crée la commande et elle apparaît ici avec son délai.")}
+                {tt("Aucune commande pour le moment.")}
               </p>
             )}
           </section>
@@ -869,7 +869,7 @@ export function DashboardView({
           )}
           {data.truncated && (
             <p className="dash-note">
-              {tt("Le tableau de bord compte les 300 devis les plus récents.")}
+              {tt("Calculé sur les 300 derniers devis.")}
             </p>
           )}
           {feed && <ActivityFeed feed={feed} admin={admin} />}

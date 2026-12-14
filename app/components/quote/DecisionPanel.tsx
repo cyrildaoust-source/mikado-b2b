@@ -67,7 +67,7 @@ export function DecisionPanel({
             : t("Accepté par {clientName} · {v2} TVAC", { clientName: d.clientName, v2: money(d.gross) })}
         </strong>
         <span className="muted">
-          {d.direct ? t("Commande directe, sans signature du client, le ") : t("Le ")}
+          {d.direct ? t("Commande directe, sans signature client, le") : t("Le ")}
           {when(d.acceptedAt)}
         </span>
       </div>
@@ -132,7 +132,7 @@ export function DecisionPanel({
               {t(" · acompte de {percent} % : {v2} HTVA, soit {v3} TVAC à virer", { percent: signPreview.deposit.percent, v2: money(signPreview.deposit.amount), v3: money(signPreview.net > 0 ? Math.round((signPreview.deposit.amount * signPreview.gross) / signPreview.net * 100) / 100 : signPreview.deposit.amount) })}
             </p>
             <p className="muted">
-              {t("Montant facturé à votre bureau si vous contresignez maintenant. S’il change avant votre clic, la contresignature est refusée.")}
+              {t("Montant facturé à votre bureau à la contresignature.")}
             </p>
           </div>
         )}
@@ -219,7 +219,7 @@ export function DecisionPanel({
       )}
       {d.status === "signed" && !d.direct && (
         <p className="success">
-          {tx("Contresigné par {architectName} le {v1}. Transmis à Mikado Deco pour facturation.", { architectName: d.architectName, v1: when(d.architectSignedAt!) })}
+          {tx("Contresigné par {architectName} le {v1}, transmis pour facturation.", { architectName: d.architectName, v1: when(d.architectSignedAt!) })}
         </p>
       )}
       {d.status === "invoiced" && (

@@ -280,7 +280,7 @@ function ArchitectView({ data }: { data: ArchitectData }) {
           )}
           <h1>{t("Parrainage")}</h1>
           <p>
-            {tx("Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE}\u00a0% de leurs commandes pendant {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {tx("Vous touchez {REFERRAL_RATE}\u00a0% des commandes des bureaux que vous parrainez, pendant {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>

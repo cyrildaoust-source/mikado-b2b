@@ -45,7 +45,7 @@ export function ProjectMargin({ state }: { state: QuoteState }) {
       {warn && <p className="margin-warning">{warn}</p>}
       {m.outside > 0 && (
         <small className="muted">
-          {(m.outside > 1 ? tx("Hors calcul : {outside} lignes sans prix catalogue ({v2}), dont le coût n'est pas connu.", { outside: m.outside, v2: money(m.outsideAmount) }) : tx("Hors calcul : {outside} ligne sans prix catalogue ({v2}), dont le coût n'est pas connu.", { outside: m.outside, v2: money(m.outsideAmount) }))}
+          {(m.outside > 1 ? tx("Hors calcul : {outside} lignes sans prix catalogue ({v2}).", { outside: m.outside, v2: money(m.outsideAmount) }) : tx("Hors calcul : {outside} ligne sans prix catalogue ({v2}).", { outside: m.outside, v2: money(m.outsideAmount) }))}
         </small>
       )}
     </div>

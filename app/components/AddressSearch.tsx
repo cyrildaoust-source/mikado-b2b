@@ -171,7 +171,7 @@ export function AddressSearch({
           ))}
           {!items.length && (
             <li className="address-empty" aria-disabled="true">
-              {t("Aucune adresse trouvée. Vous pouvez la saisir à la main.")}
+              {t("Aucune adresse trouvée. Saisissez-la.")}
             </li>
           )}
           <li className="address-credit" aria-hidden="true">

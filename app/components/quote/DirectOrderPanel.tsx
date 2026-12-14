@@ -53,7 +53,7 @@ export function DirectOrderPanel({
       <div className="direct-order-head">
         <strong>{t("Commande directe")}</strong>
         <span className="muted">
-          {tx("Vous commandez sans faire signer le client · {v1} HTVA au prix pro{v2}", { v1: money(p.net), v2: p.deliveryPercent > 0 ? t(", livraison comprise") : "" })}
+          {tx("Commande sans signature client · {v1} HTVA au prix pro{v2}", { v1: money(p.net), v2: p.deliveryPercent > 0 ? t(", livraison comprise") : "" })}
         </span>
       </div>
       {!open && (
@@ -68,14 +68,14 @@ export function DirectOrderPanel({
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="seal" value={p.seal} />
           <p className="muted direct-order-lead">
-            {tx("Mikado Pro reçoit la commande de la révision R{publishedNumber} telle qu’elle est composée et vous la facture au prix pro. Le lien client est retiré.", { publishedNumber: p.publishedNumber })}
+            {tx("Mikado Pro reçoit la R{publishedNumber} et vous la facture au prix pro. Le lien client est retiré.", { publishedNumber: p.publishedNumber })}
           </p>
           <p className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</p>
           <p className="muted">
             {deliveryTo
               ? t("Livraison : {deliveryTo}", { deliveryTo })
               : p.needsAddress
-                ? t("Livraison : adresse à indiquer ci-dessous.")
+                ? t("Livraison : adresse ci-dessous.")
                 : t("Livraison : rien à livrer.")}
             {leadText ? t(" · Délai estimé : {leadText}", { leadText }) : ""}
           </p>
@@ -84,7 +84,7 @@ export function DirectOrderPanel({
           {p.needsAddress && !deliveryTo && (
             <OrderAddressFields
               errors={check.erreurs}
-              intro={t("Le devis a été préparé sans adresse. Indiquez où livrer cette commande ; le devis lui-même ne change pas.")}
+              intro={t("Où livrer cette commande ?")}
             />
           )}
           <dl className="direct-order-sum">

@@ -69,7 +69,7 @@ export async function handleSignup(
     return { error: PHONE_MESSAGE, field: "phone", values };
   if (form.terms !== "on")
     return {
-      error: "Cochez la case des conditions d'utilisation pour créer votre accès.",
+      error: "Cochez les conditions d’utilisation.",
       field: "terms",
       values,
     };

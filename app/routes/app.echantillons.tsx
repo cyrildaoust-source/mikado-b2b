@@ -173,7 +173,7 @@ export default function Echantillons() {
       </header>
       {created && (
         <p className="samples-flash" role="status">
-          {tx("Demande {created} envoyée à Mikado Pro. Vous recevrez un e-mail quand les échantillons seront prêts ou envoyés.", { created })}
+          {tx("Demande {created} envoyée. Un e-mail suit quand c’est prêt.", { created })}
         </p>
       )}
       {result?.error && (
