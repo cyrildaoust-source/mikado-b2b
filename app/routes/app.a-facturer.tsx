@@ -1,3 +1,6 @@
+// Contrat (constat 1, 14/12/2026) : chaque ligne porte `odoo` (n°, échéance, état, restant dû et avoirs en centimes, lus dans Odoo) ou null ;
+// `odooAvailable` faux (démo, Odoo absent ou en panne) : la saisie à la main (intents par défaut, paid, credit) reste derrière « Saisir à la main ».
+// `odooCreate` dit si « Créer la facture dans Odoo » (intent odoo-create) peut aboutir : live, simulation (démo) ou disabled.
 import {
   Form,
   Link,
@@ -17,7 +20,12 @@ import {
 } from "../services/decision.server";
 import { readForm } from "../services/form.server";
 import { releaseCredit, reserveCredit } from "../services/referral.server";
-import { reconcileAccounting } from "../services/accounting.server";
+import { billingMode } from "../services/billing-v2.server";
+import {
+  applyOdooFacts,
+  readOdooInvoices,
+  requestOdooInvoice,
+} from "../services/odoo-invoices.server";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
@@ -30,11 +38,27 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Les rappels de 48 h partent aussi à l'ouverture de cette page.
   await remindOverdue().catch((e) => console.error("[rappels]", e));
   const q = (new URL(request.url).searchParams.get("q") || "").trim();
+  let rows = await invoiceQueue(c.shop);
+  // Constat 1 : ce qu'Odoo établit (facture validée, soldée) passe dans la file.
+  const billable = rows.filter((r) => r.status !== "accepted");
+  const read = await readOdooInvoices(c.shop, billable);
+  if (await applyOdooFacts(c.shop, billable, read)) rows = await invoiceQueue(c.shop);
+  // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
+  const found = q ? await invoiceQueue(c.shop, q) : null;
+  const more = found?.filter((r) => !read.byDecision.has(r.id)) ?? [];
+  const extra = read.available && more.length
+    ? (await readOdooInvoices(c.shop, more)).byDecision
+    : new Map();
+  const withOdoo = <T extends { id: number }>(r: T) => ({
+    ...r,
+    odoo: read.byDecision.get(r.id) ?? extra.get(r.id) ?? null,
+  });
   return {
-    rows: await invoiceQueue(c.shop),
-    // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
+    rows: rows.map(withOdoo),
     q,
-    found: q ? await invoiceQueue(c.shop, q) : null,
+    found: found?.map(withOdoo) ?? null,
+    odooAvailable: read.available,
+    odooCreate: billingMode(c.shop),
   };
 }
 
@@ -61,18 +85,14 @@ export async function action({ request }: ActionFunctionArgs) {
       await releaseCredit(c.shop, id);
       return { ok: "Crédit libéré, il revient au solde." };
     }
-    if (form.get("intent") === "reconcile") {
-      const file = form.get("file");
-      if (!(file instanceof File) || !file.size)
-        return { error: "Choisissez l'export CSV." };
-      const r = await reconcileAccounting(
+    if (form.get("intent") === "odoo-create") {
+      const label = await requestOdooInvoice(
         c.shop,
-        await file.text(),
+        id,
         c.actor ?? null,
+        form.get("milestoneConfirmed") === "true",
       );
-      return {
-        ok: `${r.checked} facture${r.checked > 1 ? "s" : ""} comparée${r.checked > 1 ? "s" : ""} à l'export (${r.exportRows} pièces) : ${r.issues ? `${r.issues} écart${r.issues > 1 ? "s" : ""} signalé${r.issues > 1 ? "s" : ""} sur les lignes` : "tout concorde"}.`,
-      };
+      return { ok: `Brouillon Odoo demandé : ${label}.` };
     }
     if (form.get("intent") === "paid") {
       await markPaid(
@@ -436,50 +456,6 @@ function InvoiceRow({ r }: { r: Row }) {
   );
 }
 
-/** Constat 84 : import contrôlé de l'export comptable, sans écriture.
- *  Un seul bouton du design system : le choix du fichier lance la
- *  comparaison (Cyril, 12/12/2026 : plus de « Choisir un fichier » natif,
- *  comme le logo du bureau le 04/12). */
-function ReconcileForm() {
-  const f = useFetcher<{ ok?: string; error?: string }>();
-  const busy = f.state !== "idle";
-  return (
-    <f.Form
-      method="post"
-      encType="multipart/form-data"
-      className="invoice-form invoice-reconcile"
-    >
-      <input type="hidden" name="intent" value="reconcile" />
-      <span className="invoice-reconcile-title">
-        Rapprocher avec l’export comptable
-      </span>
-      <label className={`button${busy ? " is-busy" : ""}`}>
-        {busy ? "Comparaison…" : "Choisir l’export CSV"}
-        <input
-          className="visually-hidden"
-          type="file"
-          name="file"
-          accept=".csv,text/csv"
-          required
-          disabled={busy}
-          onChange={(e) => {
-            const input = e.currentTarget;
-            if (input.files?.length) f.submit(input.form);
-            input.value = "";
-          }}
-        />
-      </label>
-      <small className="muted">
-        Le choix du fichier lance la comparaison. Colonnes lues : numéro,
-        montant HTVA, statut, statut de paiement. Rien n’est modifié : les
-        écarts s’affichent sur chaque facture.
-      </small>
-      {f.data?.ok && <span className="success">{f.data.ok}</span>}
-      {f.data?.error && <span className="error">{f.data.error}</span>}
-    </f.Form>
-  );
-}
-
 export default function ToInvoice() {
   const { rows, q, found } = useLoaderData<typeof loader>();
   const groups = [
@@ -532,7 +508,6 @@ export default function ToInvoice() {
           </label>
           <button>Rechercher</button>
         </Form>
-        <ReconcileForm />
       </section>
       {found && (
         <section className="list-card invoice-group">
