@@ -66,11 +66,6 @@
   box-shadow: var(--shadow-control);
   font-weight: 500;
 }
-.class-table .row-actions button.primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
-}
 .class-table .row-actions .text-button {
   color: var(--ink-2);
 }

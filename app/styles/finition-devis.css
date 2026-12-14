@@ -47,17 +47,6 @@ dialog .modal-head h2 {
 /* Total en bas : une seule bande avec le bouton Catalogue, dès que le */
 /* catalogue passe en volet (iPad vertical et téléphone).             */
 /* ------------------------------------------------------------------ */
-@media (max-width: 1000px) {
-  .quote-pane .total-bar {
-    justify-self: stretch;
-    justify-content: flex-end;
-    margin-left: 112px;
-    bottom: max(16px, env(safe-area-inset-bottom));
-  }
-  .quote-pane .total-bar > span:first-child {
-    margin-right: auto;
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* Hors téléphone, les entrées doublées du menu restent cachées. */
@@ -143,21 +132,12 @@ dialog .modal-head h2 {
     grid-column: 1 / -1;
     margin-left: 0;
   }
-  .group-footer > details > summary {
-    min-height: var(--touch);
-  }
   .group-settings {
     max-width: none;
   }
   .group-settings .button-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .lot-footer > button.add-action,
-  s-section > button.add-action {
-    width: 100%;
-    justify-content: center;
-    min-height: var(--touch);
   }
 }
 
@@ -372,9 +352,6 @@ dialog:has(> .picker-search) {
 }
 
 /* Liste des devis : l'en-tête « Dernière activité » tient sur une ligne */
-.quote-table th {
-  white-space: nowrap;
-}
 /* Pagination : le bouton sans destination reste en place, grisé */
 .pagination .button[aria-disabled="true"] {
   display: inline-flex;
@@ -476,11 +453,6 @@ dialog:has(> .picker-search) {
 
 /* Fin de page, catalogue en volet : le total s'aligne sur le bouton
    Catalogue au lieu de rester 80 px plus haut. */
-@media (max-width: 1000px) {
-  .quote-pane .quote-editor {
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-  }
-}
 
 /* Téléphone très étroit : un prix à six chiffres tient dans son champ */
 @container devis (max-width: 300px) {
@@ -516,14 +488,6 @@ dialog:has(> .picker-search) {
   opacity: 0.4;
 }
 /* Sans bouton Catalogue (devis verrouillé), le total reprend toute la bande */
-@media (max-width: 700px) {
-  .quote-editor .total-bar {
-    margin-left: 0;
-  }
-  .quote-pane .quote-editor .total-bar {
-    margin-left: 112px;
-  }
-}
 /* « 27 devis · page 1 sur 2 » ne se coupe plus : les boutons passent dessous */
 .pagination {
   flex-wrap: wrap;

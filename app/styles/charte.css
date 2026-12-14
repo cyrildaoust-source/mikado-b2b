@@ -115,14 +115,12 @@ button.primary.signup-submit:hover:not(:disabled) {
 
 /* Action qui supprime : contour rouge, jamais plein. */
 button.danger,
-.button.danger,
-button.destructive {
+.button.danger {
   border-color: var(--danger);
   background: var(--surface);
   color: var(--danger);
 }
-button.danger:hover:not(:disabled),
-button.destructive:hover:not(:disabled) {
+button.danger:hover:not(:disabled) {
   border-color: var(--danger);
   background: var(--danger-soft);
   color: var(--danger);
@@ -135,8 +133,7 @@ button:disabled,
 }
 
 /* Barre du haut : même hauteur que les autres commandes. */
-.pro-nav .pro-new-quote button,
-.pro-nav .price-menu > summary {
+.pro-nav .pro-new-quote button {
   min-height: var(--control);
   padding: 0 var(--control-pad);
 }
@@ -165,8 +162,7 @@ button.small,
 
 /* Lien d'action : souligné discret, même couleur que les liens. */
 button.text-button,
-.text-button,
-button.link-button {
+.text-button {
   min-height: 0;
   padding: 0;
   border: 0;
@@ -179,8 +175,7 @@ button.link-button {
   text-decoration-color: var(--line-hover);
   text-underline-offset: 3px;
 }
-button.text-button:hover:not(:disabled),
-button.link-button:hover:not(:disabled) {
+button.text-button:hover:not(:disabled) {
   background: none;
   color: var(--ink);
   text-decoration-color: currentColor;
@@ -232,8 +227,7 @@ textarea:focus {
 /* Recherche et filtres de liste : des pilules, comme les boutons. */
 input[type="search"],
 .catalogue-filters select,
-.list-toolbar select,
-.catalog-filters select {
+.list-toolbar select {
   border-radius: var(--pill);
 }
 
@@ -298,21 +292,6 @@ label > input[type="file"] {
   color: var(--ink-2);
   font-size: 13px;
 }
-input[type="file"]::file-selector-button {
-  min-height: var(--control);
-  margin-right: 12px;
-  padding: 0 var(--control-pad);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-input[type="file"]::file-selector-button:hover {
-  border-color: var(--line-hover);
-}
 
 /* ------------------------------------------------------------------ */
 /* Cartes                                                              */
@@ -321,8 +300,7 @@ input[type="file"]::file-selector-button:hover {
 .dash-tier,
 .firm-needed,
 .lot-total,
-.coords-band,
-.ref-card {
+.coords-band {
   border-radius: var(--radius-card);
 }
 /* Une liste « à plat » (section d'accueil, tableau, liste avec barre d'outils)
@@ -447,7 +425,6 @@ button.catalogue-add:hover:not(:disabled),
 @media (max-width: 1000px) {
   .quote-pane > .catalogue-toggle {
     position: static;
-    display: flex;
     width: calc(100% - 2 * var(--gutter));
     margin: 16px var(--gutter) 0;
     border-color: var(--line-strong);
@@ -576,14 +553,6 @@ button.mood-photo {
 /* Libellés d'une ligne de produit (iPad, téléphone) : une seule
    écriture. « Prix HTVA » et « Total HTVA » étaient en minuscules à
    côté de « QUANTITÉ » et « REMISE CLIENT % ». */
-.product-row .field-label,
-.product-row > .line-amount > span:first-child {
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 
 /* Téléphone : quantité, prix et remise se partagent la rangée à parts
    égales. Le prix n'avait qu'une colonne sur six : « 240,00 € » passait
@@ -620,7 +589,6 @@ button.mood-photo {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 16px;
-  margin-top: 16px;
 }
 .cabinet-logo-actions form {
   margin: 0;
@@ -828,11 +796,6 @@ dialog.photo-viewer::backdrop {
 .spec-docs h3,
 .spec-cards .spec-group h3 {
   margin: 0 0 12px;
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .spec-dims dl {
   display: grid;
@@ -862,7 +825,6 @@ dialog.photo-viewer::backdrop {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 12px;
-  align-items: start;
 }
 .spec-cards .spec-group {
   display: block;
@@ -896,7 +858,6 @@ dialog.photo-viewer::backdrop {
 @container devis (max-width: 520px) {
   .product-row .field-label,
   .product-row > .line-amount > span:first-child {
-    letter-spacing: 0.02em;
     white-space: nowrap;
   }
 }
@@ -1217,16 +1178,6 @@ dialog.photo-viewer::backdrop {
     min-height: 0;
     line-height: 1.3;
   }
-  .quote-lot .group-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 20px;
-    row-gap: 0;
-  }
-  .quote-lot .group-footer > details {
-    margin-left: auto;
-  }
   .quote-lot .product-row .product-details summary,
   .quote-lot .group-footer button.add-action {
     min-height: 36px;
@@ -1362,7 +1313,6 @@ dialog.photo-viewer::backdrop {
     margin-left: 0;
   }
   .lot-part {
-    grid-template-columns: minmax(0, 1fr) 56px 84px 36px;
     column-gap: 8px;
   }
 }
@@ -1558,7 +1508,6 @@ p.payment-between {
 }
 .product-summary dl > div {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
   gap: 12px;
   font-size: 13px;
 }
@@ -1567,7 +1516,6 @@ p.payment-between {
 }
 .product-summary dd {
   margin: 0;
-  overflow-wrap: anywhere;
 }
 .product-summary a.product-summary-link {
   align-self: flex-start;
