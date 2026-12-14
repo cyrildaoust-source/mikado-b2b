@@ -74,5 +74,10 @@
   "cn-lede",
   "cn-list-page",
   "cn-search",
-  "cn-text"
+  "cn-text",
+  "ui-dialog",
+  "ui-dialog-foot",
+  "ui-dialog-head",
+  "ui-kbd",
+  "ui-overlay"
 ]

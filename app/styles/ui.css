@@ -1,0 +1,498 @@
+/*
+ * Composants app/components/ui (audit, constats 2 et 18) : Radix, cmdk et
+ * sonner, habillés par les jetons existants uniquement (aucune couleur,
+ * longueur ou durée en dur). Classes préfixées « ui- ». Restent en chiffres ce
+ * qu'aucun jeton ne couvre : z-index, coefficients de calc(), dosages de
+ * color-mix() et le seuil des @media (où var() ne s'emploie pas).
+ */
+
+/* ------------------------------------------------------------------ */
+/* Fenêtres : Dialog et AlertDialog                                    */
+/* ------------------------------------------------------------------ */
+.ui-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.ui-dialog {
+  position: fixed;
+  z-index: 201;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  display: flex;
+  flex-direction: column;
+  gap: var(--control-pad);
+  box-sizing: border-box;
+  width: min(calc(100vw - 2 * var(--gutter)), calc(var(--control) * 13));
+  max-height: calc(100dvh - 2 * var(--gutter));
+  overflow: auto;
+  padding: var(--gutter);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  font-size: var(--t-body);
+}
+.ui-dialog:focus {
+  outline: none;
+}
+.ui-dialog-wide {
+  width: min(calc(100vw - 2 * var(--gutter)), calc(var(--control) * 22));
+}
+.ui-dialog-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--compact-pad);
+}
+.ui-dialog-title {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 600;
+}
+.ui-dialog-desc {
+  margin: 0;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.ui-dialog-desc strong {
+  color: var(--ink);
+}
+.ui-dialog-desc ul {
+  margin: 0;
+  padding-left: var(--control-pad);
+}
+.ui-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--compact-pad);
+}
+.ui-dialog-close {
+  position: absolute;
+  top: var(--compact-pad);
+  right: var(--compact-pad);
+}
+
+/* Boutons des fenêtres : même gabarit que les boutons de l'outil. */
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control);
+  padding: 0 var(--control-pad);
+  border: thin solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ui-button:hover {
+  border-color: var(--line-hover);
+}
+.ui-button:focus-visible,
+.ui-more:focus-visible,
+.ui-palette-open:focus-visible,
+.ui-toast-action:focus-visible,
+.ui-collapsible-trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.ui-button-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--surface);
+}
+.ui-button-primary:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+.ui-button-danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--surface);
+}
+.ui-button-danger:hover {
+  border-color: var(--ink);
+  background: var(--danger);
+}
+@media (max-width: 700px) {
+  .ui-dialog {
+    top: auto;
+    margin-bottom: 0;
+    width: auto;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding: var(--control-pad);
+  }
+  .ui-dialog.ui-palette {
+    top: 0;
+    margin: var(--compact-pad) auto auto;
+    border-radius: var(--radius-card);
+  }
+  .ui-dialog-foot {
+    flex-direction: column-reverse;
+  }
+  .ui-dialog-foot .ui-button {
+    width: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Menu « … », Popover, Tooltip                                       */
+/* ------------------------------------------------------------------ */
+.ui-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--compact);
+  min-height: var(--compact);
+  padding: 0;
+  border: thin solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ui-more:hover,
+.ui-more[data-state="open"] {
+  border-color: var(--line-strong);
+  background: var(--ground);
+  color: var(--ink);
+}
+.ui-menu,
+.ui-popover {
+  z-index: 210;
+  min-width: calc(var(--control) * 5);
+  max-width: calc(100vw - 2 * var(--control-pad));
+  padding: var(--radius-small);
+  border: thin solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  font-size: var(--t-body);
+}
+.ui-popover {
+  padding: var(--control-pad);
+}
+.ui-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--compact-pad);
+  min-height: var(--compact);
+  padding: 0 var(--compact-pad);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+.ui-menu-item[data-highlighted] {
+  background: var(--ground);
+}
+.ui-menu-item[data-disabled] {
+  color: var(--ink-3);
+  cursor: default;
+}
+.ui-menu-item-danger {
+  color: var(--danger);
+}
+.ui-menu-label {
+  padding: var(--radius-small) var(--compact-pad);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.ui-menu-sep {
+  margin: var(--radius-small) 0;
+  border-top: thin solid var(--line);
+}
+.ui-tooltip {
+  z-index: 220;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--radius-small);
+  padding: var(--radius-small) var(--compact-pad);
+  border-radius: var(--radius-small);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--t-small);
+}
+.ui-tooltip .ui-kbd {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--surface) 15%, transparent);
+  color: inherit;
+}
+.ui-kbd {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--t-body);
+  padding: 0 var(--radius-small);
+  border: thin solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--t-small);
+}
+
+/* ------------------------------------------------------------------ */
+/* Collapsible                                                         */
+/* ------------------------------------------------------------------ */
+.ui-collapsible-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--radius-small);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+.ui-collapsible-trigger::before {
+  content: "›";
+}
+.ui-collapsible-trigger[data-state="open"]::before {
+  content: "⌄";
+}
+.ui-collapsible-content {
+  padding-top: var(--compact-pad);
+}
+
+/* ------------------------------------------------------------------ */
+/* Palette Cmd+K                                                       */
+/* ------------------------------------------------------------------ */
+.ui-dialog.ui-palette {
+  margin-top: calc(var(--nav-h) + var(--gutter));
+  gap: 0;
+  width: min(calc(100vw - 2 * var(--control-pad)), calc(var(--control) * 17));
+  max-height: calc(100dvh - var(--nav-h) - 2 * var(--gutter));
+  padding: 0;
+  overflow: hidden;
+}
+.ui-command {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ui-command-search {
+  display: flex;
+  align-items: center;
+  gap: var(--compact-pad);
+  padding: 0 var(--control-pad);
+  border-bottom: thin solid var(--line);
+}
+.ui-command-icon {
+  flex: none;
+  width: var(--control-pad);
+  height: var(--control-pad);
+  fill: none;
+  stroke: var(--ink-3);
+}
+.ui-command .ui-command-input {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--control) + var(--compact-pad));
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-section);
+  outline: none;
+}
+.ui-command-list {
+  max-height: min(calc(var(--control) * 11), calc(100dvh - var(--nav-h) - 4 * var(--gutter)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--radius-small);
+}
+.ui-command-empty {
+  padding: var(--gutter) var(--control-pad);
+  color: var(--ink-3);
+  text-align: center;
+}
+.ui-command-group [cmdk-group-heading] {
+  padding: var(--compact-pad) var(--compact-pad) var(--radius-small);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+.ui-command-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--compact-pad);
+  min-height: var(--control);
+  padding: var(--radius-small) var(--compact-pad);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.ui-command-item[data-selected="true"] {
+  background: var(--mikado-soft);
+}
+.ui-command-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ui-command-label small {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-command-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--control-pad);
+  padding: var(--compact-pad) var(--control-pad);
+  border-top: thin solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+@media (pointer: coarse) {
+  .ui-command-foot {
+    display: none;
+  }
+}
+
+/* Bouton « Rechercher ⌘K » en haut de la barre latérale. */
+.pro-nav .ui-palette-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--radius-small);
+  min-height: var(--compact);
+  padding: 0 var(--compact-pad);
+  border: thin solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+.pro-nav .ui-palette-open .ui-palette-icon {
+  flex: none;
+  width: var(--control-pad);
+  height: var(--control-pad);
+  fill: none;
+  stroke: currentColor;
+}
+.pro-nav .ui-palette-open .ui-kbd {
+  margin-left: auto;
+}
+@media (max-width: 1180px) {
+  .pro-nav .ui-palette-open {
+    order: 1;
+    margin-left: var(--radius-small);
+    padding: 0 var(--radius-small);
+    border-color: transparent;
+    background: none;
+  }
+  .pro-nav .ui-palette-open .nav-label {
+    display: none;
+  }
+}
+/* Téléphone étroit : la barre du haut n'a plus la place ; Cmd+K reste. */
+@media (max-width: 400px) {
+  .pro-nav .ui-palette-open {
+    display: none;
+  }
+}
+@media (min-width: 1181px) {
+  .pro-app .pro-nav.pro-nav .ui-palette-open {
+    order: 1;
+    margin: 0 0 var(--compact-pad);
+  }
+  .pro-app .pro-nav.is-collapsed .ui-palette-open {
+    justify-content: center;
+    padding: 0;
+  }
+  .pro-app .pro-nav.is-collapsed .ui-palette-open .ui-kbd {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Toasts (sonner, unstyled)                                           */
+/* ------------------------------------------------------------------ */
+.ui-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--compact-pad);
+  box-sizing: border-box;
+  width: var(--width);
+  min-height: var(--control);
+  padding: var(--compact-pad) var(--control-pad);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-float);
+  font-size: var(--t-body);
+}
+.ui-toast-title {
+  font-weight: 500;
+}
+.ui-toast-desc {
+  color: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+.ui-toast-error {
+  background: var(--danger);
+}
+.ui-toast-action {
+  margin-left: auto;
+  flex: none;
+  min-height: var(--compact);
+  padding: 0 var(--compact-pad);
+  border: thin solid color-mix(in srgb, var(--surface) 40%, transparent);
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ui-toast-action:hover {
+  background: color-mix(in srgb, var(--surface) 12%, transparent);
+}
+
+/* ------------------------------------------------------------------ */
+/* Mouvement                                                           */
+/* ------------------------------------------------------------------ */
+.ui-overlay[data-state="open"] {
+  animation: ui-fondu var(--mvt-entree) var(--mvt-courbe);
+}
+.ui-overlay[data-state="closed"] {
+  animation: ui-fondu var(--mvt-sortie) var(--mvt-courbe) reverse;
+}
+.ui-dialog[data-state="open"],
+.ui-menu[data-state="open"],
+.ui-popover[data-state="open"] {
+  animation: ui-fondu var(--mvt-entree) var(--mvt-courbe);
+}
+.ui-dialog[data-state="closed"],
+.ui-menu[data-state="closed"],
+.ui-popover[data-state="closed"] {
+  animation: ui-fondu var(--mvt-sortie) var(--mvt-courbe) reverse;
+}
+@keyframes ui-fondu {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-overlay,
+  .ui-dialog,
+  .ui-menu,
+  .ui-popover {
+    animation: none;
+  }
+}
