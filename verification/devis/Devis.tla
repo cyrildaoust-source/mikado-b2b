@@ -76,15 +76,15 @@ RevokeShares ==
 \* decision.server.ts recordAcceptance, premier temps : SELECT ... FOR UPDATE
 \* sur Quote, puis relecture du lien. Un lien retiré ou un devis qui n'est
 \* plus en brouillon fait échouer la transaction sans rien écrire.
-ClientLocks(s) ==
-    /\ client = "idle"
-    /\ lock = "none"
-    /\ quote = "draft"
-    /\ ~shares[s].revoked
-    /\ lock' = "client"
-    /\ client' = "locked"
-    /\ clientShare' = s
-    /\ UNCHANGED <<quote, lost, revisions, shares, decisions>>
+ClientLocks == \E s \in ShareIds :
+        /\ client = "idle"
+        /\ lock = "none"
+        /\ quote = "draft"
+        /\ ~shares[s].revoked
+        /\ lock' = "client"
+        /\ client' = "locked"
+        /\ clientShare' = s
+        /\ UNCHANGED <<quote, lost, revisions, shares, decisions>>
 
 \* recordAcceptance, second temps : demande de code consommée, devis draft ->
 \* accepted par écriture conditionnelle, décision créée, COMMIT.
@@ -116,70 +116,72 @@ OrderDirect ==
 
 \* decision.server.ts signDecision : accepted -> signed, écriture conditionnelle
 \* sur la seule ligne QuoteDecision.
-Sign(d) ==
-    /\ decisions[d].status = "accepted"
-    /\ decisions' = [decisions EXCEPT ![d].status = "signed"]
-    /\ UNCHANGED <<quote, lost, revisions, shares, lock, client, clientShare>>
+Sign == \E d \in DecisionIds :
+        /\ decisions[d].status = "accepted"
+        /\ decisions' = [decisions EXCEPT ![d].status = "signed"]
+        /\ UNCHANGED <<quote, lost, revisions, shares, lock, client, clientShare>>
 
 \* decision.server.ts reopenDecision : accepted -> reopened, devis rendu au
 \* brouillon s'il était accepted, liens retirés.
-Reopen(d) ==
-    /\ lock = "none"
-    /\ decisions[d].status = "accepted"
-    /\ decisions' = [decisions EXCEPT ![d].status = "reopened"]
-    /\ quote' = IF quote = "accepted" THEN "draft" ELSE quote
-    /\ shares' = RevokeAll(FALSE)
-    /\ UNCHANGED <<lost, revisions, lock, client, clientShare>>
+Reopen == \E d \in DecisionIds :
+        /\ lock = "none"
+        /\ decisions[d].status = "accepted"
+        /\ decisions' = [decisions EXCEPT ![d].status = "reopened"]
+        /\ quote' = IF quote = "accepted" THEN "draft" ELSE quote
+        /\ shares' = RevokeAll(FALSE)
+        /\ UNCHANGED <<lost, revisions, lock, client, clientShare>>
 
 \* decision.server.ts cancelSignedDecision : sous le verrou du devis,
 \* signed -> cancelled, devis archivé, liens retirés.
-Cancel(d) ==
-    /\ lock = "none"
-    /\ decisions[d].status = "signed"
-    /\ decisions' = [decisions EXCEPT ![d].status = "cancelled"]
-    /\ quote' = "archived"
-    /\ shares' = RevokeAll(FALSE)
-    /\ UNCHANGED <<lost, revisions, lock, client, clientShare>>
+Cancel == \E d \in DecisionIds :
+        /\ lock = "none"
+        /\ decisions[d].status = "signed"
+        /\ decisions' = [decisions EXCEPT ![d].status = "cancelled"]
+        /\ quote' = "archived"
+        /\ shares' = RevokeAll(FALSE)
+        /\ UNCHANGED <<lost, revisions, lock, client, clientShare>>
 
 \* decision.server.ts markInvoiced : signed -> invoiced.
-Invoice(d) ==
-    /\ decisions[d].status = "signed"
-    /\ decisions' = [decisions EXCEPT ![d].status = "invoiced"]
-    /\ UNCHANGED <<quote, lost, revisions, shares, lock, client, clientShare>>
+Invoice == \E d \in DecisionIds :
+        /\ decisions[d].status = "signed"
+        /\ decisions' = [decisions EXCEPT ![d].status = "invoiced"]
+        /\ UNCHANGED <<quote, lost, revisions, shares, lock, client, clientShare>>
 
 \* Rangement (quotes.server.ts) : archiveQuote, trashQuote, unarchiveQuote et
 \* restoreTrashedQuote prennent le verrou du devis, relisent son statut et
 \* l'écrivent dans la même transaction.
-Shelve(op, withReason) ==
-    /\ lock = "none"
-    /\ CASE op = "archive" /\ quote \in {"draft", "accepted"} ->
-              /\ quote' = "archived"
-              \* canDeclareLoss : un motif seulement sur un brouillon.
-              /\ lost' = (withReason /\ quote = "draft")
-              /\ shares' = RevokeAll(FALSE)
-         [] op = "trash" /\ quote \in {"draft", "archived"} /\ ~withReason ->
-              /\ quote' = "deleted"
-              /\ UNCHANGED lost
-              /\ shares' = RevokeAll(FALSE)
-         \* businessStatus : une commande en cours garde le devis accepted.
-         [] op \in {"unarchive", "restore"} /\ ~withReason
-              /\ quote = IF op = "unarchive" THEN "archived" ELSE "deleted" ->
-              /\ quote' = IF LiveDecisions # {} THEN "accepted" ELSE "draft"
-              /\ lost' = FALSE
-              /\ UNCHANGED shares
-         [] OTHER -> FALSE
-    /\ UNCHANGED <<revisions, decisions, lock, client, clientShare>>
+Shelve == \E op \in {"archive", "trash", "unarchive", "restore"}, withReason \in BOOLEAN :
+        /\ lock = "none"
+        /\ CASE op = "archive" /\ quote \in {"draft", "accepted"} ->
+                  /\ quote' = "archived"
+                  \* canDeclareLoss : un motif seulement sur un brouillon.
+                  /\ lost' = (withReason /\ quote = "draft")
+                  /\ shares' = RevokeAll(FALSE)
+             [] op = "trash" /\ quote \in {"draft", "archived"} /\ ~withReason ->
+                  /\ quote' = "deleted"
+                  /\ UNCHANGED lost
+                  /\ shares' = RevokeAll(FALSE)
+             \* businessStatus : une commande en cours garde le devis accepted.
+             [] op \in {"unarchive", "restore"} /\ ~withReason
+                  /\ quote = IF op = "unarchive" THEN "archived" ELSE "deleted" ->
+                  /\ quote' = IF LiveDecisions # {} THEN "accepted" ELSE "draft"
+                  /\ lost' = FALSE
+                  /\ UNCHANGED shares
+             [] OTHER -> FALSE
+        /\ UNCHANGED <<revisions, decisions, lock, client, clientShare>>
 
 Next ==
     \/ Publish
     \/ CreateShare
     \/ RevokeShares
-    \/ \E s \in ShareIds : ClientLocks(s)
+    \/ ClientLocks
     \/ ClientCommits
     \/ OrderDirect
-    \/ \E d \in DecisionIds : Sign(d) \/ Reopen(d) \/ Cancel(d) \/ Invoice(d)
-    \/ \E op \in {"archive", "trash", "unarchive", "restore"}, r \in BOOLEAN :
-           Shelve(op, r)
+    \/ Sign
+    \/ Reopen
+    \/ Cancel
+    \/ Invoice
+    \/ Shelve
 
 Spec == Init /\ [][Next]_vars
 
