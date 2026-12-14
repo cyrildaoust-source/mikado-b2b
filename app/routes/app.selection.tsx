@@ -14,6 +14,7 @@ import {
 } from "../lib/selection";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { BrandLink } from "../components/catalog/BrandLink";
 
 // Constat 49 : comparer des variantes et demander des échantillons, sans
 // créer de devis. La sélection reste dans ce navigateur ; les prix suivent le
@@ -94,7 +95,7 @@ export default function Selection() {
                   <img src={sized(p.image, 400)} alt="" loading="lazy" />
                 )}
                 <div className="selection-body">
-                  <span className="muted">{p.vendor}</span>
+                  <BrandLink vendor={p.vendor} className="muted" />
                   <Link
                     to={`/app/catalogue/${p.productId}?variante=${p.variantId.split("/").pop()}`}
                   >

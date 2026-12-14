@@ -4109,4 +4109,8 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
     "De bijgevoegde QR-code vult de overschrijving vooraf in: scan hem met uw bankapp. Behoud de mededeling, ze koppelt uw betaling aan de bestelling.",
+  "À propos du produit":
+    "Over het product",
+  "par {designer}":
+    "door {designer}",
 };

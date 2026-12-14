@@ -54,7 +54,7 @@
   opacity: var(--opacite-0-45);
 }
 /* Vignette de marque : le logo sur fond blanc, ou le nom en capitales espacées
-   (même graphie que MIKADO PRO) tant qu'aucun logo n'est posé. */
+   tant qu'aucun logo n'est posé. */
 .brand-cover {
   display: grid;
   place-items: center;

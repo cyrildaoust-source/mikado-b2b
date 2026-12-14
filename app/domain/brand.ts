@@ -5,9 +5,6 @@
  */
 export const APP_NAME = "Mikado Pro";
 
-/** Logotype : le nom écrit en capitales dans le texte, jamais par le CSS (pas de text-transform). */
-export const WORDMARK = APP_NAME.toLocaleUpperCase("fr");
-
 /** Titre d'onglet : « Page · Mikado Pro ». */
 export const pageTitle = (page?: string) =>
   page ? `${page} · ${APP_NAME}` : APP_NAME;

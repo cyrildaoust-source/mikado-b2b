@@ -14,6 +14,7 @@ import {
   orderDay,
 } from "../components/orders/OrderControls";
 import { pageTitle } from "../domain/brand";
+import { BrandLink } from "../components/catalog/BrandLink";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];
 
@@ -132,7 +133,7 @@ export default function Orders() {
           brands.map(([vendor, rows]) => (
             <section key={vendor} className="list-card orders-group">
               <h2>
-                {vendor} <span className="muted">· {rows.length} projet{rows.length > 1 ? "s" : ""}</span>
+                <BrandLink vendor={vendor} /> <span className="muted">· {rows.length} projet{rows.length > 1 ? "s" : ""}</span>
               </h2>
               <ul className="orders-list">
                 {rows.map(({ p, b }) => (

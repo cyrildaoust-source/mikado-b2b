@@ -88,12 +88,6 @@ select {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.pro-nav.menu-open .nav-icon {
-  display: block;
-}
-.pro-nav.menu-open .pro-nav-links a {
-  gap: var(--espace-8);
-}
 @media (min-width: 1181px) {
   :root {
     --side: var(--taille-232);
@@ -611,14 +605,7 @@ s-badge[tone="warning"] {
   }
 }
 
-/* Fiche produit */
-.product-vendor {
-  font-size: var(--texte-12);
-  font-weight: var(--graisse-600);
-  letter-spacing: var(--approche-0-04em);
-  color: var(--ink-2);
-}
-.product-info h1 {
+/* Fiche produit */.product-info h1 {
   font-size: var(--texte-28);
 }
 .product-price {
@@ -661,21 +648,6 @@ s-badge[tone="warning"] {
     padding: 0;
     justify-content: center;
     width: var(--taille-36);
-  }
-  .pro-app:has(.quote-workspace) .pro-brand > span {
-    font-size: 0;
-  }
-  .pro-app:has(.quote-workspace) .pro-brand > span::before {
-    content: "M";
-    display: grid;
-    place-items: center;
-    width: var(--taille-32);
-    height: var(--taille-32);
-    border-radius: var(--rayon-8);
-    background: var(--ink);
-    color: var(--couleur-ffffff);
-    font-size: var(--texte-15);
-    font-weight: var(--graisse-700);
   }
   .pro-app:has(.quote-workspace) .pro-new-quote button {
     width: var(--taille-36);

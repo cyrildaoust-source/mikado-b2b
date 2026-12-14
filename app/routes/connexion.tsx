@@ -7,6 +7,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
@@ -15,7 +16,7 @@ import {
   safeNext,
   TooManyAttempts,
 } from "../services/auth.server";
-import { pageTitle, WORDMARK } from "../domain/brand";
+import { pageTitle } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
 import { secouer } from "../lib/mouvement";
 import { useEffect, useRef } from "react";
@@ -69,7 +70,9 @@ export default function Connexion() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <Form method="post" className="auth-card">
-        <p className="auth-brand">{WORDMARK}</p>
+        <p className="auth-brand">
+          <Logo />
+        </p>
         <h1>{t("Connexion")}</h1>
         <input type="hidden" name="next" value={next} />
         <div className="auth-fields" ref={fields}>

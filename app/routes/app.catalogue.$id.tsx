@@ -48,7 +48,8 @@ import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
 import { marquerChargee } from "../lib/mouvement";
-import { SpecsBlock } from "../components/catalog/Specs";
+import { ProductDetails, designerOf } from "../components/catalog/Specs";
+import { brandHref, categoryHref, designerHref } from "../domain/relations";
 import { FinishPicker } from "../components/catalog/FinishPicker";
 import { PriceCategoriesTable } from "../components/catalog/PriceCategories";
 import { Models3dBlock } from "../components/catalog/Models3d";
@@ -245,6 +246,10 @@ export default function Product() {
       { method: "post", preventScrollReset: true },
     );
   };
+  // Pages liées : marque, catégorie et designer (domain/relations.ts).
+  const rayon = { pieces: product.sparePart };
+  const category = product.productType ? categoryOfProduct(product) : "";
+  const designer = designerOf(product.specs);
   const [variantId, setVariantId] = useState(initial);
   const [qty, setQty] = useState(1);
   const variant =
@@ -380,17 +385,9 @@ export default function Product() {
           product.sparePart
             ? { label: "Pièces détachées", to: "/app/catalogue?rayon=pieces" }
             : { label: "Catalogue", to: "/app/catalogue" },
-          {
-            label: product.vendor,
-            to: `/app/catalogue?${product.sparePart ? "rayon=pieces&" : ""}marque=${encodeURIComponent(product.vendor)}`,
-          },
-          ...(product.productType
-            ? [
-                {
-                  label: categoryOfProduct(product),
-                  to: `/app/catalogue?${product.sparePart ? "rayon=pieces&" : ""}marque=${encodeURIComponent(product.vendor)}&famille=${encodeURIComponent(categoryOfProduct(product))}`,
-                },
-              ]
+          { label: product.vendor, to: brandHref(product.vendor, rayon) },
+          ...(category
+            ? [{ label: category, to: categoryHref(product.vendor, category, rayon) }]
             : []),
           { label: product.title },
         ]}
@@ -456,10 +453,20 @@ export default function Product() {
         </section>
         <section className="product-info">
           <div className="product-titles">
-            <span className="product-vendor">
-              {product.vendor}
-              {product.productType ? ` · ${product.productType}` : ""}
-            </span>
+            {/* Champs relationnels (Cyril, 14/12/2026) : la marque, la
+                catégorie et le designer ouvrent leur page, en plus du fil
+                d'Ariane. */}
+            <p className="product-relations">
+              <Link to={brandHref(product.vendor, rayon)} className="product-relation-brand">
+                {product.vendor}
+              </Link>
+              {category && (
+                <Link to={categoryHref(product.vendor, category, rayon)}>{category}</Link>
+              )}
+              {designer && (
+                <Link to={designerHref(designer)}>{tt("par {designer}", { designer })}</Link>
+              )}
+            </p>
             <h1>{tidy(product.title)}</h1>
           </div>
           {variant && (
@@ -691,18 +698,15 @@ export default function Product() {
           {product.models3d && (
             <Models3dBlock models={product.models3d} title={product.title} productId={product.numericId} />
           )}
-          {product.description && (
-            <div className="product-description">
-              {product.description.split(/\n+/).map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
-            </div>
-          )}
+          <ProductDetails
+            groups={product.specs}
+            description={product.description}
+            vendor={product.vendor}
+          />
           {variant?.sku && (
             <p className="product-ref">{tx("Référence {sku}", { sku: variant.sku })}</p>
           )}
         </section>
-        {product.specs.length > 0 && <SpecsBlock groups={product.specs} />}
         {panel && (
           <aside className="quote-panel" aria-label={tt("Devis ouvert")}>
             <header>

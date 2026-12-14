@@ -1,5 +1,4 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { SALES_TERMS_URL } from "../domain/legal";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
   Form,
@@ -32,10 +31,10 @@ import type { PriceView } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
-import { APP_NAME, WORDMARK } from "../domain/brand";
+import { APP_NAME } from "../domain/brand";
+import { Logo } from "../components/Logo";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
-import { LangSwitch } from "../components/LangSwitch";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -57,8 +56,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     view: c.embedded ? ("htva" as PriceView) : priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
     track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
-    // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
-    vat: process.env.SELLER_VAT || "",
   };
 }
 export default function App() {
@@ -69,12 +66,10 @@ export default function App() {
     user,
     canQuote,
     track,
-    vat,
     presentation,
   } = useLoaderData<typeof loader>();
   useActivity(track);
-  // Éditeur (mood board) : la page prend toute la place à côté du menu,
-  // sans pied de page.
+  // Éditeur (mood board) : la page prend toute la place à côté du menu.
   const editor = useMatches().some(
     (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
   );
@@ -97,7 +92,6 @@ export default function App() {
         />
       )}
       <Outlet />
-      {!editor && <ProFooter vat={vat} />}
       <FinishChooserHost />
     </div>
   );
@@ -135,26 +129,6 @@ function PresentationBar() {
         <button>{t("Quitter la présentation")}</button>
       </Form>
     </header>
-  );
-}
-
-/** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
- * application. Le détail est dans « Mon compte ». */
-function ProFooter({ vat }: { vat: string }) {
-  const { t } = useT();
-  return (
-    <footer className="pro-footer">
-      <span>
-        Mikado Deco · {t("Rue du Doyenné 75, 1180 Uccle")}{vat ? ` · ${t("TVA")} ${vat}` : ""}
-      </span>
-      <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
-      <a href="/conditions">{t("Conditions d'utilisation")}</a>
-      <a href="/mentions-legales">{t("Mentions légales")}</a>
-      <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
-        {t("Conditions de vente")}
-      </a>
-      <LangSwitch />
-    </footer>
   );
 }
 
@@ -509,7 +483,7 @@ function ProNav({
           title={t("Ouvrir le menu")}
           onClick={() => collapse(false)}
         >
-          <span className="mk-wordmark">{WORDMARK}</span>
+          <Logo compact />
         </button>
       ) : (
         <NavLink
@@ -518,7 +492,7 @@ function ProNav({
           className="pro-brand"
           aria-label={`${APP_NAME} : ${t("accueil")}`}
         >
-          <span className="mk-wordmark">{WORDMARK}</span>
+          <Logo />
         </NavLink>
       )}
       {!collapsed && (
@@ -690,7 +664,10 @@ function ProNav({
             <span className="nav-label">{tt("Parrainage")}</span>
           </NavLink>
         )}
-        {user && !admin && (
+        {/* Mon compte sur tous les comptes, Mikado Deco compris : la langue,
+            les conditions et les mentions légales y sont depuis que l'outil n'a
+            plus de pied de page (Cyril, 14/12/2026). */}
+        {user && (
           <>
             <NavLink
               to="/app/compte"
@@ -705,7 +682,7 @@ function ProNav({
               </svg>
               <span className="nav-label">{t("Mon compte")}</span>
             </NavLink>
-            {within("/app/compte", "/app/cabinet", "/app/pratique") && (
+            {!admin && within("/app/compte", "/app/cabinet", "/app/pratique") && (
               <NavSub aria-label={t("Mon compte")}>
                 <NavLink to="/app/compte" end className={() => (within("/app/compte") ? "active" : undefined)}>
                   {t("Profil")}
@@ -741,7 +718,7 @@ function ProNav({
         <AccountMenu
           user={user}
           demo={demo}
-          account={!!user && !admin}
+          account={!!user}
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />

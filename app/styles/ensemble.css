@@ -48,5 +48,11 @@
 @import "./langue.css";
 /* Problème à la livraison et devis perdu (14/12/2026). */
 @import "./suivi-apres-vente.css";
+/* Logo « Mikado. Pro » (14/12/2026). */
+@import "./logo.css";
+/* Fiche produit : liens vers les pages liées, volets, photo collante (14/12/2026). */
+@import "./fiche.css";
+/* Tiroir « Menu » et réglages sans pied de page (14/12/2026), avant les mouvements. */
+@import "./navigation.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

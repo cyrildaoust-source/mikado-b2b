@@ -618,7 +618,6 @@
   --interligne-1-5: 1.5;
   --interligne-1-55: 1.55;
   --interligne-1-6: 1.6;
-  --interligne-1-65: 1.65;
   --interligne-16: 16px;
   --interligne-18: 18px;
   --interligne-20: 20px;
@@ -626,7 +625,6 @@
   --interligne-30: 30px;
   --interligne-32: 32px;
   --interligne-34: 34px;
-  --interligne-40: 40px;
   /* Approche des lettres */
   --approche-moins-0-005em: -0.005em;
   --approche-moins-0-006em: -0.006em;
@@ -641,9 +639,7 @@
   --approche-0-03em: 0.03em;
   --approche-0-04em: 0.04em;
   --approche-0-06em: 0.06em;
-  --approche-0-1em: 0.1em;
   --approche-0-12em: 0.12em;
-  --approche-0-16em: 0.16em;
   --approche-0-18em: 0.18em;
   --approche-0-28em: 0.28em;
   /* Rayons */

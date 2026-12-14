@@ -7,6 +7,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import { isStandalone } from "../services/mode.server";
 import db from "../db.server";
 import { practicePending } from "../services/practice.server";
@@ -19,7 +20,7 @@ import {
   startSession,
 } from "../services/auth.server";
 import { MIKADO_CONTACT } from "../domain/seller";
-import { pageTitle, WORDMARK } from "../domain/brand";
+import { pageTitle } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
@@ -91,7 +92,9 @@ export default function Invitation() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <div className="auth-card">
-        <p className="auth-brand">{WORDMARK}</p>
+        <p className="auth-brand">
+          <Logo />
+        </p>
         {data.valid ? (
           <Form method="post" {...check.props}>
             <h1>{tx("Bienvenue {name}", { name: data.name })}</h1>

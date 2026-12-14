@@ -45,9 +45,6 @@
   font-size: var(--texte-14);
   letter-spacing: 0;
 }
-.pro-footer .lang-switch {
-  margin-left: var(--espace-4);
-}
 /* Pages publiques (connexion, inscription) : en haut à droite. */
 .lang-switch.lang-corner {
   position: absolute;

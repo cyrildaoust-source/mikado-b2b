@@ -1,9 +1,10 @@
 import { redirect } from "react-router";
+import { Logo } from "../components/Logo";
 import { SALES_TERMS_URL, TERMS_VERSION_LABEL } from "../domain/legal";
 import { isStandalone } from "../services/mode.server";
 import { isDemo } from "../services/context.server";
 import { RETENTION_MONTHS } from "../domain/activity";
-import { pageTitle, WORDMARK } from "../domain/brand";
+import { pageTitle } from "../domain/brand";
 
 /**
  * Conditions d'utilisation de l'outil pro, page publique : elle s'ouvre depuis
@@ -24,7 +25,9 @@ export default function Conditions() {
   return (
     <main className="auth-page terms-page">
       <article className="auth-card terms-card">
-        <p className="auth-brand">{WORDMARK}</p>
+        <p className="auth-brand">
+          <Logo />
+        </p>
         <h1>Conditions d'utilisation</h1>
         <p className="muted">Outil pro de Mikado Deco · version du {TERMS_VERSION_LABEL}</p>
 

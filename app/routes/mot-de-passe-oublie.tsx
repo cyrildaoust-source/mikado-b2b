@@ -6,13 +6,14 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
   currentUser,
   requestPasswordReset,
 } from "../services/auth.server";
-import { pageTitle, WORDMARK } from "../domain/brand";
+import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
@@ -47,7 +48,9 @@ export default function MotDePasseOublie() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <div className="auth-card">
-        <p className="auth-brand">{WORDMARK}</p>
+        <p className="auth-brand">
+          <Logo />
+        </p>
         {result?.sent ? (
           <>
             <h1>{t("Vérifiez vos e-mails")}</h1>

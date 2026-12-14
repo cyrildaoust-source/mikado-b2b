@@ -35,6 +35,7 @@ import { listStock, warmSamples } from "../services/sample-stock.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { BrandLink } from "../components/catalog/BrandLink";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
 // demande enregistrée, de la sélection au retour. L'architecte voit les
@@ -284,7 +285,9 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           <li key={i.id}>
             {i.image ? <img src={sized(i.image, 120)} alt="" loading="lazy" /> : <span className="thumb" />}
             <span>
-              <small className="muted">{i.vendor}</small>
+              <small className="muted">
+                <BrandLink vendor={i.vendor} />
+              </small>
               <Link to={`/app/catalogue/${i.productId.split("/").pop()}?variante=${i.variantId.split("/").pop()}`}>
                 {tidy(i.title)}
               </Link>

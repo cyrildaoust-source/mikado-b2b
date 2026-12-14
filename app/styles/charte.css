@@ -768,19 +768,7 @@ dialog.photo-viewer::backdrop {
   }
 }
 
-/* Caractéristiques : sous la photo et la fiche, sur toute la largeur. */
-.product-layout > .product-specs {
-  grid-column: 1 / -1;
-  gap: var(--espace-24);
-  margin-top: var(--espace-8);
-  padding-top: var(--espace-32);
-}
-@media (min-width: 701px) {
-  .product-layout.with-quote > .product-specs {
-    grid-column: 1 / 3;
-  }
-}
-/* Ordinateur et iPad paysage : le devis ouvert garde sa colonne à droite
+/* Caractéristiques : sous la photo et la fiche, sur toute la largeur. *//* Ordinateur et iPad paysage : le devis ouvert garde sa colonne à droite
    sur la hauteur de la fiche et des caractéristiques. */
 @media (min-width: 900px) and (orientation: landscape), (min-width: 1101px) {
   .product-layout.with-quote > .quote-panel {
@@ -788,66 +776,6 @@ dialog.photo-viewer::backdrop {
     grid-row: 1 / span 2;
   }
 }
-.spec-dims h3,
-.spec-docs h3,
-.spec-cards .spec-group h3 {
-  margin: 0 0 var(--espace-12);
-  color: var(--ink-3);
-  font-size: var(--texte-11);
-  font-weight: var(--graisse-500);
-}
-.spec-dims dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--taille-120), 1fr));
-  gap: var(--espace-8);
-  margin: 0;
-}
-.spec-dims dl > div {
-  display: grid;
-  gap: var(--espace-2);
-  padding: var(--espace-14) var(--espace-16);
-  border-radius: var(--radius-card);
-  background: var(--field, var(--couleur-f4f4f3));
-}
-.spec-dims dt {
-  color: var(--ink-2);
-  font-size: var(--texte-12);
-}
-.spec-dims dd {
-  margin: 0;
-  font-size: var(--texte-20);
-  font-weight: var(--graisse-500);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--approche-moins-0-01em);
-}
-.spec-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--taille-280), 1fr));
-  gap: var(--espace-12);
-  align-items: start;
-}
-.spec-cards .spec-group {
-  display: block;
-  padding: var(--espace-16) var(--espace-18) var(--espace-8);
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius-card);
-}
-.spec-cards .spec-group dl > div {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  padding: var(--espace-9) 0;
-}
-.spec-docs > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-8);
-}
-.spec-docs a.button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espace-4);
-  text-decoration: none;
-}
-
 /* Nom du projet : aligné sur le fil d'Ariane et les cartes (un retrait de
    -9 px datait d'un champ avec marge intérieure, retirée depuis). */
 .quote-title :is(input, textarea):not([type="checkbox"]) {
@@ -1028,10 +956,6 @@ dialog.photo-viewer::backdrop {
 .catalogue:has(.catalogue-dock) {
   padding-bottom: var(--espace-88);
 }
-.pro-app:has(.catalogue-dock) .pro-footer {
-  padding-bottom: var(--espace-88);
-}
-
 /* iPad : le message d'ajout passe avant le total. */
 @media (max-width: 1100px) {
   .catalogue-dock .dock-pick > summary {
@@ -1099,8 +1023,7 @@ dialog.photo-viewer::backdrop {
     min-width: 0;
     max-width: none;
   }
-  .catalogue:has(.catalogue-dock),
-  .pro-app:has(.catalogue-dock) .pro-footer {
+  .catalogue:has(.catalogue-dock) {
     padding-bottom: var(--espace-80);
   }
 }

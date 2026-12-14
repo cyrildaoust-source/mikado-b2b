@@ -3655,12 +3655,6 @@
       "role": ""
     },
     {
-      "variable": "--interligne-1-65",
-      "valeur": "1.65",
-      "groupe": "Interlignes",
-      "role": ""
-    },
-    {
       "variable": "--interligne-16",
       "valeur": "16px",
       "groupe": "Interlignes",
@@ -3699,12 +3693,6 @@
     {
       "variable": "--interligne-34",
       "valeur": "34px",
-      "groupe": "Interlignes",
-      "role": ""
-    },
-    {
-      "variable": "--interligne-40",
-      "valeur": "40px",
       "groupe": "Interlignes",
       "role": ""
     },
@@ -3787,20 +3775,8 @@
       "role": ""
     },
     {
-      "variable": "--approche-0-1em",
-      "valeur": "0.1em",
-      "groupe": "Approche des lettres",
-      "role": ""
-    },
-    {
       "variable": "--approche-0-12em",
       "valeur": "0.12em",
-      "groupe": "Approche des lettres",
-      "role": ""
-    },
-    {
-      "variable": "--approche-0-16em",
-      "valeur": "0.16em",
       "groupe": "Approche des lettres",
       "role": ""
     },

@@ -146,11 +146,6 @@
 
 /* Fiche produit, téléphone : trois dimensions sur deux colonnes laissaient
    « Hauteur totale » seule ; la dernière prend la rangée entière. */
-@media (max-width: 600px) {
-  .spec-dims dl > div:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
 
 /* Marques : la page était plus étroite (1240 px) que les autres (1280 px) ;
    titre et cartes ne s'alignaient pas sur la barre et les autres pages. */
@@ -335,8 +330,11 @@
 .pro-nav .nav-sub {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-1);
-  margin: var(--espace-1) 0 var(--espace-4);
+  /* Même pas que les rubriques, à toutes les largeurs : la marge de 4 px
+     sous les sous-pages écartait « Parrainage » plus que les autres entrées
+     (Cyril, 14/12/2026). */
+  gap: var(--espace-2);
+  margin: 0;
 }
 .pro-nav .pro-nav-links .nav-sub a {
   min-height: var(--taille-28);
@@ -468,27 +466,6 @@
     background: none;
     color: var(--ink);
     cursor: pointer;
-  }
-  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
-    display: flex;
-    align-items: center;
-    gap: var(--espace-8);
-    font-size: var(--texte-13);
-    letter-spacing: var(--approche-0-16em);
-  }
-  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark::before {
-    content: "M";
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: var(--taille-20);
-    height: var(--taille-20);
-    border-radius: var(--rayon-6);
-    background: var(--ink);
-    color: var(--couleur-ffffff);
-    font-size: var(--texte-12);
-    font-weight: var(--graisse-700);
-    letter-spacing: 0;
   }
   .pro-app .pro-nav.pro-nav .nav-collapse {
     position: absolute;
@@ -684,14 +661,6 @@
     margin: 0 0 var(--espace-16);
     padding: 0;
   }
-  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark {
-    gap: 0;
-    font-size: 0;
-    letter-spacing: 0;
-  }
-  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark::before {
-    font-size: var(--texte-12);
-  }
   .pro-app .pro-nav.is-collapsed .pro-new-quote button {
     justify-content: center;
     width: var(--taille-32);
@@ -808,59 +777,6 @@
   color: var(--ink, var(--couleur-202020));
 }
 
-/* Tablette et téléphone : le tiroir « Menu » prend l'allure de la barre
-   latérale de l'ordinateur (fond gris, page active sur blanc, sous-pages en
-   retrait), comme le tiroir de l'admin Shopify (Cyril, 07/12/2026). Il
-   apparaît sans glisser ; sur iPad il s'ouvre à gauche, à sa place. */
-@media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
-    gap: 0;
-    padding-top: var(--espace-10);
-    background: var(--ground);
-    border-bottom: 0;
-  }
-  .pro-nav.menu-open .pro-nav-links > a,
-  .pro-nav.menu-open .nav-sub a {
-    gap: var(--espace-8);
-    border-radius: var(--rayon-8);
-    background: none;
-    color: var(--ink);
-    font-size: var(--texte-14);
-    font-weight: var(--graisse-600);
-  }
-  .pro-nav.menu-open .nav-sub a {
-    padding-left: var(--espace-38);
-    color: var(--ink-2);
-    font-weight: var(--graisse-500);
-  }
-  .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-  .pro-nav.menu-open .nav-sub a:not(.active):hover {
-    background: var(--ground);
-  }
-  .pro-nav.menu-open .pro-nav-links > a.active,
-  .pro-nav.menu-open .nav-sub a.active {
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: var(--graisse-650);
-  }
-  .pro-nav.menu-open .nav-icon {
-    color: var(--ink-2);
-  }
-  .pro-nav.menu-open .pro-nav-account {
-    border-top-color: var(--line-strong);
-  }
-}
-@media (min-width: 701px) and (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
-    left: 0;
-    right: auto;
-    width: var(--taille-300);
-    height: calc(var(--taille-100svh) - var(--taille-64));
-    align-content: start;
-    border-left: 0;
-    border-right: var(--trait-1) solid var(--line-strong);
-  }
-}
 
 /* Menu du compte ouvert dans la barre latérale : les explications des prix
    passent à la ligne au lieu d'être coupées par la colonne de 240 px. */
@@ -1004,18 +920,6 @@
     margin-left: 0;
   }
 }
-/* Bas de page : l'adresse et les liens sur la même ligne de base (audit du
-   07/12/2026 : l'adresse était 3 px plus haut que les liens). */
-@media (min-width: 701px) {
-  .pro-footer {
-    align-items: center;
-  }
-  .pro-footer span {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--taille-24);
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* Audit du 07/12/2026, lot 1                                          */
@@ -1063,10 +967,6 @@
   .pro-app .pro-nav.pro-nav .pro-new-quote button {
     padding-left: var(--espace-12);
     padding-right: var(--espace-12);
-  }
-  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
-    font-size: var(--texte-13);
-    letter-spacing: var(--approche-0-1em);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-toggle {
     min-width: var(--taille-68);
@@ -1212,10 +1112,6 @@ html:has(dialog.photo-viewer[open]) {
   top: var(--espace-24);
   max-height: calc(var(--taille-100svh) - var(--taille-200));
 }
-/* Tiroir « Menu » ouvert : au-dessus de la barre du bas du catalogue. */
-.pro-app .pro-nav.menu-open {
-  z-index: var(--plan-70);
-}
 /* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
    les autres boutons bleus, au lieu de passer en blanc. */
 .pro-app a.button.primary:hover:not(.active, .is-active, [aria-current="page"]),
@@ -1237,7 +1133,7 @@ html:has(dialog.photo-viewer[open]) {
     max-height: min(var(--taille-52svh), var(--taille-360));
   }
 }
-/* Pied de page en bas du cadre quand la page est courte. */
+/* La page remplit au moins la hauteur de l'écran. */
 .pro-app {
   display: flex;
   flex-direction: column;
@@ -1246,10 +1142,6 @@ html:has(dialog.photo-viewer[open]) {
 .pro-app > main {
   flex: 1 0 auto;
   width: 100%;
-}
-.pro-app > .pro-footer {
-  width: 100%;
-  margin-top: auto;
 }
 .dash-stat > span {
   flex: 1 0 auto;
@@ -1345,17 +1237,6 @@ html:has(dialog.photo-viewer[open]) {
 .class-table .row-actions button.danger:not(.text-button):not(.primary) {
   border-color: var(--danger);
   color: var(--danger);
-}
-/* Pied de page : même largeur que le contenu de la page. */
-.pro-app > .pro-footer {
-  max-width: var(--taille-1280);
-}
-/* Pied de page sur tablette : l'adresse sur sa ligne, les liens ensemble
-   dessous (« Conditions de vente » passait seul à la ligne). */
-@media (min-width: 701px) and (max-width: 1000px) {
-  .pro-footer span {
-    flex-basis: 100%;
-  }
 }
 /* Activité : le fil et le parcours partent du même bord que les titres ;
    les en-têtes « Visites » et « Temps » au-dessus de leurs chiffres. */
@@ -1725,9 +1606,6 @@ button.mood-photo:not(:disabled) {
   margin-top: auto;
 }
 /* Fiche à 320 px : le bloc « Caractéristiques » reste dans la colonne. */
-.product-specs > * {
-  min-width: 0;
-}
 /* Fiche, bloc « Ajouter à » au doigt : mêmes hauteur et rayon partout. */
 @media (max-width: 1000px), (hover: none) {
   .product-add select,
@@ -1933,11 +1811,7 @@ button.mood-photo:not(:disabled) {
     margin-inline: 0;
     padding-inline: 0;
   }
-  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark::before {
-    margin: 0;
-  }
   .pro-app .pro-nav.is-collapsed .pro-brand,
-  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark,
   .pro-app .pro-nav.is-collapsed .account-menu > .account-link {
     display: flex;
     justify-content: center;
@@ -1980,12 +1854,6 @@ button.mood-photo:not(:disabled) {
 /* Fiche : les cartes de caractéristiques partent du même bord que les cartes
    de dimensions au-dessus (3 px d'écart), et celles d'une rangée ont la même
    hauteur. */
-.spec-cards .spec-group {
-  padding-inline: var(--espace-15);
-}
-.spec-cards {
-  align-items: stretch;
-}
 /* Volet « Devis ouvert » : « + Ajouter ici » finit au bord droit du volet. */
 .quote-panel-room .text-button {
   padding-right: 0;
@@ -2010,15 +1878,6 @@ button.mood-photo:not(:disabled) {
 @media (hover: none), (max-width: 1000px) {
   .invoice-tools form > label input[type="file"] {
     height: var(--taille-44);
-    min-height: var(--taille-44);
-  }
-}
-/* Tiroir « Menu » : les sous-liens (Marques, Sélection, À facturer) ont la
-   hauteur des autres entrées. */
-@media (max-width: 1180px) {
-  .pro-nav.menu-open .nav-sub a {
-    display: flex;
-    align-items: center;
     min-height: var(--taille-44);
   }
 }
@@ -2562,17 +2421,13 @@ label > .field-hint,
 .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover,
 .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
 .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
-.pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link,
-.pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-.pro-nav.menu-open .nav-sub a:not(.active):hover {
+.pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
   background: var(--couleur-181814-a5);
 }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
 .pro-app .pro-nav.pro-nav .nav-sub a.active,
 .pro-app .pro-nav.pro-nav .account-menu > .account-link.active,
-.pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active,
-.pro-nav.menu-open .pro-nav-links > a.active,
-.pro-nav.menu-open .nav-sub a.active {
+.pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active {
   background: var(--couleur-181814-a9);
   box-shadow: none;
 }

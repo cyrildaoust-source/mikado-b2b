@@ -8,6 +8,7 @@ import {
   type OrderLine,
 } from "../../domain/orders";
 import type { ProjectOrders } from "../../services/orders.server";
+import { BrandLink } from "../catalog/BrandLink";
 
 // Commandes par marque : Mikado Deco coche, l'architecte et le client lisent
 // (Cyril, 02/12/2026). Chaque clic part vers /app/suivi et s'affiche aussitôt.
@@ -302,7 +303,9 @@ export function ProjectOrdersPanel({
           return (
             <li key={b.vendor} className={`is-${step}`}>
               <div className="orders-brand">
-                <strong>{b.vendor}</strong>
+                <strong>
+                  <BrandLink vendor={b.vendor} />
+                </strong>
                 <BrandLines brand={b} quoteId={project.quoteId} editable={editable} />
                 {!(editable && step === "ordered") && <BrandSchedule brand={b} />}
               </div>

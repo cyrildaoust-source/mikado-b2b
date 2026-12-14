@@ -59,54 +59,14 @@ main .catalogue-pane .empty-state {
    fond, la carte la plus courte étirée et à moitié vide. Désormais : les
    dimensions dans une carte, séparées par un filet, et chaque groupe en
    carte pleine largeur, à la hauteur de son contenu. */
-.product-specs .spec-dims dl {
-  grid-template-columns: repeat(auto-fit, minmax(var(--taille-120), 1fr));
-  gap: 0;
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-}
-.product-specs .spec-dims dl > div {
-  padding: var(--espace-14) var(--espace-16);
-  border-radius: 0;
-  background: none;
-}
-.product-specs .spec-dims dl > div + div {
-  border-left: var(--trait-1) solid var(--line);
-}
-.product-specs .spec-cards {
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-.product-specs .spec-cards .spec-group {
-  padding: var(--espace-16) var(--espace-18) var(--espace-8);
-}
-@media (max-width: 700px) {
-  .product-specs .spec-dims dl {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .product-specs .spec-dims dl > div + div {
-    border-left: 0;
-  }
-  .product-specs .spec-dims dl > div:nth-child(even) {
-    border-left: var(--trait-1) solid var(--line);
-  }
-  .product-specs .spec-dims dl > div:nth-child(n + 3) {
-    border-top: var(--trait-1) solid var(--line);
-  }
-}
-
 /* ------------------------------------------------------------------ */
 /* 3. Libellés en casse normale                                        */
 /* ------------------------------------------------------------------ */
 /* Les intertitres et libellés en petites capitales espacées (QUANTITÉ,
    DIMENSIONS, DÉLAI HABITUEL, VOTRE ACCÈS…) passent en casse normale, comme
-   tous les autres libellés de l'outil. Le logo MIKADO PRO et les noms de
-   marque des vignettes gardent leurs capitales. */
+   tous les autres libellés de l'outil. Les noms de marque des vignettes
+   gardent leurs capitales. */
 .dash-tier-label,
-.spec-dims h3,
-.spec-docs h3,
-.spec-cards .spec-group h3,
 .quote-panel-room h3,
 .product-row label,
 .product-row .field-label,
@@ -117,9 +77,6 @@ main .catalogue-pane .empty-state {
   letter-spacing: 0;
 }
 .dash-tier-label,
-.spec-dims h3,
-.spec-docs h3,
-.spec-cards .spec-group h3,
 .quote-panel-room h3,
 .brand-label {
   color: var(--ink-2);
@@ -305,8 +262,7 @@ input[type="file"]::file-selector-button:hover {
 /* ------------------------------------------------------------------ */
 /* 12. Connexion : le logo de l'outil                                  */
 /* ------------------------------------------------------------------ */
-/* « Mikado Pro » en texte simple sur les pages de connexion ; dans l'outil,
-   le logo est le carré « M » et MIKADO PRO en capitales espacées. */
+/* Le logo « Mikado. Pro » (components/Logo.tsx), comme dans l'outil : logo.css. */
 .auth-card .auth-brand {
   display: flex;
   align-items: center;
@@ -315,21 +271,6 @@ input[type="file"]::file-selector-button:hover {
   color: var(--ink);
   font-size: var(--texte-13);
   font-weight: var(--graisse-600);
-  letter-spacing: var(--approche-0-16em);
-}
-.auth-card .auth-brand::before {
-  content: "M";
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--taille-20);
-  height: var(--taille-20);
-  border-radius: var(--rayon-6);
-  background: var(--ink);
-  color: var(--couleur-ffffff);
-  font-size: var(--texte-12);
-  font-weight: var(--graisse-700);
-  letter-spacing: 0;
 }
 
 /* iPad : « En stock » passait seul sur une deuxième ligne ; la recherche

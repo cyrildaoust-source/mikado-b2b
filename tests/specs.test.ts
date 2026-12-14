@@ -36,13 +36,14 @@ test("caractéristiques groupées, unités après la valeur, champs internes cac
     ["Dimensions", "Matériaux et finitions", "Informations", "Documents"],
   );
   assert.deepEqual(groups[0].specs, [
-    { label: "Largeur", value: "45,5 cm" },
-    { label: "Hauteur totale", value: "78 cm" },
+    { label: "Largeur", value: "45,5 cm", key: "custom.width_cm" },
+    { label: "Hauteur totale", value: "78 cm", key: "custom.height_cm" },
   ]);
   assert.deepEqual(groups[1].specs.map((s) => s.value), ["Chêne huilé", "Cuir"]);
   assert.deepEqual(groups[2].specs, [
-    { label: "Designer", value: "Hans J. Wegner" },
-    { label: "Empilable", value: "Oui" },
+    // La clé du métachamp suit la valeur : le designer devient un lien.
+    { label: "Designer", value: "Hans J. Wegner", key: "custom.designer" },
+    { label: "Empilable", value: "Oui", key: "custom.stackable" },
   ]);
   assert.equal(groups[3].specs[0].url, "https://example.com/a.pdf");
   const all = groups.flatMap((g) => g.specs.map((s) => s.label));
@@ -62,6 +63,7 @@ test("origine : la phrase la plus complète est gardée une seule fois", () => {
         {
           label: "Fabrication / Origine",
           value: "Fabriqué au Danemark / Édité par Carl Hansen & Søn",
+          key: "custom.origin",
         },
       ],
     },
