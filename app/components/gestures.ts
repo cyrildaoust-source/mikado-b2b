@@ -13,10 +13,14 @@ import { flushSync } from "react-dom";
  * `transform` de l'élément : aucun rendu React pendant le glissé.
  */
 
-/** Courbe des feuilles iOS (celle de Vaul) : très raide au départ. */
-export const SHEET_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+/**
+ * Courbes : les jetons de mouvement.css (--mvt-tiroir, la courbe des
+ * feuilles iOS ; --mvt-courbe, la sortie rapide). La valeur après la virgule
+ * ne sert que si la feuille n'est pas chargée.
+ */
+export const SHEET_EASE = "var(--mvt-tiroir, cubic-bezier(0.32, 0.72, 0, 1))";
 /** Retour rapide quand le geste n'a pas franchi le seuil. */
-export const SNAP_BACK = "200ms cubic-bezier(0.165, 0.84, 0.44, 1)";
+export const SNAP_BACK = "200ms var(--mvt-courbe, cubic-bezier(0.23, 1, 0.32, 1))";
 /** Au-delà d'une butée, l'élément suit le doigt à 20 % : résistance, pas mur. */
 export const ELASTIC = 0.2;
 /** Un balayage rapide vaut un geste long : 0,5 px/ms, soit 500 px/s. */
