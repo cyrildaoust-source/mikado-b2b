@@ -39,6 +39,7 @@ import {
   rememberQuote,
 } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
+import { requestModels3d } from "../services/models3d-request.server";
 import { presentation } from "../services/pro-price.server";
 import db from "../db.server";
 import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
@@ -131,6 +132,18 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (!product) return { error: "Ce produit n'est plus au catalogue." };
   const form = await readForm(request),
     target = String(form.get("quote") || "new");
+  if (form.get("intent") === "models3d") {
+    if (!c.user || c.demo) return { models3d: { ok: false, error: "mail" as const } };
+    return {
+      models3d: await requestModels3d({
+        user: c.user,
+        shop: c.shop,
+        product,
+        formats: form.getAll("format"),
+        note: form.get("note"),
+      }),
+    };
+  }
   if (target === "new" && !canCreateQuotes(c))
     return {
       ok: "",
@@ -676,7 +689,7 @@ export default function Product() {
             </div>
           )}
           {product.models3d && (
-            <Models3dBlock models={product.models3d} title={product.title} />
+            <Models3dBlock models={product.models3d} title={product.title} productId={product.numericId} />
           )}
           {product.description && (
             <div className="product-description">

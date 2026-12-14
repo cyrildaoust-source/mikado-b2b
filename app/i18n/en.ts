@@ -3902,6 +3902,24 @@ export const en: Record<string, string> = {
     "Quotes in your name, accepted online by your client",
   "Vous":
     "You",
+  "Demande envoyée. Nous vous envoyons les fichiers par e-mail.":
+    "Request sent. We will email you the files.",
+  "{vendor} ne publie pas de lien direct vers ses fichiers 3D. Demandez-nous ceux de {title} : nous vous les envoyons.":
+    "{vendor} does not publish direct links to its 3D files. Ask us for the {title} files and we will send them to you.",
+  "Formats souhaités":
+    "Formats wanted",
+  "Cochez au moins un format.":
+    "Tick at least one format.",
+  "Vous avez déjà envoyé vingt demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.":
+    "You have already sent twenty requests today. Write to shop@mikadodeco.be if it is urgent.",
+  "La demande n'est pas partie. Réessayez dans un instant.":
+    "The request was not sent. Try again in a moment.",
+  "Demander les fichiers 3D":
+    "Request the 3D files",
+  "Ouvrir dans pCon":
+    "Open in pCon",
+  "Catalogue {vendor} dans pCon.catalog : modèles configurables, téléchargeables avec un compte pCon gratuit. Cherchez « {title} ».":
+    "{vendor} catalogue in pCon.catalog: configurable models, downloadable with a free pCon account. Search for “{title}”.",
   "Lire la suite":
     "Read more",
   "En option, à ajouter si vous le souhaitez":

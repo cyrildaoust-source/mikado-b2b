@@ -3902,6 +3902,24 @@ export const nl: Record<string, string> = {
     "Offertes op uw naam, online aanvaard door uw klant",
   "Vous":
     "U",
+  "Demande envoyée. Nous vous envoyons les fichiers par e-mail.":
+    "Aanvraag verzonden. We mailen u de bestanden.",
+  "{vendor} ne publie pas de lien direct vers ses fichiers 3D. Demandez-nous ceux de {title} : nous vous les envoyons.":
+    "{vendor} publiceert geen rechtstreekse link naar zijn 3D-bestanden. Vraag ons die van {title}: wij sturen ze u.",
+  "Formats souhaités":
+    "Gewenste formaten",
+  "Cochez au moins un format.":
+    "Vink minstens één formaat aan.",
+  "Vous avez déjà envoyé vingt demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.":
+    "U hebt vandaag al twintig aanvragen verzonden. Schrijf naar shop@mikadodeco.be als het dringend is.",
+  "La demande n'est pas partie. Réessayez dans un instant.":
+    "De aanvraag is niet verzonden. Probeer het zo meteen opnieuw.",
+  "Demander les fichiers 3D":
+    "3D-bestanden aanvragen",
+  "Ouvrir dans pCon":
+    "Openen in pCon",
+  "Catalogue {vendor} dans pCon.catalog : modèles configurables, téléchargeables avec un compte pCon gratuit. Cherchez « {title} ».":
+    "Catalogus van {vendor} in pCon.catalog: configureerbare modellen, te downloaden met een gratis pCon-account. Zoek op ‘{title}’.",
   "Lire la suite":
     "Lees meer",
   "En option, à ajouter si vous le souhaitez":
