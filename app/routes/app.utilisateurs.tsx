@@ -5,9 +5,12 @@ import {
   Link,
   useActionData,
   useLoaderData,
+  useNavigation,
+  useSearchParams,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Modal } from "../components/quote/Modal";
 import { z } from "zod";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
@@ -20,8 +23,6 @@ import {
 import { readForm } from "../services/form.server";
 import { confirmIdentity } from "../services/identity.server";
 import { audit } from "../services/audit-log.server";
-import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/purge.server";
-import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
 import { officeMap } from "../services/office.server";
 import { loyaltyStatus, percent } from "../domain/dashboard";
@@ -104,8 +105,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
     classes,
     me: c.user?.id ?? null,
-    // Constat 46 : les effacements n'existent pas en production.
-    purge: purgeAllowed(),
   };
 }
 
@@ -128,13 +127,13 @@ const classInput = z.object({
   discount: z.coerce.number().min(0).max(100),
   threshold: z.coerce.number().min(0).max(100000000),
 });
-function readClass(form: FormData) {
+function readClass(form: FormData, suffix = "") {
   const raw = (k: string) =>
-    String(form.get(k) ?? "")
+    String(form.get(k + suffix) ?? "")
       .replace(/\s/g, "")
       .replace(",", ".");
   return classInput.safeParse({
-    name: form.get("name"),
+    name: form.get("name" + suffix),
     discount: raw("discount"),
     threshold: raw("threshold") || "0",
   });
@@ -144,7 +143,41 @@ export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
   const form = await readForm(request),
-    intent = String(form.get("intent"));
+    // Bouton « × » d'une ligne du tableau des statuts : il porte l'id à supprimer.
+    intent = form.get("delete") ? "class-delete" : String(form.get("intent"));
+  // Tableau des statuts : un seul « Enregistrer » pour toutes les lignes
+  // (audit du 14/12/2026, constat 17), et la ligne nouvelle si elle est remplie.
+  if (intent === "classes-save") {
+    const ids = form.getAll("cls").map(Number).filter(Number.isSafeInteger);
+    const rows = ids.map((id) => ({ id, parsed: readClass(form, `-${id}`) }));
+    const fresh = String(form.get("name-new") ?? "").trim() ? readClass(form, "-new") : null;
+    if (rows.some((r) => !r.parsed.success) || (fresh && !fresh.success))
+      return { error: "Vérifiez le nom, la remise (0 à 100 %) et le palier." };
+    const data = (p: z.infer<typeof classInput>) => ({
+      name: p.name,
+      discount: p.discount,
+      threshold: Math.round(p.threshold * 100),
+    });
+    const before = new Map(
+      (await db.architectClass.findMany({ where: { id: { in: ids } } })).map((k) => [k.id, k]),
+    );
+    let changed = 0;
+    for (const r of rows) {
+      const next = data(r.parsed.data!);
+      const was = before.get(r.id);
+      if (!was || (was.name === next.name && was.discount === next.discount && was.threshold === next.threshold))
+        continue;
+      await db.architectClass.update({ where: { id: r.id }, data: next });
+      await audit({ kind: "class.update", actor: c.actor, ref: r.id, detail: { discount: next.discount, threshold: next.threshold } });
+      changed += 1;
+    }
+    if (fresh?.success) {
+      const made = await db.architectClass.create({ data: data(fresh.data) });
+      await audit({ kind: "class.create", actor: c.actor, ref: made.id, detail: { discount: made.discount, threshold: made.threshold } });
+      return { ok: `Statut ${made.name} créé.` };
+    }
+    return { ok: changed ? "Statuts enregistrés." : "Rien n'a changé." };
+  }
   if (intent === "class-create" || intent === "class-update") {
     const parsed = readClass(form);
     if (!parsed.success)
@@ -169,7 +202,7 @@ export async function action({ request }: ActionFunctionArgs) {
       : { error: "Statut introuvable." };
   }
   if (intent === "class-delete") {
-    const id = Number(form.get("id"));
+    const id = Number(form.get("delete") || form.get("id"));
     if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
     const done = await db.architectClass.deleteMany({ where: { id } });
     if (done.count) await audit({ kind: "class.delete", actor: c.actor, ref: id });
@@ -178,34 +211,6 @@ export async function action({ request }: ActionFunctionArgs) {
           ok: "Statut supprimé. Ses architectes suivent maintenant leur chiffre.",
         }
       : { error: "Statut introuvable." };
-  }
-  if (intent === "purge-quotes") {
-    if (String(form.get("confirm") || "").trim().toUpperCase() !== PURGE_WORD)
-      return { error: `Recopiez ${PURGE_WORD} pour confirmer.` };
-    let n: number;
-    try {
-      n = await purgeQuotes(c.shop, c.actor);
-    } catch (e) {
-      if (e instanceof PurgeRefused) return { error: e.message };
-      throw e;
-    }
-    return {
-      ok: n
-        ? `${n} devis supprimé${n > 1 ? "s" : ""}. La numérotation repart à zéro.`
-        : "Il n'y avait aucun devis.",
-    };
-  }
-  if (intent === "reset") {
-    if (String(form.get("confirm") || "").trim().toUpperCase() !== RESET_WORD)
-      return { error: `Recopiez ${RESET_WORD} pour confirmer.` };
-    try {
-      const r = await resetPro(c.shop, c.actor);
-      return {
-        ok: `Effacé : ${r.quotes} devis${r.shopify ? ` (dont ${r.shopify} déjà passés en commande Shopify, qui restent dans Shopify)` : ""}, ${r.users} accès, ${r.firms} fiches bureau, ${r.requests} demandes d'accès. Il ne reste que le compte de l'équipe.`,
-      };
-    } catch (e) {
-      return { error: publicMessage(e, "reset") };
-    }
   }
   if (intent === "user-class") {
     const id = Number(form.get("id")),
@@ -330,179 +335,117 @@ export async function action({ request }: ActionFunctionArgs) {
   return { error: "Action inconnue." };
 }
 
+type Person = ReturnType<typeof useLoaderData<typeof loader>>["users"][number];
+
 export default function Users() {
-  const { users, me, classes, purge } = useLoaderData<typeof loader>();
+  const { users, me, classes } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const invite = useVerification();
-  // Le mot recopié ne reste pas dans le champ après l'envoi.
-  const purgeForm = useRef<HTMLFormElement>(null);
+  const navigation = useNavigation();
+  const [params] = useSearchParams();
+  // Inviter : fenêtre ouverte par le bouton, ou par ?inviter=1 (lien direct).
+  // Fermer ne navigue pas : le message et le lien d'invitation restent affichés.
+  const asked = params.get("inviter") === "1";
+  const [inviting, setOpen] = useState(asked);
   useEffect(() => {
-    if (result) purgeForm.current?.reset();
-  }, [result]);
-  // Le message (et le lien d'invitation) est en haut de page : on y revient
-  // après chaque action, sinon il reste hors de l'écran sur téléphone.
+    if (asked) setOpen(true);
+  }, [asked]);
+  const setInviting = (on: boolean) => {
+    setOpen(on);
+    if (!on && asked) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("inviter");
+      window.history.replaceState(window.history.state, "", url);
+    }
+  };
+  // Panneau d'une personne : ouvert par un clic, ou par #compte-12 (e-mails).
+  const [openId, setOpenId] = useState<number | null>(null);
+  useEffect(() => {
+    const m = /^#compte-(\d+)$/.exec(window.location.hash);
+    if (m) setOpenId(Number(m[1]));
+  }, []);
+  const person = users.find((u) => u.id === openId) ?? null;
+  // Une action envoyée : le panneau et l'invitation se ferment, le message
+  // (et le lien d'invitation) s'affiche en haut de page.
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (result) feedback.current?.scrollIntoView({ block: "center" });
+    if (!result) return;
+    if ("ok" in result) {
+      setOpenId(null);
+      if (inviting) setInviting(false);
+    }
+    feedback.current?.scrollIntoView({ block: "center" });
   }, [result]);
+  const busy = navigation.state !== "idle";
   return (
-    <main className="workspace">
+    <main className="workspace users-page">
       <header className="list-header">
         <div>
           <h1>Accès</h1>
-          <p>Les personnes qui peuvent ouvrir l'outil pro.</p>
         </div>
+        <button type="button" className="primary" onClick={() => setInviting(true)}>
+          Inviter
+        </button>
       </header>
       <div ref={feedback}>
-      {result && "error" in result && (
-        <p role="alert" className="error">
-          {result.error}
-        </p>
-      )}
-      {result && "ok" in result && (
-        <div role="status" className="success">
-          <p>{result.ok}</p>
-          {"link" in result && result.link && (
-            <>
-              <p>
-                Envoyez-lui ce lien vous-même (e-mail ou WhatsApp). Il sert une
-                seule fois, pendant 7 jours, pour choisir son mot de passe :
-              </p>
-              <div className="invite-link">
-                <input
-                  readOnly
-                  aria-label="Lien d'invitation"
-                  value={result.link}
-                  onFocus={(e) => e.target.select()}
-                />
-                <CopyButton text={result.link} />
-              </div>
-            </>
-          )}
-        </div>
-      )}
+        {result && "error" in result && !inviting && !person && (
+          <p role="alert" className="error">
+            {result.error}
+          </p>
+        )}
+        {result && "ok" in result && (
+          <div role="status" className="success">
+            <p>{result.ok}</p>
+            {"link" in result && result.link && (
+              <>
+                <p>Lien à envoyer vous-même, valable 7 jours, une seule fois :</p>
+                <div className="invite-link">
+                  <input
+                    readOnly
+                    aria-label="Lien d'invitation"
+                    value={result.link}
+                    onFocus={(e) => e.target.select()}
+                  />
+                  <CopyButton text={result.link} />
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
       <div className="list-card">
         {users.length > 0 ? (
-          <table className="quote-table user-table">
+          <table className="lt-table user-list">
             <thead>
               <tr>
-                <th>Personne</th>
-                <th>Rôle</th>
-                <th>État</th>
-                <th>
-                  <span className="visually-hidden">Actions</span>
-                </th>
+                <th scope="col">Personne</th>
+                <th scope="col">Type</th>
+                <th scope="col">État</th>
               </tr>
             </thead>
             <tbody>
               {users.map((u) => (
                 <tr key={u.id} id={`compte-${u.id}`} className={u.active ? undefined : "is-off"}>
-                  <td>
-                    <span className="user-name">
-                      {u.name}
-                      {u.id === me && <span className="muted"> · vous</span>}
+                  <td className="lt-main">
+                    <button
+                      type="button"
+                      className="lt-person"
+                      aria-haspopup="dialog"
+                      onClick={() => setOpenId(u.id)}
+                    >
+                      <span className="lt-title">
+                        {u.name}
+                        {u.id === me && <span className="muted"> · vous</span>}
+                      </span>
+                      <small className="lt-wrap">{u.email}</small>
+                    </button>
+                  </td>
+                  <td data-label="Type">{kindLabel(u)}</td>
+                  <td data-label="État">
+                    <span className="lt-status">
+                      <UserState user={u} />
+                      {u.toVerify && <s-badge tone="warning">Bureau à vérifier</s-badge>}
+                      {u.welcomeFailed && <s-badge tone="critical">E-mail du lien non parti</s-badge>}
                     </span>
-                    <small>{u.email}</small>
-                    {u.profession && <small>{u.profession}</small>}
-                    {u.officeOf && (
-                      <small className="muted">Bureau de {u.officeOf}</small>
-                    )}
-                  </td>
-                  <td>
-                    {u.role === "admin" ? (
-                      "Administrateur"
-                    ) : u.house ? (
-                      "Compte Mikado Studio"
-                    ) : (
-                      <>
-                        Architecte
-                        <small>
-                          <Link to={`/app/cabinet?compte=${u.id}`}>
-                            Fiche bureau
-                          </Link>
-                        </small>
-                        <small>
-                          <Link to={`/app/pratique?compte=${u.id}`}>
-                            {u.practiceDone ? "Pratique" : "Pratique (pas remplie)"}
-                          </Link>
-                        </small>
-                      </>
-                    )}
-                  </td>
-                  <td>
-                    <UserState user={u} />
-                    {u.toVerify && (
-                      <s-badge tone="warning">Bureau à vérifier</s-badge>
-                    )}
-                    {u.welcomeFailed && (
-                      <s-badge tone="critical">E-mail du lien non parti</s-badge>
-                    )}
-                  </td>
-                  <td className="row-actions">
-                    {(u.active || u.id !== me) && (
-                      <Form method="post">
-                        <input type="hidden" name="id" value={u.id} />
-                        {u.toVerify && u.active && (
-                          <button
-                            name="intent"
-                            value="verify"
-                            onClick={(e) => {
-                              if (
-                                !window.confirm(
-                                  `Confirmer que ${u.name} agit pour ce bureau ? Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
-                          >
-                            Confirmer le bureau
-                          </button>
-                        )}
-                        {u.active && (
-                          <button name="intent" value="invite">
-                            Nouveau lien
-                          </button>
-                        )}
-                        {u.role !== "admin" && u.active && (
-                          <button
-                            name="intent"
-                            value="kind"
-                            onClick={(e) => {
-                              if (
-                                !window.confirm(
-                                  u.house
-                                    ? `Passer ${u.name} en accès architecte ? Ses prochains devis seront facturés au bureau, avec sa remise pro.`
-                                    : `Passer ${u.name} en compte Mikado Studio ? Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
-                          >
-                            {u.house ? "Passer en architecte" : "Passer en compte Mikado Studio"}
-                          </button>
-                        )}
-                        {u.id !== me && (
-                          <button
-                            name="intent"
-                            value="toggle"
-                            className={u.active ? "danger" : undefined}
-                            onClick={(e) => {
-                              // Retrait immédiat : on demande confirmation.
-                              if (
-                                u.active &&
-                                !window.confirm(
-                                  `Retirer l'accès de ${u.name} ? Ses devis sont conservés et l'accès peut être rouvert.`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
-                          >
-                            {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
-                          </button>
-                        )}
-                      </Form>
-                    )}
                   </td>
                 </tr>
               ))}
@@ -510,126 +453,246 @@ export default function Users() {
           </table>
         ) : (
           <div className="empty-state">
-            <h2>Aucun accès pour l'instant</h2>
-            <p>Ajoutez une première personne ci-dessous.</p>
+            <h2>Aucun accès</h2>
+            <button type="button" className="primary" onClick={() => setInviting(true)}>
+              Inviter
+            </button>
           </div>
         )}
       </div>
-      <div className="list-card">
-        {/* La clé vide le formulaire une fois l'accès créé. */}
-        <Form method="post" className="user-form" key={users.length} {...invite.props}>
-          <h2>Ajouter une personne</h2>
-          <p className="muted form-consigne">
-            Prénom, nom et adresse e-mail sont obligatoires. La personne
-            complète le reste en ouvrant son invitation.
-          </p>
-          <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
-            <input
-              name="firstName"
-              required
-              maxLength={70}
-              autoComplete="off"
-              data-requis="Indiquez le prénom."
-            />
-          </Champ>
-          <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
-            <input
-              name="lastName"
-              required
-              maxLength={70}
-              autoComplete="off"
-              data-requis="Indiquez le nom."
-            />
-          </Champ>
-          <Champ
-            label="Adresse e-mail professionnelle"
-            requis
-            erreur={invite.erreurs.email}
-            aide="Exemple : nom@cabinet.be. Le lien d'invitation est lié à cette adresse."
-          >
-            <input
-              name="email"
-              type="email"
-              inputMode="email"
-              required
-              maxLength={250}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              pattern={EMAIL_PATTERN}
-              data-requis="Indiquez l'adresse e-mail, comme nom@cabinet.be."
-              data-format={EMAIL_MESSAGE}
-            />
-          </Champ>
-          <Champ label="Type d'accès">
-            <select name="kind" defaultValue="architect">
-              <option value="architect">Architecte</option>
-              <option value="house">
-                Compte Mikado Studio (devis communs à l'équipe, facturés au client)
-              </option>
-            </select>
-          </Champ>
-          <button className="primary" name="intent" value="create">
-            Créer l'accès
-          </button>
-          <p className="user-form-help">
-            L'architecte voit ses propres devis et démarre au palier ouvert dès
-            l'inscription (chiffre 0 €). Les comptes Mikado Studio sont l'équipe
-            de Mikado Deco : ils voient et contresignent les devis les uns des
-            autres. Utilisez une autre adresse que celle du compte admin. Un lien d'invitation est créé, à envoyer vous-même.
-          </p>
-        </Form>
-      </div>
-      <Classes
-        classes={classes}
-        architects={users.filter((u) => u.role !== "admin" && !u.house && u.active)}
-      />
-      {purge && (
-        <>
-          <section className="list-card danger-card" aria-labelledby="purge-title">
-            <h2 id="purge-title">Vider tous les devis</h2>
-            <p className="muted">
-              Supprime définitivement tous les devis, de tous les architectes, avec
-              leurs versions, liens client, acceptations et mood boards. Les
-              commandes déjà créées dans Shopify ne sont pas touchées. À faire une
-              seule fois, avant le lancement.
-            </p>
-            <Form method="post" className="danger-form" ref={purgeForm}>
-              <label>
-                Recopiez {PURGE_WORD} pour confirmer
-                <input name="confirm" autoComplete="off" required />
-              </label>
-              <button className="danger" name="intent" value="purge-quotes">
-                Supprimer tous les devis
-              </button>
-            </Form>
-          </section>
-          <section className="list-card danger-card" aria-labelledby="reset-title">
-            <h2 id="reset-title">Repartir de zéro</h2>
-            <p className="muted">
-              Supprime définitivement tous les devis et tous les accès, sauf le
-              compte de l'équipe Mikado Deco : architectes, comptes Mikado Studio,
-              collègues, fiches bureau, invitations et demandes d'accès. Shopify
-              n'est pas touché. Téléchargez d'abord la sauvegarde.
-            </p>
-            <p>
-              <a className="button" href="/app/utilisateurs/sauvegarde" download>
-                Télécharger la sauvegarde
-              </a>
-            </p>
-            <Form method="post" className="danger-form">
-              <label>
-                Recopiez {RESET_WORD} pour confirmer
-                <input name="confirm" autoComplete="off" required />
-              </label>
-              <button className="danger" name="intent" value="reset">
-                Tout effacer sauf l'équipe
-              </button>
-            </Form>
-          </section>
-        </>
+      <Classes classes={classes} architects={users.filter((u) => u.role !== "admin" && !u.house && u.active)} />
+      <p className="lt-foot">
+        <Link to="/app/reglages">Réglages</Link>
+      </p>
+      {inviting && (
+        <InviteDialog
+          error={result && "error" in result ? result.error : undefined}
+          busy={busy}
+          onClose={() => setInviting(false)}
+        />
+      )}
+      {person && (
+        <PersonPanel
+          u={person}
+          me={me}
+          busy={busy}
+          error={result && "error" in result ? result.error : undefined}
+          onClose={() => setOpenId(null)}
+        />
       )}
     </main>
+  );
+}
+
+const kindLabel = (u: { role: string; house: boolean }) =>
+  u.role === "admin" ? "Administrateur" : u.house ? "Mikado Studio" : "Architecte";
+
+/** Inviter une personne (constat 17) : prénom, nom, e-mail et type. */
+function InviteDialog({ error, busy, onClose }: { error?: string; busy: boolean; onClose: () => void }) {
+  const invite = useVerification();
+  return (
+    <Modal title="Inviter" onClose={onClose}>
+      <Form method="post" className="lt-form" {...invite.props}>
+        <div className="name-pair">
+          <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
+            <input name="firstName" required maxLength={70} autoComplete="off" data-requis="Indiquez le prénom." />
+          </Champ>
+          <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
+            <input name="lastName" required maxLength={70} autoComplete="off" data-requis="Indiquez le nom." />
+          </Champ>
+        </div>
+        <Champ label="E-mail pro" requis erreur={invite.erreurs.email}>
+          <input
+            name="email"
+            type="email"
+            inputMode="email"
+            required
+            maxLength={250}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="nom@cabinet.be"
+            title="Le lien d'invitation est lié à cette adresse. Pas celle du compte admin."
+            pattern={EMAIL_PATTERN}
+            data-requis="Indiquez l'adresse e-mail, comme nom@cabinet.be."
+            data-format={EMAIL_MESSAGE}
+          />
+        </Champ>
+        <Champ label="Type">
+          <select
+            name="kind"
+            defaultValue="architect"
+            title="Architecte : ses devis, remise selon son statut. Mikado Studio : l'équipe, devis communs facturés au client."
+          >
+            <option value="architect">Architecte</option>
+            <option value="house">Mikado Studio</option>
+          </select>
+        </Champ>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        <div className="modal-actions">
+          <span className="muted">Lien à envoyer vous-même.</span>
+          <button type="button" onClick={onClose}>
+            Annuler
+          </button>
+          <button className="primary" name="intent" value="create" disabled={busy}>
+            Créer l'accès
+          </button>
+        </div>
+      </Form>
+    </Modal>
+  );
+}
+
+/** Fiche d'une personne : statut, liens, actions dans un menu « … ». */
+function PersonPanel({
+  u,
+  me,
+  busy,
+  error,
+  onClose,
+}: {
+  u: Person;
+  me: number | null;
+  busy: boolean;
+  error?: string;
+  onClose: () => void;
+}) {
+  const architect = u.role !== "admin" && !u.house;
+  const canAct = u.active || u.id !== me;
+  return (
+    <Modal title={u.name} onClose={onClose} className="lt-panel">
+      <dl className="lt-facts">
+        <div>
+          <dt>E-mail</dt>
+          <dd className="lt-wrap">{u.email}</dd>
+        </div>
+        <div>
+          <dt>Type</dt>
+          <dd>{kindLabel(u)}</dd>
+        </div>
+        {u.profession && (
+          <div>
+            <dt>Profession</dt>
+            <dd>{u.profession}</dd>
+          </div>
+        )}
+        {u.officeOf && (
+          <div>
+            <dt>Bureau</dt>
+            <dd>de {u.officeOf}</dd>
+          </div>
+        )}
+        <div>
+          <dt>État</dt>
+          <dd className="lt-status">
+            <UserState user={u} />
+            {u.toVerify && <s-badge tone="warning">Bureau à vérifier</s-badge>}
+            {u.welcomeFailed && <s-badge tone="critical">E-mail du lien non parti</s-badge>}
+          </dd>
+        </div>
+        {architect && (
+          <div>
+            <dt>Statut</dt>
+            <dd>
+              {u.current ? `${u.current.name} · ${percent(u.current.discount)}` : "Aucun"}
+              <small> · {money(u.volume)} HTVA sur 12 mois</small>
+            </dd>
+          </div>
+        )}
+      </dl>
+      {architect && (
+        <p className="lt-links">
+          <Link className="button" to={`/app/cabinet?compte=${u.id}`}>
+            Fiche bureau
+          </Link>
+          <Link className="button" to={`/app/pratique?compte=${u.id}`}>
+            {u.practiceDone ? "Pratique" : "Pratique : vide"}
+          </Link>
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {canAct && (
+        <Form method="post" className="lt-panel-actions">
+          <input type="hidden" name="id" value={u.id} />
+          <details className="lt-menu">
+            <summary aria-label="Actions" title="Actions">
+              …
+            </summary>
+            <div>
+              {u.toVerify && u.active && (
+                <button
+                  name="intent"
+                  value="verify"
+                  disabled={busy}
+                  onClick={(e) => {
+                    if (
+                      !window.confirm(
+                        `Confirmer que ${u.name} agit pour ce bureau ? Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).`,
+                      )
+                    )
+                      e.preventDefault();
+                  }}
+                >
+                  Confirmer le bureau
+                </button>
+              )}
+              {u.active && (
+                <button name="intent" value="invite" disabled={busy} title="Les liens précédents ne fonctionneront plus.">
+                  Nouveau lien
+                </button>
+              )}
+              {u.role !== "admin" && u.active && (
+                <button
+                  name="intent"
+                  value="kind"
+                  disabled={busy}
+                  onClick={(e) => {
+                    if (
+                      !window.confirm(
+                        u.house
+                          ? `Passer ${u.name} en accès architecte ? Ses prochains devis seront facturés au bureau, avec sa remise pro.`
+                          : `Passer ${u.name} en compte Mikado Studio ? Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.`,
+                      )
+                    )
+                      e.preventDefault();
+                  }}
+                >
+                  {u.house ? "Passer en architecte" : "Passer en Mikado Studio"}
+                </button>
+              )}
+              {u.id !== me && (
+                <button
+                  name="intent"
+                  value="toggle"
+                  disabled={busy}
+                  className={u.active ? "danger" : undefined}
+                  onClick={(e) => {
+                    // Retrait immédiat : on demande confirmation.
+                    if (
+                      u.active &&
+                      !window.confirm(
+                        `Retirer l'accès de ${u.name} ? Ses devis sont conservés et l'accès peut être rouvert.`,
+                      )
+                    )
+                      e.preventDefault();
+                  }}
+                >
+                  {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
+                </button>
+              )}
+            </div>
+          </details>
+        </Form>
+      )}
+    </Modal>
   );
 }
 
@@ -702,166 +765,137 @@ function Classes({
   }[];
 }) {
   const euros = (c: number) => String(Math.round(c / 100));
+  const busy = useNavigation().state !== "idle";
   return (
     <>
       <section className="list-card class-card" aria-labelledby="classes-title">
         <div className="class-head">
-          <h2 id="classes-title">Statuts et remises</h2>
-          <p>
-            Chaque architecte voit sa remise et la suivante sur son accueil. Son
-            statut est le plus haut entre celui choisi plus bas et celui que
-            son chiffre ouvre : la marchandise que Mikado Deco lui facture au
-            prix pro HTVA, hors livraison, sur les 12 derniers mois.
-          </p>
+          <h2
+            id="classes-title"
+            title="Statut = le plus haut entre le choix manuel et le chiffre pro HTVA sur 12 mois (hors livraison). Chaque architecte voit sa remise et la suivante."
+          >
+            Statuts et remises
+          </h2>
         </div>
-        <table className="class-table">
-          <thead>
-            <tr>
-              <th>Statut</th>
-              <th>Remise (%)</th>
-              <th>Palier, € HTVA sur 12 mois</th>
-              <th>
-                <span className="visually-hidden">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {classes.map((k) => (
-              <tr key={k.id}>
-                <td data-label="Statut">
-                  <input
-                    form={`class-${k.id}`}
-                    name="name"
-                    defaultValue={k.name}
-                    required
-                    maxLength={60}
-                    aria-label="Nom du statut"
-                  />
-                </td>
-                <td data-label="Remise (%)">
-                  <input
-                    form={`class-${k.id}`}
-                    name="discount"
-                    defaultValue={String(k.discount).replace(".", ",")}
-                    inputMode="decimal"
-                    required
-                    aria-label="Remise en pour cent"
-                  />
-                </td>
-                <td data-label="Palier, € HTVA sur 12 mois">
-                  <input
-                    form={`class-${k.id}`}
-                    name="threshold"
-                    defaultValue={euros(k.threshold)}
-                    inputMode="numeric"
-                    aria-label="Palier en euros HTVA"
-                  />
-                </td>
-                <td className="row-actions">
-                  <Form method="post" id={`class-${k.id}`}>
-                    <input type="hidden" name="id" value={k.id} />
-                    <button name="intent" value="class-update">
-                      Enregistrer
-                    </button>
+        {/* Un seul formulaire : toutes les lignes s'enregistrent ensemble. */}
+        <Form method="post" className="class-form" key={classes.map((k) => `${k.id}:${k.name}:${k.discount}:${k.threshold}`).join("|")}>
+          <input type="hidden" name="intent" value="classes-save" />
+          <table className="lt-table class-edit">
+            <thead>
+              <tr>
+                <th scope="col">Statut</th>
+                <th scope="col">Remise %</th>
+                <th scope="col" title="Chiffre pro HTVA sur 12 mois, hors livraison">
+                  Palier 12 mois (€)
+                </th>
+                <th scope="col">
+                  <span className="visually-hidden">Supprimer</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {classes.map((k) => (
+                <tr key={k.id}>
+                  <td data-label="Statut">
+                    <input type="hidden" name="cls" value={k.id} />
+                    <input name={`name-${k.id}`} defaultValue={k.name} required maxLength={60} aria-label="Nom du statut" />
+                  </td>
+                  <td data-label="Remise %">
+                    <input
+                      name={`discount-${k.id}`}
+                      defaultValue={String(k.discount).replace(".", ",")}
+                      inputMode="decimal"
+                      required
+                      aria-label={`Remise de ${k.name}, en pour cent`}
+                    />
+                  </td>
+                  <td data-label="Palier 12 mois (€)">
+                    <input
+                      name={`threshold-${k.id}`}
+                      defaultValue={euros(k.threshold)}
+                      inputMode="numeric"
+                      aria-label={`Palier de ${k.name}, en euros HTVA`}
+                    />
+                  </td>
+                  <td className="lt-end">
                     <button
-                      name="intent"
-                      value="class-delete"
-                      className="danger"
+                      name="delete"
+                      value={k.id}
+                      formNoValidate
+                      className="lt-icon danger"
+                      aria-label={`Supprimer ${k.name}`}
+                      title={`Supprimer ${k.name}`}
+                      disabled={busy}
                       onClick={(e) => {
-                        if (
-                          !window.confirm(
-                            `Supprimer le statut ${k.name} ? Ses architectes suivront leur chiffre.`,
-                          )
-                        )
+                        if (!window.confirm(`Supprimer le statut ${k.name} ? Ses architectes suivront leur chiffre.`))
                           e.preventDefault();
                       }}
                     >
-                      Supprimer
+                      ×
                     </button>
-                  </Form>
+                  </td>
+                </tr>
+              ))}
+              <tr className="class-new">
+                <td data-label="Nouveau">
+                  <input name="name-new" maxLength={60} placeholder={classes.length ? "Nouveau statut" : "Ex. Bronze"} aria-label="Nom du nouveau statut" />
                 </td>
+                <td data-label="Remise %">
+                  <input name="discount-new" inputMode="decimal" placeholder="Ex. 5" aria-label="Remise du nouveau statut, en pour cent" />
+                </td>
+                <td data-label="Palier 12 mois (€)">
+                  <input name="threshold-new" inputMode="numeric" placeholder="0 = dès l'inscription" aria-label="Palier du nouveau statut, en euros HTVA" />
+                </td>
+                <td />
               </tr>
-            ))}
-            <tr className="class-new" key={`new-${classes.length}`}>
-              <td data-label="Nouveau statut">
-                <input
-                  form="class-new"
-                  name="name"
-                  required
-                  maxLength={60}
-                  placeholder={
-                    classes.length ? "Nouveau statut" : "Ex. Bronze"
-                  }
-                  aria-label="Nom du nouveau statut"
-                />
-              </td>
-              <td data-label="Remise (%)">
-                <input
-                  form="class-new"
-                  name="discount"
-                  inputMode="decimal"
-                  required
-                  placeholder="Ex. 5"
-                  aria-label="Remise du nouveau statut, en pour cent"
-                />
-              </td>
-              <td data-label="Palier, € HTVA sur 12 mois">
-                <input
-                  form="class-new"
-                  name="threshold"
-                  inputMode="numeric"
-                  placeholder="0 = dès l'inscription"
-                  aria-label="Palier du nouveau statut, en euros HTVA"
-                />
-              </td>
-              <td className="row-actions">
-                <Form method="post" id="class-new">
-                  <button
-                    className="primary"
-                    name="intent"
-                    value="class-create"
-                  >
-                    Ajouter
-                  </button>
-                </Form>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+          <div className="class-save">
+            <button className="primary" disabled={busy}>
+              Enregistrer
+            </button>
+          </div>
+        </Form>
       </section>
       {classes.length > 0 && architects.length > 0 && (
         <section className="list-card class-card" aria-labelledby="class-users">
           <div className="class-head">
             <h2 id="class-users">Statut des architectes</h2>
           </div>
-          <table className="class-table">
+          <table className="lt-table">
             <thead>
               <tr>
-                <th>Architecte</th>
-                <th>Chiffre 12 mois</th>
-                <th>Statut choisi</th>
-                <th>Remise actuelle</th>
+                <th scope="col">Architecte</th>
+                <th scope="col" className="lt-num">Chiffre 12 mois</th>
+                <th scope="col" title="Le statut le plus haut l'emporte : ce minimum ou celui du chiffre.">
+                  Statut minimum
+                </th>
+                <th scope="col">Remise actuelle</th>
               </tr>
             </thead>
             <tbody>
               {architects.map((u) => (
                 <tr key={u.id}>
-                  <td data-label="Architecte">{u.name}</td>
-                  <td data-label="Chiffre 12 mois">{money(u.volume)} HTVA</td>
-                  <td data-label="Statut choisi">
+                  <td className="lt-main">
+                    <span className="lt-title">{u.name}</span>
+                  </td>
+                  <td data-label="Chiffre 12 mois" className="lt-num">
+                    {money(u.volume)} HTVA
+                  </td>
+                  <td data-label="Statut minimum">
                     <Form method="post" className="class-pick">
                       <input type="hidden" name="id" value={u.id} />
                       <input type="hidden" name="intent" value="user-class" />
                       <select
                         name="classId"
                         defaultValue={u.classId ?? ""}
-                        aria-label={`Statut de ${u.name}`}
+                        aria-label={`Statut minimum de ${u.name}`}
                         onChange={(e) => e.currentTarget.form?.requestSubmit()}
                       >
-                        <option value="">Selon le chiffre</option>
+                        <option value="">Auto</option>
                         {classes.map((k) => (
                           <option key={k.id} value={k.id}>
-                            {k.name} au minimum
+                            {k.name}
                           </option>
                         ))}
                       </select>
@@ -879,9 +913,7 @@ function Classes({
                       <span className="muted">Aucune</span>
                     )}
                     {u.guarantee && (
-                      <small className="class-guarantee">
-                        Garantie jusqu'au {shortDate(u.guarantee.until)}
-                      </small>
+                      <small className="class-guarantee">Garantie jusqu'au {shortDate(u.guarantee.until)}</small>
                     )}
                   </td>
                 </tr>
