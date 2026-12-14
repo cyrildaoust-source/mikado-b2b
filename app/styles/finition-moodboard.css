@@ -537,7 +537,7 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 }
 .library-field span {
   font-size: var(--t-small, var(--texte-13));
-  color: var(--muted, var(--couleur-5f5d58));
+  color: var(--couleur-5f5d58);
 }
 .library-pick {
   position: relative;
@@ -612,7 +612,7 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 }
 .mood-material .mood-material-colour {
   margin-top: var(--espace-moins-2);
-  color: var(--muted, var(--couleur-5f5d58));
+  color: var(--couleur-5f5d58);
 }
 .library-field-wide {
   flex: 1 1 var(--taille-360);

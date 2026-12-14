@@ -56,7 +56,6 @@ import {
   money,
   lineTotal,
   fiscalTotals,
-  paymentText,
   type QuoteState,
   clientNames,
   withClientNames,
@@ -162,7 +161,6 @@ export default function Editor({
   actor,
   result,
   billingMode,
-  odooUrl,
   share = null,
   decision = null,
   signPreview = null,
@@ -972,7 +970,7 @@ export default function Editor({
             {section.groups.length === 0 && (
               <button
                 type="button"
-                className="text-button lot-remove"
+                className="text-button"
                 onClick={() =>
                   change(
                     {
@@ -1084,7 +1082,7 @@ export default function Editor({
                 </div>
               ))}
               {optionsOf(s, g.id).map((e) => (
-                <div className="drag-row option-line" key={e.id}>
+                <div className="drag-row" key={e.id}>
                   <ProductRow
                     priceLocked={!admin}
                     line={e}
@@ -1516,7 +1514,7 @@ export default function Editor({
         )}
         {/* Constat 50 : les choix retenus en tableau, pour le poseur ou le bureau. */}
         {!presenting && (
-          <p className="sheet-links">
+          <p>
             {tx("Bordereau des choix retenus (CSV) : {lien} · {lien1}", { lien: <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
               {tt("chantier, sans prix")}
             </a>, lien1: <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
@@ -1676,7 +1674,6 @@ export default function Editor({
       )}
       <header className="quote-header">
         <div>
-          <div className="eyebrow">{q.number}</div>
           <h1 className="quote-title">
             <TitreChamp
               aria-label={tt("Nom du projet")}

@@ -105,12 +105,6 @@
 .pq-welcome-head {
   margin: var(--espace-8) 0 var(--espace-24);
 }
-.pq-welcome-head > .pq-kicker {
-  margin: 0 0 var(--espace-6);
-  color: var(--mikado);
-  font-size: var(--texte-13);
-  font-weight: var(--graisse-600);
-}
 .pq-welcome-head > h1 {
   margin: 0 0 var(--espace-10);
 }

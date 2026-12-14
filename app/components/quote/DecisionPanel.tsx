@@ -72,7 +72,7 @@ export function DecisionPanel({
         </span>
       </div>
       {(d.termsAccepted || d.firmOrder) && (
-        <p className="muted decision-consents">
+        <p className="muted">
           {[
             d.termsAccepted && "Conditions générales de vente acceptées",
             d.firmOrder && "commande ferme confirmée",
@@ -220,7 +220,7 @@ export function DecisionPanel({
         </p>
       )}
       {d.status === "invoiced" && (
-        <div className="decision-invoice">
+        <div>
           <p className={d.paidAt ? "success" : undefined}>
             {tx("{v1} Facture {v2} émise par Mikado Deco le {v3}{v4}.", { v1: d.paidAt ? (
               <strong>{tx("Payé le {v1}.", { v1: when(d.paidAt) })}</strong>

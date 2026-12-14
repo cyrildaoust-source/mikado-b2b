@@ -85,7 +85,6 @@
   line-height: var(--interligne-1-35);
   letter-spacing: var(--approche-0-18em);
   text-align: center;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .brand-body {
@@ -140,8 +139,6 @@
   color: var(--ink-2);
   font-size: var(--texte-11);
   font-weight: var(--graisse-500);
-  letter-spacing: var(--approche-0-08em);
-  text-transform: uppercase;
 }
 .brand-lead strong {
   font-weight: var(--graisse-500);

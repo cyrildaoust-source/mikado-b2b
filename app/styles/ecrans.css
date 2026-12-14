@@ -744,10 +744,6 @@
 /* Boutons et champs : des rectangles aux coins de 8 px, comme la page active du
    menu, plus des pilules (Cyril, 07/12/2026). Les ronds (+, ×, pastilles)
    gardent leur forme : ils ne passent pas par ces variables. */
-:root {
-  --pill: var(--rayon-8);
-  --radius-pill: var(--rayon-8);
-}
 
 /* Fiche produit, bloc « Ajouter à » : « Créer un devis avec ce produit » ne se
    coupait pas et poussait la colonne hors de l'écran (48 px sur iPad portrait,
@@ -894,11 +890,11 @@
   gap: var(--espace-6);
   max-width: 100%;
 }
-.price-view-kicker {
+.price-view-label {
   color: var(--ink-3);
   font-weight: var(--graisse-400);
 }
-.price-view-kicker::after {
+.price-view-label::after {
   content: " :";
 }
 .price-view-current {
@@ -2257,20 +2253,6 @@ button.catalogue-sheet {
 /* ---- Contraste (Cyril, 07/12/2026 : « pas assez de contraste ») ----
    Même direction artistique, valeurs plus franches : textes secondaires plus
    foncés, filets et cadres visibles, fond du menu plus soutenu, bleu plus net. */
-:root,
-body,
-.pro-app {
-  --ground: var(--couleur-ecece8);
-  --line: var(--couleur-dcdcd7);
-  --line-strong: var(--couleur-c6c6c0);
-  --line-hover: var(--couleur-a3a39c);
-  --ink: var(--couleur-0d0d0d);
-  --ink-2: var(--couleur-3f3f3b);
-  --ink-3: var(--couleur-55554f);
-  --mikado: var(--couleur-1640a6);
-  --mikado-hover: var(--couleur-10327f);
-  --mikado-soft: var(--couleur-e6ecfa);
-}
 /* Champs : un cadre visible autour du fond gris. */
 .pro-app main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 .pro-app main select,
@@ -2729,8 +2711,6 @@ label > .field-hint,
   color: var(--ink-3);
   font-size: var(--texte-11);
   font-weight: var(--graisse-600);
-  letter-spacing: var(--approche-0-06em);
-  text-transform: uppercase;
 }
 .brand-picker-list .picker-find + .picker-group {
   margin-top: var(--espace-4);
@@ -2752,9 +2732,6 @@ label > .field-hint,
    « Boutons et champs : des rectangles aux coins de 8 px »). Les champs
    gardaient 10 px : un champ et le bouton posé à côté n'avaient pas le même
    coin (« Rechercher », « Comparer », « Enregistrer » sous la marge). */
-:root {
-  --radius-field: var(--rayon-8);
-}
 
 /* Accueil et Activité : les quatre compteurs avaient 12 px de coin, la carte
    du statut juste au-dessus 14 px. Une carte, un seul coin. */

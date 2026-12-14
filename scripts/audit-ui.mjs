@@ -157,7 +157,7 @@ function inspect(CHARTE) {
       if (!n.textContent.trim() || !el || !visible(el)) continue;
       if (el.closest("svg, option, script, style, noscript")) continue;
       // Planche du mood board : une image à l'échelle, ses textes suivent sa taille.
-      if (el.closest(".mood-canvas")) continue;
+      if (el.closest("[data-planche]")) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       for (const r of range.getClientRects()) {
@@ -212,7 +212,7 @@ function inspect(CHARTE) {
       if (["absolute", "fixed", "sticky"].includes(cs.position)) return;
     }
   };
-  for (const { r, c, el } of texts) if (inView(c)) overflowFrame(c, el, el);
+  for (const { c, el } of texts) if (inView(c)) overflowFrame(c, el, el);
   for (const e of controls) {
     const r = e.getBoundingClientRect();
     if (inView(r) && !["absolute", "fixed"].includes(styleOf(e).position)) overflowFrame(clipped(r, e.parentElement), e, e);
@@ -418,7 +418,7 @@ function inspect(CHARTE) {
 
   /* ---------------- rythme et cadres ---------------- */
   {
-    const all = [...document.querySelectorAll("body *")].filter((e) => !e.closest("svg, .mood-canvas, option, script, style") && visible(e));
+    const all = [...document.querySelectorAll("body *")].filter((e) => !e.closest("svg, [data-planche], option, script, style") && visible(e));
     const px = (v) => Math.round(parseFloat(v) * 100) / 100 || 0;
     const kw = (e, prop) => { try { return String(e.computedStyleMap().get(prop)); } catch { return ""; } };
     const kidsOf = (e) => [...e.children].filter((k) => visible(k) && !["absolute", "fixed"].includes(styleOf(k).position));
@@ -487,7 +487,7 @@ function inspect(CHARTE) {
     }
     // Pas de grand bloc plein, sombre ou coloré : la couleur va à l'état et à l'action.
     for (const e of all) {
-      if (e.matches("button, a, input, select, textarea, summary, img, picture, video, canvas") || e.closest("button, a, summary, .mood-canvas")) continue;
+      if (e.matches("button, a, input, select, textarea, summary, img, picture, video, canvas") || e.closest("button, a, summary, [data-planche]")) continue;
       const r = e.getBoundingClientRect();
       if (r.width < 240 || r.height < 100 || !inView(r)) continue;
       const m = styleOf(e).backgroundColor.match(/[\d.]+/g)?.map(Number);

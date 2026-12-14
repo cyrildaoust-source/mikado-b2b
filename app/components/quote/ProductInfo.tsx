@@ -103,7 +103,7 @@ export function ProductInfo({
           {line.name !== (info?.title || line.name) && (
             <p className="product-summary-name">{line.name}</p>
           )}
-          <dl className="product-summary-facts">
+          <dl>
             {info?.finish && (
               <div>
                 <dt>{t("Finition")}</dt>

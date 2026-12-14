@@ -202,7 +202,7 @@ export function PresentationsModal({
             {model.options
               .filter((k) => BOOLEANS.includes(k))
               .map((k) => (
-                <label key={k} className="checkbox">
+                <label key={k}>
                   <input
                     type="checkbox"
                     checked={Boolean(o[k])}

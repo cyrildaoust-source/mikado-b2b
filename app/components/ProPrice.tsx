@@ -47,7 +47,7 @@ export function CataloguePrice({
   const shown = viewPrice(cents, usePriceView(), useProPricing());
   return (
     <span className={`shown-price ${className}`}>
-      <span className="shown-price-amount">
+      <span>
         {from ? t("dès ") : ""}
         {money(shown.cents)}
       </span>

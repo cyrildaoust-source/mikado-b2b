@@ -427,7 +427,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       setUploading(chosen.length > 1 ? `Envoi des photos ${n + 1}/${chosen.length}…` : "Envoi de la photo…");
       try {
         const file = await shrink(raw);
-        if (!acceptedType(file.name) || !/^image\//.test(file.type || "image/"))
+        if (!acceptedType(file.name) || !(file.type || "image/").startsWith("image/"))
           throw Error(`« ${file.name} » n'est pas une photo lisible (JPEG, PNG ou WebP).`);
         if (file.size > FILE_MAX_BYTES) throw Error(`« ${file.name} » dépasse 4 Mo.`);
         const f = await uploadOne(file);
@@ -566,11 +566,11 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             onClick={() => setSize(n)}
           >
             {tool === "text" ? (
-              <span className="cn-size-letter" style={{ fontSize: 11 + n * 4 }}>
+              <span className="cn-size-letter" style={{ fontSize: `calc(var(--texte-11) + ${n} * var(--taille-4))` }}>
                 A
               </span>
             ) : (
-              <span className="cn-size-dot" style={{ width: 4 + n * 4, height: 4 + n * 4 }} />
+              <span className="cn-size-dot" style={{ width: `calc(var(--taille-4) * ${n + 1})`, height: `calc(var(--taille-4) * ${n + 1})` }} />
             )}
           </button>
         ))}
@@ -607,7 +607,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           <span className="cn-status-label">{statusText}</span>
         </span>
         {status.kind === "conflict" && (
-          <button type="button" className="button compact" onClick={() => location.reload()}>
+          <button type="button" className="button" onClick={() => location.reload()}>
             {tt("Recharger")}
           </button>
         )}
@@ -789,7 +789,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
               )}
             />
             <footer className="cn-page-foot">
-              <span className="cn-page-number">
+              <span>
                 {tx("Page {v1} / {length}", { v1: n + 1, length: pages.length })}
               </span>
               <details className="action-menu cn-page-menu">
@@ -839,7 +839,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           <div className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby="cn-files-title">
             <header>
               <h2 id="cn-files-title">{tt("Documents joints")}</h2>
-              <button type="button" className="button compact" onClick={() => setPanel("")}>
+              <button type="button" className="button" onClick={() => setPanel("")}>
                 {tt("Fermer")}
               </button>
             </header>
@@ -853,7 +853,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
                       {f.name}
                     </a>
                     <span className="cn-doc-size">{formatSize(f.size)}</span>
-                    <button type="button" className="button compact" onClick={() => removeFile(f.id)}>
+                    <button type="button" className="button" onClick={() => removeFile(f.id)}>
                       {tt("Retirer")}
                     </button>
                   </li>
@@ -899,7 +899,7 @@ function AttachDialog({
       <div className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby="cn-attach-title">
         <header>
           <h2 id="cn-attach-title">{t("Rattacher à un projet")}</h2>
-          <button type="button" className="button compact" onClick={onClose}>
+          <button type="button" className="button" onClick={onClose}>
             {t("Fermer")}
           </button>
         </header>

@@ -55,12 +55,6 @@ img {
 .muted {
   color: var(--soft);
 }
-.eyebrow {
-  font-size: var(--texte-9pt);
-  letter-spacing: var(--approche-0-16em);
-  text-transform: uppercase;
-  color: var(--soft);
-}
 
 /* ------------------------------------------------------------------ */
 /* Couverture : page entière, sans marge                               */
@@ -213,8 +207,6 @@ img {
 }
 .cover-meta dt {
   font-size: var(--texte-7pt);
-  letter-spacing: var(--approche-0-14em);
-  text-transform: uppercase;
   color: var(--faint);
   margin-bottom: var(--espace-1mm);
 }
@@ -284,8 +276,6 @@ img {
   letter-spacing: var(--approche-0-06em);
 }
 .deck-room-budget small:first-child {
-  text-transform: uppercase;
-  letter-spacing: var(--approche-0-14em);
   margin-right: var(--espace-1mm);
 }
 .deck-room-budget strong {
@@ -382,8 +372,6 @@ img {
 }
 .deck-product-brand {
   font-size: var(--texte-7pt);
-  letter-spacing: var(--approche-0-14em);
-  text-transform: uppercase;
   color: var(--soft);
 }
 .deck-product h3 {
@@ -549,8 +537,6 @@ img {
 .sheet-head dt,
 .sheet-info h3 {
   font-size: var(--texte-6-5pt);
-  letter-spacing: var(--approche-0-14em);
-  text-transform: uppercase;
   color: var(--faint);
   font-weight: var(--graisse-400);
 }
@@ -611,8 +597,6 @@ img {
 }
 .sheet th {
   font-size: var(--texte-6-5pt);
-  letter-spacing: var(--approche-0-12em);
-  text-transform: uppercase;
   color: var(--faint);
   font-weight: var(--graisse-400);
   text-align: left;

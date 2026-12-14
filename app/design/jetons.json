@@ -43,8 +43,8 @@
       "role": ""
     },
     {
-      "variable": "--couleur-1a1b25",
-      "valeur": "#1a1b25",
+      "variable": "--couleur-1a1a1a",
+      "valeur": "#1a1a1a",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -79,6 +79,12 @@
       "role": ""
     },
     {
+      "variable": "--couleur-1d1d1f",
+      "valeur": "#1d1d1f",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-2b2b2b",
       "valeur": "#2b2b2b",
       "groupe": "Couleurs",
@@ -87,6 +93,18 @@
     {
       "variable": "--couleur-2b2e31",
       "valeur": "#2b2e31",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-2e6b3a",
+      "valeur": "#2e6b3a",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-2f2f2f",
+      "valeur": "#2f2f2f",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -121,20 +139,50 @@
       "role": ""
     },
     {
+      "variable": "--couleur-3e4a3e",
+      "valeur": "#3e4a3e",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-3e4247",
+      "valeur": "#3e4247",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-3f3f3b",
       "valeur": "#3f3f3b",
       "groupe": "Couleurs",
       "role": ""
     },
     {
-      "variable": "--couleur-5d5d5a",
-      "valeur": "#5d5d5a",
+      "variable": "--couleur-4a4d52",
+      "valeur": "#4a4d52",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-4b5b6b",
+      "valeur": "#4b5b6b",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-5a6e7d",
+      "valeur": "#5a6e7d",
       "groupe": "Couleurs",
       "role": ""
     },
     {
       "variable": "--couleur-5f5d58",
       "valeur": "#5f5d58",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-6b5b4b",
+      "valeur": "#6b5b4b",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -163,12 +211,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-6c7688",
-      "valeur": "#6c7688",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-6e5f46-a5",
       "valeur": "rgba(110, 95, 70, 0.05)",
       "groupe": "Couleurs",
@@ -189,6 +231,18 @@
     {
       "variable": "--couleur-6f6f6c",
       "valeur": "rgb(111, 111, 108)",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-6f7d72",
+      "valeur": "#6f7d72",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-7d6e5a",
+      "valeur": "#7d6e5a",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -247,8 +301,14 @@
       "role": ""
     },
     {
-      "variable": "--couleur-8a5312",
-      "valeur": "#8a5312",
+      "variable": "--couleur-8a7f70",
+      "valeur": "#8a7f70",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-8a8577",
+      "valeur": "#8a8577",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -265,6 +325,12 @@
       "role": ""
     },
     {
+      "variable": "--couleur-8fe3a0",
+      "valeur": "#8fe3a0",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-9a5b00",
       "valeur": "#9a5b00",
       "groupe": "Couleurs",
@@ -277,8 +343,20 @@
       "role": ""
     },
     {
+      "variable": "--couleur-9aa39a",
+      "valeur": "#9aa39a",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-9c7650",
       "valeur": "#9c7650",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-9cc9ff",
+      "valeur": "#9cc9ff",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -373,6 +451,12 @@
       "role": ""
     },
     {
+      "variable": "--couleur-16181a-a8",
+      "valeur": "rgba(22, 24, 26, 0.08)",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-16181a-a35",
       "valeur": "rgba(22, 24, 26, 0.35)",
       "groupe": "Couleurs",
@@ -391,14 +475,14 @@
       "role": ""
     },
     {
-      "variable": "--couleur-30313d",
-      "valeur": "#30313d",
+      "variable": "--couleur-55554f",
+      "valeur": "#55554f",
       "groupe": "Couleurs",
       "role": ""
     },
     {
-      "variable": "--couleur-55554f",
-      "valeur": "#55554f",
+      "variable": "--couleur-55606b",
+      "valeur": "#55606b",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -421,6 +505,12 @@
       "role": ""
     },
     {
+      "variable": "--couleur-142666",
+      "valeur": "#142666",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-181814-a5",
       "valeur": "rgba(24, 24, 20, 0.05)",
       "groupe": "Couleurs",
@@ -435,12 +525,6 @@
     {
       "variable": "--couleur-202020",
       "valeur": "#202020",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-217005",
-      "valeur": "#217005",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -493,12 +577,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-596171",
-      "valeur": "#596171",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-616161",
       "valeur": "#616161",
       "groupe": "Couleurs",
@@ -513,12 +591,6 @@
     {
       "variable": "--couleur-686865",
       "valeur": "#686865",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-737069",
-      "valeur": "#737069",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -559,14 +631,14 @@
       "role": ""
     },
     {
-      "variable": "--couleur-a33a2b",
-      "valeur": "#a33a2b",
+      "variable": "--couleur-a45b00",
+      "valeur": "#a45b00",
       "groupe": "Couleurs",
       "role": ""
     },
     {
-      "variable": "--couleur-a45b00",
-      "valeur": "#a45b00",
+      "variable": "--couleur-a89f91",
+      "valeur": "#a89f91",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -607,6 +679,18 @@
       "role": ""
     },
     {
+      "variable": "--couleur-b08a3e",
+      "valeur": "#b08a3e",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-b9a68a",
+      "valeur": "#b9a68a",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-b9ad9b",
       "valeur": "#b9ad9b",
       "groupe": "Couleurs",
@@ -621,12 +705,6 @@
     {
       "variable": "--couleur-b9b9b5",
       "valeur": "#b9b9b5",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-b9c2cc",
-      "valeur": "#b9c2cc",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -649,12 +727,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-c4c0b8",
-      "valeur": "#c4c0b8",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-c6c6c0",
       "valeur": "#c6c6c0",
       "groupe": "Couleurs",
@@ -667,8 +739,26 @@
       "role": ""
     },
     {
+      "variable": "--couleur-c8b9a6",
+      "valeur": "#c8b9a6",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-c9a865",
       "valeur": "#c9a865",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-c9b27a",
+      "valeur": "#c9b27a",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-c9b79c",
+      "valeur": "#c9b79c",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -769,12 +859,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-d8dee4",
-      "valeur": "#d8dee4",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-d9d4cb",
       "valeur": "#d9d4cb",
       "groupe": "Couleurs",
@@ -783,6 +867,12 @@
     {
       "variable": "--couleur-d9d9d6",
       "valeur": "#d9d9d6",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-d9d9d9",
+      "valeur": "#d9d9d9",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -913,14 +1003,14 @@
       "role": ""
     },
     {
-      "variable": "--couleur-e6e4df",
-      "valeur": "#e6e4df",
+      "variable": "--couleur-e6e6e3",
+      "valeur": "#e6e6e3",
       "groupe": "Couleurs",
       "role": ""
     },
     {
-      "variable": "--couleur-e6e6e3",
-      "valeur": "#e6e6e3",
+      "variable": "--couleur-e6e6e4",
+      "valeur": "#e6e6e4",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -961,6 +1051,12 @@
       "role": ""
     },
     {
+      "variable": "--couleur-e9e3d8",
+      "valeur": "#e9e3d8",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-e9e5de",
       "valeur": "#e9e5de",
       "groupe": "Couleurs",
@@ -979,18 +1075,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-e9f2fc",
-      "valeur": "#e9f2fc",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-eaf7e4",
-      "valeur": "#eaf7e4",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-ebe1d0",
       "valeur": "#ebe1d0",
       "groupe": "Couleurs",
@@ -1005,12 +1089,6 @@
     {
       "variable": "--couleur-ebe8e2",
       "valeur": "#ebe8e2",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-ebeef1",
-      "valeur": "#ebeef1",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1177,24 +1255,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-f6f1e9",
-      "valeur": "#f6f1e9",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-f6f2ec",
-      "valeur": "#f6f2ec",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-f6f6f5",
-      "valeur": "#f6f6f5",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-f6f6f6",
       "valeur": "#f6f6f6",
       "groupe": "Couleurs",
@@ -1231,32 +1291,14 @@
       "role": ""
     },
     {
-      "variable": "--couleur-fafaf8",
-      "valeur": "#fafaf8",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-fafafa",
       "valeur": "#fafafa",
       "groupe": "Couleurs",
       "role": ""
     },
     {
-      "variable": "--couleur-fbf1ef",
-      "valeur": "#fbf1ef",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-fbf3e4",
       "valeur": "#fbf3e4",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-fdeef2",
-      "valeur": "#fdeef2",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1279,8 +1321,20 @@
       "role": ""
     },
     {
+      "variable": "--couleur-ff9ecb",
+      "valeur": "#ff9ecb",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-ffb4ab",
       "valeur": "#ffb4ab",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-ffd84d",
+      "valeur": "#ffd84d",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1819,6 +1873,12 @@
       "role": ""
     },
     {
+      "variable": "--espace-18mm",
+      "valeur": "18mm",
+      "groupe": "Espacements",
+      "role": ""
+    },
+    {
       "variable": "--espace-18",
       "valeur": "18px",
       "groupe": "Espacements",
@@ -1923,6 +1983,12 @@
     {
       "variable": "--espace-48",
       "valeur": "48px",
+      "groupe": "Espacements",
+      "role": ""
+    },
+    {
+      "variable": "--espace-55",
+      "valeur": "55px",
       "groupe": "Espacements",
       "role": ""
     },
@@ -2379,6 +2445,12 @@
     {
       "variable": "--taille-46",
       "valeur": "46px",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
+      "variable": "--taille-46vw",
+      "valeur": "46vw",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -2989,6 +3061,12 @@
       "role": ""
     },
     {
+      "variable": "--taille-700",
+      "valeur": "700px",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
       "variable": "--taille-720",
       "valeur": "720px",
       "groupe": "Dimensions",
@@ -2997,6 +3075,12 @@
     {
       "variable": "--taille-760",
       "valeur": "760px",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
+      "variable": "--taille-800",
+      "valeur": "800px",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -3037,6 +3121,12 @@
       "role": ""
     },
     {
+      "variable": "--taille-1080",
+      "valeur": "1080px",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
       "variable": "--taille-1120",
       "valeur": "1120px",
       "groupe": "Dimensions",
@@ -3045,6 +3135,12 @@
     {
       "variable": "--taille-1180",
       "valeur": "1180px",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
+      "variable": "--taille-1200",
+      "valeur": "1200px",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -3081,6 +3177,12 @@
     {
       "variable": "--taille-1600",
       "valeur": "1600px",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
+      "variable": "--taille-1920",
+      "valeur": "1920px",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -3159,6 +3261,12 @@
     {
       "variable": "--texte-7pt",
       "valeur": "7pt",
+      "groupe": "Tailles de texte",
+      "role": ""
+    },
+    {
+      "variable": "--texte-7",
+      "valeur": "7px",
       "groupe": "Tailles de texte",
       "role": ""
     },
@@ -3285,6 +3393,12 @@
     {
       "variable": "--texte-15",
       "valeur": "15px",
+      "groupe": "Tailles de texte",
+      "role": ""
+    },
+    {
+      "variable": "--texte-15-5",
+      "valeur": "15.5px",
       "groupe": "Tailles de texte",
       "role": ""
     },
@@ -3667,20 +3781,8 @@
       "role": ""
     },
     {
-      "variable": "--approche-0-05em",
-      "valeur": "0.05em",
-      "groupe": "Approche des lettres",
-      "role": ""
-    },
-    {
       "variable": "--approche-0-06em",
       "valeur": "0.06em",
-      "groupe": "Approche des lettres",
-      "role": ""
-    },
-    {
-      "variable": "--approche-0-08em",
-      "valeur": "0.08em",
       "groupe": "Approche des lettres",
       "role": ""
     },
@@ -3697,12 +3799,6 @@
       "role": ""
     },
     {
-      "variable": "--approche-0-14em",
-      "valeur": "0.14em",
-      "groupe": "Approche des lettres",
-      "role": ""
-    },
-    {
       "variable": "--approche-0-16em",
       "valeur": "0.16em",
       "groupe": "Approche des lettres",
@@ -3711,6 +3807,12 @@
     {
       "variable": "--approche-0-18em",
       "valeur": "0.18em",
+      "groupe": "Approche des lettres",
+      "role": ""
+    },
+    {
+      "variable": "--approche-0-28em",
+      "valeur": "0.28em",
       "groupe": "Approche des lettres",
       "role": ""
     },
@@ -3883,12 +3985,6 @@
       "role": ""
     },
     {
-      "variable": "--ombre-7",
-      "valeur": "rgba(26, 63, 142, 0.18)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
       "variable": "--ombre-9",
       "valeur": "inset 0 0 0 1px rgba(22, 24, 26, 0.08)",
       "groupe": "Ombres",
@@ -3937,12 +4033,6 @@
       "role": ""
     },
     {
-      "variable": "--ombre-38",
-      "valeur": "0 0 0 1px rgba(26, 27, 37, 0.06), 0 8px 24px rgba(26, 27, 37, 0.12)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
       "variable": "--ombre-18",
       "valeur": "0 0 0 1px rgba(138, 106, 61, 0.5)",
       "groupe": "Ombres",
@@ -3969,12 +4059,6 @@
     {
       "variable": "--ombre-25",
       "valeur": "0 1px 0 rgba(0, 0, 0, 0.06)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
-      "variable": "--ombre-39",
-      "valeur": "0 1px 1px rgba(26, 27, 37, 0.06)",
       "groupe": "Ombres",
       "role": ""
     },
@@ -4017,12 +4101,6 @@
     {
       "variable": "--ombre-20",
       "valeur": "0 1px 2px rgba(22, 24, 26, 0.2)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
-      "variable": "--ombre-23",
-      "valeur": "0 1px 2px rgba(22, 24, 26, 0.06)",
       "groupe": "Ombres",
       "role": ""
     },
@@ -4093,12 +4171,6 @@
       "role": ""
     },
     {
-      "variable": "--ombre-22",
-      "valeur": "0 10px 30px rgba(22, 24, 26, 0.12)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
       "variable": "--ombre-1",
       "valeur": "0 15px 60px #0003",
       "groupe": "Ombres",
@@ -4141,12 +4213,6 @@
       "role": ""
     },
     {
-      "variable": "--police-6",
-      "valeur": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
-      "groupe": "Polices",
-      "role": ""
-    },
-    {
       "variable": "--police-7",
       "valeur": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
       "groupe": "Polices",
@@ -4159,8 +4225,8 @@
       "role": ""
     },
     {
-      "variable": "--police-2",
-      "valeur": "13px",
+      "variable": "--police-9",
+      "valeur": "Arial, sans-serif",
       "groupe": "Polices",
       "role": ""
     },
@@ -4745,159 +4811,605 @@
       "valeur": "57",
       "groupe": "Nombres",
       "role": ""
-    }
-  ],
-  "ruptures": [
+    },
     {
+      "variable": "--rupture-300",
       "valeur": "300px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-359",
       "valeur": "359px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-374",
       "valeur": "374px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-380",
       "valeur": "380px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-400",
       "valeur": "400px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-420",
       "valeur": "420px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-440",
       "valeur": "440px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-480",
       "valeur": "480px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-520",
       "valeur": "520px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-521",
       "valeur": "521px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-560",
       "valeur": "560px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-600",
       "valeur": "600px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-620",
+      "valeur": "620px",
+      "groupe": "Points de rupture",
+      "role": ""
+    },
+    {
+      "variable": "--rupture-640",
       "valeur": "640px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-700",
       "valeur": "700px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-701",
       "valeur": "701px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-720",
       "valeur": "720px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-760",
       "valeur": "760px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-761",
       "valeur": "761px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-820",
       "valeur": "820px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-850",
       "valeur": "850px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-899",
       "valeur": "899px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-900",
       "valeur": "900px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1000",
       "valeur": "1000px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1001",
       "valeur": "1001px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1023",
       "valeur": "1023px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1024",
       "valeur": "1024px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1100",
       "valeur": "1100px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1101",
       "valeur": "1101px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1150",
       "valeur": "1150px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1180",
       "valeur": "1180px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1181",
       "valeur": "1181px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1200",
       "valeur": "1200px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1279",
       "valeur": "1279px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1320",
       "valeur": "1320px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1360",
       "valeur": "1360px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1440",
       "valeur": "1440px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1600",
       "valeur": "1600px",
+      "groupe": "Points de rupture",
       "role": ""
     },
     {
+      "variable": "--rupture-1679",
       "valeur": "1679px",
+      "groupe": "Points de rupture",
+      "role": ""
+    },
+    {
+      "variable": "--brass",
+      "valeur": "var(--mikado)",
+      "groupe": "Marque",
+      "role": ""
+    },
+    {
+      "variable": "--brass-bg",
+      "valeur": "var(--mikado-soft)",
+      "groupe": "Marque",
+      "role": ""
+    },
+    {
+      "variable": "--compact",
+      "valeur": "var(--taille-30)",
+      "groupe": "Commandes et mise en page",
+      "role": "Commande secondaire dans un en-tête de carte"
+    },
+    {
+      "variable": "--compact-pad",
+      "valeur": "var(--espace-12)",
+      "groupe": "Commandes et mise en page",
+      "role": ""
+    },
+    {
+      "variable": "--control",
+      "valeur": "var(--taille-36)",
+      "groupe": "Commandes et mise en page",
+      "role": "Hauteur d'une commande (44 au doigt)"
+    },
+    {
+      "variable": "--control-font",
+      "valeur": "var(--texte-13)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--control-pad",
+      "valeur": "var(--espace-16)",
+      "groupe": "Commandes et mise en page",
+      "role": ""
+    },
+    {
+      "variable": "--danger",
+      "valeur": "var(--couleur-b42318)",
+      "groupe": "États",
+      "role": "Le seul rouge : erreur, retirer, supprimer"
+    },
+    {
+      "variable": "--danger-soft",
+      "valeur": "var(--couleur-fdf0ee)",
+      "groupe": "États",
+      "role": ""
+    },
+    {
+      "variable": "--error",
+      "valeur": "var(--danger)",
+      "groupe": "États",
+      "role": "Erreur (= --danger)"
+    },
+    {
+      "variable": "--error-bg",
+      "valeur": "var(--danger-soft)",
+      "groupe": "États",
+      "role": ""
+    },
+    {
+      "variable": "--field",
+      "valeur": "var(--couleur-f4f4f3)",
+      "groupe": "Fonds",
+      "role": ""
+    },
+    {
+      "variable": "--field-bg",
+      "valeur": "var(--field)",
+      "groupe": "Fonds",
+      "role": ""
+    },
+    {
+      "variable": "--field-border",
+      "valeur": "transparent",
+      "groupe": "Filets",
+      "role": ""
+    },
+    {
+      "variable": "--field-radius",
+      "valeur": "var(--radius-field)",
+      "groupe": "Formes",
+      "role": ""
+    },
+    {
+      "variable": "--field-shadow",
+      "valeur": "none",
+      "groupe": "Ombres et focus",
+      "role": ""
+    },
+    {
+      "variable": "--focus",
+      "valeur": "0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--brass)",
+      "groupe": "Ombres et focus",
+      "role": "Anneau de focus au clavier"
+    },
+    {
+      "variable": "--font",
+      "valeur": "var(--police-7)",
+      "groupe": "Texte",
+      "role": "Police de l'interface (Inter)"
+    },
+    {
+      "variable": "--ground",
+      "valeur": "var(--couleur-ecece8)",
+      "groupe": "Fonds",
+      "role": "Fond en retrait"
+    },
+    {
+      "variable": "--gutter",
+      "valeur": "var(--espace-32)",
+      "groupe": "Commandes et mise en page",
+      "role": ""
+    },
+    {
+      "variable": "--info",
+      "valeur": "var(--couleur-0b5cab)",
+      "groupe": "États",
+      "role": ""
+    },
+    {
+      "variable": "--ink",
+      "valeur": "var(--couleur-0d0d0d)",
+      "groupe": "Encre",
+      "role": "Texte principal et ce qui est sélectionné"
+    },
+    {
+      "variable": "--ink-2",
+      "valeur": "var(--couleur-3f3f3b)",
+      "groupe": "Encre",
+      "role": "Texte secondaire"
+    },
+    {
+      "variable": "--ink-3",
+      "valeur": "var(--couleur-55554f)",
+      "groupe": "Encre",
+      "role": "Texte discret (4,5 pour 1 au moins sur les fonds clairs)"
+    },
+    {
+      "variable": "--ink-hover",
+      "valeur": "var(--couleur-2b2b2b)",
+      "groupe": "Encre",
+      "role": ""
+    },
+    {
+      "variable": "--line",
+      "valeur": "var(--couleur-dcdcd7)",
+      "groupe": "Filets",
+      "role": "Filet courant"
+    },
+    {
+      "variable": "--line-hover",
+      "valeur": "var(--couleur-a3a39c)",
+      "groupe": "Filets",
+      "role": ""
+    },
+    {
+      "variable": "--line-strong",
+      "valeur": "var(--couleur-c6c6c0)",
+      "groupe": "Filets",
+      "role": ""
+    },
+    {
+      "variable": "--mikado",
+      "valeur": "var(--couleur-1640a6)",
+      "groupe": "Marque",
+      "role": "Bleu Mikado : action principale, liens, cases cochées et focus"
+    },
+    {
+      "variable": "--mikado-hover",
+      "valeur": "var(--couleur-10327f)",
+      "groupe": "Marque",
+      "role": "Bleu Mikado au survol"
+    },
+    {
+      "variable": "--mikado-ring",
+      "valeur": "var(--couleur-1a3f8e-a18)",
+      "groupe": "Marque",
+      "role": ""
+    },
+    {
+      "variable": "--mikado-soft",
+      "valeur": "var(--couleur-e6ecfa)",
+      "groupe": "Marque",
+      "role": "Fond bleu léger (pastille, survol)"
+    },
+    {
+      "variable": "--mvt-courbe",
+      "valeur": "var(--courbe-4)",
+      "groupe": "Mouvement",
+      "role": ""
+    },
+    {
+      "variable": "--mvt-entree",
+      "valeur": "var(--duree-200ms)",
+      "groupe": "Mouvement",
+      "role": ""
+    },
+    {
+      "variable": "--mvt-ressort",
+      "valeur": "var(--courbe-3)",
+      "groupe": "Mouvement",
+      "role": ""
+    },
+    {
+      "variable": "--mvt-sortie",
+      "valeur": "var(--duree-120ms)",
+      "groupe": "Mouvement",
+      "role": ""
+    },
+    {
+      "variable": "--nav-h",
+      "valeur": "var(--taille-57)",
+      "groupe": "Commandes et mise en page",
+      "role": ""
+    },
+    {
+      "variable": "--ok",
+      "valeur": "var(--couleur-2f6b4a)",
+      "groupe": "États",
+      "role": "Le seul vert : réussite, confirmé"
+    },
+    {
+      "variable": "--ok-bg",
+      "valeur": "var(--couleur-e9f2ec)",
+      "groupe": "États",
+      "role": ""
+    },
+    {
+      "variable": "--paper",
+      "valeur": "var(--couleur-ffffff)",
+      "groupe": "Fonds",
+      "role": "Fond de page"
+    },
+    {
+      "variable": "--pill",
+      "valeur": "var(--rayon-8)",
+      "groupe": "Formes",
+      "role": ""
+    },
+    {
+      "variable": "--primary",
+      "valeur": "var(--mikado)",
+      "groupe": "Marque",
+      "role": "Action principale (= --mikado)"
+    },
+    {
+      "variable": "--primary-hover",
+      "valeur": "var(--mikado-hover)",
+      "groupe": "Marque",
+      "role": ""
+    },
+    {
+      "variable": "--radius",
+      "valeur": "var(--radius-field)",
+      "groupe": "Formes",
+      "role": ""
+    },
+    {
+      "variable": "--radius-card",
+      "valeur": "var(--rayon-14)",
+      "groupe": "Formes",
+      "role": "Rayon des cartes"
+    },
+    {
+      "variable": "--radius-field",
+      "valeur": "var(--rayon-8)",
+      "groupe": "Formes",
+      "role": "Rayon des champs et des vignettes cliquables"
+    },
+    {
+      "variable": "--radius-pill",
+      "valeur": "var(--rayon-8)",
+      "groupe": "Formes",
+      "role": ""
+    },
+    {
+      "variable": "--radius-small",
+      "valeur": "var(--rayon-6)",
+      "groupe": "Formes",
+      "role": ""
+    },
+    {
+      "variable": "--shadow-control",
+      "valeur": "none",
+      "groupe": "Ombres et focus",
+      "role": ""
+    },
+    {
+      "variable": "--shadow-float",
+      "valeur": "var(--ombre-36)",
+      "groupe": "Ombres et focus",
+      "role": ""
+    },
+    {
+      "variable": "--shadow-pill",
+      "valeur": "var(--ombre-37)",
+      "groupe": "Ombres et focus",
+      "role": ""
+    },
+    {
+      "variable": "--side",
+      "valeur": "0px",
+      "groupe": "Commandes et mise en page",
+      "role": ""
+    },
+    {
+      "variable": "--surface",
+      "valeur": "var(--couleur-ffffff)",
+      "groupe": "Fonds",
+      "role": "Fond des cartes et des champs"
+    },
+    {
+      "variable": "--t-body",
+      "valeur": "var(--texte-14)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--t-name",
+      "valeur": "var(--texte-14)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--t-section",
+      "valeur": "var(--texte-15)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--t-small",
+      "valeur": "var(--texte-12)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--t-title",
+      "valeur": "var(--texte-22)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--touch",
+      "valeur": "var(--taille-44)",
+      "groupe": "Commandes et mise en page",
+      "role": "Cible au doigt"
+    },
+    {
+      "variable": "--warn",
+      "valeur": "var(--couleur-a8500a)",
+      "groupe": "États",
+      "role": ""
+    },
+    {
+      "variable": "--warn-bg",
+      "valeur": "var(--couleur-fdf3e2)",
+      "groupe": "États",
       "role": ""
     }
   ]

@@ -23,7 +23,8 @@ export function lireCss(texte) {
 
   // Lignes calculées à la demande, en cache, pour les gros fichiers.
   const debutsLignes = [0];
-  for (let k = 0; k < n; k++) if (texte.charCodeAt(k) === 10) debutsLignes.push(k + 1);
+  for (let k = 0; k < n; k++)
+    if (texte.charCodeAt(k) === 10) debutsLignes.push(k + 1);
   const ligne = (pos) => {
     let bas = 0;
     let haut = debutsLignes.length - 1;
@@ -42,11 +43,14 @@ export function lireCss(texte) {
 
   const finInstruction = (fin) => {
     const brut = texte.slice(debut, fin);
-    const sansCommentaires = brut.replace(/\/\*[\s\S]*?\*\//g, (m) => " ".repeat(m.length));
+    const sansCommentaires = brut.replace(/\/\*[\s\S]*?\*\//g, (m) =>
+      " ".repeat(m.length),
+    );
     const deuxPoints = indexHorsParen(sansCommentaires, ":");
     if (deuxPoints < 0) return;
     const prop = sansCommentaires.slice(0, deuxPoints).trim();
-    if (!/^(--)?-?[a-zA-Z][\w-]*$/.test(prop) && !/^--[\w-]+$/.test(prop)) return;
+    if (!/^(--)?-?[a-zA-Z][\w-]*$/.test(prop) && !/^--[\w-]+$/.test(prop))
+      return;
     let vStart = debut + deuxPoints + 1;
     let vEnd = fin;
     while (vStart < vEnd && /\s/.test(texte[vStart])) vStart++;
@@ -75,25 +79,40 @@ export function lireCss(texte) {
     if (c === "(") profondeurParen++;
     else if (c === ")") profondeurParen = Math.max(0, profondeurParen - 1);
     else if (profondeurParen === 0 && c === ";") {
-      const brut = texte.slice(debut, i).replace(/\/\*[\s\S]*?\*\//g, "").trim();
+      const brut = texte
+        .slice(debut, i)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .trim();
       if (brut.startsWith("@")) {
         // @import, @charset : pas de valeur de design.
       } else finInstruction(i);
       debut = i + 1;
     } else if (profondeurParen === 0 && c === "{") {
-      const brut = texte.slice(debut, i).replace(/\/\*[\s\S]*?\*\//g, "").trim();
+      const brut = texte
+        .slice(debut, i)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .trim();
       if (brut.startsWith("@")) {
         pile.push({ kind: "at", text: brut });
         const nom = /^@([\w-]+)/.exec(brut)?.[1] ?? "";
         if (nom === "media" || nom === "container") {
           const offset = texte.indexOf(brut.slice(0, 6), debut);
-          preludes.push({ rule: nom, text: brut, start: offset, line: ligne(offset), ...contexte() });
+          preludes.push({
+            rule: nom,
+            text: brut,
+            start: offset,
+            line: ligne(offset),
+            ...contexte(),
+          });
         }
       } else pile.push({ kind: "rule", text: brut });
       debut = i + 1;
     } else if (profondeurParen === 0 && c === "}") {
       // Dernière déclaration d'un bloc sans « ; ».
-      const brut = texte.slice(debut, i).replace(/\/\*[\s\S]*?\*\//g, "").trim();
+      const brut = texte
+        .slice(debut, i)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .trim();
       if (brut && !brut.startsWith("@")) finInstruction(i);
       pile.pop();
       debut = i + 1;

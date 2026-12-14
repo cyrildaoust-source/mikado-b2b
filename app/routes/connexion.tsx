@@ -15,7 +15,7 @@ import {
   safeNext,
   TooManyAttempts,
 } from "../services/auth.server";
-import { pageTitle, APP_NAME } from "../domain/brand";
+import { pageTitle, WORDMARK } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
 import { secouer } from "../lib/mouvement";
 import { useEffect, useRef } from "react";
@@ -69,7 +69,7 @@ export default function Connexion() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <Form method="post" className="auth-card">
-        <p className="auth-brand">{APP_NAME}</p>
+        <p className="auth-brand">{WORDMARK}</p>
         <h1>{t("Connexion")}</h1>
         <input type="hidden" name="next" value={next} />
         <div className="auth-fields" ref={fields}>

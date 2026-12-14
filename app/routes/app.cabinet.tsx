@@ -39,7 +39,6 @@ import {
   transferQuotes,
   removeColleague,
 } from "../services/office.server";
-import { withFullName } from "../domain/person";
 import { Optional } from "../components/Optional";
 import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
@@ -449,7 +448,7 @@ export default function Cabinet() {
             autoFocus={focus === "street"}
           />
           {addressIssue && (
-            <p role="alert" className="error firm-field-issue">
+            <p role="alert" className="error">
               {addressIssue.message}
             </p>
           )}
@@ -524,7 +523,7 @@ export default function Cabinet() {
             </label>
           </div>
           {bankIssue && (
-            <p role="alert" className="error firm-field-issue">
+            <p role="alert" className="error">
               {bankIssue.message}
             </p>
           )}

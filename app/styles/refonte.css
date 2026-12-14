@@ -81,12 +81,6 @@ p {
   gap: var(--espace-20);
   margin-bottom: var(--espace-20);
 }
-.eyebrow {
-  font-size: var(--texte-11);
-  color: var(--couleur-616161);
-  letter-spacing: var(--approche-0-03em);
-  margin-bottom: var(--espace-6);
-}
 .status-line {
   display: flex;
   gap: var(--espace-12);

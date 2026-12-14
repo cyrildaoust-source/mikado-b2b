@@ -1,4 +1,5 @@
 import { APP_NAME } from "../domain/brand";
+import { jeton } from "../design/jetons";
 
 /**
  * Gabarit commun des e-mails (Cyril, 04/12/2026 : direction « maison »,
@@ -44,11 +45,11 @@ export type MailContent = {
   sender?: { name: string; email?: string };
 };
 
-const MIKADO = "#1a3f8e";
-const INK = "#1d1d1f";
-const BODY = "#4a4d52";
-const MUTE = "#6b6e74";
-const LINE = "#e6e6e4";
+const MIKADO = jeton("--couleur-1a3f8e");
+const INK = jeton("--couleur-1d1d1f");
+const BODY = jeton("--couleur-4a4d52");
+const MUTE = jeton("--couleur-6b6e74");
+const LINE = jeton("--couleur-e6e6e4");
 const FONT =
   "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
@@ -79,7 +80,7 @@ const html = (s: string) =>
     .replace(/ ([»:?!;])/g, "&nbsp;$1")
     .replace(/\r?\n/g, "<br>");
 
-const pad = "padding-left:44px;padding-right:44px;";
+const pad = `padding-left:${jeton("--espace-44")};padding-right:${jeton("--espace-44")};`;
 
 function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
   // Une liste suivie d'un tableau forme un seul ensemble de lignes fines.
@@ -87,35 +88,35 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
   const follows = b.kind === "rows" && prev?.kind === "list";
   switch (b.kind) {
     case "text":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:18px;font:15px/1.6 ${FONT};color:${BODY};">${lines(b.text)}</td></tr>`;
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-18")};font:${jeton("--texte-15")}/${jeton("--interligne-1-6")} ${FONT};color:${BODY};">${lines(b.text)}</td></tr>`;
     case "quote":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-left:2px solid ${MIKADO};padding:2px 0 2px 18px;font:17px/1.55 ${FONT};color:${INK};">${lines(b.text)}${
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-26")};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-left:${jeton("--trait-2")} solid ${MIKADO};padding:${jeton("--espace-2")} 0 ${jeton("--espace-2")} ${jeton("--espace-18")};font:${jeton("--texte-17")}/${jeton("--interligne-1-55")} ${FONT};color:${INK};">${lines(b.text)}${
         b.by
-          ? `<div style="padding-top:8px;font:13px/1.4 ${FONT};color:${MUTE};">${html(b.by)}</div>`
+          ? `<div style="padding-top:${jeton("--espace-8")};font:${jeton("--texte-13")}/${jeton("--interligne-1-4")} ${FONT};color:${MUTE};">${html(b.by)}</div>`
           : ""
       }</td></tr></table></td></tr>`;
     case "rows":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${follows ? "" : ` style="border-top:1px solid ${LINE};"`}>${b.rows
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-28")};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${follows ? "" : ` style="border-top:${jeton("--trait-1")} solid ${LINE};"`}>${b.rows
         .map(
           (r) =>
-            `<tr><td style="padding:13px 12px 13px 0;border-bottom:1px solid ${LINE};font:14px/1.4 ${FONT};color:${MUTE};vertical-align:top;">${html(r.label)}</td><td align="right" style="padding:13px 0;border-bottom:1px solid ${LINE};font:${r.strong ? "600 16px" : "14px"}/1.4 ${FONT};color:${r.muted ? MUTE : INK};text-align:right;vertical-align:top;">${html(r.value)}</td></tr>`,
+            `<tr><td style="padding:${jeton("--espace-13")} ${jeton("--espace-12")} ${jeton("--espace-13")} 0;border-bottom:${jeton("--trait-1")} solid ${LINE};font:${jeton("--texte-14")}/${jeton("--interligne-1-4")} ${FONT};color:${MUTE};vertical-align:top;">${html(r.label)}</td><td align="right" style="padding:${jeton("--espace-13")} 0;border-bottom:${jeton("--trait-1")} solid ${LINE};font:${r.strong ? `${jeton("--graisse-600")} ${jeton("--texte-16")}` : jeton("--texte-14")}/1.4 ${FONT};color:${r.muted ? MUTE : INK};text-align:right;vertical-align:top;">${html(r.value)}</td></tr>`,
         )
         .join("")}</table></td></tr>`;
     case "list":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:${joined ? 0 : 24}px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${LINE};">${b.items
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:${joined ? 0 : 24}px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:${jeton("--trait-1")} solid ${LINE};">${b.items
         .map(
           (i) =>
-            `<tr><td style="padding:12px 0;border-bottom:1px solid ${LINE};font:14px/1.45 ${FONT};color:${INK};">${html(i)}</td></tr>`,
+            `<tr><td style="padding:${jeton("--espace-12")} 0;border-bottom:${jeton("--trait-1")} solid ${LINE};font:${jeton("--texte-14")}/${jeton("--interligne-1-45")} ${FONT};color:${INK};">${html(i)}</td></tr>`,
         )
         .join("")}</table></td></tr>`;
     case "button":
       // Bouton « à l'épreuve des balles » : le fond est sur la cellule, Outlook
       // le garde même sans coins arrondis.
-      return `<tr><td class="mk-pad" style="${pad}padding-top:4px;padding-bottom:22px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MIKADO}" style="border-radius:999px;background:${MIKADO};"><a href="${escapeHtml(b.href)}" target="_blank" style="display:inline-block;padding:13px 26px;font:600 14px/1.2 ${FONT};color:#ffffff;text-decoration:none;border-radius:999px;">${html(b.label)}</a></td></tr></table></td></tr>`;
+      return `<tr><td class="mk-pad" style="${pad}padding-top:${jeton("--espace-4")};padding-bottom:${jeton("--espace-22")};"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MIKADO}" style="border-radius:${jeton("--rayon-999")};background:${MIKADO};"><a href="${escapeHtml(b.href)}" target="_blank" style="display:inline-block;padding:${jeton("--espace-13")} ${jeton("--espace-26")};font:${jeton("--graisse-600")} ${jeton("--texte-14")}/${jeton("--interligne-1-2")} ${FONT};color:${jeton("--couleur-ffffff")};text-decoration:none;border-radius:${jeton("--rayon-999")};">${html(b.label)}</a></td></tr></table></td></tr>`;
     case "note":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:22px;font:13.5px/1.55 ${FONT};color:${MUTE};">${html(b.text)}</td></tr>`;
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-22")};font:${jeton("--texte-13-5")}/${jeton("--interligne-1-55")} ${FONT};color:${MUTE};">${html(b.text)}</td></tr>`;
     case "code":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:14px 22px;border:1px solid ${LINE};border-radius:10px;font:600 32px/1 ${FONT};letter-spacing:0.28em;color:${INK};">${escapeHtml(b.code)}</td></tr></table></td></tr>`;
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-24")};"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:${jeton("--espace-14")} ${jeton("--espace-22")};border:${jeton("--trait-1")} solid ${LINE};border-radius:${jeton("--rayon-10")};font:${jeton("--graisse-600")} ${jeton("--texte-32")}/${jeton("--interligne-1")} ${FONT};letter-spacing:${jeton("--approche-0-28em")};color:${INK};">${escapeHtml(b.code)}</td></tr></table></td></tr>`;
   }
 }
 
@@ -123,19 +124,19 @@ export function renderMailHtml(c: MailContent): string {
   const meta = (c.meta ?? []).filter((m): m is string => Boolean(m)).map(html).join("<br>");
   return `<!DOCTYPE html>
 <html lang="${c.lang ?? "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(c.title)}</title>
-<style>@media (max-width:620px){.mk-card{width:100%!important}.mk-pad{padding-left:24px!important;padding-right:24px!important}.mk-h{font-size:26px!important}}</style>
-</head><body style="margin:0;padding:0;background:#f1f1ef;">
+<style>@media (max-width:${jeton("--rupture-620")}){.mk-card{width:100%!important}.mk-pad{padding-left:${jeton("--espace-24")}!important;padding-right:${jeton("--espace-24")}!important}.mk-h{font-size:${jeton("--texte-26")}!important}}</style>
+</head><body style="margin:0;padding:0;background:${jeton("--couleur-f1f1ef")};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(c.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f1ef;"><tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${jeton("--couleur-f1f1ef")};"><tr><td align="center" style="padding:${jeton("--espace-28")} ${jeton("--espace-12")};">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table role="presentation" class="mk-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:6px;">
-<tr><td class="mk-pad" style="${pad}padding-top:34px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="font:700 13px/1.2 ${FONT};letter-spacing:0.18em;color:${INK};text-transform:uppercase;">${escapeHtml(c.sender?.name || APP_NAME)}</td>
-<td align="right" style="font:12px/1.45 ${FONT};color:${MUTE};text-align:right;">${meta}</td></tr></table></td></tr>
-<tr><td class="mk-h mk-pad" style="${pad}padding-top:40px;padding-bottom:12px;font:500 28px/1.15 ${FONT};letter-spacing:-0.01em;color:${INK};">${html(c.title)}</td></tr>
-${c.lead ? `<tr><td class="mk-pad" style="${pad}padding-bottom:26px;font:15.5px/1.6 ${FONT};color:${BODY};">${html(c.lead)}</td></tr>` : ""}
+<table role="presentation" class="mk-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${jeton("--taille-600")};background:${jeton("--couleur-ffffff")};border-radius:${jeton("--rayon-6")};">
+<tr><td class="mk-pad" style="${pad}padding-top:${jeton("--espace-34")};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="font:${jeton("--graisse-700")} ${jeton("--texte-13")}/${jeton("--interligne-1-2")} ${FONT};letter-spacing:${jeton("--approche-0-18em")};color:${INK};">${escapeHtml((c.sender?.name || APP_NAME).toLocaleUpperCase("fr"))}</td>
+<td align="right" style="font:${jeton("--texte-12")}/${jeton("--interligne-1-45")} ${FONT};color:${MUTE};text-align:right;">${meta}</td></tr></table></td></tr>
+<tr><td class="mk-h mk-pad" style="${pad}padding-top:${jeton("--espace-40")};padding-bottom:${jeton("--espace-12")};font:${jeton("--graisse-500")} ${jeton("--texte-28")}/${jeton("--interligne-1-15")} ${FONT};letter-spacing:${jeton("--approche-moins-0-01em")};color:${INK};">${html(c.title)}</td></tr>
+${c.lead ? `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-26")};font:${jeton("--texte-15-5")}/${jeton("--interligne-1-6")} ${FONT};color:${BODY};">${html(c.lead)}</td></tr>` : ""}
 ${c.blocks.map((b, i) => block(b, c.blocks[i + 1], c.blocks[i - 1])).join("\n")}
-<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:18px;font:14px/1.6 ${FONT};color:${MUTE};">${footerHtml(c.sender)}</td></tr></table></td></tr>
+<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-30")};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:${jeton("--trait-1")} solid ${LINE};padding-top:${jeton("--espace-18")};font:${jeton("--texte-14")}/${jeton("--interligne-1-6")} ${FONT};color:${MUTE};">${footerHtml(c.sender)}</td></tr></table></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;

@@ -28,7 +28,7 @@ import { proBilling } from "../domain/pro";
 import { acceptedLines } from "../domain/acceptance-pdf";
 import { architectStatus } from "./classes.server";
 import { resolveShare, shareExpiry } from "./share.server";
-import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { appUrl, mikadoAlertEmail } from "./mail.server";
 import "./client-notice.server";
 import {
   deliver,

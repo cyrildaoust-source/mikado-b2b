@@ -223,7 +223,7 @@ function InvoiceForm({ row }: { row: Row }) {
 function CancelOrder({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   return (
-    <details className="invoice-cancel">
+    <details>
       <summary>Annuler cette commande (essai ou erreur)</summary>
       <f.Form
         method="post"
@@ -509,7 +509,7 @@ export default function ToInvoice() {
     },
   ];
   return (
-    <main className="workspace invoice-page">
+    <main className="workspace">
       <header className="list-header">
         <div>
           <h1>À facturer</h1>

@@ -20,14 +20,6 @@
  * fichier). Le contrôle visuel les coupe aussi avant de mesurer.
  */
 
-:root {
-  --mvt-entree: var(--duree-200ms);
-  --mvt-sortie: var(--duree-120ms);
-  --mvt-courbe: var(--courbe-4);
-  /* Ressort amorti : un seul léger dépassement (5 %) avant de se poser.
-     Un navigateur sans linear() retombe sur la courbe par défaut. */
-  --mvt-ressort: var(--courbe-3);
-}
 
 /* ------------------------------------------------------------------ */
 /* Bandeaux passagers (« Ajouté · Annuler », « Modification appliquée ») */

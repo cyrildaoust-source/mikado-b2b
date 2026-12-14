@@ -867,7 +867,7 @@
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  background: var(--paper-2, var(--couleur-f4f4f2));
+  background: var(--couleur-f4f4f2);
 }
 .selection-body {
   display: grid;
@@ -924,8 +924,6 @@
 }
 .presentation-mark {
   font-weight: var(--graisse-600);
-  letter-spacing: var(--approche-0-04em);
-  text-transform: uppercase;
   font-size: var(--texte-13);
   padding: var(--espace-3) var(--espace-10);
   border: var(--trait-1) solid var(--couleur-ffffff-a50);
@@ -1426,7 +1424,7 @@
 .stock-chip {
   padding: var(--espace-2) var(--espace-10);
   border-radius: var(--rayon-999);
-  background: var(--fill, var(--couleur-f2f1ee));
+  background: var(--couleur-f2f1ee);
   font-size: var(--texte-13);
 }
 .stock-brand-body {

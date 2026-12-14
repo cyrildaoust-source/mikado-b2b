@@ -38,6 +38,7 @@ import {
 } from "../components/referral/ReferralParts";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Breadcrumb } from "../components/Breadcrumb";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
@@ -267,15 +268,12 @@ type ArchitectData = Extract<
 
 function ArchitectView({ data }: { data: ArchitectData }) {
   const { t, tx } = useT();
-  const count = data.filleuls.length;
   return (
     <main className="workspace ref-page">
       <header className="list-header">
         <div>
           {data.who && (
-            <p className="ref-eyebrow">
-              {tx("{lien} · page de {name}", { lien: <Link to="/app/parrainage">{t("Parrainage")}</Link>, name: data.who.name })}
-            </p>
+            <Breadcrumb items={[{ label: t("Parrainage"), to: "/app/parrainage" }, { label: data.who.name }]} />
           )}
           <h1>{t("Parrainage")}</h1>
           <p>
@@ -481,7 +479,7 @@ function AdminView({ data }: { data: AdminData }) {
           <h2 id="ref-groups-title">{t("Parrains et filleuls")}</h2>
         </div>
         {data.groups.length ? (
-          <div className="ref-groups">
+          <div>
             {data.groups.map((g) => (
               <div key={g.id} className="ref-group">
                 <div className="ref-group-head">

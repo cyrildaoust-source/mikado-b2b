@@ -14,11 +14,6 @@
 .ref-page > .list-header p {
   max-width: var(--taille-62ch);
 }
-.ref-eyebrow {
-  margin: 0 0 var(--espace-6);
-  font-size: var(--t-small);
-  color: var(--ink-3);
-}
 .ref-page h2 {
   margin: 0;
 }
@@ -52,7 +47,6 @@
 }
 .ref-link input:not([type="checkbox"]):not([type="radio"]) {
   margin: 0;
-  font-family: var(--mono);
   font-size: var(--t-small);
   background: var(--surface);
 }

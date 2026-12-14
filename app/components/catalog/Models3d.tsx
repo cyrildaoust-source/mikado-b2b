@@ -102,7 +102,7 @@ export function Models3dBlock({ models, title, productId }: { models: Models3d; 
         </div>
       )}
       {models.pcon && (
-        <p className="models-pcon">
+        <p>
           <a className="button" href={pconLink(models.pcon.vendor, productId)} {...link}>
             {t("Ouvrir dans pCon")}
           </a>

@@ -64,8 +64,8 @@ export function DocumentCover({
           )}
         </div>
         <div className="cover-title">
-          <p className="eyebrow">{title}</p>
           <h1>{s.project || t("Projet")}</h1>
+          <p className="cover-place">{title}</p>
           {place && <p className="cover-place">{place}</p>}
         </div>
         <dl className="cover-meta">

@@ -18,52 +18,6 @@
 /* ================================================================== */
 /* Variables                                                           */
 /* ================================================================== */
-:root {
-  /* Couleurs */
-  --paper: var(--couleur-fafaf8);
-  --surface: var(--couleur-ffffff);
-  --ground: var(--couleur-f1f0ec);
-  --line: var(--couleur-e6e4df);
-  --line-strong: var(--couleur-d6d3cc);
-  --line-hover: var(--couleur-c4c0b8);
-  --ink: var(--couleur-16181a);
-  --ink-hover: var(--couleur-2b2e31);
-  --ink-2: var(--couleur-5f5d58);
-  --ink-3: var(--couleur-737069);
-  --brass: var(--couleur-8a6a3d);
-  --brass-bg: var(--couleur-f6f1e9);
-  --ok: var(--couleur-2f6b4a);
-  --ok-bg: var(--couleur-e9f2ec);
-  --warn: var(--couleur-8a5312);
-  --warn-bg: var(--couleur-fbf3e4);
-  --error: var(--couleur-a33a2b);
-  --error-bg: var(--couleur-fbf1ef);
-  /* Typographie : cinq tailles, deux graisses (400, 500) */
-  --font: var(--police-7);
-  --mono: var(--police-6);
-  --t-title: var(--texte-28);
-  --t-section: var(--texte-16);
-  --t-name: var(--texte-14);
-  --t-body: var(--texte-13);
-  --t-small: var(--texte-12);
-  /* Formes */
-  --radius: var(--rayon-6);
-  --radius-small: var(--rayon-4);
-  --radius-pill: var(--rayon-999);
-  --control: var(--taille-40);
-  --compact: var(--taille-32);
-  --touch: var(--taille-44);
-  --gutter: var(--espace-24);
-  --shadow-control: var(--ombre-23);
-  --shadow-float: var(--ombre-22);
-  --focus: 0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--brass);
-}
-@media (pointer: coarse) {
-  :root {
-    --control: var(--touch);
-    --compact: var(--touch);
-  }
-}
 
 /* ================================================================== */
 /* Base                                                                */
@@ -850,11 +804,6 @@ details > summary::-webkit-details-marker {
 .back-link:hover {
   color: var(--ink);
 }
-.eyebrow {
-  margin-bottom: var(--espace-4);
-  font-size: var(--t-small);
-  color: var(--ink-3);
-}
 .list-card,
 .panel {
   background: var(--surface);
@@ -1453,8 +1402,6 @@ button.catalogue-add:hover:not(:disabled) {
 }
 .product-vendor {
   font-size: var(--t-small);
-  letter-spacing: var(--approche-0-06em);
-  text-transform: uppercase;
   color: var(--ink-3);
 }
 .product-info h1 {
@@ -1594,8 +1541,6 @@ button.catalogue-add:hover:not(:disabled) {
   margin: 0;
   font-size: var(--t-small);
   font-weight: var(--graisse-500);
-  letter-spacing: var(--approche-0-04em);
-  text-transform: uppercase;
   color: var(--ink-3);
 }
 .spec-group dl {
@@ -1637,7 +1582,6 @@ button.catalogue-add:hover:not(:disabled) {
 }
 .product-ref {
   margin: 0;
-  font-family: var(--mono);
   font-size: var(--t-small);
   color: var(--ink-3);
 }
@@ -1673,8 +1617,6 @@ button.catalogue-add:hover:not(:disabled) {
   margin: 0;
   font-size: var(--t-small);
   font-weight: var(--graisse-500);
-  letter-spacing: var(--approche-0-04em);
-  text-transform: uppercase;
   color: var(--ink-3);
 }
 .quote-panel-room {
@@ -2663,7 +2605,6 @@ dialog > p {
 .invite-link input:not([type="checkbox"]) {
   flex: 1;
   margin: 0;
-  font-family: var(--mono);
   font-size: var(--t-small);
 }
 
@@ -2798,8 +2739,6 @@ dialog > p {
 }
 .drop-panel h3 {
   font-size: var(--t-small);
-  letter-spacing: var(--approche-0-04em);
-  text-transform: uppercase;
   color: var(--ink-2);
 }
 .drop-hint {
@@ -2843,10 +2782,7 @@ dialog > p {
 /* Tablette (iPad, ≤ 1100 px)                                          */
 /* ================================================================== */
 @media (max-width: 1100px) {
-  :root {
-    --gutter: var(--espace-20);
-  }
-  .catalogue-grid {
+    .catalogue-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .product-layout.with-quote {
@@ -2873,11 +2809,7 @@ dialog > p {
 /* Téléphone (≤ 700 px)                                                */
 /* ================================================================== */
 @media (max-width: 700px) {
-  :root {
-    --gutter: var(--espace-16);
-    --t-title: var(--texte-24);
-  }
-  /* Barre du haut : marque, Nouveau devis et un menu */
+    /* Barre du haut : marque, Nouveau devis et un menu */
   .pro-nav {
     flex-wrap: wrap;
     gap: var(--espace-8);
@@ -5063,7 +4995,7 @@ label.cp-line {
 /* Constat 14 : marge privée de l'architecte. */
 .line-margin {
   display: block;
-  color: var(--muted, var(--couleur-6b6b6b));
+  color: var(--couleur-6b6b6b);
   font-size: var(--texte-0-8rem);
 }
 .line-margin.is-low,

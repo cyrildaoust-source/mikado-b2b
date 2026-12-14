@@ -21,6 +21,7 @@ export { launchBrowser } from "./browser.server";
 import { MAX_WAIT, PdfPending, claimRender, pdfStatus, releaseRender } from "./pdf-lease.server";
 export { PdfPending, pdfStatus } from "./pdf-lease.server";
 import { launchBrowser } from "./browser.server";
+import { jeton } from "../design/jetons";
 const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -31,8 +32,8 @@ const escapeHtml = (value: string) =>
 /** En-tête (numéro du devis) et pied (émetteur, page) des PDF A4 portrait. */
 export function documentChrome(head: string, seller?: Seller | null, lang: Lang = "fr") {
   return {
-    headerTemplate: `<div style="font-family:Arial,sans-serif;font-size:8px;width:100%;margin:0 55px;text-align:right">${escapeHtml(head)}</div>`,
-    footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;width:100%;margin:0 55px;display:flex;justify-content:space-between;gap:12px"><span>${[
+    headerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-8")};width:100%;margin:0 ${jeton("--espace-55")};text-align:right">${escapeHtml(head)}</div>`,
+    footerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-7")};width:100%;margin:0 ${jeton("--espace-55")};display:flex;justify-content:space-between;gap:${jeton("--espace-12")}"><span>${[
       seller?.name || "Mikado Deco",
       sellerLines(seller).address.replace(/\s*\n\s*/g, ", "),
       ...sellerLines(seller).contact,
@@ -115,7 +116,7 @@ async function generatePdf(
       printBackground: true,
       displayHeaderFooter: true,
       ...documentChrome(number, seller, state.language ?? "fr"),
-      margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+      margin: { top: jeton("--espace-15mm"), bottom: jeton("--espace-18mm"), left: jeton("--espace-15mm"), right: jeton("--espace-15mm") },
     });
     await db.revision.updateMany({
       where: { id: r.id, pdf: null },

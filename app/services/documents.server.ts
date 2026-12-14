@@ -29,6 +29,7 @@ import { DocumentCover } from "../components/documents/DocumentCover";
 import { InspirationDocument, type BoardImage } from "../components/documents/InspirationDocument";
 import { SupplierDocument } from "../components/documents/SupplierDocument";
 import { translate, type Lang } from "../i18n/core";
+import { jeton } from "../design/jetons";
 
 const fonts = (css: string) =>
   css.replaceAll("/fonts/inter-400.woff2", inter400).replaceAll("/fonts/inter-700.woff2", inter700);
@@ -113,7 +114,7 @@ function deckChrome(src: DocumentSource) {
   const left = [src.state.project, src.seller?.name || "Mikado Deco"].filter(Boolean).map(esc).join(" · ");
   return {
     headerTemplate: "<span></span>",
-    footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;color:#8d8a83;width:100%;margin:0 16mm;display:flex;justify-content:space-between;gap:12px;letter-spacing:.04em"><span>${left}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    footerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-7")};color:${jeton("--couleur-8d8a83")};width:100%;margin:0 ${jeton("--espace-16mm")};display:flex;justify-content:space-between;gap:${jeton("--espace-12")};letter-spacing:${jeton("--approche-0-04em")}"><span>${left}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
   };
 }
 
@@ -220,7 +221,7 @@ export async function renderDocument(
         format: "A4",
         displayHeaderFooter: true,
         ...documentChrome(src.number, src.seller, lang),
-        margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+        margin: { top: jeton("--espace-15mm"), bottom: jeton("--espace-18mm"), left: jeton("--espace-15mm"), right: jeton("--espace-15mm") },
       },
     };
   } else if (kind === "inspiration") {
@@ -242,7 +243,7 @@ export async function renderDocument(
         landscape: true,
         displayHeaderFooter: true,
         ...deckChrome(src),
-        margin: { top: "14mm", bottom: "15mm", left: "16mm", right: "16mm" },
+        margin: { top: jeton("--espace-14mm"), bottom: jeton("--espace-15mm"), left: jeton("--espace-16mm"), right: jeton("--espace-16mm") },
       },
     };
   } else {
@@ -265,7 +266,7 @@ export async function renderDocument(
         format: "A4",
         displayHeaderFooter: true,
         ...documentChrome(`${translate(lang, "Fiche fournisseur")} · ${src.number}`, src.seller, lang),
-        margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+        margin: { top: jeton("--espace-15mm"), bottom: jeton("--espace-18mm"), left: jeton("--espace-15mm"), right: jeton("--espace-15mm") },
       },
     };
   }

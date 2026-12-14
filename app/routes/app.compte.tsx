@@ -88,7 +88,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
   const busy = useNavigation().state === "submitting";
   const [open, setOpen] = useState(Boolean(result?.error));
   return (
-    <section className="account-block account-password" aria-labelledby="password-title">
+    <section className="account-block" aria-labelledby="password-title">
       <h2 id="password-title">{t("Mot de passe")}</h2>
       {changed && !open && (
         <p role="status" className="success">
@@ -185,7 +185,7 @@ export default function Account() {
         </section>
 
         {/* Réglage de la langue (Cyril, 13/12/2026) : ici plutôt que dans le menu. */}
-        <section className="account-block account-lang" aria-labelledby="lang-title">
+        <section className="account-block" aria-labelledby="lang-title">
           <h2 id="lang-title">{t("Langue")}</h2>
           <p>{t("Langue de l'outil et des e-mails que vous recevez de Mikado Pro.")}</p>
           <LangSwitch full />
@@ -197,7 +197,7 @@ export default function Account() {
         <PasswordBlock email={d.email} changed={d.changed} />
 
         {d.tier && (
-          <section className="account-block account-class">
+          <section className="account-block">
             <h2>{t("Votre statut")}</h2>
             <div className="account-class-now">
               {current && <Swatch name={current.name} small />}

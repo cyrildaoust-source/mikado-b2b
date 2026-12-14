@@ -31,10 +31,11 @@ export const GROUPES = {
   opacite: "Opacités",
   plan: "Plans (z-index)",
   nombre: "Nombres",
+  rupture: "Points de rupture",
 };
 
 export function lireJetons() {
-  if (!existsSync(SOURCE)) return { jetons: [], ruptures: [] };
+  if (!existsSync(SOURCE)) return { jetons: [] };
   return JSON.parse(readFileSync(SOURCE, "utf8"));
 }
 
@@ -59,14 +60,17 @@ export function genererCss(data) {
   lignes.push("}");
   for (const c of data.conditions ?? []) {
     lignes.push(`${c.condition} {`, "  :root {");
-    for (const [v, val] of Object.entries(c.jetons)) lignes.push(`    ${v}: ${val};`);
+    for (const [v, val] of Object.entries(c.jetons))
+      lignes.push(`    ${v}: ${val};`);
     lignes.push("  }", "}");
   }
   return `${lignes.join("\n")}\n`;
 }
 
 export function genererTs(data) {
-  const corps = data.jetons.map((j) => `  ${JSON.stringify(j.variable)}: ${JSON.stringify(j.valeur)},`).join("\n");
+  const corps = data.jetons
+    .map((j) => `  ${JSON.stringify(j.variable)}: ${JSON.stringify(j.valeur)},`)
+    .join("\n");
   return `// ${ENTETE.replace(/\n/g, "\n// ")}
 //
 // Pour le code qui ne lit pas le CSS (courriels, PDF, SVG générés, données
@@ -86,9 +90,6 @@ export function jeton(nom: NomJeton): string {
   }
   return v;
 }
-
-/** Points de rupture admis dans les @media et @container. */
-export const RUPTURES = ${JSON.stringify((data.ruptures ?? []).map((r) => r.valeur))} as const;
 `;
 }
 
@@ -99,15 +100,23 @@ export function generer(data = lireJetons()) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { css, ts } = generer();
   if (process.argv.includes("--verifier")) {
-    const ok = existsSync(CSS) && readFileSync(CSS, "utf8") === css && existsSync(TS) && readFileSync(TS, "utf8") === ts;
+    const ok =
+      existsSync(CSS) &&
+      readFileSync(CSS, "utf8") === css &&
+      existsSync(TS) &&
+      readFileSync(TS, "utf8") === ts;
     if (!ok) {
-      console.error("ALERTE ROUGE : app/styles/jetons.css ou app/design/jetons.ts ne suit plus app/design/jetons.json. Lancer npm run design:jetons.");
+      console.error(
+        "ALERTE ROUGE : app/styles/jetons.css ou app/design/jetons.ts ne suit plus app/design/jetons.json. Lancer npm run design:jetons.",
+      );
       process.exit(1);
     }
     console.log("Jetons générés à jour.");
   } else {
     writeFileSync(CSS, css);
     writeFileSync(TS, ts);
-    console.log(`Jetons écrits : ${CSS.replace(RACINE + "/", "")}, ${TS.replace(RACINE + "/", "")}`);
+    console.log(
+      `Jetons écrits : ${CSS.replace(RACINE + "/", "")}, ${TS.replace(RACINE + "/", "")}`,
+    );
   }
 }

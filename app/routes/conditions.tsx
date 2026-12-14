@@ -3,10 +3,10 @@ import { SALES_TERMS_URL, TERMS_VERSION_LABEL } from "../domain/legal";
 import { isStandalone } from "../services/mode.server";
 import { isDemo } from "../services/context.server";
 import { RETENTION_MONTHS } from "../domain/activity";
-import { pageTitle, APP_NAME } from "../domain/brand";
+import { pageTitle, WORDMARK } from "../domain/brand";
 
 /**
- * Conditions d'utilisation de l'outil pro, page publique : elle s'ouvre depuis
+ * Conditions d'utilisation de l'outil pro, page publique : elle s'ouvre depuis
  * l'invitation et la connexion, avant tout compte. Le suivi d'usage y est
  * annoncé (Cyril, 02/12/2026). Texte à faire relire avant la mise en ligne.
  */
@@ -24,7 +24,7 @@ export default function Conditions() {
   return (
     <main className="auth-page terms-page">
       <article className="auth-card terms-card">
-        <p className="auth-brand">{APP_NAME}</p>
+        <p className="auth-brand">{WORDMARK}</p>
         <h1>Conditions d'utilisation</h1>
         <p className="muted">Outil pro de Mikado Deco · version du {TERMS_VERSION_LABEL}</p>
 

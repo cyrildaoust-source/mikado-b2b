@@ -75,7 +75,7 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
   const days = byDay(feed.events);
   return (
     <section
-      className="list-card dash-section dash-feed"
+      className="list-card dash-section"
       id="activite"
       aria-labelledby="feed-title"
     >

@@ -374,7 +374,7 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   );
 }
 
-function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHref: string }) {
+function BrandLinks({ brand: b }: { brand: BrandPage; catalogueHref: string }) {
   const lib = b.library;
   const items: ReactNode[] = [];
   for (const c of b.catalogues)
@@ -462,7 +462,7 @@ function BrandMark({ vendor, logo }: { vendor: string; logo: string | null }) {
   return logo ? (
     <img className="brand-logo" src={logo} alt="" loading="lazy" />
   ) : (
-    <span className="brand-wordmark">{vendor}</span>
+    <span className="brand-wordmark">{vendor.toLocaleUpperCase("fr")}</span>
   );
 }
 
@@ -507,7 +507,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           <div className="brand-logo-side">
             <logo.Form method="post" encType="multipart/form-data" className="brand-logo-actions">
               <input type="hidden" name="vendor" value={b.vendor} />
-              <label className={`button brand-logo-pick${logoBusy ? " is-busy" : ""}`}>
+              <label className={`button${logoBusy ? " is-busy" : ""}`}>
                 {logoBusy ? "Envoi…" : b.logo ? "Remplacer le logo" : "Choisir un logo"}
                 <input
                   type="file"

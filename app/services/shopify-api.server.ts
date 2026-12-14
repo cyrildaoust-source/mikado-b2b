@@ -6,7 +6,6 @@ import {
   amount,
   cents,
   selectedLines,
-  totals,
   mikadoTotals,
   assertPriced,
   grossUnit,
@@ -223,7 +222,7 @@ export function searchPrefix(s: string) {
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-    .map((w) => w.replace(/[\\:\(\)"'*<>!=]/g, "\\$&") + "*")
+    .map((w) => w.replace(/[\\:()"'*<>!=]/g, "\\$&") + "*")
     .join(" ");
 }
 export function customerSearch(s: string) {

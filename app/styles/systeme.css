@@ -12,49 +12,6 @@
 /* ------------------------------------------------------------------ */
 /* Jetons                                                              */
 /* ------------------------------------------------------------------ */
-:root {
-  --paper: var(--couleur-ffffff);
-  --surface: var(--couleur-ffffff);
-  --ground: var(--couleur-f5f6f8);
-  --line: var(--couleur-ebeef1);
-  --line-strong: var(--couleur-d8dee4);
-  --line-hover: var(--couleur-b9c2cc);
-  --ink: var(--couleur-1a1b25);
-  --ink-hover: var(--couleur-30313d);
-  --ink-2: var(--couleur-596171);
-  --ink-3: var(--couleur-6c7688);
-  --brass: var(--couleur-8a6a3d);
-  --brass-bg: var(--couleur-f5f6f8);
-  --ok: var(--couleur-217005);
-  --ok-bg: var(--couleur-eaf7e4);
-  --warn: var(--couleur-a8500a);
-  --warn-bg: var(--couleur-fdf3e2);
-  --error: var(--couleur-c0123c);
-  --error-bg: var(--couleur-fdeef2);
-  --info: var(--couleur-0b5cab);
-  --info-bg: var(--couleur-e9f2fc);
-  --t-title: var(--texte-28);
-  --t-section: var(--texte-16);
-  --t-name: var(--texte-14);
-  --t-body: var(--texte-14);
-  --t-small: var(--texte-12);
-  --radius: var(--rayon-6);
-  --radius-small: var(--rayon-4);
-  --control: var(--taille-36);
-  --compact: var(--taille-28);
-  --gutter: var(--espace-32);
-  --shadow-control: var(--ombre-39);
-  --shadow-float:
-    var(--ombre-38);
-  --side: 0px;
-  --nav-h: var(--taille-57);
-}
-@media (pointer: coarse) {
-  :root {
-    --control: var(--touch);
-    --compact: var(--touch);
-  }
-}
 @media (max-width: 700px) {
   :root {
     --gutter: var(--espace-16);
@@ -772,12 +729,6 @@ s-badge[tone="warning"] {
 .quote-header {
   align-items: flex-start;
   margin-bottom: var(--espace-16);
-}
-.quote-header .eyebrow {
-  font-size: var(--texte-12);
-  font-weight: var(--graisse-500);
-  color: var(--ink-3);
-  letter-spacing: 0;
 }
 .quote-title :is(input, textarea):not([type="checkbox"]) {
   font-weight: var(--graisse-700);

@@ -60,7 +60,7 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
     <div className={`price-view ${className}`.trim()}>
       <details ref={menu} className="action-menu price-view-menu">
         <summary>
-          <span className="price-view-kicker">{t("Prix affichés")}</span>
+          <span className="price-view-label">{t("Prix affichés")}</span>
           <span className="price-view-current">{chosen.label}</span>
         </summary>
         <div className="price-view-list" role="group" aria-label={t("Prix affichés")}>

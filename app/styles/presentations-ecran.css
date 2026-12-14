@@ -4,7 +4,7 @@
  */
 .presentation-intro {
   margin: 0 0 var(--espace-14);
-  color: var(--muted, var(--couleur-5f5d58));
+  color: var(--couleur-5f5d58);
 }
 .presentation-models {
   display: grid;
@@ -47,15 +47,13 @@
 .presentation-model small {
   font-size: var(--texte-12);
   line-height: var(--interligne-1-4);
-  color: var(--muted, var(--couleur-5f5d58));
+  color: var(--couleur-5f5d58);
 }
 .presentation-model em {
   margin-top: auto;
   padding-top: var(--espace-6);
   font-style: normal;
   font-size: var(--texte-11);
-  letter-spacing: var(--approche-0-06em);
-  text-transform: uppercase;
   color: var(--couleur-8d8a83);
 }
 
@@ -186,7 +184,7 @@
 .presentation-note {
   margin: 0;
   font-size: var(--texte-12);
-  color: var(--muted, var(--couleur-5f5d58));
+  color: var(--couleur-5f5d58);
 }
 @media (max-width: 760px) {
   .presentation-models {
@@ -226,7 +224,7 @@ dialog.presentation-dialog[open] {
   display: flex;
   flex-direction: column;
   width: min(var(--taille-1050), calc(var(--taille-100vw) - var(--taille-32)));
-  height: min(var(--presentation-height, var(--taille-690)), calc(var(--taille-100svh) - var(--taille-32)));
+  height: min(var(--taille-690), calc(var(--taille-100svh) - var(--taille-32)));
   max-height: none;
   overflow: hidden;
 }
@@ -252,7 +250,7 @@ dialog.presentation-dialog .presentation-status {
   margin-right: auto;
   font-size: var(--texte-12-5);
   line-height: var(--interligne-1-4);
-  color: var(--muted, var(--couleur-5f5d58));
+  color: var(--couleur-5f5d58);
 }
 dialog.presentation-dialog .presentation-status.warn {
   color: var(--couleur-8a4b0f);

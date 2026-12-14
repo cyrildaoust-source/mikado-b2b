@@ -67,7 +67,7 @@ export function DirectOrderPanel({
         <f.Form method="post" className="direct-order-form" {...check.props}>
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="seal" value={p.seal} />
-          <p className="muted direct-order-lead">
+          <p className="muted">
             {tx("Mikado Pro reçoit la commande de la révision R{publishedNumber} telle qu’elle est composée et vous la facture au prix pro. Le lien client est retiré.", { publishedNumber: p.publishedNumber })}
           </p>
           <p className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</p>
@@ -149,7 +149,7 @@ export function DirectOrderPanel({
               />
             </Champ>
           </div>
-          <label className="direct-order-remark">
+          <label>
             <Optional>{t("Remarque pour Mikado Pro")}</Optional>
             <textarea
               name="remark"

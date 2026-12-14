@@ -152,8 +152,6 @@
 }
 .catalogue-meta small {
   color: var(--couleur-777777);
-  text-transform: uppercase;
-  letter-spacing: var(--approche-0-04em);
   font-size: var(--texte-10-5);
 }
 .catalogue-meta strong {
@@ -293,8 +291,6 @@
   line-height: var(--interligne-1-2);
 }
 .product-vendor {
-  text-transform: uppercase;
-  letter-spacing: var(--approche-0-05em);
   color: var(--couleur-777777);
 }
 .product-price {
