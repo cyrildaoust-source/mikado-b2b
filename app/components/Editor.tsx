@@ -1,7 +1,13 @@
-import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
+import {
+  asLang,
+  formatList,
+  LANG_NAMES,
+  LANGS,
+  screenIntl,
+  screenLangNow,
+} from "../i18n/core";
 import { SharePanel } from "./quote/SharePanel";
 import { FranchiseContext } from "./quote/Margin";
-import { liste } from "../lib/liste";
 import { clientLeadText } from "../domain/lead-time";
 import { useAutoDismiss } from "./useAutoDismiss";
 import { useChangement, useEtapes } from "../lib/mouvement";
@@ -2680,7 +2686,7 @@ export default function Editor({
           {/* Audit architecte du 12/12/2026 : dit avant de figer, pas après. */}
           {s.client.trim() && missingEssentials(s).length > 0 && (
             <p className="notice">
-              {tx("Il manque {v1} : avec ce PDF, votre client ne pourra donner qu'un accord de principe.", { v1: liste(missingEssentials(s)) })}{" "}
+              {tx("Il manque {v1} : avec ce PDF, votre client ne pourra donner qu'un accord de principe.", { v1: formatList("fr", missingEssentials(s)) })}{" "}
               <button
                 type="button"
                 className="text-button"

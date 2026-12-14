@@ -12,7 +12,7 @@ import {
   removePicked,
   type Picked,
 } from "../lib/selection";
-import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { langOfMatches, screenDay, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 // Constat 49 : comparer des variantes et demander des échantillons, sans
@@ -29,8 +29,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return null;
 }
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 export default function Selection() {
   const { t, tx } = useT();
@@ -113,7 +111,7 @@ export default function Selection() {
                     <dt>{t("Délai")}</dt>
                     <dd>{p.lead}</dd>
                   </dl>
-                  <small className="muted">{tx("Ajouté le {v1}", { v1: day(p.addedAt) })}</small>
+                  <small className="muted">{tx("Ajouté le {v1}", { v1: screenDay(p.addedAt) })}</small>
                   <div className="selection-row-actions">
                     <label className="check">
                       <input

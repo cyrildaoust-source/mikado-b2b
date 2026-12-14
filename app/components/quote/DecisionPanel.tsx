@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { screenDay, screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
 import { usePresentation } from "../ProPrice";
@@ -228,7 +228,7 @@ export function DecisionPanel({
               <strong>{t("Facturé, en attente de paiement.")}</strong>
             ), v2: d.invoiceNumber ?? t("sans numéro comptable"), v3: when(d.invoicedAt!), v4: d.dueDate &&
               !d.paidAt &&
-              t(", échéance le {v1}", { v1: new Date(d.dueDate).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" }) }) })}
+              t(", échéance le {v1}", { v1: screenDay(d.dueDate) }) })}
           </p>
           {d.balance && !presenting && (
             <dl className="invoice-steps">

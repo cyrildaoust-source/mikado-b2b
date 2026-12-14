@@ -8,7 +8,6 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { liste } from "../lib/liste";
 import { useEffect, useRef, useState } from "react";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
@@ -43,7 +42,7 @@ import { withFullName } from "../domain/person";
 import { Optional } from "../components/Optional";
 import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
-import { langOfMatches, translate } from "../i18n/core";
+import { formatList, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 /** Mention « facultatif » à côté d'un libellé. */
@@ -300,15 +299,15 @@ export default function Cabinet() {
           <p>
             <strong>{tx("Le PDF de « {title} » attend votre fiche.", { title: back.title })}</strong>{" "}
             {readOnly
-              ? t("Il manque {v1}. Demandez à {name} de compléter la fiche du bureau.", { v1: liste(missing), name: team.members.find((m) => m.owner)?.name ?? "" })
-              : t("Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.", { v1: liste(missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : "" })}
+              ? t("Il manque {v1}. Demandez à {name} de compléter la fiche du bureau.", { v1: formatList("fr", missing), name: team.members.find((m) => m.owner)?.name ?? "" })
+              : t("Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.", { v1: formatList("fr", missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : "" })}
           </p>
           <Link to={back.to}>{t("Revenir au devis")}</Link>
         </div>
       ) : (
         missing.length > 0 && (
           <p className="notice" role="status">
-            {tx("À compléter pour partager une proposition : {v1}.", { v1: liste(missing) })}
+            {tx("À compléter pour partager une proposition : {v1}.", { v1: formatList("fr", missing) })}
           </p>
         )
       )}

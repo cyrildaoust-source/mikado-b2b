@@ -1,6 +1,5 @@
-import { screenIntl } from "../../i18n/core";
+import { formatList, screenIntl } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
-import { liste } from "../../lib/liste";
 import { useFetcher } from "react-router";
 import type { ActiveShare } from "../../services/share.server";
 import { useT } from "../../i18n/react";
@@ -95,7 +94,7 @@ export function SharePanel({
       </div>
       {missing.length > 0 && (
         <p className="notice">
-          {tx("Votre client ne pourra donner qu'un accord de principe : précisez {v1} pour qu'il puisse accepter ferme. {v2}", { v1: liste(missing), v2: onComplete && (
+          {tx("Votre client ne pourra donner qu'un accord de principe : précisez {v1} pour qu'il puisse accepter ferme. {v2}", { v1: formatList("fr", missing), v2: onComplete && (
             <button type="button" className="text-button" onClick={onComplete}>
               {t("Compléter")}
             </button>

@@ -1,6 +1,5 @@
-import { screenIntl } from "../../i18n/core";
+import { formatList, screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
-import { liste } from "../../lib/liste";
 import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
@@ -428,7 +427,7 @@ export function DashboardView({
       )}
       {firmMissing.length > 0 && (
         <p className="notice firm-notice">
-          {tx("Vos PDF portent le nom de votre bureau. Il manque {v1}. {lien}", { v1: liste(firmMissing), lien: <Link to="/app/cabinet">{tt("Compléter Mon bureau")}</Link> })}
+          {tx("Vos PDF portent le nom de votre bureau. Il manque {v1}. {lien}", { v1: formatList("fr", firmMissing), lien: <Link to="/app/cabinet">{tt("Compléter Mon bureau")}</Link> })}
         </p>
       )}
       {practice === "thanks" && (

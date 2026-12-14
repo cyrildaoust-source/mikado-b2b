@@ -37,7 +37,7 @@ import {
 } from "../services/samples.server";
 import { listStock, warmSamples } from "../services/sample-stock.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
-import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { langOfMatches, screenDay, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
@@ -130,8 +130,6 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 const OPEN: SampleStatus[] = ["requested", "ready", "sent"];
 
@@ -271,14 +269,14 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           {steps.map(([label, at]) => (
             <li key={label} className={at ? "done" : undefined}>
               <span>{label}</span>
-              {at && <small>{day(at)}</small>}
+              {at && <small>{screenDay(at)}</small>}
             </li>
           ))}
         </ol>
       )}
       <p className="samples-meta muted">
         {DELIVERY_LABELS[r.delivery]}
-        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: day(r.neededBy) }) : ""}
+        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: screenDay(r.neededBy) }) : ""}
       </p>
       <ul className="samples-items">
         {r.items.map((i) => (

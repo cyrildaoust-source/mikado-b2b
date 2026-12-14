@@ -1,4 +1,4 @@
-import { screenIntl } from "../i18n/core";
+import { screenDay } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
@@ -905,8 +905,6 @@ function SelectionToggle({
   );
 }
 
-const dayFr = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 /** Constat 11 : le délai et d'où il vient ; sinon « À confirmer », avec une demande. */
 function LeadLine({
@@ -926,7 +924,7 @@ function LeadLine({
       <p className="product-lead">
         {tx("Délai habituel {vendor} : {text}{el}", { vendor: lead.vendor, text: lead.text, el: <small className="muted">
           {" "}{tx("· estimation de la marque{v1}, pas un engagement pour le chantier. {lien}", { v1: lead.setOn
-            ? t(", notée le {v1}", { v1: dayFr(lead.setOn) })
+            ? t(", notée le {v1}", { v1: screenDay(lead.setOn) })
             : t(", valeur par défaut de l'outil"), lien: <a href={leadRequest(title, sku, 1)}>{t("Demander un délai ferme")}</a> })}
         </small> })}
       </p>
