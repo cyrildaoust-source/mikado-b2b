@@ -14,6 +14,12 @@ import { KVADRAT_IMAGE } from "../domain/kvadrat-colours";
 // fiches du modèle. Kvadrat : l'image de la couleur sur kvadrat.dk. Chargée
 // image par image, à l'affichage.
 
+/** Nuanciers servis tels quels : chaque marque, son adresse d'image admise. */
+const SWATCHES: Record<string, { swatch: (model: string, finish: string, group: string) => string; image: RegExp }> = {
+  vitra: { swatch: vitraSwatch, image: VITRA_IMAGE },
+  fermob: { swatch: (_model, finish) => fermobSwatch(finish), image: FERMOB_IMAGE },
+};
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user) return new Response(null, { status: 403 });
@@ -23,10 +29,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const finish = (url.searchParams.get("finition") || "").slice(0, 200);
   if (!vendor || !finish) return new Response(null, { status: 404 });
   const brand = norm(vendor);
-  if (brand === "vitra" || brand === "fermob") {
+  const book = SWATCHES[brand];
+  if (book) {
     const group = (url.searchParams.get("groupe") || "").slice(0, 120);
-    const img = brand === "vitra" ? vitraSwatch(model, finish, group) : fermobSwatch(finish);
-    return VITRA_IMAGE.test(img) || FERMOB_IMAGE.test(img)
+    const img = book.swatch(model, finish, group);
+    return book.image.test(img)
       ? new Response(null, { status: 302, headers: { Location: img, "Cache-Control": "private, max-age=86400" } })
       : new Response(null, { status: 404, headers: { "Cache-Control": "private, max-age=600" } });
   }
