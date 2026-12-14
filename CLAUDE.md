@@ -4,9 +4,8 @@ Outil pro de Mikado Deco pour les architectes, en ligne sur `pro.mikadodeco.be` 
 catalogue visuel, devis, mood board, échantillons, parrainage, accès. Le même code
 tourne aussi comme app intégrée à l'admin Shopify quand `APP_MODE` n'est pas posé.
 
-Le comportement voulu, avec les décisions datées de Cyril, est dans
-`docs/outil-pro.md`. Une règle qu'un script peut vérifier se vérifie par un test ou
-un contrôle, pas par une phrase dans un document.
+Une règle qu'un script peut vérifier se vérifie par un test ou un contrôle, pas par une
+phrase dans un document. Les tests (`tests/`) décrivent le comportement voulu.
 
 ## Pile
 
