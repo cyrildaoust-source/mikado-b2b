@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { fieldOf } from "../domain/fields";
 import { lossCounts, lossLabel } from "../domain/loss";
 import type { SessionUser } from "./auth.server";
 import {
@@ -168,9 +169,12 @@ const min = (a: Date | null, b: Date | null | undefined) =>
 
 function hasProducts(state: string) {
   try {
-    // SAFETY: state est un QuoteState enregistré, avec groups et extras.
-    const s = JSON.parse(state) as { groups?: unknown[]; extras?: unknown[] };
-    return (s.groups?.length || 0) + (s.extras?.length || 0) > 0;
+    const s: unknown = JSON.parse(state);
+    const count = (k: string) => {
+      const v = fieldOf(s, k);
+      return Array.isArray(v) ? v.length : 0;
+    };
+    return count("groups") + count("extras") > 0;
   } catch {
     return false;
   }

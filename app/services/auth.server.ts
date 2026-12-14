@@ -3,6 +3,7 @@ import { isLang, translator, type Lang } from "../i18n/core";
 import { langCookie, requestLang } from "../i18n/lang.server";
 import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
+import { isKeyOf } from "../domain/one-of";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import db from "../db.server";
@@ -98,14 +99,13 @@ export async function hashPassword(password: string) {
 export async function verifyPassword(password: string, stored: string | null) {
   if (!stored) return false;
   const [kind, salt, key] = stored.split("$");
-  if (!Object.hasOwn(COST, kind) || !salt || !key) return false;
+  if (!isKeyOf(COST, kind) || !salt || !key) return false;
   const expected = Buffer.from(key, "base64"),
     actual = await scryptAsync(
       password,
       Buffer.from(salt, "base64"),
       expected.length,
-      // SAFETY: Object.hasOwn(COST, kind) vient de vérifier que kind est une clé de COST.
-      kind as Kind,
+      kind,
     );
   return timingSafeEqual(expected, actual);
 }

@@ -1,4 +1,6 @@
 // Usage des modèles 3D : ouvertures de pCon et demandes de fichiers (Cyril, 14/12/2026).
+import { fieldOf } from "./fields";
+
 
 export type Models3dUsage = {
   /** Ouvertures de pCon par des architectes. */
@@ -30,8 +32,7 @@ export function summarizeModels3dUsage(
     who.add(r.actor);
     let vendor = "";
     try {
-      // SAFETY: hors demandes, les événements lus ici sont models3d.pcon, écrits avec detail.vendor (models3d-usage.server.ts).
-      vendor = String((JSON.parse(r.detail) as { vendor?: unknown }).vendor ?? "");
+      vendor = String(fieldOf(JSON.parse(r.detail), "vendor") ?? "");
     } catch {
       vendor = "";
     }

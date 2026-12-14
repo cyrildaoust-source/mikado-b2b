@@ -1,4 +1,7 @@
 import { shopifyTimeout, type Admin } from "./shopify-api.server";
+import { z } from "zod";
+
+const tokenSchema = z.object({ access_token: z.string(), expires_in: z.number() });
 
 // Accès serveur à l'API Admin pour une app du Dev Dashboard installée sur la
 // boutique de la même organisation (client credentials grant, jeton de 24 h).
@@ -30,8 +33,7 @@ async function fetchToken(): Promise<string> {
     signal: AbortSignal.timeout(shopifyTimeout(false)),
   });
   if (!r.ok) throw Error(`Jeton Shopify refusé (${r.status}).`);
-  // SAFETY: réponse OAuth de Shopify : access_token et expires_in.
-  const body = (await r.json()) as { access_token: string; expires_in: number };
+  const body = tokenSchema.parse(await r.json());
   cached = {
     token: body.access_token,
     // Renouveler une heure avant l'expiration annoncée.

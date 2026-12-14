@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import db from "../db.server";
 import { getQuote } from "./quotes.server";
+import { readCalculation } from "./shopify-api.server";
 import { quoteSchema, reference } from "../domain/quote";
 import { QuoteDocument } from "../components/QuoteDocument";
 import legacyCss from "../styles/legacy-document.css?raw";
@@ -67,7 +68,7 @@ async function generatePdf(
       state,
       seller,
       issuedAt: r.issuedAt,
-      calculation: r.calculation ? JSON.parse(r.calculation) : null,
+      calculation: r.calculation ? readCalculation(r.calculation) : null,
       number,
       version: r.publishedNumber || version,
       demo: shop === "demo.local",

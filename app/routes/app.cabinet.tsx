@@ -45,6 +45,7 @@ import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { errorText } from "../domain/fields";
 
 /** Mention « facultatif » à côté d'un libellé. */
 
@@ -218,8 +219,8 @@ export async function action({ request }: ActionFunctionArgs) {
       e instanceof OfficeRefused
         ? e.message
         : e instanceof Error && "issues" in e
-          ? ((/* SAFETY: erreur de validation zod : issues porte les messages. */ e as { issues?: { message?: string }[] }).issues?.[0]?.message ??
-            "Vérifiez les champs, l'e-mail notamment.")
+          ? errorText(Array.isArray(e.issues) ? e.issues[0] : undefined, "message") ||
+            "Vérifiez les champs, l'e-mail notamment."
           : e instanceof Error
             ? e.message
             : "Vérifiez les champs, l'e-mail notamment.";

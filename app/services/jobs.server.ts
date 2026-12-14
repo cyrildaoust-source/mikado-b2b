@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { audit } from "./audit-log.server";
+import { keysOf } from "../domain/one-of";
 import { mikadoAlertEmail, sendMail } from "./mail.server";
 
 /**
@@ -43,8 +44,7 @@ export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
 /** État des tâches : dernier succès, dernier échec, retard. */
 export async function jobsHealth(now = new Date()) {
   const rows = await Promise.all(
-    // SAFETY: JOBS a exactement les clés de JobName.
-    (Object.keys(JOBS) as JobName[]).map(async (name) => {
+    keysOf(JOBS).map(async (name) => {
       const [ok, failed] = await Promise.all(
         ["job.ok", "job.failed"].map((kind) =>
           db.auditLog.findFirst({ where: { kind, ref: name }, orderBy: { at: "desc" }, select: { at: true } }),

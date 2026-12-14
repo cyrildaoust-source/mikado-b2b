@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { readBilling } from "../domain/billing";
 import { parseAccountingCsv, reconcile } from "../domain/accounting-csv";
 import { audit } from "./audit-log.server";
 
@@ -31,12 +32,11 @@ export async function reconcileAccounting(
     ).map((u) => [u.decisionId!, u.amount]),
   );
   const pro = invoiced.map((d) => {
-    // SAFETY: billing est écrit par decision.server.ts (JSON.stringify du bilan), qui porte net.
-    const b = d.billing ? (JSON.parse(d.billing) as { net?: number }) : {};
+    const b = readBilling(d.billing);
     return {
       id: d.id,
       invoiceNumber: d.invoiceNumber,
-      net: (b.net ?? 0) - (uses.get(d.id) ?? 0),
+      net: (b?.net ?? 0) - (uses.get(d.id) ?? 0),
       paid: !!d.paidAt,
     };
   });

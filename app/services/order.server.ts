@@ -2,7 +2,7 @@ import db from "../db.server";
 import { getQuote } from "./quotes.server";
 import { billingMode } from "./billing-v2.server";
 import { quoteSchema, mikadoTotals, cents } from "../domain/quote";
-import { gql, verifyCreatedDraft, type Admin } from "./shopify-api.server";
+import { gql, readCalculation, verifyCreatedDraft, type Admin } from "./shopify-api.server";
 export const orderOperations = {
   lookup: `query CompletedOrder($id: ID!) { draftOrder(id:$id) { id order { id name displayFinancialStatus cancelledAt totalPriceSet { presentmentMoney { amount currencyCode } } } } }`,
   // Explicitly pinned to Admin API 2026-07. paymentPending remains supported but deprecated.
@@ -131,7 +131,7 @@ export async function acceptOrder(
     admin,
     c.draftId,
     s,
-    JSON.parse(revision.calculation!),
+    readCalculation(revision.calculation!),
   );
   const claimed = await db.conversion.updateMany({
     where: { id: c.id, orderStatus: null },

@@ -1,3 +1,5 @@
+import { z } from "zod";
+import type { ProDeposit } from "./pro-deposit";
 import {
   fiscalTotals,
   lineTotal,
@@ -226,3 +228,47 @@ export function billingKindLabel(kind: string) {
     }[kind] || kind
   );
 }
+
+/** Montants figés à la contresignature d'une commande (colonne `billing`). */
+export type BillingSnapshot = {
+  kind: "architect" | "direct";
+  className?: string | null;
+  discount?: number;
+  merchandisePublic?: number;
+  merchandisePro?: number;
+  deliveryPercent?: number;
+  delivery?: number;
+  net: number;
+  tax?: number;
+  gross?: number;
+  /** Acompte figé à la contresignature ; absent avant le 13/12/2026. */
+  deposit?: ProDeposit;
+};
+
+const depositSchema = z.object({ percent: z.number(), small: z.boolean(), amount: z.number() }) satisfies z.ZodType<ProDeposit>;
+
+// Les champs non décrits sont gardés : l'export de projet les recopie.
+const billingSnapshotSchema = z.looseObject({
+  kind: z.enum(["architect", "direct"]),
+  className: z.string().nullable().optional(),
+  discount: z.number().optional(),
+  merchandisePublic: z.number().optional(),
+  merchandisePro: z.number().optional(),
+  deliveryPercent: z.number().optional(),
+  delivery: z.number().optional(),
+  net: z.number(),
+  tax: z.number().optional(),
+  gross: z.number().optional(),
+  deposit: depositSchema.optional(),
+}) satisfies z.ZodType<BillingSnapshot>;
+
+/** Montants figés relus en base ; `null` s'ils sont absents ou illisibles. */
+export const readBilling = (raw: string | null | undefined): BillingSnapshot | null => {
+  if (!raw) return null;
+  try {
+    const r = billingSnapshotSchema.safeParse(JSON.parse(raw));
+    return r.success ? r.data : null;
+  } catch {
+    return null;
+  }
+};

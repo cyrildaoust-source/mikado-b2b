@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { errorText } from "./domain/fields";
 
 // Neon fournit DATABASE_URL ; une autre base Vercel peut ne fournir que POSTGRES_URL.
 process.env.DATABASE_URL ||= process.env.POSTGRES_URL;
@@ -29,14 +30,11 @@ process.env.DATABASE_URL = withWakeTimeout(process.env.DATABASE_URL);
  * une écriture ne se rejoue jamais.
  */
 export function isUnreachable(e: unknown) {
-  if (!e || typeof e !== "object") return false;
-  // SAFETY: erreur Prisma ou réseau : seuls ces champs, optionnels, sont lus.
-  const err = e as { name?: string; code?: string; errorCode?: string; message?: string };
   return (
-    err.name === "PrismaClientInitializationError" ||
-    err.code === "P1001" ||
-    err.errorCode === "P1001" ||
-    /Can't reach database server/i.test(err.message ?? "")
+    errorText(e, "name") === "PrismaClientInitializationError" ||
+    errorText(e, "code") === "P1001" ||
+    errorText(e, "errorCode") === "P1001" ||
+    /Can't reach database server/i.test(errorText(e, "message"))
   );
 }
 

@@ -1,4 +1,5 @@
 import type { ActionFunctionArgs } from "react-router";
+import { fieldOf } from "../domain/fields";
 
 /**
  * Rapports de la politique de scripts en observation (constat 98). Seuls la
@@ -14,17 +15,18 @@ export async function action({ request }: ActionFunctionArgs) {
     return new Response(null, { status: 413 });
   const text = (await request.text()).slice(0, 8000);
   try {
-    // SAFETY: un rapport CSP est un objet de chaînes sous csp-report.
-    const r = (JSON.parse(text) as { "csp-report"?: Record<string, string> })["csp-report"] ?? {};
-    const blocked = oneLine(String(r["blocked-uri"] ?? "").split("?")[0], 200);
+    const body: unknown = JSON.parse(text);
+    if (!body || typeof body !== "object") return new Response(null, { status: 204 });
+    const r = fieldOf(body, "csp-report") ?? {};
+    const blocked = oneLine(String(fieldOf(r, "blocked-uri") ?? "").split("?")[0], 200);
     const page = (() => {
       try {
-        return new URL(String(r["document-uri"] ?? "")).pathname.replace(/\/[A-Za-z0-9_-]{20,}/g, "/…");
+        return new URL(String(fieldOf(r, "document-uri") ?? "")).pathname.replace(/\/[A-Za-z0-9_-]{20,}/g, "/…");
       } catch {
         return "";
       }
     })();
-    const directive = oneLine(r["violated-directive"] ?? r["effective-directive"] ?? "?", 100);
+    const directive = oneLine(String(fieldOf(r, "violated-directive") ?? fieldOf(r, "effective-directive") ?? "?"), 100);
     console.warn(`[csp] ${directive} ${blocked} sur ${oneLine(page, 200)}`);
   } catch {
     /* rapport illisible : ignoré */

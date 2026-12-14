@@ -34,6 +34,7 @@ import { shareDelivery } from "../services/lead-times.server";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
 import { translate, type Lang } from "../i18n/core";
+import { errorText } from "../domain/fields";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -275,7 +276,7 @@ export default function SharedQuote() {
               </p>
             ) : (
               <p role="alert" className="error">
-                {/* SAFETY: l'action de cette page renvoie { error } quand l'envoi échoue. */ t((result as { error?: string }).error || "Le message n'a pas pu partir. Réessayez plus tard.")}
+                {t(errorText(result, "error") || "Le message n'a pas pu partir. Réessayez plus tard.")}
               </p>
             )
           ) : (

@@ -19,6 +19,8 @@ export const addressSchema = z.object({
   firstName: text.default(""),
   lastName: text.default(""),
 });
+/** Modes de paiement d'un devis. */
+export const PAYMENT_MODES = ["legacy", "unspecified", "cash", "deposit", "installments", "full", "custom"] as const;
 const knows = z.enum(["unknown", "yes", "no"]).default("unknown");
 export const accessSchema = z.object({
   floor: z.string().max(40).default(""),
@@ -120,17 +122,7 @@ export const quoteSchema = z
     // qu'il reçoit. Choisie par le bureau ; le français sur les anciens devis.
     language: z.enum(LANGS).default("fr"),
     taxPolicy: z.enum(["historical", "BE21"]).default("historical"),
-    payment: z
-      .enum([
-        "legacy",
-        "unspecified",
-        "cash",
-        "deposit",
-        "installments",
-        "full",
-        "custom",
-      ])
-      .default("legacy"),
+    payment: z.enum(PAYMENT_MODES).default("legacy"),
     project: z.string().min(1, "Le projet est obligatoire.").max(150),
     client: z.string().max(150),
     contact: z.string().max(150),

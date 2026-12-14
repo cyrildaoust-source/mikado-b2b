@@ -36,6 +36,7 @@ import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { fieldOf } from "../domain/fields";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -76,8 +77,7 @@ export default function App() {
   // Éditeur (mood board) : la page prend toute la place à côté du menu,
   // sans pied de page.
   const editor = useMatches().some(
-    // SAFETY: handle des routes de l'app : { editor } ou absent.
-    (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
+    (m) => !!fieldOf(m.handle, "editor"),
   );
   if (embedded)
     return (

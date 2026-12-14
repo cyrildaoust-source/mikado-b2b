@@ -1,6 +1,7 @@
 import { csvCell } from "./site-sheet";
 import { haySwatch } from "./hay-samples";
 import { isOneOf } from "./one-of";
+import { fieldOf } from "./fields";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
  * marque par marque. La liste se remplit depuis le catalogue : pour un tapis
@@ -276,14 +277,12 @@ export function parseChecked(raw: unknown): Proposal[] {
   const out: Proposal[] = [];
   for (const x of list.slice(0, 3000)) {
     if (!x || typeof x !== "object") continue;
-    // SAFETY: x vient d'être vérifié comme objet non nul.
-    const o = x as Record<string, unknown>;
-    const finish = clean(o.finish, 200);
-    const model = clean(o.model, 150);
+    const finish = clean(fieldOf(x, "finish"), 200);
+    const model = clean(fieldOf(x, "model"), 150);
     const k = stockKey(model, finish);
     if (!finish || seen.has(k)) continue;
     seen.add(k);
-    out.push({ model, finish, group: clean(o.group, 120), kind: parseKind(o.kind) });
+    out.push({ model, finish, group: clean(fieldOf(x, "group"), 120), kind: parseKind(fieldOf(x, "kind")) });
   }
   return out;
 }

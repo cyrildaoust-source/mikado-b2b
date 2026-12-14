@@ -7,6 +7,7 @@
  */
 
 import { isKeyOf, isOneOf } from "./one-of";
+import { fieldOf } from "./fields";
 
 /**
  * Visites au showroom masquées le 11/12/2026, sur demande de Cyril : trop peu
@@ -87,11 +88,27 @@ export type VisitItem = {
   qty: number;
 };
 
+function toVisitItem(x: unknown): VisitItem {
+  const str = (k: string) => {
+    const v = fieldOf(x, k);
+    return typeof v === "string" ? v : "";
+  };
+  const qty = fieldOf(x, "qty");
+  return {
+    room: str("room"),
+    vendor: str("vendor"),
+    title: str("title"),
+    finish: str("finish"),
+    sku: str("sku"),
+    image: str("image"),
+    qty: typeof qty === "number" ? qty : 1,
+  };
+}
+
 export function readVisitItems(json: string): VisitItem[] {
   try {
     const v = JSON.parse(json);
-    // SAFETY: les articles sont écrits par ce module, en tableau de VisitItem.
-    return Array.isArray(v) ? (v as VisitItem[]) : [];
+    return Array.isArray(v) ? v.map(toVisitItem) : [];
   } catch {
     return [];
   }
