@@ -153,7 +153,7 @@ test("archives et corbeille : le lien client se ferme et ne se rouvre pas", asyn
     await back(shop, q.id, v);
     assert.equal((await resolve(token, false)).status, "closed", "restaurer ne rouvre pas l'ancien lien");
     assert.equal(await pdfOf(token), null);
-    await assert.rejects(() => acceptProposal(token, { firstName: "A", lastName: "B", terms: "on", firm: "on", remark: "", choices: "{}" }), /plus valable/);
+    await assert.rejects(() => acceptProposal(token, { firstName: "A", lastName: "B", terms: "on", firm: "on", remark: "", choices: "{}" }), /Lien périmé/);
     const fresh = await share(shop, q.id, 1, u.id);
     assert.equal((await resolve(fresh.token, false)).status, "open", "nouveau partage volontaire");
   }

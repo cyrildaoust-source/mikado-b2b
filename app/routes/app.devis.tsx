@@ -207,7 +207,7 @@ export default function Quotes() {
       <header className="list-header">
         <div>
           <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>
-          <p>{t("Vos projets, de la première proposition à la commande.")}</p>
+          <p>{t("Vos projets.")}</p>
         </div>
       </header>
       {demo && <p className="demo-ribbon">{t("Démonstration · données fictives")}</p>}
@@ -250,7 +250,7 @@ export default function Quotes() {
             onChange={(e) => apply(e.currentTarget.form, 250)}
             name="q"
             aria-label={t("Rechercher un devis")}
-            placeholder={t("Projet, client, n° de devis, référence ou marque")}
+            placeholder={t("Projet, client, n°, référence, marque")}
             defaultValue={search}
           />
           <select
@@ -423,7 +423,7 @@ function EmptyList({
     return (
       <div className="empty-state">
         <h2>{tx("Aucun devis pour « {search} »", { search })}</h2>
-        <p>{t("Vérifiez l’orthographe, ou cherchez un client ou une référence.")}</p>
+        <p>{t("Essayez un client ou une référence.")}</p>
         <Link
           className="button"
           to={filter === "all" ? base : `${base}?status=${filter}`}
@@ -448,14 +448,14 @@ function EmptyList({
     return (
       <div className="empty-state">
         <h2>{t("Aucun devis pour l'instant")}</h2>
-        <p>{t("Les devis des architectes apparaîtront ici dès leur création.")}</p>
+        <p>{t("Les devis des architectes s’afficheront ici.")}</p>
       </div>
     );
   return (
     <div className="empty-state">
       <h2>{t("Votre premier projet commence ici")}</h2>
       <p>
-        {t("Choisissez un client, composez votre proposition et préparez son PDF.")}
+        {t("Votre premier devis s’affichera ici.")}
       </p>
       <Form method="post">
         <button className="primary">{t("Créer un devis")}</button>

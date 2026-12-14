@@ -78,7 +78,7 @@ export function FeedbackPanel({
       <Item fb={last} apply />
       {last.current && (
         <p className="muted">
-          {t("Ajustez le devis, préparez le PDF puis créez un nouveau lien : le client reçoit la nouvelle version, l’ancien lien est retiré.")}
+          {t("Ajustez le devis, préparez le PDF, puis créez un nouveau lien.")}
         </p>
       )}
       {older.length > 0 && (

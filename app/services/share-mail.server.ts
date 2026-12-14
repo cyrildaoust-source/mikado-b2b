@@ -80,7 +80,7 @@ export async function sendShareToClient(
       ...(message
         ? {}
         : {
-            lead: `${greeting} ${t("{from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.", { from })}`,
+            lead: `${greeting} ${t("{from} vous envoie sa proposition, à consulter en ligne sans compte.", { from })}`,
           }),
       blocks: [
         ...(message ? [{ kind: "text" as const, text: message }] : []),
@@ -88,8 +88,8 @@ export async function sendShareToClient(
         {
           kind: "note" as const,
           text: message
-            ? t("Consultez la proposition en ligne, sans compte : vous pouvez la signer ou poser une question depuis la page.")
-            : t("Pour toute question, répondez simplement à cet e-mail : il arrive chez {from}.", { from }),
+            ? t("Signez ou posez une question depuis la page.")
+            : t("Une question ? Répondez à cet e-mail, il arrive chez {from}.", { from }),
         },
       ],
     }),
@@ -141,7 +141,7 @@ export async function askForNewLink(token: string) {
       preheader: t("{client} a ouvert un ancien lien de {project}.", { client, project: state.project }),
       meta: [share.quote.number || ""].filter(Boolean),
       title: t("{client} demande le nouveau lien", { client }),
-      lead: t("{client} a ouvert l'ancien lien de « {project} », remplacé depuis, et demande le nouveau. Envoyez-le depuis « Proposition en ligne » sur le devis.", { client, project: state.project }),
+      lead: t("{client} demande le nouveau lien de « {project} ». Envoyez-le depuis « Proposition en ligne ».", { client, project: state.project }),
       blocks: [{ kind: "button", label: t("Ouvrir le devis"), href: `${appUrl()}/app/quotes/${share.quote.id}` }],
     }),
   });

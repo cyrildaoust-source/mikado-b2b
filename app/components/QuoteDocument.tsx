@@ -281,7 +281,7 @@ export function QuoteDocument({
       <p className="doc-tax-note">
         {s.vatFranchise
           ? `${t(FRANCHISE_NOTICE)} ${t("Seuls les produits et options retenus entrent dans le total.")}`
-          : t("Tous les prix sont exprimés hors TVA, sauf le total TVAC et les échéances de paiement. Seuls les produits et options retenus entrent dans le total.")}
+          : t("Prix HTVA, sauf total TVAC et échéances. Seuls les produits et options retenus comptent.")}
       </p>
       {sections.length > 1 && subtotals && (
         <nav className="doc-lot-summary" aria-label={t("Sommaire des pièces")}>

@@ -125,7 +125,7 @@ export function LotRow({
                   pour 2 unités » ne se comprenait pas (Cyril, 07/12/2026). */}
               {lot.qty !== base.qty
                 ? (lot.qty > 1 ? t("{qty} lots · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }) : t("{qty} lot · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }))
-                : t("{v1}{v2} HTVA par rapport au premier choix", { v1: lineTotal(lot) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(lot) - lineTotal(base)) })}
+                : t("{v1}{v2} HTVA vs premier choix", { v1: lineTotal(lot) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(lot) - lineTotal(base)) })}
             </span>
           )}
           {onSelect && (

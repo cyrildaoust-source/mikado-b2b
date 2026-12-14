@@ -82,7 +82,7 @@ export default function Carnets() {
         <div>
           <h1>{t("Carnets")}</h1>
           <p className="cn-lede">
-            {t("Écrivez, dessinez au doigt ou au stylet, posez vos photos. Un carnet se rattache à un projet quand vous voulez, ou jamais.")}
+            {t("Notes, croquis et photos.")}
           </p>
         </div>
         <Form method="post" className="cn-head-actions">
@@ -113,7 +113,7 @@ export default function Carnets() {
             <input
               type="search"
               className="cn-search"
-              placeholder={t("Chercher un carnet, un projet, un client")}
+              placeholder={t("Carnet, projet, client")}
               aria-label={t("Chercher un carnet")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -129,7 +129,7 @@ export default function Carnets() {
         <div className="cn-empty">
           <h2>{t("Aucun carnet pour l'instant")}</h2>
           <p>
-            {t("Sur place ou en rendez-vous, ouvrez un carnet : des pages blanches pour noter, croquer, prendre des photos et les annoter. Rattachez-le au projet le jour où il se concrétise.")}
+            {t("Des pages pour noter, croquer et annoter vos photos.")}
           </p>
           <Form method="post">
             <button className="button primary" name="intent" value="create" disabled={creating}>
