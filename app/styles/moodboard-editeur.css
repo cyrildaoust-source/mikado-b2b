@@ -11,9 +11,6 @@ body:has(.mbe) {
   overflow: hidden;
   scrollbar-gutter: auto;
 }
-.pro-app.pro-app-editor {
-  min-height: 100svh;
-}
 .pro-app.pro-app-editor > main.mbe {
   width: auto;
   margin: 0;

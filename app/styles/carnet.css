@@ -4,6 +4,12 @@
  * en page. Chaque règle commence par .cn-.
  */
 
+/* Page d'éditeur (mood board, carnet) : toute la hauteur. Venue de
+   moodboard-editeur.css, que seule la page du mood board charge. */
+.pro-app.pro-app-editor {
+  min-height: 100svh;
+}
+
 /* ——— Page « Carnets » et carnets d'un projet ——— */
 .cn-list-page {
   max-width: calc(1180px + 2 * var(--gutter, 24px));
