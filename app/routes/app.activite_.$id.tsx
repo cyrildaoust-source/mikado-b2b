@@ -15,6 +15,8 @@ import {
   seen,
 } from "../components/activity/Activity";
 import { pageTitle } from "../domain/brand";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 import { adminJournal, architectQuotes } from "../services/journal.server";
 import { Journal, LinkCell } from "../components/activity/Journal";
 import { JOURNAL_DAYS, linkState } from "../domain/journal";
@@ -28,18 +30,34 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
   const id = Number(params.id);
+  // Quatre listes paginées (« Voir plus », 14/12/2026), chacune sa tranche.
+  const url = new URL(request.url);
+  const pages = {
+    projects: voirPlus(url, "devis"),
+    journal: voirPlus(url, "journal"),
+    visits: voirPlus(url, "visites", 20),
+    incidents: voirPlus(url, "incidents", 10),
+  };
   const detail = Number.isSafeInteger(id)
-    ? await activityDetail(c.shop, id)
+    ? await activityDetail(c.shop, id, new Date(), {
+        visits: pages.visits.take,
+        incidents: pages.incidents.take,
+      })
     : null;
   if (!detail) throw new Response("Architecte introuvable", { status: 404 });
   const [journal, quotes] = await Promise.all([
-    adminJournal(c.shop, { userId: id, limit: 40 }),
-    architectQuotes(c.shop, id),
+    adminJournal(c.shop, { userId: id, limit: Infinity }),
+    architectQuotes(c.shop, id, pages.projects.take),
   ]);
+  const projects = pages.projects.cut(quotes);
   return {
     ...detail,
-    journal: journal.entries,
-    projects: quotes.map((q) => ({
+    visits: pages.visits.cut(detail.visits),
+    incidents: pages.incidents.cut(detail.incidents),
+    journal: pages.journal.cut(journal.entries, journal.entries.length),
+    projects: {
+      ...projects,
+      items: projects.items.map((q) => ({
       id: q.id,
       title: q.title,
       number: q.number,
@@ -49,6 +67,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       link: linkState(q.shares),
       updatedAt: q.updatedAt,
     })),
+    },
   };
 }
 
@@ -107,7 +126,7 @@ export default function ArchitectActivity() {
           <h2 id="act-projects">Ses devis</h2>
           <p className="muted">Où en est chaque projet, et ce que le client a fait du lien.</p>
         </div>
-        {d.projects.length ? (
+        {d.projects.items.length ? (
           <table className="dash-table activity-projects">
             <thead>
               <tr>
@@ -118,7 +137,7 @@ export default function ArchitectActivity() {
               </tr>
             </thead>
             <tbody>
-              {d.projects.map((q) => (
+              {d.projects.items.map((q) => (
                 <tr key={q.id}>
                   <td data-label="Projet">
                     <Link to={`/app/quotes/${q.id}`}>{q.title}</Link>
@@ -138,6 +157,7 @@ export default function ArchitectActivity() {
         ) : (
           <p className="dash-empty">Pas encore de devis.</p>
         )}
+        <VoirPlus page={d.projects} />
       </section>
 
       <section className="list-card dash-section" aria-labelledby="act-journal">
@@ -145,7 +165,8 @@ export default function ArchitectActivity() {
           <h2 id="act-journal">Fil d'activité</h2>
           <p className="muted">{JOURNAL_DAYS} derniers jours</p>
         </div>
-        <Journal entries={d.journal} empty={`Rien ces ${JOURNAL_DAYS} derniers jours.`} />
+        <Journal entries={d.journal.items} empty={`Rien ces ${JOURNAL_DAYS} derniers jours.`} />
+        <VoirPlus page={d.journal} />
       </section>
 
       <div className="activity-columns">
@@ -207,11 +228,11 @@ export default function ArchitectActivity() {
         <div className="dash-section-head">
           <h2 id="act-visits">Visites</h2>
           <p className="muted">
-            Les 40 dernières. Une visite s'arrête après 30 minutes sans
+            Les plus récentes d'abord. Une visite s'arrête après 30 minutes sans
             activité ; la dernière page est celle où l'architecte a quitté.
           </p>
         </div>
-        {d.visits.length ? (
+        {d.visits.items.length ? (
           <table className="dash-table activity-visits">
             <thead>
               <tr>
@@ -223,7 +244,7 @@ export default function ArchitectActivity() {
               </tr>
             </thead>
             <tbody>
-              {d.visits.map((v) => (
+              {d.visits.items.map((v) => (
                 <tr key={v.id}>
                   <td data-label="Date">
                     {date(v.startedAt)}
@@ -251,16 +272,17 @@ export default function ArchitectActivity() {
             ouverte après sa mise en ligne.
           </p>
         )}
+        <VoirPlus page={d.visits} />
       </section>
 
-      {d.incidents.length > 0 && (
+      {d.incidents.items.length > 0 && (
         <section className="list-card dash-section" aria-labelledby="act-inc">
           <div className="dash-section-head">
             <h2 id="act-inc">Incidents</h2>
             <p className="muted">Pages d'erreur et connexions refusées.</p>
           </div>
           <ul className="activity-incidents">
-            {d.incidents.map((x, i) => (
+            {d.incidents.items.map((x, i) => (
               <li key={i}>
                 <s-badge tone={x.kind === "error" ? "critical" : "warning"}>
                   {INCIDENT[x.kind] || x.kind}
@@ -276,6 +298,7 @@ export default function ArchitectActivity() {
               </li>
             ))}
           </ul>
+          <VoirPlus page={d.incidents} />
         </section>
       )}
     </main>

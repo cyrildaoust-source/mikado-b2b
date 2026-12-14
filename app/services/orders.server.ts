@@ -77,18 +77,24 @@ function parse(raw: string): QuoteState | null {
 export async function loadOrders(
   shop: string,
   admin: Admin | null,
-  scope: { owner?: OwnerScope; quoteId?: number } = {},
+  /** `delivered` : projets livrés lus, les plus récents (« Voir plus »). */
+  scope: { owner?: OwnerScope; quoteId?: number; delivered?: number } = {},
 ) {
-  return build(admin, {
-    shop,
-    ...ownerWhere(scope.owner ?? null),
-    ...(scope.quoteId ? { id: scope.quoteId } : {}),
-  });
+  return build(
+    admin,
+    {
+      shop,
+      ...ownerWhere(scope.owner ?? null),
+      ...(scope.quoteId ? { id: scope.quoteId } : {}),
+    },
+    scope.delivered ?? DELIVERED_SHOWN,
+  );
 }
 
 async function build(
   admin: Admin | null,
   where: { shop?: string; ownerId?: number | { in: number[] }; id?: number },
+  shown: number,
 ) {
   const scope = {
     ...where,
@@ -100,11 +106,11 @@ async function build(
   };
   const [open, delivered, deliveredTotal] = await Promise.all([
     query({ ...scope, deliveredAt: null }),
-    query({ ...scope, deliveredAt: { not: null } }, DELIVERED_SHOWN),
+    query({ ...scope, deliveredAt: { not: null } }, shown),
     db.quote.count({ where: { ...scope, deliveredAt: { not: null } } }),
   ]);
   const rows = [...open, ...delivered];
-  return finish(admin, rows, deliveredTotal);
+  return finish(admin, rows, deliveredTotal, shown);
 }
 
 function query(where: Prisma.QuoteWhereInput, take?: number) {
@@ -136,6 +142,7 @@ async function finish(
   admin: Admin | null,
   rows: Awaited<ReturnType<typeof query>>,
   deliveredTotal: number,
+  shown: number,
 ) {
   const parsed = rows.flatMap((q) => {
     const d = q.decisions[0];
@@ -204,7 +211,7 @@ async function finish(
     projects,
     shopifyError,
     deliveredTotal,
-    deliveredShown: Math.min(deliveredTotal, DELIVERED_SHOWN),
+    deliveredShown: Math.min(deliveredTotal, shown),
   };
 }
 

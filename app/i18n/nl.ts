@@ -2578,8 +2578,8 @@ export const nl: Record<string, string> = {
     "Logboek filteren",
   "Tout":
     "Alles",
-  "{windowDays} derniers jours, {v1}{v2}. Les événements plus anciens restent dans chaque devis.":
-    "Laatste {windowDays} dagen, {v1}{v2}. Oudere gebeurtenissen blijven in elke offerte.",
+  "{windowDays} derniers jours, {v1}. Les événements plus anciens restent dans chaque devis.":
+    "Laatste {windowDays} dagen, {v1}. Oudere gebeurtenissen blijven in elke offerte.",
   "1 événement":
     "1 gebeurtenis",
   "{total} événements":
@@ -4109,4 +4109,13 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
     "De bijgevoegde QR-code vult de overschrijving vooraf in: scan hem met uw bankapp. Behoud de mededeling, ze koppelt uw betaling aan de bestelling.",
+  // « Voir plus » sous les listes paginées (14/12/2026).
+  "Voir plus":
+    "Meer tonen",
+  "{shown} sur {total}":
+    "{shown} van {total}",
+  "Tout est affiché":
+    "Alles wordt getoond",
+  "Voir les plus anciens":
+    "Oudere tonen",
 };

@@ -2578,8 +2578,8 @@ export const en: Record<string, string> = {
     "Filter the log",
   "Tout":
     "All",
-  "{windowDays} derniers jours, {v1}{v2}. Les événements plus anciens restent dans chaque devis.":
-    "Last {windowDays} days, {v1}{v2}. Older events remain in each quote.",
+  "{windowDays} derniers jours, {v1}. Les événements plus anciens restent dans chaque devis.":
+    "Last {windowDays} days, {v1}. Older events remain in each quote.",
   "1 événement":
     "1 event",
   "{total} événements":
@@ -4109,4 +4109,13 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
     "The attached QR code prefills the transfer: scan it with your banking app. Keep the reference as is, it links your payment to the order.",
+  // « Voir plus » sous les listes paginées (14/12/2026).
+  "Voir plus":
+    "Show more",
+  "{shown} sur {total}":
+    "{shown} of {total}",
+  "Tout est affiché":
+    "Everything is shown",
+  "Voir les plus anciens":
+    "Show older",
 };

@@ -38,6 +38,8 @@ import {
 } from "../components/referral/ReferralParts";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
@@ -80,7 +82,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
       ...overview,
     };
   }
-  return { kind: "admin" as const, ...(await referralAdmin(c.shop)) };
+  const { groups, ...data } = await referralAdmin(c.shop);
+  // Parrains : 10 par tranche, « Voir plus » (14/12/2026) ; les sommes de la
+  // page portent sur tous les parrains.
+  const sum = (k: "earned" | "pending" | "open") => groups.reduce((n, g) => n + g[k], 0);
+  return {
+    kind: "admin" as const,
+    ...data,
+    totals: { earned: sum("earned"), pending: sum("pending"), open: sum("open") },
+    groups: voirPlus(request.url, "parrains", 10).cut(groups, groups.length),
+  };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -298,8 +309,8 @@ function AdminView({ data }: { data: AdminData }) {
   const { t, tx } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
-  const totalEarned = data.groups.reduce((n, g) => n + g.earned, 0);
-  const totalPending = data.groups.reduce((n, g) => n + g.pending, 0);
+  const totalEarned = data.totals.earned;
+  const totalPending = data.totals.pending;
   return (
     <main className="workspace ref-page">
       <header className="list-header">
@@ -443,7 +454,7 @@ function AdminView({ data }: { data: AdminData }) {
         <div className="ref-section-head">
           <h2 id="ref-make-title">{t("Relevés")}</h2>
           <span className="muted">
-            {tx("{v1} acquis, pas encore relevés", { v1: money(data.groups.reduce((n, g) => n + g.open, 0)) })}
+            {tx("{v1} acquis, pas encore relevés", { v1: money(data.totals.open) })}
           </span>
         </div>
         <p className="muted">
@@ -480,9 +491,9 @@ function AdminView({ data }: { data: AdminData }) {
         <div className="ref-section-head">
           <h2 id="ref-groups-title">{t("Parrains et filleuls")}</h2>
         </div>
-        {data.groups.length ? (
+        {data.groups.items.length ? (
           <div className="ref-groups">
-            {data.groups.map((g) => (
+            {data.groups.items.map((g) => (
               <div key={g.id} className="ref-group">
                 <div className="ref-group-head">
                   <strong>{g.name}</strong>
@@ -518,6 +529,7 @@ function AdminView({ data }: { data: AdminData }) {
             </p>
           </div>
         )}
+        <VoirPlus page={data.groups} />
       </section>
 
       <section

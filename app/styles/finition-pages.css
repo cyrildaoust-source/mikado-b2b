@@ -763,12 +763,6 @@
   margin: 0 0 12px;
   font-size: 13px;
 }
-.feed-pager {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 16px;
-  font-size: 14px;
-}
 .feed-filter {
   display: flex;
   flex-wrap: wrap;

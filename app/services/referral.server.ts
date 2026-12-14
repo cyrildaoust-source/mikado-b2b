@@ -650,7 +650,7 @@ export async function createReferralRequest(
         ? "\nL'accès est ouvert et le lien du mot de passe est parti."
         : "\nL'accès est ouvert, mais l'e-mail de bienvenue n'est pas parti : renvoyez le lien depuis Accès.",
       "Identité du bureau à confirmer par un contact indépendant (téléphone ou adresse trouvés ailleurs) : d'ici là, le compte prépare ses devis sans les envoyer ni commander.",
-      `Confirmer ou retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${user.id}`,
+      `Confirmer ou retirer l'accès : ${appUrl()}/app/utilisateurs?compte=${user.id}#compte-${user.id}`,
     ].join("\n"),
     replyTo: email,
     idempotencyKey: `referral-opened-${requestId}`,

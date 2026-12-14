@@ -153,7 +153,7 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
     subject: `[${APP_NAME}] Collègue invité · compte n° ${colleague.id}`,
     text: [
       `${owner.name} a invité ${name} (${email}) dans son bureau ${owner.firm.name} (${owner.firm.vat}).`,
-      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${colleague.id}`,
+      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs?compte=${colleague.id}#compte-${colleague.id}`,
     ].join("\n"),
     idempotencyKey: `office-invite-alert-${colleague.id}`,
   }).catch((e) => console.error("[bureau] alerte", e));

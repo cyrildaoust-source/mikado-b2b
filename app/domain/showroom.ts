@@ -15,6 +15,8 @@ export const SHOWROOM_ENABLED: boolean = false;
 
 export const VISIT_STATUSES = ["requested", "confirmed", "declined", "done", "cancelled"] as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
+/** Visites à venir : toutes affichées ; les passées passent par « Voir plus ». */
+export const OPEN_VISIT_STATUSES: VisitStatus[] = ["requested", "confirmed"];
 
 export const VISIT_LABELS: Record<VisitStatus, string> = {
   requested: "Demandée",

@@ -706,7 +706,7 @@ export async function requestNewInvite(request: Request, email: string) {
       : null;
     const where = owner
       ? `${appUrl()}/app/cabinet`
-      : `${appUrl()}/app/utilisateurs#compte-${user.id}`;
+      : `${appUrl()}/app/utilisateurs?compte=${user.id}#compte-${user.id}`;
     await sendMail({
       to: [owner?.email ?? mikadoAlertEmail()],
       subject: `${user.name} demande une nouvelle invitation`,

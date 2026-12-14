@@ -268,6 +268,10 @@ test("plafond : commande ancienne visible, livrés comptés sur l'ensemble", asy
   assert.equal(o.deliveredTotal, n);
   assert.equal(o.deliveredShown, DELIVERED_SHOWN);
   assert.equal(o.projects.filter((p) => p.deliveredAt).length, DELIVERED_SHOWN);
+  // « Voir plus » (14/12/2026) : la page « Livrés » demande sa tranche.
+  const t = await loadOrders(local, null, { delivered: 26 });
+  assert.equal(t.projects.filter((p) => p.deliveredAt).length, 26);
+  assert.ok(t.projects.some((p) => p.quoteId === old.id), "les projets en cours restent tous là");
 });
 
 // Constat 37 : après l'accord, un étage ou un supplément changé passe par une
