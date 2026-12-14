@@ -2,11 +2,11 @@ import type { LoaderFunctionArgs } from "react-router";
 import { requireInternal } from "../services/internal.server";
 import db from "../db.server";
 import { importKvadratProduct } from "../services/library.server";
-import { KVADRAT_PRODUCTS } from "../domain/kvadrat-products";
+import { brandData } from "../services/brand-data.server";
 
 /*
  * Remplissage de la bibliothèque avec les tissus Kvadrat de la liste
- * (app/domain/kvadrat-products.ts), un produit par appel. Sans effet pour un
+ * (métachamp mikado.pro_kvadrat, tenu par l'importateur), un produit par appel. Sans effet pour un
  * produit hors liste ou déjà importé : l'appel ne peut rien faire d'autre.
  * GET /internal/kvadrat?product=1000[&dry=1]
  */
@@ -17,7 +17,7 @@ export const config = { maxDuration: 300 };
 export async function loader({ request }: LoaderFunctionArgs) {
   await requireInternal(request);
   const url = new URL(request.url);
-  const p = KVADRAT_PRODUCTS.find((x) => x.number === url.searchParams.get("product"));
+  const p = (await brandData()).kvadratProducts.find((x) => x.number === url.searchParams.get("product"));
   if (!p) return Response.json({ error: "Produit hors de la liste Kvadrat." }, { status: 404 });
   const headers = { "Cache-Control": "no-store" };
   const dry = url.searchParams.get("dry") === "1";

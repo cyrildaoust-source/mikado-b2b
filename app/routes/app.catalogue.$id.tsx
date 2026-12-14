@@ -42,7 +42,7 @@ import { readForm } from "../services/form.server";
 import { requestModels3d } from "../services/models3d-request.server";
 import { presentation } from "../services/pro-price.server";
 import db from "../db.server";
-import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
+import { brandData } from "../services/brand-data.server";
 import { leadInfo, leadRequest, type LeadInfo } from "../domain/lead-source";
 import { addPicked, readSelection, removePicked } from "../lib/selection";
 import { money } from "../domain/format";
@@ -83,7 +83,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     },
   );
   if (!product) throw new Response("Produit introuvable", { status: 404 });
-  const [quotes, panel, brand, samples] = await Promise.all([
+  const [quotes, panel, brand, samples, { usualLeadTimes }] = await Promise.all([
     readOnly ? [] : openQuotes(c.shop, ownerScope(c)),
     readOnly ? null : currentQuotePanel(request, c.shop, ownerScope(c)),
     db.brandSetting
@@ -93,8 +93,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       })
       .catch(() => null),
     stockForProduct(product),
+    brandData(),
   ]);
-  const lead = leadInfo(product, brand, DEFAULT_LEAD_TIMES);
+  const lead = leadInfo(product, brand, usualLeadTimes);
   // Constat 13 : en présentation, la liste « Ajouter à » ne montre que le
   // devis ouvert, jamais les projets des autres clients.
   const shown = presentation(request)

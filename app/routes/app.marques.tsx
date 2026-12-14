@@ -13,12 +13,12 @@ import { cached } from "../services/read-cache.server";
 import { brandDemandView, requestBrand } from "../services/brand-demand.server";
 import { readForm } from "../services/form.server";
 import { saveBrandLogo } from "../services/brand-logo.server";
+import { brandData } from "../services/brand-data.server";
 import { Modal } from "../components/quote/Modal";
 import { pageTitle } from "../domain/brand";
 import {
   ACCESS_LABEL,
   BRAND_LIBRARY_DEFAULTS,
-  DEFAULT_LEAD_TIMES,
   DEFAULT_MEDIABOXES,
   brandPage,
   readBrandForm,
@@ -37,7 +37,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const admin = !c.user || c.user.role === "admin";
   // Réglages des marques (base) et liste des marques (Shopify) : lus ensemble.
-  const [ruleRows, listed] = await Promise.all([
+  const [ruleRows, listed, { usualLeadTimes }] = await Promise.all([
     brandRules(),
     (admin
       ? c.admin
@@ -45,6 +45,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         : allVendors(c.admin)
       : visibleVendors(c.admin)
     ).catch(() => [] as string[]),
+    brandData(),
   ]);
   const rows = ruleRows as (BrandRow & { logoMime?: string | null; updatedAt?: Date })[];
   const vendors = admin
@@ -64,7 +65,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     brands: names.map((vendor) => {
       const row = rows.find((r) => r.vendor === vendor);
       return {
-        ...brandPage(vendor, row),
+        ...brandPage(vendor, row, usualLeadTimes[vendor]),
         count: covers[vendor]?.count ?? 0,
         // Logo posé par Mikado Deco ; sans logo, la carte montre le nom en capitales.
         logo: row?.logoMime
@@ -73,7 +74,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         // Formulaire de Cyril : valeurs actuelles et valeurs relevées par défaut.
         edit: admin
           ? {
-              leadTime: row?.leadTime ?? DEFAULT_LEAD_TIMES[vendor] ?? "",
+              leadTime: row?.leadTime ?? usualLeadTimes[vendor] ?? "",
               mediabox: row?.mediabox ?? DEFAULT_MEDIABOXES[vendor] ?? "",
               library3d: row?.library3d ?? BRAND_LIBRARY_DEFAULTS(vendor).url,
               library3dAccess: row?.library3dAccess ?? BRAND_LIBRARY_DEFAULTS(vendor).access,
@@ -125,6 +126,7 @@ export async function action({ request }: ActionFunctionArgs) {
       vendor,
       (n) => String(form.get(n) || ""),
       (n) => form.getAll(n).map(String),
+      (await brandData()).usualLeadTimes[vendor],
     );
     if ("error" in read) return { error: read.error };
     await db.brandSetting.upsert({
