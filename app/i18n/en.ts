@@ -4109,4 +4109,28 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
     "The attached QR code prefills the transfer: scan it with your banking app. Keep the reference as is, it links your payment to the order.",
+  "Actions":
+    "Actions",
+  "Pages":
+    "Pages",
+  "Clients":
+    "Clients",
+  "Ses devis":
+    "Their quotes",
+  "Chercher « {q} » dans le catalogue":
+    "Search the catalogue for “{q}”",
+  "Page, devis, client, produit…":
+    "Page, quote, client, product…",
+  "Résultats":
+    "Results",
+  "Aucun résultat pour « {q} »":
+    "No results for “{q}”",
+  "Recherche en cours":
+    "Searching",
+  "Largeur du catalogue":
+    "Catalogue width",
+  "Catalogue : {n} % de la largeur":
+    "Catalogue: {n}% of the width",
+  "Glisser pour élargir le catalogue ou le devis. Double-clic : largeur par défaut.":
+    "Drag to widen the catalogue or the quote. Double-click: default width.",
 };

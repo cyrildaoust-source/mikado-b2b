@@ -4109,4 +4109,28 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
     "De bijgevoegde QR-code vult de overschrijving vooraf in: scan hem met uw bankapp. Behoud de mededeling, ze koppelt uw betaling aan de bestelling.",
+  "Actions":
+    "Acties",
+  "Pages":
+    "Pagina's",
+  "Clients":
+    "Klanten",
+  "Ses devis":
+    "Offertes van deze klant",
+  "Chercher « {q} » dans le catalogue":
+    "Zoek “{q}” in de catalogus",
+  "Page, devis, client, produit…":
+    "Pagina, offerte, klant, product…",
+  "Résultats":
+    "Resultaten",
+  "Aucun résultat pour « {q} »":
+    "Geen resultaten voor “{q}”",
+  "Recherche en cours":
+    "Bezig met zoeken",
+  "Largeur du catalogue":
+    "Breedte van de catalogus",
+  "Catalogue : {n} % de la largeur":
+    "Catalogus: {n} % van de breedte",
+  "Glisser pour élargir le catalogue ou le devis. Double-clic : largeur par défaut.":
+    "Sleep om de catalogus of de offerte te verbreden. Dubbelklik: standaardbreedte.",
 };

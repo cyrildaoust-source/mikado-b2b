@@ -1,0 +1,322 @@
+/* ================================================================== */
+/* Catalogue et devis : séparation déplaçable (Cyril, 14/12/2026)      */
+/* La largeur choisie vient du cookie (style en ligne --catalogue-w) ; */
+/* elle reste bornée ici si la fenêtre rétrécit ensuite.               */
+/* ================================================================== */
+.pane-divider {
+  display: none;
+}
+@media (min-width: 1001px) {
+  .quote-workspace {
+    --catalogue-col: clamp(300px, var(--catalogue-w, clamp(340px, 33vw, 640px)), max(300px, calc(100% - 520px)));
+    position: relative;
+    grid-template-columns: var(--catalogue-col) minmax(0, 1fr);
+  }
+  .pane-divider {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    left: var(--catalogue-col);
+    display: block;
+    width: 12px;
+    margin-left: -6px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  /* Le trait suit la bordure du catalogue ; la poignée au milieu dit qu'on
+     peut la prendre. */
+  .pane-divider::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 5px;
+    width: 2px;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+  .pane-divider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    width: 8px;
+    height: 40px;
+    margin-top: -20px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-small);
+    background: var(--paper);
+    box-shadow: var(--shadow-control);
+  }
+  .pane-divider:hover::before,
+  .pane-divider:focus-visible::before,
+  .quote-workspace.is-resizing .pane-divider::before {
+    background: var(--ink-3);
+  }
+  .pane-divider:hover::after,
+  .quote-workspace.is-resizing .pane-divider::after {
+    border-color: var(--ink-3);
+  }
+  .pane-divider:focus-visible {
+    outline: none;
+  }
+  .pane-divider:focus-visible::after {
+    outline: 2px solid var(--mikado-ring);
+    outline-offset: 2px;
+  }
+  /* Pendant le glissé : pas de texte sélectionné, le curseur reste le même
+     au-dessus des photos et des champs. */
+  .quote-workspace.is-resizing {
+    cursor: col-resize;
+    user-select: none;
+  }
+  .quote-workspace.is-resizing > * {
+    pointer-events: none;
+  }
+  .quote-workspace.is-resizing > .pane-divider {
+    pointer-events: auto;
+  }
+  /* Les cartes suivent la largeur du volet, plus celle de la fenêtre :
+     trois par ligne dès qu'elles ont la place (règle du 08/12/2026), deux
+     dans un volet étroit, quatre ou cinq dans un volet élargi. */
+  .catalogue-pane {
+    container: catalogue / inline-size;
+  }
+}
+@media (min-width: 1001px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+}
+@container catalogue (min-width: 480px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container catalogue (min-width: 900px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container catalogue (min-width: 1200px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Prix sous les cartes : « HTVA · prix pro à confirmer » passait sur  */
+/* la carte voisine. Le montant reste sur une ligne, sa nature passe à */
+/* la ligne dans la carte.                                             */
+/* ------------------------------------------------------------------ */
+.catalogue-row .catalogue-price {
+  max-width: 100%;
+  white-space: normal;
+}
+.catalogue-row .shown-price {
+  max-width: 100%;
+}
+.catalogue-row .shown-price-amount {
+  white-space: nowrap;
+}
+.catalogue-row .shown-price-kind {
+  text-align: right;
+  overflow-wrap: break-word;
+}
+
+/* ================================================================== */
+/* Recherche ⌘K (Cyril, 14/12/2026) : un champ en tête du menu, puis   */
+/* une fenêtre au centre de l'écran.                                    */
+/* ================================================================== */
+.pro-nav .pro-nav-links > .nav-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  margin: 0 0 10px;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pro-nav .pro-nav-links > .nav-search:hover:not(:disabled) {
+  border-color: var(--line-hover);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+.pro-nav .pro-nav-links > .nav-search .nav-icon {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.pro-nav .nav-search .nav-label {
+  flex: 1 1 auto;
+}
+.nav-search-key,
+.command-palette kbd {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--ground);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+}
+/* Menu réduit aux icônes : une loupe, à la taille des autres icônes. */
+.pro-app .pro-nav.is-collapsed .pro-nav-links > .nav-search {
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+/* Tiroir « Menu » (tablette, téléphone) : le champ à la taille des liens. */
+@media (max-width: 1180px) {
+  .pro-nav.menu-open .pro-nav-links > .nav-search {
+    width: auto;
+    height: var(--control);
+    min-height: var(--control);
+    margin: 0 8px 10px;
+    font-size: 14px;
+  }
+  .pro-nav:not(.menu-open) .pro-nav-links > .nav-search .nav-search-key {
+    display: none;
+  }
+  .pro-nav.menu-open .nav-search-key {
+    display: none;
+  }
+}
+
+/* La fenêtre est rendue dans le menu : elle n'en hérite ni le texte sur
+   une ligne ni la taille des libellés. */
+dialog.command-palette {
+  position: fixed;
+  white-space: normal;
+  font-size: var(--t-body);
+  font-weight: 400;
+  inset: 12vh 0 auto;
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(560px, 76vh);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+}
+dialog.command-palette[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.command-palette::backdrop {
+  background: rgba(24, 24, 20, 0.28);
+}
+.command-palette-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.command-palette-field > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.pro-app .command-palette-field > input,
+.command-palette-field > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 16px;
+  outline: none;
+}
+/* Le champ est la fenêtre elle-même : pas de cadre de focus autour du
+   texte (la règle commune des champs de charte.css porte six sélecteurs). */
+.command-palette .command-palette-field > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.command-palette-field:focus-within {
+  border-bottom-color: var(--line-strong);
+}
+.command-palette-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+.command-palette-heading {
+  margin: 0;
+  padding: 10px 10px 4px;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+.command-palette-option {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 40px;
+  padding: 10px;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.command-palette-option[aria-selected="true"] {
+  background: var(--ground);
+}
+.command-palette-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.command-palette-hint {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  text-align: right;
+  overflow-wrap: break-word;
+}
+.command-palette-empty {
+  margin: 0;
+  padding: 24px 10px;
+  color: var(--ink-3);
+  text-align: center;
+}
