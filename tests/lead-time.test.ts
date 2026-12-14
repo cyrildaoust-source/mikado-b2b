@@ -35,7 +35,10 @@ test("le réglage de la page Marques remplace la liste par défaut", () => {
       { vendor: "HAY", leadTime: "3 semaines" },
       { vendor: "Muuto", leadTime: "  " },
     ],
-    { HAY: "7-10 jours ouvrés", Muuto: "5-7 jours ouvrés" },
+    new Map([
+      ["HAY", "7-10 jours ouvrés"],
+      ["Muuto", "5-7 jours ouvrés"],
+    ]),
   );
   assert.equal(u.HAY, "3 semaines");
   assert.equal(u.Muuto, "5-7 jours ouvrés");

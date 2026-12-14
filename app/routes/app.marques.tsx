@@ -73,8 +73,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
         // Formulaire de Cyril : valeurs actuelles et valeurs relevées par défaut.
         edit: admin
           ? {
-              leadTime: row?.leadTime ?? DEFAULT_LEAD_TIMES[vendor] ?? "",
-              mediabox: row?.mediabox ?? DEFAULT_MEDIABOXES[vendor] ?? "",
+              leadTime: row?.leadTime ?? DEFAULT_LEAD_TIMES.get(vendor) ?? "",
+              mediabox: row?.mediabox ?? DEFAULT_MEDIABOXES.get(vendor) ?? "",
               library3d: row?.library3d ?? BRAND_LIBRARY_DEFAULTS(vendor).url,
               library3dAccess: row?.library3dAccess ?? BRAND_LIBRARY_DEFAULTS(vendor).access,
               library3dFormats: row?.library3dFormats ?? BRAND_LIBRARY_DEFAULTS(vendor).formats,

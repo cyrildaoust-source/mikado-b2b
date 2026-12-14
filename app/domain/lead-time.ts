@@ -66,9 +66,9 @@ export function leadTimeLabel(
 /** Délai habituel de chaque marque : réglage de la page Marques, sinon la liste par défaut. */
 export function usualLeadTimes(
   settings: { vendor: string; leadTime: string | null }[],
-  defaults: Record<string, string>,
+  defaults: ReadonlyMap<string, string>,
 ): Record<string, string> {
-  const out: Record<string, string> = { ...defaults };
+  const out: Record<string, string> = Object.fromEntries(defaults);
   for (const s of settings) {
     const t = s.leadTime?.trim();
     if (t) out[s.vendor] = t;

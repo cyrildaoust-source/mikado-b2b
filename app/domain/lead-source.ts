@@ -11,7 +11,7 @@ export type LeadInfo =
 export function leadInfo(
   product: { vendor: string; leadTime?: string | null },
   brand: { leadTime: string | null; updatedAt: Date } | null,
-  defaults: Record<string, string>,
+  defaults: ReadonlyMap<string, string>,
 ): LeadInfo {
   const own = product.leadTime?.trim();
   if (own) return { kind: "product", text: own };
@@ -23,7 +23,7 @@ export function leadInfo(
       vendor: product.vendor,
       setOn: brand!.updatedAt.toISOString(),
     };
-  const fallback = defaults[product.vendor]?.trim();
+  const fallback = defaults.get(product.vendor)?.trim();
   if (fallback)
     return {
       kind: "brand",

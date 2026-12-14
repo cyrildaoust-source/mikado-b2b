@@ -1,3 +1,4 @@
+import { z } from "zod";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
@@ -6,6 +7,8 @@ import { MODEL_REQUEST_FORMATS, parseModelRequestFormats, type Models3dRequestEr
 
 /** Demandes de modèles 3D par compte et par jour, au-delà on écrit à la boutique. */
 export const MODEL_REQUESTS_PER_DAY = 20;
+
+const noteSchema = z.string();
 
 /**
  * Modèles 3D sur demande (Cyril, 14/12/2026) : la marque ne publie pas de lien
@@ -17,8 +20,8 @@ export async function requestModels3d(input: {
   user: { id: number; name: string; email: string };
   shop: string;
   product: { id: string; title: string; vendor: string; handle?: string };
-  formats: unknown;
-  note: unknown;
+  formats: FormDataEntryValue[];
+  note: FormDataEntryValue | null;
 }): Promise<{ ok: true } | { ok: false; error: Models3dRequestError }> {
   const formats = parseModelRequestFormats(input.formats);
   if (!formats.length) return { ok: false, error: "formats" };
@@ -28,7 +31,7 @@ export async function requestModels3d(input: {
   });
   if (recent >= MODEL_REQUESTS_PER_DAY)
     return { ok: false, error: "limit" };
-  const note = typeof input.note === "string" ? input.note.trim().slice(0, 1000) : "";
+  const note = noteSchema.safeParse(input.note).data?.trim().slice(0, 1000) ?? "";
   const numeric = input.product.id.split("/").pop() || input.product.id;
   await audit({
     kind: "models3d.request",

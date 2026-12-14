@@ -12,7 +12,7 @@ test("valeurs relevées par défaut, sans réglage", () => {
   const b = brandPage("Muuto");
   assert.equal(b.leadTime, "5-7 jours ouvrés");
   assert.equal(b.mediabox, "https://download.muuto.com/digitalshowroom/");
-  assert.equal(b.library?.url, BRAND_LIBRARIES.Muuto.url);
+  assert.equal(b.library?.url, BRAND_LIBRARIES.get("Muuto")?.url);
   assert.equal(b.productFiles, false);
   assert.equal(brandPage("Carl Hansen & Søn").productFiles, true);
   assert.deepEqual(brandPage("Marque inconnue").leadTime, "");
@@ -23,7 +23,7 @@ test("chaîne vide : Cyril retire la valeur par défaut", () => {
   assert.equal(b.leadTime, "");
   assert.equal(b.mediabox, "");
   assert.equal(b.library, null);
-  assert.equal(brandLibraries([{ vendor: "Muuto", visible: true, library3d: "" }]).Muuto, undefined);
+  assert.equal(brandLibraries([{ vendor: "Muuto", visible: true, library3d: "" }]).get("Muuto"), undefined);
 });
 
 test("catalogues : https seulement, doublons retirés", () => {
@@ -45,7 +45,8 @@ test("catalogues : https seulement, doublons retirés", () => {
 });
 
 test("formulaire : valeur identique au défaut gardée à null, lien http refusé", () => {
-  const lib = BRAND_LIBRARIES.Muuto;
+  const lib = BRAND_LIBRARIES.get("Muuto");
+  assert.ok(lib);
   const ok = readBrandForm(
     "Muuto",
     ...Object.values(
@@ -76,5 +77,5 @@ test("bibliothèque de Cyril pour une marque sans relevé", () => {
   const libs = brandLibraries([
     { vendor: "Kvadrat", visible: true, library3d: "https://k.example/3d", library3dAccess: "free_account", library3dFormats: "dwg, skp" },
   ]);
-  assert.deepEqual(libs.Kvadrat, { url: "https://k.example/3d", access: "free_account", formats: ["DWG", "SKP"] });
+  assert.deepEqual(libs.get("Kvadrat"), { url: "https://k.example/3d", access: "free_account", formats: ["DWG", "SKP"] });
 });
