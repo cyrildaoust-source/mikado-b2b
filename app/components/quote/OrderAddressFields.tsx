@@ -80,7 +80,7 @@ export function OrderAddressFields({
             placeholder={t("Exemple : Avenue Brugmann 12")}
             required
             dataAttrs={{
-              "data-requis": t("Indiquez la rue et le numéro de la livraison, comme Avenue Brugmann 12."),
+              "data-requis": t("Rue et numéro, ex. Avenue Brugmann 12."),
             }}
           />
         </Champ>
@@ -113,7 +113,7 @@ export function OrderAddressFields({
             maxLength={150}
             value={city}
             onChange={(e) => setCity(e.currentTarget.value)}
-            data-requis={t("Indiquez la commune de livraison, comme Uccle.")}
+            data-requis={t("Commune, ex. Uccle.")}
           />
         </Champ>
         <Champ

@@ -282,14 +282,14 @@ export default function Cabinet() {
       {who.own && <AccountTabs current="cabinet" />}
       {who.own ? (
         <p className="account-referral-lead cabinet-lead">
-          {t("Ces informations figurent sur les propositions envoyées aux clients du bureau. Mikado Deco n'y apparaît pas.")}
+          {t("Imprimé sur vos propositions. Mikado Deco n'y apparaît pas.")}
         </p>
       ) : (
         <header className="list-header">
           <div>
             <h1>{t("Bureau de {name}", { name: who.name })}</h1>
             <p>
-              {t("Ces informations figurent sur les propositions envoyées aux clients du bureau. Mikado Deco n'y apparaît pas.")}
+              {t("Imprimé sur vos propositions. Mikado Deco n'y apparaît pas.")}
             </p>
           </div>
         </header>
@@ -299,8 +299,8 @@ export default function Cabinet() {
           <p>
             <strong>{tx("Le PDF de « {title} » attend votre fiche.", { title: back.title })}</strong>{" "}
             {readOnly
-              ? t("Il manque {v1}. Demandez à {name} de compléter la fiche du bureau.", { v1: formatList("fr", missing), name: team.members.find((m) => m.owner)?.name ?? "" })
-              : t("Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.", { v1: formatList("fr", missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : "" })}
+              ? t("Il manque {v1}. Demandez à {name} de compléter.", { v1: formatList("fr", missing), name: team.members.find((m) => m.owner)?.name ?? "" })
+              : t("Il manque {v1}.{v2} Enregistrez pour revenir au devis.", { v1: formatList("fr", missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : "" })}
           </p>
           <Link to={back.to}>{t("Revenir au devis")}</Link>
         </div>
@@ -325,7 +325,7 @@ export default function Cabinet() {
       </div>
       {readOnly && (
         <p className="muted office-readonly">
-          {tx("Fiche tenue par {name}. Une modification ? Demandez-lui.", { name: team.members.find((m) => m.owner)?.name ?? "" })}
+          {tx("Modifiable par {name}.", { name: team.members.find((m) => m.owner)?.name ?? "" })}
         </p>
       )}
       <div className="cabinet-grid">
@@ -408,7 +408,7 @@ export default function Cabinet() {
                 name="vatActive"
                 defaultChecked={firm.vatActive}
               />
-              {t("TVA active. Décoché pour un indépendant en franchise : le PDF dit « N° d'entreprise ».")}
+              {t("TVA active. Décochez en franchise : le PDF dira « N° d’entreprise ».")}
             </label>
           )}
           {locked.length > 0 ? (
@@ -418,13 +418,13 @@ export default function Cabinet() {
                 <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
               </svg>
               <span>
-                {tx("Fixé à l'inscription pour que vos devis restent à votre nom. Une correction ? Écrivez à {lien}.", { lien: <a href="mailto:shop@mikadodeco.be">{t("shop@mikadodeco.be")}</a> })}
+                {tx("Fixé à l’inscription. Une correction ? {lien}", { lien: <a href="mailto:shop@mikadodeco.be">{t("shop@mikadodeco.be")}</a> })}
               </span>
             </p>
           ) : (
             who.own && (
               <p className="muted cabinet-locked-hint">
-                {tx("{v1} et le numéro d'entreprise ne se modifient plus une fois enregistrés.", { v1: individual ? t("Le nom commercial") : t("Le nom du bureau") })}
+                {tx("{v1} et numéro d'entreprise : définitifs une fois enregistrés.", { v1: individual ? t("Le nom commercial") : t("Le nom du bureau") })}
               </p>
             )
           )}
@@ -454,7 +454,7 @@ export default function Cabinet() {
           )}
           {firm.address && !firm.street && (
             <p className="muted">
-              {tx("Adresse enregistrée : « {v1} ». Reprenez-la dans les champs ci-dessus puis enregistrez.", { v1: firm.address.replace(/\n/g, ", ") })}
+              {tx("Ancienne adresse : « {v1} ». Reportez-la ci-dessus.", { v1: firm.address.replace(/\n/g, ", ") })}
             </p>
           )}
           <h2 className="cabinet-sub">{t("Coordonnées")}</h2>
@@ -492,12 +492,12 @@ export default function Cabinet() {
               placeholder={t("https://")}
             />
             <span className="muted">
-              {t("Votre client les accepte en donnant son accord. Sans lien, il accepte les conditions indiquées dans votre proposition.")}
+              {t("Acceptées par votre client avec son accord. Sans lien, ce sont celles de la proposition.")}
             </span>
           </label>
           <h2 className="cabinet-sub">{t("Compte bancaire")}</h2>
           <p className="muted">
-            {t("Requis : votre client y verse l'acompte. À la contresignature, il reçoit l'IBAN, une communication structurée et un QR code de virement.")}
+            {t("Requis pour l’acompte. Le client reçoit IBAN, communication et QR code à la contresignature.")}
           </p>
           <div className="cabinet-row">
             <label>
@@ -528,7 +528,7 @@ export default function Cabinet() {
             </p>
           )}
           <p className="muted">
-            {t("Imprimé en bas de vos propositions, pour que le client sache où payer.")}
+            {t("Imprimé en bas de vos propositions.")}
           </p>
           <button
             className="primary"
@@ -595,7 +595,7 @@ export default function Cabinet() {
       <div className="list-card cabinet-margin cabinet-terms">
         <h2>{t("Conditions générales de vente")}</h2>
         <p className="muted">
-          {t("Votre PDF est joint à la fin de chaque proposition signée par vos clients.")}
+          {t("Joint à chaque proposition signée.")}
         </p>
         <p>
           {firm.salesTermsPdfName ? (
@@ -648,7 +648,7 @@ export default function Cabinet() {
         <div className="list-card cabinet-margin">
           <h2>{t("Alerte de marge")}</h2>
           <p className="muted">
-            {t("Privé : visible dans vos devis seulement, jamais dans le PDF, chez le client ni en mode présentation. La marge compare votre prix au client et votre prix pro Mikado Pro, livraison comprise.")}
+            {t("Privé : jamais dans le PDF, chez le client ni en présentation. Marge entre votre prix client et votre prix pro, livraison comprise.")}
           </p>
           {readOnly ? (
             <p>{marginAlert === null ? t("Aucun seuil.") : t("Alerte sous {marginAlert} %.", { marginAlert })}</p>

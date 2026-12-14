@@ -61,7 +61,7 @@ export default function Repair() {
       <div className="list-card repair-card">
         <h1>{tx("{v1} : données illisibles", { v1: broken.number ?? t("Devis") })}</h1>
         <p>
-          {tx("L'état enregistré de « {v1} » ne se lit plus. Les autres devis ne sont pas touchés. Rien n'est effacé : l'état illisible reste dans l'historique.", { v1: broken.title || t("ce devis") })}
+          {tx("« {v1} » ne se lit plus. Rien n’est effacé, les autres devis vont bien.", { v1: broken.title || t("ce devis") })}
         </p>
         {result?.error && <p className="danger-text" role="alert">{result.error}</p>}
         {broken.source ? (
@@ -75,7 +75,7 @@ export default function Repair() {
             </button>
           </Form>
         ) : (
-          <p>{t("Aucune version lisible. Écrivez à Mikado Pro, qui reprend ce devis avec vous.")}</p>
+          <p>{t("Aucune version lisible. Écrivez à Mikado Pro.")}</p>
         )}
       </div>
     </main>

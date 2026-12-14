@@ -80,10 +80,10 @@ export const acceptSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
   lastName: z.string().trim().min(1, "Indiquez votre nom.").max(80),
   terms: z.literal("on", {
-    error: "Cochez la case des conditions générales de vente pour accepter.",
+    error: "Cochez les conditions générales de vente.",
   }),
   firm: z.literal("on", {
-    error: "Cochez la case de commande ferme pour accepter.",
+    error: "Cochez la commande ferme.",
   }),
   remark: z.string().trim().max(2000).default(""),
   choices: z
@@ -113,7 +113,7 @@ export async function checkAcceptance(token: string, raw: Record<string, unknown
   const share = await resolveShare(token, false);
   if (share.status !== "open")
     throw Error(
-      "Ce lien n'est plus valable : la proposition ne peut plus être acceptée.",
+      "Lien périmé : acceptation impossible.",
     );
   // Constat 29 : sans conditions essentielles, pas d'accord ferme, même par
   // requête directe. Le client peut répondre par une remarque (accord de principe).
@@ -182,7 +182,7 @@ export async function recordAcceptance(
     });
     if (s.revokedAt || s.expiresAt <= new Date())
       throw Error(
-        "Ce lien n'est plus valable : la proposition ne peut plus être acceptée.",
+        "Lien périmé : acceptation impossible.",
       );
     const confirmed = confirm ? await confirm.claim(tx) : null;
     const moved = await tx.quote.updateMany({
@@ -1206,10 +1206,10 @@ registerMail("accepted-architect", async (decisionId) => {
     subject: t("Acceptation à contresigner · {ref}", { ref: subjectRef(q, lang) }),
     ...renderMail({
       lang,
-      preheader: t("Il ne manque que votre contresignature, avant le {date}.", { date: until }),
+      preheader: t("Contresignez avant le {date}.", { date: until }),
       meta: [q.number],
       title: t("Votre proposition est acceptée."),
-      lead: t("{who} a dit oui à « {title} ». Il ne manque que votre contresignature.", { who, title: q.title }),
+      lead: t("{who} a accepté « {title} ». Il manque votre contresignature.", { who, title: q.title }),
       blocks: [
         ...(d.remark
           ? [{ kind: "quote" as const, text: d.remark, by: who }]
@@ -1218,7 +1218,7 @@ registerMail("accepted-architect", async (decisionId) => {
         { kind: "button", label: t("Contresigner le devis"), href: link },
         {
           kind: "note",
-          text: t("Une révision ? Rouvrez le devis depuis Mikado Pro. Sans contresignature, rien n'est facturé."),
+          text: t("Rien n’est facturé sans contresignature."),
         },
       ],
     }),
@@ -1394,7 +1394,7 @@ async function warnBeforeDeadline(now: Date) {
           preheader: t("Objectif de contresignature : {date}.", { date: until }),
           meta: [q.number],
           title: t("La contresignature est attendue demain."),
-          lead: t("L’objectif de 48 h pour contresigner « {title} » arrive à échéance le {date}. C’est un rappel interne, sans lien avec la validité du devis.", { title: q.title, date: until }),
+          lead: t("À contresigner avant le {date} : « {title} ».", { title: q.title, date: until }),
           blocks: [
             { kind: "button", label: t("Contresigner le devis"), href: link },
           ],
@@ -1428,10 +1428,10 @@ async function remindBatch(
       const t = translator(forMikado ? "fr" : lang);
       return renderMail({
         lang: t.lang,
-        preheader: t("{who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.", { who }),
+        preheader: t("{who} a accepté il y a plus de 48 heures.", { who }),
         meta: [q.number],
         title: t("La contresignature attend depuis 48 heures."),
-        lead: t("{who} a accepté « {title} » il y a plus de 48 heures. Elle n'est pas encore contresignée : rien n'est facturé.", { who, title: q.title }),
+        lead: t("{who} a accepté « {title} » il y a plus de 48 heures. Rien n’est facturé sans contresignature.", { who, title: q.title }),
         blocks: [
           {
             kind: "rows",
@@ -1458,7 +1458,7 @@ async function remindBatch(
             : [
                 {
                   kind: "note" as const,
-                  text: t("La contresignature reste possible ; la facturation l'attend."),
+                  text: t("La contresignature reste possible."),
                 },
               ]),
         ],
