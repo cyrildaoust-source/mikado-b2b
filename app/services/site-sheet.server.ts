@@ -4,6 +4,7 @@ import { quoteSchema, reference } from "../domain/quote";
 import { selectChoices } from "../domain/proposal";
 import { sheetCsv, sheetRows, type SheetMode } from "../domain/site-sheet";
 import { architectStatus } from "./classes.server";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 const day = (d: Date) => d.toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
 
@@ -19,7 +20,7 @@ export async function siteSheet(shop: string, quoteId: number, mode: SheetMode) 
     select: { id: true, number: true, title: true, state: true, createdAt: true, ownerId: true },
   });
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, status: { notIn: ["reopened", "cancelled"] } },
+    where: { quoteId, status: LIVE_DECISION_STATUS },
     orderBy: { acceptedAt: "desc" },
     select: { choices: true, direct: true, acceptedAt: true, deliveryAddress: true, revision: { select: { state: true, publishedNumber: true } } },
   });

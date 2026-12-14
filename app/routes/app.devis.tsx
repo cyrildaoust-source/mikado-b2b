@@ -32,6 +32,7 @@ import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
@@ -63,7 +64,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // Constat 32 : un devis accepté affiche la vente finale du client, pas
     // l'offre initiale ni le coût pro.
     db.quoteDecision.findMany({
-      where: { quoteId: { in: ids }, status: { notIn: ["reopened", "cancelled"] } },
+      where: { quoteId: { in: ids }, status: LIVE_DECISION_STATUS },
       select: { quoteId: true, net: true },
     }),
     // Constat 58 : pièce et version où la référence cherchée apparaît. Seuls

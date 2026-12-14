@@ -6,6 +6,7 @@ import { endOfBrusselsDay, quoteSchema, reference, validityFrom } from "../domai
 import type { Seller } from "../domain/seller";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { officeOwnerId } from "./office.server";
+import { isReleased, LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 /**
  * Lien en ligne d'un devis. Le jeton (32 octets aléatoires) n'est jamais
@@ -67,7 +68,7 @@ export async function createShare(
         issuedAt: true,
       },
     });
-    if (!r?.publishedNumber || !r.pdfGeneratedAt)
+    if (!r || !isReleased(r))
       throw Error("Préparez le PDF de cette version avant de la partager.");
     if (replace === false) {
       const live = await tx.quoteShare.findFirst({
@@ -287,12 +288,39 @@ export async function clientSignedPdf(
 }
 
 /**
+ * PDF d'une version téléchargé par l'architecte : une révision acceptée par le
+ * client garde sa page d'acceptation. `accepted` dit s'il y en a une, et si
+ * c'est une commande directe, pour le nom du fichier.
+ */
+export async function withAcceptanceFor(
+  quoteId: number,
+  version: number,
+  bytes: Uint8Array,
+  number: string,
+) {
+  const revision = await db.revision.findUnique({
+    where: { quoteId_version: { quoteId, version } },
+    select: { id: true, publishedNumber: true },
+  });
+  const accepted = revision && (await acceptanceForRevision(quoteId, revision.id));
+  if (!accepted) return { bytes, accepted: null };
+  return {
+    bytes: await withAcceptance(bytes, {
+      ...accepted,
+      number,
+      version: revision.publishedNumber || version,
+    }),
+    accepted: { direct: accepted.direct },
+  };
+}
+
+/**
  * Conditions générales de vente du bureau, figées à la signature, ajoutées à
  * la fin de l'exemplaire signé. Un PDF illisible n'empêche pas la remise.
  */
 async function withTerms(signed: Uint8Array, quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, revisionId, status: { notIn: ["reopened", "cancelled"] } },
+    where: { quoteId, revisionId, status: LIVE_DECISION_STATUS },
     orderBy: { acceptedAt: "desc" },
     select: { termsPdf: true },
   });
@@ -332,7 +360,7 @@ const acceptanceSelect = {
 /** Décision en cours (non rouverte) sur cette révision, s'il y en a une. */
 export async function acceptanceForRevision(quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, revisionId, status: { notIn: ["reopened", "cancelled"] } },
+    where: { quoteId, revisionId, status: LIVE_DECISION_STATUS },
     orderBy: { acceptedAt: "desc" },
     select: acceptanceSelect,
   });
@@ -396,7 +424,7 @@ export async function hasShareTerms(quoteId: number, revisionId: number) {
 const current = (quoteId: number, revisionId: number) => ({
   quoteId,
   revisionId,
-  status: { notIn: ["reopened", "cancelled"] },
+  status: LIVE_DECISION_STATUS,
 });
 
 async function quoteOffice(quoteId: number) {

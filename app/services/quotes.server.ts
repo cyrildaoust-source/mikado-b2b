@@ -5,6 +5,11 @@ import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 import { ownerVatFranchise } from "./seller.server";
+import {
+  conversionLocks,
+  conversionPending,
+  LIVE_DECISION_STATUS,
+} from "../domain/quote-status";
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
@@ -77,7 +82,7 @@ export async function listQuotes(
       conversion: { select: { status: true } },
       shares: { select: { createdAt: true, views: true, lastViewedAt: true, revokedAt: true } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -101,7 +106,7 @@ export async function getQuote(shop: string, id: number) {
       conversion: true,
       billingRequests: { orderBy: { createdAt: "asc" } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         select: {
           version: true,
@@ -253,10 +258,7 @@ export async function saveQuote(
       include: { conversion: true },
     });
     if (!q) throw Error("Le devis a changé. Rechargez-le avant de modifier.");
-    if (
-      q.conversion &&
-      ["creating", "uncertain", "complete"].includes(q.conversion.status)
-    )
+    if (conversionLocks(q.conversion))
       throw Error(
         "Ce devis est verrouillé par sa conversion. Dupliquez-le pour un autre projet.",
       );
@@ -291,7 +293,7 @@ export async function archiveQuote(
       include: { conversion: true },
     });
     if (!q) throw Error("Le devis a changé. Rechargez la page.");
-    if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
+    if (conversionPending(q.conversion))
       throw Error("Vérifiez la conversion avant archivage.");
     // Devis perdu (14/12/2026) : un motif seulement pour un devis qui n'est
     // ni accepté ni commandé ; sinon, simple rangement.
@@ -348,7 +350,7 @@ export async function restoreRevision(
  */
 async function businessStatus(tx: Pick<typeof db, "quoteDecision" | "conversion">, id: number) {
   const [decision, conversion] = await Promise.all([
-    tx.quoteDecision.count({ where: { quoteId: id, status: { notIn: ["reopened", "cancelled"] } } }),
+    tx.quoteDecision.count({ where: { quoteId: id, status: LIVE_DECISION_STATUS } }),
     tx.conversion.findUnique({ where: { quoteId: id }, select: { status: true } }),
   ]);
   if (conversion?.status === "complete") return "converted";
@@ -381,8 +383,7 @@ export async function trashQuote(shop: string, id: number, version: number) {
     if (!q) throw Error("Ce devis a changé. Rechargez la page.");
     if (
       q.billingRequests.length ||
-      (q.conversion &&
-        ["creating", "uncertain", "complete"].includes(q.conversion.status))
+      conversionLocks(q.conversion)
     )
       throw Error(
         "Ce devis est lié à une commande. Utilisez les archives pour conserver son suivi.",

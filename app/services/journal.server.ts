@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { buildJournal, JOURNAL_DAYS } from "../domain/journal";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 export { JOURNAL_DAYS };
 
@@ -90,7 +91,7 @@ export async function architectQuotes(shop: string, userId: number) {
     take: 50,
     include: {
       conversion: { select: { status: true } },
-      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },

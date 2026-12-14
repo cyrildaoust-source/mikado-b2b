@@ -30,6 +30,7 @@ import {
 import { loadUsualLeadTimes } from "./lead-times.server";
 import { demoProducts } from "./catalog.server";
 import { loadOrders, type ProjectOrders } from "./orders.server";
+import { lastReleased, LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 // Tableau de bord : les devis du compte (tous pour Mikado Deco), classés par
 // étape, avec les délais des produits et l'état des commandes Shopify.
@@ -285,7 +286,7 @@ export async function loadDashboard(
         select: { createdAt: true, revisionId: true },
       },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -360,9 +361,7 @@ export async function loadDashboard(
   const quotes = parsed.map(({ q, st, state, variants, skus }): DashboardQuote => {
     counts[st]++;
     const total = totals(state).total;
-    const released = q.revisions.find(
-      (r) => r.publishedNumber && r.pdfGeneratedAt,
-    );
+    const released = lastReleased(q.revisions);
     const sentAt =
       st === "sent" && released?.sentAt ? new Date(released.sentAt) : null;
     const sentDays = sentAt ? daysBetween(sentAt, now) : null;

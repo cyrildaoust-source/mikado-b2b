@@ -5,6 +5,11 @@
  * (services/dashboard.server.ts) lit les devis et les délais puis appelle ces
  * fonctions.
  */
+import {
+  conversionNeedsCheck,
+  currentRelease,
+  lastReleased,
+} from "./quote-status";
 
 /** Étape d'un devis vue de l'architecte. */
 export type Stage =
@@ -30,28 +35,21 @@ export type StageInput = {
 /** Même lecture que commercialStatus (domain/quote.ts), en cinq étapes. */
 export function stage(q: StageInput): Stage | null {
   if (q.status === "deleted" || q.status === "archived") return null;
-  if (
-    q.conversion &&
-    (["creating", "uncertain"].includes(q.conversion.status) ||
-      ["creating", "uncertain"].includes(q.conversion.orderStatus || ""))
-  )
-    return "check";
+  if (conversionNeedsCheck(q.conversion)) return "check";
   if (q.status === "converted") return "ordered";
   // Constat 34 : un devis accepté n'est plus « envoyé » ni « prêt ».
   if (q.status === "accepted") return "accepted";
   // Même règle que la liste des devis : la version en cours a son PDF. Une
   // modification après l'envoi ramène le devis en préparation (« Modifications
   // en cours ») ; la révision envoyée reste signalée par editingAfterRelease.
-  const ready = q.revisions?.find(
-    (r) => r.publishedNumber && r.pdfGeneratedAt && r.version === q.version,
-  );
+  const ready = currentRelease(q);
   if (!ready) return "draft";
   return ready.sentAt ? "sent" : "ready";
 }
 
 /** Une nouvelle version est en cours après une révision déjà envoyée au client. */
 export function editingAfterRelease(q: StageInput) {
-  const last = q.revisions?.find((r) => r.publishedNumber && r.pdfGeneratedAt);
+  const last = lastReleased(q.revisions);
   return !!last && last.version !== q.version && !!last.sentAt;
 }
 

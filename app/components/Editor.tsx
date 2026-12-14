@@ -106,6 +106,13 @@ import {
   type Customer,
 } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
+import {
+  conversionLocks,
+  conversionPending,
+  currentRelease,
+  lastReleased,
+  quoteEditable,
+} from "../domain/quote-status";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
 type Target = {
@@ -294,12 +301,7 @@ export default function Editor({
       navigation.state === "submitting" &&
       navigation.formData?.get("intent") === "prepare",
     legacy = s.schemaVersion === 1,
-    locked =
-      legacy ||
-      q.status !== "draft" ||
-      ["creating", "uncertain", "complete"].includes(
-        q.conversion?.status || "",
-      ),
+    locked = legacy || !quoteEditable(q),
     sections = quoteSections(s, { empty: true });
   const prepareStep = useEtapes(preparing, PREPARE_STEPS, 1800);
   // Vérification du devis (Cyril, 10/12/2026) : prix du catalogue relus à
@@ -311,11 +313,9 @@ export default function Editor({
     const t = setTimeout(() => setCheckNote(""), 12000);
     return () => clearTimeout(t);
   }, [checkNote]);
-  const current = q.revisions.find(
-      (r) => r.version === q.version && r.publishedNumber,
-    ),
-    lastReady = q.revisions.find((r) => r.pdfGeneratedAt),
-    ready = Boolean(current?.pdfGeneratedAt),
+  const current = currentRelease(q),
+    lastReady = lastReleased(q.revisions),
+    ready = !!current,
     fiscal = fiscalTotals(s),
     // Test de la variante (14/12/2026) : client et architecte ne voient pas la même offre.
     olderLink = liveOlderLink({ status: q.status, version: q.version, ready, share }),
@@ -1591,7 +1591,7 @@ export default function Editor({
           {tt("Quand votre client a choisi, créez la commande provisoire avec les produits retenus.")}
         </p>
       )}
-      {["creating", "uncertain"].includes(q.conversion?.status || "") ? (
+      {conversionPending(q.conversion) ? (
         <button disabled={busy} onClick={() => send("reconcile")}>
           {tt("Vérifier dans Shopify")}
         </button>
@@ -1874,9 +1874,7 @@ export default function Editor({
               )}
               {q.status !== "deleted" &&
                 q.status !== "converted" &&
-                !["creating", "uncertain", "complete"].includes(
-                  q.conversion?.status || "",
-                ) && (
+                !conversionLocks(q.conversion) && (
                   <button
                     className="danger"
                     disabled={busy || dirty}

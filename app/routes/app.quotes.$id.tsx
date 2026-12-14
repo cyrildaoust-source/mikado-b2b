@@ -3,7 +3,6 @@ import { readLoss } from "../domain/loss";
 import { OrderAddressError } from "../domain/order-address";
 import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
 import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
-import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
 import { firmMissing, getFirm } from "../services/firm.server";
 import { ownerVatFranchise } from "../services/seller.server";
@@ -69,6 +68,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFetchers } from "react-router";
 import { rememberQuote } from "../services/current-quote.server";
 import {
+  canSign as canSignQuote,
   currentDecision,
   directOrderPreview,
   orderDirect,
@@ -90,6 +90,7 @@ import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
+import { quoteEditable } from "../domain/quote-status";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -145,7 +146,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     quoteFeedbacks(full.id),
     // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
     loadOrders(c.shop, c.admin, { quoteId: full.id }).catch(() => null),
-    canSignQuote(full.ownerId, c),
+    canSignQuote(full.ownerId, signer(c)),
     // Fiche « Mon bureau » incomplète : « Préparer le PDF » y mène d'abord.
     c.user?.role === "architect" && full.ownerId ? getFirm(full.ownerId) : null,
     // Aperçu du PDF : le même en-tête que le PDF (le bureau de
@@ -213,22 +214,6 @@ export const shouldRevalidate = skipRevalidateWhenOffline;
 /** Qui signe : l'utilisateur connecté, ou l'admin Shopify / la démo (null). */
 const signer = (c: Awaited<ReturnType<typeof context>>) =>
   c.user ? { id: c.user.id, role: c.user.role, name: c.user.name } : null;
-
-/** L'architecte signe ses devis ; Mikado Deco signe seulement les siens. */
-async function canSignQuote(
-  ownerId: number | null,
-  c: Awaited<ReturnType<typeof context>>,
-) {
-  if (!ownerId) return !c.user || c.user.role === "admin";
-  const owner = await db.user.findUnique({
-    where: { id: ownerId },
-    select: { role: true, house: true },
-  });
-  // Comptes boutique : l'équipe partage ses devis, chacun contresigne (Cyril, 06/12/2026).
-  if (owner?.role === "architect")
-    return c.user?.id === ownerId || (owner.house && Boolean(c.user?.team?.includes(ownerId)));
-  return !c.user || c.user.role === "admin";
-}
 
 /**
  * Devis d'un compte externe : prix catalogue verrouillés, et jamais de lien
@@ -601,11 +586,7 @@ export default function Quote() {
     return () => window.removeEventListener("keydown", onKey);
   }, [catalogue]);
   // Outil pro : le catalogue à gauche du devis, tant que le devis se modifie.
-  const editable =
-    data.q.status === "draft" &&
-    !["creating", "uncertain", "complete"].includes(
-      data.q.conversion?.status || "",
-    );
+  const editable = quoteEditable(data.q);
   if (data.embedded || !editable || !data.canQuote)
     return (
       <Editor key={editorKey} {...data} result={result} />

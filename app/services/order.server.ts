@@ -3,6 +3,7 @@ import { getQuote } from "./quotes.server";
 import { billingMode } from "./billing-v2.server";
 import { quoteSchema, mikadoTotals, cents } from "../domain/quote";
 import { gql, verifyCreatedDraft, type Admin } from "./shopify-api.server";
+import { isReleased } from "../domain/quote-status";
 export const orderOperations = {
   lookup: `query CompletedOrder($id: ID!) { draftOrder(id:$id) { id order { id name displayFinancialStatus cancelledAt totalPriceSet { presentmentMoney { amount currencyCode } } } } }`,
   // Explicitly pinned to Admin API 2026-07. paymentPending remains supported but deprecated.
@@ -56,7 +57,7 @@ export async function acceptOrder(
       "Le circuit Odoo automatique est réservé aux devis belges à 21 % pour cette première version.",
     );
   const revision = q.revisions.find(
-    (r) => r.version === version && r.publishedNumber && r.pdfGeneratedAt,
+    (r) => r.version === version && isReleased(r),
   );
   if (
     q.version !== version ||

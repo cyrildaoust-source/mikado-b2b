@@ -3,16 +3,14 @@ import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess } from "../services/quotes.server";
 import { documentSource, presentationPdf } from "../services/documents.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
-import { acceptanceForRevision } from "../services/share.server";
+import { withAcceptanceFor } from "../services/share.server";
 import { audit } from "../services/audit-log.server";
-import { withAcceptance } from "../domain/acceptance-pdf";
 import {
   documentFileName,
   isDocumentKind,
   isFrozenLayout,
   readOptions,
 } from "../domain/documents";
-import db from "../db.server";
 import { requestLang } from "../i18n/lang.server";
 
 /**
@@ -51,19 +49,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // Le devis commercial d'une révision acceptée garde sa page d'acceptation.
   let suffix = "";
   if (kind === "commercial") {
-    const revision = await db.revision.findUnique({
-      where: { quoteId_version: { quoteId: id, version } },
-      select: { id: true, publishedNumber: true },
-    });
-    const accepted = revision && (await acceptanceForRevision(id, revision.id));
-    if (accepted) {
-      bytes = await withAcceptance(bytes, {
-        ...accepted,
-        number: src.number,
-        version: revision.publishedNumber || version,
-      });
-      suffix = accepted.direct ? " commande" : " signe";
-    }
+    const stamped = await withAcceptanceFor(id, version, bytes, src.number);
+    bytes = stamped.bytes;
+    if (stamped.accepted) suffix = stamped.accepted.direct ? " commande" : " signe";
   }
   await audit({
     kind: "project.document",
