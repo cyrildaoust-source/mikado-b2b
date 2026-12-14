@@ -3,6 +3,7 @@ import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
+import { rawText, type FormValue } from "../domain/form-value";
 import {
   canCancelOwn,
   canMove,
@@ -40,9 +41,17 @@ export async function listSampleRequests(who: SampleWho) {
   });
 }
 
+type SampleForm = {
+  items: FormValue;
+  project: FormValue;
+  neededBy: FormValue;
+  delivery: FormValue;
+  note: FormValue;
+};
+
 export async function createSampleRequest(
   userId: number,
-  form: { items: unknown; project: unknown; neededBy: unknown; delivery: unknown; note: unknown },
+  form: SampleForm,
 ): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
   const items = parseSampleItems(form.items);
   if (!items.length) return { ok: false, error: "Cochez au moins une finition." };
@@ -53,8 +62,7 @@ export async function createSampleRequest(
       ok: false,
       error: "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.",
     };
-  const clean = (v: unknown, max: number) =>
-    typeof v === "string" ? v.trim().slice(0, max) : "";
+  const clean = (v: FormValue, max: number) => (rawText(v) ?? "").trim().slice(0, max);
   const request = await db.sampleRequest.create({
     data: {
       userId,

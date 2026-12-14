@@ -4,6 +4,8 @@
  * est, Mikado Deco la prépare, la met à disposition au magasin ou l'envoie,
  * puis note le retour. Fonctions pures, sans base ni réseau.
  */
+import { lineText, rawText, type FormValue } from "./form-value";
+import { decodeJson, listOf, objectOf, type Json } from "./json-tree";
 
 import { isOneOf } from "./one-of";
 
@@ -76,11 +78,10 @@ export type SampleItemInput = {
   image: string;
 };
 
-const text = (v: unknown, max: number) =>
-  typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+const text = lineText;
 
 /** Photo gardée seulement si elle vient de Shopify (comme partout dans l'outil). */
-const safeImage = (v: unknown) => {
+const safeImage = (v: Json | undefined) => {
   const s = text(v, 600);
   try {
     const u = new URL(s);
@@ -94,20 +95,15 @@ const safeImage = (v: unknown) => {
  * Finitions envoyées par la page Sélection (JSON), relues champ par champ.
  * Les doublons de variante sont retirés ; au plus SAMPLE_ITEMS_MAX.
  */
-export function parseSampleItems(raw: unknown): SampleItemInput[] {
-  let list: unknown;
-  try {
-    list = typeof raw === "string" ? JSON.parse(raw) : raw;
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(list)) return [];
+export function parseSampleItems(raw: FormValue): SampleItemInput[] {
+  const json = rawText(raw);
+  const list = json === null ? null : listOf(decodeJson(json));
+  if (!list) return [];
   const seen = new Set<string>();
   const out: SampleItemInput[] = [];
   for (const x of list) {
-    if (!x || typeof x !== "object") continue;
-    // SAFETY: x vient d'être vérifié comme objet non nul.
-    const o = x as Record<string, unknown>;
+    const o = objectOf(x);
+    if (!o) continue;
     const variantId = text(o.variantId, 120);
     const title = text(o.title, 300);
     if (!/^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variantId) || !title) continue;
@@ -128,7 +124,7 @@ export function parseSampleItems(raw: unknown): SampleItemInput[] {
 }
 
 /** Date « à recevoir avant le » (AAAA-MM-JJ), à midi UTC ; null si vide ou passée. */
-export function parseNeededBy(raw: unknown, now = new Date()): Date | null {
+export function parseNeededBy(raw: FormValue, now = new Date()): Date | null {
   const s = text(raw, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
   const d = new Date(`${s}T12:00:00Z`);
@@ -138,7 +134,7 @@ export function parseNeededBy(raw: unknown, now = new Date()): Date | null {
   return d < today ? null : d;
 }
 
-export function parseDelivery(raw: unknown): SampleDelivery {
+export function parseDelivery(raw: FormValue | string): SampleDelivery {
   return raw === "envoi" ? "envoi" : "magasin";
 }
 
