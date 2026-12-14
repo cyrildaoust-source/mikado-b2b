@@ -213,21 +213,32 @@
 .user-table .row-actions button[value="toggle"] {
   color: var(--ink-2);
 }
-.user-form {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(160px, 0.7fr) auto;
+/* Formulaire « Ajouter une personne » (Cyril, 14/12/2026) : deux colonnes
+   égales, prénom et nom sur la première ligne, e-mail et type d'accès sur la
+   seconde. Les champs s'alignent par le haut : le libellé du champ e-mail
+   tient sur une ligne et son aide, sous le champ, ne décale plus les voisins.
+   Le sélecteur prend la largeur de sa colonne, pas le reste de la ligne. */
+.list-card > .user-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 20px;
+  max-width: none;
 }
-.user-form button.primary {
-  white-space: nowrap;
-}
-/* Formulaire d'accès (13/12/2026) : la consigne sur toute la largeur, prénom
-   et nom sur deux colonnes, pour que « obligatoire » ne passe plus sur le
-   champ voisin (contrôle visuel, portable 1280). */
-.user-form > .form-consigne {
+.list-card > .user-form > h2,
+.list-card > .user-form > .form-consigne,
+.list-card > .user-form > .user-form-help {
   grid-column: 1 / -1;
+}
+.list-card > .user-form > .form-consigne {
   margin: 0;
 }
-.user-form > .name-pair {
-  grid-column: span 2;
+.list-card > .user-form > .champ > select {
+  width: 100%;
+}
+.list-card > .user-form > button.primary {
+  grid-column: 1 / -1;
+  justify-self: start;
+  white-space: nowrap;
 }
 .user-form-help {
   grid-column: 1 / -1;
@@ -321,23 +332,11 @@
     min-height: var(--touch);
   }
 }
-@media (max-width: 1100px) {
-  .user-form {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .user-form button.primary {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-}
 @media (max-width: 700px) {
-  .user-form {
+  .list-card > .user-form {
     grid-template-columns: minmax(0, 1fr);
   }
-  .user-form > .name-pair {
-    grid-column: 1 / -1;
-  }
-  .user-form button.primary {
+  .list-card > .user-form > button.primary {
     justify-self: stretch;
     min-height: var(--touch);
   }

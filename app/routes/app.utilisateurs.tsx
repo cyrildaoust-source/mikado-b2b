@@ -523,26 +523,24 @@ export default function Users() {
             Prénom, nom et adresse e-mail sont obligatoires. La personne
             complète le reste en ouvrant son invitation.
           </p>
-          <div className="name-pair">
-            <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
-              <input
-                name="firstName"
-                required
-                maxLength={70}
-                autoComplete="off"
-                data-requis="Indiquez le prénom."
-              />
-            </Champ>
-            <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
-              <input
-                name="lastName"
-                required
-                maxLength={70}
-                autoComplete="off"
-                data-requis="Indiquez le nom."
-              />
-            </Champ>
-          </div>
+          <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
+            <input
+              name="firstName"
+              required
+              maxLength={70}
+              autoComplete="off"
+              data-requis="Indiquez le prénom."
+            />
+          </Champ>
+          <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
+            <input
+              name="lastName"
+              required
+              maxLength={70}
+              autoComplete="off"
+              data-requis="Indiquez le nom."
+            />
+          </Champ>
           <Champ
             label="Adresse e-mail professionnelle"
             requis
@@ -563,15 +561,14 @@ export default function Users() {
               data-format={EMAIL_MESSAGE}
             />
           </Champ>
-          <label>
-            Type d'accès
+          <Champ label="Type d'accès">
             <select name="kind" defaultValue="architect">
               <option value="architect">Architecte</option>
               <option value="house">
                 Compte Mikado Studio (devis communs à l'équipe, facturés au client)
               </option>
             </select>
-          </label>
+          </Champ>
           <button className="primary" name="intent" value="create">
             Créer l'accès
           </button>
