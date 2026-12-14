@@ -366,6 +366,10 @@ export default function Product() {
   const key = (t: { quote: string; placement: string }) =>
     `${t.quote}|${t.placement}`;
   const all = targets.flatMap((g) => g.items);
+  // Nombre d'emplacements de chaque devis : le champ « Emplacement » reste
+  // en place dès qu'un devis en a plusieurs.
+  const placementsPerQuote = new Map<string, number>();
+  for (const t of all) placementsPerQuote.set(t.quote, (placementsPerQuote.get(t.quote) ?? 0) + 1);
   const chosen =
     all.find(
       (t) =>
@@ -567,11 +571,16 @@ export default function Product() {
               {/* Le champ reste en place d'un devis à l'autre, grisé quand le
                   devis choisi n'a qu'un emplacement : changer de devis ne fait
                   plus sauter le bouton « Ajouter » (Cyril, 14/12/2026). */}
-              {all.some((t) => all.filter((u) => u.quote === t.quote).length > 1) && (
+              {[...placementsPerQuote.values()].some((n) => n > 1) && (
                 <label>
                   {tt("Emplacement")}
                   <select
-                    disabled={all.filter((t) => t.quote === chosen.quote).length < 2}
+                    disabled={(placementsPerQuote.get(chosen.quote) ?? 0) < 2}
+                    title={
+                      (placementsPerQuote.get(chosen.quote) ?? 0) < 2
+                        ? tt("Ce devis n'a qu'un emplacement")
+                        : undefined
+                    }
                     value={key(chosen)}
                     onChange={(e) => {
                       const [q, pl] = e.target.value.split("|");

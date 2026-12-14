@@ -19,10 +19,11 @@ export function TitreChamp({
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const e = ref.current;
-    // Le navigateur ajuste lui-même la hauteur (field-sizing, voir
-    // sans-sauts.css) : le titre arrive à sa taille dès l'affichage, sans
-    // grandir après le chargement et pousser la page.
-    if (!e || CSS.supports?.("field-sizing", "content")) return;
+    // Outil pro : le navigateur ajuste lui-même la hauteur (field-sizing,
+    // sans-sauts.css), le titre arrive à sa taille dès l'affichage, sans
+    // grandir après le chargement et pousser la page. Ailleurs (app intégrée
+    // à l'admin Shopify, navigateurs anciens), le script mesure.
+    if (!e || getComputedStyle(e).getPropertyValue("field-sizing") === "content") return;
     const fit = () => {
       e.style.height = "auto";
       const cs = getComputedStyle(e);

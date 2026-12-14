@@ -502,10 +502,10 @@ dialog.photo-viewer[open] {
 /* seulement ; les autres ouvrent comme avant.                          */
 /* ------------------------------------------------------------------ */
 @supports (interpolate-size: allow-keywords) {
-  details:not(.action-menu, .brand-picker, .cp-detail) {
+  details:not(.action-menu, .brand-picker, .cp-detail, .organiser-menu) {
     interpolate-size: allow-keywords;
   }
-  details:not(.action-menu, .brand-picker, .cp-detail)::details-content {
+  details:not(.action-menu, .brand-picker, .cp-detail, .organiser-menu)::details-content {
     block-size: 0;
     overflow: clip;
     overflow-clip-margin: 6px;
@@ -513,7 +513,7 @@ dialog.photo-viewer[open] {
       block-size 280ms var(--mvt-courbe),
       content-visibility 280ms allow-discrete;
   }
-  details[open]:not(.action-menu, .brand-picker, .cp-detail)::details-content {
+  details[open]:not(.action-menu, .brand-picker, .cp-detail, .organiser-menu)::details-content {
     block-size: auto;
   }
 }

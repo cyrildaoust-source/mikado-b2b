@@ -1,19 +1,32 @@
-// Mesure des sauts de mise en page (CLS) côté architecte, page par page et
+// Mesure des sauts de mise en page côté architecte, page par page et
 // interaction par interaction.
 //
 //   node scripts/mesure-cls.mjs [--base http://localhost:3001] [--largeurs 390,820,1440]
-//                               [--sortie /tmp/cls] [--pages /app,/app/devis]
+//                               [--sortie /tmp/cls] [--pages /app,/app/quotes/:devis]
 //
 // Le serveur tourne en démo architecte (voir scripts/controle-visuel-complet.sh).
+// --pages prend les chemins tels qu'ils sont écrits dans PAGES, gabarits compris
+// (/app/catalogue/:fiche, /app/quotes/:devis).
+//
 // Trois mesures :
-//   chargement   somme des layout-shift après le premier affichage (le CLS du navigateur)
-//   navigation   sauts pendant un passage d'une page à l'autre par le menu, clic compris
-//                (le navigateur ne les compte pas dans le CLS parce qu'ils suivent un
-//                clic, mais on les voit)
-//   commandes    page descendue, chaque liste déroulante, menu et volet ouvert puis
-//                refermé : sauts mesurés, défilement perdu, page allongée par un menu
-//                ouvert en bas d'écran, et défilement perdu en cochant un filtre
-// Code de sortie 1 si une mesure dépasse 0,01 ou si la page défile toute seule.
+//   chargement   somme des layout-shift qui ne suivent pas un clic, page chargée
+//                (somme simple, sans les fenêtres de session du CLS des Web Vitals :
+//                elle est donc au moins égale au CLS)
+//   navigation   sauts pendant un passage d'une page à l'autre par le menu, clic
+//                compris (le navigateur ne les compte pas dans le CLS parce qu'ils
+//                suivent un clic, mais on les voit)
+//   commandes    page descendue, chaque liste, menu et volet :
+//                - menu ou liste (panneau posé sur la page) : ouvert en bas d'écran,
+//                  il ne doit ni allonger la page, ni sortir de l'écran, ni être
+//                  écrasé ; refermé, rien ne doit avoir bougé ;
+//                - liste à cases (filtres du catalogue) : une case cochée garde la
+//                  page où elle est ;
+//                - liste déroulante native : ouverte, refermée, puis une autre valeur
+//                  choisie et remise : rien ne bouge ;
+//                - volet dépliant (« Client et conditions »…) : il s'ouvre dans la
+//                  page et la pousse, c'est son rôle ; il est mesuré mais ne compte
+//                  pas comme un défaut.
+// Code de sortie 1 s'il reste un défaut.
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -32,6 +45,7 @@ const out = args.sortie ?? "/tmp/cls";
 mkdirSync(out, { recursive: true });
 const WIDTHS = (args.largeurs ?? "390,820,1440").split(",").map(Number);
 const SEUIL = 0.01;
+const MAX_COMMANDES = 8;
 
 const PAGES = [
   "/app",
@@ -52,6 +66,11 @@ const PAGES = [
   "/app/compte?onglet=parrainage",
   "/app/cabinet",
 ];
+// Panneaux posés sur la page (useMenus, app.tsx) : tout le reste des <details>
+// est un volet dépliant, qui s'ouvre dans la page.
+const MENU =
+  "details.action-menu, details.brand-picker, details.organiser-menu";
+const COMMANDES = "select, details > summary, [role=combobox]";
 
 // Observateur posé avant tout script de la page.
 const INIT = () => {
@@ -87,11 +106,10 @@ const sum = (s, withInput = false) =>
 const top = (s) => {
   const by = new Map();
   for (const x of s)
-    for (const src of x.sources)
-      by.set(
-        `${src.node} dy=${src.dy} dh=${src.dh}`,
-        (by.get(`${src.node} dy=${src.dy} dh=${src.dh}`) ?? 0) + x.value,
-      );
+    for (const src of x.sources) {
+      const k = `${src.node} dy=${src.dy} dh=${src.dh}`;
+      by.set(k, (by.get(k) ?? 0) + x.value);
+    }
   return [...by]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
@@ -103,6 +121,9 @@ const settle = async (page, ms = 900) => {
     .catch(() => null);
   await page.waitForTimeout(ms);
 };
+const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
+const docHeight = (page) =>
+  page.evaluate(() => document.documentElement.scrollHeight);
 
 const browser = await chromium.launch();
 let fiche = args.fiche;
@@ -139,14 +160,158 @@ const pages = PAGES.filter((p) => !only || only.includes(p)).filter(
 );
 
 const rows = [];
-const isBad = (r) =>
-  r.cls > SEUIL || Math.abs(r.scroll ?? 0) > 2 || (r.grow ?? 0) > 2;
+const defects = (r) => {
+  if (r.volet) return [];
+  const d = [];
+  if (r.cls > SEUIL) d.push(`saut ${r.cls.toFixed(4)}`);
+  if (Math.abs(r.scroll ?? 0) > 2) d.push(`défilement ${r.scroll}px`);
+  if ((r.grow ?? 0) > 2) d.push(`page allongée ${r.grow}px`);
+  if (r.unusable) d.push(r.unusable);
+  return d;
+};
 const note = (r) => {
   rows.push(r);
+  const d = defects(r);
+  const mark = r.volet ? "·" : d.length ? "✗" : "✓";
+  const extra = [
+    r.scroll ? `défilement=${r.scroll}px` : "",
+    r.grow ? `page allongée=${r.grow}px` : "",
+    r.unusable ?? "",
+    r.volet ? "(volet dépliant, attendu)" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   console.log(
-    `${isBad(r) ? "✗" : "✓"} ${String(r.w).padStart(4)} ${r.kind.padEnd(10)} ${r.what.slice(0, 70).padEnd(70)} cls=${r.cls.toFixed(4)}${r.scroll ? ` défilement=${r.scroll}px` : ""}${r.grow ? ` page allongée=${r.grow}px` : ""}${r.top.length ? "  ← " + r.top.join(", ") : ""}`,
+    `${mark} ${String(r.w).padStart(4)} ${r.kind.padEnd(10)} ${r.what.slice(0, 70).padEnd(70)} cls=${r.cls.toFixed(4)} ${extra}${r.top.length ? "  ← " + r.top.join(", ") : ""}`,
   );
 };
+
+// Place la commande à `at` (fraction de la hauteur d'écran).
+const placeAt = (h, at) =>
+  h.evaluate((e, at) => {
+    const r = e.getBoundingClientRect();
+    window.scrollBy(0, r.top - innerHeight * at);
+  }, at);
+
+async function measureMenu(page, h) {
+  // Ouvert en bas d'écran : il ne doit pas allonger la page ni en sortir.
+  await placeAt(h, 0.8);
+  await page.waitForTimeout(250);
+  await take(page);
+  const y0 = await scrollY(page);
+  const doc0 = await docHeight(page);
+  await h.click({ timeout: 2000 });
+  await page.waitForTimeout(450);
+  const grow = (await docHeight(page)) - doc0;
+  const pop = await h.evaluate((e) => {
+    const p = e.parentElement.querySelector(":scope > div");
+    if (!p) return null;
+    const r = p.getBoundingClientRect();
+    const bar = document.querySelector(".pro-nav");
+    const barBottom =
+      bar &&
+      /sticky|fixed/.test(getComputedStyle(bar).position) &&
+      bar.offsetWidth >= innerWidth / 2
+        ? bar.getBoundingClientRect().bottom
+        : 0;
+    return {
+      top: r.top,
+      bottom: r.bottom,
+      height: r.height,
+      need: Math.min(p.scrollHeight, 100),
+      barBottom,
+      vh: innerHeight,
+    };
+  });
+  let unusable = "";
+  if (pop) {
+    if (pop.height + 1 < pop.need)
+      unusable = `panneau écrasé (${Math.round(pop.height)}px)`;
+    else if (pop.top < pop.barBottom - 1 || pop.bottom > pop.vh + 1)
+      unusable = `panneau hors de l'écran (${Math.round(pop.top)}→${Math.round(pop.bottom)})`;
+  }
+  // Liste à cases (filtres) : une case cochée garde la page où elle est.
+  const box = await h.evaluateHandle((e) =>
+    e.parentElement.matches(".brand-picker")
+      ? e.parentElement.querySelector("input[type=checkbox]")
+      : null,
+  );
+  let scroll = 0;
+  const el = box.asElement();
+  if (el && (await el.isVisible())) {
+    const y1 = await scrollY(page);
+    await el.check({ timeout: 2000 }).catch(() => null);
+    await settle(page, 600);
+    scroll = (await scrollY(page)) - y1;
+  } else {
+    await h.click({ timeout: 2000 }).catch(() => page.keyboard.press("Escape"));
+    await page.waitForTimeout(450);
+    scroll = (await scrollY(page)) - y0;
+  }
+  return { grow, scroll, unusable };
+}
+
+async function measureSelect(page, h) {
+  await placeAt(h, 0.5);
+  await page.waitForTimeout(250);
+  await take(page);
+  const y0 = await scrollY(page);
+  await h.click({ timeout: 2000 });
+  await page.waitForTimeout(200);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  const opts = await h.evaluate((e) =>
+    [...e.options].filter((o) => !o.disabled).map((o) => o.value),
+  );
+  const cur = await h.evaluate((e) => e.value);
+  const other = opts.find((v) => v !== cur);
+  if (other !== undefined && (await h.isEnabled())) {
+    await h.selectOption(other);
+    await settle(page, 600);
+    if (await h.evaluate((e) => e.isConnected).catch(() => false)) {
+      await h.selectOption(cur).catch(() => null);
+      await settle(page, 600);
+    }
+  }
+  return { scroll: (await scrollY(page)) - y0 };
+}
+
+async function measureOther(page, h) {
+  // Volet dépliant ou champ à suggestions : ouvert puis refermé.
+  await placeAt(h, 0.5);
+  await page.waitForTimeout(250);
+  await take(page);
+  const y0 = await scrollY(page);
+  await h.click({ timeout: 2000 });
+  await page.waitForTimeout(450);
+  const open = await h
+    .evaluate((e) => e.parentElement?.open ?? true)
+    .catch(() => false);
+  if (open)
+    await h.click({ timeout: 2000 }).catch(() => page.keyboard.press("Escape"));
+  else await page.keyboard.press("Escape");
+  await page.waitForTimeout(450);
+  return { scroll: (await scrollY(page)) - y0 };
+}
+
+const visible = (h) =>
+  h
+    .evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return (
+        r.width > 0 &&
+        r.height > 0 &&
+        !e.closest("[hidden], dialog:not([open])") &&
+        // Dans un volet fermé : pas à l'écran (son propre <details> mis à part).
+        !(
+          e.tagName === "SUMMARY"
+            ? e.parentElement?.parentElement
+            : e.parentElement
+        )?.closest("details:not([open])") &&
+        getComputedStyle(e).visibility !== "hidden"
+      );
+    })
+    .catch(() => false);
 
 for (const w of WIDTHS) {
   const ctx = await browser.newContext({
@@ -157,11 +322,15 @@ for (const w of WIDTHS) {
   });
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage();
+  const open = async (raw) => {
+    await page.goto(base + fill(raw), { waitUntil: "load" }).catch(() => null);
+    await settle(page);
+  };
 
   // 1. Chargement de chaque page.
   for (const raw of pages) {
-    await page.goto(base + fill(raw), { waitUntil: "load" }).catch(() => null);
-    await settle(page, 1500);
+    await open(raw);
+    await page.waitForTimeout(600);
     const s = await take(page);
     note({
       w,
@@ -173,8 +342,7 @@ for (const w of WIDTHS) {
   }
 
   // 2. Navigation par le menu, sans recharger.
-  await page.goto(base + "/app", { waitUntil: "load" });
-  await settle(page);
+  await open("/app");
   await take(page);
   const targets = [
     "/app/devis",
@@ -195,9 +363,7 @@ for (const w of WIDTHS) {
       await take(page);
     }
     const from = new URL(page.url()).pathname;
-    const link = page
-      .locator(`.pro-nav a[href="${to}"]:visible, a[href="${to}"]:visible`)
-      .first();
+    const link = page.locator(`a[href="${to}"]:visible`).first();
     if (!(await link.count())) continue;
     await link.click().catch(() => null);
     await page.waitForURL((u) => u.pathname === to).catch(() => null);
@@ -212,37 +378,18 @@ for (const w of WIDTHS) {
     });
   }
 
-  // 3. Listes et menus ouverts puis refermés, page descendue.
+  // 3. Listes, menus et volets, page descendue. Les commandes sont relues
+  // à chaque tour : une case cochée ou une valeur choisie redessine la page.
   for (const raw of pages) {
     if (raw.includes("moodboard") || raw.includes("carnet")) continue;
-    await page.goto(base + fill(raw), { waitUntil: "load" }).catch(() => null);
-    await settle(page);
-    const handles = await page.$$("select, details > summary, [role=combobox]");
-    let n = 0;
-    for (const h of handles) {
-      if (n >= 8) break;
-      const ok = await h
-        .evaluate((e) => {
-          const r = e.getBoundingClientRect();
-          return (
-            r.width > 0 &&
-            r.height > 0 &&
-            !e.closest(
-              "[hidden], dialog:not([open]), details:not([open]) > :not(summary)",
-            ) &&
-            getComputedStyle(e).visibility !== "hidden"
-          );
-        })
-        .catch(() => false);
-      if (!ok) continue;
-      // Commande placée au milieu de l'écran : la page est descendue.
-      await h.evaluate((e) => {
-        const r = e.getBoundingClientRect();
-        window.scrollBy(0, r.top - innerHeight / 2);
-      });
-      await page.waitForTimeout(300);
-      await take(page);
-      let before = await page.evaluate(() => scrollY);
+    await open(raw);
+    let measured = 0;
+    for (let i = 0; measured < MAX_COMMANDES; i++) {
+      const here = new URL(page.url());
+      if (here.pathname + here.search !== fill(raw)) await open(raw);
+      const h = (await page.$$(COMMANDES))[i];
+      if (!h) break;
+      if (!(await visible(h))) continue;
       const label = await h.evaluate((e) =>
         (
           e.getAttribute("aria-label") ||
@@ -256,108 +403,44 @@ for (const w of WIDTHS) {
           .slice(0, 40),
       );
       const tag = await h.evaluate((e) => e.tagName.toLowerCase());
-      let grow = 0,
-        pick = 0;
+      const menu = await h.evaluate(
+        (e, sel) => !!e.parentElement?.matches(sel),
+        MENU,
+      );
+      const volet = tag === "summary" && !menu;
+      let r;
       try {
-        if (tag === "select") {
-          await h.click({ timeout: 2000 });
-          await page.waitForTimeout(200);
-          await page.keyboard.press("Escape");
-          await page.waitForTimeout(300);
-          const opts = await h.evaluate((e) =>
-            [...e.options].filter((o) => !o.disabled).map((o) => o.value),
-          );
-          const cur = await h.evaluate((e) => e.value);
-          const other = opts.find((v) => v !== cur);
-          if (other !== undefined) {
-            await h.selectOption(other);
-            await settle(page, 600);
-            if (await h.evaluate((e) => e.isConnected).catch(() => false)) {
-              await h.selectOption(cur).catch(() => null);
-              await settle(page, 600);
-            }
-          }
-        } else {
-          // Menu posé en bas de l'écran : ouvert, il ne doit pas allonger la page.
-          await h.evaluate((e) =>
-            window.scrollBy(
-              0,
-              e.getBoundingClientRect().top - innerHeight * 0.8,
-            ),
-          );
-          await page.waitForTimeout(250);
-          await take(page);
-          before = await page.evaluate(() => scrollY);
-          const docBefore = await page.evaluate(
-            () => document.documentElement.scrollHeight,
-          );
-          await h.click({ timeout: 2000 });
-          await page.waitForTimeout(450);
-          grow =
-            (await page.evaluate(() => document.documentElement.scrollHeight)) -
-            docBefore;
-          // Liste à cases (filtres) : une case cochée garde la page où elle est.
-          const box = await h.evaluateHandle((e) =>
-            e.parentElement?.matches(".brand-picker")
-              ? e.parentElement.querySelector("input[type=checkbox]")
-              : null,
-          );
-          if (box.asElement() && (await box.asElement().isVisible())) {
-            const y0 = await page.evaluate(() => scrollY);
-            await box
-              .asElement()
-              .check({ timeout: 2000 })
-              .catch(() => null);
-            await settle(page, 600);
-            pick = Math.round((await page.evaluate(() => scrollY)) - y0);
-            await page.goBack().catch(() => null);
-            await settle(page, 400);
-          } else {
-            const open = await h
-              .evaluate((e) => e.parentElement?.open ?? true)
-              .catch(() => false);
-            if (open)
-              await h
-                .click({ timeout: 2000 })
-                .catch(() => page.keyboard.press("Escape"));
-            await page.waitForTimeout(450);
-          }
-        }
+        r =
+          tag === "select"
+            ? await measureSelect(page, h)
+            : menu
+              ? await measureMenu(page, h)
+              : await measureOther(page, h);
       } catch {
         await page.keyboard.press("Escape").catch(() => null);
         continue;
       }
-      const after = await page.evaluate(() => scrollY);
       const s = await take(page);
       note({
         w,
         kind: "commande",
         what: `${raw} · ${tag} « ${label} »`,
         cls: sum(s, true),
-        scroll: pick || (grow ? 0 : Math.round(after - before)),
-        grow,
+        volet,
+        ...r,
         top: top(s),
       });
-      n++;
-      if (
-        new URL(page.url()).pathname + new URL(page.url()).search !==
-        fill(raw)
-      ) {
-        await page
-          .goto(base + fill(raw), { waitUntil: "load" })
-          .catch(() => null);
-        await settle(page);
-      }
+      measured++;
     }
   }
   await ctx.close();
 }
 await browser.close();
 writeFileSync(`${out}/cls.json`, JSON.stringify(rows, null, 2));
-const bad = rows.filter(isBad);
+const bad = rows.filter((r) => defects(r).length);
 const total = (k) =>
-  rows.filter((r) => r.kind === k).reduce((a, r) => a + r.cls, 0);
+  rows.filter((r) => r.kind === k && !r.volet).reduce((a, r) => a + r.cls, 0);
 console.log(
-  `\n${rows.length} mesures, ${bad.length} sauts. Somme chargement ${total("chargement").toFixed(3)}, navigation ${total("navigation").toFixed(3)}, commandes ${total("commande").toFixed(3)}.`,
+  `\n${rows.length} mesures, ${bad.length} défauts, ${rows.filter((r) => r.volet).length} volets dépliants mis à part. Somme chargement ${total("chargement").toFixed(3)}, navigation ${total("navigation").toFixed(3)}, commandes ${total("commande").toFixed(3)}.`,
 );
 process.exit(bad.length ? 1 : 0);

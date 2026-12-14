@@ -551,7 +551,17 @@ function ProNav({
           </svg>
         </button>
       )}
-      <div className="pro-nav-links" id="pro-nav-links">
+      <div
+        className="pro-nav-links"
+        id="pro-nav-links"
+        // Téléphone et tablette : le tiroir se ferme dès le clic sur un lien,
+        // avant que la page change. Avant, la rubrique choisie dépliait ses
+        // sous-pages dans le tiroir encore ouvert et poussait les liens du
+        // dessous (Cyril, 14/12/2026).
+        onClick={(e) => {
+          if (open && (e.target as Element).closest?.("a[href]")) setOpen(false);
+        }}
+      >
         <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
@@ -805,18 +815,30 @@ function useMenus() {
     };
     const onToggle = (e: Event) => {
       const d = e.target as HTMLDetailsElement;
-      if (!d.open || !d.matches?.(".action-menu, .brand-picker, .organiser-menu")) return;
+      if (!d.matches?.(".action-menu, .brand-picker, .organiser-menu")) return;
+      // Le panneau reste invisible tant qu'il n'est pas placé (sans-sauts.css) :
+      // on ne le voit pas s'afficher en bas puis sauter vers le haut.
+      const pop = d.querySelector<HTMLElement>(":scope > div");
+      if (!d.open) {
+        pop?.classList.remove("menu-placed");
+        return;
+      }
       menus().forEach((m) => m !== d && (m.open = false));
       // Le menu reste dans l'écran : il s'ouvre du côté où il a la place.
-      const pop = d.querySelector<HTMLElement>(":scope > div");
       if (!pop) return;
       pop.classList.remove("flip", "menu-up");
       pop.style.maxHeight = "";
       // Bornes : l'écran, ou le volet qui défile et rognerait le menu
       // (catalogue à côté du devis).
+      // En haut, la barre collée de la tablette et du téléphone compte aussi.
+      const bar = document.querySelector<HTMLElement>(".pro-nav");
+      const barBottom =
+        bar && /sticky|fixed/.test(getComputedStyle(bar).position) && bar.offsetWidth >= window.innerWidth / 2
+          ? bar.getBoundingClientRect().bottom
+          : 0;
       let left = 8,
         right = window.innerWidth - 8,
-        top = 8,
+        top = Math.max(8, barBottom + 8),
         bottom = window.innerHeight - 8;
       for (let el = d.parentElement; el && el !== document.body; el = el.parentElement) {
         const o = getComputedStyle(el);
@@ -834,16 +856,19 @@ function useMenus() {
       // de l'écran allongeait la page ; on descendait pour le lire, et à la
       // fermeture la page remontait d'un coup. Il s'ouvre vers le haut s'il y
       // a plus de place, et défile en lui-même plutôt que de pousser la page.
+      // Hauteur sans l'animation d'ouverture (offsetHeight ignore l'échelle).
       const s = (d.querySelector("summary") ?? d).getBoundingClientRect();
+      const height = pop.offsetHeight;
       const down = r.top >= s.top;
       const below = bottom - s.bottom - 6,
         above = s.top - top - 6;
       let room = down ? below : above;
-      if (r.height > room && down && above > below) {
+      if (height > room && down && above > below) {
         pop.classList.add("menu-up");
         room = above;
       }
-      if (r.height > room) pop.style.maxHeight = `${Math.max(room, 120)}px`;
+      if (height > room) pop.style.maxHeight = `${Math.max(room, 0)}px`;
+      pop.classList.add("menu-placed");
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);

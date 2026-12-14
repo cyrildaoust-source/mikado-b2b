@@ -355,10 +355,28 @@ export default function Catalogue() {
   useEffect(() => () => clearTimeout(timer.current), []);
   const apply = (form: HTMLFormElement, delay = 0) => {
     clearTimeout(timer.current);
-    // La page reste où elle est : cocher une marque en bas de liste ne
-    // ramène plus en haut (Cyril, 14/12/2026).
-    timer.current = setTimeout(() => submit(form, { replace: true, preventScrollReset: true }), delay);
+    // Filtres à l'écran : la page reste où elle est, cocher une marque ne
+    // ramène plus en haut (Cyril, 14/12/2026). Filtres sortis de l'écran par
+    // le haut : on revient au début des nouveaux résultats.
+    timer.current = setTimeout(
+      () => submit(form, { replace: true, preventScrollReset: form.getBoundingClientRect().top >= 0 }),
+      delay,
+    );
   };
+  // « Tout effacer » : sa place est gardée même sans filtre, cocher le premier
+  // filtre ne pousse plus la liste ouverte ni les produits (Cyril, 14/12/2026).
+  // Grand écran : dans l'en-tête, à gauche des prix ; téléphone : sous les
+  // listes (sans-sauts.css montre l'un ou l'autre).
+  const reset = (className: string) =>
+    filtered ? (
+      <Link to={home} reloadDocument className={className}>
+        {tt("Tout effacer")}
+      </Link>
+    ) : (
+      <span className={`${className} is-empty`} aria-hidden="true">
+        {tt("Tout effacer")}
+      </span>
+    );
   const query = (apres?: string) => {
     const p = new URLSearchParams();
     if (pieces) p.set("rayon", "pieces");
@@ -463,6 +481,7 @@ export default function Catalogue() {
     <main className="workspace catalogue">
       <header className="catalogue-head">
         <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
+        {reset("catalogue-reset catalogue-head-reset")}
         <PriceViewMenu />
       </header>
       {/* Rayons : tout, le mobilier, les luminaires, les objets (Cyril, 11/12/2026)
@@ -525,7 +544,9 @@ export default function Catalogue() {
             apply(form);
           }}
         />
-        {familyList.length > 1 && (
+        {/* Une marque choisie : la liste des catégories reste, même avec une
+            seule catégorie, pour que la ligne des filtres ne se resserre pas. */}
+        {(familyList.length > 1 || (filters.vendors.length > 0 && familyList.length > 0) || filters.types.length > 0) && (
           <Picker
             name="famille"
             all="Toutes les catégories"
@@ -565,11 +586,7 @@ export default function Catalogue() {
             {tt("En stock")}
           </label>
         )}
-        {filtered && (
-          <Link to={home} reloadDocument className="catalogue-reset">
-            {tt("Tout effacer")}
-          </Link>
-        )}
+        {reset("catalogue-reset")}
       </Form>
       {model && (
         <nav className="catalogue-model" aria-label={tt("Versions du modèle")}>

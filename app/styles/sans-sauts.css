@@ -2,28 +2,34 @@
  * Sans sauts (Cyril, 14/12/2026) : « à chaque fois que je bouge des pages, il
  * y a des trucs qui bougent ». Ce qui est à l'écran ne bouge plus tout seul :
  * ni au chargement, ni en changeant de page, ni en ouvrant puis refermant une
- * liste. Mesuré par scripts/mesure-cls.mjs. Chargée juste avant mouvement.css.
+ * liste. Mesuré par scripts/mesure-cls.mjs (la photo de la fiche se contrôle à
+ * l'œil : elle change de taille sans déplacer son cadre). Chargée juste avant
+ * mouvement.css, qui garde le dernier mot pour « réduire les animations ».
  */
 
 /* Marge du haut des pages : sur ordinateur, le titre est à la même distance
    du haut du panneau blanc que de son bord gauche (32 px dans le panneau) ;
-   sur tablette, un peu d'air sous la barre du haut. */
+   sur tablette et téléphone, 32 px d'air sous la barre du haut au lieu de 24. */
+.pro-app > main.workspace {
+  padding-top: 32px;
+}
 @media (min-width: 1181px) {
   .pro-app > main.workspace {
     padding-top: 40px;
   }
 }
-@media (min-width: 701px) and (max-width: 1180px) {
-  .pro-app > main.workspace {
-    padding-top: 32px;
-  }
-}
 
 /* Pied de page : la page occupe toujours au moins l'écran, le pied reste
    dessous. Il ne saute plus du bas de l'écran au bas de la page quand on
-   passe d'une page courte à une page longue. */
+   passe d'une page courte à une page longue. Contrepartie voulue : sur une
+   page courte, le pied se trouve en descendant. Sous la barre du haut
+   (64 px, collée en haut jusqu'à 1180 px) ; la barre du mode présentation,
+   elle, défile avec la page. */
 .pro-app:not(.pro-app-editor) > main {
   min-height: calc(100svh - 64px);
+}
+.pro-app:not(.pro-app-editor):has(> .presentation-bar) > main {
+  min-height: 100svh;
 }
 @media (min-width: 1181px) {
   .pro-app:not(.pro-app-editor) > main {
@@ -32,19 +38,25 @@
 }
 
 /* Menus et listes : ouverts vers le haut quand la place manque en bas
-   (useMenus, app.tsx), ils défilent en eux-mêmes au lieu d'allonger la page. */
-.action-menu > div.menu-up,
-.brand-picker > .brand-picker-list.menu-up,
-.organiser-menu > .group-settings.menu-up {
-  top: auto;
-  bottom: calc(100% + 4px);
-  transform-origin: bottom right;
-}
+   (useMenus, app.tsx), ils défilent en eux-mêmes au lieu d'allonger la page.
+   Vers le haut, ils se déploient depuis le bas, comme ceux de la barre du
+   catalogue. */
 .action-menu > div,
 .brand-picker > .brand-picker-list,
 .organiser-menu > .group-settings {
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.action-menu[open] > div.menu-up,
+.brand-picker[open] > .brand-picker-list.menu-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform-origin: bottom right;
+  animation-name: mvt-menu-haut;
+}
+.action-menu[open] > div.menu-up.flip,
+.brand-picker[open] > .brand-picker-list.menu-up {
+  transform-origin: bottom left;
 }
 
 /* « Organiser » d'une ligne du devis : le bouton reste à sa place, ouvert ou
@@ -75,6 +87,10 @@
 .quote-lot .group-footer > details.organiser-menu > .group-settings.flip {
   right: auto;
   left: 0;
+}
+.quote-lot .group-footer > details.organiser-menu > .group-settings.menu-up {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 /* Titres modifiables (nom du projet, nom de pièce) : le navigateur leur
@@ -108,4 +124,61 @@ button.product-photo-open:active:not(:disabled) {
 }
 button.product-photo-open > img {
   padding: 0;
+}
+
+/* Menus et listes : invisibles le temps d'être placés (useMenus). */
+:is(.action-menu, .brand-picker, .organiser-menu)[open]
+  > div:not(.menu-placed) {
+  visibility: hidden;
+}
+
+/* Filtres du catalogue : cocher un filtre ne déplace rien.
+   - « Tout effacer » garde sa place même sans filtre : dans l'en-tête, à
+     gauche des prix (invisible) sur grand écran, sur sa ligne sous les listes (grisé) sur
+     téléphone. Avant, il apparaissait dans la ligne des filtres et poussait
+     la liste ouverte et les produits.
+   - Une liste garde sa largeur quand son libellé change (« Toutes les
+     marques » → « &Tradition ») : le libellé par défaut, invisible, la
+     donne ; le choix s'abrège s'il est plus long. */
+.brand-picker > summary > .picker-label {
+  display: inline-grid;
+  min-width: 0;
+  max-width: 100%;
+}
+.brand-picker > summary > .picker-label > span {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-picker > summary > .picker-label > span:first-child {
+  width: 0;
+  min-width: 100%;
+}
+.brand-picker > summary > .picker-label > .picker-label-ghost {
+  visibility: hidden;
+}
+.catalogue-reset.is-empty {
+  visibility: hidden;
+}
+.catalogue-filters .catalogue-reset {
+  display: none;
+}
+.catalogue-head > .catalogue-head-reset {
+  margin: 0 8px 0 auto;
+}
+@media (max-width: 700px) {
+  .catalogue-head > .catalogue-head-reset {
+    display: none;
+  }
+  .catalogue .catalogue-filters .catalogue-reset {
+    display: inline-flex;
+    order: 99;
+  }
+  .catalogue .catalogue-filters .catalogue-reset.is-empty {
+    visibility: visible;
+    opacity: 0.45;
+    pointer-events: none;
+  }
 }

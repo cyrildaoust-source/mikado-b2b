@@ -65,7 +65,15 @@ export function Picker({
       }}
     >
       <summary>
-        <span>{label}</span>
+        {/* Le libellé « Toutes les marques », invisible sous le choix, garde
+            la largeur de la liste : choisir une marque ne déplace pas les
+            filtres voisins (14/12/2026). */}
+        <span className="picker-label">
+          <span>{label}</span>
+          <span className="picker-label-ghost" aria-hidden="true">
+            {t(all)}
+          </span>
+        </span>
       </summary>
       <div className="brand-picker-list">
         {searchable && (
