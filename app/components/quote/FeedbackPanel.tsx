@@ -1,6 +1,6 @@
 import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
-import { money } from "../../domain/quote";
+import { money } from "../../domain/format";
 import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
 

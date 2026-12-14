@@ -31,7 +31,7 @@ import {
 import { browseBrands, globalHint, type BrowseCard } from "../services/catalog-index.server";
 import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server";
 import { shelfOf } from "../domain/spare-parts";
-import { money } from "../domain/quote";
+import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { expandLine } from "./lot";
 import { LANGS, translate, type Lang } from "../i18n/core";
 export { expandLine, isLot } from "./lot";
+import { dashed, money } from "./format";
+export { dashed, money };
 const text = z.string().max(4000);
 const cent = z.number().int().min(0).max(1000000000000);
 export const addressSchema = z.object({
@@ -65,13 +67,6 @@ export function accessMissing(s: {
  *  (« 80/120 cm ») ne change pas. « Default Title », le nom que Shopify donne à
  *  un produit sans finition, n'est pas une finition : il disparaît (Cyril,
  *  06/12/2026, « Suspension Luce Cilindrica S2 - Default Title »). */
-export function dashed(name: string): string {
-  const out = name
-    .replace(/\s+\/\s+/g, " - ")
-    .replace(/\s+-\s+Default Title\s*$/i, "");
-  return out.trim() || name;
-}
-
 const baseLine = z.object({
   id: z.string().min(1).max(100),
   name: z.string().min(1, "La désignation est obligatoire.").max(250).transform(dashed),
@@ -678,10 +673,6 @@ export function cents(s: string) {
   return Number(a) * 100 + Number(b.padEnd(2, "0"));
 }
 export const amount = (c: number) => (c / 100).toFixed(2);
-export const money = (c: number) =>
-  new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(
-    c / 100,
-  );
 export const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
 export const reference = (id: number, date: string | Date) =>
   `DEV-${new Date(date).getFullYear()}-${String(id).padStart(4, "0")}`;

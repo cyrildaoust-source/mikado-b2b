@@ -4,7 +4,7 @@ import { liste } from "../../lib/liste";
 import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
-import { money } from "../../domain/quote";
+import { money } from "../../domain/format";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
 import {

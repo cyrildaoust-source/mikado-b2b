@@ -1,6 +1,6 @@
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
-import { dashed } from "../../domain/quote";
+import { dashed } from "../../domain/format";
 import { useEffect, useRef, useState } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";

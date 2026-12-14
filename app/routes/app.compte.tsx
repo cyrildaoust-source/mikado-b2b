@@ -15,7 +15,7 @@ import db from "../db.server";
 import { context } from "../services/context.server";
 import { architectStatus } from "../services/classes.server";
 import { percent } from "../domain/dashboard";
-import { money } from "../domain/quote";
+import { money } from "../domain/format";
 import { Swatch } from "../components/dashboard/Dashboard";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
