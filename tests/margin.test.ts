@@ -54,6 +54,7 @@ test("marge du projet : ligne saisie à la main et prestation hors calcul, nomm�
   const manual = lineSchema.parse({ id: "m", name: "Table sur mesure", qty: 1, price: 50000, discount: 0, vatRate: 21, sourcePrice: null });
   const s = quote([sofa(), manual]);
   s.extras = [
+    // SAFETY: une ligne du devis à laquelle on ajoute selected est une extra.
     { ...lineSchema.parse({ id: "pose", name: "Pose", qty: 1, price: 30000, discount: 0, vatRate: 21 }), selected: true } as QuoteState["extras"][number],
   ];
   const m = projectMargin(s, 10);

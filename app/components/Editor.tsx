@@ -448,12 +448,14 @@ export default function Editor({
   }
   function add(items: (Line | Customer)[], target: Target, reversible = false) {
     if (target.kind === "customers") {
+      // SAFETY: la cible « customers » n'envoie que des clients (Picker en mode clients).
       const c = items[0] as Customer;
       setClientDraft(fromCustomer(draftFrom(s), c));
       setModal("client");
       setPicker(null);
       return;
     }
+    // SAFETY: hors cible « customers », le Picker n'envoie que des lignes du catalogue.
     const lines = (items as Line[]).map((i) => ({
       ...i,
       id: crypto.randomUUID(),
@@ -696,6 +698,7 @@ export default function Editor({
   addCardRef.current = addCard;
   useEffect(() => {
     const onAdd = (e: Event) => {
+      // SAFETY: CATALOGUE_ADD n'est émis que par CatalogueBrowser, avec une CatalogueCard en détail.
       const card = (e as CustomEvent<CatalogueCard>).detail;
       addCardRef.current(
         card,
@@ -772,6 +775,7 @@ export default function Editor({
         if (dropAt !== key) setDropAt(key);
       },
       onDragLeave: (e: React.DragEvent) => {
+        // SAFETY: relatedTarget d'un dragleave est un Node du document ou null, et contains accepte null.
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropAt(null);
       },
       onDrop: (e: React.DragEvent) => {
@@ -1763,7 +1767,9 @@ export default function Editor({
             {/* Un choix fait, le menu se referme. */}
             <div
               onClick={(e) => {
+                // SAFETY: le clic vient d'un élément du résumé, donc d'un HTMLElement.
                 if ((e.target as HTMLElement).closest("button"))
+                  // SAFETY: ce div est l'enfant direct du details « Autres actions ».
                   (e.currentTarget.parentElement as HTMLDetailsElement).open =
                     false;
               }}

@@ -535,6 +535,7 @@ function useEditorKey(q: { id: number; version: number; state: string }) {
   for (const f of useFetchers()) {
     if (f.formData?.get("intent") === "save")
       sent.current.add(String(f.formData.get("state")));
+    // SAFETY: l'action d'enregistrement renvoie version quand elle réussit.
     const v = (f.data as { version?: unknown } | undefined)?.version;
     if (typeof v === "number") ownVersions.current.add(v);
   }

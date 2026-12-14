@@ -24,6 +24,7 @@ test("la carte présente la finition qui est au magasin", () => {
   ];
   assert.deepEqual(stockedFirst(v).map((x) => x.id), ["c", "a", "b"]);
   assert.deepEqual(stockedFirst([{ id: "a", inventoryQuantity: 1 }]).map((x) => x.id), ["a"]);
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   assert.deepEqual(stockedFirst([{ id: "a" } as { id: string; inventoryQuantity?: number }]).map((x) => x.id), ["a"]);
 });
 

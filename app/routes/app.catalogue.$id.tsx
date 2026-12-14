@@ -471,6 +471,7 @@ export default function Product() {
             </div>
           )}
           <LeadLine
+            // SAFETY: le loader renvoie un LeadInfo, aplati en JSON sans perte.
             lead={lead as LeadInfo}
             title={product.title}
             sku={variant?.sku ?? ""}

@@ -48,7 +48,7 @@ export function PaymentTerms({
   function choose(value: string) {
     const payment = value.startsWith("deposit")
       ? "deposit"
-      : (value as QuoteState["payment"]);
+      : (/* SAFETY: value vient du select des conditions, qui ne propose que ces valeurs. */ value as QuoteState["payment"]);
     const depositPercent =
       value === "deposit30"
         ? 30
@@ -255,6 +255,7 @@ function AccessFields({
         <select
           value={a.lift}
           onChange={(e) =>
+            // SAFETY: le select ne propose que les valeurs de DeliveryAccess["lift"].
             set({ lift: e.target.value as DeliveryAccess["lift"] })
           }
         >
@@ -270,6 +271,7 @@ function AccessFields({
         <select
           value={a.hoist}
           onChange={(e) =>
+            // SAFETY: le select ne propose que les valeurs de DeliveryAccess["hoist"].
             set({ hoist: e.target.value as DeliveryAccess["hoist"] })
           }
         >

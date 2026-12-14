@@ -30,6 +30,7 @@ export async function keepFormOnNetworkError<T>({
     (await request.clone().formData().catch(() => null))?.get("intent") ?? "",
   );
   try {
+    // SAFETY: serverAction est l'action typée T passée par l'appelant.
     return (await serverAction()) as T;
   } catch (e) {
     if (isNetworkError(e))

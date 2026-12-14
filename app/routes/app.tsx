@@ -76,6 +76,7 @@ export default function App() {
   // Éditeur (mood board) : la page prend toute la place à côté du menu,
   // sans pied de page.
   const editor = useMatches().some(
+    // SAFETY: handle des routes de l'app : { editor } ou absent.
     (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
   );
   if (embedded)
@@ -274,6 +275,7 @@ function AccountMenu({
       <div
         className="account-menu-panel"
         onClick={(e) => {
+          // SAFETY: le clic vient d'un élément du menu.
           if ((e.target as Element).closest("a, button") && menu.current)
             menu.current.open = false;
         }}
@@ -319,6 +321,7 @@ function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   const kept = keep.filter((k): k is HTMLElement => !!k);
   const out: HTMLElement[] = [];
   const walk = (el: HTMLElement) => {
+    // SAFETY: les enfants du menu sont des éléments HTML.
     for (const child of Array.from(el.children) as HTMLElement[]) {
       if (kept.includes(child)) continue;
       if (kept.some((k) => child.contains(k))) walk(child);
@@ -327,6 +330,7 @@ function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   };
   walk(nav);
   for (let el: HTMLElement | null = nav; el && el !== document.body; el = el.parentElement)
+    // SAFETY: les voisins du menu sont des éléments HTML.
     for (const sib of Array.from(el.parentElement?.children ?? []) as HTMLElement[])
       if (sib !== el && !(sib instanceof HTMLScriptElement)) out.push(sib);
   return out;
@@ -784,10 +788,12 @@ function useMenus() {
     };
     const onDown = (e: PointerEvent) => {
       menus().forEach((d) => {
+        // SAFETY: un clic du document a toujours un Node pour cible.
         if (!d.contains(e.target as Node)) d.open = false;
       });
     };
     const onToggle = (e: Event) => {
+      // SAFETY: l'événement toggle vient du details du menu.
       const d = e.target as HTMLDetailsElement;
       if (!d.open || !d.matches?.(".action-menu, .brand-picker")) return;
       menus().forEach((m) => m !== d && (m.open = false));

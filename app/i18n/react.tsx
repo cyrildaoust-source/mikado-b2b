@@ -53,7 +53,7 @@ export function richTranslate(
       <Fragment key={i}>
         {p in vars
           ? typeof vars[p] === "string"
-            ? translateValue(lang, vars[p] as string)
+            ? /* SAFETY: la clé vient de la liste des variables, sa valeur est une chaîne. */ translateValue(lang, vars[p] as string)
             : vars[p]
           : `{${p}}`}
       </Fragment>

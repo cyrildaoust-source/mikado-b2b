@@ -95,7 +95,7 @@ function proAmounts(raw: string | null | undefined) {
   try {
     const b = raw ? JSON.parse(raw) : null;
     return b && typeof b.net === "number" && typeof b.tax === "number" && typeof b.gross === "number"
-      ? { net: b.net as number, tax: b.tax as number, gross: b.gross as number }
+      ? /* SAFETY: les trois champs viennent d'être vérifiés comme nombres. */ { net: b.net as number, tax: b.tax as number, gross: b.gross as number }
       : null;
   } catch {
     return null;

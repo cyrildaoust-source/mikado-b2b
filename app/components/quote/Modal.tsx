@@ -19,6 +19,7 @@ export function Modal({
   useEffect(() => {
     const dialog = ref.current;
     // Élément qui a ouvert la fenêtre : il reprend le focus à la fermeture.
+    // SAFETY: l'élément actif d'une page est un élément HTML ou null.
     const opener = document.activeElement as HTMLElement | null;
     dialog?.showModal();
     // Le focus va au premier champ à remplir, pas au bouton « Fermer ».

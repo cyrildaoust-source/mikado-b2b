@@ -12,6 +12,7 @@ import {
 const never: Admin = { graphql: () => new Promise<Response>(() => {}) };
 const slowBody: Admin = {
   graphql: async () =>
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     ({
       ok: true,
       status: 200,
@@ -26,6 +27,7 @@ test("lecture lente : abandon au délai, message de lecture", async () => {
     () => gql(never, "query { shop { name } }"),
     (e: unknown) => {
       assert.ok(e instanceof ShopifyTimeout);
+      // SAFETY: la fonction testée ne rejette qu'avec un ShopifyTimeout.
       assert.equal((e as ShopifyTimeout).write, false);
       return true;
     },

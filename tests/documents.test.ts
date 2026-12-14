@@ -40,6 +40,7 @@ function quote(): QuoteState {
         { ...l("p1", "Chevet - Chêne - 45 x 40 cm"), qty: 1, price: 20000 },
       ] })] },
   ];
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   s.extras = [
     { ...l("o1", "Coussin - Rouille", { qty: 3, price: 5000 }), selected: true, parent: "g1" },
     { ...l("o2", "Plaid", { qty: 1, price: 9000 }), selected: false, parent: "g1" },

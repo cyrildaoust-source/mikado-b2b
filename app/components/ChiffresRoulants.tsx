@@ -30,6 +30,7 @@ export function ChiffresRoulants({ texte }: { texte: string }) {
             // La clé change avec le chiffre : le nouveau entre, l'ancien part.
             key={`${chars.length - i}-${c}`}
             className={rang >= 0 ? "is-change" : undefined}
+            // SAFETY: propriété personnalisée CSS (--rang), absente du type CSSProperties de React.
             style={rang >= 0 ? ({ "--rang": rang } as CSSProperties) : undefined}
           >
             {c}

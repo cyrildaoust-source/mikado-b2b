@@ -367,6 +367,7 @@ export const lineTax = (l: PricedLine): number => {
 };
 /** Choix retenu d'un produit du devis : une ligne, ou un lot. */
 export const chosen = <G extends { selected: string; items: { id: string }[] }>(g: G) =>
+  // SAFETY: un groupe a toujours au moins une ligne (quoteSchema).
   (g.items.find((i) => i.id === g.selected) ?? g.items[0]) as G["items"][number];
 /**
  * Lot recalculé depuis ses produits : prix unitaire (somme pour un lot),

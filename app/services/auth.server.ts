@@ -104,6 +104,7 @@ export async function verifyPassword(password: string, stored: string | null) {
       password,
       Buffer.from(salt, "base64"),
       expected.length,
+      // SAFETY: Object.hasOwn(COST, kind) vient de vérifier que kind est une clé de COST.
       kind as Kind,
     );
   return timingSafeEqual(expected, actual);

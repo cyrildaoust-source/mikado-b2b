@@ -35,6 +35,7 @@ export function Presenter({
   useEffect(() => {
     const el = root.current;
     el?.focus();
+    // SAFETY: l'élément actif d'une page est un élément HTML ou null.
     const opener = document.activeElement as HTMLElement | null;
     const wasFull = !!document.fullscreenElement;
     if (!wasFull && el?.requestFullscreen) el.requestFullscreen().catch(() => {});
@@ -92,8 +93,10 @@ export function Presenter({
         if (!s) return;
         const dx = e.clientX - s.x,
           dy = e.clientY - s.y;
+        // SAFETY: le pointerup vient d'un élément de la présentation.
+        const onButton = (e.target as HTMLElement).closest("button");
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
-        else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && !(e.target as HTMLElement).closest("button"))
+        else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && !onButton)
           setIdle((v) => !v);
       }}
     >

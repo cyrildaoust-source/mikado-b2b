@@ -30,6 +30,7 @@ export function summarizeModels3dUsage(
     who.add(r.actor);
     let vendor = "";
     try {
+      // SAFETY: hors demandes, les événements lus ici sont models3d.pcon, écrits avec detail.vendor (models3d-usage.server.ts).
       vendor = String((JSON.parse(r.detail) as { vendor?: unknown }).vendor ?? "");
     } catch {
       vendor = "";

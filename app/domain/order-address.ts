@@ -92,6 +92,7 @@ export function parseOrderAddress(
 ): OrderAddress | null {
   if (!json) return null;
   try {
+    // SAFETY: l'adresse est écrite par orderAddressFields puis relue champ par champ.
     const a = JSON.parse(json) as Partial<OrderAddress>;
     if (!a || typeof a.address1 !== "string") return null;
     return {

@@ -30,6 +30,7 @@ async function fetchToken(): Promise<string> {
     signal: AbortSignal.timeout(shopifyTimeout(false)),
   });
   if (!r.ok) throw Error(`Jeton Shopify refusé (${r.status}).`);
+  // SAFETY: réponse OAuth de Shopify : access_token et expires_in.
   const body = (await r.json()) as { access_token: string; expires_in: number };
   cached = {
     token: body.access_token,

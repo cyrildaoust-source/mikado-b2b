@@ -116,6 +116,7 @@ async function ownerOnly(userId: number) {
     throw new OfficeRefused(
       "Complétez d'abord le nom du bureau et son numéro d'entreprise.",
     );
+  // SAFETY: la requête ne garde que les comptes avec un bureau.
   return u as typeof u & { firm: { name: string; vat: string } };
 }
 

@@ -5,6 +5,7 @@ import { BRAND_LIBRARIES } from "../app/domain/models3d";
 
 const form = (v: Record<string, string | string[]>) => ({
   get: (n: string) => String((Array.isArray(v[n]) ? v[n][0] : v[n]) ?? ""),
+  // SAFETY: les valeurs du formulaire de test sont des chaînes ou des listes de chaînes.
   getAll: (n: string) => (Array.isArray(v[n]) ? (v[n] as string[]) : v[n] ? [v[n] as string] : []),
 });
 
@@ -49,6 +50,7 @@ test("formulaire : valeur identique au défaut gardée à null, lien http refus�
   assert.ok(lib);
   const ok = readBrandForm(
     "Muuto",
+    // SAFETY: le formulaire de test renvoie ses deux lecteurs dans l'ordre get, getAll.
     ...Object.values(
       form({
         leadTime: "5-7 jours ouvrés",
@@ -68,6 +70,7 @@ test("formulaire : valeur identique au défaut gardée à null, lien http refus�
   assert.equal(ok.data.catalogues, JSON.stringify([{ url: "https://muuto.example/cat.pdf", label: "Collection" }]));
   const bad = readBrandForm(
     "Muuto",
+    // SAFETY: le formulaire de test renvoie ses deux lecteurs dans l'ordre get, getAll.
     ...(Object.values(form({ mediabox: "http://x.example" })) as [(n: string) => string, (n: string) => string[]]),
   );
   assert.ok("error" in bad);

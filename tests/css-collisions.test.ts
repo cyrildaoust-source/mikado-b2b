@@ -12,6 +12,7 @@ const known: string[] = JSON.parse(
 );
 
 test("aucune nouvelle classe de mise en page partagée entre deux écrans", () => {
+  // SAFETY: collisions() renvoie des objets classe, ecrans, proprietes.
   const fresh = (collisions() as { classe: string; ecrans: string[]; proprietes: string[] }[])
     .filter((c) => !known.includes(c.classe))
     .map((c) => `.${c.classe} (${c.proprietes.join(", ")}) posée par ${c.ecrans.join(", ")}`);
@@ -25,6 +26,7 @@ test("aucune nouvelle classe de mise en page partagée entre deux écrans", () =
 });
 
 test("la liste des classes partagées ne garde pas de classe disparue", () => {
+  // SAFETY: collisions() renvoie des objets avec classe.
   const now = new Set((collisions() as { classe: string }[]).map((c) => c.classe));
   assert.deepEqual(known.filter((c) => !now.has(c)), []);
 });

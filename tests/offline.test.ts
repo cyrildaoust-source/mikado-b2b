@@ -9,6 +9,7 @@ const form = (intent: string) => {
 };
 
 test("coupure réseau : message et intention rendus, la page ne tombe pas", async () => {
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   const r = await keepFormOnNetworkError({
     request: form("feedback"),
     serverAction: async () => {
@@ -19,6 +20,7 @@ test("coupure réseau : message et intention rendus, la page ne tombe pas", asyn
 });
 
 test("réponse du serveur et autres erreurs : passent telles quelles", async () => {
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   const ok = await keepFormOnNetworkError({
     request: form("accept"),
     serverAction: async () => ({ ok: false, error: "Cochez les deux cases." }),
@@ -26,6 +28,7 @@ test("réponse du serveur et autres erreurs : passent telles quelles", async () 
   assert.deepEqual(ok, { ok: false, error: "Cochez les deux cases." });
   await assert.rejects(
     () =>
+      // SAFETY: fixture partielle : le test n'exerce que ces champs.
       keepFormOnNetworkError({
         request: form("accept"),
         serverAction: async () => {

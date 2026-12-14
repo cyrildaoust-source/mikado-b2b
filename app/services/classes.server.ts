@@ -44,6 +44,7 @@ export function billedMerchandise(
   state: string,
 ) {
   if (decision?.billing) {
+    // SAFETY: billing est écrit par decision.server.ts (JSON.stringify du bilan), qui porte ces champs.
     const b = JSON.parse(decision.billing) as {
       kind?: string;
       merchandisePro?: unknown;

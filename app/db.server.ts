@@ -30,6 +30,7 @@ process.env.DATABASE_URL = withWakeTimeout(process.env.DATABASE_URL);
  */
 export function isUnreachable(e: unknown) {
   if (!e || typeof e !== "object") return false;
+  // SAFETY: erreur Prisma ou réseau : seuls ces champs, optionnels, sont lus.
   const err = e as { name?: string; code?: string; errorCode?: string; message?: string };
   return (
     err.name === "PrismaClientInitializationError" ||
@@ -50,6 +51,7 @@ export async function retryOnceIfUnreachable<T>(run: () => Promise<T>, waitMs = 
 }
 
 function createClient() {
+  // SAFETY: le client étendu garde les méthodes de PrismaClient ; l'extension ne fait que relancer une requête.
   return new PrismaClient().$extends({
     query: {
       $allOperations: ({ args, query }) => retryOnceIfUnreachable(() => query(args)),

@@ -14,6 +14,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return new Response(null, { status: 413 });
   const text = (await request.text()).slice(0, 8000);
   try {
+    // SAFETY: un rapport CSP est un objet de chaînes sous csp-report.
     const r = (JSON.parse(text) as { "csp-report"?: Record<string, string> })["csp-report"] ?? {};
     const blocked = oneLine(String(r["blocked-uri"] ?? "").split("?")[0], 200);
     const page = (() => {

@@ -26,6 +26,7 @@ test("erreur montrée : un refus rédigé passe, une panne technique non", () =>
 
 test("CSV des échantillons : pas de formule Excel", () => {
   const csv = stockCsv("Marque", [
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     { model: '=HYPERLINK("http://x")', finish: "+1", group: "", kind: "swatch", held: true, reference: "@ref", note: "" } as never,
   ]);
   const row = csv.split("\r\n")[1];

@@ -78,7 +78,7 @@ export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | nul
         if (mode === "interne") {
           const costs = parts.map((p) => p.coutPro);
           lot.coutPro = costs.every((c) => typeof c === "number")
-            ? (costs as number[]).reduce((a, b) => a + b, 0)
+            ? /* SAFETY: every vient de vérifier que chaque coût est un nombre. */ (costs as number[]).reduce((a, b) => a + b, 0)
             : null;
           for (const p of parts) p.prixClient = p.coutPro = undefined;
         }

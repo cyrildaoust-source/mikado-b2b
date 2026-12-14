@@ -37,6 +37,7 @@ for (const [label, source] of [["juste", v.price], ["1 €", 100], ["absent", nu
     assert.equal(line.price, v.price);
     assert.equal(fixed.extras.find((e) => e.id === "pose")!.price, 15000, "ligne manuelle gardée");
     // 10 % de remise de classe : marchandise pro = 2 × prix public − 10 %.
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     const b = proBilling(fixed as never, 10);
     assert.equal(b.merchandisePro, Math.round(v.price * 2 * 0.9));
   });

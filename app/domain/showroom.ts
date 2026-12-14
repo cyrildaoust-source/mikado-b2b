@@ -90,6 +90,7 @@ export type VisitItem = {
 export function readVisitItems(json: string): VisitItem[] {
   try {
     const v = JSON.parse(json);
+    // SAFETY: les articles sont écrits par ce module, en tableau de VisitItem.
     return Array.isArray(v) ? (v as VisitItem[]) : [];
   } catch {
     return [];

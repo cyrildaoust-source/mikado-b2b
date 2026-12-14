@@ -211,6 +211,7 @@ const REGLES: [RegExp, string][] = [
 
 const EXACT = new Map<string, string>(
   CATEGORY_GROUPS.flatMap((g) =>
+    // SAFETY: chaque paire est construite ici avec deux chaînes.
     g.categories.flatMap((c) => c.types.map((t) => [foldType(t), c.name] as [string, string])),
   ),
 );

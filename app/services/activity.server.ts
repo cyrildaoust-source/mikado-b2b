@@ -31,6 +31,7 @@ export type Ping = { kind: "page" | "beat" | "error"; path: string; detail?: str
 /** Lit le signal envoyé par l'onglet ; null s'il est mal formé. */
 export function readPing(body: unknown): Ping | null {
   if (!body || typeof body !== "object") return null;
+  // SAFETY: body vient d'être vérifié comme objet non nul.
   const b = body as Record<string, unknown>;
   if (b.kind !== "page" && b.kind !== "beat" && b.kind !== "error") return null;
   const path = cleanPath(b.path);
@@ -167,6 +168,7 @@ const min = (a: Date | null, b: Date | null | undefined) =>
 
 function hasProducts(state: string) {
   try {
+    // SAFETY: state est un QuoteState enregistré, avec groups et extras.
     const s = JSON.parse(state) as { groups?: unknown[]; extras?: unknown[] };
     return (s.groups?.length || 0) + (s.extras?.length || 0) > 0;
   } catch {

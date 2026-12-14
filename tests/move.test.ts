@@ -4,6 +4,7 @@ import { dropOnQuote } from "../app/domain/move";
 import type { QuoteState } from "../app/domain/quote";
 
 const line = (id: string, qty = 1) =>
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   ({
     id,
     name: id,
@@ -20,6 +21,7 @@ const group = (id: string, sectionId: string, ids: string[], qty = 1) => ({
   items: ids.map((i) => line(i, qty)),
 });
 const state = () =>
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   ({
     groups: [
       group("g1", "salon", ["a", "a2"], 2),

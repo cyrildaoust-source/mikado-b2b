@@ -74,6 +74,7 @@ async function lookup(admin: Admin | null, keys: string[]): Promise<Map<string, 
 export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin | null, state: S): Promise<S> {
   const demo = !admin;
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
+  // SAFETY: les lignes du devis ont les champs de AnyLine.
   const lines = [...state.groups.flatMap((g) => g.items), ...state.extras].flatMap((l) => all(l as AnyLine));
   const keys = [...new Set(lines.flatMap((l) => catalogueKey(l, demo) || []))];
   let trusted: Map<string, Trusted>;
@@ -118,7 +119,7 @@ export function sourceFingerprint(state: QuoteState) {
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
   return JSON.stringify(
     [...state.groups.flatMap((g) => g.items), ...state.extras]
-      .flatMap((l) => all(l as AnyLine))
+      .flatMap((l) => all(/* SAFETY: les lignes du devis ont les champs de AnyLine. */ l as AnyLine))
       .map((l) => [l.variantId, l.sku ?? "", l.sourcePrice, l.sourceIncludesTax, l.sourceVatRate]),
   );
 }

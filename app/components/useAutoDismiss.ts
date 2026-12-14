@@ -48,6 +48,7 @@ export function useAutoDismiss(
     onMouseLeave: () => setHover(false),
     onFocus: () => setFocus(true),
     onBlur: (e: FocusEvent<HTMLElement>) => {
+      // SAFETY: relatedTarget d'un focusout est un Node du document ou null.
       if (!e.currentTarget.contains(e.relatedTarget as Node | null))
         setFocus(false);
     },

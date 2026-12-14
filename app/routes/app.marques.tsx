@@ -44,8 +44,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
         ? cached("samples:vendors", 3600000, vendorListSchema, () => allVendors(c.admin))
         : allVendors(c.admin)
       : visibleVendors(c.admin)
-    ).catch(() => [] as string[]),
+    ).catch((): string[] => []),
   ]);
+  // SAFETY: brandRules lit ces colonnes de la table des marques.
   const rows = ruleRows as (BrandRow & { logoMime?: string | null; updatedAt?: Date })[];
   const vendors = admin
     ? [...new Set([...listed, ...rows.map((r) => r.vendor)])]
@@ -56,7 +57,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const covers = await brandCovers(
     c.admin,
     names.filter((v) => rows.find((r) => r.vendor === v)?.visible !== false),
-  ).catch(() => ({}) as Awaited<ReturnType<typeof brandCovers>>);
+  ).catch((): Awaited<ReturnType<typeof brandCovers>> => ({}));
   return {
     admin,
     // Marques demandées par les architectes (14/12/2026), pour Mikado Deco.
@@ -114,6 +115,7 @@ export async function action({ request }: ActionFunctionArgs) {
     if (intent === "logo" && (!(file instanceof File) || !file.size))
       return { error: "Choisissez un fichier." };
     try {
+      // SAFETY: pour l'intention logo, file vient d'être vérifié comme fichier.
       await saveBrandLogo(vendor, intent === "logo" ? (file as File) : null);
     } catch (e) {
       return { error: e instanceof Error ? e.message : "Logo refusé." };
@@ -226,6 +228,7 @@ function BrandRequestForm({ initial }: { initial: string }) {
     setSeen(initial);
     if (initial) setBrand(initial);
   }
+  // SAFETY: l'action de cette page renvoie { ok } ou { error }.
   const data = f.data as { ok?: string; error?: string } | undefined;
   return (
     <section className="list-card brand-request" id="demander" aria-labelledby="brand-request-title">

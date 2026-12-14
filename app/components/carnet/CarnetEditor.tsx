@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   MARKER_COLORS,
@@ -50,6 +50,7 @@ async function api(id: string, body: Record<string, unknown> | FormData) {
   });
   const data = await res.json().catch(() => ({ error: "Réponse illisible du serveur." }));
   if (!res.ok || data.error) {
+    // SAFETY: l'erreur reçoit le statut HTTP juste après, pour le traitement des conflits.
     const err = Error(data.error || "Action impossible.") as Error & { status?: number };
     err.status = res.status;
     throw err;
@@ -166,6 +167,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     saving.current = true;
     try {
       while (dirty.current.size) {
+        // SAFETY: la boucle ne tourne que si dirty contient au moins un identifiant de page.
         const pageId = dirty.current.values().next().value as string;
         dirty.current.delete(pageId);
         const page = pagesRef.current.find((p) => p.id === pageId);
@@ -182,6 +184,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           }
         } catch (e) {
           dirty.current.add(pageId);
+          // SAFETY: les erreurs de api() portent le statut HTTP en propriété status.
           const status = (e as { status?: number }).status;
           if (e instanceof TypeError || !status || status >= 500) {
             setStatus({ kind: "offline", text: "Hors ligne : gardé sur cet appareil" });
@@ -326,6 +329,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   /* ——— Clavier ——— */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // SAFETY: le pointerdown vient d'un élément de la page du carnet.
       const t = e.target as HTMLElement;
       if (t.closest("input, textarea, [contenteditable]")) return;
       const mod = e.metaKey || e.ctrlKey;
@@ -415,6 +419,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     const body = new FormData();
     body.set("intent", "upload");
     body.set("file", file);
+    // SAFETY: l'action upload du carnet renvoie toujours le fichier enregistré.
     return (await api(id, body)).file as NotebookFileView;
   };
 
@@ -578,8 +583,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     </>
   );
 
+  const zoomStyle: CSSProperties & { "--zoom": number } = { "--zoom": zoom };
   return (
-    <main className="cn-editor" style={{ ["--zoom" as string]: zoom }}>
+    <main className="cn-editor" style={zoomStyle}>
       <header className="cn-top">
         <Link className="cn-back" to={quote ? `/app/quotes/${quote.id}/carnet` : "/app/carnets"} title={tt("Retour aux carnets")}>
           <Svg>{icons.back}</Svg>
@@ -595,6 +601,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             maxLength={120}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={(e) => saveTitle(e.target.value)}
+            // SAFETY: l'événement vient de cet input.
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
           />
           <button type="button" className={`cn-project${quote ? "" : " none"}`} onClick={() => setPanel("attach")}>

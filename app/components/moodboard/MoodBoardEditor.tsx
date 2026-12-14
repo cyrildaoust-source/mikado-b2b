@@ -461,6 +461,7 @@ export function MoodBoardEditor({
     updateBoard((b) => ({
       ...b,
       items: b.items.map((i) =>
+        // SAFETY: le patch d'un élément ne change jamais son kind, donc le type de l'élément.
         i.id === itemId ? ({ ...i, ...patch } as BoardItem) : i,
       ),
     }));
@@ -834,6 +835,7 @@ export function MoodBoardEditor({
     if (e.button !== 0) return;
     e.stopPropagation();
     const rect = boardRef.current!.getBoundingClientRect();
+    // SAFETY: currentTarget est l'élément de la planche qui reçoit le pointer.
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     gesture.current = {
       id: it.id,
@@ -914,6 +916,7 @@ export function MoodBoardEditor({
   // Clavier : flèches, Suppr, Annuler.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // SAFETY: le pointerdown vient d'un élément de la planche.
       const target = e.target as HTMLElement;
       const typing = target.closest(
         "input, textarea, select, [contenteditable]",
@@ -966,6 +969,7 @@ export function MoodBoardEditor({
     const at = boardPoint(e);
     const material = e.dataTransfer.getData("application/x-mood-material");
     if (material) {
+      // SAFETY: ce glisser-déposer est émis par la palette avec un PaletteItem en JSON.
       const f = JSON.parse(material) as PaletteItem;
       addFinish(f, at);
       return;
@@ -1166,6 +1170,7 @@ export function MoodBoardEditor({
             onBlur={() => setEditing(null)}
             onKeyDown={(e) =>
               e.key === "Escape" &&
+              // SAFETY: l'événement vient de ce textarea.
               (e.currentTarget as HTMLTextAreaElement).blur()
             }
             onFocus={(e) => e.currentTarget.select()}
@@ -1619,6 +1624,7 @@ export function MoodBoardEditor({
                       value={item.style}
                       onChange={(e) =>
                         updateItem(item.id, {
+                          // SAFETY: le select ne propose que les valeurs de TextStyle.
                           style: e.target.value as TextStyle,
                         })
                       }
@@ -1830,6 +1836,7 @@ export function MoodBoardEditor({
                 onPointerDown={(e) => {
                   if (
                     e.target === e.currentTarget ||
+                    // SAFETY: le pointerdown vient d'un élément de la planche.
                     (e.target as HTMLElement).classList.contains("mood-canvas")
                   ) {
                     setSelected(null);
@@ -1964,7 +1971,7 @@ export function MoodBoardEditor({
             aria-label={tt("Bibliothèque")}
             style={
               sheet
-                ? ({ "--mbe-sheet": `${sheet}px` } as CSSProperties)
+                ? (/* SAFETY: propriété personnalisée CSS (--mbe-sheet), absente du type CSSProperties. */ { "--mbe-sheet": `${sheet}px` } as CSSProperties)
                 : undefined
             }
           >
@@ -2440,6 +2447,7 @@ function SheetHandle({
       tabIndex={0}
       onKeyDown={(e) => {
         const panel = (
+          // SAFETY: le bouton est toujours dans un élément HTML de la liste.
           e.currentTarget.parentElement as HTMLElement
         ).getBoundingClientRect().height;
         const step = e.key === "ArrowUp" ? 40 : e.key === "ArrowDown" ? -40 : 0;
@@ -2451,6 +2459,7 @@ function SheetHandle({
       }}
       onPointerDown={(e) => {
         const panel = (
+          // SAFETY: le bouton est toujours dans un élément HTML de la liste.
           e.currentTarget.parentElement as HTMLElement
         ).getBoundingClientRect().height;
         drag.current = { y: e.clientY, h: panel, last: panel };
@@ -2673,6 +2682,7 @@ function MaterialGroup({
                     onError={(e) => {
                       // Texture indisponible : la vignette disparaît.
                       (
+                        // SAFETY: closest("li") renvoie un élément HTML de la liste ou null.
                         e.currentTarget.closest("li") as HTMLElement | null
                       )?.setAttribute("hidden", "");
                     }}

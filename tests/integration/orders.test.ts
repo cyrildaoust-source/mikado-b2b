@@ -275,6 +275,7 @@ test("plafond : commande ancienne visible, livrés comptés sur l'ensemble", asy
 test("accès changé après accord : pas d'écriture en place", async () => {
   const { q } = await signed();
   const cur = await db.quote.findUniqueOrThrow({ where: { id: q.id } });
+  // SAFETY: state est le QuoteState enregistré par le test.
   const s = JSON.parse(cur.state) as QuoteState;
   s.access = { ...s.access, floor: "5e" };
   await assert.rejects(() => saveQuote(shop, q.id, cur.version, s), /a changé/);

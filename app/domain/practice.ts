@@ -260,6 +260,7 @@ export function readPractice(form: {
 
 /** Questions répondues, sur le total : « 6 sur 9 ». La profession compte. */
 export function practiceProgress(p: Practice) {
+  // SAFETY: PRACTICE_QUESTIONS a exactement les clés de PracticeKey.
   const keys = Object.keys(PRACTICE_QUESTIONS) as PracticeKey[];
   const answered = keys.filter((k) => {
     const v = p[k];
@@ -276,6 +277,7 @@ export function practiceSummary(p: Practice): { label: string; value: string }[]
   const rows: { label: string; value: string }[] = [];
   if (p.profession)
     rows.push({ label: "Profession", value: professionLabel(p.profession, p.professionOther) });
+  // SAFETY: PRACTICE_QUESTIONS a exactement les clés de PracticeKey.
   for (const k of Object.keys(PRACTICE_QUESTIONS) as PracticeKey[]) {
     const q = PRACTICE_QUESTIONS[k];
     const v = p[k];

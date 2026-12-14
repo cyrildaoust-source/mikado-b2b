@@ -7,6 +7,7 @@ export function withFullName<T extends Record<string, unknown>>(
   raw: T,
 ): T & { name: string } {
   if (!("firstName" in raw) && !("lastName" in raw))
+    // SAFETY: sans champs prénom ni nom, le formulaire envoie name lui-même, que l'appelant valide ensuite.
     return raw as T & { name: string };
   const first = String(raw.firstName ?? "").trim();
   const last = String(raw.lastName ?? "").trim();

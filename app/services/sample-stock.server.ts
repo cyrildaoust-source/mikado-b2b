@@ -323,7 +323,7 @@ export async function sampleProductCounts(admin: Admin | null, queries: string[]
   const out: Record<string, number> = {};
   const rows = await db.readCache
     .findMany({ where: { key: { in: wanted.map(countKey) } } })
-    .catch(() => [] as { key: string; value: string; at: Date }[]);
+    .catch(() => new Array<{ key: string; value: string; at: Date }>());
   const known = new Map(rows.map((r) => [r.key, r]));
   const missing: string[] = [];
   for (const q of wanted) {

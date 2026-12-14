@@ -318,6 +318,7 @@ export default function Materials() {
           setDropping(!busy);
         }}
         onDragLeave={(e) => {
+          // SAFETY: relatedTarget d'un dragleave est un Node du document ou null.
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
         }}
         onDrop={(e) => {

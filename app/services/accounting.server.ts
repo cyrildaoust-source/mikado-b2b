@@ -31,6 +31,7 @@ export async function reconcileAccounting(
     ).map((u) => [u.decisionId!, u.amount]),
   );
   const pro = invoiced.map((d) => {
+    // SAFETY: billing est écrit par decision.server.ts (JSON.stringify du bilan), qui porte net.
     const b = d.billing ? (JSON.parse(d.billing) as { net?: number }) : {};
     return {
       id: d.id,

@@ -109,7 +109,7 @@ export function purchaseView(po: PurchaseOrder): PurchaseView {
   const shipments = live.flatMap((t) => t.shipments);
   const arrivals = shipments
     .filter((s) => s.status !== "RECEIVED" && s.arrivesAt)
-    .map((s) => s.arrivesAt as string)
+    .map((s) => /* SAFETY: le filtre précédent ne garde que les envois avec une date. */ s.arrivesAt as string)
     .sort();
   return {
     id: po.id,

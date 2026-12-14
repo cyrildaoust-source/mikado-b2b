@@ -13,6 +13,7 @@ type Part = { qty: number; discount?: number };
  *  multipliés par la quantité du lot, à la remise du lot. */
 export function expandLine<L extends Lotish>(l: L): Omit<L, "parts">[] {
   if (!l.parts?.length) return [l];
+  // SAFETY: les produits d'un lot ont les champs d'une ligne, sans parts.
   return (l.parts as unknown as Omit<L, "parts">[]).map((p) => ({
     ...p,
     qty: p.qty * l.qty,

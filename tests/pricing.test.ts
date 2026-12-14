@@ -185,6 +185,7 @@ test("la préparation Shopify absorbe un écart d’arrondi dans la livraison", 
             shop: { name: "Test", currencyCode: "EUR", taxesIncluded: true },
           },
         });
+      // SAFETY: variables envoyées par draftInput, relues par le test.
       const input = options?.variables?.input as ReturnType<typeof draftInput>;
       const delivery = input.lineItems.find((line) => line.uuid === "install")!;
       const deliveryPrice = Math.round(

@@ -359,6 +359,7 @@ export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => str
   };
   const put = (it: Item, h: number) => {
     if (y + h > PAGE_H - 60 && page.items.length) flush();
+    // SAFETY: seule la position y change, l'élément garde son type.
     page.items.push({ ...it, y: round1(y) } as Item);
     y += h;
   };

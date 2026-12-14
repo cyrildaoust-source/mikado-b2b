@@ -77,6 +77,7 @@ export function FinishChooserHost() {
       .then(async (r) => {
         const d = await r.json();
         if (!r.ok) throw Error(d.error || "");
+        // SAFETY: la route des finitions renvoie un Loaded quand la réponse est ok.
         const loaded = d as Loaded;
         const taken = new Set(req.taken || []);
         const free = loaded.variants.find((v) => !isTaken(v, loaded.title, taken));

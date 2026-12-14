@@ -201,6 +201,7 @@ export async function quoteLeadTimes(
   // Délais habituels (base) et délais publiés (Shopify) : lus ensemble.
   const [usual, nodes] = await Promise.all([
     loadUsualLeadTimes(),
+    // SAFETY: sans Shopify, aucun délai publié n'est lu.
     admin ? leadNodes(admin, ids).catch(() => null) : ([] as LeadNode[]),
   ]);
   if (!nodes) return none;

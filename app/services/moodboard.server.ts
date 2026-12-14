@@ -214,6 +214,7 @@ export async function boardSections(
       g.items.flatMap((i) =>
         (i.parts?.length ? i.parts : [i]).map((line) => ({
           line,
+          // SAFETY: les deux littéraux sont des valeurs de PaletteItem["tag"].
           tag: (i.id === g.selected ? "produit" : "alternative") as PaletteItem["tag"],
         })),
       ),
@@ -576,5 +577,6 @@ export async function moodPptx(
     }
   }
   const out = await pptx.write({ outputType: "nodebuffer" });
+  // SAFETY: sharp renvoie un Buffer pour une sortie en mémoire.
   return out as Buffer;
 }

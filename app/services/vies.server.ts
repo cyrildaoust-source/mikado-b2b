@@ -32,6 +32,7 @@ export async function checkVies(vat: VatNumber): Promise<ViesResult> {
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) return { status: "unavailable", reason: `VIES ${r.status}` };
+    // SAFETY: réponse du service VIES, champs lus ensuite.
     const body = (await r.json()) as {
       isValid?: boolean;
       userError?: string;

@@ -12,8 +12,10 @@ function bytesAsBase64(_key: string, value: unknown) {
   if (value instanceof Uint8Array)
     return { base64: Buffer.from(value).toString("base64") };
   // Un Buffer passe d'abord par son toJSON : { type: "Buffer", data: [...] }.
+  // SAFETY: JSON.stringify passe ici chaque valeur de la sauvegarde.
   const v = value as { type?: unknown; data?: unknown } | null;
   if (v && v.type === "Buffer" && Array.isArray(v.data))
+    // SAFETY: un Buffer sérialisé en JSON a data, tableau d'octets.
     return { base64: Buffer.from(v.data as number[]).toString("base64") };
   return value;
 }

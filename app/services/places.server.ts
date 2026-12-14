@@ -58,6 +58,7 @@ export async function suggestAddresses(
       structuredFormat?: { mainText?: { text: string }; secondaryText?: { text: string } };
     };
   };
+  // SAFETY: réponse de Places Autocomplete : suggestions au format S.
   return ((data.suggestions ?? []) as S[])
     .map((s) => s.placePrediction)
     .filter((p): p is NonNullable<S["placePrediction"]> => !!p?.placeId)

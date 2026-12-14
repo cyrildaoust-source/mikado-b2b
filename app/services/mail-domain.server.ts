@@ -10,6 +10,7 @@ export async function mailDomainExists(email: string, timeoutMs = 3000): Promise
   const domain = email.split("@")[1]?.trim().toLowerCase();
   if (!domain) return false;
   const missing = (e: unknown) =>
+    // SAFETY: erreur DNS de Node : seul code, optionnel, est lu.
     ["ENOTFOUND", "ENODATA"].includes((e as { code?: string })?.code ?? "");
   const check = async () => {
     try {

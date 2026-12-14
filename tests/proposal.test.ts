@@ -49,6 +49,7 @@ test("choix du client : rien d'autre ne bouge", () => {
 test("constat 29 : conditions essentielles d'une commande ferme", async () => {
   const { emptyQuote, missingEssentials, needsDeliveryAddress } = await import("../app/domain/quote");
   const s = emptyQuote();
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   s.groups = [{ id: "g", section: "S", sectionId: "s", selected: "a", syncQty: true, items: [{ requiresShipping: true } as never] }];
   // L'adresse de livraison se demande à la commande (Cyril, 13/12/2026) :
   // elle ne bloque plus l'accord ferme, elle est exigée avec lui.
@@ -58,6 +59,7 @@ test("constat 29 : conditions essentielles d'une commande ferme", async () => {
   assert.deepEqual(missingEssentials(ok), []);
   assert.equal(needsDeliveryAddress(ok), false);
   // Retrait au showroom (rien à livrer) : pas d'adresse exigée.
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   const pickup = { ...ok, shipping: s.shipping, groups: [{ ...s.groups[0], items: [{ requiresShipping: false } as never] }] };
   assert.equal(needsDeliveryAddress(pickup), false);
 });

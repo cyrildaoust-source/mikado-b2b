@@ -106,6 +106,7 @@ export function parseSampleItems(raw: unknown): SampleItemInput[] {
   const out: SampleItemInput[] = [];
   for (const x of list) {
     if (!x || typeof x !== "object") continue;
+    // SAFETY: x vient d'être vérifié comme objet non nul.
     const o = x as Record<string, unknown>;
     const variantId = text(o.variantId, 120);
     const title = text(o.title, 300);

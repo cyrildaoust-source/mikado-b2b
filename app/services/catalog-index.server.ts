@@ -278,7 +278,7 @@ export async function globalHint(admin: Admin | null, q: string, known: string[]
   if (!q.trim()) return null;
   const extra = !admin
     ? demoProducts.flatMap((p) => [p.title, p.designer || ""])
-    : await shopTags(admin).catch(() => [] as string[]);
+    : await shopTags(admin).catch((): string[] => []);
   return didYouMean(q, [...known, ...extra]);
 }
 

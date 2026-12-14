@@ -69,7 +69,7 @@ function q(s: string) {
 export function transform(file: string, src: string) {
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let edits: Edit[] = [];
-  const needs = new Map<ts.Node, Need>();
+  const needs = new Map<ts.FunctionLikeDeclaration, Need>();
   const orphans: string[] = [];
   const keys: string[] = [];
 
@@ -304,7 +304,7 @@ export function transform(file: string, src: string) {
     return found;
   };
   for (const [fn, need] of needs) {
-    const f = fn as ts.FunctionLikeDeclaration;
+    const f = fn;
     if (!f.body) continue;
     const names: string[] = [];
     const rename: Record<string, string> = {};

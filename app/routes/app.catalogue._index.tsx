@@ -57,6 +57,30 @@ export const meta = ({ location }: { location: { search: string } }) => {
   ];
 };
 
+type FamilyCount = { type: string; count: number };
+type DesignerCount = { name: string; count: number };
+type ModelCount = { title: string; count: number };
+type CatalogTotal = { models: number; products: number };
+type QuoteChoice = { id: number; title: string; customer: string; number: string };
+type BrowseExtras = {
+  families: FamilyCount[] | null;
+  designers: DesignerCount[];
+  model: ModelCount | null;
+  total: CatalogTotal | null;
+  hint: string | null;
+};
+type Facets = Awaited<ReturnType<typeof catalogFacets>>;
+
+/** Recherche Shopify, sans marque : ni familles, ni designers, ni modèle. */
+function noBrowseExtras(): BrowseExtras {
+  return { families: null, designers: [], model: null, total: null, hint: null };
+}
+
+/** Page suivante d'une liste : les filtres sont déjà affichés. */
+function noFacets(): Facets {
+  return { vendors: [], types: [], keywords: {} };
+}
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   // Compte Mikado Deco : catalogue en consultation, sans devis ouvert ni
@@ -99,15 +123,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // recherche reste celle de Shopify.
     const browse = filters.vendors.length > 0;
     const shopify = (f: typeof filters) =>
-      listCatalog(c.admin, f).then((l) => ({
-        ...l,
-        items: l.items as BrowseCard[],
-        families: null as { type: string; count: number }[] | null,
-        designers: [] as { name: string; count: number }[],
-        model: null as { title: string; count: number } | null,
-        total: null as { models: number; products: number } | null,
-        hint: null as string | null,
-      }));
+      listCatalog(c.admin, f).then((l) => {
+        const items: BrowseCard[] = l.items;
+        return { ...l, items, ...noBrowseExtras() };
+      });
     const read = async (f: typeof filters) => {
       if (!browse) return shopify(f);
       const b = await browseBrands(c.admin, f);
@@ -121,7 +140,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     };
     const [first, facets, families, quotes, openQuote, elsewhere, usual] = await Promise.all([
       read(filters),
-      page ? { vendors: [], types: [], keywords: {} as Record<string, string[]> } : catalogFacets(c.admin),
+      page ? noFacets() : catalogFacets(c.admin),
       page || browse
         ? null
         : brandFamilies(c.admin, filters.vendors, filters.rayon, filters.enStock).catch(() => []),
@@ -160,19 +179,19 @@ export async function loader({ request }: LoaderFunctionArgs) {
       error: null,
     };
   } catch {
+    const families: FamilyCount[] = [];
+    const corrected: string | null = null;
+    const quotes: QuoteChoice[] = [];
     return {
       items: [],
       next: null,
-      facets: { vendors: [], types: [], keywords: {} as Record<string, string[]> },
-      families: [] as { type: string; count: number }[],
-      designers: [] as { name: string; count: number }[],
-      model: null as { title: string; count: number } | null,
-      total: null as { models: number; products: number } | null,
-      hint: null as string | null,
-      corrected: null as string | null,
+      facets: noFacets(),
+      ...noBrowseExtras(),
+      families,
+      corrected,
       filters,
       openQuote: null,
-      quotes: [] as { id: number; title: string; customer: string; number: string }[],
+      quotes,
       elsewhere: 0,
       demo: c.demo,
       error: "Catalogue indisponible pour le moment. Réessayez dans un instant.",
@@ -315,6 +334,7 @@ export default function Catalogue() {
       if (dropKey !== key) setDropKey(key);
     },
     onDragLeave: (e: React.DragEvent) => {
+      // SAFETY: relatedTarget d'un dragleave est un Node du document ou null.
       if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropKey("");
     },
     onDrop: (e: React.DragEvent) => {

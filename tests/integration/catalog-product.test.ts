@@ -39,6 +39,7 @@ function fixture() {
       { name: "Couleur", values: colors },
       { name: "Cordage", values: ropes },
     ],
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     variants: { nodes: variants as Record<string, unknown>[] },
   };
   const metafields = [
@@ -59,6 +60,7 @@ function fixture() {
 }
 
 const adminFor = (f: ReturnType<typeof fixture>) =>
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   ({
     graphql: async (q: string) =>
       new Response(

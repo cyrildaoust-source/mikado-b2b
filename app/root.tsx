@@ -67,6 +67,7 @@ function usePageLang(): Lang {
   const root = useRouteLoaderData<typeof loader>("root");
   const matches = useMatches();
   for (let i = matches.length - 1; i >= 0; i--) {
+    // SAFETY: les loaders des pages documents renvoient docLang, chaîne ou absent.
     const d = matches[i].data as { docLang?: unknown } | undefined;
     if (d && isLang(d.docLang)) return d.docLang;
   }

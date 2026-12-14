@@ -801,6 +801,7 @@ export async function cancelSignedDecision(
 
 export const readBilling = (raw: string | null): BillingSnapshot | null => {
   try {
+    // SAFETY: billing est écrit par decision.server.ts, JSON.stringify d'un BillingSnapshot.
     return raw ? (JSON.parse(raw) as BillingSnapshot) : null;
   } catch {
     return null;
@@ -878,6 +879,7 @@ export async function markInvoiced(
     )
     .catch((e) => {
       // Deux saisies du même numéro au même moment : l'index unique tranche.
+      // SAFETY: erreur Prisma : code identifie la violation d'unicité.
       if ((e as { code?: string })?.code === "P2002")
         throw Error(`La facture ${number} est déjà reliée à un autre devis.`);
       throw e;

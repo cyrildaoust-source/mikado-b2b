@@ -46,6 +46,7 @@ export function Champ({
   const { t } = useT();
   const tr = (v: ReactNode) => (typeof v === "string" ? t(v) : v);
   const id =
+    // SAFETY: Champ n'entoure que des contrôles de formulaire, dont la prop id est une chaîne ou absente.
     (children.props.id as string | undefined) ??
     `champ${auto.replace(/:/g, "")}`;
   const aideId = `${id}-aide`;

@@ -50,7 +50,7 @@ function fill(lang: Lang, text: string, vars?: Vars) {
   return text.replace(/\{(\w+)\}/g, (all, k: string) =>
     k in vars
       ? typeof vars[k] === "string"
-        ? translateValue(lang, vars[k] as string)
+        ? /* SAFETY: la clé vient de la liste des variables, sa valeur est une chaîne. */ translateValue(lang, vars[k] as string)
         : String(vars[k])
       : all,
   );
@@ -178,6 +178,7 @@ export function langOfMatches(
 ): Lang {
   let lang: Lang = DEFAULT_LANG;
   for (const m of matches ?? []) {
+    // SAFETY: les loaders racine renvoient lang et docLang, chaînes ou absents.
     const d = m?.data as { lang?: unknown; docLang?: unknown } | undefined;
     if (m?.id === "root" && isLang(d?.lang)) lang = d.lang;
     if (isLang(d?.docLang)) lang = d.docLang;

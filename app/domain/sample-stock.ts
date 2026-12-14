@@ -276,6 +276,7 @@ export function parseChecked(raw: unknown): Proposal[] {
   const out: Proposal[] = [];
   for (const x of list.slice(0, 3000)) {
     if (!x || typeof x !== "object") continue;
+    // SAFETY: x vient d'être vérifié comme objet non nul.
     const o = x as Record<string, unknown>;
     const finish = clean(o.finish, 200);
     const model = clean(o.model, 150);

@@ -25,7 +25,7 @@ export function readSelection(): Picked[] {
   try {
     const raw = JSON.parse(window.localStorage.getItem(KEY) || "[]");
     return Array.isArray(raw)
-      ? (raw as Picked[]).filter((p) => p && typeof p.variantId === "string")
+      ? /* SAFETY: raw vient d'être vérifié comme tableau ; chaque entrée est filtrée ensuite. */ (raw as Picked[]).filter((p) => p && typeof p.variantId === "string")
       : [];
   } catch {
     return [];

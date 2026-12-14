@@ -578,6 +578,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
   const terms = await PDFDocument.create();
   terms.addPage();
   terms.addPage();
+  // SAFETY: pdf-lib renvoie un Uint8Array sur un ArrayBuffer.
   await saveTermsPdf(u.id, new File([(await terms.save()) as Uint8Array<ArrayBuffer>], "cgv.pdf", { type: "application/pdf" }));
   // Acompte de 30 % : virement au bureau à la contresignature.
   const q = await createQuote(shop, { ...state(), depositPercent: 30, email: "client@example.test" }, u.id);

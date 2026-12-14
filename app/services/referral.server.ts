@@ -109,6 +109,7 @@ async function salesOf(shop: string, userIds: number[]) {
     if (owner === null || !r.architectSignedAt) continue;
     let merchandise = 0;
     try {
+      // SAFETY: billing est écrit par decision.server.ts (JSON.stringify du bilan), qui porte ces champs.
       const b = JSON.parse(r.billing || "{}") as {
         kind?: string;
         merchandisePro?: number;
@@ -215,6 +216,7 @@ async function filleulsOf(shop: string, referrerId: number) {
       key: `r${r.id}`,
       name: r.name,
       firm: r.firm,
+      // SAFETY: "request" est une valeur de Stage.
       stage: "request" as Stage,
       since: iso(r.createdAt),
       until: null,
@@ -1005,6 +1007,7 @@ async function pendingInvoices(
   );
   return rows.flatMap((r) => {
     if (reserved.has(r.id) || !r.billing) return [];
+    // SAFETY: billing est écrit par decision.server.ts (JSON.stringify du bilan), qui porte kind et net.
     const b = JSON.parse(r.billing) as { kind?: string; net?: number };
     return b.kind === "architect" && typeof b.net === "number" && b.net > 0
       ? [{ id: r.id, net: b.net }]

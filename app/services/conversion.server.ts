@@ -197,6 +197,7 @@ export async function convertQuote(
     `${q.number || reference(id, q.createdAt)} / R${publication.publishedNumber}`,
     tag,
   );
+  // SAFETY: calculation est écrit par la publication, en Calculation sérialisé.
   const old = JSON.parse(publication.calculation) as Calculation;
   if (
     !fresh.matches ||

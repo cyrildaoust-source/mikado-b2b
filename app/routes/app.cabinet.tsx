@@ -218,7 +218,7 @@ export async function action({ request }: ActionFunctionArgs) {
       e instanceof OfficeRefused
         ? e.message
         : e instanceof Error && "issues" in e
-          ? ((e as { issues?: { message?: string }[] }).issues?.[0]?.message ??
+          ? ((/* SAFETY: erreur de validation zod : issues porte les messages. */ e as { issues?: { message?: string }[] }).issues?.[0]?.message ??
             "Vérifiez les champs, l'e-mail notamment.")
           : e instanceof Error
             ? e.message
@@ -254,7 +254,9 @@ export default function Cabinet() {
   // Un indépendant signe de son nom : le nom commercial est facultatif.
   const individual = legalForm === INDIVIDUAL;
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
+  // SAFETY: missingFields est la liste des champs manquants du loader.
   const focus = back && !readOnly ? ((missingFields as string[])[0] ?? (addressIssue ? "street" : undefined)) : undefined;
+  // SAFETY: locked est la liste des champs verrouillés du loader.
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
   const busy = useNavigation().state !== "idle";
   // Le message est en haut de page : on y revient après chaque envoi.

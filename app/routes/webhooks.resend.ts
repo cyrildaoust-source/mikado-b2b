@@ -13,6 +13,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch {
     return new Response(null, { status: 400 });
   }
+  // SAFETY: la signature Svix vient d'être vérifiée : l'événement suit le format de Resend.
   const result = await applyMailEvent(event as Parameters<typeof applyMailEvent>[0]);
   return Response.json({ result });
 }

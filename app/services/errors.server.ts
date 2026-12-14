@@ -24,6 +24,7 @@ const BUG_NAMES = new Set([
 export function isTechnicalError(e: unknown): boolean {
   if (!(e instanceof Error)) return true;
   if (e.name.startsWith("PrismaClient") || BUG_NAMES.has(e.name)) return true;
+  // SAFETY: seul le champ code, optionnel, est lu.
   const code = (e as { code?: unknown }).code;
   if (typeof code === "string" && /^(P\d{4}|E[A-Z]+)$/.test(code)) return true;
   return /prisma|invocation|database server|ECONN|ETIMEDOUT|\n\s+at /i.test(e.message);
@@ -31,7 +32,8 @@ export function isTechnicalError(e: unknown): boolean {
 
 /** Texte à montrer ; la panne technique est journalisée sans son contenu. */
 export function publicMessage(e: unknown, where: string, fallback = TECHNICAL_MESSAGE) {
-  if (!isTechnicalError(e)) return (e as Error).message;
+  if (!isTechnicalError(e)) return (/* SAFETY: isTechnicalError a écarté les valeurs sans message. */ e as Error).message;
+  // SAFETY: seuls ces champs, optionnels, sont lus.
   const err = e as { name?: unknown; code?: unknown } | null;
   console.error(`[${where}] ${String(err?.name ?? typeof e)}${err?.code ? ` ${String(err.code)}` : ""}`);
   return fallback;

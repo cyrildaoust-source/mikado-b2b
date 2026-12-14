@@ -69,6 +69,7 @@ export function definiteRejection(error: unknown) {
   if (error instanceof ShopifyRejected) return true;
   if (error instanceof Response)
     return [400, 401, 403, 429].includes(error.status);
+  // SAFETY: erreur du client Shopify : seuls ces champs, optionnels, sont lus.
   const e = error as {
     response?: { code?: number; status?: number };
     body?: {
@@ -155,6 +156,7 @@ export async function gql<T>(
     throw Error("Réponse Shopify incomplète.");
   }
   if (!body.data) throw Error("Réponse Shopify incomplète");
+  // SAFETY: la requête GraphQL de l'appelant fixe la forme T des données.
   return body.data as T;
 }
 export async function shopInfo(admin: Admin | null) {

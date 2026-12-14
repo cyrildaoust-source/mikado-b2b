@@ -86,7 +86,9 @@ export function classify(e: DraftEntry | null, version: number, current: QuoteSt
 export function draftDiff(local: QuoteState, saved: QuoteState): string[] {
   const out: string[] = [];
   for (const [k, label] of [["project", "Projet"], ["client", "Client"], ["note", "Note"]] as const) {
+    // SAFETY: un brouillon est un objet JSON ; seules ses clés de premier niveau sont comparées.
     const a = String((local as Record<string, unknown>)[k] ?? "");
+    // SAFETY: un brouillon est un objet JSON ; seules ses clés de premier niveau sont comparées.
     const b = String((saved as Record<string, unknown>)[k] ?? "");
     if (a !== b) out.push(`${label} : « ${a || "vide"} » sur cet appareil, « ${b || "vide"} » enregistré`);
   }

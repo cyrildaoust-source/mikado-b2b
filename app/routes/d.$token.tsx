@@ -275,7 +275,7 @@ export default function SharedQuote() {
               </p>
             ) : (
               <p role="alert" className="error">
-                {t((result as { error?: string }).error || "Le message n'a pas pu partir. Réessayez plus tard.")}
+                {/* SAFETY: l'action de cette page renvoie { error } quand l'envoi échoue. */ t((result as { error?: string }).error || "Le message n'a pas pu partir. Réessayez plus tard.")}
               </p>
             )
           ) : (

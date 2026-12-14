@@ -38,6 +38,7 @@ export function useQuoteCheck(quoteId: number, state: QuoteState, enabled: boole
     setLoading(true);
     fetch(`/app/quotes/${quoteId}/verification`, { signal: ctrl.signal })
       .then(async (r) => {
+        // SAFETY: la route de contrôle renvoie un Payload, ou {} si le corps est illisible.
         const d = (await r.json().catch(() => ({}))) as Payload;
         setData(r.ok ? d : { error: d.error || "La vérification n’a pas pu se faire. Réessayez." });
       })

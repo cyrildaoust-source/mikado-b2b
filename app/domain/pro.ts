@@ -202,6 +202,7 @@ export function lockPrices<
 >(s: S): S {
   const lock = (l: L): L => {
     const catalogue = isCataloguePrice(l);
+    // SAFETY: une ligne de devis peut porter des produits de lot, de même forme qu'elle.
     const parts = (l as L & { parts?: (L & { qty: number })[] }).parts;
     const locked: { price?: number; priceConfirmed?: boolean; parts?: L[] } = {};
     if (catalogue) {
@@ -248,6 +249,7 @@ export function proBilling(
   const lines: Taxed[] = [
     ...s.groups.flatMap((g) => {
       const l = g.items.find((i) => i.id === g.selected);
+      // SAFETY: expandLine garde les champs de taxe de la ligne.
       return l ? (expandLine(l) as Taxed[]) : [];
     }),
     ...s.extras.filter(

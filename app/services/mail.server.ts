@@ -111,6 +111,7 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
     // Constat 91 : envoyé seulement quand Resend l'a accepté ET a rendu son
     // identifiant. Une réponse 200 sans identifiant n'est pas une preuve : le
     // message est retenté, la clé d'idempotence évite un doublon.
+    // SAFETY: réponse de Resend : seul id est lu, puis vérifié.
     const body = (await r.json().catch(() => null)) as { id?: unknown } | null;
     if (typeof body?.id !== "string" || !body.id) {
       console.error(`[mail] Resend sans identifiant : ${label(mail)}`);

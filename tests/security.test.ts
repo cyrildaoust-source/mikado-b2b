@@ -6,7 +6,7 @@ import { bearerOk, requireInternal } from "../app/services/internal.server";
 
 test("cinq échecs sur un e-mail verrouillent la connexion un quart d'heure", () => {
   const t0 = new Date("2026-11-27T10:00:00Z");
-  let t = null as ReturnType<typeof nextThrottle> | null;
+  let t: ReturnType<typeof nextThrottle> | null = null;
   for (let i = 1; i < THROTTLE.perEmail; i++) {
     t = nextThrottle(t, THROTTLE.perEmail, new Date(t0.getTime() + i * 1000));
     assert.equal(isLocked(t, t0), false, `essai ${i}`);
@@ -85,10 +85,12 @@ test("un compte externe ne lit jamais les clients Shopify", async () => {
   const { isExternal } = await import("../app/services/context.server");
   const base = { shop: "s", admin: null, demo: false, actor: null, embedded: false };
   const u = (role: string) =>
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     ({ ...base, user: { id: 1, email: "a@b.be", name: "A", role } }) as never;
   assert.equal(isExternal(u("architect")), true);
   assert.equal(isExternal(u("autre")), true);
   assert.equal(isExternal(u("admin")), false);
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   assert.equal(isExternal({ ...base, user: null } as never), false);
 
   const catalog = readFileSync("app/routes/app.catalog.tsx", "utf8");

@@ -88,6 +88,7 @@ export function AddressSearch({
         if (data.enabled !== false && window.matchMedia("(max-width: 700px)").matches)
           input.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       } catch (e) {
+        // SAFETY: fetch ne rejette qu'avec une Error (AbortError ou TypeError réseau).
         if ((e as Error).name !== "AbortError") setError("Recherche d’adresse indisponible.");
       } finally {
         if (abort.current === ctl) setBusy(false);

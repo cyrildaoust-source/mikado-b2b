@@ -27,6 +27,7 @@ export function codeKeys(root = "app"): Map<string, string> {
       // sans parenthèse, on la vérifie ici.
       const head = m[0].slice(0, m[0].indexOf('"'));
       if (!/\(\s*$|,\s*$/.test(head)) continue;
+      // SAFETY: une chaîne JSON entre guillemets se lit toujours en chaîne.
       const key = JSON.parse(`"${m[1]}"`) as string;
       if (!out.has(key)) out.set(key, f);
     }

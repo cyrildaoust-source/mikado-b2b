@@ -21,6 +21,7 @@ export function loadDictionary(lang: Lang): Promise<void> {
   if (!p) {
     p = (lang === "nl" ? import("./nl").then((m) => m.nl) : import("./en").then((m) => m.en))
       .then((dict) => {
+        // SAFETY: lang vient de la liste des langues traduites, sans le français.
         Object.assign(DICTIONARIES[lang as Exclude<Lang, "fr">], dict);
         loaded.add(lang);
       })

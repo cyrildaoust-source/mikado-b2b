@@ -89,6 +89,7 @@ export function catalogueKeys(s: QuoteState, demoSkus?: Set<string>): string[] {
 }
 
 function allLines(s: QuoteState): Line[] {
+  // SAFETY: un produit de lot a les champs d'une ligne.
   const flat = (l: Line): Line[] => [l, ...((l.parts ?? []) as Line[])];
   return [...s.groups.flatMap((g) => g.items.flatMap(flat)), ...s.extras.flatMap(flat)];
 }
@@ -199,6 +200,7 @@ export function checkQuote(
       const counted = role === "retenu";
       if (item.parts?.length)
         for (const p of item.parts)
+          // SAFETY: un produit de lot a les champs d'une ligne.
           visit(p as Line, { groupId: g.id, room, role, counted, lot: item.name, simple: false });
       else visit(item, { groupId: g.id, room, role, counted, lot: null, simple: true });
     }
@@ -210,6 +212,7 @@ export function checkQuote(
     const role: CheckRole = e.selected ? "option" : "option-non-cochee";
     if (e.parts?.length)
       for (const p of e.parts)
+        // SAFETY: un produit de lot a les champs d'une ligne.
         visit(p as Line, { groupId: parent?.id ?? null, room, role, counted: e.selected, lot: e.name, simple: false });
     else visit(e, { groupId: parent?.id ?? null, room, role, counted: e.selected, lot: null, simple: true });
   }
@@ -256,6 +259,7 @@ export function applyCheck(
     return next;
   };
   const line = <L extends Line>(l: L): L =>
+    // SAFETY: un produit de lot a les champs d'une ligne.
     l.parts?.length ? syncLot({ ...l, parts: l.parts.map((p) => fix(p as Line)) }) : fix(l);
   let next: QuoteState = {
     ...s,

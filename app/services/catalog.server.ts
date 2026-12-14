@@ -949,6 +949,7 @@ function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule
     end = start + CATALOG_PAGE;
   return {
     items: all.slice(start, end),
+    // SAFETY: le curseur suivant est une chaîne, ou null en fin de liste.
     next: end < all.length ? String(end) : (null as string | null),
   };
 }
@@ -1010,12 +1011,14 @@ export async function brandCovers(
     chunks.forEach(({ vendors: chunk }, k) => {
       const data = results[k];
       chunk.forEach((v, j) => {
+        // SAFETY: alias p<j> de la requête GraphQL construite juste au-dessus.
         const first = (data[`p${j}`] as { nodes?: { title: string; featuredMedia: RawCard["featuredMedia"] }[] })
           ?.nodes?.[0];
         const image = first?.featuredMedia?.preview?.image;
         out[v] = {
           image: image?.url || "",
           imageAlt: image?.altText || first?.title || v,
+          // SAFETY: alias c<j> de la requête GraphQL construite juste au-dessus.
           count: (data[`c${j}`] as { count?: number })?.count ?? 0,
         };
       });

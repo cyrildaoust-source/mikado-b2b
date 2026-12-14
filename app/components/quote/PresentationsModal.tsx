@@ -96,6 +96,7 @@ export function PresentationsModal({
   const [kind, setKind] = useState<DocumentKind>("inspiration");
   const [all, setAll] = useState<Record<DocumentKind, DocumentOptions>>(
     () =>
+      // SAFETY: DOCUMENT_KINDS liste toutes les clés de DocumentKind.
       Object.fromEntries(
         DOCUMENT_KINDS.map((k) => [k, DOCUMENT_MODELS[k].defaults]),
       ) as Record<DocumentKind, DocumentOptions>,
@@ -103,6 +104,7 @@ export function PresentationsModal({
   useEffect(() => {
     const saved = remembered();
     setAll(
+      // SAFETY: DOCUMENT_KINDS liste toutes les clés de DocumentKind.
       Object.fromEntries(
         DOCUMENT_KINDS.map((k) => [
           k,
@@ -152,6 +154,7 @@ export function PresentationsModal({
               type="radio"
               name={`${kind}-${key}`}
               checked={o[key] === v}
+              // SAFETY: key est une clé de DocumentOptions et v une valeur proposée pour cette clé.
               onChange={() => set({ [key]: v } as Partial<DocumentOptions>)}
             />
             {labels[v]}
@@ -208,6 +211,7 @@ export function PresentationsModal({
                     checked={Boolean(o[k])}
                     disabled={k === "subtotals" && o.prices !== "lines"}
                     onChange={(e) =>
+                      // SAFETY: k est une clé booléenne de DocumentOptions.
                       set({ [k]: e.target.checked } as Partial<DocumentOptions>)
                     }
                   />

@@ -46,6 +46,7 @@ export function CustomerEmailAutocomplete({
         url.searchParams.set("q", query);
         const response = await fetch(url);
         if (!response.ok) throw Error();
+        // SAFETY: la route des clients renvoie toujours { items }.
         const data = (await response.json()) as { items: Customer[] };
         if (seq.current === current)
           setItems(data.items.filter((customer) => customer.email).slice(0, 6));

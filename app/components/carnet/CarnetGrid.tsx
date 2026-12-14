@@ -64,6 +64,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   const done = useRef(false);
 
   // Titre affiché : celui qui part au serveur, puis celui du chargeur.
+  // SAFETY: fetcher.json est le corps que ce composant a soumis, avec un champ title.
   const pending = fetcher.state !== "idle" && fetcher.json ? String((fetcher.json as { title?: unknown }).title ?? "") : null;
   const failed = fetcher.state === "idle" && fetcher.data?.error;
   const title = displayTitle(pending ?? n.title, n.createdAt);
