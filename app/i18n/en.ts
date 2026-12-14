@@ -3998,4 +3998,51 @@ export const en: Record<string, string> = {
     "{client} opened an old link for {project}.",
   "{client} a ouvert l'ancien lien de « {project} », remplacé depuis, et demande le nouveau. Envoyez-le depuis « Proposition en ligne » sur le devis.":
     "{client} opened the old link for “{project}”, since replaced, and asks for the new one. Send it from “Online proposal” on the quote.",
+  // Étude de marché prescripteurs (14/12/2026).
+  "Devis perdu : {reason}":
+    "Quote lost: {reason}",
+  "Marque (facultatif)":
+    "Brand (optional)",
+  "Un produit hors catalogue ? Sa marque nous dit ce qui vous manque.":
+    "A product outside the catalogue? Its brand tells us what you are missing.",
+  "Le projet s'arrête ? Dites-nous pourquoi":
+    "Is the project stopping? Tell us why",
+  "Facultatif. Mikado Pro compte ces raisons pour améliorer l'outil et le catalogue.":
+    "Optional. Mikado Pro counts these reasons to improve the tool and the catalogue.",
+  "Simple rangement, le devis n'est pas perdu":
+    "Just tidying up, the quote is not lost",
+  "Précision (facultatif)":
+    "Details (optional)",
+  "Par exemple : chaises trouvées 8 % moins cher sur un site allemand":
+    "For example: chairs found 8% cheaper on a German website",
+  "Archiver comme perdu":
+    "Archive as lost",
+  "Une marque vous manque ? {lien}":
+    "Missing a brand? {lien}",
+  "Dites-le-nous":
+    "Let us know",
+  "Le client a trouvé moins cher ailleurs":
+    "The client found it cheaper elsewhere",
+  "Le client a acheté lui-même, en magasin ou en ligne":
+    "The client bought it themselves, in store or online",
+  "Facturer moi-même ne convenait pas (TVA, acompte, garantie)":
+    "Invoicing it myself did not suit me (VAT, deposit, warranty)",
+  "Délai trop long ou pas de date de livraison":
+    "Lead time too long or no delivery date",
+  "Marque ou produit absent du catalogue":
+    "Brand or product not in the catalogue",
+  "Projet abandonné ou reporté":
+    "Project dropped or postponed",
+  "Autre raison":
+    "Other reason",
+  "Votre client a accepté la R{n}, pas vos modifications":
+    "Your client accepted R{n}, not your changes",
+  "Les changements faits après l’envoi (finition, quantité, prix) ne lui sont pas parvenus. La commande et la facture suivent la R{n}. Pour les lui proposer, rouvrez le devis et envoyez une nouvelle version.":
+    "Changes made after sending (finish, quantity, price) never reached them. The order and invoice follow R{n}. To offer them, reopen the quote and send a new version.",
+  "Votre client a encore le lien de la R{n}":
+    "Your client still has the link to R{n}",
+  "Il peut toujours l’accepter telle qu’envoyée : vos modifications ne lui sont pas parvenues. Préparez le PDF pour fermer ce lien et lui envoyer la nouvelle version, ou retirez le lien maintenant.":
+    "They can still accept it as sent: your changes have not reached them. Prepare the PDF to close this link and send the new version, or withdraw the link now.",
+  "Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.":
+    "These are the lines the client chose. Further down, the quote shows your changes made after sending: the client did not receive them.",
 };

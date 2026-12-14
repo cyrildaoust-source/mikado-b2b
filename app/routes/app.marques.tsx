@@ -10,6 +10,7 @@ import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
 import { allVendors, brandCovers, brandRules, visibleVendors } from "../services/catalog.server";
 import { cached } from "../services/read-cache.server";
+import { brandDemandView, requestBrand } from "../services/brand-demand.server";
 import { readForm } from "../services/form.server";
 import { saveBrandLogo } from "../services/brand-logo.server";
 import { Modal } from "../components/quote/Modal";
@@ -58,6 +59,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   ).catch(() => ({}) as Awaited<ReturnType<typeof brandCovers>>);
   return {
     admin,
+    // Marques demandées par les architectes (14/12/2026), pour Mikado Deco.
+    demand: admin ? await brandDemandView(c.shop, names).catch(() => []) : [],
     brands: names.map((vendor) => {
       const row = rows.find((r) => r.vendor === vendor);
       return {
@@ -85,9 +88,25 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
+  const form = await readForm(request);
+  // « Une marque vous manque ? » : ouverte aux architectes (14/12/2026).
+  if (form.get("intent") === "request-brand") {
+    if (!c.user || c.user.role === "admin")
+      return { error: "Seul un compte architecte demande une marque." };
+    try {
+      const r = await requestBrand(c.shop, c.user.id, form.get("brand"), form.get("note"));
+      return {
+        requested: r.brand,
+        ok: r.again
+          ? `${r.brand} : déjà demandée, merci. Nous vous tenons au courant.`
+          : `${r.brand} : demande enregistrée. Nous vous tenons au courant.`,
+      };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Demande refusée." };
+    }
+  }
   requireAdmin(c);
-  const form = await readForm(request),
-    vendor = String(form.get("vendor") || "").slice(0, 255);
+  const vendor = String(form.get("vendor") || "").slice(0, 255);
   if (!vendor) return { error: "Marque manquante." };
   const intent = form.get("intent");
   if (intent === "logo" || intent === "logo-remove") {
@@ -128,7 +147,7 @@ type Brand = ReturnType<typeof useLoaderData<typeof loader>>["brands"][number];
 
 
 export default function Brands() {
-  const { brands, admin } = useLoaderData<typeof loader>();
+  const { brands, admin, demand } = useLoaderData<typeof loader>();
   const [q, setQ] = useState("");
   const shown = useMemo(
     () => brands.filter((b) => matches(b.vendor, q)),
@@ -182,6 +201,8 @@ export default function Brands() {
           ))}
         </ul>
       )}
+      {!admin && <BrandRequestForm initial={shown.length === 0 ? q : ""} />}
+      {admin && <BrandDemand rows={demand} />}
       <p className="muted brands-foot">
         Délai habituel : délai indicatif de la marque jusqu'à notre showroom, quand la
         pièce est en stock chez elle. Nous le confirmons sur chaque devis.
@@ -191,6 +212,129 @@ export default function Brands() {
 }
 
 const ext = { target: "_blank", rel: "noreferrer noopener" } as const;
+
+/**
+ * « Une marque vous manque ? » (14/12/2026) : l'architecte dit quelle marque
+ * il prescrit et ne trouve pas. Mikado Deco la voit dans « Marques demandées ».
+ */
+function BrandRequestForm({ initial }: { initial: string }) {
+  const f = useFetcher<typeof action>();
+  const [brand, setBrand] = useState(initial);
+  const [seen, setSeen] = useState(initial);
+  // La recherche sans résultat préremplit le champ.
+  if (initial !== seen) {
+    setSeen(initial);
+    if (initial) setBrand(initial);
+  }
+  const data = f.data as { ok?: string; error?: string } | undefined;
+  return (
+    <section className="list-card brand-request" id="demander" aria-labelledby="brand-request-title">
+      <h2 id="brand-request-title">Une marque vous manque ?</h2>
+      <p className="muted">
+        Dites-nous quelle marque vous prescrivez et ne trouvez pas ici. Nous
+        comptons les demandes pour choisir les prochaines marques du catalogue.
+      </p>
+      <f.Form
+        method="post"
+        className="brand-request-form"
+        onSubmit={() => setTimeout(() => setBrand(""), 0)}
+      >
+        <input type="hidden" name="intent" value="request-brand" />
+        <label>
+          Marque
+          <input
+            name="brand"
+            required
+            maxLength={80}
+            value={brand}
+            onChange={(e) => setBrand(e.currentTarget.value)}
+            placeholder="Par exemple : Bolia"
+            autoComplete="off"
+          />
+        </label>
+        <label>
+          Pour quel produit ou quel projet ? (facultatif)
+          <input name="note" maxLength={300} autoComplete="off" />
+        </label>
+        <button className="primary" disabled={f.state !== "idle"}>
+          Demander cette marque
+        </button>
+      </f.Form>
+      {data?.ok && (
+        <p className="success" role="status">
+          {data.ok}
+        </p>
+      )}
+      {data?.error && (
+        <p className="error" role="alert">
+          {data.error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+type DemandRow = ReturnType<typeof useLoaderData<typeof loader>>["demand"][number];
+
+/**
+ * Marques demandées (Mikado Deco, 14/12/2026) : chaque marque comptée une fois
+ * par projet, demandée, citée, devisée et commandée. Les marques absentes du
+ * catalogue d'abord.
+ */
+function BrandDemand({ rows }: { rows: DemandRow[] }) {
+  const missing = rows.filter((r) => !r.inCatalogue);
+  const present = rows.filter((r) => r.inCatalogue && (r.quoted || r.requested || r.cited));
+  const table = (list: DemandRow[]) => (
+    <table className="dash-table brand-demand-table">
+      <thead>
+        <tr>
+          <th>Marque</th>
+          <th className="dash-num">Demandée</th>
+          <th className="dash-num">Citée</th>
+          <th className="dash-num">Devisée</th>
+          <th className="dash-num">Commandée</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((r) => (
+          <tr key={r.brand}>
+            <td data-label="Marque">
+              {r.brand}
+              {r.notes.map((n) => (
+                <small key={n}>« {n} »</small>
+              ))}
+            </td>
+            <td data-label="Demandée" className="dash-num">{r.requested || "—"}</td>
+            <td data-label="Citée" className="dash-num">{r.cited || "—"}</td>
+            <td data-label="Devisée" className="dash-num">
+              {r.quoted || "—"}
+              {r.quotedOff > 0 && r.inCatalogue && <small>dont {r.quotedOff} hors catalogue</small>}
+            </td>
+            <td data-label="Commandée" className="dash-num">{r.ordered || "—"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  return (
+    <section className="list-card brand-demand" aria-labelledby="brand-demand-title">
+      <h2 id="brand-demand-title">Marques demandées par les architectes</h2>
+      <p className="muted">
+        Demandée : « Une marque vous manque ? ». Citée : marques prescrites de
+        « Ma pratique ». Devisée : présente dans un devis, ligne libre comprise.
+        Commandée : retenue dans un devis accepté ou commandé. Nombre de
+        personnes pour les deux premières colonnes, de projets pour les deux
+        dernières. Comptes Mikado Studio exclus.
+      </p>
+      <h3>Absentes du catalogue</h3>
+      {missing.length ? table(missing) : <p className="dash-empty">Aucune pour l'instant.</p>}
+      <details>
+        <summary>Au catalogue ({present.length})</summary>
+        {present.length ? table(present) : <p className="dash-empty">Rien encore.</p>}
+      </details>
+    </section>
+  );
+}
 
 function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const catalogueHref = `/app/catalogue?marque=${encodeURIComponent(b.vendor)}`;

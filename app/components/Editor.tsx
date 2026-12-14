@@ -22,6 +22,8 @@ import {
   useQuoteCheck,
 } from "./quote/QuoteCheck";
 import { ProjectOrdersPanel } from "./orders/OrderControls";
+import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
+import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
 import { ProPrice, usePresentation } from "./ProPrice";
 import { proBilling, publicMerchandise } from "../domain/pro";
@@ -76,6 +78,9 @@ import {
 } from "./quote/CatalogueBrowser";
 import { chooseFinish } from "./catalog/FinishChooser";
 import { Modal } from "./quote/Modal";
+import { ArchiveDialog } from "./quote/ArchiveDialog";
+import { canDeclareLoss, lossLabel } from "../domain/loss";
+import { liveOlderLink, offerFingerprint } from "../domain/offer-drift";
 import { PresentationsModal } from "./quote/PresentationsModal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
@@ -169,6 +174,7 @@ export default function Editor({
   feedbacks = [],
   orders = null,
   ordersEditable = false,
+  issues = [],
   previewSeller = null,
   leadTimes = { labels: {}, leads: {}, delivery: null },
   canQuote = true,
@@ -190,6 +196,8 @@ export default function Editor({
   feedbacks?: QuoteFeedbackView[];
   orders?: ProjectOrders | null;
   ordersEditable?: boolean;
+  /** Problèmes à la livraison signalés sur ce projet (14/12/2026). */
+  issues?: IssueView[];
   signerName?: string;
   canSign?: boolean;
   /** Commande directe ouverte : montant que Mikado Deco facturera. */
@@ -308,7 +316,10 @@ export default function Editor({
     ),
     lastReady = q.revisions.find((r) => r.pdfGeneratedAt),
     ready = Boolean(current?.pdfGeneratedAt),
-    fiscal = fiscalTotals(s);
+    fiscal = fiscalTotals(s),
+    // Test de la variante (14/12/2026) : client et architecte ne voient pas la même offre.
+    olderLink = liveOlderLink({ status: q.status, version: q.version, ready, share }),
+    drift = !!decision && decision.offer !== offerFingerprint(s);
   useEffect(() => {
     if (
       result?.ok === "Devis enregistré." ||
@@ -1929,8 +1940,19 @@ export default function Editor({
           {checkNote}
         </p>
       )}
+      {decision && drift && (
+        <div className="notice offer-drift" role="status">
+          <strong>
+            {tt("Votre client a accepté la R{n}, pas vos modifications", { n: decision.publishedNumber ?? 1 })}
+          </strong>
+          <p>
+            {tt("Les changements faits après l’envoi (finition, quantité, prix) ne lui sont pas parvenus. La commande et la facture suivent la R{n}. Pour les lui proposer, rouvrez le devis et envoyez une nouvelle version.", { n: decision.publishedNumber ?? 1 })}
+          </p>
+        </div>
+      )}
       {decision && (
         <DecisionPanel
+          drift={drift}
           decision={decision}
           signPreview={signPreview}
           supplier={supplier}
@@ -1941,6 +1963,14 @@ export default function Editor({
       {orders && (
         <ProjectOrdersPanel project={orders} editable={ordersEditable} />
       )}
+      {(orders || issues.length > 0) && (
+        <DeliveryIssuesPanel
+          quoteId={q.id}
+          issues={issues}
+          products={[...new Set((orders?.brands ?? []).flatMap((b) => b.lines.map((l) => l.name)))]}
+          team={ordersEditable}
+        />
+      )}
       {q.status === "draft" && feedbacks.length > 0 && (
         <FeedbackPanel
           feedbacks={feedbacks}
@@ -1950,6 +1980,21 @@ export default function Editor({
       )}
       {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
           à faire ici, donc rien à l'écran (Cyril, 02/12/2026). */}
+      {/* Test de la variante (14/12/2026) : un lien ouvert sur une révision
+          plus ancienne reste acceptable tant que le PDF suivant n'est pas prêt. */}
+      {olderLink && share && (
+        <div className="notice offer-drift" role="status">
+          <strong>
+            {tt("Votre client a encore le lien de la R{n}", { n: share.publishedNumber ?? 1 })}
+          </strong>
+          <p>
+            {tt("Il peut toujours l’accepter telle qu’envoyée : vos modifications ne lui sont pas parvenues. Préparez le PDF pour fermer ce lien et lui envoyer la nouvelle version, ou retirez le lien maintenant.")}
+          </p>
+          <button type="button" disabled={busy || dirty} onClick={() => send("unshare")}>
+            {tt("Retirer le lien")}
+          </button>
+        </div>
+      )}
       {q.status === "draft" && ready && !dirty && (
         <SharePanel
           version={q.version}
@@ -2030,6 +2075,12 @@ export default function Editor({
           {q.status === "deleted"
             ? tt("Ce devis est dans la corbeille, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».")
             : tt("Devis archivé, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».")}
+          {q.status === "archived" && q.lostReason && (
+            <p className="loss-notice">
+              {tt("Devis perdu : {reason}", { reason: tt(lossLabel(q.lostReason)) })}
+              {q.lostNote ? ` (« ${q.lostNote} »)` : ""}
+            </p>
+          )}
         </div>
       )}
       {legacy && (
@@ -2487,6 +2538,9 @@ export default function Editor({
                 discount: 0,
                 vatRate: 21,
                 requiresShipping: data.get("shipping") === "on",
+                // Marque hors catalogue (14/12/2026) : Mikado Deco compte les
+                // marques qui manquent aux architectes.
+                vendor: String(data.get("vendor") ?? "").trim() || undefined,
               });
               add([line], custom);
               setCustom(null);
@@ -2496,6 +2550,15 @@ export default function Editor({
               {tt("Désignation")}
               <input name="name" required maxLength={250} />
             </label>
+            {!custom.extra && (
+              <label>
+                {tt("Marque (facultatif)")}
+                <input name="vendor" maxLength={120} autoComplete="off" />
+                <small className="muted">
+                  {tt("Un produit hors catalogue ? Sa marque nous dit ce qui vous manque.")}
+                </small>
+              </label>
+            )}
             <label>
               {tt("Prix HTVA")}
               <NumberField
@@ -2766,19 +2829,12 @@ export default function Editor({
         />
       )}
       {modal === "archive" && (
-        <Modal title={tt("Archiver ce devis ?")} onClose={() => setModal(null)}>
-          <p>{tt("Vous pourrez le retrouver et le restaurer depuis les archives.")}</p>
-          <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>{tt("Annuler")}</button>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => send("archive")}
-            >
-              {tt("Archiver")}
-            </button>
-          </footer>
-        </Modal>
+        <ArchiveDialog
+          askReason={canDeclareLoss(q.status)}
+          busy={busy}
+          onClose={() => setModal(null)}
+          onArchive={(extra) => send("archive", extra)}
+        />
       )}
       {modal === "convert" && (
         <Modal

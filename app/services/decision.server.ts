@@ -1,4 +1,5 @@
 import { formatMoney, translate, translator, type Lang } from "../i18n/core";
+import { offerFingerprint } from "../domain/offer-drift";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
@@ -464,10 +465,11 @@ export async function currentDecision(quoteId: number) {
   const d = await db.quoteDecision.findFirst({
     where: { quoteId, status: { notIn: ["reopened", "cancelled"] } },
     orderBy: { acceptedAt: "desc" },
-    include: { revision: { select: { state: true } } },
+    include: { revision: { select: { state: true, publishedNumber: true } } },
   });
   if (!d) return null;
   const b = readBilling(d.billing);
+  const accepted = quoteSchema.parse(JSON.parse(d.revision.state));
   const use =
     d.status === "invoiced" || d.status === "signed"
       ? await db.referralCreditUse.findFirst({
@@ -477,10 +479,10 @@ export async function currentDecision(quoteId: number) {
       : null;
   return {
     /** Constat 32 : la vente finale acceptée, ligne par ligne, en lecture seule. */
-    lines: acceptedLines(
-      quoteSchema.parse(JSON.parse(d.revision.state)),
-      JSON.parse(d.choices),
-    ),
+    lines: acceptedLines(accepted, JSON.parse(d.choices)),
+    /** Révision acceptée (R1, R2…) et empreinte de son offre (offer-drift.ts). */
+    publishedNumber: d.revision.publishedNumber,
+    offer: offerFingerprint(accepted),
     id: d.id,
     status: d.status,
     direct: d.direct,

@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { lossCounts, lossLabel } from "../domain/loss";
 import type { SessionUser } from "./auth.server";
 import {
   RETENTION_MONTHS,
@@ -217,8 +218,16 @@ async function journeys(shop: string, users: Architect[]) {
           select: { createdAt: true, issuedAt: true },
         },
         shares: { select: { createdAt: true, firstViewedAt: true } },
+        deliveredAt: true,
+        brandOrders: { select: { orderedAt: true } },
         decisions: {
-          select: { acceptedAt: true, architectSignedAt: true },
+          select: {
+            acceptedAt: true,
+            architectSignedAt: true,
+            invoicedAt: true,
+            paidAt: true,
+            status: true,
+          },
         },
       },
     }),
@@ -241,6 +250,10 @@ async function journeys(shop: string, users: Architect[]) {
       viewed: null,
       accepted: null,
       signed: null,
+      invoiced: null,
+      ordered: null,
+      delivered: null,
+      paid: null,
     };
     let emptyQuotes = 0,
       count = 0;
@@ -262,6 +275,14 @@ async function journeys(shop: string, users: Architect[]) {
       for (const d of q.decisions) {
         j.accepted = min(j.accepted, d.acceptedAt);
         j.signed = min(j.signed, d.architectSignedAt);
+        // Une décision rouverte n'a plus de suite.
+        if (d.status === "reopened") continue;
+        j.invoiced = min(j.invoiced, d.invoicedAt);
+        j.paid = min(j.paid, d.paidAt);
+      }
+      if (q.decisions.some((d) => d.status !== "reopened")) {
+        for (const o of q.brandOrders) j.ordered = min(j.ordered, o.orderedAt);
+        j.delivered = min(j.delivered, q.deliveredAt);
       }
     }
     out.set(u.id, { journey: j, emptyQuotes, quotes: count });
@@ -349,6 +370,7 @@ export async function activityOverview(shop: string, now = new Date()) {
   const active = rows.filter((r) => r.active);
   return {
     rows,
+    losses: await lostQuotes(shop, ids, since),
     funnel: funnel(active.map((r) => paths.get(r.id)!.journey)),
     totals: {
       accounts: active.length,
@@ -359,6 +381,40 @@ export async function activityOverview(shop: string, now = new Date()) {
       time: active.reduce((n, r) => n + r.time, 0),
       quotes: active.reduce((n, r) => n + r.quotes, 0),
     },
+  };
+}
+
+/**
+ * Devis perdus des architectes et leurs motifs (14/12/2026) : compte depuis le
+ * début et sur la fenêtre, et les derniers avec leur précision.
+ */
+async function lostQuotes(shop: string, ids: number[], since: Date) {
+  const lost = await db.quote.findMany({
+    where: { shop, ownerId: { in: ids }, lostReason: { not: null } },
+    orderBy: { lostAt: "desc" },
+    select: {
+      id: true,
+      number: true,
+      title: true,
+      lostReason: true,
+      lostNote: true,
+      lostAt: true,
+      owner: { select: { name: true } },
+    },
+  });
+  const rows = lost.map((q) => ({ reason: q.lostReason, at: q.lostAt }));
+  return {
+    all: lossCounts(rows),
+    recent: lossCounts(rows, since),
+    latest: lost.slice(0, 12).map((q) => ({
+      id: q.id,
+      number: q.number,
+      title: q.title,
+      owner: q.owner?.name ?? "",
+      reason: lossLabel(q.lostReason),
+      note: q.lostNote,
+      at: q.lostAt,
+    })),
   };
 }
 

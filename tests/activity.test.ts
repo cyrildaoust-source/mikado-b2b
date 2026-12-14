@@ -27,6 +27,10 @@ const empty: Journey = {
   viewed: null,
   accepted: null,
   signed: null,
+  invoiced: null,
+  ordered: null,
+  paid: null,
+  delivered: null,
 };
 
 test("chemin gardé : une page de l'outil, sans paramètres", () => {

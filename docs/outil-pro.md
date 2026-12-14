@@ -742,6 +742,55 @@ contact) ; l'invitation et la connexion y renvoient. Texte à faire relire par C
 Code : `app/domain/activity.ts`, `app/services/activity.server.ts`,
 `app/routes/app.activite.tsx`, `app/routes/app.activite_.$id.tsx`, `app/routes/suivi.tsx`.
 
+## Retours terrain : étude de marché du 14/12/2026
+
+Quatre ajouts demandés par Cyril le 14/12/2026 à partir de l'étude de marché Mikado Pro.
+
+### Devis perdu et son motif
+
+Archiver un devis qui n'a jamais été envoyé ouvre un choix de motif : prix trouvé moins
+cher, client qui a acheté lui-même, facturation par l'architecte qui ne convenait pas,
+délai, marque absente du catalogue, projet abandonné, autre raison, avec une note
+facultative. « Simple rangement » archive sans motif, et le devis n'est pas compté. Un
+devis envoyé, accepté ou commandé s'archive sans question. Désarchiver efface le motif.
+Champs `Quote.lostReason`, `lostNote`, `lostAt`. La page Activité affiche les motifs et
+les douze derniers devis perdus. Son parcours va désormais jusqu'à la livraison : facturé
+par Mikado Deco, commandé chez la marque, facture réglée, livré au client.
+Code : `app/domain/loss.ts`, `app/components/quote/ArchiveDialog.tsx`.
+
+### Marques demandées
+
+Sur la page Marques, une architecte peut signaler une marque qui manque (vingt par jour,
+doublons ignorés). La recherche sans résultat du catalogue y renvoie. Une ligne libre de
+devis accepte une marque facultative. L'équipe voit, par marque : demandes, citations
+dans la pratique des architectes, lignes libres de devis, commandes. Les marques absentes
+du catalogue viennent en premier. Table `BrandRequest`.
+Code : `app/domain/brand-demand.ts`, `app/services/brand-demand.server.ts`.
+
+### Problème à la livraison
+
+Sur un devis commandé, l'architecte signale un problème (pièce abîmée, manquante, pas la
+bonne, autre) avec une photo facultative, réduite dans le navigateur avant l'envoi (4 Mo
+au plus). L'équipe reçoit un e-mail, voit les signalements ouverts sur l'accueil et
+répond depuis le devis : pris en charge, réglé, avec un mot. L'architecte reçoit un
+e-mail à chaque réponse. Table `DeliveryIssue`, route `app.quotes.$id.probleme.tsx`.
+Code : `app/domain/delivery-issue.ts`, `app/services/delivery-issues.server.ts`,
+`app/components/orders/DeliveryIssues.tsx`, `app/components/dashboard/OpenIssues.tsx`.
+
+### Changement de variante après l'envoi
+
+Test fait le 14/12/2026 sur un devis envoyé dont le tissu passe de la catégorie 1 à la
+catégorie 5. Deux défauts corrigés :
+
+- après la modification, l'éditeur ne montrait plus que le client avait encore le lien de
+  la révision envoyée, toujours acceptable. Un avis le dit et propose « Retirer le lien » ;
+- si le client acceptait l'ancienne révision, l'éditeur montrait la version modifiée et
+  disait que l'offre envoyée restait valable. Un avis dit maintenant que le client a
+  accepté la R{n}, pas les modifications. La commande et la facture suivent la révision
+  acceptée, comme avant.
+
+Code : `app/domain/offer-drift.ts`.
+
 ## E-mails
 
 Gabarit commun, direction « maison » choisie par Cyril le 04/12/2026 (inspiration Really
