@@ -1545,6 +1545,7 @@ export default function Editor({
     <s-section>
       <CustomerCard
         state={s}
+        admin={admin}
         disabled={locked || busy}
         onEdit={() => {
           setClientDraft(draftFrom(s));

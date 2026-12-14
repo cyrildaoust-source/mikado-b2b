@@ -9,6 +9,7 @@ import {
 import { context, requireAdmin } from "../services/context.server";
 import {
   addCredit,
+  cancelSignedDecision,
   invoiceQueue,
   markInvoiced,
   markPaid,
@@ -51,6 +52,10 @@ export async function action({ request }: ActionFunctionArgs) {
         c.user?.id ?? null,
       );
       return { ok: `Crédit de ${money(amount)} réservé sur cette facture.` };
+    }
+    if (form.get("intent") === "cancel") {
+      await cancelSignedDecision(c.shop, id, c.user?.id ?? null, String(form.get("reason") || ""));
+      return { ok: "Commande annulée : le devis est archivé." };
     }
     if (form.get("intent") === "release") {
       await releaseCredit(c.shop, id);
@@ -205,7 +210,44 @@ function InvoiceForm({ row }: { row: Row }) {
         (row.referralCredit > 0 || row.creditReserved) && (
           <CreditReservation row={row} />
         )}
+      <CancelOrder row={row} />
     </>
+  );
+}
+
+/**
+ * Commande d'essai ou faite par erreur (test complet du 14/12/2026) : Mikado
+ * Deco l'annule avant facture. Rien ne part chez le client ni chez les
+ * fournisseurs ; le devis est archivé, la décision reste au journal.
+ */
+function CancelOrder({ row }: { row: Row }) {
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  return (
+    <details className="invoice-cancel">
+      <summary>Annuler cette commande (essai ou erreur)</summary>
+      <f.Form
+        method="post"
+        className="invoice-form"
+        onSubmit={(e) => {
+          if (
+            !window.confirm(
+              `Annuler la commande du devis ${row.number} ? Elle quitte « À facturer » et le devis est archivé. Rien n'est envoyé au client.`,
+            )
+          )
+            e.preventDefault();
+        }}
+      >
+        <input type="hidden" name="id" value={row.id} />
+        <label>
+          Raison
+          <input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
+        </label>
+        <button name="intent" value="cancel" disabled={f.state !== "idle"}>
+          {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
+        </button>
+        {f.data?.error && <span className="error">{f.data.error}</span>}
+      </f.Form>
+    </details>
   );
 }
 

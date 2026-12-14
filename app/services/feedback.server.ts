@@ -6,6 +6,7 @@ import { fiscalTotals, quoteSchema } from "../domain/quote";
 import {
   applyChoices,
   choiceChanges,
+  hasChoices,
   selectChoices,
   type Choices,
 } from "../domain/proposal";
@@ -113,9 +114,11 @@ registerMail("feedback-architect", async (id) => {
     where: { id: fb.revisionId },
     select: { state: true },
   });
-  const changes = rev
+  const revState = rev ? quoteSchema.parse(JSON.parse(rev.state)) : null;
+  const choosable = revState ? hasChoices(revState) : false;
+  const changes = revState
     ? choiceChanges(
-        quoteSchema.parse(JSON.parse(rev.state)),
+        revState,
         JSON.parse(fb.choices),
       )
     : [];
@@ -139,9 +142,11 @@ registerMail("feedback-architect", async (id) => {
       : t("Pas encore d'acceptation pour « {title} » : votre client propose ces changements.", { title: q.title }),
     blocks: [
       ...(fb.message ? [{ kind: "quote" as const, text: fb.message }] : []),
-      changes.length
-        ? { kind: "list", items: changes }
-        : { kind: "text", text: t("Il garde la composition proposée.") },
+      ...(changes.length
+        ? [{ kind: "list" as const, items: changes }]
+        : choosable
+          ? [{ kind: "text" as const, text: t("Il garde la composition proposée.") }]
+          : []),
       ...(fb.gross
         ? [
             {
@@ -204,12 +209,13 @@ export async function quoteFeedbacks(quoteId: number) {
   return list.map((f) => {
     const rev = revs.find((r) => r.id === f.revisionId);
     let changes: string[] = [];
+    let choosable = false;
     try {
-      if (rev)
-        changes = choiceChanges(
-          quoteSchema.parse(JSON.parse(rev.state)),
-          JSON.parse(f.choices) as Choices,
-        );
+      if (rev) {
+        const st = quoteSchema.parse(JSON.parse(rev.state));
+        choosable = hasChoices(st);
+        changes = choiceChanges(st, JSON.parse(f.choices) as Choices);
+      }
     } catch {
       changes = [];
     }
@@ -221,6 +227,8 @@ export async function quoteFeedbacks(quoteId: number) {
       createdAt: f.createdAt.toISOString(),
       revision: rev?.publishedNumber ?? null,
       changes,
+      /** Le client avait des choix : sans changement, il garde la composition. */
+      choosable,
       /** Sur la dernière révision envoyée : pas encore de nouvelle version. */
       current: rev?.id === latest?.id,
     };

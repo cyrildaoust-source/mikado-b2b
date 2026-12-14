@@ -2566,8 +2566,8 @@ export const nl: Record<string, string> = {
     "{number} · {people} personen{v2}{v3}",
   "{number} · {people} personne{v2}{v3}":
     "{number} · {people} persoon{v2}{v3}",
-  "Équipe Mikado Deco":
-    "Mikado Deco-team",
+  "Administrateur":
+    "Beheerder",
   "Compte architecte":
     "Architectenaccount",
   " · depuis {v1}":
@@ -3902,6 +3902,102 @@ export const nl: Record<string, string> = {
     "Offertes op uw naam, online aanvaard door uw klant",
   "Vous":
     "U",
+  "Lire la suite":
+    "Lees meer",
+  "En option, à ajouter si vous le souhaitez":
+    "Optioneel, voeg toe als u wilt",
+  "Ajoutée à votre total":
+    "Toegevoegd aan uw totaal",
+  "Pas comprise dans le total":
+    "Niet inbegrepen in het totaal",
+  "Signer la proposition":
+    "Het voorstel ondertekenen",
+  "Code reçu par e-mail":
+    "Code ontvangen per e-mail",
+  "Envoyé à {to}, valable jusqu'à {time}. Regardez aussi dans les indésirables.":
+    "Verzonden naar {to}, geldig tot {time}. Kijk ook bij ongewenste e-mail.",
+  "Tapez les 6 chiffres du code reçu par e-mail.":
+    "Typ de 6 cijfers van de code die u per e-mail ontving.",
+  "Signature…":
+    "Ondertekenen…",
+  "Signer":
+    "Ondertekenen",
+  "Renvoyer un code":
+    "Nieuwe code sturen",
+  "Modifier mes informations":
+    "Mijn gegevens wijzigen",
+  "Complétez vos informations ci-dessous, puis signez : un code vous est envoyé par e-mail à {to} pour confirmer que c'est bien vous.":
+    "Vul hieronder uw gegevens in en onderteken: er wordt een code naar {to} gemaild om te bevestigen dat u het bent.",
+  "Envoi du code…":
+    "Code wordt verzonden…",
+  "Signer pour {total}":
+    "Ondertekenen voor {total}",
+  "Cochez les deux cases pour signer.":
+    "Vink beide vakjes aan om te ondertekenen.",
+  "{n} signature(s) sur 2":
+    "{n} van 2 handtekeningen",
+  "{n} sur 2":
+    "{n} van 2",
+  "Votre signature, puis celle de {from}.":
+    "Uw handtekening, daarna die van {from}.",
+  "Signé par vous. {from} contresigne pour lancer la commande.":
+    "Door u ondertekend. {from} tekent mee om de bestelling te plaatsen.",
+  "Signé par vous et par {from}. La commande est lancée.":
+    "Ondertekend door u en {from}. De bestelling is geplaatst.",
+  "Tapez le début de l'adresse et choisissez-la dans la liste.":
+    "Typ het begin van het adres en kies het uit de lijst.",
+  "Le livreur vous appelle avant de passer.":
+    "De bezorger belt u voor hij langskomt.",
+  "Indiquez un numéro de téléphone : le livreur vous appelle avant de passer.":
+    "Vul een telefoonnummer in: de bezorger belt u voor hij langskomt.",
+  "Votre code de signature : {code}":
+    "Uw ondertekeningscode: {code}",
+  "Tapez ce code sur la proposition de {from} pour la signer.":
+    "Typ deze code op het voorstel van {from} om het te ondertekenen.",
+  "Votre code de signature":
+    "Uw ondertekeningscode",
+  "Tapez ce code sur la page de la proposition de {from}, au nom de {who}, pour la signer.":
+    "Typ deze code op de pagina van het voorstel van {from}, op naam van {who}, om het te ondertekenen.",
+  "Valable {minutes} minutes, jusqu'à {date} (heure de Bruxelles). Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message : rien n'est signé sans ce code.":
+    "Geldig {minutes} minuten, tot {date} (Brusselse tijd). Heeft u dit niet aangevraagd? Negeer dit bericht: zonder deze code wordt niets ondertekend.",
+  "Ce code a expiré. Demandez-en un nouveau avec « Signer ».":
+    "Deze code is verlopen. Vraag een nieuwe aan met „Ondertekenen”.",
+  "Trop d'essais : ce code ne vaut plus. Demandez-en un nouveau avec « Signer ».":
+    "Te veel pogingen: deze code is niet meer geldig. Vraag een nieuwe aan met „Ondertekenen”.",
+  "Ce code ne correspond pas. Il vous reste 1 essai.":
+    "Deze code klopt niet. U heeft nog 1 poging.",
+  "Ce code ne correspond pas. Il vous reste {n} essais.":
+    "Deze code klopt niet. U heeft nog {n} pogingen.",
+  "Saisissez un numéro de téléphone complet, comme 0470 12 34 56 ou +32 470 12 34 56.":
+    "Vul een volledig telefoonnummer in, zoals 0470 12 34 56 of +32 470 12 34 56.",
+  "Saisissez les coordonnées de votre client pour ce devis.":
+    "Vul de gegevens van uw klant in voor deze offerte.",
+  "envoyé par e-mail le {v1}":
+    "gemaild op {v1}",
+  "pas encore envoyé ni copié":
+    "nog niet verzonden of gekopieerd",
+  "Ce lien a été envoyé par e-mail à votre client. ":
+    "Deze link werd naar uw klant gemaild. ",
+  "C'est noté : {from} est prévenu et vous envoie le nouveau lien.":
+    "Genoteerd: {from} is verwittigd en stuurt u de nieuwe link.",
+  "C'est noté : le nouveau lien vous sera envoyé.":
+    "Genoteerd: de nieuwe link wordt u bezorgd.",
+  "Le nouveau lien ne vous est pas parvenu ? Pensez aux indésirables, ou demandez-le ici.":
+    "Nieuwe link niet ontvangen? Kijk bij ongewenste e-mail, of vraag hem hier aan.",
+  "Demander le nouveau lien à {from}":
+    "De nieuwe link vragen aan {from}",
+  "Demander le nouveau lien":
+    "De nieuwe link vragen",
+  "Consultez la proposition en ligne, sans compte : vous pouvez la signer ou poser une question depuis la page.":
+    "Bekijk het voorstel online, zonder account: u kunt het ondertekenen of een vraag stellen vanaf de pagina.",
+  "Votre client":
+    "Uw klant",
+  "{client} demande le nouveau lien":
+    "{client} vraagt de nieuwe link",
+  "{client} a ouvert un ancien lien de {project}.":
+    "{client} opende een oude link van {project}.",
+  "{client} a ouvert l'ancien lien de « {project} », remplacé depuis, et demande le nouveau. Envoyez-le depuis « Proposition en ligne » sur le devis.":
+    "{client} opende de oude link van „{project}”, intussen vervangen, en vraagt de nieuwe. Stuur hem via „Online voorstel” in de offerte.",
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Offerte verloren: {reason}",

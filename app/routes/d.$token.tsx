@@ -1,5 +1,7 @@
 import {
+  Form,
   data,
+  useNavigation,
   useActionData,
   useLoaderData,
   type ActionFunctionArgs,
@@ -11,9 +13,16 @@ import { OrderAddressError } from "../domain/order-address";
 import { ClientProposal } from "../components/ClientProposal";
 import { keepFormOnNetworkError } from "../lib/offline";
 import { resolveShare } from "../services/share.server";
+import { askForNewLink } from "../services/share-mail.server";
 import { countsAsOpening } from "../services/share-views.server";
 import { decisionForShare } from "../services/decision.server";
-import { confirmTarget, requestAcceptance } from "../services/acceptance-confirm.server";
+import {
+  confirmTarget,
+  confirmWithCode,
+  pendingCode,
+  requestAcceptance,
+  resendCode,
+} from "../services/acceptance-confirm.server";
 import { useMemo } from "react";
 import { ZodError } from "zod";
 import { clientQuote, fromClientQuote } from "../domain/client-quote";
@@ -83,6 +92,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       {
         status: share.status,
         from: "seller" in share ? share.seller?.name || null : null,
+        // Coordonnées figées avec la révision, pour joindre le bureau (14/12/2026).
+        contact:
+          "seller" in share && share.seller
+            ? { phone: share.seller.phone || "", email: share.seller.email || "" }
+            : null,
         // Audit du 12/12 : un lien remplacé par une nouvelle révision le dit.
         replaced: "replaced" in share ? share.replaced : null,
         title:
@@ -117,8 +131,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       pdfHref: `/d/${String(params.token)}/pdf`,
       decision,
       feedback,
-      // Constat 23 : adresse masquée où partira le lien de confirmation.
+      // Constat 23 : adresse masquée où partira le code de signature.
       confirmTo: confirmTarget(share.state.email),
+      // Code déjà envoyé et encore valable : la carte attend le code (14/12/2026).
+      pending: decision ? null : await pendingCode(share.shareId),
       delivery,
     },
     { headers: PRIVATE },
@@ -135,6 +151,17 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (origin && origin !== "null" && new URL(origin).host !== new URL(request.url).host)
     return data({ ok: false as const, error: "Origine refusée." }, { status: 403, headers: PRIVATE });
   const form = Object.fromEntries(await request.formData());
+  // Lien remplacé : le client demande le nouveau, l'architecte est prévenu.
+  if (form.intent === "relink")
+    try {
+      await askForNewLink(String(params.token));
+      return data({ ok: true as const, relink: true }, { headers: PRIVATE });
+    } catch (e) {
+      return data(
+        { ok: false as const, error: publicMessage(e, "d.relink"), relink: true },
+        { status: 400, headers: PRIVATE },
+      );
+    }
   if (form.intent === "feedback")
     try {
       await sendFeedback(String(params.token), form);
@@ -149,15 +176,32 @@ export async function action({ request, params }: ActionFunctionArgs) {
         { status: 400, headers: PRIVATE },
       );
     }
+  const meta = {
+    ip:
+      request.headers.get("x-real-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "",
+    agent: request.headers.get("user-agent") || "",
+  };
+  // Code à 6 chiffres (Cyril, 14/12/2026) : l'accord est enregistré quand le
+  // client tape sur cette page le code reçu à l'adresse de la proposition.
+  if (form.intent === "code")
+    try {
+      await confirmWithCode(String(params.token), form.code, meta);
+      return data({ ok: true as const, signed: true }, { headers: PRIVATE });
+    } catch (e) {
+      return data(
+        { ok: false as const, error: publicMessage(e, "d.code"), field: "code" },
+        { status: 400, headers: PRIVATE },
+      );
+    }
   try {
-    // Constat 23 : l'accord n'est enregistré qu'au clic sur le lien envoyé au client.
-    const pending = await requestAcceptance(String(params.token), form, {
-      ip:
-        request.headers.get("x-real-ip") ||
-        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-        "",
-      agent: request.headers.get("user-agent") || "",
-    });
+    // Constat 23 : rien n'est engagé avant le code ; « Renvoyer un code » rejoue
+    // la dernière saisie du client.
+    const pending =
+      form.intent === "resend"
+        ? await resendCode(String(params.token), meta)
+        : await requestAcceptance(String(params.token), form, meta);
     return data({ ok: true as const, pending }, { headers: PRIVATE });
   } catch (e) {
     // Adresse de livraison donnée avec l'accord : l'erreur va sous son champ.
@@ -182,6 +226,7 @@ export default function SharedQuote() {
   const d = useLoaderData<typeof loader>();
   const { t } = useT();
   const result = useActionData<typeof clientAction>();
+  const busy = useNavigation().state !== "idle";
   const quote = d.status === "open" ? d.quote : null;
   const state = useMemo(() => (quote ? fromClientQuote(quote) : null), [quote]);
   if (d.status !== "open" && d.replaced)
@@ -195,11 +240,45 @@ export default function SharedQuote() {
                 ? t("Une version plus récente (R{current}) a été préparée à la place de la R{shown} que montrait ce lien.", { current: d.replaced.current, shown: d.replaced.shown })
                 : t("Une version plus récente (R{current}) a été préparée.", { current: d.replaced.current })
               : t("Un nouveau lien a été créé pour cette proposition.")}{" "}
-            {t("Ce lien ne permet plus de l'accepter.")}{" "}
-            {d.from
-              ? t("{from} vous envoie le nouveau lien ; s'il ne vous est pas parvenu, demandez-le-lui.", { from: d.from })
-              : t("Demandez le nouveau lien à la personne qui vous a envoyé celui-ci.")}
+            {t("Ce lien ne permet plus de l'accepter.")}
           </p>
+          {result && "relink" in result ? (
+            result.ok ? (
+              <p role="status" className="success">
+                {d.from
+                  ? t("C'est noté : {from} est prévenu et vous envoie le nouveau lien.", { from: d.from })
+                  : t("C'est noté : le nouveau lien vous sera envoyé.")}
+              </p>
+            ) : (
+              <p role="alert" className="error">
+                {t((result as { error?: string }).error || "Le message n'a pas pu partir. Réessayez plus tard.")}
+              </p>
+            )
+          ) : (
+            <Form method="post" className="relink">
+              <p>{t("Le nouveau lien ne vous est pas parvenu ? Pensez aux indésirables, ou demandez-le ici.")}</p>
+              <button className="primary" name="intent" value="relink" disabled={busy}>
+                {busy ? t("Envoi…") : d.from ? t("Demander le nouveau lien à {from}", { from: d.from }) : t("Demander le nouveau lien")}
+              </button>
+            </Form>
+          )}
+          {d.contact && (d.contact.phone || d.contact.email) && (
+            <p className="relink-contact">
+              {d.from && <strong>{d.from}</strong>}
+              {d.contact.phone && (
+                <>
+                  {" · "}
+                  <a href={`tel:${d.contact.phone.replace(/[^\d+]/g, "")}`}>{d.contact.phone}</a>
+                </>
+              )}
+              {d.contact.email && (
+                <>
+                  {" · "}
+                  <a href={`mailto:${d.contact.email}`}>{d.contact.email}</a>
+                </>
+              )}
+            </p>
+          )}
         </div>
       </main>
     );
@@ -240,7 +319,7 @@ export default function SharedQuote() {
         feedback={d.feedback}
         confirmTo={d.confirmTo}
         estimate={d.delivery}
-        pending={result && result.ok && "pending" in result ? result.pending : null}
+        pending={result && result.ok && "pending" in result ? result.pending : d.pending}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />

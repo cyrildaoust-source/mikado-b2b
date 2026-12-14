@@ -77,7 +77,7 @@ export async function listQuotes(
       conversion: { select: { status: true } },
       shares: { select: { createdAt: true, views: true, lastViewedAt: true, revokedAt: true } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -101,7 +101,7 @@ export async function getQuote(shop: string, id: number) {
       conversion: true,
       billingRequests: { orderBy: { createdAt: "asc" } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         select: {
           version: true,
@@ -348,7 +348,7 @@ export async function restoreRevision(
  */
 async function businessStatus(tx: Pick<typeof db, "quoteDecision" | "conversion">, id: number) {
   const [decision, conversion] = await Promise.all([
-    tx.quoteDecision.count({ where: { quoteId: id, status: { not: "reopened" } } }),
+    tx.quoteDecision.count({ where: { quoteId: id, status: { notIn: ["reopened", "cancelled"] } } }),
     tx.conversion.findUnique({ where: { quoteId: id }, select: { status: true } }),
   ]);
   if (conversion?.status === "complete") return "converted";

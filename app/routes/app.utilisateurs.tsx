@@ -411,7 +411,7 @@ export default function Users() {
                   </td>
                   <td>
                     {u.role === "admin" ? (
-                      "Équipe Mikado Deco"
+                      "Administrateur"
                     ) : u.house ? (
                       "Compte Mikado Studio"
                     ) : (

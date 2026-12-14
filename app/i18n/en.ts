@@ -2566,8 +2566,8 @@ export const en: Record<string, string> = {
     "{number} · {people} people{v2}{v3}",
   "{number} · {people} personne{v2}{v3}":
     "{number} · {people} person{v2}{v3}",
-  "Équipe Mikado Deco":
-    "Mikado Deco team",
+  "Administrateur":
+    "Administrator",
   "Compte architecte":
     "Architect account",
   " · depuis {v1}":
@@ -3902,6 +3902,102 @@ export const en: Record<string, string> = {
     "Quotes in your name, accepted online by your client",
   "Vous":
     "You",
+  "Lire la suite":
+    "Read more",
+  "En option, à ajouter si vous le souhaitez":
+    "Optional, add it if you wish",
+  "Ajoutée à votre total":
+    "Added to your total",
+  "Pas comprise dans le total":
+    "Not included in the total",
+  "Signer la proposition":
+    "Sign the proposal",
+  "Code reçu par e-mail":
+    "Code received by email",
+  "Envoyé à {to}, valable jusqu'à {time}. Regardez aussi dans les indésirables.":
+    "Sent to {to}, valid until {time}. Also check your spam folder.",
+  "Tapez les 6 chiffres du code reçu par e-mail.":
+    "Enter the 6 digits of the code you received by email.",
+  "Signature…":
+    "Signing…",
+  "Signer":
+    "Sign",
+  "Renvoyer un code":
+    "Send a new code",
+  "Modifier mes informations":
+    "Edit my details",
+  "Complétez vos informations ci-dessous, puis signez : un code vous est envoyé par e-mail à {to} pour confirmer que c'est bien vous.":
+    "Fill in your details below, then sign: a code is sent by email to {to} to confirm it is really you.",
+  "Envoi du code…":
+    "Sending the code…",
+  "Signer pour {total}":
+    "Sign for {total}",
+  "Cochez les deux cases pour signer.":
+    "Tick both boxes to sign.",
+  "{n} signature(s) sur 2":
+    "{n} of 2 signatures",
+  "{n} sur 2":
+    "{n} of 2",
+  "Votre signature, puis celle de {from}.":
+    "Your signature, then {from}'s.",
+  "Signé par vous. {from} contresigne pour lancer la commande.":
+    "Signed by you. {from} countersigns to place the order.",
+  "Signé par vous et par {from}. La commande est lancée.":
+    "Signed by you and {from}. The order is placed.",
+  "Tapez le début de l'adresse et choisissez-la dans la liste.":
+    "Type the start of the address and pick it from the list.",
+  "Le livreur vous appelle avant de passer.":
+    "The delivery driver calls you before coming.",
+  "Indiquez un numéro de téléphone : le livreur vous appelle avant de passer.":
+    "Enter a phone number: the delivery driver calls you before coming.",
+  "Votre code de signature : {code}":
+    "Your signing code: {code}",
+  "Tapez ce code sur la proposition de {from} pour la signer.":
+    "Enter this code on {from}'s proposal to sign it.",
+  "Votre code de signature":
+    "Your signing code",
+  "Tapez ce code sur la page de la proposition de {from}, au nom de {who}, pour la signer.":
+    "Enter this code on the page of {from}'s proposal, in the name of {who}, to sign it.",
+  "Valable {minutes} minutes, jusqu'à {date} (heure de Bruxelles). Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message : rien n'est signé sans ce code.":
+    "Valid for {minutes} minutes, until {date} (Brussels time). Did you not make this request? Ignore this message: nothing is signed without this code.",
+  "Ce code a expiré. Demandez-en un nouveau avec « Signer ».":
+    "This code has expired. Ask for a new one with “Sign”.",
+  "Trop d'essais : ce code ne vaut plus. Demandez-en un nouveau avec « Signer ».":
+    "Too many attempts: this code is no longer valid. Ask for a new one with “Sign”.",
+  "Ce code ne correspond pas. Il vous reste 1 essai.":
+    "This code does not match. You have 1 attempt left.",
+  "Ce code ne correspond pas. Il vous reste {n} essais.":
+    "This code does not match. You have {n} attempts left.",
+  "Saisissez un numéro de téléphone complet, comme 0470 12 34 56 ou +32 470 12 34 56.":
+    "Enter a full phone number, such as 0470 12 34 56 or +32 470 12 34 56.",
+  "Saisissez les coordonnées de votre client pour ce devis.":
+    "Enter your client's details for this quote.",
+  "envoyé par e-mail le {v1}":
+    "emailed on {v1}",
+  "pas encore envoyé ni copié":
+    "not yet sent or copied",
+  "Ce lien a été envoyé par e-mail à votre client. ":
+    "This link was emailed to your client. ",
+  "C'est noté : {from} est prévenu et vous envoie le nouveau lien.":
+    "Done: {from} has been notified and will send you the new link.",
+  "C'est noté : le nouveau lien vous sera envoyé.":
+    "Done: the new link will be sent to you.",
+  "Le nouveau lien ne vous est pas parvenu ? Pensez aux indésirables, ou demandez-le ici.":
+    "Didn't receive the new link? Check your spam folder, or ask for it here.",
+  "Demander le nouveau lien à {from}":
+    "Ask {from} for the new link",
+  "Demander le nouveau lien":
+    "Ask for the new link",
+  "Consultez la proposition en ligne, sans compte : vous pouvez la signer ou poser une question depuis la page.":
+    "View the proposal online, no account needed: you can sign it or ask a question from the page.",
+  "Votre client":
+    "Your client",
+  "{client} demande le nouveau lien":
+    "{client} asks for the new link",
+  "{client} a ouvert un ancien lien de {project}.":
+    "{client} opened an old link for {project}.",
+  "{client} a ouvert l'ancien lien de « {project} », remplacé depuis, et demande le nouveau. Envoyez-le depuis « Proposition en ligne » sur le devis.":
+    "{client} opened the old link for “{project}”, since replaced, and asks for the new one. Send it from “Online proposal” on the quote.",
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Quote lost: {reason}",

@@ -1,5 +1,6 @@
 import { useT } from "../../i18n/react";
 import { asLang, translate } from "../../i18n/core";
+import { phoneValid } from "../../domain/form-messages";
 import {
   cloneElement,
   useCallback,
@@ -94,7 +95,8 @@ const estControle = (e: unknown): e is Controle =>
 /**
  * Message d'un contrôle refusé, en mots qui disent quoi faire. Les messages
  * viennent du champ : `data-requis` (champ vide), `data-format` (format ou
- * longueur), `data-chiffres` (nombre minimal de chiffres, pour un téléphone).
+ * longueur), `data-chiffres` (nombre minimal de chiffres), `data-telephone`
+ * (numéro joignable, voir phoneValid).
  */
 export function messageDe(e: Controle): string {
   const m = messageFr(e);
@@ -119,6 +121,8 @@ function messageFr(e: Controle): string {
     return e.dataset.format || "Vérifiez ce champ.";
   const chiffres = Number(e.dataset.chiffres || 0);
   if (chiffres && valeur && valeur.replace(/\D/g, "").length < chiffres)
+    return e.dataset.format || "Vérifiez ce champ.";
+  if (e.dataset.telephone !== undefined && valeur && !phoneValid(valeur))
     return e.dataset.format || "Vérifiez ce champ.";
   if (v.customError) return e.validationMessage;
   return "";
@@ -154,14 +158,18 @@ function premierChamp(form: HTMLFormElement, erreurs: Record<string, string>) {
 export function useVerification(serveur?: ErreurChamp | null) {
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement | null>(null);
+  // Dépend des valeurs, pas de l'objet : un appelant qui écrit
+  // useVerification({ error, field }) en crée un nouveau à chaque rendu.
+  const champServeur = serveur?.field;
+  const erreurServeur = serveur?.error;
   useEffect(() => {
-    if (!serveur?.field) return;
-    const next = { [serveur.field]: serveur.error };
+    if (!champServeur) return;
+    const next = { [champServeur]: erreurServeur ?? "" };
     setErreurs(next);
     const f = form.current;
     const champ = f && premierChamp(f, next);
     champ?.focus();
-  }, [serveur]);
+  }, [champServeur, erreurServeur]);
 
   const onSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
     form.current = e.currentTarget;
