@@ -1,9 +1,3 @@
-/*
- * Outil pro : toutes ses feuilles de style, dans l'ordre où elles se
- * chargeaient une à une (la dernière a le dernier mot). Le navigateur reçoit
- * un seul fichier au lieu de 22 : la page s'affiche après une seule réponse.
- * Pour ajouter une feuille, ajouter sa ligne ici, à sa place dans l'ordre.
- */
 @import "./document.css";
 @import "./outil.css";
 @import "./finition-pages.css";
@@ -13,38 +7,21 @@
 @import "./dashboard.css";
 @import "./classes.css";
 @import "./parrainage.css";
-/* Base visuelle commune, chargée en dernier : elle a le dernier mot. */
 @import "./systeme.css";
-/* Direction « studio » (01/12/2026) : elle habille par-dessus tout le reste. */
 @import "./studio.css";
-/* Page « Activité » : suivi d'usage des architectes. */
 @import "./activite.css";
-/* Page « Marques » : catalogues, mediabox, 3D et délais par marque. */
 @import "./marques.css";
-/* Charte graphique (03/12/2026) : jetons et composants uniques, en dernier. */
 @import "./charte.css";
-/* Adresse en champs (04/12/2026). */
 @import "./adresse.css";
-/* Délai de la marque sous le prix (05/12/2026). */
 @import "./delais.css";
-/* Revue écran par écran (06/12/2026) : défauts de mise en page, en dernier. */
 @import "./ecrans.css";
-/* Éditeur de mood board plein écran (09/12/2026). */
 @import "./moodboard-editeur.css";
-/* Carnet du projet : notes, photos et documents (10/12/2026). */
 @import "./carnet.css";
-/* Vérification du devis : ce qui a changé au catalogue (10/12/2026). */
 @import "./verification.css";
 @import "./presentations-ecran.css";
-/* Audit UI du 12/12/2026 : formes uniques (états vides, cartes, libellés). */
 @import "./finition-ui.css";
-/* Profession à l'inscription et questionnaire « Ma pratique » (13/12/2026). */
 @import "./pratique.css";
-/* Formulaires : libellés, consignes et erreurs près du champ (13/12/2026). */
 @import "./formulaires.css";
-/* Choix de la langue de l'interface (13/12/2026). */
 @import "./langue.css";
-/* Problème à la livraison et devis perdu (14/12/2026). */
 @import "./suivi-apres-vente.css";
-/* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

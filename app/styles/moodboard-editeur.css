@@ -1,11 +1,3 @@
-/* ================================================================== */
-/* Éditeur de mood board plein écran (audit du 09/12/2026)              */
-/* Chargée en dernier ; chaque règle commence par .mbe ou .mbe-…        */
-/* ================================================================== */
-
-/* Éditeur à côté du menu de l'outil (colonne sur ordinateur, barre en
-   haut sur tablette et téléphone), sans pied de page : il prend toute la
-   place qui reste et ne défile pas. */
 html:has(.mbe),
 body:has(.mbe) {
   overflow: hidden;
@@ -32,7 +24,6 @@ body:has(.mbe) {
   background: var(--paper);
   box-shadow: none;
 }
-/* Ordinateur : dans le panneau blanc aux coins arrondis, comme les autres pages. */
 @media (min-width: 1181px) {
   .pro-app .mbe {
     inset: 8px 8px 8px var(--side);
@@ -44,7 +35,6 @@ body:has(.mbe) {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-/* ——— Barre du haut ——— */
 .mbe .mbe-top {
   display: flex;
   align-items: center;
@@ -85,7 +75,6 @@ body:has(.mbe) {
   font-weight: 500;
   line-height: 1.2;
 }
-/* Numéro et nom du projet en entier, à la ligne au besoin (10/12/2026). */
 .mbe .mbe-project {
   color: var(--ink-3);
   font-size: var(--t-small);
@@ -160,7 +149,6 @@ body:has(.mbe) {
   padding: 0 16px;
 }
 
-/* ——— Pièces : navigation principale, soulignement laiton ——— */
 .mbe .mbe-rooms {
   min-width: 0;
   border-bottom: 1px solid var(--line);
@@ -176,9 +164,6 @@ body:has(.mbe) {
 .mbe .mbe-rooms > div::-webkit-scrollbar {
   display: none;
 }
-/* Un nom de pièce long passe sur deux lignes : en « … », le texte centré
-   était coupé des deux côtés (« n côté jardin avec cheminée et bibliothèqu »,
-   10/12/2026). */
 .mbe .mbe-rooms button {
   flex: none;
   max-width: 260px;
@@ -207,7 +192,6 @@ body:has(.mbe) {
   font-weight: 500;
 }
 
-/* ——— Corps : planche et bibliothèque ——— */
 .mbe .mbe-body {
   --mbe-lib-w: 280px;
   position: relative;
@@ -265,8 +249,6 @@ body:has(.mbe) {
 .mbe.mbe-library-closed button.mbe-library-close svg {
   transform: rotate(180deg);
 }
-/* Poignée sur le bord de la colonne : replie ou ouvre la bibliothèque,
-   comme dans Figma ou Canva. Sur ordinateur, elle remplace le chevron. */
 .mbe button.mbe-library-edge {
   position: absolute;
   z-index: 5;
@@ -333,13 +315,11 @@ body:has(.mbe) {
   box-shadow: inset 0 0 0 2px var(--brass);
 }
 
-/* ——— Barre d'outils contextuelle : une rangée, sans défilement ——— */
 .mbe .mbe-toolbar {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  /* Hauteur fixe : choisir un élément ne fait jamais bouger la planche. */
   height: 44px;
   min-height: 44px;
 }
@@ -373,14 +353,12 @@ body:has(.mbe) {
 .mbe .mbe-toolbar label.mbe-color-field:focus-within {
   box-shadow: var(--focus);
 }
-/* La pastille : la teinte, arrondie comme les autres pastilles de la barre. */
 .mbe .mbe-color-chip {
   width: 24px;
   height: 24px;
   border-radius: calc(var(--radius-pill) - 3px);
   box-shadow: inset 0 0 0 1px rgba(22, 24, 26, 0.12);
 }
-/* Le sélecteur du navigateur reste cliquable, mais invisible. */
 .mbe .mbe-toolbar .mbe-color-field input[type="color"] {
   position: absolute;
   inset: 0;
@@ -393,8 +371,6 @@ body:has(.mbe) {
   opacity: 0;
   cursor: pointer;
 }
-/* Les outils passent à la ligne plutôt que de sortir de l'écran : à 320 px,
-   le menu « … » tombait hors de l'écran (10/12/2026). */
 .mbe .mbe-tools {
   display: flex;
   flex: 1 1 auto;
@@ -461,8 +437,6 @@ body:has(.mbe) {
 .mbe .mbe-toolbar input.mood-color-name {
   width: 200px;
 }
-/* Même arrondi que les boutons voisins : la règle des champs de charte.css
-   (cinq :not) l'emporte sinon sur une sélection plus simple. */
 .mbe .mbe-toolbar input[type="text"][aria-label].mood-color-name:not(:disabled):not([readonly]) {
   border-radius: var(--radius-pill);
 }
@@ -545,7 +519,6 @@ body:has(.mbe) {
   width: 100%;
   min-height: 36px;
 }
-/* Ce qui ne sert que sur téléphone, et ce qui n'y tient pas. */
 .mbe .mbe-narrow {
   display: none;
 }
@@ -553,7 +526,6 @@ body:has(.mbe) {
   display: none;
 }
 
-/* ——— Bandeaux : posés sur la planche, ils ne la font pas sauter ——— */
 .mbe .mbe-stage {
   position: relative;
 }
@@ -594,7 +566,6 @@ body:has(.mbe) {
   text-underline-offset: 3px;
 }
 
-/* ——— Planche : la plus grande possible dans la place qui reste ——— */
 .mbe .mbe-stage > * {
   flex: none;
 }
@@ -613,7 +584,6 @@ body:has(.mbe) {
   gap: 10px;
 }
 .mbe .mood-board.mbe-board {
-  /* Place gardée sous la planche : vignettes des pages et aide. */
   width: min(100cqw, (100cqh - 112px) * 16 / 9);
   min-width: 0;
   max-width: none;
@@ -628,7 +598,6 @@ body:has(.mbe) {
   z-index: 40;
 }
 
-/* ——— Confirmation « Recomposer » et recadrage ——— */
 .mbe-confirm {
   display: grid;
   gap: 12px;
@@ -743,7 +712,6 @@ body:has(.mbe) {
   margin-right: auto;
 }
 
-/* ——— Présenter : diaporama verrouillé ——— */
 .mbe-present-view {
   position: fixed;
   inset: 0;
@@ -825,7 +793,6 @@ body:has(.mbe) {
   }
 }
 
-/* ——— Ordinateur moyen et iPad paysage : libellés courts ——— */
 @media (max-width: 1279px) {
   .mbe .mbe-export .mbe-label,
   .mbe .mbe-status .mbe-label {
@@ -848,7 +815,6 @@ body:has(.mbe) {
   }
 }
 
-/* ——— iPad portrait et téléphone : bibliothèque en panneau bas ——— */
 @media (max-width: 1000px) {
   .mbe .mbe-body,
   .mbe.mbe-library-closed .mbe-body {
@@ -874,7 +840,6 @@ body:has(.mbe) {
   .mbe.mbe-library-closed .mbe-library-content {
     display: none;
   }
-  /* Panneau bas : le chevron pointe vers le bas (replier) ou le haut (déplier). */
   .mbe button.mbe-library-close svg {
     transform: rotate(-90deg);
   }
@@ -915,7 +880,6 @@ body:has(.mbe) {
   }
 }
 
-/* ——— Téléphone ——— */
 @media (max-width: 700px) {
   .mbe .mbe-top {
     gap: 4px;
@@ -975,7 +939,6 @@ body:has(.mbe) {
     padding: 0;
     justify-content: center;
   }
-  /* Le nom prend la place libre jusqu'à « Retirer » : l'exemple reste lisible. */
   .mbe .mbe-toolbar input.mood-color-name {
     flex: 1 1 auto;
     width: auto;
@@ -993,7 +956,6 @@ body:has(.mbe) {
   }
 }
 
-/* ——— Pages de la pièce : vignettes sous la planche ——— */
 .mbe .mbe-pages {
   justify-self: stretch;
   display: flex;
@@ -1079,7 +1041,6 @@ body:has(.mbe) {
   color: var(--error);
 }
 
-/* ——— Tout le projet : les pages des pièces ——— */
 .mbe .mbe-overview {
   display: grid;
   align-content: start;
@@ -1150,8 +1111,6 @@ body:has(.mbe) {
     height: 45px;
   }
 }
-/* Tablette et téléphone : l'aide est masquée, moins de place à garder sous
-   la planche ; sur téléphone, la planche prend toute la largeur. */
 @media (max-width: 1000px) {
   .mbe .mood-board.mbe-board {
     width: min(100cqw, (100cqh - 72px) * 16 / 9);
@@ -1172,7 +1131,6 @@ body:has(.mbe) {
   }
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
-    /* Par défaut, la planche et ses pages restent entières au-dessus. */
     height: var(--mbe-sheet, max(140px, calc(100svh - var(--nav-h) - 52px - 45px - 130px - 56.25vw)));
   }
   .mbe.mbe-library-closed .mbe-library {

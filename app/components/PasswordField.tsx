@@ -3,7 +3,6 @@ import { useT } from "../i18n/react";
 
 type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">;
 
-/** Champ mot de passe avec un bouton pour voir ce qu'on tape. */
 export function PasswordField(props: Props) {
   const [visible, setVisible] = useState(false);
   const { t } = useT();

@@ -106,7 +106,6 @@ export async function acceptOrder(
     }>(admin, orderOperations.lookup, { id: c.draftId });
     const order = draftOrder?.order;
     if (!order) return false;
-    // Persist the external identifier even if validation subsequently fails.
     await db.conversion.update({
       where: { id: c.id },
       data: {

@@ -21,16 +21,13 @@ test("« Ajouter une pièce » crée une pièce vide, sans produit", () => {
     quoteSections(s, { empty: true }).map((x) => [x.id, x.title, x.groups.length]),
     [["t1", "Terrasse", 0]],
   );
-  // Le PDF et la page client ne montrent pas une pièce vide.
   assert.equal(quoteSections(s).length, 0);
-  // La pièce vide passe la validation de l'enregistrement.
   assert.deepEqual(quoteSchema.parse(s).rooms, [{ id: "t1", title: "Terrasse" }]);
 });
 
 test("Une pièce vide qui reçoit un produit devient une pièce ordinaire", () => {
   const s = addRoom(emptyQuote(), "Terrasse", "t1");
   const filled = addLineToState(s, line, 1, { kind: "section", id: "t1" });
-  // La pièce garde sa place dans la liste (ordre de création).
   assert.deepEqual(filled.rooms, [{ id: "t1", title: "Terrasse" }]);
   const [room] = quoteSections(filled, { empty: true });
   assert.equal(room.id, "t1");
@@ -61,7 +58,6 @@ test("Les pièces gardent l'ordre de leur création, même remplies dans le dés
     quoteSections(s, { empty: true }).map((x) => x.title),
     ["Salon", "Cuisine", "Chambre"],
   );
-  // Le PDF ne montre que les pièces remplies, dans le même ordre.
   assert.deepEqual(quoteSections(s).map((x) => x.title), ["Cuisine", "Chambre"]);
 });
 

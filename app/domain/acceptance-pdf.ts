@@ -1,8 +1,6 @@
 import type { Seller } from "./seller";
 import type { PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 
-// pdf-lib n'est chargé qu'au premier PDF signé (14/12/2026) : chargé avec le
-// serveur, il allongeait chaque démarrage à froid pour une page rarement servie.
 let pdfLib: typeof import("pdf-lib") | null = null;
 const loadPdfLib = async () => (pdfLib ??= await import("pdf-lib"));
 import { lineTotal, type QuoteState } from "./quote";
@@ -10,23 +8,11 @@ import { applyChoices, type Choices } from "./proposal";
 import { SALES_TERMS_URL } from "./legal";
 import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
 
-/**
- * PDF signé : le PDF figé de la révision, suivi d'une page « Acceptation du
- * devis » qui garde la trace de l'accord du client (nom, heure, cases cochées,
- * montants). Le PDF de la révision n'est pas modifié ; la page est ajoutée à
- * chaque téléchargement, à partir de la décision enregistrée.
- */
-/**
- * Textes juridiques validés par Cyril le 12/12/2026 : conditions du bureau
- * pour son client, rétractation d'un particulier. Une acceptation plus
- * ancienne garde les textes que le client a cochés.
- */
 export const LEGAL_TEXTS_SINCE = new Date("2026-12-12T21:00:00Z");
 
 export function acceptanceTexts(
   r: Pick<AcceptanceRecord, "acceptedAt" | "seller" | "consumer" | "lang">,
 ) {
-  // Les cases telles que le client les a lues : dans la langue de sa page.
   const t = (src: string, v?: Record<string, string>) => translate(r.lang ?? "fr", src, v);
   const old = {
     terms: t("J'accepte les conditions générales de vente de Mikado Deco."),
@@ -66,9 +52,7 @@ export type AcceptanceRecord = {
   acceptedIp: string;
   termsAccepted: boolean;
   firmOrder: boolean;
-  /** Émetteur figé de la révision : ses conditions de vente sont celles acceptées. */
   seller?: Seller | null;
-  /** Client particulier (sans numéro de TVA) : texte de rétractation. */
   consumer?: boolean;
   remark: string;
   net: number;
@@ -76,21 +60,14 @@ export type AcceptanceRecord = {
   gross: number;
   architectName: string | null;
   architectSignedAt: Date | null;
-  /** Commande directe de l'architecte, sans signature du client (03/12/2026). */
   direct?: boolean;
-  /** Montant facturé par Mikado Deco, figé à la commande (JSON). */
   billing?: string | null;
-  /** Sélection acceptée, calculée depuis les choix figés (constat 31). */
   lines?: AcceptedLine[];
-  /** Date d'émission de la proposition initiale, annexée après le bon. */
   issuedAt?: Date | null;
-  /** Copie diffusée par le lien : sans IP (constat 24). */
   shared?: boolean;
-  /** Langue du client (13/12/2026) : celle de sa page d'acceptation. */
   lang?: Lang;
 };
 
-/** Montants au prix pro d'une commande directe, s'ils sont lisibles. */
 function proAmounts(raw: string | null | undefined) {
   try {
     const b = raw ? JSON.parse(raw) : null;
@@ -134,7 +111,6 @@ function wrap(font: PDFFont, size: number, text: string, width: number) {
 }
 
 export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
-  // Commande directe : l'architecte, en français. Accord du client : sa langue.
   const lang: Lang = r.direct ? "fr" : (r.lang ?? "fr");
   const tr = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   const when = (d: Date) => formatStamp(lang, d);
@@ -145,8 +121,6 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const script = await pdf.embedFont(StandardFonts.TimesRomanBoldItalic);
   const annexPages = pdf.getPageCount();
-  // Constat 31 : le bon accepté vient en tête ; la proposition initiale suit,
-  // en annexe datée. Les pages ajoutées sont ensuite déplacées devant.
   let page = pdf.addPage([595.28, 841.89]);
   const left = 56;
   const width = page.getWidth() - left * 2;
@@ -241,7 +215,6 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
       { size: 9, color: muted, gap: 10 },
     );
   const finish = async () => {
-    // Bon accepté en tête, proposition initiale ensuite.
     const added = pdf.getPages().slice(annexPages);
     for (let i = added.length - 1; i >= 0; i--) pdf.removePage(annexPages + i);
     added.forEach((p, i) => pdf.insertPage(i, p));
@@ -315,8 +288,6 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     text(tr("Remarque du client"), { font: bold, size: 11, gap: 2 });
     text(r.remark, { gap: 14 });
   }
-  // Test complet du 14/12/2026 : les deux signatures se voient sur le PDF,
-  // comme sur la carte de signature de la page.
   const signatures = () => {
     const h = 92;
     if (y - h < 90) {
@@ -351,8 +322,6 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   signatures();
 
   annex();
-  // Constat 24 : la copie diffusée par le lien ne porte pas l'IP ; la preuve
-  // technique reste en base, à l'accès de Mikado Deco et de l'architecte.
   const trace = [
     tr("Heure de l'accord : {iso} (UTC)", { iso: r.acceptedAt.toISOString() }),
     r.acceptedIp && !r.shared ? tr("Adresse IP : {ip}", { ip: r.acceptedIp }) : "",
@@ -363,12 +332,6 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   return finish();
 }
 
-/**
- * Lignes de la sélection acceptée (audit, constat 31), calculées depuis la
- * révision figée et les choix enregistrés : alternative retenue, options
- * cochées, prestations et livraison, avec SKU, quantité et TVA. C'est elle,
- * et non la composition initiale, qui fait le bon accepté.
- */
 export type AcceptedLine = {
   section: string;
   name: string;
@@ -400,7 +363,6 @@ export function acceptedLines(state: QuoteState, choices: Partial<Choices>): Acc
   return [...product, ...extras];
 }
 
-/** Dessine la sélection acceptée sur une ou plusieurs pages. */
 export function drawAcceptedLines(
   pdf: PDFDocument,
   page: PDFPage,

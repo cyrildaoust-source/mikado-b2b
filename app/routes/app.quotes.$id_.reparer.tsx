@@ -20,7 +20,6 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
   { title: pageTitle(translate(langOfMatches(matches), "Devis à réparer")) },
 ];
 
-/** Constat 70 : un devis aux données illisibles, isolé et réparable. */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);

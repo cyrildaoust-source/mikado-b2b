@@ -73,17 +73,13 @@ export async function publishQuote(
   if(state.taxPolicy !== "BE21")throw Error("Vérifiez le passage à 21 % de cet ancien devis avant de créer une nouvelle version.");
   const hasDelivery = Boolean(state.shipping.address1.trim() && state.shipping.city.trim() && state.shipping.zip.trim());
   if (!fiscalTotals(state).complete) throw Error("Vérifiez les prix avant de préparer le PDF.");
-  // Constat 66 : chaque prix du catalogue est relu côté serveur avant de figer.
   const verified = await verifyCataloguePrices(admin, state);
   if (sourceFingerprint(verified) !== sourceFingerprint(state))
     throw new PriceUnverified(
       "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis préparez le PDF.",
     );
   const seller = await documentSeller(q.ownerId);
-  // Régime de TVA du bureau relu au moment de figer : un devis enregistré avant
-  // un changement de la fiche prend le régime actuel (audit du 12/12/2026).
   const franchise = seller.kind === "firm" && seller.vatActive === false;
-  // Délai pour le client figé avec la révision, en semaines (audit du 12/12/2026).
   const leads = await quoteLeadTimes(
     admin,
     !admin && process.env.APP_DEMO_MODE === "true",
@@ -94,20 +90,16 @@ export async function publishQuote(
     state.vatFranchise === franchise && state.leadText === leadText
       ? null
       : JSON.stringify({ ...state, vatFranchise: franchise, leadText });
-  // Constat 68 : débiteur figé à la publication, d'après le compte à cet instant.
   const owner = q.ownerId
     ? await db.user.findUnique({ where: { id: q.ownerId }, select: { role: true, house: true } })
     : null;
   const debtor = owner?.role === "architect" && !owner.house ? "architect" : "direct";
-  // An offer can be issued before delivery details are known; order creation still validates Shopify taxes.
   const calculation = hasDelivery ? await previewConversion(shop, id, version, admin) : null;
   if (calculation && !calculation.matches)
     throw Error(
       "Les montants Shopify diffèrent du devis. Corrigez l’écart avant de figer.",
     );
   return db.$transaction(async (tx) => {
-    // Même verrou que l'accord du client (constat 69) : une nouvelle révision
-    // et un accord sur l'ancienne ne se croisent pas.
     await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const current = await tx.quote.findFirst({
       where: { id, shop, version, status: "draft" },
@@ -132,8 +124,6 @@ export async function publishQuote(
       where: { quoteId: id },
       _max: { publishedNumber: true },
     });
-    // Audit du 12/12 : une nouvelle révision ferme le lien de l'ancienne. Le
-    // client y lit qu'elle est remplacée ; il ne peut plus l'accepter.
     const now = new Date();
     await tx.quoteShare.updateMany({
       where: { quoteId: id, revokedAt: null, revisionId: { not: r.id } },

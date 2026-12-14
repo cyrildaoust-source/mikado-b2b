@@ -1,6 +1,3 @@
-/* Finition moodboard : passe de finition du 26/11 sur cette zone, chargée après outil.css. */
-
-/* ——— Menu Exporter : deux groupes nommés, lignes de même hauteur ——— */
 .mood-export > div {
   min-width: 280px;
   max-width: min(360px, calc(100vw - 32px));
@@ -31,7 +28,6 @@
   color: var(--ink-2);
 }
 
-/* ——— Messages ——— */
 .mood-message {
   justify-content: space-between;
 }
@@ -42,7 +38,6 @@
   text-underline-offset: 3px;
 }
 
-/* ——— Devis sans produit ——— */
 .mood-empty {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -54,7 +49,6 @@
   color: var(--ink);
 }
 
-/* ——— Onglets des pièces ——— */
 .mood-tabs button {
   max-width: 280px;
   min-height: var(--compact);
@@ -64,7 +58,6 @@
   white-space: nowrap;
 }
 
-/* ——— Colonne de photos ——— */
 .mood-palette {
   gap: 12px;
 }
@@ -130,7 +123,6 @@ button.mood-remove {
   min-height: var(--compact);
 }
 
-/* ——— Barre d'outils : une ligne de hauteur fixe, la planche ne saute plus ——— */
 .mood-toolbar {
   flex-wrap: nowrap;
   gap: 8px;
@@ -142,7 +134,6 @@ button.mood-remove {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  /* Place pour l'anneau de focus, sans couper les boutons */
   margin: -4px;
   padding: 4px;
   overflow-x: auto;
@@ -199,7 +190,6 @@ button.mood-remove {
   height: 24px;
 }
 
-/* Pastilles : la cible a la taille d'un bouton, le rond reste discret */
 .mood-toolbar button.mood-swatch {
   display: grid;
   place-items: center;
@@ -245,7 +235,6 @@ button.mood-remove {
   width: 200px;
 }
 
-/* ——— Planche ——— */
 .mood-board {
   position: relative;
 }
@@ -285,12 +274,10 @@ button.mood-remove {
     animation: none;
   }
 }
-/* Un élément minuscule (sous-titre, légende) reste attrapable */
 .mood-item {
   min-width: 24px;
   min-height: 24px;
 }
-/* Poignée : rond visible, zone de prise plus large */
 .mood-handle {
   right: -12px;
   bottom: -12px;
@@ -324,7 +311,6 @@ button.mood-remove {
   line-height: 1.5;
 }
 
-/* Libellés d'Annuler et Rétablir sur grand écran seulement */
 @media (max-width: 1279px) {
   .mood-btn-label {
     position: absolute;
@@ -340,7 +326,6 @@ button.mood-remove {
   }
 }
 
-/* Tablette en portrait et téléphone */
 @media (max-width: 1000px) {
   .mood-palette-actions {
     grid-template-columns: 1fr 1fr 2fr;
@@ -380,9 +365,6 @@ button.mood-remove {
   }
 }
 
-/* En-tête : sur téléphone, le titre garde sa hauteur naturelle (la règle
-   flex 1 1 300px de l'en-tête du devis devient une hauteur en colonne) et
-   Exporter, seul bouton, garde sa largeur. */
 .quote-header.mood-header > div:first-child {
   flex-basis: auto;
 }
@@ -399,7 +381,6 @@ button.mood-remove {
   }
 }
 
-/* Onglet au nom long : coupé proprement à droite */
 .mood-tabs button {
   min-width: 0;
 }
@@ -416,7 +397,6 @@ button.mood-remove {
   line-height: 1;
 }
 
-/* ——— Matières : onglets Photos / Matières, vignettes carrées, échantillon ——— */
 .mood-shelf-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -507,7 +487,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   }
 }
 
-/* ——— Bibliothèque de matières (page Matières et onglet du mood board) ——— */
 .mood-library {
   display: grid;
   gap: 8px;
@@ -621,11 +600,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   width: 100%;
 }
 
-/* ================================================================== */
-/* Passe du 27/11                                                      */
-/* ================================================================== */
-
-/* ——— Fil d'Ariane du mood board : une seule ligne, le nom du devis se coupe ——— */
 .mood-page .breadcrumb ol {
   flex-wrap: nowrap;
 }
@@ -644,7 +618,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   line-height: var(--compact);
 }
 
-/* ——— En-tête sur téléphone : Exporter à droite du titre, la planche remonte ——— */
 @media (max-width: 700px) {
   .quote-header.mood-header {
     flex-direction: row;
@@ -663,8 +636,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
     right: 0;
   }
 }
-/* Pastille d'état : le nom du projet se coupe au lieu de passer à la ligne
-   (la planche ne saute plus à chaque enregistrement). */
 .mood-header .status-line {
   flex-wrap: nowrap;
   min-width: 0;
@@ -679,7 +650,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   white-space: nowrap;
 }
 
-/* ——— Messages : Réessayer et Fermer côte à côte ——— */
 .mood-message > span:first-child {
   flex: 1 1 200px;
   min-width: 0;
@@ -689,7 +659,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   gap: 4px;
 }
 
-/* ——— Retirer : toujours visible, à côté d'Annuler et Rétablir ——— */
 .mood-toolbar button.mood-history.danger {
   color: var(--error);
 }
@@ -701,17 +670,14 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   margin-right: 6px;
 }
 
-/* ——— Étiquettes des photos : lisibles ——— */
 .mood-tag {
   font-size: 11px;
 }
 
-/* ——— Confirmation de suppression d'une photo ajoutée ——— */
 .mood-remove-confirm button {
   width: 100%;
 }
 
-/* ——— Matières : un groupe dont aucune vignette ne s'affiche se retire ——— */
 .mood-material-group:not(:has(li:not([hidden]))) {
   display: none;
 }
@@ -719,7 +685,6 @@ button.mood-material:focus-visible {
   outline-offset: 3px;
 }
 
-/* ——— Mot de confirmation quand la planche est hors de l'écran ——— */
 .mood-toast {
   padding-left: 16px;
 }
@@ -728,9 +693,6 @@ button.mood-material:focus-visible {
   text-underline-offset: 3px;
 }
 
-/* ================================================================== */
-/* Page Matières                                                       */
-/* ================================================================== */
 .library-page .list-card.drop-over {
   border-color: var(--brass);
   box-shadow: 0 0 0 1px var(--brass);
@@ -764,7 +726,6 @@ button.mood-material:focus-visible {
   flex: none;
 }
 
-/* Liste à vérifier avant l'envoi */
 .library-table {
   width: 100%;
   border-collapse: collapse;
@@ -856,7 +817,6 @@ button.mood-material:focus-visible {
   }
 }
 
-/* Bibliothèque : recherche à droite du titre, cartes régulières */
 .library-page .library-list-head input[type="search"] {
   flex: 0 1 320px;
   width: auto;
@@ -891,15 +851,12 @@ button.mood-material:focus-visible {
   }
 }
 
-/* Téléphone : « Disposer » tient sans faire défiler la barre. */
 @media (max-width: 700px) {
   .mood-long {
     display: none;
   }
 }
 
-/* Constat 55 : sur téléphone, une ligne pour le titre, une pour les actions ;
-   la barre d'outils passe à la ligne au lieu de cacher « Disposer ». */
 @media (max-width: 700px) {
   .quote-header.mood-header {
     flex-direction: column;
@@ -914,7 +871,6 @@ button.mood-material:focus-visible {
     justify-content: flex-start;
     width: 100%;
   }
-  /* Exporter est à gauche : le menu s'ouvre vers la droite, dans l'écran. */
   .quote-header.mood-header .mood-export > div {
     left: 0;
     right: auto;

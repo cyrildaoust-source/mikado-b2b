@@ -12,9 +12,7 @@ export function CustomerEmailAutocomplete({
   error: fieldError,
   hint,
 }: {
-  /** Erreur affichée sous le champ (Cyril, 13/12/2026). */
   error?: string;
-  /** Aide sous le champ : à quoi sert l'adresse, un exemple. */
   hint?: string;
   value: string;
   disabled: boolean;

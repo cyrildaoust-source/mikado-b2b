@@ -6,8 +6,6 @@ import { handleSignup } from "../../app/services/signup.server";
 import { setViesLookup } from "../../app/services/vies.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 
-// Audit, constat 64 : adresse connue ou inconnue, l'écran et le code HTTP sont
-// les mêmes ; seul le titulaire reçoit la marche à suivre, une fois par jour.
 process.env.SHOPIFY_APP_URL = "https://pro.example";
 const mail = () => `n-${Date.now()}-${Math.random()}@test.be`;
 function vat() {
@@ -36,7 +34,6 @@ test("inscription : même réponse pour une adresse connue et une adresse neuve"
     assert.equal(toHolder.length, 1);
     assert.match(toHolder[0].text, /déjà un accès/);
     assert.match(toHolder[0].text, /mot-de-passe-oublie/);
-    // Deuxième essai dans la journée : pas de second e-mail au titulaire.
     await handleSignup(request(known.email, "10.9.0.3"), null);
     assert.equal(sent.filter((m) => m.to.includes(known.email)).length, 1);
     assert.equal(await db.referralRequest.count({ where: { email: known.email } }), 0);
@@ -53,7 +50,6 @@ test("inscription : sans la case des conditions d'utilisation, rien n'est enregi
     headers: { origin: "https://pro.example", "x-real-ip": "10.9.0.9", "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ firstName: "Léa", lastName: "Test", profession: "architecte", firm: "Atelier", email, vat: vat(), phone: "0470 00 00 00" }),
   });
-  // L'erreur nomme son champ et renvoie les réponses (Cyril, 13/12/2026).
   const refused = await handleSignup(r, null);
   assert.ok("error" in refused);
   assert.equal(refused.error, "Cochez la case des conditions d'utilisation pour créer votre accès.");
@@ -73,7 +69,6 @@ test("inscription : profession et téléphone exigés (Cyril, 13/12/2026)", asyn
       }),
       null,
     );
-  // Erreur, champ visé et réponses gardées (Cyril, 13/12/2026).
   const refusal = async (extra: Record<string, string>) => {
     const r = await send(extra);
     assert.ok("error" in r);

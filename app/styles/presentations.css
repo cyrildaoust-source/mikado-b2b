@@ -1,12 +1,3 @@
-/*
- * Présentations PDF (Cyril, 10/12/2026) : couverture, présentation inspiration
- * et fiche de commande fournisseur. Feuille propre au rendu Chromium des PDF,
- * jamais chargée dans l'outil. Le devis commercial garde document.css.
- *
- * Ton des documents d'un bureau d'architecture : encre, papier légèrement
- * chaud derrière les photos, filets fins. Pas de bleu Mikado : le document
- * porte l'identité de l'émetteur (bureau ou Mikado Deco).
- */
 @font-face {
   font-family: MikadoInter;
   src: url(/fonts/inter-400.woff2) format("woff2");
@@ -62,9 +53,6 @@ img {
   color: var(--soft);
 }
 
-/* ------------------------------------------------------------------ */
-/* Couverture : page entière, sans marge                               */
-/* ------------------------------------------------------------------ */
 .cover {
   display: grid;
   overflow: hidden;
@@ -75,7 +63,6 @@ img {
   height: 297mm;
   grid-template-rows: 170mm 1fr;
 }
-/* Paysage : l'image en 16:9 sur toute la largeur, le texte en bandeau dessous. */
 .cover-landscape {
   width: 297mm;
   height: 210mm;
@@ -91,7 +78,6 @@ img {
   min-height: 0;
   min-width: 0;
 }
-/* Photos de produit : entières, sur fond blanc, séparées par un filet. */
 .cover-photos {
   background: var(--rule);
 }
@@ -242,9 +228,6 @@ img {
   font-size: 8pt;
 }
 
-/* ------------------------------------------------------------------ */
-/* Présentation inspiration : A4 paysage                               */
-/* ------------------------------------------------------------------ */
 .deck {
   font-size: 9pt;
   line-height: 1.4;
@@ -314,8 +297,6 @@ img {
 .deck-products.deck-after-board {
   break-before: page;
 }
-/* Grandes photos : deux fiches par ligne, photo à gauche, texte à droite ;
-   deux lignes tiennent sur une page, avec l'en-tête de la pièce. */
 .images-large .deck-products {
   grid-template-columns: repeat(2, 1fr);
   gap: 7mm 9mm;
@@ -504,9 +485,6 @@ img {
   color: var(--soft);
 }
 
-/* ------------------------------------------------------------------ */
-/* Fiche de commande fournisseur : A4 portrait                         */
-/* ------------------------------------------------------------------ */
 .sheet {
   font-size: 8.5pt;
   line-height: 1.4;

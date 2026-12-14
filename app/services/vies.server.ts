@@ -1,11 +1,5 @@
 import type { VatNumber } from "../domain/vat";
 
-/**
- * Registre européen de TVA (VIES) : dit si un numéro est actif et donne, le
- * plus souvent, le nom et l'adresse déclarés. Aucune clé n'est nécessaire.
- * « unavailable » couvre une panne ou un délai dépassé : la demande attend
- * alors Mikado Deco au lieu d'ouvrir un compte.
- */
 export type ViesResult =
   | { status: "valid"; name: string; address: string }
   | { status: "invalid" }
@@ -13,7 +7,6 @@ export type ViesResult =
 
 type Lookup = (vat: VatNumber) => Promise<ViesResult>;
 let override: Lookup | null = null;
-/** Les tests posent ici une réponse fixe. */
 export function setViesLookup(l: Lookup | null) {
   override = l;
 }

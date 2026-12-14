@@ -1,12 +1,7 @@
 import db from "../db.server";
 import { publicMessage } from "./errors.server";
 
-// Constat 80 : rendu d'un PDF réservé par révision, en base, pour que deux
-// instances ne lancent pas le même rendu ; état lisible par le navigateur.
-
-/** Bail d'un rendu : au-delà, une autre instance peut le reprendre. */
 export const RENDER_LEASE = 75_000;
-/** Attente maximale dans la file locale avant de rendre la main au navigateur. */
 export const MAX_WAIT = 8_000;
 
 export type PdfStatus = {
@@ -16,7 +11,6 @@ export type PdfStatus = {
   attempts: number;
 };
 
-/** PDF pas encore prêt : le navigateur redemande (202, Retry-After). */
 export class PdfPending extends Error {
   constructor(public status: PdfStatus) {
     super(
@@ -43,8 +37,6 @@ export async function claimRender(revisionId: number, now = new Date()) {
 }
 
 export async function releaseRender(revisionId: number, e: unknown) {
-  // L'architecte lit ce texte : une panne du moteur PDF ou de la base n'y
-  // montre que le message neutre (le détail part au journal par son nom).
   const error =
     e === null
       ? null

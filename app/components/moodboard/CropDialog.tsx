@@ -3,11 +3,6 @@ import { Modal } from "../quote/Modal";
 import { FULL_CROP, clampCrop, visibleCrop, type Crop } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
 
-/*
- * Recadrage non destructif (audit du 09/12/2026) : la photo d'origine reste
- * entière, la planche n'en montre que la partie choisie. On peut revenir à
- * la photo entière à tout moment (« Photo entière »).
- */
 const RATIOS = [
   { label: "Libre", value: 0 },
   { label: "Carré", value: 1 },
@@ -27,10 +22,8 @@ export function CropDialog({
   onClose,
 }: {
   src: string;
-  /** Largeur / hauteur de la photo d'origine. */
   source: number;
   crop?: Crop;
-  /** Échantillon : le cadre ne change pas, le recadrage garde ses proportions. */
   frame?: number;
   onApply: (c: Crop) => void;
   onClose: () => void;
@@ -41,7 +34,6 @@ export function CropDialog({
   const drag = useRef<Drag | null>(null);
   const area = useRef<HTMLDivElement>(null);
 
-  /** Recadrage aux proportions voulues (largeur / hauteur à l'écran), centré. */
   const fit = (r: number, from: Crop = c): Crop => {
     if (!r) return from;
     const cx = from.x + from.w / 2,
@@ -73,13 +65,11 @@ export function CropDialog({
     }
     const left = d.mode === "nw" || d.mode === "sw",
       top = d.mode === "nw" || d.mode === "ne";
-    // Coin opposé fixe.
     const ax = left ? s.x + s.w : s.x,
       ay = top ? s.y + s.h : s.y;
     let w = Math.min(left ? ax : 1 - ax, Math.max(0.05, s.w + (left ? -dx : dx))),
       h = Math.min(top ? ay : 1 - ay, Math.max(0.05, s.h + (top ? -dy : dy)));
     if (ratio) {
-      // Proportions imposées : la largeur mène, la hauteur suit (bornée à la photo).
       h = (w * source) / ratio;
       const maxH = top ? ay : 1 - ay;
       if (h > maxH) {

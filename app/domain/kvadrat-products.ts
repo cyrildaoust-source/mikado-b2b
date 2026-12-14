@@ -1,9 +1,3 @@
-/*
- * Tissus Kvadrat importés dans la bibliothèque de Mikado Deco (accord de
- * Cyril, partenaire Kvadrat, 26/11/2026). Numéro de produit kvadrat.dk et nom
- * de la collection, relevés sur les fiches publiques le 26/11/2026. Seuls ces
- * produits peuvent être importés.
- */
 export const KVADRAT_PRODUCTS: { number: string; name: string }[] = [
   { number: "1000", name: "Hallingdal 65" },
   { number: "2968", name: "Remix 3" },
@@ -20,7 +14,6 @@ export const KVADRAT_PRODUCTS: { number: string; name: string }[] = [
   { number: "13031", name: "Arda" },
   { number: "600699", name: "Nara" },
   { number: "600751", name: "Ecriture" },
-  // Ajouts du 26/11/2026 (Cyril : « un maximum de tissus »).
   { number: "2959", name: "Molly 2" },
   { number: "1221", name: "Canvas 2" },
   { number: "1110", name: "Tonus 4" },
@@ -37,7 +30,6 @@ export const KVADRAT_PRODUCTS: { number: string; name: string }[] = [
   { number: "1070", name: "Technicolour" },
   { number: "1082", name: "Twisted Flower" },
   { number: "8097", name: "Sabi" },
-  // Rideaux
   { number: "7109", name: "Two" },
   { number: "5801", name: "Air 4" },
   { number: "5533", name: "Tonight" },

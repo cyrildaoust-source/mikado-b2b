@@ -1,9 +1,3 @@
-// Profession et pratique des architectes (Cyril, 13/12/2026) : la profession
-// se demande à l'inscription, le reste dans un questionnaire après le premier
-// accès, modifiable dans « Ma pratique » et lu par Mikado Deco dans « Accès ».
-// Les listes sont ici, une seule fois : le formulaire, l'enregistrement et
-// l'affichage côté équipe s'en servent tous.
-
 export type Choice = readonly [code: string, label: string];
 
 export const PROFESSIONS = [
@@ -85,7 +79,6 @@ export const SOURCES = [
   ["autre", "Autre"],
 ] as const satisfies readonly Choice[];
 
-/** Les questions à choix, dans l'ordre de la page. */
 export const PRACTICE_QUESTIONS = {
   teamSize: { short: "Équipe", label: "Votre équipe", choices: TEAM_SIZES, multiple: false },
   projectTypes: { short: "Projets", label: "Vos projets", choices: PROJECT_TYPES, multiple: true },
@@ -171,10 +164,6 @@ export class PracticeError extends Error {
   }
 }
 
-/**
- * Profession donnée à l'inscription ou dans « Ma pratique ». « Autre » exige
- * de préciser ; une valeur inconnue est refusée.
- */
 export function readProfession(code: unknown, other: unknown, required = true) {
   const profession = text(code, 40);
   const professionOther = profession === "autre" ? text(other, 80) : "";
@@ -196,13 +185,11 @@ export function readProfession(code: unknown, other: unknown, required = true) {
   return { profession, professionOther };
 }
 
-/** « Architecte d'intérieur », ou ce que la personne a écrit pour « Autre ». */
 export function professionLabel(code: string, other = "") {
   if (code === "autre") return other ? other : "Autre profession";
   return labelOf(PROFESSIONS, code);
 }
 
-/** Pseudo Instagram : « @studio.x », depuis « studio.x », « @studio.x » ou l'adresse du profil. */
 export function normalizeInstagram(raw: unknown) {
   const v = text(raw, 120);
   if (!v) return "";
@@ -216,16 +203,11 @@ export function normalizeInstagram(raw: unknown) {
   return `@${handle}`;
 }
 
-/** Vrai si le lien donné à l'inscription est un compte Instagram plutôt qu'un site. */
 export function isInstagram(raw: string) {
   const v = raw.trim();
   return /instagram\.com\//i.test(v) || /^@[A-Za-z0-9._]+$/.test(v);
 }
 
-/**
- * Lit le questionnaire envoyé (FormData) : les cases inconnues sont ignorées,
- * rien n'est obligatoire sauf la profession.
- */
 export function readPractice(form: {
   get(k: string): unknown;
   getAll(k: string): unknown[];
@@ -258,7 +240,6 @@ export function readPractice(form: {
   };
 }
 
-/** Questions répondues, sur le total : « 6 sur 9 ». La profession compte. */
 export function practiceProgress(p: Practice) {
   const keys = Object.keys(PRACTICE_QUESTIONS) as PracticeKey[];
   const answered = keys.filter((k) => {
@@ -268,10 +249,6 @@ export function practiceProgress(p: Practice) {
   return { answered: answered + (p.profession ? 1 : 0), total: keys.length + 1 };
 }
 
-/**
- * Résumé pour Mikado Deco (« Accès », demandes) : une ligne par réponse
- * donnée, libellés en clair. Les questions sans réponse ne s'affichent pas.
- */
 export function practiceSummary(p: Practice): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
   if (p.profession)

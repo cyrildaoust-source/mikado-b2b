@@ -8,12 +8,6 @@ import { FERMOB_IMAGE, fermobSwatch } from "../domain/fermob-colours";
 import { kvadratSwatches } from "../services/kvadrat.server";
 import { KVADRAT_IMAGE } from "../domain/kvadrat-colours";
 
-// Vignette d'un échantillon (13/12/2026). Vitra : la photo de l'échantillon
-// dans sa bibliothèque couleurs et matières, jamais un meuble (Cyril). Autres
-// marques, tissus et tapis : la photo Shopify de la couleur, lue sur les
-// fiches du modèle. Kvadrat : l'image de la couleur sur kvadrat.dk. Chargée
-// image par image, à l'affichage.
-
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user) return new Response(null, { status: 403 });

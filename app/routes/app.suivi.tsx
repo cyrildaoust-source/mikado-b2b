@@ -10,8 +10,6 @@ import {
   setSchedule,
 } from "../services/orders.server";
 
-// Suivi des commandes : Mikado Deco coche ce qui est commandé et arrivé chez
-// chaque marque, puis la livraison du projet. L'architecte et le client lisent.
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);

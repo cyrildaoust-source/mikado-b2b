@@ -1,4 +1,3 @@
-// Enforce the limit while reading, including requests without Content-Length.
 export async function readForm(request:Request){
  const limit=1_000_000,reader=request.body?.getReader();
  if(!reader)return new FormData();

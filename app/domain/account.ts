@@ -1,7 +1,3 @@
-// Espace compte (Cyril, 03/12/2026) : « ce qu'il se passe » sur les devis
-// d'un compte, en une seule liste datée. Fonctions pures : le service lit la
-// base, ce module trie et rédige.
-
 export type FeedKind =
   | "sent"
   | "viewed"
@@ -16,7 +12,6 @@ export type FeedKind =
   | "arrived"
   | "delivered";
 
-/** Qui a fait le pas : le client, l'architecte ou Mikado Deco. */
 export type FeedActor = "client" | "vous" | "mikado";
 export const isFeedActor = (v: unknown): v is FeedActor => v === "client" || v === "vous" || v === "mikado";
 export const FEED_ACTOR: Record<FeedKind, FeedActor> = {
@@ -54,13 +49,11 @@ export type FeedQuote = {
   feedbacks: { createdAt: Date; name: string }[];
   decisions: {
     acceptedAt: Date;
-    /** Commande directe de l'architecte, sans signature du client. */
     direct?: boolean;
     clientFirstName: string;
     clientLastName: string;
     architectSignedAt: Date | null;
     invoicedAt: Date | null;
-    /** Constat 60 : règlement, avoir et crédit de parrainage du dossier. */
     paidAt?: Date | null;
     creditedAt?: Date | null;
     creditedMerchandise?: number;
@@ -80,7 +73,6 @@ export type FeedQuote = {
 const who = (first: string, last: string, fallback: string) =>
   `${first} ${last}`.trim() || fallback;
 
-/** Tous les événements des devis depuis `since`, du plus récent au plus ancien. */
 export function feedEvents(quotes: FeedQuote[], since: Date) {
   const out: FeedEvent[] = [];
   for (const q of quotes) {
@@ -96,7 +88,6 @@ export function feedEvents(quotes: FeedQuote[], since: Date) {
         });
     };
     const client = q.customer.trim() || "Le client";
-    // Constat 60 : règlement, avoir et crédit, reliés au dossier.
     const settle = (d: FeedQuote["decisions"][number]) => {
       push(d.paidAt ?? null, "paid", "Facture réglée, notée par Mikado Deco");
       if (d.creditedMerchandise)
@@ -126,7 +117,6 @@ export function feedEvents(quotes: FeedQuote[], since: Date) {
           ? `Version R${r.publishedNumber} envoyée à ${client}`
           : `Devis envoyé à ${client}`,
       );
-    // Une seule ouverture par lien : la première.
     for (const s of q.shares)
       push(
         s.firstViewedAt,
@@ -169,7 +159,6 @@ export function feedEvents(quotes: FeedQuote[], since: Date) {
     }
     push(q.deliveredAt, "delivered", `Livré à ${client}`);
   }
-  // Ordre stable : date, puis dossier, puis type, pour une pagination sans saut.
   out.sort(
     (a, b) =>
       (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) ||
@@ -180,7 +169,6 @@ export function feedEvents(quotes: FeedQuote[], since: Date) {
   return out;
 }
 
-/** Les 30 premiers événements (première page). */
 export function accountFeed(
   quotes: FeedQuote[],
   since: Date,
@@ -191,7 +179,6 @@ export function accountFeed(
 
 export const FEED_PAGE = 30;
 
-/** Une page du journal, numérotée à partir de 1, avec le total sur la période. */
 export function feedPage(events: FeedEvent[], page: number, size = FEED_PAGE) {
   const pages = Math.max(1, Math.ceil(events.length / size));
   const p = Math.min(Math.max(1, Math.floor(page) || 1), pages);
@@ -208,7 +195,6 @@ const euros = (cents: number) =>
     cents / 100,
   );
 
-/** Événements rangés par jour de Bruxelles, dans l'ordre reçu. */
 export function byDay(events: FeedEvent[], tz = "Europe/Brussels") {
   const key = new Intl.DateTimeFormat("en-CA", { timeZone: tz });
   const days: { day: string; events: FeedEvent[] }[] = [];
@@ -221,7 +207,6 @@ export function byDay(events: FeedEvent[], tz = "Europe/Brussels") {
   return days;
 }
 
-/** Initiales d'un nom de compte : « Atelier Lune » donne « AL ». */
 export function initials(name: string) {
   const words = name
     .replace(/[^\p{L}\p{N} ]/gu, " ")

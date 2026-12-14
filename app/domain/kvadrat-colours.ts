@@ -1,18 +1,7 @@
 import { norm } from "./sample-stock";
 
-/*
- * Vignettes Kvadrat (13/12/2026). Chaque collection a sa page sur kvadrat.dk ;
- * la page porte, pour chaque couleur, l'image « Colour setting image » de
- * l'échantillon, servie par le redimensionneur d'images de Kvadrat. Cyril,
- * 13/12/2026 : la vignette montre le tissu lui-même, pas un meuble.
- */
-
 const SITE = "https://www.kvadrat.dk/en/products/upholstery/";
 
-/**
- * Collection telle que nos fiches la nomment → pages kvadrat.dk, dernière
- * édition d'abord. Une couleur se cherche page après page.
- */
 export const KVADRAT_PAGES: Record<string, string | string[]> = {
   atlas: "1310-atlas",
   canvas: "1221-canvas-2",
@@ -42,7 +31,6 @@ export const KVADRAT_PAGES: Record<string, string | string[]> = {
 export const KVADRAT_IMAGE =
   /^https:\/\/kvadrat-imageresizer\.azureedge\.net\/iri\/[A-F0-9-]{20,40}\?width=240&height=240&mode=crop&scale=both&format=webp$/;
 
-/** Pages kvadrat.dk d'une collection ; vide si elle n'est pas relevée. */
 export function kvadratPages(collection: string): string[] {
   const slugs = KVADRAT_PAGES[norm(collection)] ?? [];
   return (Array.isArray(slugs) ? slugs : [slugs]).map((s) => SITE + s);

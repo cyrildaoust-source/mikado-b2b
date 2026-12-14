@@ -28,7 +28,6 @@ function state(): QuoteState {
   const s = emptyQuote();
   s.project = "Maison test";
   s.client = "Anne Dupont";
-  // Conditions essentielles fixées : l'offre peut être acceptée ferme (constat 29).
   Object.assign(s, { payment: "full", terms: "Comptant à la commande", delivery: "Livraison sous 6 semaines",
     shipping: { ...s.shipping, address1: "Rue Haute 1", city: "Bruxelles", zip: "1000" },
     access: { floor: "3e", lift: "no", hoist: "yes", parking: "Zone de livraison", hours: "", notes: "" } });
@@ -40,7 +39,6 @@ function state(): QuoteState {
   ];
   s.extras = [
     { ...line("opt", 20000, { vendor: "Kvadrat" }), selected: false, parent: "g" },
-    // Prestation : jamais commandée chez une marque.
     { ...line("pose", 30000), selected: true },
   ];
   return s;
@@ -74,7 +72,6 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
     message: "Le tissu existe-t-il en vert ?",
     choices: JSON.stringify({ groups: { g: "b" }, options: { opt: true } }),
   });
-  // Rien n'est accepté.
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
   assert.equal(mails.length, 1);
   assert.deepEqual(mails[0].to, [u.email]);
@@ -82,7 +79,6 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
   assert.match(mails[0].text, /Préfère b à a/);
   assert.match(mails[0].text, /Ajoute l'option opt/);
 
-  // Le mot est facultatif quand le client change ses choix (Cyril, 05/12/2026).
   await sendFeedback(token, {
     name: "Anne",
     message: "",
@@ -99,7 +95,6 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
   const share = await db.quoteShare.findFirstOrThrow({ where: { quoteId: q.id } });
   assert.equal((await feedbackForShare(share.id))?.name, "Anne");
 
-  // L'architecte reprend ses choix dans le devis en cours.
   await assert.rejects(() => applyFeedback("autre.local", q.id, 1, fb.id), /introuvable/);
   const v = await applyFeedback(shop, q.id, 1, fb.id);
   const saved = JSON.parse((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).state);
@@ -112,7 +107,6 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
 test("commandes par marque : après contresignature, cochées et suivies jusqu'à la livraison", async () => {
   setMailTransport(async () => ({ sent: true as const, id: "x" }));
   const { u, q, token } = await setup();
-  // Pas de commande avant la contresignature.
   assert.equal((await loadOrders(shop, null, { quoteId: q.id })).projects.length, 0);
   await acceptProposal(token, {
     firstName: "Anne", lastName: "Dupont", terms: "on", firm: "on", remark: "",
@@ -122,7 +116,6 @@ test("commandes par marque : après contresignature, cochées et suivies jusqu'�
   await signDecision(shop, q.id, { id: u.id, role: "architect", name: u.name }, { name: "Archi", confirm: "on", seal: (await signPreview(shop, q.id, { id: u.id, role: "architect", name: u.name }))?.seal ?? "" });
 
   let [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
-  // Choix du client : a (Vitra), c ×2 (Vitra), option (Kvadrat) ; ni b ni la pose.
   assert.deepEqual(p.brands.map((b) => b.vendor), ["Vitra", "Kvadrat"]);
   assert.deepEqual(p.brands[0].lines.map((l) => `${l.qty}×${l.name}`), ["1×a", "2×c"]);
   assert.equal(p.progress.step, "todo");
@@ -132,12 +125,10 @@ test("commandes par marque : après contresignature, cochées et suivies jusqu'�
   [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
   assert.equal(p.brands[0].reference, "PO-12");
   assert.equal(p.progress.step, "partial");
-  // Cocher « arrivé » vaut commande passée.
   await setBrandStep(shop, q.id, "Kvadrat", "arrived", true);
   await setBrandStep(shop, q.id, "Vitra", "arrived", true);
   [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
   assert.equal(p.progress.step, "arrived");
-  // Décocher la commande efface l'arrivée.
   await setBrandStep(shop, q.id, "Vitra", "ordered", false);
   [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
   assert.equal(p.brands[0].orderedAt, null);
@@ -149,10 +140,8 @@ test("commandes par marque : après contresignature, cochées et suivies jusqu'�
   [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
   assert.equal(p.progress.step, "delivered");
   assert.ok(p.deliveredAt);
-  // L'architecte ne voit que ses projets.
   assert.equal((await loadOrders(shop, null, { owner: u.id })).projects.length, 1);
   assert.equal((await loadOrders(shop, null, { owner: 999999 })).projects.length, 0);
-  // Après acceptation, plus de retour sans accepter.
   await assert.rejects(
     () => sendFeedback(token, { name: "Anne", message: "Merci", choices: "{}" }),
     /déjà été acceptée/,
@@ -167,8 +156,6 @@ test("compte boutique : devis facturé au client, sans classe ; grille des mati�
     (await listClasses()).map((k) => `${k.name} ${k.discount}`),
     ["Lin 10", "Chêne 12", "Travertin 14", "Laiton 17", "Marbre 20"],
   );
-  // Compte boutique dès la publication : le débiteur est figé à ce moment-là
-  // (constat 68 ; avant, le type était lu à la contresignature).
   const { u, q, token } = await setup(true);
   assert.equal(await architectStatus(shop, u.id), null);
   await acceptProposal(token, {
@@ -192,8 +179,6 @@ async function signed() {
   return { u, q };
 }
 
-// Audit, constats 36 et 72 : réception partielle par ligne, délai révisé avec
-// cause et avis à l'architecte ; livraison revérifiée, motif exigé et journalisé.
 test("réception partielle, délai révisé, livraison revérifiée", async () => {
   const { setReceived, setSchedule } = await import("../../app/services/orders.server");
   const sent: Mail[] = [];
@@ -204,15 +189,12 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
     let [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
     const c = p.brands[0].lines.find((l) => l.name === "c")!;
     assert.equal(c.qty, 2);
-    // Constat 37 : l'accès de la version acceptée suit la commande.
     assert.deepEqual(p.access, ["Étage : 3e", "Ascenseur : non", "Monte-meubles : nécessaire", "Stationnement : Zone de livraison"]);
-    // Une chaise sur deux : partiel, pas arrivé.
     assert.equal(await setReceived(shop, q.id, "Vitra", c.key, 1), true);
     assert.equal(await setReceived(shop, q.id, "Vitra", "inconnue#0", 1), false);
     [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
     assert.equal(p.brands[0].lines.find((l) => l.key === c.key)!.received, 1);
     assert.equal(p.brands[0].arrivedAt, null);
-    // Au-delà de la quantité : borné.
     await setReceived(shop, q.id, "Vitra", c.key, 99);
     const a = p.brands[0].lines.find((l) => l.name === "a")!;
     await setReceived(shop, q.id, "Vitra", a.key, 1);
@@ -222,7 +204,6 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
     [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
     assert.equal(p.brands[0].arrivedAt, null, "réception corrigée : plus arrivé");
 
-    // Délai : annoncé, puis révisé plus tard sans cause refusé, avec cause accepté et notifié.
     await setSchedule(shop, q.id, "Vitra", { expected: "2027-02-01" });
     await assert.rejects(() => setSchedule(shop, q.id, "Vitra", { revised: "2027-02-20", cause: "" }), /cause/);
     await setSchedule(shop, q.id, "Vitra", { revised: "2027-02-20", cause: "Rupture chez la marque" });
@@ -234,7 +215,6 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
     assert.deepEqual(delay[0].to, [u.email]);
     assert.match(delay[0].text, /Rupture chez la marque/);
 
-    // Constat 72 : livraison alors que Vitra et Kvadrat ne sont pas arrivés.
     await assert.rejects(() => setDelivered(shop, q.id, true), /Pas encore arrivé chez Mikado Deco : Vitra, Kvadrat/);
     assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).deliveredAt, null);
     assert.equal(await setDelivered(shop, q.id, true, new Date(), { reason: "Livraison en deux fois, accord du client", actor: "user:1" }), true);
@@ -247,8 +227,6 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
   }
 });
 
-// Audit, constat 76 : une commande ancienne non livrée reste visible derrière
-// plus de cent livraisons récentes ; le total des livrés est compté sur l'ensemble.
 test("plafond : commande ancienne visible, livrés comptés sur l'ensemble", async () => {
   const { DELIVERED_SHOWN } = await import("../../app/services/orders.server");
   const local = `cap-${Date.now()}.local`;
@@ -270,8 +248,6 @@ test("plafond : commande ancienne visible, livrés comptés sur l'ensemble", asy
   assert.equal(o.projects.filter((p) => p.deliveredAt).length, DELIVERED_SHOWN);
 });
 
-// Constat 37 : après l'accord, un étage ou un supplément changé passe par une
-// nouvelle version ; le devis accepté ne s'enregistre pas en place.
 test("accès changé après accord : pas d'écriture en place", async () => {
   const { q } = await signed();
   const cur = await db.quote.findUniqueOrThrow({ where: { id: q.id } });

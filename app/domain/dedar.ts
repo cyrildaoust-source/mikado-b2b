@@ -1,21 +1,11 @@
-/*
- * Tissus Dedar (dedar.com) : coloris lus sur la fiche publique d'un produit.
- * Chaque coloris y est une vignette « bc-swatch » de cdn.dedar.com dont le
- * texte alternatif donne le nom et le numéro (« Acacia 012 »). Import voulu
- * par Cyril le 26/11/2026 (« un maximum de tissus »).
- */
-
 export const DEDAR_SITE = "https://dedar.com";
 export const DEDAR_SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
 export type DedarSwatch = {
   colour: string;
   name: string;
-  /** Vignette 150 px (bc-swatch). */
   src: string;
-  /** Photo du coloris en grand (bc-variant), quand la fiche en donne une. */
   image?: string;
-  /** Nom de teinte donné par Dedar (« rose indien »). */
   tint?: string;
 };
 
@@ -27,7 +17,6 @@ const decode = (s: string) =>
     .replace(/&#x27;/g, "'")
     .trim();
 
-/** Vignettes de coloris d'une fiche : une par fichier, dans l'ordre de la page. */
 export function dedarSwatches(html: string): DedarSwatch[] {
   const out: DedarSwatch[] = [];
   const seen = new Set<string>();
@@ -44,7 +33,6 @@ export function dedarSwatches(html: string): DedarSwatch[] {
   return out;
 }
 
-/** Nom de la collection : le nom le plus fréquent des vignettes, sinon le titre tiré du slug. */
 export function dedarCollection(swatches: DedarSwatch[], slug: string) {
   const counts = new Map<string, number>();
   for (const s of swatches) counts.set(s.name, (counts.get(s.name) || 0) + 1);
@@ -52,21 +40,18 @@ export function dedarCollection(swatches: DedarSwatch[], slug: string) {
   return best || slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
-/** Fiches produit listées par le plan du site (products.xml). */
 export function dedarProductSlugs(xml: string) {
   const slugs = new Set<string>();
   for (const m of xml.matchAll(/<loc>https:\/\/dedar\.com\/products\/([a-z0-9-]+)\/?<\/loc>/g)) slugs.add(m[1]);
   return [...slugs];
 }
 
-// ——— Données Nuxt de la page (__NUXT_DATA__) ———
 // La page n'affiche que quelques vignettes ; les autres coloris sont dans la
 // charge utile Nuxt, un tableau aplati où chaque valeur renvoie aux autres par
 // leur indice (format « devalue »).
 
 const TAGS = new Set(["Reactive", "ShallowReactive", "Ref", "ShallowRef", "NuxtError", "EmptyRef", "EmptyShallowRef"]);
 
-/** Reconstruit l'arbre d'une charge devalue. Les cycles sont coupés. */
 export function unflattenPayload(flat: unknown[]): unknown {
   const memo = new Map<number, unknown>();
   const busy = new Set<number>();
@@ -101,7 +86,6 @@ const CODE_KEYS = /^(code|colou?r|colou?r_?code|colou?rway|variant_?code|number|
 type Node = Record<string, unknown>;
 const isObj = (v: unknown): v is Node => !!v && typeof v === "object" && !Array.isArray(v);
 
-/** Nom et numéro portés directement par un objet (« Acacia 012 », ou un champ code). */
 function labelOf(o: Node): { name: string; colour: string } | null {
   let name = "";
   let colour = "";
@@ -116,7 +100,6 @@ function labelOf(o: Node): { name: string; colour: string } | null {
   return colour ? { name, colour } : null;
 }
 
-/** Coloris trouvés dans la charge Nuxt : chaque vignette prend le nom du plus proche objet parent qui en porte un. */
 export function dedarPayloadSwatches(html: string): DedarSwatch[] {
   const script = html.match(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
   if (!script) return [];
@@ -153,17 +136,14 @@ export function dedarPayloadSwatches(html: string): DedarSwatch[] {
   return out;
 }
 
-/** Vignettes de la page puis celles de la charge Nuxt, sans doublon de fichier ni de numéro. */
 export function dedarAllSwatches(html: string, slug = ""): DedarSwatch[] {
   const variants = slug ? dedarVariants(html, slug) : [];
   if (variants.length) {
-    // Les vignettes de la page que la charge n'aurait pas complètent la liste.
     const codes = new Set(variants.map((v) => v.colour));
     return [...variants, ...dedarSwatches(html).filter((s) => !codes.has(s.colour))];
   }
   const out = dedarSwatches(html);
   const extra = dedarPayloadSwatches(html);
-  // Les fiches liées (« vous aimerez aussi ») sont aussi dans la charge : on ne garde que la collection de la page.
   const name = dedarCollection(out.length ? out : extra, "").toLowerCase();
   const files = new Set(out.map((s) => s.src));
   const codes = new Set(out.map((s) => s.colour));
@@ -177,7 +157,6 @@ export function dedarAllSwatches(html: string, slug = ""): DedarSwatch[] {
   return out;
 }
 
-/** Diagnostic : la chaîne de parents d'une vignette, valeurs simples seulement. */
 export function dedarPayloadTrace(html: string, id: string) {
   const script = html.match(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
   if (!script) return null;
@@ -204,7 +183,6 @@ export function dedarPayloadTrace(html: string, id: string) {
 
 const VARIANT_URL = /^https:\/\/cdn\.dedar\.com\/bc-variant-\d+-[a-f0-9]+\.(?:jpe?g|png|webp)/i;
 
-/** Toutes les chaînes d'un sous-arbre (profondeur bornée). */
 function strings(v: unknown, out: string[] = [], depth = 0, seen = new Set<unknown>()): string[] {
   if (typeof v === "string") out.push(v);
   else if (v && typeof v === "object" && depth < 6 && !seen.has(v)) {
@@ -214,11 +192,6 @@ function strings(v: unknown, out: string[] = [], depth = 0, seen = new Set<unkno
   return out;
 }
 
-/**
- * Coloris de la fiche d'après la charge Nuxt : chaque variante du produit dont
- * le slug est celui de la page porte un code (« 012 »), une teinte, une
- * vignette et des photos en grand.
- */
 export function dedarVariants(html: string, slug: string): DedarSwatch[] {
   const script = html.match(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
   if (!script) return [];

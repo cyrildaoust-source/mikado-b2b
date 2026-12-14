@@ -1,7 +1,6 @@
 /*
  * Designers Guild (designersguild.com) : la page /fabric (et /wallpaper)
  * liste tout le catalogue en cartes « nom du coloris + référence FDG3301/03 ».
- * Import voulu par Cyril le 26/11/2026 (« un maximum de tissus »).
  */
 
 export const DG_SITE = "https://www.designersguild.com";
@@ -22,7 +21,6 @@ const decode = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** Cartes de la page catalogue. */
 export function dgCards(html: string): DgCard[] {
   const out: DgCard[] = [];
   for (const li of html.split(/<li class="card"/).slice(1)) {
@@ -51,7 +49,6 @@ export function dgColours(cards: DgCard[]): DgColour[] {
     let n = Math.min(...words.map((w) => w.length));
     if (group.length === 1) n = Math.max(1, words[0].length - 1);
     else while (n > 0 && !words.every((w) => w.slice(0, n).join(" ") === words[0].slice(0, n).join(" "))) n--;
-    // Au moins un mot pour la teinte.
     for (const [i, c] of group.entries()) {
       const k = Math.min(Math.max(n, 1), words[i].length - 1) || words[i].length;
       const collection = words[i].slice(0, k).join(" ");

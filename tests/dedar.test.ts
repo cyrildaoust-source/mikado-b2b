@@ -25,7 +25,6 @@ test("Dedar : fiches du plan du site", () => {
 
 test("Dedar : coloris cachés dans la charge Nuxt", async () => {
   const { dedarAllSwatches, unflattenPayload } = await import("../app/domain/dedar");
-  // Racine → { variants: [v1, v2, v3], related: [r1] } ; chaque variante → { name, image: { url } }.
   const flat = [
     ["ShallowReactive", 1],
     { variants: 2, related: 12 },

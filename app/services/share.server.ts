@@ -7,25 +7,13 @@ import type { Seller } from "../domain/seller";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { officeOwnerId } from "./office.server";
 
-/**
- * Lien en ligne d'un devis. Le jeton (32 octets aléatoires) n'est jamais
- * enregistré : la base garde son empreinte SHA-256. Un seul lien actif par
- * devis ; en créer un nouveau retire l'ancien. Le lien montre toujours la même
- * révision figée, donc les mêmes prix, alternatives et options comprises.
- */
 export const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
-/** Un devis vaut un mois au plus après son émission (Cyril, 26/11/2026). */
 export const SHARE_MAX_DAYS = 31;
 
-/**
- * Fin du jour de validité imprimé, 23 h 59 heure de Bruxelles, jamais au-delà
- * du même jour le mois suivant l'émission (constat 30 : une seule échéance,
- * la même pour le PDF, le lien et le serveur).
- */
 export function shareExpiry(validity: string, issuedAt: Date, now = new Date()) {
   const capDay = validityFrom(issuedAt);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(validity) && validity < capDay ? validity : capDay;
@@ -42,10 +30,6 @@ export async function createShare(
   quoteId: number,
   version: number,
   userId: number | null,
-  /**
-   * false : refuser si un lien encore valable existe (l'écran demande d'abord
-   * de confirmer le remplacement, constat 21). Omis : remplacer sans question.
-   */
   replace?: boolean,
 ) {
   await requireVerifiedIdentity(userId);
@@ -102,7 +86,6 @@ export async function createShare(
 export async function revokeShares(shop: string, quoteId: number) {
   const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
   if (!q) throw Error("Devis introuvable.");
-  // Constat 69 : même verrou que l'accord du client.
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${quoteId} FOR UPDATE`;
     await tx.quoteShare.updateMany({
@@ -112,7 +95,6 @@ export async function revokeShares(shop: string, quoteId: number) {
   });
 }
 
-/** Note le premier « Copier le lien » du lien actif (constat 21). */
 export async function markShareCopied(shop: string, quoteId: number) {
   const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
   if (!q) throw Error("Devis introuvable.");
@@ -122,7 +104,6 @@ export async function markShareCopied(shop: string, quoteId: number) {
   });
 }
 
-/** Lien actif d'un devis, pour l'écran de l'architecte (sans le jeton). */
 export async function activeShare(quoteId: number) {
   const include = { revision: { select: { version: true, publishedNumber: true } } };
   const s =
@@ -131,8 +112,6 @@ export async function activeShare(quoteId: number) {
       orderBy: { createdAt: "desc" },
       include,
     })) ??
-    // Audit du 12/12 : sans lien actif, le dernier lien fermé par une nouvelle
-    // révision, pour dire à l'architecte que son client ne peut plus l'accepter.
     (await db.quoteShare.findFirst({
       where: { quoteId },
       orderBy: { createdAt: "desc" },
@@ -140,7 +119,6 @@ export async function activeShare(quoteId: number) {
     }));
   if (!s || (s.revokedAt && !s.replacedAt)) return null;
   return {
-    /** Fermé par une révision plus récente : le client y lit qu'elle est remplacée. */
     replaced: !!s.revokedAt,
     createdAt: s.createdAt.toISOString(),
     expiresAt: s.expiresAt.toISOString(),
@@ -155,11 +133,6 @@ export async function activeShare(quoteId: number) {
 }
 export type ActiveShare = NonNullable<Awaited<ReturnType<typeof activeShare>>>;
 
-/**
- * Révision derrière un lien, ou null si le lien est inconnu, retiré, expiré, ou
- * si le devis n'est plus ouvert. Les causes ne sont pas distinguées pour un
- * jeton inconnu ; un lien connu mais clos le dit au client.
- */
 export async function resolveShare(token: string, count = true) {
   if (!TOKEN.test(token)) return { status: "unknown" as const };
   const s = await db.quoteShare.findUnique({
@@ -217,11 +190,6 @@ export async function resolveShare(token: string, count = true) {
   };
 }
 
-/**
- * Ce qu'un lien remplacé dit au client (audit du 12/12) : la révision qu'il
- * montrait et la plus récente figée depuis. Jamais le nouveau lien lui-même :
- * l'architecte choisit à qui il l'envoie.
- */
 async function replacement(quoteId: number, shown: number | null) {
   const last = await db.revision.aggregate({
     where: { quoteId },
@@ -234,7 +202,6 @@ async function replacement(quoteId: number, shown: number | null) {
   };
 }
 
-/** PDF de la révision derrière un lien ouvert, sans compter de visite. */
 export async function sharePdf(token: string) {
   if (!TOKEN.test(token)) return null;
   const s = await db.quoteShare.findUnique({
@@ -249,7 +216,6 @@ export async function sharePdf(token: string) {
   if (!s || s.revokedAt || s.expiresAt <= new Date() || ["deleted", "archived"].includes(s.quote.status))
     return null;
   if (!s.revision.pdf) return null;
-  // Après l'acceptation, le client télécharge le PDF signé.
   return (
     (await clientSignedPdf(s.quote, s.revision)) ?? {
       bytes: Buffer.from(s.revision.pdf),
@@ -261,10 +227,6 @@ export async function sharePdf(token: string) {
 const number = (q: { id: number; number: string | null; createdAt: Date }) =>
   q.number || reference(q.id, q.createdAt);
 
-/**
- * Exemplaire signé remis au client (lien et reçu par e-mail) : sans IP ni
- * agent (constat 24). Null sans accord en cours sur cette révision.
- */
 export async function clientSignedPdf(
   quote: { id: number; number: string | null; createdAt: Date },
   revision: { id: number; pdf: Uint8Array | null; publishedNumber: number | null },
@@ -286,10 +248,6 @@ export async function clientSignedPdf(
   };
 }
 
-/**
- * Conditions générales de vente du bureau, figées à la signature, ajoutées à
- * la fin de l'exemplaire signé. Un PDF illisible n'empêche pas la remise.
- */
 async function withTerms(signed: Uint8Array, quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
     where: { quoteId, revisionId, status: { notIn: ["reopened", "cancelled"] } },
@@ -329,7 +287,6 @@ const acceptanceSelect = {
   revision: { select: { state: true, issuedAt: true, documentMeta: true } },
 } as const;
 
-/** Décision en cours (non rouverte) sur cette révision, s'il y en a une. */
 export async function acceptanceForRevision(quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
     where: { quoteId, revisionId, status: { notIn: ["reopened", "cancelled"] } },
@@ -338,7 +295,6 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   });
   if (!d) return null;
   const { choices, revision, ...rest } = d;
-  // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
   let lines: AcceptedLine[] = [];
   let consumer = false;
   let lang: Lang = "fr";
@@ -359,10 +315,6 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer, lang };
 }
 
-/**
- * CGV en PDF du bureau derrière un lien ouvert : celles figées avec l'accord
- * s'il y en a un, sinon celles du bureau aujourd'hui.
- */
 export async function shareTerms(quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
     where: { ...current(quoteId, revisionId), termsPdf: { not: null } },
@@ -379,7 +331,6 @@ export async function shareTerms(quoteId: number, revisionId: number) {
   return f?.salesTermsPdf ?? null;
 }
 
-/** Comme shareTerms, sans charger le fichier : y en a-t-il ? */
 export async function hasShareTerms(quoteId: number, revisionId: number) {
   const frozen = await db.quoteDecision.count({
     where: { ...current(quoteId, revisionId), termsPdf: { not: null } },

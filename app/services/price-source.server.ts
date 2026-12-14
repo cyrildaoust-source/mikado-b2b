@@ -3,16 +3,6 @@ import { demoProducts } from "./catalog.server";
 import { gql, shopInfo, type Admin } from "./shopify-api.server";
 import { catalogueKeys, type Snapshot } from "../domain/quote-check";
 
-/**
- * Source tarifaire de confiance (audit, constat 66). Le prix d'une ligne du
- * catalogue n'est jamais repris tel que le navigateur l'envoie : au moment de
- * figer une version, le serveur relit chaque variante et réécrit son prix
- * source (prix public de Shopify, TVA comprise ou non). Une variante
- * introuvable, ou un prix illisible, bloque la publication avec un message ;
- * le brouillon reste enregistrable. Une ligne saisie à la main (sans
- * référence au catalogue) garde son prix : elle n'est pas facturée par
- * Mikado Deco.
- */
 export class PriceUnverified extends Error {}
 
 type Trusted = { sourcePrice: number; sourceIncludesTax: boolean; sourceVatRate: number | null };
@@ -27,7 +17,6 @@ type AnyLine = {
   parts?: AnyLine[];
 };
 
-/** Ligne qui se réclame du catalogue : une variante Shopify, ou en démo un SKU du catalogue fictif. */
 export const demoSkus = () => new Set(demoProducts.flatMap((p) => p.productVariants.map((v) => v.sku)));
 function catalogueKey(l: AnyLine, demo: boolean) {
   if (l.variantId) return l.variantId;
@@ -67,10 +56,6 @@ async function lookup(admin: Admin | null, keys: string[]): Promise<Map<string, 
   return out;
 }
 
-/**
- * Réécrit le prix source de chaque ligne du catalogue d'après la source de
- * confiance. Lève PriceUnverified si une variante ne se retrouve pas.
- */
 export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin | null, state: S): Promise<S> {
   const demo = !admin;
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
@@ -111,7 +96,6 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
   };
 }
 
-/** Empreinte des prix source d'un devis, pour comparer deux états. */
 export function sourceFingerprint(state: QuoteState) {
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
   return JSON.stringify(
@@ -121,10 +105,6 @@ export function sourceFingerprint(state: QuoteState) {
   );
 }
 
-/**
- * Révision figée avant la vérification des prix (pricesVerifiedAt nul) : avant
- * tout engagement, ses prix source doivent encore correspondre au catalogue.
- */
 export async function assertFrozenPricesTrusted(admin: Admin | null, state: QuoteState) {
   const verified = await verifyCataloguePrices(admin, state);
   if (sourceFingerprint(verified) !== sourceFingerprint(state))
@@ -133,13 +113,6 @@ export async function assertFrozenPricesTrusted(admin: Admin | null, state: Quot
     );
 }
 
-/**
- * Vérification du devis (Cyril, 10/12/2026) : le prix du catalogue de chaque
- * ligne, relu maintenant, et null pour un article qui n'y est plus (variante
- * supprimée ou fiche archivée). Une fiche en brouillon reste au catalogue
- * pro (décision du 25/11/2026). Rien n'est écrit : le vendeur décide ensuite
- * dans l'éditeur. Le calcul des écarts est dans app/domain/quote-check.ts.
- */
 export async function catalogueSnapshot(admin: Admin | null, state: QuoteState): Promise<Snapshot> {
   const demo = !admin;
   const keys = catalogueKeys(state, demo ? demoSkus() : undefined);
@@ -167,7 +140,6 @@ export async function catalogueSnapshot(admin: Admin | null, state: QuoteState):
         out[id] = null;
         continue;
       }
-      // Prix illisible : la ligne n'est pas jugée (ni à jour, ni retirée).
       if (!/^\d+(\.\d{1,2})?$/.test(n.price ?? "")) continue;
       out[id] = {
         sourcePrice: cents(n.price),

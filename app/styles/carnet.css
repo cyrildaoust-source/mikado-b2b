@@ -1,10 +1,3 @@
-/*
- * Carnets (Cyril, 10/12/2026) : la liste des carnets et l'éditeur de pages.
- * Boutons, champs et menus viennent de la charte ; cette feuille fait la mise
- * en page. Chaque règle commence par .cn-.
- */
-
-/* ——— Page « Carnets » et carnets d'un projet ——— */
 .cn-list-page {
   max-width: calc(1180px + 2 * var(--gutter, 24px));
 }
@@ -150,7 +143,6 @@
   -webkit-user-select: none;
   user-select: none;
 }
-/* Renommage en place : même taille que le nom, cadre de la couleur Mikado. */
 .pro-app .cn-card input.cn-card-rename.cn-card-rename.cn-card-rename {
   width: 100%;
   min-height: 0;
@@ -219,7 +211,6 @@
   }
 }
 
-/* ——— Une page (liste et éditeur) ——— */
 .cn-sheet {
   position: relative;
   container-type: inline-size;
@@ -299,7 +290,6 @@
   mix-blend-mode: multiply;
 }
 
-/* ——— Éditeur : à côté du menu de l'outil, sans pied de page ——— */
 html:has(.cn-editor),
 body:has(.cn-editor) {
   overflow: hidden;
@@ -483,7 +473,6 @@ body:has(.cn-editor) {
   background: var(--ground);
 }
 
-/* Barre d'outils */
 .cn-toolbar-row {
   display: flex;
   align-items: center;
@@ -635,7 +624,6 @@ body:has(.cn-editor) {
   pointer-events: none;
 }
 
-/* Pages */
 .cn-scroller {
   container-type: inline-size;
   min-height: 0;
@@ -704,7 +692,6 @@ body:has(.cn-editor) {
   color: var(--mikado);
 }
 
-/* Sélection */
 .cn-sel {
   position: absolute;
   z-index: 4;
@@ -773,7 +760,6 @@ body:has(.cn-editor) {
   color: #ffb4ab;
 }
 
-/* Fenêtres : projet et documents */
 .cn-dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -888,7 +874,6 @@ body:has(.cn-editor) {
   font-size: 12px;
 }
 
-/* Tablette et téléphone */
 @media (max-width: 1000px) {
   .cn-status-label {
     display: none;

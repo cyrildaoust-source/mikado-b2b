@@ -22,7 +22,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
   try {
     pdf = await quotePdf(c.shop, id, version);
   } catch (e) {
-    // Constat 80 : rendu en cours ailleurs ou file pleine : le navigateur attend et redemande.
     if (e instanceof PdfPending)
       return Response.json(
         { pending: true, ...e.status, message: e.message },
@@ -30,7 +29,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
       );
     throw e;
   }
-  // Une révision acceptée par le client se télécharge avec la page d'acceptation.
   const revision = await db.revision.findUnique({
     where: { quoteId_version: { quoteId: id, version } },
     select: { id: true, publishedNumber: true },
@@ -54,7 +52,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
   });
 }
 
-/** Constat 80 : état du PDF d'une version (prêt, en préparation, en échec). */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id),

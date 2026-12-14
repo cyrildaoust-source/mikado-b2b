@@ -7,7 +7,6 @@ import {
 } from "../app/domain/payment-transfer";
 
 test("communication structurée : dix chiffres et contrôle modulo 97", () => {
-  // 0000000019 % 97 = 19
   assert.equal(structuredReference(19), "+++000/0000/01919+++");
   // Reste nul : le contrôle vaut 97.
   assert.equal(structuredReference(97), "+++000/0000/09797+++");

@@ -1,8 +1,3 @@
-/**
- * Petit cache en mémoire pour les lectures Shopify qui changent rarement
- * (réglages de la boutique, marques et familles). Il vit le temps d'une
- * instance serveur ; une erreur n'est pas gardée.
- */
 const store = new Map<string, { at: number; value: Promise<unknown> }>();
 
 export function memo<T>(

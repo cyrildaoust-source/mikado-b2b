@@ -20,13 +20,6 @@ import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
 import { SheetEditor, type Selection, type Tool } from "./SheetEditor";
 import { useT } from "../../i18n/react";
 
-/**
- * Carnet libre (Cyril, 10/12/2026) : pages blanches, stylo, surligneur,
- * gomme, texte et photos. Chaque page s'enregistre seule, peu après le
- * dernier trait ; hors réseau, elle reste gardée sur l'appareil et repart
- * au retour de la connexion.
- */
-
 type Page = { id: string; version: number; content: PageContent };
 type Quote = { id: number; number: string | null; title: string; customer: string; updatedAt: string };
 type Status = { kind: "saved" | "saving" | "offline" | "error" | "conflict"; text?: string };
@@ -57,7 +50,6 @@ async function api(id: string, body: Record<string, unknown> | FormData) {
   return data;
 }
 
-/** Photo ramenée à 2 000 px de côté au plus, avant l'envoi. */
 async function shrink(file: File): Promise<File> {
   let bitmap: ImageBitmap;
   try {
@@ -155,7 +147,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const menu = useRef<HTMLDetailsElement>(null);
   const photoMenu = useRef<HTMLDetailsElement>(null);
 
-  /* ——— Enregistrement ——— */
   const dirty = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const saving = useRef(false);
@@ -210,14 +201,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     [flush],
   );
 
-  // Copie sur l'appareil : une page pas encore partie survit à une coupure.
   const stash = (page: Page, content: PageContent) => {
     try {
       localStorage.setItem(STASH(page.id), JSON.stringify({ base: page.version, content }));
     } catch {}
   };
 
-  // À l'ouverture : une page restée sur l'appareil (réseau coupé) repart.
   useEffect(() => {
     const restored: Page[] = [];
     for (const p of notebook.pages) {
@@ -252,12 +241,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Page affichée sans l'enregistrer (geste en cours). */
   const preview = useCallback((pageId: string, content: PageContent) => {
     setPages((all) => all.map((p) => (p.id === pageId ? { ...p, content } : p)));
   }, []);
 
-  /** Page modifiée : gardée dans l'historique, puis enregistrée. */
   const commit = useCallback(
     (pageId: string, content: PageContent, before?: PageContent) => {
       const page = pagesRef.current.find((p) => p.id === pageId);
@@ -290,7 +277,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const doUndo = () => travel(undo, redo, "before");
   const doRedo = () => travel(redo, undo, "after");
 
-  /* ——— Doigt et stylet ——— */
   useEffect(() => {
     const coarse = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
     setTouchy(coarse);
@@ -305,8 +291,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       localStorage.setItem(FINGER, on ? "oui" : "non");
     } catch {}
   };
-  // Premier trait au stylet : le doigt fait défiler la page, comme dans
-  // GoodNotes. Le réglage reste au choix (bouton « Doigt »).
   const onPen = useCallback(() => {
     let chosen: string | null = null;
     try {
@@ -323,7 +307,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     return () => clearTimeout(t);
   }, [notice]);
 
-  /* ——— Clavier ——— */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -353,8 +336,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     setSelection(null);
   };
 
-  /* ——— Pages ——— */
-  /** Page au milieu de l'écran : elle reçoit les photos et la page ajoutée. */
   const currentPage = () => {
     const box = scroller.current?.getBoundingClientRect();
     if (!box) return pagesRef.current[0]?.id;
@@ -410,7 +391,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     if (page && page.content.paper !== paper) commit(pageId, { ...page.content, paper });
   };
 
-  /* ——— Photos et documents ——— */
   const uploadOne = async (file: File) => {
     const body = new FormData();
     body.set("intent", "upload");
@@ -482,7 +462,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     }
   };
 
-  /* ——— Titre, projet, suppression ——— */
   const saveTitle = async (value: string) => {
     if (value.trim() === notebook.title.trim() && value === title) return;
     try {
@@ -519,7 +498,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     }
   };
 
-  /* ——— Rendu ——— */
   const style = {
     pen: { color: penColor, size: PEN_SIZES[penSize] },
     marker: { color: markerColor, size: MARKER_SIZES[markerSize] },

@@ -13,11 +13,6 @@ export const meta = ({ data }: { data?: { number?: string } }) => [
   { title: pageTitle(`Carnets ${data?.number || ""}`) },
 ];
 
-/**
- * Carnets rattachés à un projet (Cyril, 10/12/2026). Le carnet vit à part
- * (menu « Carnets ») ; d'ici on en ouvre un pour ce projet, ou on y rattache
- * une note prise avant. Rien n'entre dans le devis, son PDF ni la page du client.
- */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);

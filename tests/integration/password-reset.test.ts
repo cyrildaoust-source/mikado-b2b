@@ -12,7 +12,6 @@ import {
 } from "../../app/services/auth.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 
-// Mot de passe oublié en libre-service (Cyril, 04/12/2026).
 process.env.SESSION_SECRET ||= "s".repeat(40);
 process.env.SHOPIFY_APP_URL = "https://pro.example";
 RESET.minResponseMs = 0;
@@ -43,7 +42,6 @@ test("le lien part à l'adresse du compte et change le mot de passe une seule fo
   assert.deepEqual(sent[0].to, ["oubli@test.be"]);
   assert.match(sent[0].text, /https:\/\/pro\.example\/nouveau-mot-de-passe\//);
   const token = tokenOf(sent[0]);
-  // Seule l'empreinte est en base.
   assert.equal(
     await db.passwordReset.count({ where: { tokenHash: token } }),
     0,

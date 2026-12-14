@@ -1,7 +1,6 @@
 import db from "../db.server";
 import { LOGO_MAX, sniffImage } from "./firm.server";
 
-/** Type du logo d'une marque, lu dans le contenu : PNG, JPEG, WebP ou SVG. */
 export function sniffBrandLogo(b: Uint8Array): string | null {
   const image = sniffImage(b);
   if (image) return image;
@@ -11,7 +10,6 @@ export function sniffBrandLogo(b: Uint8Array): string | null {
   return null;
 }
 
-/** Pose ou retire (file null) le logo d'une marque. */
 export async function saveBrandLogo(vendor: string, file: File | null) {
   if (!file) {
     await db.brandSetting.updateMany({ where: { vendor }, data: { logo: null, logoMime: null } });

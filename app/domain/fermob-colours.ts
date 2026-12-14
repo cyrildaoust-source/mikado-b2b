@@ -1,16 +1,8 @@
 import { norm } from "./sample-stock";
 
-/*
- * Nuancier Fermob (fermob.com/fr/color/chart, relevé le 13/12/2026) : les
- * couleurs du métal et les tissus de coussin Bellevie et 1900, avec la pastille
- * carrée que Fermob publie pour chacune. Cyril, 13/12/2026 : la vignette montre
- * la couleur ou le tissu lui-même, pas un meuble.
- */
-
 const BASE = "https://www.fermob.com/mediatheque/1_pictos_techniques/COULEURS/";
 export const FERMOB_IMAGE = /^https:\/\/www\.fermob\.com\/mediatheque\/1_pictos_techniques\/COULEURS\/[a-z]+\/[A-Za-z0-9-]+\.jpg$/;
 
-/** Couleurs du métal : nom Fermob, pastille. */
 const METAL: [string, string][] = [
   ["Beige latte", "metal/E8-beige-latte-carre-220x220px.jpg"],
   ["Blanc coton", "metal/01-blanc-coton-carre-220x220px.jpg"],
@@ -43,7 +35,6 @@ const METAL: [string, string][] = [
   ["Vert tilleul", "metal/65-vert-tilleul-carre-220x220px.jpg"],
 ];
 
-/** Tissus de coussin (Bellevie, 1900). */
 const FABRIC: [string, string][] = [
   ["Blanc grisé", "bellevie/Bellevie-Blanc-grise-220x220.jpg"],
   ["Gris flanelle", "bellevie/Bellevie-Gris-flanelle-220x220px.jpg"],
@@ -55,10 +46,6 @@ const FABRIC: [string, string][] = [
 const byName = new Map<string, string>();
 for (const [name, path] of [...METAL, ...FABRIC]) byName.set(norm(name), BASE + path);
 
-/**
- * Pastille Fermob d'une couleur ou d'un tissu de coussin, ou "". « Stéréo Gris
- * argile » (finition texturée) prend la pastille de sa couleur.
- */
 export function fermobSwatch(finish: string) {
   const n = norm(finish);
   return byName.get(n) ?? byName.get(n.replace(/^stereo\s+/, "")) ?? "";

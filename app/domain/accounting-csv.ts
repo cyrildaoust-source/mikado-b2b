@@ -1,11 +1,5 @@
-// Constat 84 : rapprochement des factures notées dans Mikado Pro avec un
-// export de la comptabilité (CSV d'Odoo ou d'un autre logiciel). Lecture et
-// comparaison pures : rien n'est modifié d'après l'export, les écarts sont
-// seulement signalés.
-
 export type AccountingRow = {
   number: string;
-  /** Montant HTVA en centimes, null s'il manque. */
   net: number | null;
   cancelled: boolean;
   paid: boolean;
@@ -64,14 +58,11 @@ function splitLine(line: string, sep: string) {
   return out.map((v) => v.trim());
 }
 
-/** Montant lu en euros (« 1 234,56 », « 1234.56 », « 1.234,56 € ») vers centimes. */
 export function parseEuros(raw: string): number | null {
   let v = raw.replace(/[€\s  ]/g, "");
   if (!v) return null;
-  // Négatif comptable : « (12,50) ».
   const paren = /^\((.*)\)$/.exec(v);
   if (paren) v = `-${paren[1]}`;
-  // Points de milliers seuls, à la belge : « 1.234 » ou « 12.345.678 ».
   if (/^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "");
   else if (v.includes(",") && v.includes("."))
     v =
@@ -83,7 +74,6 @@ export function parseEuros(raw: string): number | null {
   return Number.isFinite(n) ? Math.round(n * 100) : null;
 }
 
-/** Lit l'export : en-tête obligatoire avec au moins la colonne du numéro. */
 export function parseAccountingCsv(text: string): AccountingRow[] {
   const lines = text
     .replace(/^﻿/, "")
@@ -131,12 +121,10 @@ export function parseAccountingCsv(text: string): AccountingRow[] {
 export type ProInvoice = {
   id: number;
   invoiceNumber: string | null;
-  /** Montant HTVA de la facture émise : facturé moins le crédit de parrainage. */
   net: number;
   paid: boolean;
 };
 
-/** Écart de chaque facture de Mikado Pro par rapport à l'export, vide si tout concorde. */
 export function reconcile(pro: ProInvoice[], rows: AccountingRow[]) {
   const byNumber = new Map(rows.map((r) => [r.number.toLowerCase(), r]));
   return pro.map((p) => {

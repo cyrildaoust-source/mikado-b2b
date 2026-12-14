@@ -26,7 +26,6 @@ const escapeHtml = (value: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-/** En-tête (numéro du devis) et pied (émetteur, page) des PDF A4 portrait. */
 export function documentChrome(head: string, seller?: Seller | null, lang: Lang = "fr") {
   return {
     headerTemplate: `<div style="font-family:Arial,sans-serif;font-size:8px;width:100%;margin:0 55px;text-align:right">${escapeHtml(head)}</div>`,
@@ -74,8 +73,6 @@ async function generatePdf(
       demo: shop === "demo.local",
     }),
   );
-  // Constat 80 : une seule instance rend une révision donnée. Les autres
-  // répondent « en préparation » et le navigateur redemande.
   if (!(await claimRender(r.id))) throw new PdfPending(await pdfStatus(r.id));
   if (opts.queuedAt && Date.now() - opts.queuedAt > MAX_WAIT) {
     await releaseRender(r.id, null);

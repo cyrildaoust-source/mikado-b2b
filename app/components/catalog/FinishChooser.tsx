@@ -5,15 +5,11 @@ import { FinishPicker } from "./FinishPicker";
 import { CataloguePrice } from "../ProPrice";
 import { useT } from "../../i18n/react";
 
-/** Ce qu'il faut pour choisir la finition d'une carte du catalogue. */
 export type FinishRequest = {
   numericId: string;
   title: string;
-  /** Variante proposée d'abord. */
   variantId?: string;
-  /** Variantes déjà proposées pour ce produit du devis (identifiant ou désignation). */
   taken?: string[];
-  /** Texte du bouton, « Ajouter dans Salon » par exemple. */
   action?: string;
 };
 
@@ -35,15 +31,12 @@ type Loaded = {
 let show: ((r: FinishRequest, done: (id: string | null) => void) => void) | null =
   null;
 
-/** Demande la finition d'un produit. Rend l'identifiant de la variante choisie,
- * ou null si on referme la fenêtre. Sans fenêtre montée, garde la variante proposée. */
 export function chooseFinish(r: FinishRequest): Promise<string | null> {
   return new Promise((resolve) =>
     show ? show(r, resolve) : resolve(r.variantId || null),
   );
 }
 
-/** La fenêtre de choix de finition, montée une fois dans la mise en page. */
 export function FinishChooserHost() {
   const { t } = useT();
   const [req, setReq] = useState<FinishRequest | null>(null);
@@ -118,7 +111,6 @@ export function FinishChooserHost() {
         e.preventDefault();
         finish(null);
       }}
-      // Un clic sur le fond, hors de la fenêtre, la referme.
       onClick={(e) => {
         if (e.target !== e.currentTarget) return;
         const r = e.currentTarget.getBoundingClientRect();

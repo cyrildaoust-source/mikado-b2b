@@ -12,9 +12,6 @@ import { pageTitle, APP_NAME } from "../domain/brand";
 import { signupPreview } from "../domain/link-preview";
 import { SignupPage } from "../components/signup/SignupPage";
 
-// Inscription directe (Cyril, 03/12/2026) : sans parrain, même contrôle de la
-// TVA que le lien de parrainage.
-
 export const meta = ({ data: d }: { data?: { origin?: string } }) => [
   { title: pageTitle("Créer mon accès") },
   { name: "robots", content: "noindex, nofollow" },

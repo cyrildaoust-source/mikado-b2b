@@ -2,7 +2,6 @@ import { screenIntl } from "../../i18n/core";
 import { initials } from "../../domain/account";
 import { useT } from "../../i18n/react";
 
-// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
 const monthYear = {
   format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
   timeZone: "Europe/Brussels",
@@ -11,10 +10,6 @@ const monthYear = {
 }).format(d),
 };
 
-/**
- * En-tête de « Mon compte » : la pastille, le nom et l'ancienneté. Le même
- * sur les deux onglets (Cyril, 03/12/2026 : « Mon bureau » le perdait).
- */
 export function AccountHero({
   name,
   admin,

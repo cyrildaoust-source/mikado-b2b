@@ -9,15 +9,6 @@ import { registerMail } from "./outbox.server";
 import { transferFor, transferQrPng } from "./payment-transfer.server";
 import { formatIban } from "../domain/firm-legal";
 
-/**
- * Constat 35 : reçu durable au client après son accord, puis à la confirmation
- * de la commande ou à la réouverture du devis. Chaque message passe par la file
- * d'envoi (outbox.server.ts) : inscrit avec l'événement, repris s'il échoue,
- * jamais en double. Seuls les événements survenus après la mise en service
- * créent une ligne : aucun client existant ne reçoit de message rétroactif.
- * Sans adresse e-mail du client sur le devis, rien ne part : la page du lien
- * reste le reçu (PDF signé à télécharger).
- */
 export type ClientEvent = "client-accepted" | "client-signed" | "client-reopened";
 
 
@@ -37,7 +28,6 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   const to = parsed.success ? parsed.data.email.trim() : "";
   if (!to) return null;
   const seller: Seller | null = d.revision.documentMeta ? JSON.parse(d.revision.documentMeta) : null;
-  // Dans la langue du client (13/12/2026).
   const lang: Lang = parsed.success ? parsed.data.language : "fr";
   const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   const when = (x: Date) => formatStamp(lang, x);
@@ -54,7 +44,6 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     { label: t("Accord enregistré le"), value: t("{date} (heure de Bruxelles)", { date: when(d.acceptedAt) }) },
     { label: t("Total"), value: `${money(d.gross)}${parsed.success && parsed.data.vatFranchise ? "" : ` ${t("TVAC")}`}`, strong: true },
   ];
-  // Audit architecte du 12/12/2026 : le client sait combien verser et où.
   const first = parsed.success ? (paymentSchedule(parsed.data, d.gross)[0] ?? null) : null;
   const iban = seller?.legal
     ?.map((l) => l.match(/^IBAN ([A-Z0-9 ]+?)(?: · BIC .*)?$/)?.[1])
@@ -73,7 +62,6 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   const base = {
     to: [to],
     ...(seller?.email ? { replyTo: seller.email } : {}),
-    // Au nom du bureau, pas de « Mikado Pro » (audit du 12/12/2026).
     ...(seller?.kind === "firm" ? { fromName: seller.name } : {}),
   };
   const sender = seller?.kind === "firm" ? { sender: { name: seller.name, email: seller.email } } : {};
@@ -110,8 +98,6 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   }
   if (kind === "client-signed") {
     if (!d.architectSignedAt) return null;
-    // Virement de l'acompte (Cyril, 14/12/2026) : IBAN du bureau,
-    // communication structurée et QR code joint, lu par l'app bancaire.
     const transfer = parsed.success ? transferFor(d, parsed.data, seller) : null;
     const qr = transfer ? await transferQrPng(transfer) : null;
     const pdf = await clientSignedPdf(d.quote, d.revision);

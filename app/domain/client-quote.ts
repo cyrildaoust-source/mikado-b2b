@@ -6,13 +6,6 @@ import {
   type QuoteState,
 } from "./quote";
 
-/**
- * Ce que la page du client reçoit d'une révision figée : une liste blanche de
- * champs. Restent chez Mikado Pro : identifiants Shopify (produit, variante,
- * client), prix source du catalogue, famille, référence interne, adresse de
- * facturation, téléphone, e-mail et TVA du client. Le prix pro et la remise de palier ne sont jamais
- * dans un devis ; ils ne peuvent donc pas fuiter par ici.
- */
 type Line = QuoteState["groups"][number]["items"][number];
 type Extra = QuoteState["extras"][number];
 
@@ -29,12 +22,9 @@ const partFields = (l: Part) => ({
   vatRate: l.vatRate,
   priceConfirmed: l.priceConfirmed,
   chargePercent: l.chargePercent,
-  // Prix public TVAC de la boutique (celui du site), quand la ligne en part :
-  // le total du client tombe alors au centime sur le prix du site.
   gross: grossUnit(l),
   ...(l.deliveryFee ? { deliveryFee: true } : {}),
 });
-// Lot : ses produits suivent, avec leurs seuls champs publics.
 const lineFields = (l: Line) => ({
   ...partFields(l),
   ...(l.parts?.length ? { parts: l.parts.map(partFields) } : {}),
@@ -56,16 +46,10 @@ export function clientQuote(s: QuoteState) {
     validity: s.validity,
     terms: s.terms,
     delivery: s.delivery,
-    // Constat 37 : l'accès du client à son propre lieu de livraison.
     access: s.access ?? accessSchema.parse({}),
     note: s.note,
-    // Constat 29 : ce qui manque pour une commande ferme (rien de privé).
     missing: missingEssentials(s),
-    // Adresse de livraison à donner avec l'accord (Cyril, 13/12/2026).
     needsAddress: needsDeliveryAddress(s),
-    // Test complet du 14/12/2026 : l'adresse que le devis connaît déjà, pour
-    // la montrer ou préremplir le formulaire. Elle figure déjà sur le PDF du
-    // même lien ; le téléphone et l'e-mail restent chez Mikado Pro.
     shipping: {
       address1: s.shipping.address1,
       address2: s.shipping.address2,
@@ -75,8 +59,6 @@ export function clientQuote(s: QuoteState) {
     },
     hideDiscounts: s.hideDiscounts,
     taxesIncluded: s.taxesIncluded,
-    // Audit architecte du 12/12/2026 : bureau en franchise (pas de TVA) et
-    // client professionnel (prix HTVA) ou particulier (prix TVAC par ligne).
     vatFranchise: s.vatFranchise,
     leadText: s.leadText,
     proClient: Boolean(s.customerVat.trim()),
@@ -97,7 +79,6 @@ export function clientQuote(s: QuoteState) {
 
 export type ClientQuote = ReturnType<typeof clientQuote>;
 
-/** Champs internes neutres : les calculs du devis tournent sans eux. */
 type ClientPart = ReturnType<typeof partFields>;
 const blankPart = ({ gross, ...l }: ClientPart): Part => ({
   ...l,
@@ -124,7 +105,6 @@ const blankAddress = {
   lastName: "",
 };
 
-/** Révision complète pour les calculs côté navigateur, sans donnée interne. */
 export function fromClientQuote({
   proClient,
   needsAddress: _needsAddress,
@@ -137,7 +117,6 @@ export function fromClientQuote({
     email: "",
     phone: "",
     customerId: null,
-    // Pas le numéro du client : seulement le fait qu'il en a un.
     customerVat: proClient ? "pro" : "",
     company: "",
     shipping: { ...blankAddress, ...shipping },

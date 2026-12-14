@@ -17,11 +17,7 @@ import {
 
 const LangContext = createContext<Lang>(DEFAULT_LANG);
 
-/** Langue des composants dessous : celle du bureau, ou celle du client du devis. */
 export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
-  // Navigateur : une langue dont le dictionnaire n'est pas encore là (page
-  // ouverte sans rechargement dans une autre langue) est chargée, puis
-  // l'écran est redessiné. Au premier affichage, entry.client l'a déjà chargée.
   const [, redraw] = useState(0);
   const ready = hasDictionary(lang);
   useEffect(() => {
@@ -35,10 +31,6 @@ export function useLang(): Lang {
   return useContext(LangContext);
 }
 
-/**
- * Texte traduit avec des éléments React à la place des variables :
- * `tx("J'accepte les {lien} de {nom}.", { lien: <a>…</a>, nom })`.
- */
 export function richTranslate(
   lang: Lang,
   src: string,
@@ -71,16 +63,13 @@ export function tools(lang: Lang) {
     stamp: (d: string | Date) => formatStamp(lang, d),
     shortDate: (d: string | Date) => formatShortDate(lang, d),
     list: (items: readonly string[]) => formatList(lang, items),
-    /** Statut composé « Envoyé · R2 » : chaque morceau traduit à part. */
     parts: (src: string) => src.split(" · ").map((p) => translate(lang, p)).join(" · "),
   };
 }
 export type Tools = ReturnType<typeof tools>;
 
-/** `const { t, money } = useT();` */
 export function useT(): Tools {
   const lang = useLang();
-  // Le dictionnaire arrivé, les outils changent : les composants mémorisés suivent.
   const ready = hasDictionary(lang);
   return useMemo(() => tools(lang), [lang, ready]);
 }

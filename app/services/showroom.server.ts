@@ -21,13 +21,6 @@ import {
   type VisitStatus,
 } from "../domain/showroom";
 
-/**
- * Visites au showroom (feuille de route du 11/12/2026, chantier 7).
- * L'architecte propose un jour depuis un devis ; Mikado Deco confirme l'heure
- * et prépare les produits retenus. Rien n'est écrit dans Shopify.
- */
-
-/** Produits retenus de la dernière version enregistrée du devis, lots dépliés. */
 export async function visitItemsOf(shop: string, quoteId: number, owner: OwnerScope) {
   const q = await db.quote.findFirst({
     where: { id: quoteId, shop, status: { not: "deleted" }, ...ownerWhere(owner) },
@@ -121,7 +114,6 @@ export async function requestVisit(
   return { ok: true, id: visit.id };
 }
 
-/** Mikado Deco confirme (avec l'heure), propose un autre jour, ou note la visite faite. */
 export async function moveVisit(
   id: number,
   to: VisitStatus,
@@ -149,7 +141,6 @@ export async function moveVisit(
   if (!done.count) return { ok: false, error: "Cette visite a déjà changé : rechargez la page." };
   await audit({ kind: `showroom.${to}`, ref: id });
   if (to === "confirmed" || to === "declined" || to === "cancelled") {
-    // Dans la langue de l'architecte (13/12/2026).
     const t = translator(asLang(v.user.locale));
     const title =
       to === "confirmed"

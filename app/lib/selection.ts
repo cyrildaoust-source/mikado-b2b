@@ -1,9 +1,3 @@
-/**
- * Constat 49 : sélection de variantes pour un projet, gardée dans ce
- * navigateur. Chaque entrée fige ce qu'on a vu (photo, référence, dimensions,
- * prix, délai) au moment de l'ajout ; la page Sélection les compare et prépare
- * une demande d'échantillons.
- */
 export type Picked = {
   variantId: string;
   productId: string;
@@ -32,7 +26,6 @@ export function readSelection(): Picked[] {
   }
 }
 
-/** Rend false si le navigateur refuse l'écriture : l'écran le dit. */
 function write(items: Picked[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(items));

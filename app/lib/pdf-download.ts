@@ -1,6 +1,3 @@
-// Constats 80 et 100 : demande du PDF d'une version, sortie de l'éditeur pour
-// être testée seule. Un 202 veut dire « en préparation » : on attend l'état
-// du rendu, puis on redemande le document figé.
 type Deps = {
   fetch: typeof fetch;
   wait: (ms: number) => Promise<void>;

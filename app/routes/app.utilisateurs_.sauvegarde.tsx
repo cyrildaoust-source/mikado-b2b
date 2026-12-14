@@ -18,7 +18,6 @@ function bytesAsBase64(_key: string, value: unknown) {
   return value;
 }
 
-/** Sauvegarde JSON de l'outil pro, à télécharger avant de repartir de zéro. */
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);

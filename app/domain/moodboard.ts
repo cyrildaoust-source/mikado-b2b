@@ -2,19 +2,9 @@ import { z } from "zod";
 import { TEXTURE_SOURCE } from "./materials";
 import { LIBRARY_SOURCE } from "./library";
 
-/** Photos ajoutées par l'architecte, par devis (mood board ; le carnet y en verse). */
 export const MAX_UPLOADS = 60;
 
-/*
- * Mood board d'un devis : une planche par pièce (et une pour tout le projet
- * quand il y a plusieurs pièces). La planche est au format 16:9, celui d'une
- * diapositive PowerPoint. Positions et tailles sont des fractions de la
- * planche (0 à 1) : l'écran, le PDF, l'image et le PowerPoint en découlent.
- */
-
-/** Format de la planche : 16:9. */
 export const BOARD_RATIO = 16 / 9;
-/** Planche entière (toutes les pièces). */
 export const WHOLE_PROJECT = "projet";
 
 export const BACKGROUNDS = [
@@ -25,7 +15,6 @@ export const BACKGROUNDS = [
 ] as const;
 
 export const TEXT_STYLES = {
-  // Taille en pourcentage de la largeur de la planche (unité cqw à l'écran).
   title: { label: "Titre", size: 3.2, weight: 400 },
   body: { label: "Texte", size: 1.5, weight: 400 },
   small: { label: "Légende", size: 1.1, weight: 400 },
@@ -36,7 +25,6 @@ const fraction = z.number().min(-1).max(2);
 const size = z.number().min(0.02).max(1.5);
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 
-/** Photo : catalogue Shopify, démonstration, ajout de l'architecte, texture CC0 ou bibliothèque Mikado. */
 export const photoSource = z
   .string()
   .max(200000)
@@ -50,10 +38,6 @@ export const photoSource = z
     "Photo non reconnue.",
   );
 
-/**
- * Recadrage non destructif : la partie de la photo d'origine montrée dans le
- * cadre, en fractions de la photo (0 à 1). La photo d'origine reste entière.
- */
 export const cropSchema = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
@@ -74,7 +58,6 @@ export const itemSchema = z.discriminatedUnion("kind", [
     ...base,
     kind: z.literal("photo"),
     src: photoSource,
-    /** Largeur / hauteur du cadre (de la partie recadrée s'il y en a une). */
     ratio: z.number().min(0.1).max(10),
     alt: z.string().max(250).default(""),
     crop: cropSchema.optional(),
@@ -87,7 +70,6 @@ export const itemSchema = z.discriminatedUnion("kind", [
     color: hex.default("#16181a"),
     align: z.enum(["left", "center", "right"]).default("left"),
   }),
-  // Échantillon de matière : photo recadrée en carré, nom, éditeur, référence.
   z.object({
     ...base,
     kind: z.literal("material"),
@@ -111,21 +93,14 @@ export type TextItem = Extract<BoardItem, { kind: "text" }>;
 export type ColorItem = Extract<BoardItem, { kind: "color" }>;
 export type MaterialItem = Extract<BoardItem, { kind: "material" }>;
 
-/** Légende d'un échantillon : « Kvadrat · Hallingdal 65 – 130 ». */
 export function materialCaption(m: { maker: string; reference: string }) {
   return [m.maker, m.reference].filter(Boolean).join(" · ");
 }
 
 export const boardSchema = z.object({
-  /**
-   * Page : sectionId de la pièce pour sa première page, « sectionId#pxxx »
-   * pour les suivantes (Cyril, 09/12/2026 : plusieurs pages par pièce).
-   */
   key: z.string().min(1).max(100),
-  /** Pièce de la page, quand ce n'est pas sa première page. */
   room: z.string().min(1).max(100).optional(),
   background: hex.default("#ffffff"),
-  // Ordre = superposition : le dernier est au premier plan.
   items: z.array(itemSchema).max(80),
 });
 export type Board = z.infer<typeof boardSchema>;
@@ -135,44 +110,25 @@ export const moodSchema = z.object({
 });
 export type MoodState = z.infer<typeof moodSchema>;
 
-/** Clé d'une page ajoutée à une pièce. */
 export const pageKey = (room: string) => `${room}#p${newId()}`;
 
-/**
- * Pièce d'une page. La clé suffit : une page enregistrée par une version
- * plus ancienne de l'outil, qui ne connaît pas `room`, reste dans sa pièce.
- */
 export function roomOf(b: { key: string; room?: string }) {
   return b.room || /^(.*)#p[a-z0-9]+$/.exec(b.key)?.[1] || b.key;
 }
 
-/** Pages d'une pièce, dans l'ordre : la première, puis les ajoutées. */
 export function roomPages(boards: Board[], room: string) {
   return boards.filter((b) => roomOf(b) === room);
 }
 
-/**
- * Toutes les pages du projet, pièce après pièce dans l'ordre du devis.
- * L'ancienne planche « Tout le projet » n'en fait plus partie : la vue
- * d'ensemble montre les pages des pièces.
- */
 export function projectPages(boards: Board[], rooms: string[]) {
   return rooms.filter((r) => r !== WHOLE_PROJECT).flatMap((r) => roomPages(boards, r));
 }
 
-/** Largeur du titre d'une page : toute la page, ou la moitié gauche quand
- *  des textes ajoutés se rangent à sa droite. */
 const TITLE_WIDE = 0.92,
   TITLE_HALF = 0.54;
 
-/**
- * Hauteur du cadre d'un titre de page, en fraction de la hauteur de la planche,
- * d'après le nombre de lignes qu'il prend. Un cadre fixe d'une ligne laissait un
- * nom de pièce long passer sur la légende du dessous (« Grand salon côté jardin
- * avec cheminée et bibliothèque intégrée », 10/12/2026).
- */
 export function titleHeight(text: string, width: number) {
-  const em = TEXT_STYLES.title.size / 100; // taille du texte, en largeur de planche
+  const em = TEXT_STYLES.title.size / 100;
   const perLine = Math.max(1, Math.floor(width / (em * 0.55)));
   const words = text.trim().split(/\s+/);
   let lines = 1,
@@ -184,11 +140,9 @@ export function titleHeight(text: string, width: number) {
       used = w.length;
     } else used += len;
   }
-  // Hauteur de ligne 1,2 em, ramenée à la hauteur de la planche (16:9).
   return Math.min(0.3, Math.max(0.09, lines * em * 1.2 * BOARD_RATIO + 0.02));
 }
 
-/** Nouvelle page vide d'une pièce, avec le titre de la pièce. */
 export function blankPage(room: string, title: string, background = "#ffffff"): Board {
   return {
     key: pageKey(room),
@@ -213,7 +167,6 @@ export function blankPage(room: string, title: string, background = "#ffffff"): 
   };
 }
 
-/** Copie d'une page : mêmes éléments, nouveaux identifiants. */
 export function duplicatePage(b: Board): Board {
   const room = roomOf(b);
   return {
@@ -224,16 +177,12 @@ export function duplicatePage(b: Board): Board {
   };
 }
 
-/** Une photo proposée dans la colonne de gauche. */
 export type PaletteItem = {
   src: string;
   alt: string;
-  /** Produit du devis (« produit »), alternative, option ou photo d'ambiance. */
   tag: "produit" | "alternative" | "option" | "ambiance" | "ajout" | "finition";
-  /** Finition Shopify : éditeur et couleur de pastille quand il n'y a pas de photo. */
   maker?: string;
   color?: string;
-  /** Matière de la bibliothèque : collection et coloris, repris dans la légende. */
   name?: string;
   reference?: string;
 };
@@ -242,19 +191,11 @@ export type BoardSection = {
   key: string;
   title: string;
   photos: PaletteItem[];
-  /** Finitions des produits (pastilles Shopify : tissus, bois, couleurs). */
   finishes: PaletteItem[];
 };
 
-/** Recadrage entier : toute la photo. */
 export const FULL_CROP: Crop = { x: 0, y: 0, w: 1, h: 1 };
 
-/**
- * Partie de la photo d'origine affichée dans un cadre : le recadrage choisi,
- * réduit au centre s'il le faut pour couvrir le cadre sans déformer la photo
- * (un échantillon garde son cadre quand on l'étire).
- * frame : largeur / hauteur du cadre ; source : largeur / hauteur de la photo.
- */
 export function visibleCrop(crop: Crop | undefined, frame: number, source: number): Crop {
   const c = clampCrop(crop || FULL_CROP);
   const shown = (source * c.w) / c.h;
@@ -267,18 +208,12 @@ export function visibleCrop(crop: Crop | undefined, frame: number, source: numbe
   return { ...c, y: c.y + (c.h - h) / 2, h };
 }
 
-/** Recadrage ramené dans la photo. */
 export function clampCrop(c: Crop): Crop {
   const w = clamp(c.w, 0.02, 1),
     h = clamp(c.h, 0.02, 1);
   return { x: clamp(c.x, 0, 1 - w), y: clamp(c.y, 0, 1 - h), w, h };
 }
 
-/**
- * Boîte de l'image d'origine dans le cadre, en pour cent du cadre : l'image
- * entière est posée plus grande que le cadre, qui n'en montre que la partie
- * recadrée. Écran, PDF et image HD l'utilisent.
- */
 export function cropBox(c: Crop) {
   return {
     left: (-c.x / c.w) * 100,
@@ -288,21 +223,15 @@ export function cropBox(c: Crop) {
   };
 }
 
-/** Proportions de la photo d'origine d'un élément (le cadre d'une photo recadrée est plus étroit). */
 export function sourceRatio(item: PhotoItem | MaterialItem) {
   if (item.kind === "material" || !item.crop) return item.ratio;
   return (item.ratio * item.crop.h) / item.crop.w;
 }
 
-/** Largeur / hauteur d'un cadre posé sur la planche. */
 export function frameRatio(item: { w: number; h: number }) {
   return (item.w * BOARD_RATIO) / item.h;
 }
 
-/**
- * Remplace la photo d'un cadre en gardant sa place et sa taille : la nouvelle
- * photo est recadrée au centre pour remplir le même cadre.
- */
 export function replacePhoto<T extends PhotoItem | MaterialItem>(
   item: T,
   next: { src: string; ratio: number; alt?: string; name?: string; maker?: string; reference?: string },
@@ -322,17 +251,11 @@ export function replacePhoto<T extends PhotoItem | MaterialItem>(
     ...item,
     src: next.src,
     ratio: next.ratio,
-    // Matière de la bibliothèque : sa légende remplace l'ancienne ; une photo
-    // importée garde la légende saisie.
     ...(next.name !== undefined ? { name: next.name, maker: next.maker ?? "", reference: next.reference ?? "" } : {}),
     crop: undefined,
   };
 }
 
-/**
- * Applique un recadrage : le cadre d'une photo prend les proportions de la
- * partie gardée, à largeur égale ; celui d'un échantillon ne change pas.
- */
 export function applyCrop<T extends PhotoItem | MaterialItem>(item: T, crop: Crop): T {
   const c = clampCrop(crop);
   const whole = c.w > 0.999 && c.h > 0.999;
@@ -356,7 +279,6 @@ export function applyCrop<T extends PhotoItem | MaterialItem>(item: T, crop: Cro
   });
 }
 
-/** Hauteur (fraction de la planche) d'une photo de largeur w et de proportion ratio. */
 export function photoHeight(w: number, ratio: number) {
   return (w * BOARD_RATIO) / ratio;
 }
@@ -364,7 +286,6 @@ export function photoHeight(w: number, ratio: number) {
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 
-/** Garde un élément dans la planche : au moins un quart visible. */
 export function keepInside<T extends BoardItem>(item: T): T {
   return {
     ...item,
@@ -373,7 +294,6 @@ export function keepInside<T extends BoardItem>(item: T): T {
   };
 }
 
-/** Redimensionne : une photo garde ses proportions. */
 export function resize<T extends BoardItem>(item: T, w: number, h: number): T {
   const width = clamp(w, 0.04, 1.2);
   if (item.kind === "photo") {
@@ -387,10 +307,6 @@ export function resize<T extends BoardItem>(item: T, w: number, h: number): T {
   return { ...item, w: width, h: clamp(h, 0.04, 1.2) };
 }
 
-/**
- * Constat 20 : réglage au doigt sans geste fin. Taille par pas, depuis le
- * centre de l'élément, et alignement sur une grille de 5 % de la planche.
- */
 export function stepSize<T extends BoardItem>(item: T, factor: number): T {
   const next = resize(item, item.w * factor, item.h * factor);
   return keepInside({
@@ -414,14 +330,6 @@ export function newId() {
     .slice(2, 6)}`;
 }
 
-/**
- * Première disposition d'une planche : le titre en haut à gauche, les photos
- * en grille sous le titre, toutes visibles. La planche se modifie ensuite à la
- * main ; « Disposer automatiquement » refait cette mise en page en gardant les
- * ajouts de l'architecte (audit du 07/12/2026 : ils disparaissaient) : ses
- * photos rejoignent la grille, ses matières et couleurs forment une rangée
- * d'échantillons en bas, ses textes se rangent à droite du titre.
- */
 export function autoLayout(
   key: string,
   title: string,
@@ -463,7 +371,6 @@ export function autoLayout(
       color: dark ? "#d6d3cc" : "#5f5d58",
       align: "left",
     });
-  // Textes ajoutés : en colonne à droite du titre, à leur taille.
   let textY = 0.05;
   for (const t of extras.filter((i) => i.kind === "text")) {
     const w = Math.min(t.w, 0.38),
@@ -471,7 +378,6 @@ export function autoLayout(
     items.push({ ...t, x: 0.96 - w, y: textY, w, h });
     textY = Math.min(textY + h + 0.01, 0.2);
   }
-  // Échantillons ajoutés (matières, couleurs) : une rangée en bas.
   const swatches = extras.filter((i) => i.kind === "material" || i.kind === "color");
   const gap = 0.015;
   let bottom = 0.96;
@@ -483,14 +389,12 @@ export function autoLayout(
       items.push({ ...it, x: 0.04 + i * (w + gap), y: 0.96 - h, w, h }),
     );
   }
-  // Photos des produits (12 au plus), puis celles ajoutées, toutes gardées.
   const own = extras.filter((i): i is PhotoItem => i.kind === "photo");
   const list: { src: string; alt: string; ratio: number; id?: string }[] = [
     ...photos.slice(0, 12),
     ...own,
   ];
   if (list.length) {
-    // Zone des photos : sous le titre, au-dessus des échantillons, marges de 4 %.
     const top = Math.max(0.24, subtitleY + (subtitle ? 0.1 : 0.04)),
       left = 0.04,
       width = 0.92,
@@ -505,7 +409,6 @@ export function autoLayout(
     list.forEach((p, i) => {
       const col = i % cols,
         row = Math.floor(i / cols);
-      // La photo entre entière dans sa case, centrée.
       let w = cellW,
         h = photoHeight(w, p.ratio);
       if (h > cellH) {
@@ -528,11 +431,6 @@ export function autoLayout(
   return { key, background, items };
 }
 
-/**
- * Place pour un nouvel élément : la première, de haut en bas puis de gauche à
- * droite, qui ne recouvre rien (audit du 07/12/2026 : les matières ajoutées
- * s'empilaient au centre). Planche pleine : là où il recouvre le moins.
- */
 export function freeSpot(
   items: { x: number; y: number; w: number; h: number }[],
   w: number,
@@ -567,7 +465,6 @@ export function isDark(hexColor: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 128;
 }
 
-/** Photo Shopify à la taille voulue (le CDN redimensionne). */
 export function sized(src: string, width: number) {
   if (!/^https:\/\/cdn\.shopify\.com\//.test(src)) return src;
   try {
@@ -579,7 +476,6 @@ export function sized(src: string, width: number) {
   }
 }
 
-/** Nom de fichier sûr : « D2026-014 mood board Salon ». */
 export function fileName(...parts: string[]) {
   return (
     parts

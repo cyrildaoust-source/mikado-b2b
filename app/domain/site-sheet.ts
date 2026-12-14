@@ -1,6 +1,3 @@
-// Constat 50 : bordereau des choix retenus, pour le chantier (sans prix) ou
-// pour le bureau (prix client, coût pro et marge). CSV lisible par Excel :
-// UTF-8 avec BOM, « ; », fins de ligne CRLF, formules neutralisées.
 import { proPrice, publicUnitPrice, isCataloguePrice } from "./pro";
 import { expandLine, lineTotal, quoteSections, type QuoteState } from "./quote";
 
@@ -15,18 +12,15 @@ export type SheetRow = {
   reference: string;
   quantite: number;
   dimensions: string;
-  /** Centimes HTVA, version interne seulement. */
   prixClient?: number;
   coutPro?: number | null;
 };
 
-/** « Chaise - Chêne - Noir » : produit « Chaise », finition « Chêne - Noir ». */
 export function splitFinish(name: string) {
   const i = name.indexOf(" - ");
   return i < 0 ? { produit: name, finition: "" } : { produit: name.slice(0, i), finition: name.slice(i + 3) };
 }
 
-/** Dimensions écrites dans la désignation ou le détail (« 200 x 90 x 75 cm », « Ø 45 cm »). */
 export function findDimensions(...texts: string[]) {
   const re = /(?:[LlPpHhØø]\s*)?\d+(?:[.,]\d+)?\s*(?:[x×]\s*(?:[LlPpHh]\s*)?\d+(?:[.,]\d+)?\s*){1,2}(?:cm|mm|m)\b|[Øø]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/;
   for (const t of texts) {
@@ -64,7 +58,6 @@ function row(
   return r;
 }
 
-/** Lignes retenues : produit choisi par groupe (lots dépliés), options et prestations cochées. */
 export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | null): SheetRow[] {
   const rows: SheetRow[] = [];
   for (const section of quoteSections(s)) {
@@ -72,7 +65,6 @@ export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | nul
       const l = g.items.find((i) => i.id === g.selected);
       if (!l) continue;
       if (l.parts?.length) {
-        // Le lot porte le prix ; ses éléments disent quoi poser.
         const parts = expandLine(l).map((p) => row(section.title, "Élément de lot", p, mode, discount));
         const lot: SheetRow = { ...row(section.title, "Produit", l, mode, discount), reference: "", dimensions: "" };
         if (mode === "interne") {

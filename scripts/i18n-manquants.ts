@@ -1,4 +1,3 @@
-/** Liste les clés du code sans traduction néerlandaise ou anglaise (JSON). */
 import { codeKeys } from "../app/i18n/keys";
 import { nl } from "../app/i18n/nl";
 import { en } from "../app/i18n/en";

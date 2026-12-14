@@ -27,12 +27,10 @@ export const meta = () => [{ title: pageTitle("À facturer") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  // Les rappels de 48 h partent aussi à l'ouverture de cette page.
   await remindOverdue().catch((e) => console.error("[rappels]", e));
   const q = (new URL(request.url).searchParams.get("q") || "").trim();
   return {
     rows: await invoiceQueue(c.shop),
-    // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
     q,
     found: q ? await invoiceQueue(c.shop, q) : null,
   };
@@ -124,10 +122,6 @@ const day = (iso: string) =>
 
 type Row = Awaited<ReturnType<typeof invoiceQueue>>[number];
 
-/**
- * Constat 39 : réserver le crédit proposé avant d'établir la facture dans la
- * comptabilité ; les autres factures du bureau se recalculent sans lui.
- */
 function CreditReservation({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   return (
@@ -172,7 +166,6 @@ function InvoiceForm({ row }: { row: Row }) {
         method="post"
         className="invoice-form"
         onSubmit={(e) => {
-          // Sans retour possible depuis l'écran : on demande confirmation.
           const credit = row.referralCredit
             ? `\n\nCrédit parrainage déduit : ${money(row.referralCredit)} HTVA. Montant à facturer : ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé sur cette facture.`
             : "";
@@ -186,7 +179,6 @@ function InvoiceForm({ row }: { row: Row }) {
       >
         <input type="hidden" name="id" value={row.id} />
         <input type="hidden" name="credit" value={row.referralCredit} />
-        {/* Constat 84 : la pièce comptable, unique, relie la décision à la comptabilité. */}
         <label>
           N° de facture
           <input
@@ -215,11 +207,6 @@ function InvoiceForm({ row }: { row: Row }) {
   );
 }
 
-/**
- * Commande d'essai ou faite par erreur (test complet du 14/12/2026) : Mikado
- * Deco l'annule avant facture. Rien ne part chez le client ni chez les
- * fournisseurs ; le devis est archivé, la décision reste au journal.
- */
 function CancelOrder({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   return (
@@ -251,7 +238,6 @@ function CancelOrder({ row }: { row: Row }) {
   );
 }
 
-/** Facture émise : noter le paiement, ou un avoir sur la marchandise. */
 function PaymentForms({ row }: { row: Row }) {
   const paid = useFetcher<{ ok?: string; error?: string }>();
   const credit = useFetcher<{ ok?: string; error?: string }>();
@@ -345,10 +331,6 @@ function Amount({ row }: { row: Row }) {
   );
 }
 
-/**
- * Constats 38 et 40 : ordre d'imputation, du montant facturé au solde, et
- * acompte plafonné à ce qui est exigible.
- */
 function BalanceSteps({ row }: { row: Row }) {
   const x = row.balance!;
   const steps: [string, string][] = [["Facturé", `${money(x.net)} HTVA`]];
@@ -436,10 +418,6 @@ function InvoiceRow({ r }: { r: Row }) {
   );
 }
 
-/** Constat 84 : import contrôlé de l'export comptable, sans écriture.
- *  Un seul bouton du design system : le choix du fichier lance la
- *  comparaison (Cyril, 12/12/2026 : plus de « Choisir un fichier » natif,
- *  comme le logo du bureau le 04/12). */
 function ReconcileForm() {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const busy = f.state !== "idle";

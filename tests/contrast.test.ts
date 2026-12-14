@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// Constat 51 : textes secondaires lisibles, 4,5 pour 1 au moins sur les fonds clairs.
 const css = readFileSync(new URL("../app/styles/studio.css", import.meta.url), "utf8");
 const token = (name: string) => {
   const m = css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"));

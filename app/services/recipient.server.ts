@@ -6,18 +6,10 @@ import { asLang, type Lang } from "../i18n/core";
 export type QuoteRecipient = {
   email: string;
   name: string;
-  /** owner : l'auteur du devis ; office : le responsable actif de son bureau ; mikado : l'équipe. */
   via: "owner" | "office" | "mikado";
-  /** Langue choisie par la personne dans l'outil ; le français pour l'équipe (13/12/2026). */
   lang: Lang;
 };
 
-/**
- * Destinataire d'un avis sur un devis, relu au moment de chaque envoi et de
- * chaque reprise (audit, constat 87) : l'architecte du devis s'il a encore
- * accès ; sinon le responsable actif de son bureau ; sinon Mikado Deco. Un
- * compte retiré ne reçoit plus rien. Le repli est tracé, sans adresse.
- */
 export async function quoteRecipient(quoteId: number): Promise<QuoteRecipient> {
   const q = await db.quote.findUnique({
     where: { id: quoteId },

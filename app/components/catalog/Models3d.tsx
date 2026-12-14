@@ -2,7 +2,6 @@ import { useFetcher } from "react-router";
 import { ACCESS_NOTE, MODEL_REQUEST_FORMATS, pconLink, type Models3d, type Models3dRequestError } from "../../domain/models3d";
 import { useT } from "../../i18n/react";
 
-/** Demande des fichiers 3D à Mikado Deco : formats cochés et mot facultatif. */
 function Models3dRequest({ vendor, title, intro }: { vendor: string; title: string; intro: boolean }) {
   const { t, tx } = useT();
   const fetcher = useFetcher<{ models3d?: { ok: boolean; error?: Models3dRequestError } }>();
@@ -50,8 +49,6 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
   );
 }
 
-/** « Modèles 3D » de la fiche : fichiers du produit, page de la marque ou bibliothèque,
- * et le catalogue pCon de la marque quand elle en a un. */
 export function Models3dBlock({ models, title, productId }: { models: Models3d; title: string; productId: string }) {
   const { t, tx } = useT();
   const link = { target: "_blank", rel: "noreferrer noopener" } as const;

@@ -1,10 +1,3 @@
-/**
- * Problème à la livraison (Cyril, 14/12/2026, d'après l'étude de marché
- * prescripteurs : « qui gère la casse ? ») : l'architecte, vendeur auprès de
- * son client, signale une pièce abîmée, manquante ou erronée depuis le devis.
- * Mikado Deco le suit et répond ; l'architecte voit où il en est.
- */
-
 export const ISSUE_KINDS = [
   { key: "broken", label: "Pièce abîmée ou cassée" },
   { key: "missing", label: "Pièce manquante" },
@@ -25,7 +18,6 @@ export type IssueStatus = (typeof ISSUE_STATUSES)[number]["key"];
 export const ISSUE_TEXT_MAX = 2000;
 export const ISSUE_PRODUCT_MAX = 250;
 export const ISSUE_PHOTO_MAX_BYTES = 4 * 1024 * 1024;
-/** Au-delà, un devis n'enregistre plus de signalement : Mikado Deco est déjà prévenu. */
 export const ISSUE_LIMIT = 30;
 
 export const issueKindLabel = (k: string) =>
@@ -39,7 +31,6 @@ const clean = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
-/** Signalement lu dans le formulaire ; une erreur lisible sinon. */
 export function readIssue(form: { get(name: string): unknown }):
   | { kind: IssueKind; product: string; description: string }
   | { error: string } {
@@ -56,7 +47,6 @@ export function readIssue(form: { get(name: string): unknown }):
   };
 }
 
-/** Suivi posé par Mikado Deco : statut et réponse à l'architecte. */
 export function readIssueUpdate(form: { get(name: string): unknown }):
   | { status: IssueStatus; response: string }
   | { error: string } {

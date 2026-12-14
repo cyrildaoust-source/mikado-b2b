@@ -7,11 +7,6 @@ import { ProPrice } from "../ProPrice";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
 
-/**
- * Lot du devis (Cyril, 04/12/2026) : une ligne avec son nom, sa quantité, sa
- * remise et son total, puis ses produits en retrait. Le lot se choisit comme
- * un produit : face à une alternative, il a son bouton radio.
- */
 export function LotRow({
   line: lot,
   base,
@@ -27,7 +22,6 @@ export function LotRow({
   priceLocked = false,
 }: {
   line: Line;
-  /** Produit de référence quand le lot est une alternative. */
   base?: Line;
   selected: boolean;
   onSelect?: () => void;
@@ -36,18 +30,14 @@ export function LotRow({
   onPartQty: (id: string, qty: number) => void;
   onRemovePart: (id: string) => void;
   onAddPart: () => void;
-  /** Fiche résumée d'un produit du lot. */
   onPartInfo?: (part: NonNullable<Line["parts"]>[number]) => void;
-  /** Le catalogue est ouvert sur ce lot. */
   adding?: boolean;
   priceLocked?: boolean;
 }) {
   const { t, tx } = useT();
   const parts = lot.parts ?? [];
   const nameRef = useRef<HTMLTextAreaElement>(null);
-  // Nom vidé puis abandonné : on reprend celui du premier produit.
   const fallbackName = parts[0]?.name || "Lot";
-  // Hauteur du champ ajustée au texte : le nom long passe à la ligne.
   useLayoutEffect(() => {
     const el = nameRef.current;
     if (!el) return;
@@ -79,9 +69,6 @@ export function LotRow({
           </span>
         )}
         <div className="product-name">
-          {/* Le nom se modifie en place, comme le nom d'une pièce : un toucher
-              suffit, sans mode « renommer » qui pouvait se refermer pendant la
-              saisie (Cyril, 06/12/2026). Il passe à la ligne sur téléphone. */}
           <textarea
             ref={nameRef}
             className="lot-name"
@@ -121,8 +108,6 @@ export function LotRow({
           </span>
           {base && (
             <span className="alternative-caption">
-              {/* Écart de prix avec le premier choix. toujours signé et nommé : « 0,00 € HTVA
-                  pour 2 unités » ne se comprenait pas (Cyril, 07/12/2026). */}
               {lot.qty !== base.qty
                 ? (lot.qty > 1 ? t("{qty} lots · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }) : t("{qty} lot · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }))
                 : t("{v1}{v2} HTVA par rapport au premier choix", { v1: lineTotal(lot) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(lot) - lineTotal(base)) })}
@@ -165,7 +150,6 @@ export function LotRow({
       <div className="line-amount">
         <span>{t("Total HTVA")}</span>
         <strong>{money(lineTotal(lot))}</strong>
-        {/* Prix pro : seulement si tout le lot vient du catalogue. */}
         {catalogue.length > 0 && catalogue.length === parts.length && (
           <ProPrice always cents={publicTotal} />
         )}

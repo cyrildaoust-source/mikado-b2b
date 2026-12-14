@@ -1,8 +1,3 @@
-/**
- * Panne passagère de la base (connexion lente, pool saturé, redémarrage) :
- * l'action le dit simplement et la saisie se réenregistre, au lieu d'afficher
- * la page d'erreur qui faisait perdre la saisie en cours (07/12/2026).
- */
 const CODES = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
 
 export function isTransientDbError(e: unknown) {

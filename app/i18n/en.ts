@@ -1,4 +1,3 @@
-/** Anglais. Clé : le texte français du code (core.ts). */
 export const en: Record<string, string> = {
   "remise {n} %":
     "{n}% discount",
@@ -4016,7 +4015,6 @@ export const en: Record<string, string> = {
     "{client} opened an old link for {project}.",
   "{client} a ouvert l'ancien lien de « {project} », remplacé depuis, et demande le nouveau. Envoyez-le depuis « Proposition en ligne » sur le devis.":
     "{client} opened the old link for “{project}”, since replaced, and asks for the new one. Send it from “Online proposal” on the quote.",
-  // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Quote lost: {reason}",
   "Marque (facultatif)":

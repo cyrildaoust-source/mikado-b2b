@@ -1,14 +1,3 @@
-// Sauvegarde et restauration PostgreSQL de Mikado Pro (audit, constat 81).
-// Chiffrement authentifié AES-256-GCM ; la clé reste hors du dépôt et hors du
-// dossier des archives. Les URL de connexion sont lues dans l'environnement,
-// jamais en argument ni dans les messages.
-//
-//   SOURCE_DATABASE_URL=… node scripts/backup-pg.mjs backup  ARCHIVE.enc KEY_FILE
-//   TARGET_DATABASE_URL=… node scripts/backup-pg.mjs restore ARCHIVE.enc KEY_FILE
-//   SOURCE_DATABASE_URL=… TARGET_DATABASE_URL=… node scripts/backup-pg.mjs verify
-//
-// La restauration refuse une base cible qui contient déjà des tables : elle
-// ne sert qu'à remplir une base neuve, jamais à écraser la base active.
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -47,7 +36,6 @@ function psql(db, sql) {
     .trim();
 }
 
-/** Empreinte comparable d'une base : lignes par table, PDF, relations clés. */
 function fingerprint(db) {
   const s = db.schema.replace(/"/g, "");
   const tables = psql(
@@ -88,7 +76,6 @@ if (action === "backup") {
   if (existsSync(archive)) fail("L'archive existe déjà : aucun écrasement autorisé.");
   const src = env("SOURCE_DATABASE_URL");
   const k = key();
-    // Schéma public : vidage de la base sans CREATE SCHEMA (la base neuve l'a déjà).
   const only = src.schema === "public" ? [] : ["-n", src.schema];
   const dump = run("pg_dump", ["-Fc", "--no-owner", "--no-privileges", ...only, src.url]);
   const finger = Buffer.from(JSON.stringify(fingerprint(src)));

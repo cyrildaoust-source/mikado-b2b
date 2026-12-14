@@ -1,11 +1,3 @@
-/**
- * Échantillons HAY (13/12/2026) : la liste de la feuille de commande
- * d'échantillons de HAY (Sample_Order_Sheet.xlsx, envoyée par Cyril), sans
- * aucun prix. Une ligne par code HAY : [code, matière, couleur, vignette].
- * Les vignettes sont les pastilles de la Sample Box Overview de HAY,
- * découpées une à une dans public/echantillons/hay/<code>.jpg ; 1 quand le
- * fichier existe. Plaquettes à chaîne et coffret complet exclus.
- */
 import type { Proposal, StockKind } from "./sample-stock";
 
 export const HAY = "HAY";
@@ -327,7 +319,6 @@ const KIND: Record<string, StockKind> = {
   "Échantillons de tapis": "morceau",
 };
 
-/** Liste à cocher HAY : la matière en modèle et en groupe, la couleur HAY en finition. */
 export function hayProposals(): Proposal[] {
   return HAY_SAMPLES.map(([, group, finish]) => ({ model: group, finish, group, kind: KIND[group] ?? "finition" }));
 }
@@ -336,7 +327,6 @@ const SWATCH = new Map(
   HAY_SAMPLES.filter((r) => r[3]).map(([code, group, finish]) => [`${group}|${finish}`.toLowerCase(), code]),
 );
 
-/** Pastille de couleur HAY d'un échantillon, ou "" sans pastille dans la Sample Box. */
 export function haySwatch(model: string, finish: string) {
   const code = SWATCH.get(`${model}|${finish}`.toLowerCase());
   return code ? `/echantillons/hay/${code}.jpg` : "";

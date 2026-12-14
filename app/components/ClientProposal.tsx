@@ -32,11 +32,6 @@ import { OrderAddressFields } from "./quote/OrderAddressFields";
 import { useT } from "../i18n/react";
 import { SignCard } from "./SignCard";
 
-/**
- * Prix d'une ligne pour le client : TVAC pour un particulier (pas de numéro de
- * TVA), HTVA pour une entreprise, sans mention pour un bureau en franchise
- * (audit architecte du 12/12/2026).
- */
 type PriceMode = "htva" | "tvac" | "franchise";
 const PriceModeContext = createContext<PriceMode>("htva");
 function Price({ l }: { l: Line }) {
@@ -61,7 +56,6 @@ function Price({ l }: { l: Line }) {
   );
 }
 
-/** Lot : le nombre de produits, puis chacun avec sa quantité. */
 function LotParts({ l }: { l: Line }) {
   const { t } = useT();
   if (!l.parts?.length) return null;
@@ -83,11 +77,6 @@ function LotParts({ l }: { l: Line }) {
   );
 }
 
-/**
- * Nom d'un produit lisible (test complet du 14/12/2026) : le catalogue écrit
- * « Produit - finition - piètement » ; le client lit le produit, puis ses
- * finitions en petit dessous.
- */
 export function nameParts(name: string) {
   const [title, ...rest] = name.split(" - ");
   return { title: title.trim(), finish: rest.map((r) => r.trim()).filter(Boolean).join(" · ") };
@@ -102,10 +91,6 @@ function ProductName({ name }: { name: string }) {
   );
 }
 
-/**
- * Description d'un produit : les premières phrases, puis « Lire la suite »
- * (la fiche complète du catalogue était recopiée d'un bloc, 14/12/2026).
- */
 const DETAIL_SHORT = 180;
 export function shortDetail(text: string) {
   const t = text.trim().replace(/\s+/g, " ");
@@ -133,11 +118,6 @@ function Detail({ text }: { text: string }) {
   );
 }
 
-/**
- * Vignette d'un produit ; un clic l'agrandit (Cyril, 05/12/2026). Dans une
- * alternative, la vignette est dans le libellé du choix : le clic agrandit
- * sans changer le choix.
- */
 function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
   const { t } = useT();
   const src = safeImage(l.image);
@@ -160,7 +140,6 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
 
 type Zoom = { src: string; name: string };
 
-/** Photo en grand, par-dessus la page ; Échap, la croix ou un clic à côté ferme. */
 function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { t } = useT();
@@ -193,11 +172,6 @@ function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }
   );
 }
 
-/**
- * Proposition vue par le client final, pensée pour le téléphone. Le client
- * compare les alternatives et coche les options ; le total suit, calculé comme
- * le devis. Rien n'est envoyé tant que la validation en ligne n'existe pas.
- */
 export function ClientProposal({
   state,
   seller,
@@ -219,13 +193,9 @@ export function ClientProposal({
   transfer = null,
   estimate = null,
 }: {
-  /** Livraison estimée, calculée par le serveur sur les produits retenus. */
   estimate?: DeliveryEstimate | null;
-  /** Constat 23 : adresse masquée où part le lien de confirmation ; null si la proposition n'en a pas. */
   confirmTo?: string | null;
-  /** Lien de confirmation envoyé : l'accord attend le clic du client. */
   pending?: { sentTo: string; expiresAt: string } | null;
-  /** Commande confirmée : virement de l'acompte au bureau (14/12/2026). */
   transfer?: {
     name: string;
     iban: string;
@@ -235,20 +205,14 @@ export function ClientProposal({
     reference: string;
     qr: string;
   } | null;
-  /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
   missing?: string[];
-  /** Adresse de livraison absente du devis : demandée avec l'accord (13/12/2026). */
   needsAddress?: boolean;
-  /** Champ de l'accord refusé par le serveur : l'erreur s'affiche sous lui. */
   errorField?: string;
-  /** Dernier envoi de choix et remarques sans acceptation. */
   feedback?: { name: string; at: string } | null;
   feedbackError?: string;
-  /** Décision déjà enregistrée : la page passe en lecture seule. */
   decision?: {
     name: string;
     acceptedAt: string;
-    /** Contresignature du vendeur (constat 35). */
     confirmedAt?: string | null;
     choices: Choices;
   } | null;
@@ -260,7 +224,6 @@ export function ClientProposal({
   issuedAt: string | null;
   expiresAt: string;
   pdfHref: string;
-  /** CGV en PDF du bureau, servies par le lien. */
   termsHref?: string | null;
 }) {
   const { t, tx, money, stamp, longDate, list } = useT();
@@ -273,34 +236,24 @@ export function ClientProposal({
   );
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
-  // Quel envoi est en cours : remarques ou acceptation. Les deux boutons sont
-  // bloqués pendant l'envoi ; en cas d'échec, la saisie reste en place.
   const sending =
     navigation.state === "submitting"
       ? String(navigation.formData?.get("intent") ?? "")
       : "";
-  // Le bouton reste grisé tant que les deux cases ne sont pas cochées.
   const [terms, setTerms] = useState(false);
-  // Proposition signée : le détail reste replié sous la carte (14/12/2026).
   const [showSigned, setShowSigned] = useState(false);
   const [firm, setFirm] = useState(false);
   const [zoom, setZoom] = useState<Zoom | null>(null);
-  // « Pas encore prêt à valider ? » : replié, sauf après un envoi ou une erreur.
   const [feedbackOpen, setFeedbackOpen] = useState(Boolean(feedbackError));
   useEffect(() => {
     if (feedbackError) setFeedbackOpen(true);
   }, [feedbackError]);
-  // Sur grand écran, le récapitulatif est une colonne ouverte à droite.
   const summary = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (window.matchMedia("(min-width: 1024px)").matches && summary.current)
       summary.current.open = true;
   }, []);
-  // Après l'acceptation, la confirmation est en haut de page : on y remonte,
-  // sinon le client reste devant un formulaire disparu, sans retour visible.
   const banner = useRef<HTMLParagraphElement>(null);
-  // Code à 6 chiffres (Cyril, 14/12/2026) : dès qu'il est parti, le champ du
-  // code prend la main ; « Modifier mes informations » rouvre le formulaire.
   const codeInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const codeCheck = useVerification(
@@ -311,11 +264,8 @@ export function ClientProposal({
     setEditing(false);
     codeInput.current?.focus();
   }, [pending]);
-  // Recherche d'adresse servie derrière ce lien (/d/<jeton>/adresses).
   const location = useLocation();
   const addressEndpoint = `${location.pathname.replace(/\/$/, "")}/adresses`;
-  // Accord tout juste confirmé (page de confirmation) : la coche se dessine.
-  // Une visite plus tard la montre déjà tracée.
   const [freshAccord, setFreshAccord] = useState(false);
   useEffect(() => {
     try {
@@ -328,7 +278,6 @@ export function ClientProposal({
   const wasLocked = useRef(locked);
   useEffect(() => {
     if (locked && !wasLocked.current) {
-      // Signé à l'instant sur cette page (code à 6 chiffres) : la signature se dessine.
       setFreshAccord(true);
       window.scrollTo({ top: 0 });
       banner.current?.focus({ preventScroll: true });
@@ -344,8 +293,6 @@ export function ClientProposal({
   const changed =
     !locked && JSON.stringify(choices) !== JSON.stringify(initialChoices(state));
   const from = seller?.name || "Mikado Deco";
-  // Audit architecte du 12/12/2026 : après l'accord, le client sait combien
-  // verser et où, sans attendre un autre message.
   const firstPayment = decision ? paymentSchedule(s, f.gross)[0] ?? null : null;
   const iban =
     seller?.legal
@@ -367,15 +314,10 @@ export function ClientProposal({
   return (
     <PriceModeContext.Provider value={priceMode}>
     <div className={`cp${decision && !showSigned ? " is-signed" : ""}`}>
-      {/* Grand écran : la proposition et son récapitulatif côte à côte ; la
-          fin de page (remarque, acceptation) prend toute la largeur (Cyril,
-          05/12/2026). */}
       <div className="cp-top">
       <div className="cp-main">
         {decision && (
           <div className="cp-accepted" role="status" tabIndex={-1} ref={banner}>
-            {/* Carte de signature, signée (Cyril, 14/12/2026) : le nom se
-                dessine sur l'aperçu à la première visite après la signature. */}
             <SignCard
               title={s.project}
               subtitle={`${from} · ${number} · ${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}`}
@@ -385,8 +327,6 @@ export function ClientProposal({
               sellerSigned={Boolean(decision.confirmedAt)}
               fresh={freshAccord}
             >
-              {/* Après la signature, l'essentiel seulement (Cyril, 14/12/2026) :
-                  la prochaine étape, le reçu, et le détail sur demande. */}
               {transfer ? (
                 <div className="sign-pay">
                   <div className="sign-pay-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: transfer.qr }} />
@@ -458,8 +398,6 @@ export function ClientProposal({
 
         {quoteSections(s).map((section, i, all) => (
           <section key={section.id} className="cp-section cp-room">
-            {/* Pièce bien visible, et rappelée en haut de l'écran pendant la
-                lecture (Cyril, 14/12/2026). */}
             <h2 className="cp-room-head">
               {all.length > 1 && <span className="cp-room-n">{i + 1}</span>}
               {section.title}
@@ -477,8 +415,6 @@ export function ClientProposal({
                           : t("{n} propositions, choisissez celle qui vous convient", { n: g.items.length })}
                       </legend>
                       {g.items.map((item) => {
-                        // Effet du choix sur le total TVAC, livraison au pourcentage
-                        // comprise : c'est le montant que le client paie (audit du 07/12/2026).
                         const diff =
                           item.id === g.selected
                             ? 0
@@ -536,8 +472,6 @@ export function ClientProposal({
                     </div>
                   )}
                   {chosen.detail.trim() && <Detail text={chosen.detail} />}
-                  {/* Option : en plus, à cocher si le client la veut, avec sa
-                      photo (test complet du 14/12/2026). */}
                   {opts.length > 0 && (
                     <p className="cp-options-head">
                       {locked ? t("En option") : t("En option, à ajouter si vous le souhaitez")}
@@ -611,9 +545,6 @@ export function ClientProposal({
           <dl>
             <dt>{t("Paiement")}</dt>
             <dd>{s.terms}</dd>
-            {/* Audit architecte du 12/12/2026 : le délai figé avec la révision,
-                en semaines, le même que sur le PDF ; jamais une date calculée
-                le jour où le client ouvre la page. */}
             {s.leadText ? (
               <>
                 <dt>{t("Délai estimé")}</dt>
@@ -705,15 +636,11 @@ export function ClientProposal({
                 className="cp-to-accept"
                 href="#accepter"
                 onClick={(e) => {
-                  // Téléphone : le détail se replie pour laisser voir le formulaire.
                   if (
                     summary.current &&
                     !window.matchMedia("(min-width: 1024px)").matches
                   )
                     summary.current.open = false;
-                  // Test complet du 14/12/2026 : un second clic sur l'ancre
-                  // déjà dans l'adresse ne défilait pas. On descend toujours,
-                  // et le premier champ à remplir prend la main.
                   const target = document.getElementById("accepter");
                   if (!target) return;
                   e.preventDefault();
@@ -940,8 +867,6 @@ export function ClientProposal({
                 />
               </Champ>
             </div>
-            {/* L'adresse se donne au moment de commander (Cyril, 13/12/2026),
-                préremplie avec ce que le devis connaît (14/12/2026). */}
             {needsAddress && (
               <OrderAddressFields
                 errors={acceptCheck.erreurs}
@@ -963,8 +888,6 @@ export function ClientProposal({
                 onChange={(e) => setTerms(e.currentTarget.checked)}
               />
               <span>
-                {/* Textes juridiques validés par Cyril le 12/12/2026 : le
-                    client d'un bureau accepte les conditions du bureau. */}
                 {seller?.kind === "firm" ? (
                   termsHref || seller.termsUrl ? (
                     tx("J'accepte les {link} de {from}.", {
@@ -1013,8 +936,6 @@ export function ClientProposal({
                 {t("Pour les autres articles, vous disposez de 14 jours après la livraison pour vous rétracter, en prévenant {from} par écrit. Les frais de retour sont à votre charge.", { from })}
               </p>
             )}
-            {/* Le bouton et son message sur une même ligne (14/12/2026) : ce
-                qui répond au clic s'affiche à côté du bouton. */}
             <div className="sign-row">
               <button
                 className="primary sign-button"

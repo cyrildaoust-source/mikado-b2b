@@ -1,9 +1,3 @@
-/**
- * Adresse postale en champs (Cyril, 04/12/2026) : rue et numéro, boîte, code
- * postal, commune et pays (Belgique par défaut), comme elle se doit d'être
- * encodée. Le code postal belge propose sa commune (liste bpost).
- */
-
 export type Address = {
   street: string;
   box: string;
@@ -12,7 +6,6 @@ export type Address = {
   country: string;
 };
 
-/** Pays proposés, la Belgique d'abord. */
 export const COUNTRIES: [code: string, name: string][] = [
   ["BE", "Belgique"],
   ["FR", "France"],
@@ -28,7 +21,6 @@ export const COUNTRIES: [code: string, name: string][] = [
 export const countryName = (code: string) =>
   COUNTRIES.find(([c]) => c === code)?.[1] ?? code;
 
-/** Format du code postal par pays ; un pays hors liste n'est pas contrôlé. */
 const POSTAL: Record<string, RegExp> = {
   BE: /^[1-9]\d{3}$/,
   LU: /^\d{4}$/,
@@ -45,7 +37,6 @@ export function postalCodeValid(country: string, code: string) {
   return re ? re.test(code) : code.length > 0;
 }
 
-/** Normalise un code postal saisi : « l-1234 » → « 1234 », « 1234ab » → « 1234 AB ». */
 export function normalizePostalCode(country: string, raw: string) {
   let v = raw.trim().toUpperCase();
   v = v.replace(new RegExp(`^${country}[- ]?`), "");
@@ -53,23 +44,14 @@ export function normalizePostalCode(country: string, raw: string) {
   return v;
 }
 
-/**
- * Numéro de boîte sans son libellé : « bte 3 », « Boîte 3 » ou « bus 3 »
- * saisis dans la case Boîte donnent « 3 », pour ne pas imprimer « bte bte 3 ».
- */
 export function boxNumber(box: string) {
   return box.trim().replace(/^(?:bte|boîte|boite|bus|bt)\.?\s*/i, "").trim();
 }
 
-/** Adresse complète : rue, code postal et commune. */
 export function addressComplete(a: Address) {
   return Boolean(a.street && a.postalCode && a.city);
 }
 
-/**
- * Adresse imprimée sur la proposition, sur deux lignes (trois hors Belgique) :
- * « Avenue Brugmann 12, bte 3 » puis « 1180 Uccle ».
- */
 export function formatAddress(a: Address) {
   if (!addressComplete(a)) return "";
   return [
@@ -92,10 +74,6 @@ const COUNTRY_WORDS: Record<string, string> = {
   nederland: "NL",
 };
 
-/**
- * Découpe une ancienne adresse libre (avant le 04/12/2026, ou lue à l'inscription) en champs. Rend null
- * si elle ne se lit pas avec certitude : l'architecte la ressaisit.
- */
 export function parseLegacyAddress(text: string): Address | null {
   let parts = text
     .split(/\n|,/)

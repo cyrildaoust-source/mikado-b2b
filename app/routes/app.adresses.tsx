@@ -3,11 +3,6 @@ import { context } from "../services/context.server";
 import { placeAddress, placesEnabled, suggestAddresses } from "../services/places.server";
 import { publicMessage } from "../services/errors.server";
 
-/**
- * Recherche d'adresse (Google Places) pour les champs d'adresse de l'outil :
- * `?q=` renvoie des suggestions, `?id=` l'adresse découpée. Utilisateurs
- * connectés seulement ; `s` est le jeton de session du navigateur.
- */
 export async function loader({ request }: LoaderFunctionArgs) {
   await context(request);
   if (!placesEnabled()) return Response.json({ enabled: false, suggestions: [] });

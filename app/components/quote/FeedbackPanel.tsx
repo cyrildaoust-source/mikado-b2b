@@ -11,11 +11,6 @@ const when = (iso: string) =>
     timeZone: "Europe/Brussels",
   });
 
-/**
- * Choix et remarques du client envoyés depuis le lien sans accepter
- * (Cyril, 02/12/2026). L'architecte reprend ses choix d'un clic, ajuste,
- * puis prépare le PDF d'une nouvelle version et renvoie le lien.
- */
 export function FeedbackPanel({
   feedbacks,
   version,

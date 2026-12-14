@@ -11,53 +11,33 @@ import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
 
-/** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
-  id: string; // variante (gid)
-  numericId: string; // produit
+  id: string;
+  numericId: string;
   title: string;
-  /** Nombre de finitions : au-delà d'une, on la choisit à l'ajout. */
   variants?: number;
-  /** Ajout en alternative ou en option de ce produit du devis. */
   group?: string;
   mode?: CatalogueTarget["mode"];
-  /** Ajout dans cette pièce du devis (« Ajouter un produit » d'une pièce). */
   section?: string;
 };
 
-/** Produit du devis pour lequel on choisit une alternative ou une option,
- *  ou pièce dans laquelle on ajoute des produits (mode « room »). */
 export type CatalogueTarget = {
   group: string;
   name: string;
-  /** « lot » : produits ajoutés au lot dont `group` est l'identifiant. */
   mode: "alternative" | "option" | "room" | "lot";
-  /** Pièce visée en mode « room » ; vide : la dernière pièce du devis. */
   section?: string;
-  /** Famille du produit d'origine : le catalogue s'ouvre filtré sur elle. */
   family?: string;
-  /** Variantes déjà proposées pour ce produit (identifiant ou désignation). */
   taken: string[];
-  /** Produit d'origine (alternative, option) : ses autres finitions se
-   *  proposent en un geste, sans toucher aux filtres du catalogue. */
   product?: { numericId: string; title: string; variants: number };
-  /** Complément (famille retrouvée) d'une cible déjà ouverte. */
   refine?: boolean;
-  /** Cible posée sans ouvrir le catalogue (pièce qu'on vient de créer) :
-   *  sur téléphone, le volet couvrirait « Ajouter une pièce ». */
   quiet?: boolean;
-  /** Pièces du devis, pour changer de pièce sans quitter le catalogue. */
   rooms?: { id: string; title: string }[];
 };
 
-/** Carte en cours de glisser : lue par les zones de dépôt de l'éditeur.
- * Une simple référence suffit, le geste ne dure que le temps du glisser. */
 export const catalogueDrag: { current: CatalogueCard | null } = {
   current: null,
 };
 
-/** Demande d'ajout d'une carte (bouton +) : l'éditeur l'ajoute à la
- * dernière pièce du devis. */
 export const CATALOGUE_ADD = "mikado:catalogue-add";
 
 type Page = {
@@ -78,9 +58,6 @@ type Page = {
   error: string | null;
 };
 
-/** Le catalogue à gauche du devis. Il vit hors de l'éditeur, qui se
- * recharge à chaque enregistrement : la recherche et le défilement
- * restent en place. */
 export function CatalogueBrowser({
   open,
   onClose,
@@ -89,13 +66,10 @@ export function CatalogueBrowser({
   onTarget,
   rooms: savedRooms = [],
 }: {
-  /** Change la cible (autre pièce choisie dans le bandeau). */
   onTarget?: (t: CatalogueTarget) => void;
-  /** Pièces du devis enregistré, quand aucune cible ne les donne. */
   rooms?: { id: string; title: string }[];
   open: boolean;
   onClose: () => void;
-  /** Produit du devis dont on choisit une alternative ou une option. */
   alternative?: CatalogueTarget | null;
   onCancelAlternative?: () => void;
 }) {
@@ -111,7 +85,6 @@ export function CatalogueBrowser({
     next: null,
   });
   const [dragId, setDragId] = useState("");
-  // Aperçu d'un produit en fenêtre, par-dessus le devis (Cyril, 07/12/2026).
   const [preview, setPreview] = useState<{
     card: Page["items"][number];
     add: (() => void) | null;
@@ -119,27 +92,15 @@ export function CatalogueBrowser({
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pane = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  // Alternative ou option : le catalogue garde ses filtres tels quels
-  // (Cyril, 08/12/2026 : « ne change pas les filtres »). La famille du
-  // produit se propose en un bouton du bandeau, sans s'appliquer seule.
-  // Le bouton propose la catégorie du produit (« Chaises » pour une chaise
-  // de bar), comme le menu des catégories.
-  // « Autres » ne dit rien : pas de bouton pour une fiche au type vague.
   const familyName = categoryOf(alternative?.family || "");
   const family = familyName === OTHER_CATEGORY ? "" : familyName;
   const taken = new Set(alternative?.taken || []);
   const roomList = alternative?.rooms?.length ? alternative.rooms : savedRooms;
-  // Pièce visée, ou produit dont on choisit une alternative ou une option.
   const room = alternative?.mode === "room" ? alternative : null;
-  // Lot : on y ajoute plusieurs produits, la cible reste ouverte comme une pièce.
   const lot = alternative?.mode === "lot" ? alternative : null;
   const pair =
     alternative && alternative.mode !== "room" && !lot ? alternative : null;
   const sentinel = useRef<HTMLDivElement>(null);
-  // Test complet du 14/12/2026 : une alternative s'ouvre sur la catégorie du
-  // produit (une chaise parmi les chaises), une fois par produit visé ; le
-  // bouton « Tout le catalogue » du bandeau la retire. Une option garde les
-  // filtres (Cyril, 08/12/2026).
   const aimed = useRef("");
   useEffect(() => {
     if (pair?.mode !== "alternative" || !family) return;
@@ -209,9 +170,6 @@ export function CatalogueBrowser({
       setQuery(p);
     }, delay);
   };
-  // « Tout effacer » : la saisie en attente (frappe de moins de 350 ms) est
-  // abandonnée, sinon elle rappliquerait le mot ou les anciens filtres juste
-  // après l'effacement. La cible (pièce, alternative, option) ne change pas.
   const clear = () => {
     clearTimeout(timer.current);
     form.current?.reset();
@@ -227,8 +185,6 @@ export function CatalogueBrowser({
 
   return (
     <>
-    {/* Volet ouvert sur tablette et téléphone : un voile sur le devis, qui
-        referme le volet d'un toucher (comme le tiroir « Menu »). */}
     {open && <div className="pane-scrim" aria-hidden="true" onClick={onClose} />}
     <aside
       ref={pane}
@@ -250,8 +206,6 @@ export function CatalogueBrowser({
       {(alternative?.mode === "room" || (!alternative && onTarget && savedRooms.length > 1)) && (
         <div className="alternative-banner room-banner" role="status">
           <p>
-            {/* Plusieurs pièces : on change de pièce ici, sans fermer le
-                catalogue ni chercher la pièce dans le devis (06/12/2026). */}
             {onTarget && roomList.length > 1 ? (
               <label className="room-switch">
                 {tt("Ajouter dans")}
@@ -303,10 +257,6 @@ export function CatalogueBrowser({
         </div>
       )}
       {pair && (
-        // Même hauteur que le bandeau « Ajouter dans » qu'il remplace : le
-        // catalogue ne descend pas quand on propose une alternative (Cyril,
-        // 09/12/2026). Une ligne de titre, le produit visé dans la case de la
-        // pièce, puis les raccourcis sur la ligne du texte d'aide.
         <div className="alternative-banner room-banner pair-banner" role="status">
           <p>
             <span className="pair-head">
@@ -319,9 +269,6 @@ export function CatalogueBrowser({
               {pair.name}
             </strong>
             <small className="pair-links">
-              {/* Même produit, autre finition : la Plia laquée, puis la Plia
-                  en rotin (Cyril, 08/12/2026). La fenêtre des finitions grise
-                  celles déjà au devis. */}
               {pair.product && pair.product.variants > 1 && (
                 <button
                   type="button"
@@ -364,7 +311,6 @@ export function CatalogueBrowser({
                     type="button"
                     className="text-button"
                     onClick={() => {
-                      // Les autres filtres (marque, recherche) restent.
                       clearTimeout(timer.current);
                       const p = new URLSearchParams(query);
                       p.delete("famille");
@@ -448,8 +394,6 @@ export function CatalogueBrowser({
         {items.length > 0 && (
           <ul className="catalogue-grid squelette-suite" aria-busy={busy}>
             {items.map((p) => {
-              // Même variante que le produit visé : on ne la propose pas deux fois.
-              // Plusieurs finitions : celles déjà proposées se grisent au choix.
               const already =
                 !!pair &&
                 p.variants <= 1 &&
@@ -469,7 +413,6 @@ export function CatalogueBrowser({
                     },
                   }),
                 );
-                // Une pièce reçoit plusieurs produits : la cible reste jusqu'à « Terminé ».
                 if (pair) onCancelAlternative?.();
               };
               return (
@@ -556,9 +499,6 @@ export function CatalogueBrowser({
                     </div>
                     <div className="catalogue-meta">
                       <small>{p.vendor}</small>
-                      {/* Le nom ouvre un aperçu par-dessus le devis : ni nouvel
-                          onglet, ni second lien « Fiche produit » qui faisait
-                          la même chose (Cyril, 07/12/2026). */}
                       <button
                         type="button"
                         className="catalogue-sheet"
@@ -588,7 +528,6 @@ export function CatalogueBrowser({
           </ul>
         )}
         {busy && !items.length && <SqueletteCartes />}
-        {/* Seulement une fois la recherche terminée : jamais pendant qu'elle tourne. */}
         {!busy && data && !items.length && !data.error && (
           <div className="empty-state" role="status">
             <h3>{tt("Aucun produit trouvé")}</h3>
@@ -658,11 +597,6 @@ export function CatalogueBrowser({
   );
 }
 
-/**
- * Silhouettes pendant la première recherche (Cyril, 13/12/2026) : la forme des
- * cartes à venir, au lieu d'un volet vide avec « Recherche… ». Le texte reste
- * lu par les lecteurs d'écran ; les formes leur sont cachées.
- */
 function SqueletteCartes({ n = 6, label = "Recherche…" }: { n?: number; label?: string }) {
   return (
     <>

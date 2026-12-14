@@ -1,12 +1,6 @@
 import type { SpecGroup } from "../../domain/specs";
 import { useT } from "../../i18n/react";
 
-/**
- * Caractéristiques d'une fiche (Cyril, 04/12/2026 : « mettre les
- * caractéristiques autrement ») : les dimensions en chiffres lisibles
- * d'un coup d'œil, les autres groupes en cartes, les documents en
- * boutons. Sous la photo et la fiche, sur toute la largeur.
- */
 export function SpecsBlock({ groups }: { groups: SpecGroup[] }) {
   const { t } = useT();
   const dims = groups.find((g) => /^dimension/i.test(g.title));

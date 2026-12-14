@@ -46,7 +46,6 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
     data: { email: `archi-${Date.now()}@test.be`, name: "Archi", role: "architect" },
   });
   const q = await createQuote(shop, state(), u.id);
-  // Sans fiche cabinet complète, pas de révision au nom de Mikado Deco.
   await assert.rejects(() => publishQuote(shop, q.id, 1, null), /Mon bureau/);
   await saveFirm(u.id, {
     name: "Atelier Test",
@@ -78,16 +77,12 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   assert.equal(open.seller?.email, "", "pas d'e-mail Mikado sur l'offre du cabinet");
   const frozen = open.state.groups[0].items[0].price;
 
-  // Le brouillon change : le lien garde la révision figée.
   await saveQuote(shop, q.id, 1, state(frozen + 5000));
   const again = await resolveShare(first.token);
   assert.equal(again.status === "open" && again.state.groups[0].items[0].price, frozen);
   assert.equal((await activeShare(q.id))?.views, 2);
   assert.equal((await activeShare(q.id))?.version, 1);
 
-  // Audit du 12/12 : figer une nouvelle révision ferme le lien de l'ancienne.
-  // Le client y lit qu'elle est remplacée, par quelle révision, et ne peut
-  // plus l'accepter ; l'architecte le voit sur son écran.
   assert.equal((await sharePdf(first.token))?.bytes.toString(), "pdf");
   await ready(q.id, 2);
   assert.equal(await sharePdf(first.token), null, "ancien lien : plus de PDF");
@@ -96,7 +91,6 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   assert.deepEqual("replaced" in replaced && replaced.replaced, { shown: 1, current: 2 });
   assert.equal((await activeShare(q.id))?.replaced, true);
   assert.equal((await activeShare(q.id))?.publishedNumber, 1);
-  // Un nouveau lien remplace l'ancien.
   const second = await createShare(shop, q.id, 2, u.id);
   assert.equal((await activeShare(q.id))?.replaced, false);
   assert.equal((await resolveShare(second.token)).status, "open");
@@ -110,7 +104,6 @@ test("lien en ligne : au nom du cabinet, prix figés, un seul lien actif", async
   assert.equal((await resolveShare("x".repeat(43))).status, "unknown");
   assert.equal((await resolveShare("../../etc")).status, "unknown");
 
-  // Expiré : le lien dit pourquoi il ne s'ouvre plus.
   const third = await createShare(shop, q.id, 2, u.id);
   await db.quoteShare.updateMany({
     where: { quoteId: q.id, revokedAt: null },
@@ -127,9 +120,6 @@ test("devis de Mikado Deco : émis au nom de Mikado Deco, sans fiche cabinet", a
   assert.equal(open.status === "open" && open.seller?.kind, "mikado");
 });
 
-// Audit, constat 25 : archiver ou supprimer retire le lien ; restaurer ne le
-// rouvre jamais. Page, PDF et accord restent fermés ; un nouveau partage est
-// volontaire.
 async function sharedQuote() {
   const u = await db.user.create({ data: { email: `arch-${Date.now()}-${Math.random()}@test.be`, name: "Archi", role: "architect" } });
   await saveFirm(u.id, { name: "Atelier Lien", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "", iban: "BE68539007547034" });
@@ -159,8 +149,6 @@ test("archives et corbeille : le lien client se ferme et ne se rouvre pas", asyn
   }
 });
 
-// Audit, constat 21 : l'écran ne casse pas un lien vivant sans confirmation,
-// et sait si le lien a été copié depuis sa création.
 test("remplacer un lien vivant se confirme ; la copie est notée une fois", async () => {
   const { markShareCopied } = await import("../../app/services/share.server");
   const { q, token, u } = await sharedQuote();
@@ -178,12 +166,10 @@ test("remplacer un lien vivant se confirme ; la copie est notée une fois", asyn
   const next = await createShare(shop, q.id, 1, u.id, true);
   const old = await resolveShare(token, false);
   assert.equal(old.status, "closed");
-  // Même révision, nouveau lien : remplacé, sans révision plus récente.
   assert.deepEqual("replaced" in old && old.replaced, { shown: 1, current: null });
   assert.equal((await resolveShare(next.token, false)).status, "open");
   assert.equal((await activeShare(q.id))?.copiedAt, null, "nouveau lien : pas encore copié");
 
-  // Lien expiré : un nouveau lien ne demande pas de confirmation.
   await db.quoteShare.updateMany({
     where: { quoteId: q.id, revokedAt: null },
     data: { expiresAt: new Date(Date.now() - 1000) },

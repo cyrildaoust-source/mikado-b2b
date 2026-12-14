@@ -1017,7 +1017,6 @@ details[open] > summary {
   border-color: #303030;
 }
 
-/* Keep long customer forms within the Shopify iframe and their actions reachable. */
 dialog {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;

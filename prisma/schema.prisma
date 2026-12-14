@@ -1,13 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
-// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
-// enough when changing adapters.
-// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
@@ -159,7 +153,6 @@ model BillingRequest {
   @@index([status, updatedAt])
 }
 
-// Accès autonome (outil pro hors admin Shopify).
 model User {
   id                 Int                 @id @default(autoincrement())
   email              String              @unique
@@ -186,13 +179,10 @@ model User {
   quotes             Quote[]
   invites            Invite[]
   passwordResets     PasswordReset[]
-  // Classe choisie par Mikado Deco : un minimum, le chiffre peut la dépasser.
   classId            Int?
   class              ArchitectClass?     @relation(fields: [classId], references: [id], onDelete: SetNull)
   firm               FirmProfile?
-  // Parrainage : code du lien personnel, créé à la première visite de la page.
   referralCode       String?             @unique
-  // Parrain qui a fait venir ce compte, et depuis quand.
   referredById       Int?
   referredBy         User?               @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
   referredAt         DateTime?
@@ -437,7 +427,6 @@ model PracticeProfile {
   updatedAt       DateTime  @updatedAt
 }
 
-// Fiche du cabinet de l'architecte : l'identité de ses propositions client.
 model FirmProfile {
   userId      Int      @id
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -480,13 +469,10 @@ model FirmProfile {
   updatedAt   DateTime @updatedAt
 }
 
-// Classe d'architecte : une remise et le chiffre annuel qui l'ouvre.
 model ArchitectClass {
   id        Int      @id @default(autoincrement())
   name      String
-  // Remise accordée, en pour cent (10 = 10 %).
   discount  Float
-  // Devis acceptés HTVA sur 12 mois glissants, en centimes, pour y entrer.
   threshold Int      @default(0)
   createdAt DateTime @default(now())
   users     User[]
@@ -522,10 +508,6 @@ model PasswordReset {
   @@index([userId])
 }
 
-// Réglage par marque du catalogue pro, tenu par Cyril.
-// Réglage d'une marque et sa fiche de la page « Marques » (Cyril, 03/12/2026).
-// Champ vide (null) : la valeur par défaut relevée par l'importateur
-// (app/domain/brand-page.ts) ; chaîne vide : Cyril a retiré la valeur.
 model BrandSetting {
   vendor           String   @id
   visible          Boolean  @default(true)
@@ -543,8 +525,6 @@ model BrandSetting {
   updatedAt        DateTime @updatedAt
 }
 
-// Mood board d'un devis : planches par pièce (JSON, voir app/domain/moodboard.ts).
-// À part du devis : le modifier ne crée ni version ni révision.
 model MoodBoard {
   quoteId   Int      @id
   quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
@@ -552,8 +532,6 @@ model MoodBoard {
   updatedAt DateTime @updatedAt
 }
 
-// Photo ajoutée par l'architecte (inspiration, matière, plan). Redimensionnée
-// dans le navigateur avant l'envoi.
 model MoodImage {
   id        String   @id @default(cuid())
   quoteId   Int
@@ -568,9 +546,6 @@ model MoodImage {
   @@index([quoteId])
 }
 
-// Carnet du projet (Cyril, 10/12/2026) : notes, photos prises sur place et
-// pièces jointes. À part du devis : rien n'entre dans le devis, le PDF ni la
-// page du client.
 model ProjectNote {
   id        String            @id @default(cuid())
   quoteId   Int
@@ -588,7 +563,6 @@ model ProjectNote {
   @@index([quoteId, createdAt])
 }
 
-// Photo (réduite dans le navigateur) ou document joint à une note du carnet.
 model ProjectNoteFile {
   id        String      @id @default(cuid())
   noteId    String
@@ -608,8 +582,6 @@ model ProjectNoteFile {
   @@index([quoteId])
 }
 
-// Bibliothèque de matières de Mikado Deco (tissus Kvadrat en magasin…),
-// tenue par Cyril, proposée à tous les architectes dans le mood board.
 model LibraryMaterial {
   id         String   @id @default(cuid())
   maker      String

@@ -9,12 +9,6 @@ const newSession = () =>
     ? crypto.randomUUID()
     : String(Math.random()).slice(2);
 
-/**
- * Champ d'adresse avec suggestions Google (Cyril, 04/12/2026) : on tape le
- * début de l'adresse, on choisit la bonne, et rue, code postal, ville et pays
- * se remplissent. La saisie libre reste possible ; sans clé Google, c'est un
- * champ simple.
- */
 export function AddressSearch({
   value,
   onChange,
@@ -29,12 +23,9 @@ export function AddressSearch({
   required,
   dataAttrs,
 }: {
-  /** Adresse du service de suggestions : l'outil, ou la page client (/d/…/adresses). */
   endpoint?: string;
-  /** Pays choisi (code ISO) : les suggestions se limitent à ce pays. */
   country?: string;
   required?: boolean;
-  /** Messages du contrôle de formulaire (data-requis…). */
   dataAttrs?: Record<string, string>;
   value: string;
   onChange: (v: string) => void;
@@ -83,8 +74,6 @@ export function AddressSearch({
         setError(data.error ?? "");
         setActive(-1);
         setOpen(data.enabled !== false);
-        // Téléphone : le champ remonte pour laisser voir les suggestions
-        // au-dessus du clavier.
         if (data.enabled !== false && window.matchMedia("(max-width: 700px)").matches)
           input.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       } catch (e) {

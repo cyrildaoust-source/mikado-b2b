@@ -1,9 +1,6 @@
 import { shopifyTimeout, type Admin } from "./shopify-api.server";
 import type { PurchaseOrder } from "../domain/supplier-orders";
 
-// Commandes fournisseurs (Cyril, 13/12/2026) : lecture des bons de commande
-// Shopify et de leurs transferts. Rien n'est écrit dans Shopify.
-//
 // Shopify n'ouvre la lecture des bons qu'à partir de la version 2026-10 de
 // l'API Admin, avec les droits read_inventory_purchase_orders et
 // read_inventory_transfers (changelog Shopify du 17/09/2026), plus
@@ -12,7 +9,6 @@ import type { PurchaseOrder } from "../domain/supplier-orders";
 
 export const PURCHASE_API_VERSION = "2026-10";
 
-/** Dix bons par page (coût de la requête), au plus dix pages : les 100 plus récents. */
 const PAGE = 10;
 const PAGES = 10;
 
@@ -88,11 +84,6 @@ export function toPurchaseOrder(o: RawOrder): PurchaseOrder {
   };
 }
 
-/**
- * - ok : bons lus ;
- * - access : l'app n'a pas encore les droits de lecture (à accepter dans Shopify) ;
- * - error : Shopify indisponible, la page s'affiche sans le bloc.
- */
 export type SupplierOrdersResult =
   | { state: "ok"; orders: PurchaseOrder[]; truncated: boolean }
   | { state: "access" }
@@ -132,7 +123,6 @@ async function page(
   return body.data;
 }
 
-/** Bons (brouillons et commandés ; les archivés sont écartés ensuite), les plus récents d'abord. */
 export async function readPurchaseOrders(
   admin: Admin,
 ): Promise<SupplierOrdersResult> {
@@ -157,7 +147,6 @@ export async function readPurchaseOrders(
   return { state: "ok", orders, truncated };
 }
 
-/** Démonstration : trois marques, un bon par étape. */
 export function demoPurchaseOrders(now = new Date()): PurchaseOrder[] {
   const ago = (d: number) =>
     new Date(now.getTime() - d * 86_400_000).toISOString();

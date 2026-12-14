@@ -1,31 +1,7 @@
-/*
- * Mouvements de l'outil pro (Cyril, 13/12/2026 : conseils retenus parmi une
- * liste de 56). Tous courts et discrets : un outil de travail, pas une vitrine.
- *
- * - bandeaux passagers : entrée en 200 ms, sortie plus rapide, en 120 ms
- *   (`useAutoDismiss` pose `data-sortie` avant de retirer le bandeau) ;
- * - menus : ils s'ouvrent depuis leur bouton ;
- * - silhouettes : photos et résultats du catalogue pendant le chargement ;
- * - bouton occupé (`aria-busy`) : un petit indicateur devant son libellé ;
- * - acceptation par le client : la coche se dessine ;
- * - total du devis dans la barre du catalogue : il réagit à chaque ajout.
- *
- * Deuxième passe (Cyril, 14/12/2026, d'après un article sur le mouvement des
- * interfaces) : des ressorts au lieu de courbes symétriques, un retour au
- * toucher, des changements d'état en fondu croisé plutôt qu'un échange sec,
- * des chiffres à chasse fixe. Une seule action visible à la fois.
- * Rien sur la page client du devis (`.shared-quote`).
- *
- * Le réglage « réduire les animations » du système les coupe toutes (fin de
- * fichier). Le contrôle visuel les coupe aussi avant de mesurer.
- */
-
 :root {
   --mvt-entree: 200ms;
   --mvt-sortie: 120ms;
   --mvt-courbe: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* Ressort amorti : un seul léger dépassement (5 %) avant de se poser.
-     Un navigateur sans linear() retombe sur la courbe par défaut. */
   --mvt-ressort: linear(
     0,
     0.088,
@@ -51,9 +27,6 @@
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Bandeaux passagers (« Ajouté · Annuler », « Modification appliquée ») */
-/* ------------------------------------------------------------------ */
 @keyframes mvt-bandeau-entree {
   from {
     opacity: 0;
@@ -80,9 +53,6 @@
   animation: mvt-bandeau-sortie var(--mvt-sortie) ease-in forwards;
 }
 
-/* ------------------------------------------------------------------ */
-/* Menus : ils se déploient depuis le bouton qui les ouvre              */
-/* ------------------------------------------------------------------ */
 @keyframes mvt-menu {
   from {
     opacity: 0;
@@ -98,7 +68,6 @@
 .action-menu[open] > div.flip {
   transform-origin: top left;
 }
-/* Barre du bas du catalogue : les menus « Devis » et « Pièce » s'ouvrent vers le haut. */
 @keyframes mvt-menu-haut {
   from {
     opacity: 0;
@@ -110,9 +79,6 @@
   animation-name: mvt-menu-haut;
 }
 
-/* ------------------------------------------------------------------ */
-/* Silhouettes pendant le chargement                                    */
-/* ------------------------------------------------------------------ */
 @keyframes mvt-lueur {
   from {
     background-position: 100% 0;
@@ -134,7 +100,6 @@
   background-size: 250% 100%;
   animation: mvt-lueur 1.4s linear infinite;
 }
-/* Lignes de texte en attente, limitées à leur liste (règle des noms de classe). */
 :is(.squelette-cartes, .squelette-lignes) .squelette-ligne {
   display: block;
   height: 10px;
@@ -156,7 +121,6 @@
 .squelette-lignes .squelette-ligne.squelette-court {
   width: 30%;
 }
-/* Le vrai contenu remplace les silhouettes par un fondu à peine flou. */
 @keyframes mvt-apparition {
   from {
     opacity: 0;
@@ -167,9 +131,6 @@
   animation: mvt-apparition 220ms ease-out;
 }
 
-/* ------------------------------------------------------------------ */
-/* Bouton occupé : l'indicateur prend place devant le libellé           */
-/* ------------------------------------------------------------------ */
 @keyframes mvt-tour {
   to {
     transform: rotate(360deg);
@@ -192,9 +153,6 @@ button[aria-busy="true"] {
   cursor: progress;
 }
 
-/* ------------------------------------------------------------------ */
-/* Acceptation par le client : la coche se dessine d'un trait           */
-/* ------------------------------------------------------------------ */
 .cp-accepted-coche {
   display: inline-block;
   width: 18px;
@@ -226,9 +184,6 @@ button[aria-busy="true"] {
   animation: mvt-trait 260ms 360ms ease-out both;
 }
 
-/* ------------------------------------------------------------------ */
-/* Total du devis dans la barre du catalogue : il réagit à l'ajout      */
-/* ------------------------------------------------------------------ */
 @keyframes mvt-pouls {
   40% {
     transform: scale(1.08);
@@ -250,10 +205,6 @@ button[aria-busy="true"] {
   animation-name: mvt-pouls-bis;
 }
 
-/* ------------------------------------------------------------------ */
-/* Du catalogue à la fiche : la photo de la carte s'agrandit            */
-/* ------------------------------------------------------------------ */
-/* Le reste de la page change sans fondu : seule la photo voyage. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -265,7 +216,6 @@ button[aria-busy="true"] {
 .product-photo img {
   view-transition-name: fiche-photo;
 }
-/* La photo de la carte, déjà chargée, tient la place de la grande. */
 button.product-photo-open {
   background-position: center;
   background-repeat: no-repeat;
@@ -275,16 +225,12 @@ button.product-photo-open:has(> img[data-charge]) {
   background-image: none !important;
 }
 
-/* ------------------------------------------------------------------ */
-/* Total du devis : les chiffres qui changent défilent                  */
-/* ------------------------------------------------------------------ */
 @keyframes mvt-chiffre {
   from {
     opacity: 0;
     transform: translateY(0.45em);
   }
 }
-/* Pas de flex : le montant se copie et se lit d'un seul tenant. */
 .chiffres-roulants {
   display: inline-block;
   overflow: hidden;
@@ -299,9 +245,6 @@ button.product-photo-open:has(> img[data-charge]) {
   animation-delay: calc(var(--rang, 0) * 30ms);
 }
 
-/* ------------------------------------------------------------------ */
-/* « Enregistrement… » devient l'état du devis par un bref flou         */
-/* ------------------------------------------------------------------ */
 @keyframes mvt-etat {
   from {
     opacity: 0;
@@ -313,9 +256,6 @@ button.product-photo-open:has(> img[data-charge]) {
   animation: mvt-etat 240ms ease-out;
 }
 
-/* ------------------------------------------------------------------ */
-/* Liens « Voir les devis… » de l'accueil : le chevron avance au survol */
-/* ------------------------------------------------------------------ */
 .dash-section-head > a::after {
   content: "›";
   display: inline-block;
@@ -334,11 +274,6 @@ button.product-photo-open:has(> img[data-charge]) {
   transform: translateX(3px);
 }
 
-/* ================================================================== */
-/* Deuxième passe (14/12/2026)                                          */
-/* ================================================================== */
-
-/* Menus et bandeaux se posent sur un ressort plutôt qu'une courbe. */
 .action-menu[open] > div,
 .brand-picker[open] > .brand-picker-list {
   animation-duration: 260ms;
@@ -353,10 +288,6 @@ button.product-photo-open:has(> img[data-charge]) {
   animation-timing-function: var(--mvt-ressort);
 }
 
-/* ------------------------------------------------------------------ */
-/* Toucher : le bouton s'enfonce un peu sous le doigt et revient        */
-/* sur un ressort. `scale` seul, sans toucher aux transformations.      */
-/* ------------------------------------------------------------------ */
 button,
 .button {
   transition:
@@ -377,10 +308,6 @@ button,
   transition-duration: 0.12s, 0.12s, 0.12s, 0.12s, 80ms;
 }
 
-/* ------------------------------------------------------------------ */
-/* Cartes du catalogue : la photo avance un peu au survol (souris)      */
-/* et la carte cède sous le doigt.                                      */
-/* ------------------------------------------------------------------ */
 .catalogue-photo > img {
   transition: scale 520ms var(--mvt-ressort);
 }
@@ -397,10 +324,6 @@ button,
   transition-duration: 80ms;
 }
 
-/* ------------------------------------------------------------------ */
-/* « + » de la carte : il devient une coche quand le produit est ajouté */
-/* (fondu croisé, les deux signes empilés, jamais d'échange sec).       */
-/* ------------------------------------------------------------------ */
 button.catalogue-add {
   display: grid;
   place-items: center;
@@ -451,10 +374,6 @@ button.catalogue-add.is-ajoute:hover:not(:disabled) {
   animation: mvt-coche-carte 240ms 60ms ease-out forwards;
 }
 
-/* ------------------------------------------------------------------ */
-/* Fenêtres : elles se posent sur un ressort, le fond s'assombrit       */
-/* en fondu. La visionneuse plein écran apparaît en fondu seul.         */
-/* ------------------------------------------------------------------ */
 @keyframes mvt-fenetre {
   from {
     opacity: 0;
@@ -476,10 +395,6 @@ dialog.photo-viewer[open] {
   animation: mvt-fondu 180ms ease-out;
 }
 
-/* ------------------------------------------------------------------ */
-/* Interrupteur (Marques) : la pastille glisse sur un ressort et        */
-/* s'étire sous le doigt, comme un interrupteur physique.               */
-/* ------------------------------------------------------------------ */
 .switch input[type="checkbox"]::after {
   transition:
     translate 360ms var(--mvt-ressort),
@@ -496,11 +411,6 @@ dialog.photo-viewer[open] {
   translate: 12px 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* Volets dépliants (« Détails », notes, réceptions) : ils s'ouvrent    */
-/* en glissant au lieu d'apparaître d'un coup. Navigateurs récents      */
-/* seulement ; les autres ouvrent comme avant.                          */
-/* ------------------------------------------------------------------ */
 @supports (interpolate-size: allow-keywords) {
   details:not(.action-menu, .brand-picker, .cp-detail) {
     interpolate-size: allow-keywords;
@@ -518,19 +428,12 @@ dialog.photo-viewer[open] {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Chiffres à chasse fixe : un montant qui change ne fait pas bouger    */
-/* ce qui l'entoure.                                                    */
-/* ------------------------------------------------------------------ */
 .chiffres-roulants,
 .dock-total,
 .catalogue-price {
   font-variant-numeric: tabular-nums;
 }
 
-/* ------------------------------------------------------------------ */
-/* « Réduire les animations » : tout s'affiche sans mouvement           */
-/* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   .list-undo,
   .undo-notice,
@@ -552,7 +455,6 @@ dialog.photo-viewer[open] {
   dialog.photo-viewer {
     animation: none !important;
   }
-  /* Deuxième passe : ni enfoncement, ni avancée, ni glissement. */
   button,
   .button,
   .catalogue-card,
@@ -577,7 +479,6 @@ dialog.photo-viewer[open] {
   .ref-teaser .ref-teaser-go {
     transition: none;
   }
-  /* L'indicateur reste, immobile : il dit encore que le bouton travaille. */
   button[aria-busy="true"]:not(.text-button)::before {
     animation: none;
     border-right-color: currentColor;
@@ -585,7 +486,6 @@ dialog.photo-viewer[open] {
   }
 }
 
-/* Connexion : e-mail et mot de passe groupés, pour se secouer ensemble. */
 .auth-card > .auth-fields {
   display: grid;
   gap: 16px;

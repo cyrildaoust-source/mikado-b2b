@@ -1,7 +1,3 @@
-/**
- * Adresse choisie dans la recherche Google, découpée comme les champs du devis
- * et de Mon bureau (rue et numéro, code postal, commune, pays).
- */
 export type PlaceAddress = {
   address1: string;
   zip: string;

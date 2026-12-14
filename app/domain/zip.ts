@@ -1,9 +1,3 @@
-/*
- * Lecture d'une archive zip dans le navigateur (et dans les tests) : les
- * photos d'un pack d'images d'éditeur. Archives classiques seulement
- * (stockées ou « deflate »), sans chiffrement ni zip64.
- */
-
 export type ZipEntry = { name: string; method: number; compressed: number; size: number; offset: number };
 
 const IMAGE = /\.(jpe?g|png|webp)$/i;
@@ -41,7 +35,6 @@ export function listZip(buf: ArrayBuffer): ZipEntry[] {
   return entries;
 }
 
-/** Photos de l'archive, hors dossiers système (__MACOSX, fichiers cachés). */
 export function zipImages(entries: ZipEntry[]) {
   return entries.filter((e) => {
     const base = e.name.split("/").pop() || "";

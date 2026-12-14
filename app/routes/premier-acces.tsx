@@ -4,12 +4,6 @@ import db from "../db.server";
 import { isStandalone } from "../services/mode.server";
 import { createInvite, normalizeEmail, requestPasswordReset } from "../services/auth.server";
 
-// Premier accès Mikado Deco sans terminal : ouvrir /premier-acces?jeton=<BOOTSTRAP_TOKEN>.
-// Base vide : crée l'accès admin de BOOTSTRAP_ADMIN_EMAIL. Ensuite, la même adresse
-// sert de secours : un lien pour choisir un nouveau mot de passe part PAR E-MAIL à
-// cette adresse (audit du 12/12/2026 : le jeton passe dans l'URL et les journaux,
-// il ne doit plus suffire à prendre le compte). Retirer BOOTSTRAP_TOKEN de Vercel
-// ferme la page.
 function sameSecret(a: string, b: string) {
   const x = Buffer.from(a),
     y = Buffer.from(b);

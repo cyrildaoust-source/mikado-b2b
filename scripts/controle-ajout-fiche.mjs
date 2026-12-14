@@ -1,15 +1,3 @@
-// Contrôle du bouton d'ajout sur la fiche produit (audit, constats 16 et 17).
-// Ordinateur 1 440 × 900, iPad 820 × 1 180 et paysage, téléphone : avec le
-// devis ouvert, sur une fiche courte et une fiche allongée, le bouton entier,
-// son libellé et la quantité sont visibles sans défilement latéral, le centre
-// et les bords du bouton reçoivent le clic, et un clic réel (ou un toucher
-// émulé) ajoute exactement une ligne.
-//
-//   node scripts/controle-ajout-fiche.mjs [formats] [fiches] [dossier captures]
-//   ex. node scripts/controle-ajout-fiche.mjs ordi,ipad,ipad-paysage,tel 101,102
-//
-// Le serveur doit tourner en mode démo sur http://127.0.0.1:3000
-// (APP_DEMO_MODE=true, base jetable) : le script crée des devis fictifs.
 import { chromium, devices } from "playwright";
 const base = process.env.BASE_URL || "http://127.0.0.1:3000";
 const F = {
@@ -26,7 +14,6 @@ let bad = 0;
 const measure = (page) => page.locator(".product-add-row button.primary").evaluate((el) => {
   const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   const cy = r.top + r.height / 2, h = r.height / 2;
-  // Centre, extrémités de la pilule (hors arrondi), haut et bas du libellé.
   const pts = [[r.left + r.width / 2, cy], [r.left + h, cy], [r.right - h, cy], [r.left + r.width / 2, r.top + 3], [r.left + r.width / 2, r.bottom - 3]];
   const hits = pts.map(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (t === el || el.contains(t)); });
   const stepper = document.querySelector(".product-add-row .stepper").getBoundingClientRect();
@@ -47,7 +34,6 @@ for (const f of formats) for (const id of products) for (const long of [false, t
     await page.waitForLoadState("networkidle"); await page.waitForTimeout(600);
     return m;
   };
-  // 1er ajout : devis créé, panneau ouvert ensuite.
   await click();
   await page.goto(`${base}/app/catalogue/${id}`, { waitUntil: "networkidle" });
   if (long) await page.evaluate(() => {

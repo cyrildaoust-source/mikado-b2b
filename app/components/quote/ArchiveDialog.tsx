@@ -3,11 +3,6 @@ import { useT } from "../../i18n/react";
 import { LOSS_NOTE_MAX, LOSS_REASONS } from "../../domain/loss";
 import { Modal } from "./Modal";
 
-/**
- * Archiver un devis (14/12/2026) : pour un devis qui n'a pas abouti,
- * l'architecte dit pourquoi. « Simple rangement » n'enregistre aucun motif.
- * Un devis accepté ou commandé s'archive sans cette question.
- */
 export function ArchiveDialog({
   askReason,
   busy,

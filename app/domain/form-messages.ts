@@ -1,8 +1,3 @@
-/**
- * Messages des formulaires (Cyril, 13/12/2026) : ce que la personne peut
- * faire, avec un exemple. Les mêmes mots dans le navigateur et sur le
- * serveur, pour qu'une erreur ne change pas de forme selon qui la voit.
- */
 export const EMAIL_MESSAGE =
   "Saisissez une adresse e-mail complète, comme nom@cabinet.be.";
 export const EMAIL_EXAMPLE = "Exemple : nom@cabinet.be";

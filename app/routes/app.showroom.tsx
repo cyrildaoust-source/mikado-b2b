@@ -40,9 +40,6 @@ import {
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 
-// Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
-// l'architecte vient avec son client, les produits du devis sont sortis.
-
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Visite au showroom")) },
 ];

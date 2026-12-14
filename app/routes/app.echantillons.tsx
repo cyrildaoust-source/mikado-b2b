@@ -36,10 +36,6 @@ import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 
-// Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
-// demande enregistrée, de la sélection au retour. L'architecte voit les
-// siennes ; Mikado Deco les voit toutes et les fait avancer.
-
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Échantillons")) },
 ];
@@ -52,8 +48,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!c.user) throw redirect("/app");
   const admin = isAdmin(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
-  // Préchauffage : les listes à cocher se lisent pendant que Mikado Deco
-  // regarde cette page, et « Échantillons en main » s'ouvre ensuite d'un coup.
   if (admin && c.admin) void warmSamples(c.admin).catch(() => {});
   const [rows, stock] = await Promise.all([
     listSampleRequests({ id: c.user.id, admin }),
@@ -62,8 +56,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const now = new Date();
   return {
     admin,
-    // Échantillons en main : la liste entière, rangée à l'écran par marque puis
-    // par famille de matière (StockBrowser).
     inStore: stock.map((r) => ({ vendor: r.vendor, model: r.model, finish: r.finish, kind: r.kind, group: r.group, note: r.note })),
     created: new URL(request.url).searchParams.get("envoyee"),
     requests: rows.map((r) => ({

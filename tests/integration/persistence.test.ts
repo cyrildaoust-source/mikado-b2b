@@ -31,7 +31,6 @@ async function publishQuote(
   admin: Admin,
 ) {
   await publishSnapshot(shop, id, version, admin);
-  // PDF renderer is exercised separately in the browser; simulate its completed persistence here.
   await db.revision.update({
     where: { quoteId_version: { quoteId: id, version } },
     data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("test-pdf") },
@@ -650,7 +649,6 @@ test("facturation : acompte, solde, isolation et reprise sans double création",
         .status,
       "linked",
     );
-    // A lost read must preserve the last known figures, never turn them into zero.
     const offline: any = async () => {
       throw Error("offline");
     };
@@ -929,7 +927,6 @@ test("« À relancer » : la liste suit la règle du tableau de bord", async () 
       .sort();
     assert.deepEqual(listed, [ids.j10, ids.j11].sort());
     assert.equal((await listQuotes(tenant, "", "sent")).total, 4);
-    // Même résultat par la règle du tableau de bord, devis par devis.
     const rows = await db.quote.findMany({
       where: { shop: tenant },
       include: { conversion: true, revisions: { orderBy: { version: "desc" } } },
@@ -942,7 +939,6 @@ test("« À relancer » : la liste suit la règle du tableau de bord", async () 
       .map((q) => q.id)
       .sort();
     assert.deepEqual(dash, listed);
-    // « Devis ouverts » : brouillons et PDF prêts, sans les envoyés.
     assert.deepEqual(
       (await listQuotes(tenant, "", "open")).quotes.map((q) => q.id),
       [ids.draft],

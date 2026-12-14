@@ -30,13 +30,9 @@ import { closest, matches } from "../domain/search-fold";
 
 export const meta = () => [{ title: pageTitle("Marques") }];
 
-// Page « Marques » (Cyril, 03/12/2026) : les architectes y trouvent catalogues,
-// mediabox, bibliothèque 3D et délai habituel de chaque marque ; Cyril règle sur
-// la même page ce qui est montré, marque par marque.
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const admin = !c.user || c.user.role === "admin";
-  // Réglages des marques (base) et liste des marques (Shopify) : lus ensemble.
   const [ruleRows, listed] = await Promise.all([
     brandRules(),
     (admin
@@ -59,18 +55,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
   ).catch(() => ({}) as Awaited<ReturnType<typeof brandCovers>>);
   return {
     admin,
-    // Marques demandées par les architectes (14/12/2026), pour Mikado Deco.
     demand: admin ? await brandDemandView(c.shop, names).catch(() => []) : [],
     brands: names.map((vendor) => {
       const row = rows.find((r) => r.vendor === vendor);
       return {
         ...brandPage(vendor, row),
         count: covers[vendor]?.count ?? 0,
-        // Logo posé par Mikado Deco ; sans logo, la carte montre le nom en capitales.
         logo: row?.logoMime
           ? `/app/marques/logo?marque=${encodeURIComponent(vendor)}&v=${row.updatedAt?.getTime() ?? 0}`
           : null,
-        // Formulaire de Cyril : valeurs actuelles et valeurs relevées par défaut.
         edit: admin
           ? {
               leadTime: row?.leadTime ?? DEFAULT_LEAD_TIMES[vendor] ?? "",
@@ -89,7 +82,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   const form = await readForm(request);
-  // « Une marque vous manque ? » : ouverte aux architectes (14/12/2026).
   if (form.get("intent") === "request-brand") {
     if (!c.user || c.user.role === "admin")
       return { error: "Seul un compte architecte demande une marque." };
@@ -213,15 +205,10 @@ export default function Brands() {
 
 const ext = { target: "_blank", rel: "noreferrer noopener" } as const;
 
-/**
- * « Une marque vous manque ? » (14/12/2026) : l'architecte dit quelle marque
- * il prescrit et ne trouve pas. Mikado Deco la voit dans « Marques demandées ».
- */
 function BrandRequestForm({ initial }: { initial: string }) {
   const f = useFetcher<typeof action>();
   const [brand, setBrand] = useState(initial);
   const [seen, setSeen] = useState(initial);
-  // La recherche sans résultat préremplit le champ.
   if (initial !== seen) {
     setSeen(initial);
     if (initial) setBrand(initial);
@@ -276,11 +263,6 @@ function BrandRequestForm({ initial }: { initial: string }) {
 
 type DemandRow = ReturnType<typeof useLoaderData<typeof loader>>["demand"][number];
 
-/**
- * Marques demandées (Mikado Deco, 14/12/2026) : chaque marque comptée une fois
- * par projet, demandée, citée, devisée et commandée. Les marques absentes du
- * catalogue d'abord.
- */
 function BrandDemand({ rows }: { rows: DemandRow[] }) {
   const missing = rows.filter((r) => !r.inCatalogue);
   const present = rows.filter((r) => r.inCatalogue && (r.quoted || r.requested || r.cited));
@@ -356,8 +338,6 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
             </span>
           )}
         </div>
-        {/* Toujours affiché : une ligne absente laissait un trou et décalait
-            les cartes voisines (Cyril, 13/12/2026). */}
         <p className="brand-lead">
           <span className="brand-label">Délai habituel</span>
           {b.leadTime ? (
@@ -393,9 +373,6 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
     );
   if (b.productFiles)
     items.push(
-      // Une information, pas un lien : les fichiers sont sur chaque fiche
-      // produit. Le lien menait au catalogue de la marque, comme le nom
-      // au-dessus, et semblait ne mener à rien (Cyril, 07/12/2026).
       <span
         key="files"
         className="brand-fact"
@@ -457,7 +434,6 @@ function Icon({ name }: { name: "book" | "photo" | "cube" }) {
   );
 }
 
-/** Logo de la marque, ou son nom en capitales espacées tant qu'aucun logo n'est posé. */
 function BrandMark({ vendor, logo }: { vendor: string; logo: string | null }) {
   return logo ? (
     <img className="brand-logo" src={logo} alt="" loading="lazy" />
@@ -466,7 +442,6 @@ function BrandMark({ vendor, logo }: { vendor: string; logo: string | null }) {
   );
 }
 
-/** Réglages de Cyril : visibilité en un clic, fiche de la marque dans une fenêtre. */
 function BrandAdmin({ brand: b }: { brand: Brand }) {
   const toggle = useFetcher<typeof action>();
   const edit = useFetcher<typeof action>();

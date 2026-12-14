@@ -6,7 +6,6 @@ import {
   readPriceView,
 } from "../app/domain/pro";
 
-// Constat 13 : mode présentation, pages fermées et prix pro jamais affiché.
 test("présentation : cookie, pages fermées, pages ouvertes", () => {
   assert.equal(readPresentation("a=1; presentation=1"), true);
   assert.equal(readPresentation("presentation=0"), false);
@@ -34,6 +33,5 @@ test("présentation : cookie, pages fermées, pages ouvertes", () => {
     "/app/quotes/4/moodboard",
   ])
     assert.equal(presentationBlocks(p), false, p);
-  // Le choix « pro » reste lu, mais le serveur le remplace en présentation.
   assert.equal(readPriceView("prix_affiche=pro; presentation=1"), "pro");
 });

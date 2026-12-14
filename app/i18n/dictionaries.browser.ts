@@ -1,9 +1,3 @@
-/**
- * Dictionnaires dans le navigateur (14/12/2026) : vides au départ, remplis à la
- * demande. entry.client.tsx charge la langue de la page avant d'afficher quoi
- * que ce soit ; une page qui impose une autre langue (proposition d'un client)
- * la charge à son tour (LangProvider). Le français n'a pas de dictionnaire.
- */
 import type { Lang } from "./core";
 
 export const DICTIONARIES: Record<Exclude<Lang, "fr">, Record<string, string>> = { nl: {}, en: {} };

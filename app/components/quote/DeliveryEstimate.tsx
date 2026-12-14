@@ -8,12 +8,6 @@ import { screenLangNow, translate, translateLead } from "../../i18n/core";
 const tr = (src: string, vars?: Record<string, string | number>) =>
   translate(screenLangNow(), src, vars);
 
-/**
- * Livraison estimée d'un devis (Cyril, 11/12/2026) : le délai le plus long
- * des produits retenus, compté depuis aujourd'hui. Le délai habituel d'une
- * marque sert de secours et l'estimation le dit. Pour le client, sans le nom
- * des marques.
- */
 export function deliveryText(d: DeliveryEstimate) {
   return d.kind === "onRequest" ? tr("à confirmer") : deliveryWindow(d.from, d.to, screenLangNow());
 }

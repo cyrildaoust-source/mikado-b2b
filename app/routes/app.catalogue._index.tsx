@@ -59,8 +59,6 @@ export const meta = ({ location }: { location: { search: string } }) => {
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  // Compte Mikado Deco : catalogue en consultation, sans devis ouvert ni
-  // ajout rapide (Cyril, 13/12/2026).
   const readOnly = catalogReadOnly(c);
   const u = new URL(request.url),
     filters = {
@@ -80,26 +78,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
       model: (u.searchParams.get("modele") || "").slice(0, 200),
       q: (u.searchParams.get("q") || "").slice(0, 150),
       after: u.searchParams.get("apres") || undefined,
-      // Pièces détachées : un catalogue à part (Cyril, 10/12/2026).
       rayon: shelfOf(u.searchParams.get("rayon")),
-      // En stock : une case des filtres (Cyril, 11/12/2026), pièces détachées à part.
       enStock:
         u.searchParams.get("stock") === "1" &&
         shelfOf(u.searchParams.get("rayon")) !== "pieces",
-      // Mobilier, luminaires ou objets (Cyril, 11/12/2026) ; sans univers, tout le catalogue.
       univers:
         shelfOf(u.searchParams.get("rayon")) === "pieces"
           ? undefined
           : universeOf(u.searchParams.get("univers")),
     };
   try {
-    // Devis ouvert : permet l'ajout rapide depuis une carte (action de la fiche produit).
-    // Page suivante du défilement : seule la liste sert, le reste est déjà affiché.
     const page = !!filters.after;
-    // Une marque choisie : sa liste entière est lue une fois, puis recherche
-    // tolérante (accents, pluriels, fautes, designer, mots anglais), catégories,
-    // designers et une carte par modèle (versions groupées). Sans marque, la
-    // recherche reste celle de Shopify.
     const browse = filters.vendors.length > 0;
     const shopify = (f: typeof filters) =>
       listCatalog(c.admin, f).then((l) => ({
@@ -114,8 +103,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const read = async (f: typeof filters) => {
       if (!browse) return shopify(f);
       const b = await browseBrands(c.admin, f);
-      // Une référence (« 09-123-45 ») n'est pas dans la liste de la marque :
-      // la recherche Shopify, qui lit les références, prend le relais.
       if (f.q && !b.items.length && !f.after && !f.model) {
         const s = await shopify(f).catch(() => null);
         if (s?.items.length) return { ...s, families: b.families, designers: b.designers };
@@ -135,8 +122,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
       page || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
       loadUsualLeadTimes(),
     ]);
-    // Rien pour le mot tapé : le mot connu le plus proche (« nogushi » → « noguchi »)
-    // est cherché à sa place, et la page le dit.
     const hint =
       filters.q && !first.items.length && !page
         ? (first.hint ??
@@ -148,8 +133,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const corrected = hint && list.items.length ? hint : null;
     return {
       ...list,
-      // Sans délai publié par la marque : son délai habituel, en estimation
-      // (Cyril, 11/12/2026).
       items: withUsualLead(list.items, usual),
       hint: corrected ? null : hint,
       corrected,
@@ -183,7 +166,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 }
 
-// Choisir le devis sur lequel on travaille depuis le catalogue (ou le fermer).
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   if (catalogReadOnly(c))
@@ -199,20 +181,12 @@ export async function action({ request }: ActionFunctionArgs) {
   return data({ ok: true }, { headers: { "Set-Cookie": await rememberQuote(panel.id) } });
 }
 
-/**
- * La liste ne dépend que de son adresse. Un enregistrement du devis (toutes les
- * 700 ms pendant la saisie) ne la recharge pas : elle reprenait sinon ses trois
- * appels Shopify, pour chaque page déjà chargée du catalogue ouvert à côté du
- * devis. Après un ajout depuis le catalogue lui-même, seule la page affichée se
- * recharge, pour le devis ouvert ; les pages suivantes restent telles quelles.
- */
 export function shouldRevalidate({
   currentUrl,
   formMethod,
   formAction,
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) {
-  // Filtres, recherche et navigation (GET) : rechargement normal.
   if (!formMethod || formMethod.toUpperCase() === "GET")
     return defaultShouldRevalidate;
   if (!formAction?.startsWith("/app/catalogue")) return false;
@@ -247,7 +221,6 @@ export default function Catalogue() {
     : univers
       ? `/app/catalogue?univers=${univers}`
       : "/app/catalogue";
-  // Même recherche dans l'autre rayon.
   const otherShelf = (() => {
     const p = new URLSearchParams();
     if (!pieces) p.set("rayon", "pieces");
@@ -262,12 +235,9 @@ export default function Catalogue() {
       { method: "post", action: "/app/catalogue?index" },
     );
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
-  // Ajout rapide au devis ouvert (dernière pièce), puis « Annuler ».
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
   const [added, setAdded] = useState<{ title: string; product: string; where: string } | null>(null);
-  // Pièce où « + » ajoute : celle choisie dans la barre du bas, sinon la
-  // dernière du devis.
   const [roomId, setRoomId] = useState("");
   useEffect(() => {
     setRoomId(openQuote ? readRoom(openQuote.id) : "");
@@ -287,7 +257,6 @@ export default function Catalogue() {
     where = lastRoom ? `dans ${lastRoom}` : "",
   ) => {
     if (!openQuote) return;
-    // Plusieurs finitions : on choisit avant d'ajouter, comme sur la fiche.
     const variant =
       p.variants > 1
         ? await chooseFinish({
@@ -304,8 +273,6 @@ export default function Catalogue() {
       { method: "post", action: `/app/catalogue/${p.numericId}` },
     );
   };
-  // Glisser une carte vers le devis ouvert : un panneau de dépôt apparaît
-  // pendant le geste, avec les pièces et les produits du devis.
   const [dragCard, setDragCard] = useState<Card | null>(null);
   const [dropKey, setDropKey] = useState("");
   const dragRef = useRef<Card | null>(null);
@@ -341,15 +308,12 @@ export default function Catalogue() {
   useEffect(() => {
     if (undoer.data?.ok) setAdded(null);
   }, [undoer.data]);
-  // Le bandeau « … ajouté · Annuler » reste 10 s, en pause sous la souris.
   const totalBump = useChangement(openQuote?.total);
   const addedPause = useAutoDismiss(
     added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
     () => setAdded(null),
   );
-  // Carte dont le produit vient d'entrer au devis : son « + » montre une coche.
   const addedHere = added && adder.state === "idle" && adder.data?.ok ? added.product : "";
-  // Chaque filtre s'applique tout de suite : pas de bouton « Afficher ».
   const submit = useSubmit(),
     timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -370,7 +334,6 @@ export default function Catalogue() {
     if (apres) p.set("apres", apres);
     return `?${p}`;
   };
-  /** Adresse du catalogue avec une autre recherche ou un modèle ouvert. */
   const link = (change: { q?: string; model?: string }) => {
     const p = new URLSearchParams();
     if (pieces) p.set("rayon", "pieces");
@@ -395,13 +358,10 @@ export default function Catalogue() {
     filters.model ||
     stocked
   );
-  // Catégories des marques choisies (avec leur nombre), sinon toutes ; dans un
-  // univers, les siennes seulement.
   const familyList = (
     families.length ? families : facets.types.map((type) => ({ type, count: 0 }))
   ).filter((f) => !univers || universeOfCategory(f.type) === univers);
 
-  // Défilement continu : la page suivante se charge en approchant du bas.
   const search = useLocation().search;
   const more = useFetcher<typeof loader>();
   const [extra, setExtra] = useState<{ items: typeof items; next: string | null }>({
@@ -436,8 +396,6 @@ export default function Catalogue() {
     io.observe(el);
     return () => io.disconnect();
   });
-  // Rangées complètes : tant qu'il reste des produits, la dernière rangée
-  // incomplète attend la page suivante.
   const grid = useRef<HTMLUListElement>(null);
   const [cols, setCols] = useState(1);
   useEffect(() => {
@@ -463,9 +421,6 @@ export default function Catalogue() {
         <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
         <PriceViewMenu />
       </header>
-      {/* Rayons : tout, le mobilier, les luminaires, les objets (Cyril, 11/12/2026)
-          et les pièces détachées, à part (Cyril, 10/12/2026). Ils vivent ici, pas
-          dans le menu, pour garder le menu léger. */}
       <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
         <Link
           to="/app/catalogue"
@@ -511,7 +466,6 @@ export default function Catalogue() {
           options={facets.vendors.map((v) => ({ value: v, count: 0 }))}
           selected={filters.vendors}
           onChange={(form) => {
-            // Catégories et designers dépendent des marques : on repart de tous.
             form
               .querySelectorAll<HTMLInputElement>(
                 'input[name="famille"], input[name="designer"]',
@@ -549,8 +503,6 @@ export default function Catalogue() {
           />
         )}
         {filters.model && <input type="hidden" name="modele" value={filters.model} />}
-        {/* En stock : une case qui vaut pour tout le catalogue, le mobilier et
-            les objets (Cyril, 11/12/2026). */}
         {!pieces && (
           <label className="catalogue-instock-toggle">
             <input
@@ -638,8 +590,6 @@ export default function Catalogue() {
               {openQuote && !p.group && (
                 <button
                   type="button"
-                  // Le « + » devient une coche le temps du bandeau « Ajouté »
-                  // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
                   className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
                   aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
                   title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
@@ -662,7 +612,6 @@ export default function Catalogue() {
                 }
                 className={p.group ? "catalogue-card is-group" : "catalogue-card"}
                 draggable={p.group ? false : undefined}
-                // La photo de la carte devient celle de la fiche (mouvement.css).
                 viewTransition={!p.group}
                 onClick={p.group ? undefined : nommerPhoto}
               >
@@ -677,8 +626,6 @@ export default function Catalogue() {
                       srcSet={widths(p.image, [300, 450, 600])}
                       sizes="(max-width: 820px) 46vw, 300px"
                       alt={p.imageAlt}
-                      // Les premières cartes sont à l'écran dès l'arrivée :
-                      // leurs photos partent tout de suite.
                       loading={rank < 8 ? "eager" : "lazy"}
                     />
                   ) : (
@@ -804,12 +751,9 @@ export default function Catalogue() {
           role="region"
           aria-label={tt("Devis en cours")}
         >
-          {/* Un seul sélecteur de devis, la pièce juste à côté (Cyril, 04/12/2026). */}
           <details className="action-menu dock-menu dock-pick dock-pick-quote">
             <summary title={tt("Changer de devis")}>
               <small>{tt("Devis")}</small>
-              {/* Barre compacte : un nom long finit en « … », le nom entier est dans
-                  l'infobulle et dans le menu (contrôle visuel, coupe admise). */}
               <strong title={openQuote?.title} data-coupe-admise="barre du catalogue">{openQuote ? openQuote.title : tt("Choisir…")}</strong>
             </summary>
             <div>
@@ -844,7 +788,6 @@ export default function Catalogue() {
                 >
                   <span>
                     {q.title}
-                    {/* Le numéro distingue deux devis du même nom. */}
                     <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
                   </span>
                 </button>
@@ -929,9 +872,6 @@ export default function Catalogue() {
           </span>
           {openQuote && (
             <span className="dock-total">
-              {/* Chaque ajout fait réagir le total : on voit où le produit est allé. */}
-              {/* Deux classes en alternance : le pouls se rejoue à chaque ajout
-                  sans remonter le montant, dont les chiffres défilent. */}
               <strong
                 className={totalBump ? (totalBump % 2 ? "is-change" : "is-change-bis") : undefined}
               >

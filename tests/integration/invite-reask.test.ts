@@ -4,8 +4,6 @@ import db from "../../app/db.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 import { requestNewInvite } from "../../app/services/auth.server";
 
-// Constat 05 : invitation expirée, demande neutre ; le bureau est prévenu,
-// aucun lien ne part vers l'adresse saisie.
 const sent: Mail[] = [];
 setMailTransport(async (m) => {
   sent.push(m);
@@ -25,7 +23,6 @@ test("nouvelle invitation : le responsable du bureau est prévenu, réponse iden
   assert.match(sent[0].text, /Bob Collègue .* n'a pas pu ouvrir son accès/);
   assert.ok(!sent[0].text.includes("/invitation/"));
 
-  // Compte déjà actif ou adresse inconnue : rien ne part, même délai.
   const t0 = Date.now();
   await requestNewInvite(req("10.0.0.2"), active.email);
   await requestNewInvite(req("10.0.0.3"), "personne@inconnu.be");

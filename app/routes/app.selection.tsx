@@ -15,10 +15,6 @@ import {
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 
-// Constat 49 : comparer des variantes et demander des échantillons, sans
-// créer de devis. La sélection reste dans ce navigateur ; les prix suivent le
-// mode d'affichage choisi (public ou pro).
-
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Sélection")) },
 ];

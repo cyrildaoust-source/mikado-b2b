@@ -4,15 +4,8 @@ import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
 import { MODEL_REQUEST_FORMATS, parseModelRequestFormats, type Models3dRequestError } from "../domain/models3d";
 
-/** Demandes de modèles 3D par compte et par jour, au-delà on écrit à la boutique. */
 export const MODEL_REQUESTS_PER_DAY = 20;
 
-/**
- * Modèles 3D sur demande (Cyril, 14/12/2026) : la marque ne publie pas de lien
- * permanent (Vitra) ou réserve ses fichiers aux revendeurs (Ethnicraft).
- * L'architecte coche les formats voulus ; Mikado Deco reçoit l'alerte, télécharge
- * les fichiers chez la marque et les lui envoie. Réponse directe à l'architecte.
- */
 export async function requestModels3d(input: {
   user: { id: number; name: string; email: string };
   shop: string;

@@ -26,7 +26,6 @@ const BOOLEANS: OptionKey[] = [
   "subtotals",
 ];
 
-/** Réglages gardés sur l'appareil, par modèle. */
 function remembered(): Partial<Record<DocumentKind, string>> {
   try {
     return JSON.parse(localStorage.getItem(STORE) || "{}");
@@ -35,7 +34,6 @@ function remembered(): Partial<Record<DocumentKind, string>> {
   }
 }
 
-/** Petite maquette de la première page, dessinée en CSS. */
 function Thumb({ kind }: { kind: DocumentKind }) {
   return (
     <span className={`presentation-thumb thumb-${kind}`} aria-hidden="true">
@@ -69,11 +67,6 @@ function Thumb({ kind }: { kind: DocumentKind }) {
   );
 }
 
-/**
- * Présentations PDF du devis (Cyril, 10/12/2026) : choix du modèle, réglages,
- * aperçu dans un nouvel onglet et téléchargement. Le PDF reprend la dernière
- * version enregistrée ; le devis commercial demande une révision figée.
- */
 export function PresentationsModal({
   quoteId,
   version,
@@ -88,7 +81,6 @@ export function PresentationsModal({
   versionLabel: string;
   published: boolean;
   dirty: boolean;
-  /** Ouvre « Préparer le PDF » de l'éditeur, pour figer une révision. */
   onPrepare: () => void;
   onClose: () => void;
 }) {
@@ -126,7 +118,6 @@ export function PresentationsModal({
         ),
       );
     } catch {
-      /* stockage indisponible : les réglages valent pour cette fenêtre */
     }
   };
   const blocked = kind === "commercial" && !published;
@@ -243,8 +234,6 @@ export function PresentationsModal({
         </fieldset>
       </div>
       <footer className="modal-actions">
-        {/* Avis courts dans la barre des boutons : la fenêtre ne grandit
-            pas et rien ne passe sous le pli (Cyril, 10/12/2026). */}
         {blocked ? (
           <span className="presentation-status warn">
             {t("Le devis commercial part d’une révision figée.")}

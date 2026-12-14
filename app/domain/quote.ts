@@ -29,10 +29,6 @@ export const accessSchema = z.object({
   notes: z.string().max(1000).default(""),
 });
 export type DeliveryAccess = z.infer<typeof accessSchema>;
-/**
- * Accès au lieu de livraison, en lignes lisibles pour le client, le PDF et le
- * poseur. Vide si rien n'est renseigné.
- */
 export function accessLines(a: DeliveryAccess | undefined, lang: Lang = "fr"): string[] {
   if (!a) return [];
   const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
@@ -46,10 +42,6 @@ export function accessLines(a: DeliveryAccess | undefined, lang: Lang = "fr"): s
     a.notes.trim(),
   ].filter((l): l is string => Boolean(l));
 }
-/**
- * Ce qui manque pour juger la faisabilité d'une livraison avec Mikado Deco :
- * l'étage et l'ascenseur. Vide sans ligne de livraison.
- */
 export function accessMissing(s: {
   access?: DeliveryAccess;
   extras: { selected: boolean; deliveryFee?: boolean }[];
@@ -89,8 +81,6 @@ const baseLine = z.object({
   sourceIncludesTax: z.boolean().default(false),
   deliveryFee: z.boolean().optional(),
   chargePercent: z.number().min(0).max(100).nullable().default(null),
-  // Montant fixe d'une prestation, gardé le temps qu'elle est en pourcentage :
-  // le retour à « Montant fixe » le rétablit au lieu du montant calculé.
   fixed: z
     .object({
       price: z.number().int().min(0).max(100000000),
@@ -99,25 +89,17 @@ const baseLine = z.object({
     })
     .optional(),
   sourceVatRate: z.number().min(0).max(100).nullable().default(null),
-  // Ligne calculée depuis le prix TVAC de la boutique (Cyril, 27/11/2026).
-  // Absent sur les révisions plus anciennes : leurs montants restent tels quels.
   exactGross: z.boolean().optional(),
-  // Famille du produit (type Shopify) : filtre du catalogue pour ses alternatives.
   family: z.string().max(150).optional(),
-  // Marque (vendor Shopify) : commandes de Mikado Deco par marque.
   vendor: z.string().max(250).optional(),
 });
-/** Produit d'un lot : une ligne ordinaire, sa quantité est celle d'un lot. */
 export const partSchema = baseLine;
 export const lineSchema = baseLine.extend({
-  // Lot : les produits vendus ensemble. Le prix de la ligne est leur somme.
   parts: z.array(baseLine).min(1).max(20).optional(),
 });
 export const quoteSchema = z
   .object({
     schemaVersion: z.union([z.literal(1), z.literal(2)]).default(1),
-    // Langue du client (13/12/2026) : celle de sa page, du PDF et des e-mails
-    // qu'il reçoit. Choisie par le bureau ; le français sur les anciens devis.
     language: z.enum(LANGS).default("fr"),
     taxPolicy: z.enum(["historical", "BE21"]).default("historical"),
     payment: z
@@ -135,36 +117,25 @@ export const quoteSchema = z
     client: z.string().max(150),
     contact: z.string().max(150),
     email: z.union([z.literal(""), z.string().email()]),
-    // Téléphone pour la livraison : celui du client ou de la personne sur
-    // le chantier (audit architecte du 12/12/2026). Jamais sur la page client.
     phone: z.string().max(40).default(""),
     customerId: z
       .string()
       .regex(/^gid:\/\/shopify\/Customer\/\d+$/)
       .nullable(),
     customerVat: z.string().max(100).default(""),
-    // Fiche client : prénom, nom, société facultative (client et contact en découlent).
     firstName: z.string().max(150).default(""),
     lastName: z.string().max(150).default(""),
     company: z.string().max(150).default(""),
     shipping: addressSchema,
     billing: addressSchema,
     billingSame: z.boolean(),
-    // Version client : le PDF montre les prix publics, sans les remises de l'architecte.
     hideDiscounts: z.boolean().default(false),
-    // Bureau d'un indépendant en franchise de TVA (audit architecte du 12/12/2026) :
-    // il ne facture pas de TVA à son client. Posé par le serveur d'après la fiche
-    // du bureau (saveQuote, publishQuote), jamais par le formulaire.
     vatFranchise: z.boolean().default(false),
-    // Délai estimé pour le client, en semaines, figé à la publication
-    // (clientLeadText) : le même sur le PDF et sur la page du client.
     leadText: z.string().max(300).default(""),
     validity: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     terms: text,
     depositPercent: z.number().min(0).max(100).nullable().default(null),
     delivery: text,
-    // Constat 37 : accès au lieu de livraison (étage, ascenseur, monte-meubles,
-    // stationnement, horaires). Absent des anciennes révisions : vide.
     access: accessSchema.prefault({}),
     note: text,
     currency: z.literal("EUR"),
@@ -181,16 +152,10 @@ export const quoteSchema = z
         }),
       )
       .max(200),
-    // Pièces créées par « Ajouter une pièce » (Cyril, 04/12/2026), dans leur
-    // ordre de création. Une pièce y reste quand un produit y entre (06/12/2026),
-    // pour garder cet ordre ; le PDF et la page client ne montrent pas une pièce vide.
     rooms: z
       .array(z.object({ id: z.string().min(1).max(100), title: z.string().max(150) }))
       .max(50)
       .optional(),
-    // Options et prestations. Une option rattachée (parent = groupe) se
-    // présente sous son produit, dans sa pièce ; sans parent, c'est une
-    // prestation (menuisier, carreleur, livraison…). Cochée, elle entre au total.
     extras: z
       .array(
         lineSchema.extend({
@@ -317,10 +282,6 @@ type PricedLine = Pick<
   | "sourceVatRate"
   | "exactGross"
 > & { parts?: PricedLine[] };
-/**
- * Prix unitaire TVAC de la boutique quand la ligne en part sans changement :
- * prix Shopify TVAC, même taux de TVA, prix HTVA non modifié. Sinon null.
- */
 export function grossUnit(l: PricedLine): number | null {
   if (
     l.parts?.length ||
@@ -335,7 +296,6 @@ export function grossUnit(l: PricedLine): number | null {
     return null;
   return l.sourcePrice;
 }
-/** Total TVAC d'une ligne au prix de la boutique, remise client déduite. */
 const lineGross = (l: PricedLine) => {
   const g = grossUnit(l);
   return g === null ? null : Math.round((g * l.qty * (100 - l.discount)) / 100);
@@ -347,10 +307,6 @@ const lineGross = (l: PricedLine) => {
  */
 const includedTax = (gross: number, rate: number) =>
   Math.round((gross * rate) / (100 + rate));
-/**
- * Total HTVA d'une ligne. Une ligne au prix TVAC de la boutique part de ce
- * prix : deux chaises à 50 € font 100,00 € TVAC, pas 99,99 €.
- */
 export const lineTotal = (l: PricedLine): number => {
   if (l.parts?.length)
     return expandLine(l).reduce((n, p) => n + lineTotal(p), 0);
@@ -365,14 +321,8 @@ export const lineTax = (l: PricedLine): number => {
   if (g !== null) return includedTax(g, l.vatRate);
   return Math.round((lineTotal(l) * l.vatRate) / 100);
 };
-/** Choix retenu d'un produit du devis : une ligne, ou un lot. */
 export const chosen = <G extends { selected: string; items: { id: string }[] }>(g: G) =>
   (g.items.find((i) => i.id === g.selected) ?? g.items[0]) as G["items"][number];
-/**
- * Lot recalculé depuis ses produits : prix unitaire (somme pour un lot),
- * prix confirmé si tous le sont, TVA commune, photo du premier produit.
- * Un lot n'a pas de variante Shopify : ses produits en ont.
- */
 export function syncLot<L extends Line>(l: L): L {
   if (!l.parts?.length) return l;
   const rates = new Set(l.parts.map((p) => p.vatRate));
@@ -391,15 +341,12 @@ export function syncLot<L extends Line>(l: L): L {
     family: l.family || l.parts[0].family,
   };
 }
-/** Lignes retenues, un lot donnant une ligne par produit (commande Shopify,
- *  marques, facturation). */
 export function selectedLines(s: QuoteState) {
   return [
     ...s.groups.flatMap((g) => expandLine(chosen(g))),
     ...s.extras.filter((e) => e.selected),
   ];
 }
-/** Constat 70 : état d'un devis lu sans jamais lever d'erreur ; null s'il est illisible. */
 export function readState(text: string | null | undefined): QuoteState | null {
   try {
     const r = quoteSchema.safeParse(JSON.parse(text ?? ""));
@@ -444,16 +391,8 @@ export function costBreakdown(s: QuoteState) {
 /** Mention obligatoire d'un indépendant en franchise (art. 56bis du Code de la TVA). */
 export const FRANCHISE_NOTICE =
   "Régime particulier de franchise des petites entreprises : TVA non applicable.";
-/** « TVAC » après un montant, sauf pour un bureau en franchise qui ne facture pas de TVA. */
 export const grossTag = (s: Pick<QuoteState, "vatFranchise">) =>
   s.vatFranchise ? "" : "TVAC";
-/**
- * Bureau en franchise de TVA : le client paie le prix TVAC habituel (celui du
- * site), sans TVA séparée, puisque le bureau ne peut ni facturer ni récupérer
- * la TVA (audit architecte du 12/12/2026). Vue d'affichage seulement : chaque
- * ligne prend son prix unitaire TVAC et une TVA nulle. Jamais enregistrée,
- * jamais passée au calcul de la facture pro (proBilling).
- */
 export function franchiseView(s: QuoteState): QuoteState {
   if (!s.vatFranchise) return s;
   const conv = <L extends Line>(l: L): L => {
@@ -477,13 +416,6 @@ export function franchiseView(s: QuoteState): QuoteState {
     extras: s.extras.map(conv),
   };
 }
-/**
- * Montants que Mikado Deco calcule, compare à Shopify et facture : toujours
- * avec la TVA, même quand le bureau est en franchise. La franchise ne change
- * que ce que le client lit (franchiseView) ; Shopify et Odoo comptent la TVA
- * belge (audit du 12/12/2026 : sinon le devis d'un bureau en franchise ne se
- * figeait plus dès qu'une adresse de livraison était saisie).
- */
 export const mikadoTotals = (state: QuoteState) =>
   fiscalTotals({ ...state, vatFranchise: false });
 
@@ -568,7 +500,6 @@ export function setQuantity(
 export function removeLine(s: QuoteState, id: string): QuoteState {
   const sectionOrder = quoteSections(s).map((section) => section.id);
   const remainingGroups = s.groups.flatMap((group) => {
-    // Un produit retiré d'un lot ; le lot vidé part avec son dernier produit.
     const items = group.items
       .filter((item) => item.id !== id)
       .flatMap((item) => {
@@ -599,7 +530,6 @@ export function removeLine(s: QuoteState, id: string): QuoteState {
     groups: sectionOrder.flatMap((sectionId) =>
       groupsBySection.get(sectionId) || [],
     ),
-    // Les options d'un produit retiré partent avec lui.
     extras: s.extras.filter(
       (extra) =>
         extra.id !== id &&
@@ -609,10 +539,8 @@ export function removeLine(s: QuoteState, id: string): QuoteState {
     ),
   };
 }
-/** Options rattachées à un produit du devis. */
 export const optionsOf = (s: QuoteState, groupId: string) =>
   s.extras.filter((e) => e.parent === groupId);
-/** Prestations : lignes hors produits, sans rattachement (ou orphelines). */
 export const services = (s: QuoteState) =>
   s.extras.filter(
     (e) => !e.deliveryFee && !s.groups.some((g) => g.id === e.parent),
@@ -626,11 +554,6 @@ export function fromGross(l: Line, rate: number): Line {
     priceConfirmed: true,
   };
 }
-/**
- * Brouillon enregistré : ses lignes du catalogue aux prix TVAC passent au
- * calcul depuis le prix de la boutique. Une révision figée n'est jamais
- * réécrite, son PDF et son lien gardent leurs montants.
- */
 export function withExactGross(s: QuoteState): QuoteState {
   if (s.schemaVersion !== 2) return s;
   const mark = <L extends Line>(l: L): L =>
@@ -643,7 +566,6 @@ export function withExactGross(s: QuoteState): QuoteState {
     extras: s.extras.map(mark),
   };
 }
-/** Applique une transformation de ligne aux produits d'un lot. */
 function eachPart<L extends Line>(l: L, f: (p: Line) => Line): L {
   return l.parts ? syncLot({ ...l, parts: l.parts.map(f) }) : l;
 }
@@ -676,18 +598,10 @@ export const amount = (c: number) => (c / 100).toFixed(2);
 export const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
 export const reference = (id: number, date: string | Date) =>
   `DEV-${new Date(date).getFullYear()}-${String(id).padStart(4, "0")}`;
-/** Livraison souhaitée : la date de l'architecte ou de son client, pas un
- *  engagement de Mikado Deco (Cyril, 05/12/2026). */
 export const DELIVERY_WISH_NOTE =
   "Date souhaitée, sans engagement sur les délais des fabricants.";
-/**
- * Validité d'un devis : un mois, fixe (Cyril, 05/12/2026). Les prix des marques
- * changent ; au-delà, on prépare une nouvelle version. Le serveur la recalcule
- * à chaque enregistrement, donc à la préparation du PDF.
- */
 export const VALIDITY_MONTHS = 1;
 export function validityFrom(from: Date = new Date()): string {
-  // Jour de Bruxelles, puis même jour le mois suivant (31 janvier → 28 février).
   const [y, m, d] = from
     .toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" })
     .split("-")
@@ -697,11 +611,6 @@ export function validityFrom(from: Date = new Date()): string {
     .toISOString()
     .slice(0, 10);
 }
-/**
- * Dernier instant d'un jour à Bruxelles (23:59:59.999, heure d'été ou
- * d'hiver), pour une date AAAA-MM-JJ (audit, constat 30). Seule échéance de
- * validité : PDF, lien et serveur s'y réfèrent.
- */
 export function endOfBrusselsDay(ymd: string): Date {
   const [y, m, d] = ymd.split("-").map(Number);
   const guess = Date.UTC(y, m - 1, d, 23, 59, 59, 999);
@@ -727,18 +636,10 @@ export function endOfBrusselsDay(ymd: string): Date {
   t = guess - offset(t);
   return new Date(t);
 }
-/** Remarque posée sur un nouveau devis. */
 export const DEFAULT_NOTE =
   "Les alternatives non retenues sont exclues du total. Les options sont présentées séparément.";
-/** Textes posés par l'outil (et non écrits par le bureau) : traduits pour le client. */
 const STOCK_TEXTS = [DEFAULT_NOTE, "À confirmer", "À convenir à la commande", "Produits"];
 
-/**
- * Devis tel que son client le lit (13/12/2026) : les textes posés par l'outil
- * (remarque par défaut, « À confirmer », conditions de paiement, libellé de la
- * livraison) passent dans la langue du client. Le texte écrit par le bureau
- * reste tel quel : il l'écrit dans la langue de son client.
- */
 export function inClientLanguage(s: QuoteState): QuoteState {
   const lang = s.language ?? "fr";
   if (lang === "fr") return s;
@@ -790,7 +691,6 @@ type ClientFields = Pick<
   "firstName" | "lastName" | "company" | "client" | "contact" | "shipping" | "billing"
 >;
 
-/** Prénom, nom, société d'un devis, retrouvés aussi sur un devis plus ancien. */
 export function clientNames(s: ClientFields) {
   if (s.firstName || s.lastName || s.company)
     return { firstName: s.firstName, lastName: s.lastName, company: s.company };
@@ -803,7 +703,6 @@ export function clientNames(s: ClientFields) {
   };
 }
 
-/** Recalcule client et contact, et complète les noms des adresses restés vides. */
 export function withClientNames<T extends ClientFields>(s: T): T {
   const firstName = s.firstName.trim(),
     lastName = s.lastName.trim(),
@@ -827,10 +726,7 @@ export function withClientNames<T extends ClientFields>(s: T): T {
   };
 }
 
-/** Nouveau devis : acompte de 40 % et livraison + installation au taux par défaut, à changer au besoin. */
 export function newQuote(taxesIncluded = false): QuoteState {
-  // Acompte de 40 % proposé d'office, comme Mikado Deco le facture (Cyril,
-  // 05/12/2026) ; l'architecte choisit autre chose s'il le veut.
   const base = emptyQuote(taxesIncluded);
   return setDeliveryFee(
     {
@@ -843,16 +739,8 @@ export function newQuote(taxesIncluded = false): QuoteState {
     crypto.randomUUID(),
   );
 }
-/** Acompte proposé d'office au client d'un nouveau devis. */
 export const DEFAULT_DEPOSIT_PERCENT = 40;
 
-/**
- * Base des frais au pourcentage (livraison + montage) : produits retenus et
- * options cochées rattachées à un produit, une option étant un produit acheté
- * en plus. Les prestations sans produit n'y entrent pas, ni une ligne dont
- * « Article à livrer » est décoché (audit du 07/12/2026 : elle augmentait
- * les frais de livraison).
- */
 function chargeBase(s: {
   groups: { id: string; selected: string; items: z.infer<typeof lineSchema>[] }[];
   extras: (z.infer<typeof lineSchema> & { selected: boolean; parent?: string })[];
@@ -876,9 +764,6 @@ function chargeBase(s: {
       .reduce((n, e) => n + shipped(e), 0)
   );
 }
-/** Mode de calcul d'une prestation. Vers le pourcentage, le montant fixe est
- * mis de côté ; au retour il est rétabli. Sans montant mis de côté (devis
- * antérieur), le prix repart de zéro, à confirmer : jamais le montant calculé. */
 export function setChargeMode(
   s: QuoteState,
   id: string,
@@ -928,7 +813,6 @@ export function repriceExtras(s: QuoteState): QuoteState {
   };
 }
 
-/** Ce que voit le client final : sans remises si l'architecte les masque. */
 export function clientView(s: QuoteState): QuoteState {
   if (!s.hideDiscounts) return s;
   const plain = <T extends { discount: number }>(l: T) => ({ ...l, discount: 0 });
@@ -953,7 +837,6 @@ export function paymentText(mode: string, percent: number | null, custom = "", l
   if (mode === "unspecified") return t("À convenir à la commande");
   return custom;
 }
-/** Échéances de paiement ; libellés dans la langue `lang` (celle du client par défaut). */
 export function paymentSchedule(s: QuoteState, gross: number, lang: Lang = s.language ?? "fr") {
   const t = (src: string, v?: Record<string, number>) => translate(lang, src, v);
   if (s.payment === "installments") {
@@ -984,7 +867,6 @@ export function commercialStatus(q: {
   status: string;
   version: number;
   conversion?: { status: string } | null;
-  /** Décisions en cours : commande directe, contresignature, facture (constat 34). */
   decisions?: { direct: boolean; status?: string }[];
   revisions?: {
     version: number;
@@ -1037,8 +919,6 @@ export function applyMikadoPolicy(s: QuoteState): QuoteState {
     })),
   });
 }
-/** Pièces du devis dans l'ordre ; `empty` ajoute à la fin les pièces encore vides
- *  (éditeur, catalogue, mood board), absentes du PDF et de la page client. */
 export function quoteSections(s: QuoteState, { empty = false }: { empty?: boolean } = {}) {
   const map = new Map<
     string,
@@ -1053,9 +933,6 @@ export function quoteSections(s: QuoteState, { empty = false }: { empty?: boolea
   if (empty)
     for (const r of s.rooms ?? [])
       if (!map.has(r.id)) map.set(r.id, { id: r.id, title: r.title, groups: [] });
-  // Les pièces gardent l'ordre de leur création (Cyril, 06/12/2026) : une
-  // pièce qui reçoit son premier produit ne remonte plus avant les autres.
-  // Pièces d'avant cette règle (absentes de la liste) : en tête, telles quelles.
   const order = new Map((s.rooms ?? []).map((r, i) => [r.id, i]));
   return [...map.values()]
     .map((x, i) => ({ x, i }))
@@ -1063,17 +940,12 @@ export function quoteSections(s: QuoteState, { empty = false }: { empty?: boolea
     .map(({ x }) => x);
 }
 
-/** Déplace une pièce entière, avec ses produits, lots et alternatives, d'un
- *  rang vers le haut (-1) ou le bas (+1) (audit du 07/12/2026 : il fallait
- *  déplacer les produits un par un). L'ordre des pièces est celui de `rooms`,
- *  qui reçoit toutes les pièces ; les produits suivent l'ordre des pièces. */
 export function moveRoom(s: QuoteState, id: string, step: -1 | 1): QuoteState {
   const list = quoteSections(s, { empty: true });
   const from = list.findIndex((x) => x.id === id);
   const to = from + step;
   if (from < 0 || to < 0 || to >= list.length || list.length > 50) return s;
   [list[from], list[to]] = [list[to], list[from]];
-  // Pièce d'un ancien devis, sans identifiant : elle en reçoit un.
   const rooms = list.map((x) => ({
     ...x,
     id: x.id.startsWith("legacy:") ? crypto.randomUUID() : x.id,
@@ -1088,28 +960,20 @@ export function moveRoom(s: QuoteState, id: string, step: -1 | 1): QuoteState {
   };
 }
 
-/** Ajoute une pièce vide à la fin du devis. */
 export function addRoom(s: QuoteState, title: string, id: string = crypto.randomUUID()): QuoteState {
   return { ...s, rooms: [...(s.rooms ?? []), { id, title: title.trim().slice(0, 150) }] };
 }
 
-/** Une pièce qui reçoit un produit garde sa place dans la liste des pièces
- *  (Cyril, 06/12/2026) : l'ordre de création ne change plus. */
 export function fillRoom(s: QuoteState, _id: string): QuoteState {
   return s;
 }
 
-/**
- * Les deux formules de livraison et leur taux fixe (Cyril, 26/11/2026). Le taux
- * ne se saisit pas : on choisit une formule.
- */
 export const DELIVERY_OPTIONS = [
   { percent: 5, label: "Livraison + installation" },
   { percent: 3, label: "Livraison porte à porte" },
 ] as const;
 export const DELIVERY_PERCENT = 5;
 
-/** Libellé d'une ligne de livraison d'après son taux ; un ancien taux garde le libellé avec installation. */
 export function deliveryFeeLabel(percent: number | null | undefined, lang: Lang = "fr"): string {
   return translate(
     lang,
@@ -1149,11 +1013,6 @@ export function setDeliveryFee(
   return repriceExtras({ ...s, extras });
 }
 
-/**
- * Fait un lot du produit retenu d'une ligne du devis : le produit devient le
- * premier produit du lot, qui garde sa quantité et sa remise. On y ajoute
- * ensuite les autres produits.
- */
 export function makeLot(
   s: QuoteState,
   itemId: string,
@@ -1180,12 +1039,6 @@ export function makeLot(
   };
 }
 
-/**
- * Nom proposé pour un lot (Cyril, 06/12/2026) : le nom du produit tant qu'il
- * est seul, puis les mots communs à ses produits, sans finition (« Élément de
- * canapé Develius Mellow »), sinon « Lot de 3 produits ». Le nom du premier
- * produit seul faisait croire au client que le lot n'en contenait qu'un.
- */
 export function lotName(parts: { name: string }[]): string {
   if (parts.length < 2) return parts[0]?.name || "Lot";
   const words = parts.map((p) => p.name.split(" - ")[0].trim().split(/\s+/));
@@ -1195,8 +1048,6 @@ export function lotName(parts: { name: string }[]): string {
   return common.length >= 2 ? common.join(" ") : `Lot de ${parts.length} produits`;
 }
 
-/** Ajoute des produits à un lot, une unité chacun. Un nom resté celui proposé
- *  suit ses produits ; un nom choisi par l'architecte ne change plus. */
 export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteState {
   return {
     ...s,
@@ -1218,22 +1069,14 @@ export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteStat
   };
 }
 
-/** Adresse de livraison utilisable : rue, code postal et commune. */
 export function hasDeliveryAddress(a: { address1: string; city: string; zip: string }) {
   return Boolean(a.address1.trim() && a.city.trim() && a.zip.trim());
 }
 
-/** Au moins un article retenu ou proposé est à livrer. */
 export function shipsGoods(s: { groups: { items: { requiresShipping?: boolean }[] }[] }) {
   return s.groups.some((g) => g.items.some((i) => i.requiresShipping !== false));
 }
 
-/**
- * L'adresse de livraison manque au devis et la commande devra la demander
- * (Cyril, 13/12/2026) : le client la donne en acceptant, l'architecte en
- * commandant directement. Elle n'empêche plus de préparer ni d'envoyer le
- * devis.
- */
 export function needsDeliveryAddress(s: {
   shipping: { address1: string; city: string; zip: string };
   groups: { items: { requiresShipping?: boolean }[] }[];
@@ -1241,14 +1084,6 @@ export function needsDeliveryAddress(s: {
   return shipsGoods(s) && !hasDeliveryAddress(s.shipping);
 }
 
-/**
- * Conditions essentielles d'une commande ferme (audit, constat 29) : tant
- * qu'elles manquent, le client ne peut donner qu'un accord de principe (une
- * remarque), jamais une acceptation avec obligation de paiement. Rend ce qui
- * manque, en mots, vide si tout est fixé. L'adresse de livraison n'en fait
- * plus partie (Cyril, 13/12/2026) : elle est demandée à la commande, avec
- * l'accord (needsDeliveryAddress).
- */
 export function missingEssentials(s: {
   payment: string;
   delivery: string;

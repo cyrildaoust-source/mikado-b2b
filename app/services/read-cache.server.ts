@@ -1,13 +1,6 @@
 import db from "../db.server";
 import { memo } from "./memo.server";
 
-/**
- * Lecture gardée en base (13/12/2026, Cyril : la page Échantillons « met 45 ans
- * à s'afficher »). Le cache en mémoire meurt avec chaque instance serveur ;
- * celui-ci vaut pour toutes. Une valeur périmée est servie tout de suite et
- * relue en arrière-plan ; seule une clé jamais lue attend Shopify. Une erreur
- * de la base retombe sur la lecture directe.
- */
 export function cached<T>(key: string, freshMs: number, load: () => Promise<T>): Promise<T> {
   return memo(`db:${key}`, Math.min(freshMs, 600000), async () => {
     const t = Date.now();
@@ -21,7 +14,6 @@ export function cached<T>(key: string, freshMs: number, load: () => Promise<T>):
       try {
         return JSON.parse(row.value) as T;
       } catch {
-        /* valeur illisible : relue ci-dessous */
       }
     }
     return refresh(key, load);
@@ -30,7 +22,6 @@ export function cached<T>(key: string, freshMs: number, load: () => Promise<T>):
 
 const running = new Map<string, Promise<unknown>>();
 
-/** Relit la valeur de force et la garde en base (tâche planifiée). */
 export function recache<T>(key: string, load: () => Promise<T>): Promise<T> {
   return refresh(key, load);
 }

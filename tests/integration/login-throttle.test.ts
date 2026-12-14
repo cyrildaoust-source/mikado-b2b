@@ -35,7 +35,6 @@ test("cinq mauvais mots de passe bloquent le compte, même avec le bon ensuite",
       login(from("10.0.0.99"), "Verrou@Test.be", "bon-mot-de-passe", "/app"),
     TooManyAttempts,
   );
-  // Le verrou levé, le bon mot de passe ouvre la session et efface le compteur.
   await db.authThrottle.updateMany({
     data: { lockedUntil: new Date(Date.now() - 1) },
   });
@@ -71,7 +70,6 @@ test("cent essais envoyés en même temps ne passent pas le verrou (audit du 12/
   const results = await Promise.allSettled(
     Array.from({ length: 30 }, (_, i) => login(from(`10.7.${i}.1`), "rafale@test.be", "faux", "/app")),
   );
-  // Seuls les cinq premiers essais vérifient un mot de passe ; les autres sont refusés d'office.
   const tried = results.filter((r) => r.status === "fulfilled").length;
   assert.equal(tried, THROTTLE.perEmail);
   assert.ok(results.every((r) => r.status === "fulfilled" || r.reason instanceof TooManyAttempts));

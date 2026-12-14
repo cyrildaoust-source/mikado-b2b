@@ -2,12 +2,6 @@ import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { mikadoAlertEmail, sendMail } from "./mail.server";
 
-/**
- * Tâches planifiées isolées et datées (audit, constat 83). Chaque tâche tourne
- * seule : l'échec des rappels n'empêche plus la purge du suivi. Le dernier
- * succès et le dernier échec sont écrits au journal ; un échec prévient
- * Mikado Deco par e-mail, sans détail de client.
- */
 export const JOBS = {
   reminders: "Rappels des acceptations à contresigner",
   receipts: "Reprise des e-mails en échec (file d’envoi)",
@@ -16,7 +10,6 @@ export const JOBS = {
 } as const;
 export type JobName = keyof typeof JOBS;
 
-/** Une tâche quotidienne est en retard au-delà de 26 h sans succès. */
 export const JOB_LATE_MS = 26 * 3600_000;
 
 export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
@@ -42,7 +35,6 @@ export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
   }
 }
 
-/** État des tâches : dernier succès, dernier échec, retard. */
 export async function jobsHealth(now = new Date()) {
   const rows = await Promise.all(
     (Object.keys(JOBS) as JobName[]).map(async (name) => {
@@ -73,10 +65,6 @@ export async function jobsHealth(now = new Date()) {
   };
 }
 
-/**
- * Constat 92 : âge du plus ancien dossier en attente. Une acceptation échue
- * sans rappel ou un e-mail en file depuis plus de 26 h signale un retard.
- */
 export async function backlogHealth(now = new Date()) {
   const [overdue, oldestOverdue, pendingMails, oldestMail] = await Promise.all([
     db.quoteDecision.count({ where: { status: "accepted", deadline: { lte: now }, remindedAt: null } }),

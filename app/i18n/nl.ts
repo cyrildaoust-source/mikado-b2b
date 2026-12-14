@@ -1,4 +1,3 @@
-/** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl: Record<string, string> = {
   "remise {n} %":
     "korting {n} %",
@@ -4016,7 +4015,6 @@ export const nl: Record<string, string> = {
     "{client} opende een oude link van {project}.",
   "{client} a ouvert l'ancien lien de « {project} », remplacé depuis, et demande le nouveau. Envoyez-le depuis « Proposition en ligne » sur le devis.":
     "{client} opende de oude link van „{project}”, intussen vervangen, en vraagt de nieuwe. Stuur hem via „Online voorstel” in de offerte.",
-  // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Offerte verloren: {reason}",
   "Marque (facultatif)":

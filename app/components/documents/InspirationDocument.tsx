@@ -14,16 +14,10 @@ import {
 } from "../../domain/documents";
 import { sized } from "../../domain/moodboard";
 
-/** Planche du mood board déjà rendue en image, rattachée à sa pièce. */
 export type BoardImage = { room: string; src: string };
 
 const two = (n: number) => String(n).padStart(2, "0");
 
-/**
- * Présentation inspiration (A4 paysage) : une partie par pièce avec ses planches
- * du mood board et les produits retenus en grandes photos, puis le budget. Les
- * produits non retenus et les alternatives n'y figurent pas.
- */
 export function InspirationDocument({
   state: s,
   options: o,
@@ -37,7 +31,6 @@ export function InspirationDocument({
   number: string;
   versionLabel: string;
 }) {
-  // La présentation se lit dans la langue du client du devis (13/12/2026).
   const { t, money } = tools(s.language ?? "fr");
   const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
   const rooms = retainedRooms(s).filter((r) => r.products.length);

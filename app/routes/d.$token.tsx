@@ -35,11 +35,6 @@ import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
 import { translate, type Lang } from "../i18n/core";
 
-/**
- * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
- * son client. Pas de compte : le jeton suffit. La page montre la révision figée
- * au nom du cabinet ; la décision du client viendra avec la page client.
- */
 const PRIVATE = {
   "Cache-Control": "private, no-store",
   "Referrer-Policy": "no-referrer",
@@ -49,9 +44,6 @@ const PRIVATE = {
 
 export const headers: HeadersFunction = () => PRIVATE;
 
-// Aperçu du lien dans WhatsApp, Messages ou un e-mail (13/12/2026) : le
-// vendeur et le numéro, jamais un prix ni le nom du client. Les robots
-// d'aperçu ne comptent pas comme ouverture (constat 22).
 export const meta = ({
   data: d,
 }: {
@@ -83,8 +75,6 @@ export const meta = ({
 };
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
-  // Constat 22 : aperçus de lien, préchargements et comptes connectés ne
-  // comptent pas comme ouverture (share-views.server.ts).
   const share = await resolveShare(
     String(params.token),
     await countsAsOpening(request),
@@ -94,12 +84,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       {
         status: share.status,
         from: "seller" in share ? share.seller?.name || null : null,
-        // Coordonnées figées avec la révision, pour joindre le bureau (14/12/2026).
         contact:
           "seller" in share && share.seller
             ? { phone: share.seller.phone || "", email: share.seller.email || "" }
             : null,
-        // Audit du 12/12 : un lien remplacé par une nouvelle révision le dit.
         replaced: "replaced" in share ? share.replaced : null,
         title:
           "replaced" in share && share.replaced
@@ -108,18 +96,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       },
       { status: share.status === "unknown" ? 404 : 410, headers: PRIVATE },
     );
-  // Décision, retours du client et délais : trois lectures indépendantes,
-  // lancées ensemble pour que la proposition s'ouvre plus vite.
   const [decision, feedback, delivery] = await Promise.all([
     decisionForShare(share.shareId),
     feedbackForShare(share.shareId),
-    // Livraison estimée : délai le plus long des produits retenus (11/12/2026).
     shareDelivery(JSON.stringify(share.state)),
   ]);
   return data(
     {
       status: "open" as const,
-      // Langue choisie par le bureau pour son client (13/12/2026).
       docLang: share.state.language,
       title: `${share.number} · ${share.seller?.name || translate(share.state.language, "Proposition")}`,
       number: share.number,
@@ -127,11 +111,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       issuedAt: share.issuedAt?.toISOString() ?? null,
       expiresAt: share.expiresAt.toISOString(),
       seller: share.seller,
-      // Liste blanche : jamais la révision interne complète. Remises masquées
-      // par l'architecte : retirées ici, pas seulement dans le navigateur.
       quote: clientQuote(clientView(share.state)),
       pdfHref: `/d/${String(params.token)}/pdf`,
-      // CGV en PDF du bureau, jointes à l'exemplaire signé (14/12/2026).
       termsHref:
         share.seller?.kind === "firm" &&
         (await hasShareTerms(share.quoteId, share.revisionId))
@@ -139,11 +120,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
           : null,
       decision,
       feedback,
-      // Constat 23 : adresse masquée où partira le code de signature.
       confirmTo: confirmTarget(share.state.email),
-      // Code déjà envoyé et encore valable : la carte attend le code (14/12/2026).
       pending: decision ? null : await pendingCode(share.shareId),
-      // Commande confirmée : virement de l'acompte avec QR code (14/12/2026).
       transfer: await (async () => {
         if (!decision?.confirmedAt) return null;
         const t = transferFor(decision, share.state, share.seller);
@@ -165,17 +143,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   );
 }
 
-/** Coupure réseau pendant l'envoi : la proposition et la saisie restent. */
 export const clientAction = (args: ClientActionFunctionArgs) =>
   keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
 
 export async function action({ request, params }: ActionFunctionArgs) {
-  // Acceptation envoyée depuis cette page seulement, pas depuis un autre site.
   const origin = request.headers.get("origin");
   if (origin && origin !== "null" && new URL(origin).host !== new URL(request.url).host)
     return data({ ok: false as const, error: "Origine refusée." }, { status: 403, headers: PRIVATE });
   const form = Object.fromEntries(await request.formData());
-  // Lien remplacé : le client demande le nouveau, l'architecte est prévenu.
   if (form.intent === "relink")
     try {
       await askForNewLink(String(params.token));
@@ -207,8 +182,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
       "",
     agent: request.headers.get("user-agent") || "",
   };
-  // Code à 6 chiffres (Cyril, 14/12/2026) : l'accord est enregistré quand le
-  // client tape sur cette page le code reçu à l'adresse de la proposition.
   if (form.intent === "code")
     try {
       await confirmWithCode(String(params.token), form.code, meta);
@@ -220,15 +193,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
       );
     }
   try {
-    // Constat 23 : rien n'est engagé avant le code ; « Renvoyer un code » rejoue
-    // la dernière saisie du client.
     const pending =
       form.intent === "resend"
         ? await resendCode(String(params.token), meta)
         : await requestAcceptance(String(params.token), form, meta);
     return data({ ok: true as const, pending }, { headers: PRIVATE });
   } catch (e) {
-    // Adresse de livraison donnée avec l'accord : l'erreur va sous son champ.
     if (e instanceof OrderAddressError)
       return data(
         { ok: false as const, error: e.message, field: e.field },
@@ -242,7 +212,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
 }
 
-/** Réponse à l'envoi des remarques (et non à l'acceptation). */
 const isFeedback = (r: object) =>
   "feedback" in r || ("intent" in r && r.intent === "feedback");
 

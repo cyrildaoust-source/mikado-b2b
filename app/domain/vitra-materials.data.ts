@@ -1,10 +1,3 @@
-/*
- * Bibliothèque couleurs et matières de Vitra (vitra.com/fr-be/professionals/
- * tools/colour-material-library), relevée le 13/12/2026 : matière, coloris tel
- * que Vitra l'écrit, et photo de l'échantillon sur static.vitra.com
- * (« asset/fichier »). Cyril, 13/12/2026 : la vignette d'un tissu montre le
- * tissu lui-même, pas un meuble. Fichier de données, sans logique.
- */
 export const VITRA_MATERIALS: readonly (readonly [material: string, colour: string, image: string])[] = [
   ["Apollo", "01 forêt/noir", "9448765/87038427"],
   ["Apollo", "02 crème/blanc", "9448770/87038450"],

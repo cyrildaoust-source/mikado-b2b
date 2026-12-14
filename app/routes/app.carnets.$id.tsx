@@ -7,7 +7,6 @@ import { pageTitle } from "../domain/brand";
 
 export const meta = ({ data }: { data?: { title?: string } }) => [{ title: pageTitle(data?.title || "Carnet") }];
 
-/** Éditeur plein écran, à côté du menu, sans pied de page (comme le mood board). */
 export const handle = { editor: true };
 
 export async function loader({ request, params }: LoaderFunctionArgs) {

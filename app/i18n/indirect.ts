@@ -1,8 +1,3 @@
-/**
- * Clés traduites sans passer en dur par t() : constantes et messages du
- * serveur affichés par t(message) chez le client. Le test des traductions
- * les vérifie comme les autres.
- */
 import { DELIVERY_OPTIONS, DEFAULT_NOTE, DELIVERY_WISH_NOTE, FRANCHISE_NOTICE } from "../domain/quote";
 import { SALES_TERMS_NOTICE } from "../domain/legal";
 import {
@@ -34,29 +29,23 @@ export const INDIRECT_KEYS: string[] = [
   SIGNUP_LEAD,
   ...DELIVERY_OPTIONS.map((o) => o.label),
   ...COUNTRIES.map(([, name]) => name),
-  // Accès au lieu de livraison (accessLines).
   "Ascenseur : oui",
   "Ascenseur : non",
   "Monte-meubles : nécessaire",
   "Monte-meubles : non nécessaire",
-  // Textes posés par l'outil dans le devis (inClientLanguage).
   "À confirmer",
   "Produits",
   "Livraison",
   "Options",
-  // TVA ou numéro d'entreprise (sellerVatLabel).
   "TVA",
   "N° d'entreprise",
-  // Ce qui manque pour un accord ferme (missingEssentials).
   "les modalités de paiement",
   "la date de livraison souhaitée",
-  // Page de confirmation d'un accord (CLOSED).
   "Ce lien de confirmation n'est pas valable.",
   "Cette proposition n'est plus ouverte : le lien a été remplacé, retiré ou a expiré.",
   "Ce lien de confirmation a déjà servi.",
   "Ce lien de confirmation a expiré. Recommencez depuis la proposition : un nouveau lien vous sera envoyé.",
   "La proposition a changé ou a déjà reçu une réponse depuis votre demande.",
-  // Erreurs du serveur montrées au client de la proposition.
   "Indiquez votre prénom.",
   "Indiquez votre nom.",
   "Indiquez votre prénom et votre nom.",
@@ -78,10 +67,8 @@ export const INDIRECT_KEYS: string[] = [
   "Indiquez la commune de livraison, comme Uccle.",
   "Vérifiez le formulaire.",
   "Origine refusée.",
-  // Champ.tsx : messages par défaut d'un champ refusé.
   "Ce champ est obligatoire.",
   "Vérifiez ce champ.",
-  // Statut d'un devis (commercialStatus, domain/quote.ts), traduit morceau par morceau.
   "Supprimé",
   "corbeille",
   "Archivé",
@@ -98,12 +85,10 @@ export const INDIRECT_KEYS: string[] = [
   "Modifications en cours",
   "Envoyé",
   "Prêt à envoyer",
-  // Étapes d'un bon de commande fournisseur (domain/supplier-orders.ts).
   "Transfert à créer",
   "En route",
   "Reçu en partie",
   "Reçu",
-  // Filtres du catalogue (catalog/Picker.tsx).
   "Marques",
   "Catégories",
   "Toutes les marques",
@@ -112,20 +97,17 @@ export const INDIRECT_KEYS: string[] = [
   "marques",
   "catégories",
   "designers",
-  // Prix affiché (domain/pro.ts, ProPrice.tsx).
   "HTVA",
   "TVAC",
   "HTVA · prix pro",
   "HTVA · prix pro à confirmer",
   "Pro",
-  // Délais du catalogue (translateLead, i18n/core.ts).
   "Estimation : {x}",
   "Délai marque : {x}",
   "{n} semaines",
   "{n} jours ouvrés",
   "{n} jours",
   "sur demande",
-  // Présentations PDF (components/documents, services/documents.server.ts).
   "{n} produit",
   "{n} produits",
   "{n} article",
@@ -139,7 +121,6 @@ export const INDIRECT_KEYS: string[] = [
   "Sans marque",
   "Présentation du projet",
   "Devis commercial",
-  // Refus de l'inscription affichés tels quels (signup.server.ts, practice.ts).
   "Ce lien n'est plus valable.",
   "Cochez la case des conditions d'utilisation pour créer votre accès.",
   "Trop de demandes depuis cette connexion. Réessayez dans une heure.",
@@ -150,24 +131,19 @@ export const INDIRECT_KEYS: string[] = [
   "Vérifiez le compte Instagram : par exemple @votrebureau.",
   "Indiquez votre prénom et votre nom.",
   "Indiquez le nom de votre bureau.",
-  // Questionnaire « Ma pratique » et professions (domain/practice.ts).
   ...PROFESSIONS.map(([, label]) => label),
-  // Motifs d'un devis perdu (ArchiveDialog.tsx).
   ...LOSS_REASONS.map((r) => r.label),
   ...Object.values(PRACTICE_QUESTIONS).flatMap((q) => [q.label, q.short, ...q.choices.map(([, l]) => l)]),
   "Profession",
   "Marques prescrites",
   "Son mot",
   "Autre profession",
-  // Atouts de la page d'inscription (SignupPage.tsx).
   "Plus de 50 marques de design, avec photos, finitions et 3D",
   "{rate} de remise dès l'inscription",
   "Vos prix pro partout dans l'outil",
   "Des devis à votre nom, acceptés en ligne par votre client",
-  // Fil d'activité (ActivityFeed.tsx).
   "Client",
   "Vous",
-  // Onglets de Mon compte (AccountTabs.tsx).
   "Profil",
   "Mon bureau",
   "Ma pratique",

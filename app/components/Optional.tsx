@@ -1,8 +1,5 @@
 
-import { useT } from "../i18n/react";/**
- * Libellé d'un champ facultatif : le nom et la mention « facultatif » restent
- * sur une seule ligne, au-dessus du champ (les libellés sont en colonne).
- */
+import { useT } from "../i18n/react";
 export function Optional({ children }: { children: string }) {
   const { t } = useT();
   return (

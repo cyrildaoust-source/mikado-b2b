@@ -1,21 +1,8 @@
-// Collisions de noms de classe CSS : une classe qui porte une mise en page
-// (grille, flex, position, largeur…) dans une règle « nue » (.nom { … }) et que
-// plusieurs écrans posent dans leur JSX applique cette mise en page partout.
-// C'est ce qui a fait passer le panneau « Devis ouvert » sur « Ajouter » dans la
-// fiche produit (PR 91 : .product-info du résumé de fiche = colonne de la fiche).
-//
-//   node scripts/collisions-css.mjs            liste les collisions
-//   node scripts/collisions-css.mjs --json     sortie JSON (utilisée par le test)
-//
-// Règle pour un style nouveau : une classe de mise en page n'appartient qu'à un
-// écran ou composant. Pour un composant réutilisé, préfixer la classe par son nom
-// (« summary-photo », pas « photo ») ou la limiter à son parent (.summary .photo).
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
-/** Propriétés qui placent ou dimensionnent un bloc : leur fuite casse la page. */
 const LAYOUT =
   /^(display|grid-template-columns|grid-template-rows|grid-template-areas|grid-column|grid-row|position|inset|top|left|right|bottom|width|max-width|min-width|float|flex-direction|flex-wrap|order|columns)$/;
 
@@ -28,7 +15,6 @@ function walk(dir, ext, out = []) {
   return out;
 }
 
-/** Règles CSS à plat : [sélecteur, corps], au travers des @media et @supports. */
 export function cssRules(text) {
   const src = text.replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = [];
@@ -53,14 +39,13 @@ export function cssRules(text) {
       stack.pop();
       start = i + 1;
     } else if (c === ";" && stack.length === 0) {
-      start = i + 1; // @import, @charset
+      start = i + 1;
     }
     i++;
   }
   return rules;
 }
 
-/** Classes stylées seules : « .nom », « .nom:hover », « .nom::before ». */
 export function bareLayoutClasses(text) {
   const found = new Map();
   for (const [sel, body] of cssRules(text)) {
@@ -76,7 +61,6 @@ export function bareLayoutClasses(text) {
   return found;
 }
 
-/** Classes posées par chaque fichier d'écran : littéraux de className. */
 export function jsxClasses(text) {
   const out = new Set();
   const lits = [

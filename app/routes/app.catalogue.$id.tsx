@@ -67,10 +67,7 @@ export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
-  // Compte Mikado Deco : fiche en consultation, sans « Ajouter à » ni devis
-  // ouvert à côté (Cyril, 13/12/2026).
   const readOnly = catalogReadOnly(c);
-  // Constat 06 : une erreur Shopify ou une fiche illisible reste explicite.
   const product = await getCatalogProduct(c.admin, String(params.id), { cached: true }).catch(
     (e) => {
       console.error(`[catalogue] fiche ${params.id} :`, e);
@@ -95,8 +92,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     stockForProduct(product),
   ]);
   const lead = leadInfo(product, brand, DEFAULT_LEAD_TIMES);
-  // Constat 13 : en présentation, la liste « Ajouter à » ne montre que le
-  // devis ouvert, jamais les projets des autres clients.
   const shown = presentation(request)
     ? quotes.filter((q) => q.id === panel?.id)
     : quotes;
@@ -176,7 +171,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
       quoteId: target === "new" ? "new" : Number(target),
       placement: parsePlacement(String(form.get("placement") || "")),
     });
-    // On reste sur la fiche : le devis choisi devient le devis ouvert à côté.
     const result = {
       ok: "Ajouté au devis.",
       error: "",
@@ -213,7 +207,6 @@ export default function Product() {
     String(panel?.id ?? quotes[0]?.id ?? "new"),
   );
   const [placement, setPlacement] = useState("end");
-  // Pièce choisie dans la barre du catalogue : la fiche la propose d'abord.
   useEffect(() => {
     if (!panel) return;
     const id = readRoom(panel.id);
@@ -226,14 +219,11 @@ export default function Product() {
   const busy = nav.state !== "idle";
   const undoing = busy && nav.formData?.get("intent") === "undo";
   const submit = useSubmit();
-  // Un clic dans le devis ouvert ajoute tout de suite le produit à cet endroit.
   const [here, setHere] = useState("");
   const [hereAt, setHereAt] = useState("");
   const addHere = (where: string, label: string) => {
     if (!panel || !variant || busy) return;
     setHere(label);
-    // Le bouton principal garde sa cible : un second clic n'ajoute pas une
-    // deuxième alternative par mégarde.
     setHereAt(where);
     submit(
       {
@@ -250,7 +240,6 @@ export default function Product() {
   const variant =
     product.productVariants.find((v) => v.id === variantId) ||
     product.productVariants[0];
-  // Photo de la variante d'abord, puis les photos d'ambiance du produit.
   const base = product.images.length
     ? product.images
     : product.image
@@ -263,8 +252,6 @@ export default function Product() {
     ...own,
     ...base.filter((i) => !own.some((o) => sameImage(o.url, i.url))),
   ];
-  // Constat 18 : sur téléphone, un bandeau compact (finition, prix, cible,
-  // quantité, ajout) reste en bas tant que le formulaire d'ajout est hors de vue.
   const addForm = useRef<HTMLFormElement>(null);
   const [addVisible, setAddVisible] = useState(true);
   useEffect(() => {
@@ -278,7 +265,6 @@ export default function Product() {
   const photo = images[shown ?? 0];
   const [viewer, setViewer] = useState(false);
 
-  // Un seul choix « Ajouter à » : devis, pièce, alternative, option.
   const targets: { group: string; items: Target[] }[] = [];
   if (panel) {
     for (const section of panel.sections)
@@ -376,7 +362,6 @@ export default function Product() {
     <main className="workspace product-page">
       <Breadcrumb
         items={[
-          // Une pièce détachée ramène à son rayon (Cyril, 10/12/2026).
           product.sparePart
             ? { label: "Pièces détachées", to: "/app/catalogue?rayon=pieces" }
             : { label: "Catalogue", to: "/app/catalogue" },
@@ -405,8 +390,6 @@ export default function Product() {
                 className="product-photo-open"
                 onClick={() => setViewer(true)}
                 aria-label={tt("Agrandir la photo de {title}", { title: product.title })}
-                // Arrivée depuis le catalogue : la photo de la carte, déjà
-                // chargée, tient la place pendant que la grande arrive.
                 style={{ backgroundImage: `url("${sized(photo.url, 600)}")` }}
               >
                 <img
@@ -540,8 +523,6 @@ export default function Product() {
               <input type="hidden" name="variant" value={variant?.id} />
               <input type="hidden" name="quote" value={chosen.quote} />
               <input type="hidden" name="placement" value={chosen.placement} />
-              {/* Deux choix (audit architecte du 12/12/2026) : d'abord le
-                  devis, puis l'emplacement dans ce devis s'il y en a plusieurs. */}
               <label>
                 {tt("Ajouter à")}
                 <select
@@ -827,8 +808,6 @@ export default function Product() {
             <footer>
               <Link to={`/app/quotes/${panel.id}`}>{tt("Ouvrir le devis")}</Link>
               <Form method="post">
-                {/* Même libellé que dans la barre du catalogue : l'action
-                    détache le devis, elle ne replie pas seulement le volet. */}
                 <button name="intent" value="close" className="text-button">
                   {tt("Ne plus ajouter à ce devis")}
                 </button>
@@ -850,8 +829,6 @@ export default function Product() {
   );
 }
 
-/** Demande de prix préremplie : la référence de la fiche, rien d'autre. */
-/** Constat 49 : ajouter la finition choisie à la sélection (comparer, échantillons). */
 function SelectionToggle({
   picked,
 }: {
@@ -908,7 +885,6 @@ function SelectionToggle({
 const dayFr = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
-/** Constat 11 : le délai et d'où il vient ; sinon « À confirmer », avec une demande. */
 function LeadLine({
   lead,
   title,
@@ -945,10 +921,6 @@ const priceRequest = (id: string, title = "") =>
     `Bonjour,\n\nPouvez-vous me donner le prix et les finitions disponibles pour ${title || "ce produit"} (fiche ${id}) ?\n\nMerci.`,
   )}`;
 
-/**
- * Constat 06 : une fiche qui ne s'ouvre pas le dit, garde la recherche à un
- * clic et propose une demande de prix sur cette référence.
- */
 export function ErrorBoundary() {
   const { t } = useT();
   const error = useRouteError();

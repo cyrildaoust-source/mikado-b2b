@@ -33,8 +33,6 @@ import {
 import type { Dashboard } from "../services/dashboard.server";
 import { langOfMatches, translate } from "../i18n/core";
 
-// Accueil. Outil pro : le tableau de bord du compte. Dans l'admin Shopify,
-// l'accueil reste la liste des devis, comme avant.
 export { action };
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Accueil")) },
@@ -47,21 +45,14 @@ export async function loader(args: LoaderFunctionArgs) {
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
   const url = new URL(args.request.url);
   const who = url.searchParams.get("qui");
-  // Quatre lectures indépendantes : lancées ensemble, la page attend la plus
-  // longue et non leur somme.
   const [dashboard, tier, firm, feed] = await Promise.all([
     loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),
-    // Classe et remise : pour une architecte, et en démo pour voir le bloc.
     architect
       ? architectStatus(c.shop, architect.id)
       : c.demo
         ? demoStatus(c.shop)
         : null,
-    // Audit du 07/12/2026 : le PDF demandait la fiche du bureau au dernier
-    // moment. L'accueil dit dès l'arrivée ce qui manque.
     architect && canCreateQuotes(c) && !c.demo ? getFirm(architect.id) : null,
-    // « Ce qui se passe » quitte « Mon compte » pour l'accueil (Cyril,
-    // 09/12/2026) : le compte ne garde que ses réglages.
     architect
       ? loadFeed(
           c.shop,
@@ -81,8 +72,6 @@ export async function loader(args: LoaderFunctionArgs) {
     canQuote: canCreateQuotes(c),
     demo: c.demo,
     firmMissing: firm ? firmMissing(firm) : [],
-    // Questionnaire de pratique (Cyril, 13/12/2026) : rappel tant qu'il n'est
-    // ni rempli ni remis à plus tard, merci au retour.
     practice:
       architect && !c.demo
         ? url.searchParams.get("pratique") === "merci"
@@ -91,18 +80,14 @@ export async function loader(args: LoaderFunctionArgs) {
             ? ("pending" as const)
             : null
         : null,
-    // Compte Mikado Studio : pas de parrainage entre comptes de la boutique.
     house: Boolean(c.user?.team),
     feed,
-    // Commandes fournisseurs (Cyril, 13/12/2026) : l'équipe seule.
     supplier:
       c.user?.role === "admin" ? await loadSupplier(c.demo, dashboard) : null,
-    // Problèmes à la livraison pas encore réglés (14/12/2026) : l'équipe seule.
     issues: c.user?.role === "admin" ? await openIssues(c.shop).catch(() => []) : [],
   };
 }
 
-/** Bons de commande Shopify, en lecture seule (version 2026-10 de l'API). */
 async function loadSupplier(
   demo: boolean,
   dashboard: Dashboard,
@@ -134,7 +119,6 @@ async function loadSupplier(
   };
 }
 
-/** Démo : les classes de la base locale, avec le chiffre de tous les devis. */
 async function demoStatus(shop: string) {
   const classes = await listClasses();
   if (!classes.length) return null;

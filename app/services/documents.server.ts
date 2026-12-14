@@ -1,7 +1,3 @@
-// Présentations PDF d'un devis (Cyril, 10/12/2026) : inspiration, devis
-// commercial personnalisé et fiche de commande fournisseur, rendues à la
-// demande depuis une version enregistrée. Rien n'est conservé en base : la
-// révision figée garde son PDF d'origine, intact.
 import { withOrderAddress } from "../domain/order-address";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ReactElement } from "react";
@@ -36,31 +32,24 @@ const PRESENTATIONS_CSS = fonts(presentationsCss);
 const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** Réponse d'image servie au navigateur de rendu à la place du CDN (essais hors réseau). */
 export type Fulfill = (url: string) => Promise<{ body: Buffer; contentType: string } | null>;
 
 export type DocumentSource = {
   state: QuoteState;
   seller: Seller | null;
   number: string;
-  /** « R2 » ou « v7 », pour le nom de fichier. */
   fileVersion: string;
-  /** « Révision 2 » ou « Version de travail ». */
   versionLabel: string;
-  /** Numéro de révision publiée, sinon null (version de travail). */
   revision: number | null;
   issuedAt: Date | null;
   published: boolean;
   quoteId: number;
 };
 
-/** Version enregistrée d'un devis, telle que le PDF la lit. */
 export async function documentSource(shop: string, id: number, version: number): Promise<DocumentSource> {
   const q = await getQuote(shop, id);
   const r = await db.revision.findUnique({ where: { quoteId_version: { quoteId: id, version } } });
   if (!r) throw new Response("Version introuvable", { status: 404 });
-  // Adresse donnée à la commande (13/12/2026) : documents de livraison et
-  // bons fournisseurs la reprennent quand la révision n'en avait pas.
   const ordered = await db.quoteDecision.findFirst({
     where: { revisionId: r.id, status: { notIn: ["reopened", "cancelled"] }, deliveryAddress: { not: null } },
     select: { deliveryAddress: true },
@@ -84,7 +73,6 @@ export async function documentSource(shop: string, id: number, version: number):
   };
 }
 
-/** Planches non vides du mood board, dans l'ordre des pièces, en JPEG intégré. */
 async function boardImages(quoteId: number, state: QuoteState): Promise<BoardImage[]> {
   const mood = await getMood(quoteId);
   const rooms = new Set(quoteSections(state).map((s) => s.id));
@@ -100,14 +88,12 @@ async function boardImages(quoteId: number, state: QuoteState): Promise<BoardIma
   );
 }
 
-/** « Révision 2 » ou « Version de travail », dans la langue du document. */
 const versionIn = (src: DocumentSource, lang: Lang) =>
   src.revision ? translate(lang, "Révision {n}", { n: src.revision }) : translate(lang, "Version de travail");
 
 const html = (css: string, body: ReactElement, page: string, lang: Lang = "fr") =>
   `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>${css}@page{${page}}</style></head><body>${renderToStaticMarkup(body)}</body></html>`;
 
-/** Pied de la présentation inspiration : projet et émetteur à gauche, page à droite. */
 function deckChrome(src: DocumentSource) {
   const left = [src.state.project, src.seller?.name || "Mikado Deco"].filter(Boolean).map(esc).join(" · ");
   return {
@@ -124,7 +110,6 @@ async function render(
   const deadline = setTimeout(() => void browser.close().catch(() => {}), 50000);
   try {
     const page = await browser.newPage();
-    // Photos du CDN Shopify seulement ; tout le reste est intégré au document.
     await page.route("**/*", async (route) => {
       try {
         const u = new URL(route.request().url());
@@ -156,15 +141,12 @@ async function render(
   }
 }
 
-/** Le PDF d'une présentation, à partir d'une version déjà lue. */
 export async function renderDocument(
   src: DocumentSource,
   kind: DocumentKind,
   o: DocumentOptions,
   opts: { fulfill?: Fulfill; boards?: BoardImage[]; supplierLang?: Lang } = {},
 ): Promise<Buffer> {
-  // Inspiration et devis commercial : langue du client du devis. Fiche
-  // fournisseur : langue du bureau qui la télécharge (13/12/2026).
   const lang: Lang = kind === "fournisseur" ? (opts.supplierLang ?? "fr") : (src.state.language ?? "fr");
   const versionLabel = versionIn(src, lang);
   const model = DOCUMENT_MODELS[kind];
@@ -177,7 +159,6 @@ export async function renderDocument(
           PRESENTATIONS_CSS,
           createElement(DocumentCover, {
             state: src.state,
-            // « Devis » seul se traduit au pluriel (menu) : la couverture prend la clé au singulier.
             title:
               kind !== "commercial"
                 ? translate(lang, "Présentation du projet")
@@ -271,7 +252,6 @@ export async function renderDocument(
   return render(cover ? [cover, body] : [body], opts.fulfill);
 }
 
-// Un rendu à la fois par instance, quatre demandes en attente au plus.
 let tail: Promise<unknown> = Promise.resolve();
 let waiting = 0;
 export async function presentationPdf(

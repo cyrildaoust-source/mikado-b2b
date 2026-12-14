@@ -1,11 +1,3 @@
-/**
- * Fil d'activité du panneau admin (Cyril, 05/12/2026) : « je dois savoir tout
- * ce qui est fait, tous les liens qui sont envoyés, pour voir où tout le monde
- * en est ». Chaque ligne est un fait daté, tiré de la base : accès, devis,
- * liens client, ouvertures, retours, acceptations, signatures, facturation.
- */
-
-/** Période du fil d'activité. */
 export const JOURNAL_DAYS = 30;
 
 export type JournalKind =
@@ -27,12 +19,10 @@ export type JournalEntry = {
   at: Date;
   kind: JournalKind;
   text: string;
-  /** Architecte concerné, pour le filtre et le lien vers sa fiche. */
   userId: number | null;
   quoteId: number | null;
 };
 
-/** Ton du point devant la ligne : ce qui avance chez le client ressort. */
 export const JOURNAL_TONE: Record<JournalKind, "neutral" | "client" | "done"> = {
   account: "neutral",
   quote: "neutral",
@@ -85,7 +75,6 @@ const euros = (cents: number) =>
 
 const times = (n: number) => (n === 2 ? "2e fois" : `${n}e fois`);
 
-/** Construit le fil, du plus récent au plus ancien, sans doublon de fait. */
 export function buildJournal(
   quotes: QuoteRow[],
   accounts: AccountRow[],
@@ -128,7 +117,6 @@ export function buildJournal(
           kind: "viewed",
           text: `Lien de ${of}${rev} ouvert (lecteur non vérifié)`,
         });
-      // La dernière ouverture, si elle n'est pas la première.
       if (
         s.lastViewedAt &&
         s.views > 1 &&
@@ -184,10 +172,6 @@ export function buildJournal(
   return groupCreations(out).slice(0, limit);
 }
 
-/**
- * Plusieurs devis créés d'affilée par la même personne le même jour tiennent
- * sur une ligne : « Léa Martin a créé 7 devis ». Le fil reste lisible.
- */
 function groupCreations(entries: JournalEntry[]): JournalEntry[] {
   const day = (d: Date) => d.toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
   const out: JournalEntry[] = [];
@@ -216,7 +200,6 @@ function groupCreations(entries: JournalEntry[]): JournalEntry[] {
   return out;
 }
 
-/** État du lien client le plus récent d'un devis, pour la liste des devis. */
 export type LinkState = {
   sentAt: Date;
   views: number;

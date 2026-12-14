@@ -1,7 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { resolveShare, shareTerms } from "../services/share.server";
 
-/** Conditions de vente du bureau, servies par le même lien secret. */
 export async function loader({ params }: LoaderFunctionArgs) {
   const share = await resolveShare(String(params.token), false);
   const pdf =

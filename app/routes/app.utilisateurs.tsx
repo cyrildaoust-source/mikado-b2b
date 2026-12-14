@@ -37,7 +37,6 @@ export const meta = () => [{ title: pageTitle("Accès") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  // Un seul compte administrateur : tout autre est désactivé (Cyril, 03/12/2026).
   await retireOtherAdmins();
   const users = await db.user.findMany({
     orderBy: { createdAt: "asc" },
@@ -64,11 +63,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     listClasses(),
     acceptedHistory(c.shop, null, now),
     officeMap(),
-    // Constat 88 : liens de bienvenue qui ne sont pas partis.
     db.auditLog.findMany({ where: { kind: "welcome.failed" }, select: { ref: true } }),
   ]);
   const failed = new Set(unsent.map((l) => Number(l.ref)));
-  // Statut par bureau : un collègue a le statut et le chiffre de son bureau.
   const history = byOffice(raw, offices, users.map((u) => u.id));
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
@@ -84,16 +81,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
       );
       return {
         ...u,
-        /** Bureau rejoint : le nom de la personne qui l'a créé. */
         officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
-        // Profession et questionnaire (Cyril, 13/12/2026).
         profession: practice?.profession
           ? professionLabel(practice.profession, practice.professionOther)
           : null,
         practiceDone: Boolean(practice?.completedAt),
         welcomeFailed: !passwordHash && failed.has(u.id),
-        // Constat 61 : un collègue suit la vérification de son bureau.
         toVerify:
           u.role !== "admin" &&
           !(officeId ? byId.get(officeId)?.identityVerifiedAt : identityVerifiedAt),
@@ -104,7 +98,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
     classes,
     me: c.user?.id ?? null,
-    // Constat 46 : les effacements n'existent pas en production.
     purge: purgeAllowed(),
   };
 }
@@ -112,19 +105,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
 const newUser = z.object({
   name: z.string().trim().min(1).max(150),
   email: z.string().trim().email().max(250),
-  // Type d'accès : architecte, compte boutique de Mikado Deco (fait des devis,
-  // facturés au client) ou équipe (tableau de bord, règle l'outil).
   kind: z.enum(["architect", "house"]).default("architect"),
 });
 
-// L'adresse de la page ouverte : un lien créé sur une Preview mène à cette Preview.
 function inviteUrl(request: Request, token: string) {
   return `${new URL(request.url).origin}/invitation/${token}`;
 }
 
 const classInput = z.object({
   name: z.string().trim().min(1).max(60),
-  // Saisie belge : « 12,5 » comme « 12.5 ».
   discount: z.coerce.number().min(0).max(100),
   threshold: z.coerce.number().min(0).max(100000000),
 });
@@ -233,10 +222,8 @@ export async function action({ request }: ActionFunctionArgs) {
       data: {
         name: parsed.data.name,
         email,
-        // Jamais de second administrateur depuis cet écran.
         role: "architect",
         house: parsed.data.kind === "house",
-        // Créé par Mikado Deco : rattachement vérifié (constat 61).
         identityVerifiedAt: new Date(),
       },
     });
@@ -255,7 +242,6 @@ export async function action({ request }: ActionFunctionArgs) {
     return { error: "Aucun lien pour un autre compte administrateur." };
   if (intent === "invite") {
     const mode = user.passwordHash ? "recovery" : "activation";
-    // Compte déjà activé : lien de secours, qui remplace le mot de passe.
     const link = inviteUrl(request, await createInvite(user.id, mode));
     await audit({ kind: "account.invite-link", actor: c.actor, ref: user.id, detail: { mode } });
     return {
@@ -263,9 +249,6 @@ export async function action({ request }: ActionFunctionArgs) {
       link,
     };
   }
-  // Type d'accès corrigé après coup (Cyril, 05/12/2026) : un compte créé en
-  // architecte pour la boutique passe en compte boutique, et inversement. Les
-  // devis déjà contresignés gardent leur facturation.
   if (intent === "kind") {
     if (user.role !== "architect")
       return { error: "Seul un accès architecte ou boutique change de type." };
@@ -277,9 +260,6 @@ export async function action({ request }: ActionFunctionArgs) {
       return {
         error: `${user.name} fait partie d'un bureau avec des collègues : un compte Mikado Studio n'en a pas.`,
       };
-    // Constat 68 : les versions déjà publiées gardent leur débiteur figé.
-    // Une acceptation qui attend la contresignature avec un débiteur lu sur
-    // le compte (version ancienne) bloque le changement.
     const pending = await db.quoteDecision.count({
       where: { status: "accepted", quote: { ownerId: user.id }, revision: { debtor: null } },
     });
@@ -314,8 +294,6 @@ export async function action({ request }: ActionFunctionArgs) {
       };
     await db.user.update({
       where: { id },
-      // Retirer l'accès fait tomber les sessions ouvertes : rouvrir le compte
-      // ne ranime pas un ancien cookie.
       data: user.active
         ? { active: false, sessionVersion: { increment: 1 } }
         : { active: true },
@@ -334,13 +312,10 @@ export default function Users() {
   const { users, me, classes, purge } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const invite = useVerification();
-  // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (result) purgeForm.current?.reset();
   }, [result]);
-  // Le message (et le lien d'invitation) est en haut de page : on y revient
-  // après chaque action, sinon il reste hors de l'écran sur téléphone.
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (result) feedback.current?.scrollIntoView({ block: "center" });
@@ -488,7 +463,6 @@ export default function Users() {
                             value="toggle"
                             className={u.active ? "danger" : undefined}
                             onClick={(e) => {
-                              // Retrait immédiat : on demande confirmation.
                               if (
                                 u.active &&
                                 !window.confirm(
@@ -516,7 +490,6 @@ export default function Users() {
         )}
       </div>
       <div className="list-card">
-        {/* La clé vide le formulaire une fois l'accès créé. */}
         <Form method="post" className="user-form" key={users.length} {...invite.props}>
           <h2>Ajouter une personne</h2>
           <p className="muted form-consigne">
@@ -661,7 +634,6 @@ function CopyButton({ text }: { text: string }) {
           setDone(true);
           setTimeout(() => setDone(false), 2500);
         } catch {
-          // Presse-papiers refusé : le lien est sélectionné, prêt à copier.
           setDone(false);
           field?.select();
         }
@@ -679,7 +651,6 @@ type ClassRow = {
   threshold: number;
 };
 
-/** Classes d'architectes et classe de chacun. */
 const shortDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
     day: "numeric",

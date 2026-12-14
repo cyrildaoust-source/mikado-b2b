@@ -1,14 +1,3 @@
-// Modèles 3D d'une fiche, pour les plans des architectes.
-//
-// Deux sources, dans cet ordre :
-// 1. le métachamp produit `custom.models_3d` (JSON) posé par l'importateur, avec les
-//    fichiers propres au produit : { "files": [{ "format": "DWG", "url": "https://…" }],
-//    "page": "https://…" } ; `page` est la page de téléchargement de la marque pour ce
-//    produit, quand les fichiers n'ont pas d'adresse directe ;
-// 2. à défaut, la bibliothèque 3D de la marque (BRAND_LIBRARIES), où l'architecte
-//    cherche le produit lui-même.
-// Aucune adresse n'est devinée : une marque sans source vérifiée n'a pas d'entrée.
-
 import type { RawMetafield } from "./specs";
 
 export type ModelFile = { format: string; url: string };
@@ -20,20 +9,14 @@ export type BrandLibrary = {
 };
 export type Models3d = {
   files: ModelFile[];
-  /** Page de téléchargement de la marque pour ce produit. */
   page?: string;
-  /** Bibliothèque de la marque, quand la fiche n'a ni fichier ni page. */
   library?: BrandLibrary & { vendor: string };
-  /** Fichiers sur demande : Mikado Deco les télécharge chez la marque et les envoie. */
   onRequest?: { vendor: string };
-  /** Catalogue de la marque dans pCon.catalog, ouvert par le bouton « Ouvrir dans pCon ». */
   pcon?: { vendor: string };
 };
 
 export const MODELS_3D_KEY = { namespace: "custom", key: "models_3d" } as const;
 
-/** Bibliothèques 3D par marque, relevées le 26/11/2026 (confiance moyenne ou haute).
- * Relevé complet : /mnt/project-files/modeles-3d/sources/ du projet. */
 export const BRAND_LIBRARIES: Record<string, BrandLibrary> = {
   Flos: {
     url: "https://professional.flos.com/en/global/product-downloads/planning-aids/",
@@ -93,7 +76,6 @@ export const BRAND_LIBRARIES: Record<string, BrandLibrary> = {
     access: "public",
     formats: ["2D", "3D"],
   },
-  // Relevées le 30/11/2026 depuis le menu des pages produit de chaque marque.
   "Audo Copenhagen": {
     url: "https://audo.presscloud.com/digitalshowroom/#/gallery/2D-3D-Files",
     access: "public",
@@ -118,7 +100,6 @@ const httpsUrl = (v: unknown) => {
 
 const FORMAT = /^[A-Za-z0-9 .+/-]{1,24}$/;
 
-/** Lit `custom.models_3d`. Une valeur mal formée ne casse pas la fiche : elle est ignorée. */
 export function parseModels3d(raw: string | null | undefined): Omit<Models3d, "library"> {
   if (!raw) return { files: [] };
   let data: unknown;
@@ -152,7 +133,6 @@ export function parseModels3d(raw: string | null | undefined): Omit<Models3d, "l
  */
 export const ON_REQUEST_VENDORS = new Set(["Vitra"]);
 
-/** Formats proposés dans la demande, ceux qu'utilisent les architectes. */
 export const MODEL_REQUEST_FORMATS = [
   { id: "dwg2d", label: "DWG 2D" },
   { id: "dwg3d", label: "DWG 3D" },
@@ -162,7 +142,6 @@ export const MODEL_REQUEST_FORMATS = [
   { id: "fbx", label: "FBX" },
 ] as const;
 
-/** Refus d'une demande : aucun format, trop de demandes du jour, e-mail non parti. */
 export type Models3dRequestError = "formats" | "limit" | "mail";
 
 export function parseModelRequestFormats(raw: unknown): string[] {
@@ -171,8 +150,6 @@ export function parseModelRequestFormats(raw: unknown): string[] {
   return [...new Set(values.filter((v): v is string => typeof v === "string" && known.has(v)))];
 }
 
-/** Modèles 3D d'une fiche : ses fichiers, sinon sa page marque, sinon la bibliothèque.
- * Le bouton pCon s'ajoute à tout cela quand la marque a un catalogue pCon. */
 export function productModels3d(
   fields: RawMetafield[],
   vendor: string,
@@ -231,10 +208,8 @@ export const PCON_CATALOGS: Record<string, string> = {
   Vitra: "https://catalogs.pcon-solutions.com/welcome/o-9f334a824c894c49b7af641aeb102614",
 };
 
-/** Adresse pCon d'une marque, ou "" si elle n'en a pas. */
 export const pconCatalogUrl = (vendor: string) => PCON_CATALOGS[vendor] ?? "";
 
-/** Lien interne qui compte le clic puis ouvre pCon (route app.pcon.$vendor). */
 export const pconLink = (vendor: string, productId: string) =>
   `/app/pcon/${encodeURIComponent(vendor)}?p=${encodeURIComponent(productId)}`;
 

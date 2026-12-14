@@ -1,16 +1,8 @@
-/**
- * Aperçu d'un lien partagé (WhatsApp, Messages, e-mail, LinkedIn), Cyril,
- * 13/12/2026 : titre, description et image au lieu d'une adresse nue.
- * Pages publiques d'inscription seulement ; la proposition au client a le sien,
- * sans image ni prix (routes/d.$token.tsx).
- */
 import { APP_NAME } from "./brand";
 
-/** Phrase d'accroche de l'inscription, reprise dans l'aperçu du lien. */
 export const SIGNUP_LEAD =
   "Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la commande et la livraison.";
 
-/** Image d'aperçu, 1200 × 630, servie depuis public/. */
 export const PREVIEW_IMAGE = "/apercu-lien.png";
 
 export function signupPreview(title: string, origin?: string) {

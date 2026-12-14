@@ -16,7 +16,6 @@ import {
   whoOf,
 } from "../services/carnets.server";
 
-/** Carnet : pages, photos, titre et projet (réponses JSON). */
 export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
   const who = whoOf(c);

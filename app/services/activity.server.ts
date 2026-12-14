@@ -18,17 +18,11 @@ import {
   type Journey,
 } from "../domain/activity";
 
-/**
- * Suivi d'usage de l'outil pro. Seuls les comptes architecte sont suivis :
- * ni l'équipe Mikado Deco, ni la démonstration. Rien n'est enregistré du
- * contenu saisi, ni l'adresse IP.
- */
 export const tracked = (user: SessionUser | null) =>
   !!user && user.role !== "admin";
 
 export type Ping = { kind: "page" | "beat" | "error"; path: string; detail?: string };
 
-/** Lit le signal envoyé par l'onglet ; null s'il est mal formé. */
 export function readPing(body: unknown): Ping | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
@@ -42,10 +36,6 @@ export function readPing(body: unknown): Ping | null {
   return { kind: b.kind, path, detail };
 }
 
-/**
- * Enregistre un signal : prolonge la visite en cours ou en ouvre une, et note
- * la page ou l'erreur. Le simple battement ne crée pas d'événement.
- */
 export async function recordPing(
   userId: number,
   ping: Ping,
@@ -58,7 +48,6 @@ export async function recordPing(
   });
   const page = ping.kind === "page";
   const live = current && continues(current.lastSeenAt, now) ? current : null;
-  // Un battement seul n'ouvre pas de visite.
   if (ping.kind === "beat" && !live) return null;
   const visit = live
     ? await db.proVisit.update({
@@ -92,7 +81,6 @@ export async function recordPing(
   return visit;
 }
 
-/** Connexion, échec de connexion ou compte ouvert par l'invitation. */
 export async function recordAccount(
   userId: number,
   kind: "login" | "login_failed" | "invite",
@@ -106,7 +94,6 @@ export async function recordAccount(
   await db.proEvent.create({ data: { userId, kind, at: now } });
 }
 
-/** Efface le suivi de plus de 12 mois (tâche quotidienne). */
 export async function purgeActivity(now = new Date()) {
   const before = new Date(now);
   before.setMonth(before.getMonth() - RETENTION_MONTHS);
@@ -117,19 +104,6 @@ export async function purgeActivity(now = new Date()) {
   return events.count + visits.count;
 }
 
-/**
- * Traces anti-abus (audit, constat 65). Les compteurs de connexion et de
- * récupération ne servent que quelques heures : effacés après 7 jours sans
- * verrou en cours. L'empreinte d'IP d'une demande d'accès ne sert qu'au quota
- * d'une heure : vidée après 30 jours. Les demandes elles-mêmes restent (preuve
- * de l'ouverture d'un compte ou d'un refus) : leur durée est à fixer.
- *
- * Liens à usage unique (audit du 12/12/2026) : 30 jours après leur
- * expiration, les demandes de confirmation d'accord (e-mail, IP, saisie du
- * client final), les liens de mot de passe oublié et les invitations jamais
- * utilisées sont effacés. L'accord lui-même garde sa preuve dans la décision ;
- * une invitation utilisée reste (date d'activation du compte).
- */
 export const SECURITY_RETENTION = { throttleDays: 7, requestIpDays: 30, linkDays: 30 };
 export async function purgeSecurityTraces(now = new Date()) {
   const days = (n: number) => new Date(now.getTime() - n * 86400_000);
@@ -157,10 +131,6 @@ export async function purgeSecurityTraces(now = new Date()) {
   return throttles.count + ips.count + accepts.count + resets.count + invites.count;
 }
 
-// --------------------------------------------------------------------------
-// Lecture pour Mikado Deco
-// --------------------------------------------------------------------------
-
 const min = (a: Date | null, b: Date | null | undefined) =>
   !b ? a : !a || b < a ? b : a;
 
@@ -183,7 +153,6 @@ type Architect = {
   firm: { name: string } | null;
 };
 
-/** Parcours de chaque architecte, à partir du suivi et des devis eux-mêmes. */
 async function journeys(shop: string, users: Architect[]) {
   const ids = users.map((u) => u.id);
   const [invites, accountEvents, catalogue, quotes] = await Promise.all([
@@ -237,7 +206,6 @@ async function journeys(shop: string, users: Architect[]) {
     let opened: Date | null = null;
     for (const i of invites) if (i.userId === u.id) opened = min(opened, i.usedAt);
     opened = min(opened, accountEvents.find((e) => e.userId === u.id)?._min.at);
-    // Compte ouvert avant le suivi : la dernière connexion connue en tient lieu.
     opened ??= u.lastLoginAt;
     const j: Journey = {
       invited: u.createdAt,
@@ -265,7 +233,6 @@ async function journeys(shop: string, users: Architect[]) {
       let pdf: Date | null = null;
       for (const r of q.revisions) pdf = min(pdf, r.issuedAt ?? r.createdAt);
       j.pdf = min(j.pdf, pdf);
-      // Date des produits : au plus tard le premier PDF du devis.
       if (hasProducts(q.state)) j.product = min(j.product, pdf ?? q.updatedAt);
       else emptyQuotes++;
       for (const s of q.shares) {
@@ -275,7 +242,6 @@ async function journeys(shop: string, users: Architect[]) {
       for (const d of q.decisions) {
         j.accepted = min(j.accepted, d.acceptedAt);
         j.signed = min(j.signed, d.architectSignedAt);
-        // Une décision rouverte n'a plus de suite.
         if (d.status === "reopened") continue;
         j.invoiced = min(j.invoiced, d.invoicedAt);
         j.paid = min(j.paid, d.paidAt);
@@ -302,13 +268,11 @@ async function architects(where: { id?: number } = {}) {
       createdAt: true,
       lastLoginAt: true,
       firm: { select: { name: true } },
-      // Un collègue porte la fiche du bureau qu'il a rejoint.
       office: { select: { firm: { select: { name: true } } } },
     },
   });
 }
 
-/** Vue d'ensemble : une ligne par architecte et le parcours de toutes. */
 export async function activityOverview(shop: string, now = new Date()) {
   const users = await architects();
   const ids = users.map((u) => u.id);
@@ -384,10 +348,6 @@ export async function activityOverview(shop: string, now = new Date()) {
   };
 }
 
-/**
- * Devis perdus des architectes et leurs motifs (14/12/2026) : compte depuis le
- * début et sur la fenêtre, et les derniers avec leur précision.
- */
 async function lostQuotes(shop: string, ids: number[], since: Date) {
   const lost = await db.quote.findMany({
     where: { shop, ownerId: { in: ids }, lostReason: { not: null } },
@@ -418,7 +378,6 @@ async function lostQuotes(shop: string, ids: number[], since: Date) {
   };
 }
 
-/** Fiche d'une architecte : parcours daté, visites, pages, incidents. */
 export async function activityDetail(shop: string, userId: number, now = new Date()) {
   const [user] = await architects({ id: userId });
   if (!user) return null;

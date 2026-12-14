@@ -202,7 +202,6 @@ test("vignettes : un tissu Vitra prend la couleur de la fiche à une seule optio
 
 test("vignettes Vitra : la photo de l'échantillon dans la bibliothèque couleurs et matières", async () => {
   const { vitraSwatch, VITRA_IMAGE } = await import("../app/domain/vitra-materials");
-  // « 08 gris vert », « 25 electric blue », « 66 nero », « 03/12 aluminium poli/noir foncé finition epoxy (lisse) ».
   for (const [model, finish, group] of [
     ["Volo", "Gris vert", ""],
     ["Volo", "Bleu électrique", ""],
@@ -273,13 +272,10 @@ test("familles de matière : tissus, bois, métal, autres", async () => {
 });
 
 test("échantillons : la recherche des produits liés à un échantillon", () => {
-  // Kvadrat : la collection et le numéro, sur les fiches de toutes les marques.
   assert.equal(productsQuery({ vendor: "Kvadrat", model: "Hallingdal", finish: "0130" }), "Hallingdal 0130");
   assert.equal(productsQuery({ vendor: "Kvadrat", model: "Re-wool", finish: "0218" }), "Re wool 0218");
-  // Ailleurs : marque, modèle et finition, ponctuation retirée.
   assert.equal(productsQuery({ vendor: "Vitra", model: "", finish: "Aluminium poli/noir foncé" }), "Vitra Aluminium poli noir foncé");
   assert.equal(productsQuery({ vendor: "Vitra", model: "Hopsak", finish: "Gris vert" }), "Vitra Hopsak Gris vert");
-  // Échantillon d'un modèle sans couleur : le modèle seul.
   assert.equal(productsQuery({ vendor: "Linie Design", model: "Agner", finish: "—" }), "Linie Design Agner");
   assert.equal(productsQuery({ vendor: "&Tradition", model: "", finish: "Chêne huilé" }), "Tradition Chêne huilé");
   assert.equal(

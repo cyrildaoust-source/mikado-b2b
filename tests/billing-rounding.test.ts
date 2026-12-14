@@ -13,7 +13,6 @@ function quote(deliveryPercent: number | null) {
       { id: "g2", selected: "b", items: [line("b", 1111)] },
     ],
     extras: [
-      // Prestation (sans parent) : hors marchandise, hors livraison.
       { ...line("menuisier", 50000), selected: true },
       ...(deliveryPercent === null
         ? []
@@ -29,18 +28,18 @@ test("arrondi : prix pro ligne par ligne, comme à l'écran (11,11 € × 2, 12 
   assert.equal(b.merchandisePro, 1956);
   assert.equal(b.merchandisePublic, 2222);
   assert.equal(b.net, 1956);
-  assert.equal(b.tax, 411); // 21 % de 19,56 = 4,1076
+  assert.equal(b.tax, 411);
   assert.equal(b.gross, 2367);
 });
 
 test("livraison 3 % et 5 % sur la marchandise remisée, hors prestations", () => {
   const five = proBilling(quote(5), 12);
-  assert.equal(five.delivery, 98); // 5 % de 19,56 = 0,978
+  assert.equal(five.delivery, 98);
   assert.equal(five.net, 1956 + 98);
   assert.equal(five.tax, Math.round((2054 * 21) / 100));
   assert.equal(five.gross, 2054 + 431);
   const three = proBilling(quote(3), 12);
-  assert.equal(three.delivery, 59); // 3 % de 19,56 = 0,5868
+  assert.equal(three.delivery, 59);
   assert.equal(three.net, 2015);
   assert.equal(three.gross, 2015 + 423);
 });

@@ -16,7 +16,6 @@ export type ElitisColour = { colour: string; image: string };
 
 type Taxon = { name?: unknown; slug?: unknown; enabled?: unknown; children?: unknown };
 
-/** Collections des catégories de matières (les accessoires sont laissés de côté). */
 export function elitisCollections(tree: unknown): ElitisCollection[] {
   const out: ElitisCollection[] = [];
   const seen = new Set<string>();
@@ -34,7 +33,6 @@ export function elitisCollections(tree: unknown): ElitisCollection[] {
 
 type Item = { code?: unknown; name?: unknown; images?: unknown };
 
-/** Coloris d'une page de l'API : référence, nom et photo carrée de l'échantillon. */
 export function elitisColours(page: unknown): ElitisColour[] {
   const items = (page as { items?: unknown })?.items;
   const out: ElitisColour[] = [];

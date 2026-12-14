@@ -3,10 +3,6 @@ import { buildJournal, JOURNAL_DAYS } from "../domain/journal";
 
 export { JOURNAL_DAYS };
 
-/**
- * Fil d'activité de tous les comptes, ou d'un architecte (Cyril, 05/12/2026).
- * Seuls les devis qui ont bougé dans la période sont lus.
- */
 export async function adminJournal(
   shop: string,
   { userId = null, now = new Date(), limit = 80 }: { userId?: number | null; now?: Date; limit?: number } = {},
@@ -82,7 +78,6 @@ export async function adminJournal(
   return { since, entries: buildJournal(quotes, accounts, since, limit) };
 }
 
-/** Devis d'un architecte pour sa fiche d'activité, avec l'état de leur lien client. */
 export async function architectQuotes(shop: string, userId: number) {
   return db.quote.findMany({
     where: { shop, ownerId: userId, status: { not: "deleted" } },

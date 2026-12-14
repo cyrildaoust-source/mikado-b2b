@@ -9,9 +9,6 @@ import {
 } from "../../domain/orders";
 import type { ProjectOrders } from "../../services/orders.server";
 
-// Commandes par marque : Mikado Deco coche, l'architecte et le client lisent
-// (Cyril, 02/12/2026). Chaque clic part vers /app/suivi et s'affiche aussitôt.
-
 const TZ = "Europe/Brussels";
 export const orderDay = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", {
@@ -20,7 +17,6 @@ export const orderDay = (iso: string) =>
     timeZone: TZ,
   });
 
-/** État d'une marque, avec le clic en cours appliqué tout de suite. */
 function optimistic(b: BrandOrderView, form: FormData | undefined): BrandOrderView {
   if (!form) return b;
   const now = new Date().toISOString();
@@ -37,7 +33,6 @@ function optimistic(b: BrandOrderView, form: FormData | undefined): BrandOrderVi
   return b;
 }
 
-/** Constat 36 : quantité reçue d'une ligne, saisie par Mikado Deco. */
 function ReceivedInput({ quoteId, vendor, line }: { quoteId: number; vendor: string; line: OrderLine }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   return (
@@ -97,7 +92,6 @@ export function BrandLines({
   );
 }
 
-/** Dates annoncée et révisée, et cause du retard (constat 36). */
 export function BrandSchedule({ brand }: { brand: BrandOrderView }) {
   if (!brand.expectedAt && !brand.revisedAt) return null;
   return (
@@ -114,11 +108,6 @@ export function BrandSchedule({ brand }: { brand: BrandOrderView }) {
   );
 }
 
-/**
- * Délai d'une marque commandée : les dates sur une rangée, la cause en
- * dessous, puis « Enregistrer le délai » et l'annulation sur une même ligne
- * (Cyril, 10/12/2026 : plus rien d'empilé de travers).
- */
 function ScheduleForm({
   quoteId,
   brand,
@@ -237,7 +226,6 @@ export function DeliveredControl({
 }: {
   quoteId: number;
   deliveredAt: string | null;
-  /** Constat 72 : marques pas encore arrivées ; la livraison exige alors un motif. */
   missing?: string[];
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
@@ -279,7 +267,6 @@ export function DeliveredControl({
   );
 }
 
-/** Suivi d'un projet, dans le devis : par marque, puis la livraison. */
 export function ProjectOrdersPanel({
   project,
   editable,

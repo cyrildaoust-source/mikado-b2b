@@ -1,16 +1,3 @@
-/*
- * Audit UI du 12/12/2026, suite (Cyril : « corrige tous les points de
- * l'audit »). Chargée en tout dernier. Chaque règle reste limitée à son écran
- * (voir tests/css-collisions.test.ts) ; les jetons viennent de charte.css.
- */
-
-/* ------------------------------------------------------------------ */
-/* 1. États vides : une seule forme                                    */
-/* ------------------------------------------------------------------ */
-/* Avant : carte encadrée et texte centré à 56 px de marge (Sélection,
-   Échantillons, Devis), texte centré sans cadre (Carnets), phrase grise
-   (Accueil). Désormais, une page vide montre une carte de liste, texte à
-   gauche, titre, phrase, puis l'action. */
 main .empty-state:not(.ref-empty):not(.drop-over),
 main .cn-empty {
   display: grid;
@@ -47,18 +34,10 @@ main .empty-state:not(.ref-empty):not(.drop-over) > :is(.button, form, a.button)
 main .cn-empty > form {
   margin-top: 8px;
 }
-/* Dans le volet catalogue du devis, l'état vide reste léger. */
 main .catalogue-pane .empty-state {
   padding: 16px;
 }
 
-/* ------------------------------------------------------------------ */
-/* 2. Fiche produit : Caractéristiques                                 */
-/* ------------------------------------------------------------------ */
-/* Avant : dimensions en tuiles grises sans cadre, groupes en cadres sans
-   fond, la carte la plus courte étirée et à moitié vide. Désormais : les
-   dimensions dans une carte, séparées par un filet, et chaque groupe en
-   carte pleine largeur, à la hauteur de son contenu. */
 .product-specs .spec-dims dl {
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 0;
@@ -96,13 +75,6 @@ main .catalogue-pane .empty-state {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* 3. Libellés en casse normale                                        */
-/* ------------------------------------------------------------------ */
-/* Les intertitres et libellés en petites capitales espacées (QUANTITÉ,
-   DIMENSIONS, DÉLAI HABITUEL, VOTRE ACCÈS…) passent en casse normale, comme
-   tous les autres libellés de l'outil. Le logo MIKADO PRO et les noms de
-   marque des vignettes gardent leurs capitales. */
 .dash-tier-label,
 .spec-dims h3,
 .spec-docs h3,
@@ -139,11 +111,6 @@ main .catalogue-pane .empty-state {
   font-weight: 500;
 }
 
-/* ------------------------------------------------------------------ */
-/* 4. Marques : couverture sans logo moins haute                       */
-/* ------------------------------------------------------------------ */
-/* Sans logo, chaque marque occupait un cadre blanc de 240 px. La vignette
-   passe en 3:1 (120 px à 1440) ; les logos tiennent dans leurs 48 px. */
 @media (min-width: 701px) {
   .brand-card .brand-cover {
     aspect-ratio: 3 / 1;
@@ -151,12 +118,6 @@ main .catalogue-pane .empty-state {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* 5. Parrainage : chiffres sous le lien                               */
-/* ------------------------------------------------------------------ */
-/* La carte « Votre lien personnel » prenait la hauteur des quatre chiffres
-   et laissait 150 px vides sous les boutons. Le lien en haut, les chiffres
-   en une rangée dessous. */
 @media (min-width: 701px) {
   .ref-hero {
     grid-template-columns: minmax(0, 1fr);
@@ -173,12 +134,6 @@ main .catalogue-pane .empty-state {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* 6. Mon bureau : une seule colonne                                   */
-/* ------------------------------------------------------------------ */
-/* Identité et Logo sur deux colonnes, puis Alerte de marge et Équipe sur
-   toute la largeur : la grille changeait en cours de page et la carte Logo
-   laissait un trou. Une colonne de 760 px, Logo en tête. */
 .cabinet-page .cabinet-grid {
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
@@ -191,13 +146,6 @@ main .catalogue-pane .empty-state {
   max-width: 760px;
 }
 
-/* ------------------------------------------------------------------ */
-/* 7. Catalogue sur téléphone                                          */
-/* ------------------------------------------------------------------ */
-/* « Pièces détachées » passait sur deux lignes dans la barre d'onglets : la
-   barre défile de côté, chaque onglet à la largeur de son nom, avec un fondu
-   à droite. « En stock » rejoint la recherche au lieu d'être seul sur sa
-   ligne. */
 @media (max-width: 700px) {
   .catalogue > .catalogue-shelves {
     overflow-x: auto;
@@ -236,11 +184,6 @@ main .catalogue-pane .empty-state {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* 8. Devis sur téléphone : bande des pièces                           */
-/* ------------------------------------------------------------------ */
-/* Le nom de la dernière pièce était tranché au bord droit : un fondu dit
-   que la bande défile. */
 .room-index {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
@@ -249,12 +192,6 @@ main .catalogue-pane .empty-state {
   margin-right: 24px;
 }
 
-/* ------------------------------------------------------------------ */
-/* 9. Hauteurs de commande                                             */
-/* ------------------------------------------------------------------ */
-/* Sur ordinateur : 32, 35 et 44 px en plus des 36 et 30 px de la charte.
-   Finitions de la fiche, « Ajouter au devis », connexion et inscription
-   prennent la hauteur de commande (44 px au doigt, via --control). */
 .product-values button {
   min-height: var(--control);
 }
@@ -270,21 +207,11 @@ form.ref-form .signup-submit {
   height: auto;
 }
 
-/* ------------------------------------------------------------------ */
-/* 10. Carnets : en-tête comme les autres pages                        */
-/* ------------------------------------------------------------------ */
-/* Titre à 28 px du haut au lieu de 24, et bouton centré verticalement : il
-   s'aligne sur le titre, comme « Créer un devis » à l'accueil. */
 .cn-head {
   align-items: flex-start;
   margin-top: 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* 11. À facturer : choix du fichier                                   */
-/* ------------------------------------------------------------------ */
-/* Le seul bouton gris du système dans l'outil : il prend l'allure des
-   boutons de la charte. */
 input[type="file"]::file-selector-button {
   min-height: var(--compact);
   margin-right: 12px;
@@ -302,11 +229,6 @@ input[type="file"]::file-selector-button:hover {
   border-color: var(--line-hover);
 }
 
-/* ------------------------------------------------------------------ */
-/* 12. Connexion : le logo de l'outil                                  */
-/* ------------------------------------------------------------------ */
-/* « Mikado Pro » en texte simple sur les pages de connexion ; dans l'outil,
-   le logo est le carré « M » et MIKADO PRO en capitales espacées. */
 .auth-card .auth-brand {
   display: flex;
   align-items: center;
@@ -333,8 +255,6 @@ input[type="file"]::file-selector-button:hover {
   letter-spacing: 0;
 }
 
-/* iPad : « En stock » passait seul sur une deuxième ligne ; la recherche
-   cède la place et les quatre filtres tiennent sur une ligne. */
 @media (min-width: 701px) and (max-width: 1100px) {
   form.catalogue-filters {
     flex-wrap: nowrap;

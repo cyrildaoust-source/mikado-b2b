@@ -1,11 +1,3 @@
-/**
- * Devis perdu et son motif (Cyril, 14/12/2026, d'après l'étude de marché
- * prescripteurs et son addendum) : compter la raison de chaque abandon avant
- * de décider d'un second circuit de facturation, du néerlandais ou d'une
- * nouvelle marque. L'architecte la choisit en archivant le devis ; « simple
- * rangement » n'en pose aucune.
- */
-
 export const LOSS_REASONS = [
   { key: "price", label: "Le client a trouvé moins cher ailleurs" },
   { key: "client_bought", label: "Le client a acheté lui-même, en magasin ou en ligne" },
@@ -18,7 +10,6 @@ export const LOSS_REASONS = [
 
 export type LossReason = (typeof LOSS_REASONS)[number]["key"];
 
-/** Longueur maximale de la précision libre. */
 export const LOSS_NOTE_MAX = 300;
 
 const KEYS = new Set<string>(LOSS_REASONS.map((r) => r.key));
@@ -29,10 +20,6 @@ export const isLossReason = (v: unknown): v is LossReason =>
 export const lossLabel = (key: string | null | undefined) =>
   LOSS_REASONS.find((r) => r.key === key)?.label ?? "";
 
-/**
- * Motif lu dans le formulaire d'archivage. Rien, ou une valeur inconnue :
- * simple rangement, sans motif. La précision n'est gardée qu'avec un motif.
- */
 export function readLoss(form: { get(name: string): unknown }): {
   reason: LossReason | null;
   note: string;
@@ -48,15 +35,10 @@ export function readLoss(form: { get(name: string): unknown }): {
   return { reason, note };
 }
 
-/** Un devis accepté, contresigné ou commandé ne se déclare pas perdu. */
 export const canDeclareLoss = (status: string) => status === "draft";
 
 export type LossRow = { reason: string | null; at: Date | null };
 
-/**
- * Compte des motifs, dans l'ordre de la liste, avec la part de chacun sur
- * les devis perdus. Les motifs à zéro restent, pour que la liste ne bouge pas.
- */
 export function lossCounts(rows: LossRow[], since?: Date) {
   const kept = rows.filter(
     (r) => isLossReason(r.reason) && (!since || (r.at && r.at >= since)),

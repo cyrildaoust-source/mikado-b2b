@@ -85,7 +85,6 @@ test("parcours : étapes à la suite et point d'arrêt", () => {
   assert.equal(h.last?.key, "quote");
   assert.equal(h.next?.key, "product");
   assert.equal(h.days, 6);
-  // Une étape franchie après un trou ne compte pas dans la suite.
   assert.equal(reached({ ...j, catalogue: null }), 2);
   assert.equal(halt({ ...empty }, new Date()).next?.key, "invited");
 });

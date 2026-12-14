@@ -1,20 +1,7 @@
-// Page « Marques » de Mikado Pro (Cyril, 03/12/2026) : pour chaque marque, ses
-// catalogues, sa mediabox, son délai habituel et sa bibliothèque 3D.
-//
-// Valeurs par défaut reprises de l'importateur, jamais devinées :
-// - délais : estimations de Cyril du 11/10/2026, mikado-importer
-//   config/lead_times.yaml (« stock », commande à réception en boutique) ;
-// - mediabox : banques d'images publiques relevées par l'importateur
-//   (config/brands_registry.yaml et ses preuves), sans portail revendeur ;
-// - bibliothèques 3D : BRAND_LIBRARIES (app/domain/models3d.ts).
-// Cyril les remplace ou les retire depuis la page ; un champ resté à null en base
-// garde la valeur par défaut, une chaîne vide la retire.
-
 import { BRAND_LIBRARIES, type BrandLibrary, type ModelAccess } from "./models3d";
 
 export type Catalogue = { label: string; url: string };
 
-/** Délai habituel par marque, article en stock chez la marque. */
 export const DEFAULT_LEAD_TIMES: Record<string, string> = {
   "&Tradition": "5-7 jours ouvrés",
   Alessi: "7-10 jours ouvrés",
@@ -48,7 +35,6 @@ export const DEFAULT_LEAD_TIMES: Record<string, string> = {
   "Volta Mobiles": "5-7 jours ouvrés",
 };
 
-/** Banques d'images publiques des marques (photos, fiches, fichiers techniques). */
 export const DEFAULT_MEDIABOXES: Record<string, string> = {
   "&Tradition": "https://www.assetslibrary.com/web/9239f3ce3cb9f3a9/assets-library----tradition/",
   "Audo Copenhagen": "https://audo.presscloud.com/digitalshowroom/",
@@ -67,8 +53,6 @@ export const DEFAULT_MEDIABOXES: Record<string, string> = {
   "Zone Denmark": "https://public.skyfish.com/p/fh/1266938",
 };
 
-/** Marques dont l'importateur pose les fichiers 3D fiche par fiche (custom.models_3d),
- * relevé hebdomadaire D-20261127-03 de mikado-importer. */
 export const PRODUCT_FILE_BRANDS = new Set([
   "&Tradition",
   "Artek",
@@ -85,7 +69,6 @@ export const ACCESS_LABEL: Record<ModelAccess, string> = {
   dealer_login: "Réservé aux revendeurs",
 };
 
-/** Ce que la base garde d'une marque. null : valeur par défaut. */
 export type BrandRow = {
   vendor: string;
   visible: boolean;
@@ -105,7 +88,6 @@ export type BrandPage = {
   mediabox: string;
   leadTime: string;
   library: BrandLibrary | null;
-  /** Des fiches de la marque portent leurs propres fichiers 3D. */
   productFiles: boolean;
   note: string;
 };
@@ -123,7 +105,6 @@ export function httpsUrl(v: unknown): string {
 const clean = (v: unknown, max: number) =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 
-/** Lit la liste des catalogues ; une entrée sans lien https est ignorée. */
 export function parseCatalogues(raw: string | null | undefined): Catalogue[] {
   if (!raw) return [];
   let data: unknown;
@@ -144,7 +125,6 @@ export function parseCatalogues(raw: string | null | undefined): Catalogue[] {
 
 const ACCESS = new Set<ModelAccess>(["public", "free_account", "dealer_login"]);
 
-/** Bibliothèque 3D d'une marque : celle de Cyril, sinon celle relevée. */
 export function brandLibrary(row: BrandRow | undefined, vendor: string): BrandLibrary | null {
   const fallback = BRAND_LIBRARIES[vendor] || null;
   if (!row || row.library3d == null) return fallback;
@@ -161,7 +141,6 @@ export function brandLibrary(row: BrandRow | undefined, vendor: string): BrandLi
   return { url, access, formats };
 }
 
-/** Bibliothèques 3D de toutes les marques, réglages de Cyril compris. */
 export function brandLibraries(rows: BrandRow[]): Record<string, BrandLibrary> {
   const out: Record<string, BrandLibrary> = { ...BRAND_LIBRARIES };
   for (const r of rows) {
@@ -175,7 +154,6 @@ export function brandLibraries(rows: BrandRow[]): Record<string, BrandLibrary> {
 const pick = (own: string | null | undefined, fallback: string | undefined) =>
   own == null ? fallback || "" : own;
 
-/** Fiche d'une marque telle que la page la montre. */
 export function brandPage(vendor: string, row?: BrandRow): BrandPage {
   return {
     vendor,
@@ -189,14 +167,12 @@ export function brandPage(vendor: string, row?: BrandRow): BrandPage {
   };
 }
 
-/** Une marque a-t-elle quelque chose à montrer au-delà de son nom ? */
 export function hasResources(b: BrandPage) {
   return Boolean(
     b.catalogues.length || b.mediabox || b.leadTime || b.library || b.productFiles || b.note,
   );
 }
 
-/** Champs envoyés par le formulaire de Cyril. Erreur lisible ou valeurs à enregistrer. */
 export function readBrandForm(
   vendor: string,
   get: (name: string) => string,
@@ -222,7 +198,6 @@ export function readBrandForm(
   const library3d = link("library3d", "Bibliothèque 3D");
   if (typeof library3d !== "string") return library3d;
   const access = get("library3dAccess");
-  // Valeur identique au défaut : null, pour suivre les relevés futurs de l'importateur.
   const lib = BRAND_LIBRARIES[vendor];
   const same = (v: string, d: string | undefined) => (v === (d || "") ? null : v);
   const formats = clean(get("library3dFormats"), 120);
@@ -242,7 +217,6 @@ export function readBrandForm(
   };
 }
 
-/** Bibliothèque relevée d'une marque, sous la forme du formulaire. */
 export function BRAND_LIBRARY_DEFAULTS(vendor: string) {
   const lib = BRAND_LIBRARIES[vendor];
   return {

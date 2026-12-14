@@ -24,9 +24,7 @@ type Discount = { from: number | null; max: number } | null;
 
 const pct = (n: number) => `${String(n).replace(".", ",")} %`;
 
-/** Trois lignes, pas de prose (Cyril, 03/12/2026). */
 function perks(discount: Discount) {
-  // Le taux de départ seulement, pas de plafond affiché (Cyril, 03/12/2026).
   const price =
     discount?.from != null
       ? ["{rate} de remise dès l'inscription", pct(discount.from)]
@@ -38,11 +36,6 @@ function perks(discount: Discount) {
   ] as const;
 }
 
-/**
- * Constat 42 : avant de créer l'accès, ce que le lien de parrainage implique.
- * Les faits viennent du calcul (taux, durée, base) et de ce que la page du
- * parrain affiche réellement (agrégats, jamais les devis).
- */
 function ReferralNotice({ host }: { host: string }) {
   const { t, tx } = useT();
   return (
@@ -63,10 +56,6 @@ function ReferralNotice({ host }: { host: string }) {
   );
 }
 
-/**
- * Page d'inscription : directe, ou avec l'architecte qui invite (host).
- * Le formulaire est le même ; seul l'en-tête change.
- */
 export function SignupPage({
   discount,
   inviter,
@@ -78,12 +67,10 @@ export function SignupPage({
   const { t, tx } = useT();
   const result = useActionData<SignupResult>();
   const refused = result && "error" in result ? result : null;
-  // Erreur d'un champ : sous ce champ. Sans champ (quota, lien) : près du bouton.
   const check = useVerification(refused?.field ? refused : null);
   const errors = check.erreurs;
   const general = refused && !refused.field ? refused.error : "";
   const kept = refused?.values ?? {};
-  // Refus général : le message se secoue brièvement, à chaque essai.
   const refusal = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (general) secouer(refusal.current);
@@ -123,7 +110,6 @@ export function SignupPage({
               <span className="ref-done-mark" aria-hidden="true">
                 ✓
               </span>
-              {/* Constat 64 : même écran pour toutes les issues ; la suite part par e-mail. */}
               <h2 id="ref-form-title">{t("Demande reçue")}</h2>
               <p>
                 {t("La suite arrive par e-mail à l'adresse indiquée : le lien pour choisir votre mot de passe, ou la réponse de Mikado Pro si votre bureau a déjà un accès. Pensez aux indésirables.")}
@@ -138,7 +124,6 @@ export function SignupPage({
               <p className="muted">
                 {t("Gratuit, sans engagement. Avec votre numéro d'entreprise, deux issues possibles.")}
               </p>
-              {/* Consignes avant la saisie (Cyril, 13/12/2026). */}
               <p className="muted form-consigne">
                 {t("Tous les champs sont obligatoires, sauf le site web. Votre adresse de livraison n'est pas demandée ici : elle se donne au moment d'une commande.")}
               </p>
@@ -207,7 +192,6 @@ export function SignupPage({
                   data-requis={VAT_MESSAGE}
                 />
               </Champ>
-              {/* Constat 01 : ce qui se passe après l'envoi, dit avant. */}
               <ul id="signup-outcomes" className="muted signup-outcomes">
                 <li>
                   {t("Numéro nouveau chez nous, avec ou sans TVA active : accès ouvert tout de suite, lien par e-mail. Mikado Pro confirme ensuite le bureau ; d'ici là, vous préparez vos devis sans les envoyer.")}

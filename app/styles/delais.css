@@ -1,8 +1,3 @@
-/*
- * Délai de la marque (05/12/2026) : une ligne discrète sous le prix, sur la
- * carte du catalogue, la fiche et chaque ligne du devis. Seulement quand la
- * fiche Shopify porte un délai (domain/lead-time.ts).
- */
 .catalogue-lead {
   display: block;
   margin-top: 2px;

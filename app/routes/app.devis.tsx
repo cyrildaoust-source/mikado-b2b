@@ -43,14 +43,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     filter = u.searchParams.get("status") || "all",
     page = Math.max(1, parseInt(u.searchParams.get("page") || "1") || 1);
   const admin = c.user?.role === "admin";
-  // Mikado Deco filtre par architecte ; un architecte ne voit que les siens.
   const picked = Number(u.searchParams.get("archi")) || null;
   const scope = ownerScope(c) ?? (admin ? picked : null);
-  // Après « Supprimer », retour sur la liste (Cyril, 12/12/2026 : la corbeille
-  // s'ouvrait à la place) avec un bandeau « Annuler ».
   const trashedId = Number(u.searchParams.get("supprime")) || 0;
   const result = await listQuotes(c.shop, search, filter, page, scope);
-  // Lectures indépendantes une fois la page de devis connue : ensemble.
   const ids = result.quotes.map((q) => q.id);
   const [architects, decided, sent, trashed] = await Promise.all([
     admin
@@ -60,14 +56,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
           select: { id: true, name: true },
         })
       : [],
-    // Constat 32 : un devis accepté affiche la vente finale du client, pas
-    // l'offre initiale ni le coût pro.
     db.quoteDecision.findMany({
       where: { quoteId: { in: ids }, status: { notIn: ["reopened", "cancelled"] } },
       select: { quoteId: true, net: true },
     }),
-    // Constat 58 : pièce et version où la référence cherchée apparaît. Seuls
-    // les devis déjà autorisés de la page sont lus.
     search.trim().length >= 2
       ? db.revision.findMany({
           where: { quoteId: { in: ids }, publishedNumber: { not: null } },
@@ -100,8 +92,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
   return {
     ...result,
-    // Constat 70 : un devis illisible reste dans la liste, marqué, sans
-    // montant inventé ; les autres s'affichent normalement.
     quotes: result.quotes.map((q) => {
       const state = finals.has(q.id) ? null : readState(q.state);
       const unreadable = !finals.has(q.id) && !state;
@@ -123,7 +113,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     archi: admin ? picked : null,
     architects,
     demo: c.demo,
-    // Compte Mikado Deco : l'architecte sous le client, pas de création.
     showOwner: c.user?.role === "admin",
     canQuote: canCreateQuotes(c),
   };
@@ -157,8 +146,6 @@ export default function Quotes() {
   const { quotes, total, page, pages, search, filter, trashed, archi, architects, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
-  // Devis qui vient d'être supprimé : bandeau « Annuler » 10 s, puis
-  // l'adresse perd ?supprime pour qu'un rechargement ne le rouvre pas.
   const restorer = useFetcher<{ ok?: string; error?: string }>();
   const [gone, setGone] = useState(trashed);
   useEffect(() => {
@@ -175,10 +162,8 @@ export default function Quotes() {
     gone && restorer.state === "idle" ? (restorer.data ?? gone) : null,
     () => setGone(null),
   );
-  // Recherche et filtre s'appliquent seuls, sans bouton Rechercher.
   const submit = useSubmit();
   const navigation = useNavigation();
-  // /app/devis dans l'outil pro ; /app dans l'admin Shopify, où l'accueil reste la liste.
   const base = useLocation().pathname;
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const busy =
@@ -334,7 +319,6 @@ export default function Quotes() {
                     >
                       {parts(commercialStatus(q))}
                     </s-badge>
-                    {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
                     {showOwner && <LinkLine link={q.link} />}
                   </td>
                   <td>
@@ -360,8 +344,6 @@ export default function Quotes() {
             </span>
             {pages > 1 && (
               <div>
-                {/* Les deux boutons restent en place ; celui qui ne mène
-                    nulle part est grisé, pour ne pas déplacer l’autre. */}
                 {page > 1 ? (
                   <Link className="button" to={href(page - 1)}>
                     {t("Précédent")}
@@ -406,8 +388,6 @@ const EMPTY: Record<string, [string, string]> = {
   deleted: ["La corbeille est vide", "Les devis supprimés restent ici, prêts à être restaurés."],
 };
 
-/** État vide : un premier devis à créer, ou une recherche sans résultat
- * qu'on efface d'un clic. */
 function EmptyList({
   search,
   filter,

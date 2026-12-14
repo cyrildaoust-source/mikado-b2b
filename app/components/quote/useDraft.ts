@@ -14,10 +14,6 @@ import {
   type DraftEntry,
 } from "../../domain/draft-store";
 
-// Constat 59 : la copie vit sur l'appareil (localStorage), une par onglet,
-// pour qu'un enregistrement dans un onglet n'efface pas la saisie d'un
-// autre. Une erreur de stockage se dit ; une copie dépassée se compare et
-// se récupère dans un nouveau devis, sans écraser la version enregistrée.
 function storage(): Storage | null {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
@@ -26,7 +22,6 @@ function storage(): Storage | null {
   }
 }
 
-/** Identifiant de l'onglet, gardé au rechargement (sessionStorage). */
 function tabId() {
   try {
     let t = window.sessionStorage.getItem("mikado-tab");
@@ -58,16 +53,8 @@ export function useDraft(
     [lastSync, setLastSync] = useState<string | null>(savedAt),
     [undo, setUndo] = useState<QuoteState | null>(null);
   const own = useRef<string | null>(null);
-  // Version sur laquelle la saisie en cours a commencé. Une relecture de la
-  // page (autre onglet, collègue) peut avancer `version` sous une saisie
-  // non enregistrée : l'enregistrement part alors de cette base et le
-  // serveur le refuse au lieu d'écraser l'autre modification.
   const start = useRef<number | null>(null);
   const baseVersion = start.current ?? version;
-  // Premier passage seulement : la copie de cet onglet est une saisie à
-  // récupérer. Ensuite, chaque enregistrement automatique avance la version
-  // pendant que la saisie continue ; sa propre copie n'est pas une saisie
-  // perdue (faux « Une saisie non enregistrée est disponible », 07/12/2026).
   const scanned = useRef<string | null>(null);
   useEffect(() => {
     if (!base) return;
@@ -82,7 +69,6 @@ export function useDraft(
       const kind = classify(entry, version, current);
       if (kind === "recovery") return setRecovery({ ...entry, key });
       if (kind === "conflict") return setConflict({ ...entry, key });
-      // Copie identique à l'enregistré, ou d'une version plus récente : sans objet.
       removeEntry(store, key);
     }
   }, [base, version]);
@@ -105,8 +91,6 @@ export function useDraft(
     reversible = false,
   ) {
     if (start.current === null) start.current = version;
-    // Un autre geste après une suppression : « Annuler » le défairait aussi,
-    // le bandeau s'en va.
     if (!reversible) setUndo(null);
     setState((s) => {
       if (reversible) setUndo(s);
@@ -122,7 +106,6 @@ export function useDraft(
     recovery: recovery?.state ?? null,
     conflict,
     storageError,
-    /** Dernier enregistrement confirmé par le serveur (ISO). */
     lastSync,
     restore: () => {
       if (recovery) {
@@ -137,7 +120,6 @@ export function useDraft(
       setConflict(null);
     },
     baseVersion,
-    /** Enregistrement confirmé pendant que la saisie continuait. */
     rebase: (v: number) => {
       start.current = v;
       setLastSync(new Date().toISOString());
@@ -145,9 +127,6 @@ export function useDraft(
     saved: () => {
       start.current = null;
       setDirty(false);
-      // Le bandeau « Annuler » survit à l'enregistrement automatique, qui
-      // part 0,7 s après le geste : il disparaissait presque aussitôt
-      // (Cyril, 08/12/2026). Il se ferme seul, voir useAutoDismiss.
       setLastSync(new Date().toISOString());
       dropOwn();
     },
@@ -164,7 +143,6 @@ export function useDraft(
           setUndo(null);
         }
       : null,
-    /** Instantané que « Annuler » rétablirait ; change à chaque suppression. */
     undoToken: undo,
     dismissUndo: () => setUndo(null),
   };

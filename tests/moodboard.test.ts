@@ -85,7 +85,6 @@ test("constat 20 : la taille par pas garde le centre et les proportions", () => 
   const small = stepSize(photo, 0.5);
   assert.ok(Math.abs(small.h - photoHeight(small.w, photo.ratio)) < 1e-9);
   assert.ok(Math.abs(small.w - 0.1) < 1e-9);
-  // Jamais plus petit que le minimum, ni hors de la planche.
   let tiny = color;
   for (let i = 0; i < 20; i++) tiny = stepSize(tiny, 0.5);
   assert.ok(tiny.w >= 0.04 && tiny.h >= 0.04);

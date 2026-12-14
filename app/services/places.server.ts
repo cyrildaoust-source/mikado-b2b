@@ -1,7 +1,4 @@
 /**
- * Recherche d'adresse par Google Places (API « New »), appelée depuis le
- * serveur pour que la clé ne quitte jamais Vercel. Sans GOOGLE_MAPS_API_KEY,
- * les champs d'adresse restent des champs simples.
  * Une session (jeton choisi par le navigateur) regroupe les frappes et le
  * choix final en une seule recherche facturée.
  */
@@ -35,7 +32,6 @@ async function call(url: string, init: RequestInit, fieldMask?: string) {
 export async function suggestAddresses(
   input: string,
   session: string,
-  /** Pays choisi dans le formulaire (code ISO) : les suggestions s'y limitent. */
   region = "",
 ): Promise<PlaceSuggestion[]> {
   const q = input.trim().slice(0, 150);

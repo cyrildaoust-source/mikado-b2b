@@ -1,9 +1,3 @@
-/*
- * Lecture de l'état Nuxt 2 d'une page (`window.__NUXT__=(function(a,b,…){…return {…}}(…))`)
- * sans exécuter le script : un petit analyseur d'expressions JavaScript
- * (objets, tableaux, chaînes, nombres, littéraux, paramètres) suffit.
- */
-
 type Value = unknown;
 
 class Parser {
@@ -104,7 +98,6 @@ class Parser {
   }
 }
 
-/** État Nuxt 2 de la page, ou null s'il est absent ou illisible. */
 export function nuxt2State(html: string): Record<string, unknown> | null {
   const start = html.indexOf("window.__NUXT__=(function(");
   if (start < 0) return null;
@@ -120,7 +113,6 @@ export function nuxt2State(html: string): Record<string, unknown> | null {
     head.eat("{");
     const ret = html.indexOf("return ", head.i);
     if (ret < 0) return null;
-    // Premier passage pour trouver la fin du corps, puis les arguments « }(…)) ».
     const probe = new Parser(html);
     probe.i = ret + "return ".length;
     probe.value();

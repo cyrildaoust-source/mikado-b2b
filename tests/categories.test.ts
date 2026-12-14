@@ -62,7 +62,6 @@ test("une fiche au type vague se range d'après son titre", async () => {
   assert.equal(a("Serre-livres Compile"), "Étagères et bibliothèques");
   assert.equal(a("Socle pour Edison The Giant"), "Accessoires de luminaires");
   assert.equal(a("Accessoire Moving Chain"), OTHER_CATEGORY);
-  // Un type précis l'emporte sur le titre.
   assert.equal(categoryOfProduct({ productType: "Vase", title: "Accessoire pied" }), "Vases");
 });
 

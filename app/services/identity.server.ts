@@ -1,13 +1,6 @@
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 
-/**
- * Audit, constat 61 : un compte ouvert tout seul sur un numéro de TVA actif
- * n'a pas prouvé qu'il agit pour ce bureau. Il prépare ses devis, mais ne
- * publie pas de lien client, ne commande pas et ne contresigne pas tant que
- * Mikado Deco n'a pas confirmé le rattachement par un contact indépendant
- * (téléphone ou adresse du bureau trouvés ailleurs que dans la demande).
- */
 export class IdentityPending extends Error {
   constructor() {
     super(
@@ -16,7 +9,6 @@ export class IdentityPending extends Error {
   }
 }
 
-/** Le compte (ou le bureau qu'il a rejoint) est-il vérifié ? */
 export async function identityVerified(userId: number) {
   const u = await db.user.findUnique({
     where: { id: userId },
@@ -36,7 +28,6 @@ export async function requireVerifiedIdentity(userId: number | null | undefined)
   if (!(await identityVerified(userId))) throw new IdentityPending();
 }
 
-/** Mikado Deco confirme le rattachement après un contact indépendant. */
 export async function confirmIdentity(userId: number, actor: string | null) {
   const done = await db.user.updateMany({
     where: { id: userId, identityVerifiedAt: null },
@@ -46,10 +37,6 @@ export async function confirmIdentity(userId: number, actor: string | null) {
   return done.count === 1;
 }
 
-/**
- * Audit, constat 03 : un collègue que le bureau limite à la préparation ne
- * publie pas de lien client, ne commande pas et ne contresigne pas.
- */
 export class CommitRefused extends Error {
   constructor() {
     super(

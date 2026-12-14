@@ -1,4 +1,3 @@
-// Deterministic worker; no AI account or desktop session required.
 const endpoint=new URL('/internal/billing',process.env.BILLING_APP_URL||'http://app:3000');
 const token=process.env.BILLING_WORKER_TOKEN||'';
 if(token.length<32)throw Error('BILLING_WORKER_TOKEN doit contenir au moins 32 caractères.');

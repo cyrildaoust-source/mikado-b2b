@@ -4,12 +4,6 @@ import { withAcceptance } from "../domain/acceptance-pdf";
 import { acceptanceForRevision } from "./share.server";
 import { readBilling } from "./decision.server";
 
-/**
- * Export complet d'un projet (audit, constat 04) : chaque révision publiée
- * (PDF tel qu'envoyé, PDF signé s'il y a eu accord, données figées), les
- * décisions avec contresignature et facturation, et une fiche du projet.
- * Ni adresse IP ni navigateur du client dans les fichiers de données.
- */
 export async function exportProject(shop: string, quoteId: number) {
   const q = await db.quote.findFirstOrThrow({
     where: { id: quoteId, shop },
@@ -23,7 +17,6 @@ export async function exportProject(shop: string, quoteId: number) {
     },
   });
   const number = q.number || reference(q.id, q.createdAt);
-  // JSZip chargé à la demande : hors du démarrage du serveur (14/12/2026).
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   const root = zip.folder(number)!;

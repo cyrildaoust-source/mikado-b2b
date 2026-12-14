@@ -26,7 +26,6 @@ test("profession : exigée, « Autre » demande de préciser", () => {
     profession: "autre",
     professionOther: "Paysagiste",
   });
-  // Le texte libre ne reste pas accroché à une profession de la liste.
   assert.deepEqual(readProfession("decorateur", "x"), {
     profession: "decorateur",
     professionOther: "",
@@ -70,7 +69,6 @@ test("questionnaire : les cases inconnues sont ignorées, les doublons retirés"
   assert.deepEqual(rows.find((r) => r.label === "Profession")?.value, "Architecte");
   assert.equal(rows.find((r) => r.label === "Projets")?.value, "Maisons et appartements");
   assert.equal(rows.find((r) => r.label === "Nous a connus par")?.value, "Un article");
-  // Une question sans réponse n'apparaît pas chez l'équipe.
   assert.ok(!rows.some((r) => r.label.startsWith("Budget")));
 });
 

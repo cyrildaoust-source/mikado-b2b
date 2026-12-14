@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { notAnOpening } from "../app/services/share-views.server";
 
-// Audit, constat 22 : seule une ouverture plausible du client compte.
 const req = (headers: Record<string, string>, method = "GET", path = "/d/abc") =>
   new Request(`https://pro.test${path}`, { method, headers });
 const SAFARI =

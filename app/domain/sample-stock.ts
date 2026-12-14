@@ -1,13 +1,5 @@
 import { csvCell } from "./site-sheet";
 import { haySwatch } from "./hay-samples";
-/**
- * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
- * marque par marque. La liste se remplit depuis le catalogue : pour un tapis
- * ou un tissu, un modèle et une couleur (« Lucens · Acier ») ; pour le reste
- * (Vitra), une finition valable pour toute la marque (« Placage bois · Noyer
- * naturel »). Les architectes voient la liste, et la fiche du catalogue dit
- * quand la finition choisie est au magasin. Fonctions pures, sans base ni réseau.
- */
 
 export const STOCK_KINDS = ["morceau", "carte", "nuancier", "finition", "autre"] as const;
 export type StockKind = (typeof STOCK_KINDS)[number];
@@ -23,10 +15,8 @@ export const KIND_LABELS: Record<StockKind, string> = {
 export const parseKind = (v: unknown): StockKind =>
   typeof v === "string" && (STOCK_KINDS as readonly string[]).includes(v) ? (v as StockKind) : "autre";
 
-/** Marques à remplir d'abord, dans l'ordre de Cyril. */
 export const PRIORITY_VENDORS = ["Linie Design", "Vitra", "Kvadrat", "HAY", "Fermob"];
 
-/** Comparaison sans casse, accents ni espaces doubles. */
 export const norm = (s: string) =>
   s
     .normalize("NFD")
@@ -39,23 +29,16 @@ export const norm = (s: string) =>
 const clean = (v: unknown, max: number) =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 
-/** Tapis, tissus, rideaux : l'échantillon porte un modèle et une couleur. */
 export const isModelType = (productType: string) =>
   /tapis|tissu|textile|rideau|moquette|revetement mural|papier peint/.test(norm(productType));
 
-/** Options qui ne sont pas une matière : taille, forme, patins… */
 const NOT_A_FINISH =
   /^(title|taille|tailles|dimensions?|format|forme|hauteur|diametre|longueur|largeur|profondeur|patin|patins|quantite|lot|nombre de places|version|modele|configuration|cote|accoudoir|accoudoirs)$/;
 
 export const isFinishOption = (name: string) => !NOT_A_FINISH.test(norm(name));
 
-/** Dimensions en fin de titre : « 140 × 200 cm », « Ø 250 cm », « 80 x 250 cm ». */
 const DIMENSIONS = /\s+(?:ø\s*)?\d+(?:[.,]\d+)?(?:\s*[×x]\s*\d+(?:[.,]\d+)?)*\s*(?:cm|mm|m)\s*$/i;
 
-/**
- * Modèle d'une fiche : le titre sans son type en tête ni ses dimensions.
- * « Tapis de couloir Adonic Mist 80 × 250 cm » (type « Tapis de couloir ») → « Adonic Mist ».
- */
 export function modelOf(title: string, productType = "") {
   let t = title.replace(/\s+/g, " ").trim();
   const type = productType.trim();
@@ -71,15 +54,12 @@ export type CatalogLike = {
 };
 
 export type Proposal = {
-  /** Vide pour une finition valable sur toute la marque. */
   model: string;
   finish: string;
-  /** Titre de groupe dans la liste : le modèle, ou le nom de l'option (« Piètement »). */
   group: string;
   kind: StockKind;
 };
 
-/** Valeurs d'une option combinée (« Plateau - Piètement ») rendues une à une. */
 function splitOption(o: { name: string; values: string[] }) {
   const names = o.name.split(/\s+-\s+/);
   if (names.length < 2) return [{ name: o.name, values: o.values }];
@@ -89,11 +69,6 @@ function splitOption(o: { name: string; values: string[] }) {
   }));
 }
 
-/**
- * Tissus d'éditeur vendus en fiches séparées (« Fauteuil Amoebe Volo ») : la
- * couleur de la fiche est celle du tissu, l'échantillon est une carte de ce
- * tissu. Noms relevés sur les fiches Vitra du 12/12/2026, les plus longs d'abord.
- */
 export const FABRICS: Record<string, string[]> = {
   vitra: [
     "Laser RE", "Cosy 2", "Iroko 2", "Fiord 2", "Volo", "Tonus", "Hola", "Cento", "Laser",
@@ -105,21 +80,15 @@ export const FABRICS: Record<string, string[]> = {
 const wordIn = (hay: string, word: string) =>
   ` ${norm(hay).replace(/[^a-z0-9]+/g, " ")} `.includes(` ${norm(word).replace(/[^a-z0-9]+/g, " ")} `);
 
-/** Tissu nommé dans le titre d'une fiche de la marque, ou "" . */
 export function fabricOf(vendor: string, title: string) {
   const list = [...(FABRICS[norm(vendor)] ?? [])].sort((a, b) => b.length - a.length);
   return list.find((f) => wordIn(title, f)) ?? "";
 }
 
-/** Option qui porte la couleur du tissu : « Couleur », « Coloris », « Tissu »… */
 const FABRIC_COLOUR = /^(couleur|coloris|tissu|couleur (du )?tissu|revetement)$/;
 
 export const stockKey = (model: string, finish: string) => `${norm(model)}|${norm(finish)}`;
 
-/**
- * Liste à cocher d'une marque, tirée de ses fiches : une ligne par modèle et
- * couleur pour les tapis et tissus, une ligne par finition pour le reste.
- */
 export function proposalsOf(products: CatalogLike[], vendor = ""): Proposal[] {
   const out = new Map<string, Proposal>();
   const add = (p: Proposal) => {
@@ -160,13 +129,6 @@ export type StockRow = {
   kind?: string;
 };
 
-/**
- * Kvadrat (13/12/2026) : ses tissus ne sont pas une marque du catalogue mais
- * des options des fiches d'autres marques (« Hallingdal 0126 », « Remix 242 »,
- * « Noir chaud - Fiord 0571 »). La liste se tire de ces options. Seules les
- * collections dont Kvadrat est sûrement l'éditeur sont reconnues ; les autres
- * s'ajoutent à la main.
- */
 export const KVADRAT = "Kvadrat";
 export const KVADRAT_COLLECTIONS = [
   "Steelcut Trio", "Steelcut", "Hallingdal", "Remix", "Re-wool", "Canvas", "Fiord",
@@ -179,7 +141,6 @@ const KVADRAT_RE = new RegExp(
   "i",
 );
 
-/** « Hallingdal 65 200 » → { model: "Hallingdal", finish: "0200" } ; null sinon. */
 export function kvadratOf(value: string): { model: string; finish: string } | null {
   const m = KVADRAT_RE.exec(value.replace(/\s+/g, " ").trim());
   if (!m) return null;
@@ -187,7 +148,6 @@ export function kvadratOf(value: string): { model: string; finish: string } | nu
   return { model, finish: m[2].padStart(4, "0") };
 }
 
-/** Liste à cocher Kvadrat : une carte par collection et couleur, toutes fiches confondues. */
 export function kvadratProposals(products: CatalogLike[]): Proposal[] {
   const out = new Map<string, Proposal>();
   for (const p of products)
@@ -202,11 +162,6 @@ export function kvadratProposals(products: CatalogLike[]): Proposal[] {
   );
 }
 
-/**
- * Échantillons qui valent pour une finition d'une fiche : même marque, même
- * modèle (ou finition de toute la marque), et la valeur figure dans les
- * options de la variante.
- */
 export function stockFor<R extends StockRow>(
   rows: R[],
   product: { vendor: string; title: string; productType: string },
@@ -245,7 +200,6 @@ export type StockInput = {
   note: string;
 };
 
-/** Ligne saisie à la main, relue champ par champ ; null sans marque ni finition. */
 export function parseStockInput(form: Record<string, unknown>): StockInput | null {
   const vendor = clean(form.vendor, 150);
   const finish = clean(form.finish, 200);
@@ -261,7 +215,6 @@ export function parseStockInput(form: Record<string, unknown>): StockInput | nul
   };
 }
 
-/** Lignes cochées dans la liste d'une marque (JSON « modèle|finition|groupe|type »). */
 export function parseChecked(raw: unknown): Proposal[] {
   let list: unknown;
   try {
@@ -293,15 +246,12 @@ export function stockCsv(
   const head = ["Marque", "Collection / groupe", "Modèle", "Coloris / finition", "Type d'échantillon", "En main (oui/non)", "Référence", "Note"];
   const lines = rows.map((r) =>
     [vendor, r.group, r.model, r.finish, KIND_LABELS[r.kind], r.held ? "oui" : "", r.reference ?? "", r.note ?? ""]
-      // Même cellule que le bordereau : une valeur qui commence par = + - @
-      // n'est pas lue comme une formule par Excel (audit du 12/12/2026).
       .map(csvCell)
       .join(";"),
   );
   return "﻿" + [head.join(";"), ...lines].join("\r\n") + "\r\n";
 }
 
-/** Fiche lue pour les vignettes : titre, type, options et photo de chaque variante. */
 export type ThumbProduct = {
   title: string;
   productType: string;
@@ -310,7 +260,6 @@ export type ThumbProduct = {
   variants: { options: { name: string; value: string }[]; image: string }[];
 };
 
-/** Photo gardée seulement si elle vient de Shopify. */
 const shopifyImage = (s: string) => {
   try {
     const u = new URL(s);
@@ -320,13 +269,6 @@ const shopifyImage = (s: string) => {
   }
 };
 
-/**
- * Vignettes d'un tissu ou d'un tapis (13/12/2026, Cyril : « une petite image
- * pour les échantillons ») : pour chaque couleur, la photo de la première
- * variante de cette couleur, sur les fiches du modèle. Les fiches à une seule
- * option passent d'abord : leur couleur est celle du tissu, sans coque ni
- * piètement qui s'y mêle. Rend une table « couleur normalisée → photo ».
- */
 export function thumbsOf(products: ThumbProduct[], vendor: string, model: string) {
   const out = new Map<string, string>();
   const m = norm(model);
@@ -342,7 +284,6 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
       .map((o) => norm(o.name));
     const colour = finishes[0];
     if (!colour) {
-      // Tapis sans couleur au choix : la ligne « — » prend la photo de la fiche.
       const img = shopifyImage(p.image);
       if (img && !out.has("—")) out.set("—", img);
       continue;
@@ -360,7 +301,6 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
       const hit = parts.find((o) => norm(o.name) === colour);
       if (hit && !out.has(norm(hit.value))) out.set(norm(hit.value), img);
     }
-    // Fiche d'une seule couleur sans photo de variante : sa photo principale.
     const only = p.options.flatMap(splitOption).find((o) => norm(o.name) === colour);
     const img = shopifyImage(p.image);
     if (img && only?.values.length === 1 && !out.has(norm(only.values[0]))) out.set(norm(only.values[0]), img);
@@ -368,11 +308,6 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
   return out;
 }
 
-/**
- * Lien de la vignette d'un échantillon, ou "" sans photo possible. Vitra a sa
- * bibliothèque couleurs et matières : tissus, cuirs et finitions y ont leur
- * photo d'échantillon ; Fermob, son nuancier ; HAY, les pastilles de sa Sample Box. Ailleurs, seuls les tissus et tapis ont une vignette.
- */
 export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
   if (norm(r.vendor) === norm(KVADRAT)) {
     if (!r.model) return "";
@@ -410,15 +345,9 @@ export function productsQuery(r: { vendor: string; model: string; finish: string
     .slice(0, 150);
 }
 
-/** Lien du catalogue pour un échantillon. */
 export const productsHref = (r: { vendor: string; model: string; finish: string }) =>
   `/app/catalogue?${new URLSearchParams({ q: productsQuery(r) })}`;
 
-/**
- * Famille de matière d'un échantillon (13/12/2026, Cyril : « subdiviser par
- * type de matériaux, genre tissus, bois, métal ou autre »). Tirée du type
- * d'échantillon et du nom de son groupe ; « Autres » quand rien ne parle.
- */
 export const MATERIAL_FAMILIES = ["Tissus", "Cuirs", "Tapis", "Bois", "Métal", "Plastiques", "Couleurs", "Autres"] as const;
 export type MaterialFamily = (typeof MATERIAL_FAMILIES)[number];
 
@@ -434,7 +363,6 @@ export function materialFamily(r: { group: string; model: string; kind: string }
   return "Autres";
 }
 
-/** Lignes rangées par famille de matière, dans l'ordre de MATERIAL_FAMILIES, puis par groupe. */
 export function byFamily<R extends { group: string; model: string; kind: string }>(rows: R[]) {
   const out = new Map<MaterialFamily, Map<string, R[]>>();
   for (const r of rows) {

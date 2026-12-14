@@ -29,11 +29,8 @@ test("fiche cabinet : champs requis pour une proposition", () => {
   assert.deepEqual(firmMissing({ ...full, legalForm: "", rpm: "" }), [
     "la forme juridique",
   ]);
-  // Le tribunal du RPM n'est plus demandé (Cyril, 05/12/2026).
   assert.deepEqual(firmMissing({ ...full, rpm: "" }), []);
-  // Un indépendant n'a pas de RPM.
   assert.deepEqual(firmMissing({ ...full, legalForm: "PP", rpm: "" }), []);
-  // L'IBAN reçoit l'acompte du client : requis depuis le 14/12/2026.
   assert.deepEqual(firmMissing({ ...full, iban: "" }), [
     "l'IBAN du compte qui reçoit les acomptes",
   ]);
@@ -94,6 +91,5 @@ test("indépendant : son nom tient lieu de nom de bureau (Cyril, 05/12/2026)", (
   assert.deepEqual(legalLines(f, "Jeanne Dupont"), []);
   assert.deepEqual(legalLines({ ...f, name: "Jeanne Dupont" }, "jeanne dupont"), []);
   assert.deepEqual(legalLines({ ...f, name: "Studio Lumen" }, "Jeanne Dupont"), ["Titulaire : Jeanne Dupont"]);
-  // Une société garde sa dénomination, jamais le nom de la personne.
   assert.equal(displayName({ ...f, name: "", legalForm: "SRL" }, "Jeanne Dupont"), "");
 });

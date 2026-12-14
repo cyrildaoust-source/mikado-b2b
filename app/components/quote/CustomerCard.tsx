@@ -9,11 +9,6 @@ import { useT } from "../../i18n/react";
 
 type QuoteAddress = QuoteState["shipping"];
 
-/**
- * Adresse de livraison ou de facturation du client, en champs comme celle du
- * bureau (Cyril, 04/12/2026) : rue et numéro, boîte, code postal, commune et
- * pays. Un code postal belge remplit sa commune ; un code inconnu est signalé.
- */
 export function AddressFields({
   value,
   onChange,
@@ -22,7 +17,6 @@ export function AddressFields({
   onChange: (v: QuoteAddress) => void;
 }) {
   const { t, tx } = useT();
-  // La liste des communes arrive après la frappe : on part du dernier état.
   const latest = useRef(value);
   latest.current = value;
   const typed = useRef(false);
@@ -46,7 +40,6 @@ export function AddressFields({
       <div className="postal-grid">
         <label className="postal-street">
           {t("Rue et numéro")}
-          {/* Suggestions Google quand GOOGLE_MAPS_API_KEY est posée. */}
           <AddressSearch
             value={value.address1}
             onChange={(v) => set("address1", v)}
@@ -138,10 +131,6 @@ const line = (a: QuoteState["shipping"]) =>
     .filter(Boolean)
     .join(", ");
 
-/**
- * Ce qui sert à la commande (Cyril, 13/12/2026) : téléphone, livraison et
- * facturation, repliés tant qu'ils sont vides. Le devis se prépare sans.
- */
 export function ForOrder({
   initialOpen,
   complete,
@@ -181,7 +170,6 @@ export function CustomerCard({
 }: {
   state: QuoteState;
   disabled?: boolean;
-  /** Équipe Mikado : recherche dans les clients Shopify. Un architecte saisit son client. */
   admin?: boolean;
   onEdit: () => void;
   onSearch: () => void;

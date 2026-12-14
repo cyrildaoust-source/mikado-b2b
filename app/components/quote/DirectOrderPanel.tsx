@@ -10,12 +10,6 @@ import { Champ, useVerification } from "../form/Champ";
 import { OrderAddressFields } from "./OrderAddressFields";
 import { useT } from "../../i18n/react";
 
-/**
- * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
- * révision prête, sans faire signer son client. Fermé, le bloc tient sur une
- * ligne à côté du lien client ; ouvert, il montre ce que Mikado Deco
- * facturera au prix pro, puis prénom, nom et les deux cases du client.
- */
 export function DirectOrderPanel({
   version,
   preview: p,
@@ -25,9 +19,7 @@ export function DirectOrderPanel({
   deliveryTo = "",
   leadText = "",
 }: {
-  /** Adresse de livraison du devis, sur une ligne ; vide si à retirer. */
   deliveryTo?: string;
-  /** Délai estimé, le même texte que celui du client. */
   leadText?: string;
   version: number;
   preview: DirectOrderPreview;
@@ -43,7 +35,6 @@ export function DirectOrderPanel({
   const [open, setOpen] = useState(false);
   const busy = f.state !== "idle";
   const name = splitName(signerName);
-  // Constat 28 : montant réellement payable, TVA comprise, au prorata du total.
   const depositGross = p.net ? Math.round((p.deposit.amount * p.gross) / p.net) : 0;
   return (
     <section
@@ -79,8 +70,6 @@ export function DirectOrderPanel({
                 : t("Livraison : rien à livrer.")}
             {leadText ? t(" · Délai estimé : {leadText}", { leadText }) : ""}
           </p>
-          {/* Le devis est parti sans adresse : elle se donne ici, au moment
-              de commander (Cyril, 13/12/2026). */}
           {p.needsAddress && !deliveryTo && (
             <OrderAddressFields
               errors={check.erreurs}

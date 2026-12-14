@@ -19,13 +19,9 @@ export function ProductRow({
   onInfo,
   lead = null,
 }: {
-  /** Délai de la marque posé sur la fiche (« Délai marque : 4-5 semaines »). */
   lead?: string | null;
-  /** Ouvre la fiche résumée du produit (photo, marque, dimensions, lien). */
   onInfo?: () => void;
-  /** Compte architecte : prix du catalogue, sans remise ni saisie libre. */
   priceLocked?: boolean;
-  /** Option rattachée à un produit : case « inclure », hors total sinon. */
   option?: { of: string; onToggle: (included: boolean) => void };
   line: Line;
   base?: Line;
@@ -35,7 +31,6 @@ export function ProductRow({
   onRemove: () => void;
 }) {
   const { t, tx } = useT();
-  // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue ? onInfo : undefined;
   return (
@@ -107,8 +102,6 @@ export function ProductRow({
           {lead && <span className="line-lead">{translateLead(screenLangNow(), lead)}</span>}
           {base && (
             <span className="alternative-caption">
-              {/* Écart de prix avec le premier choix. toujours signé et nommé : « 0,00 € HTVA
-                  pour 2 unités » ne se comprenait pas (Cyril, 07/12/2026). */}
               {i.qty !== base.qty
                 ? (i.qty > 1 ? t("{qty} unités · {v3} HTVA", { qty: i.qty, v3: money(lineTotal(i)) }) : t("{qty} unité · {v3} HTVA", { qty: i.qty, v3: money(lineTotal(i)) }))
                 : t("{v1}{v2} HTVA par rapport au premier choix", { v1: lineTotal(i) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(i) - lineTotal(base)) })}
@@ -239,7 +232,6 @@ export function ProductRow({
         ×
       </button>
       <div className="product-details">
-        {/* Produit du catalogue : sa fiche résumée. Ligne libre : sa description. */}
         {info ? (
           <button type="button" className="text-button product-info-open" onClick={info}>
             {t("Voir la fiche")}

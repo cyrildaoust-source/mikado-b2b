@@ -25,9 +25,6 @@ import { SupplierOrdersSection } from "./SupplierOrders";
 import { OpenIssuesSection, type OpenIssue } from "./OpenIssues";
 import { useT } from "../../i18n/react";
 
-// Accueil de l'outil pro : « Bonjour », les chiffres du moment, ce qu'il y a à
-// faire, puis les devis en attente du client et les commandes en cours.
-
 const TZ = "Europe/Brussels";
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {
@@ -60,7 +57,6 @@ type Todo = {
   rank: number;
 };
 
-/** Ce qu'il y a à faire, du plus urgent au moins urgent. */
 function todos(quotes: DashboardQuote[]): Todo[] {
   const out: Todo[] = [];
   for (const q of quotes) {
@@ -106,8 +102,6 @@ function todos(quotes: DashboardQuote[]): Todo[] {
         tone: "warning",
         text: `Relancer le client : devis envoyé ${ago(q.sentDays)}`,
       });
-    // Constat 34 : la tâche vient de la décision, pas du libellé ni du marquage
-    // d'envoi. Contresigné ou facturé : plus rien à signer.
     if (
       q.stage === "accepted" &&
       q.decision?.status === "accepted" &&
@@ -157,10 +151,6 @@ function Who({ q, admin }: { q: DashboardQuote; admin: boolean }) {
   );
 }
 
-/**
- * Commandes chez les marques : Mikado Deco coche chaque marque, l'architecte
- * voit où en est son projet (Cyril, 02/12/2026).
- */
 function Progress({
   q,
   admin,
@@ -172,7 +162,6 @@ function Progress({
 }) {
   const { t, tx } = useT();
   const p = q.progress;
-  // Repère pour l'équipe : des références du projet sont sur un bon commandé.
   const hint = admin && purchase && (
     <small>
       {tx("{found}/{of} réf. sur un bon fournisseur ({v1}){v2}", { found: purchase.found, of: purchase.of, v1: purchase.orders.join(", "), v2: purchase.received > 0 &&
@@ -223,7 +212,6 @@ function Project({ q }: { q: DashboardQuote }) {
   );
 }
 
-/** Statut de l'architecte : sa remise, et ce qui ouvre le suivant. */
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     day: "numeric",
@@ -231,7 +219,6 @@ const longDate = (iso: string) =>
     year: "numeric",
   });
 
-/** Garantie de 12 mois et premier devis de bienvenue, en une ou deux phrases. */
 function TierPromise({ tier }: { tier: ClassStatus }) {
   const { t, tx } = useT();
   const { current, guarantee } = tier;
@@ -277,11 +264,6 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
   );
 }
 
-/**
- * Les classes portent des noms de matières (Cyril, 02/12/2026) : chaque
- * classe se montre comme un échantillon, comme en boutique. Un nom sans
- * matière connue garde un échantillon noir à son initiale.
- */
 const MATERIALS = ["lin", "chene", "travertin", "laiton", "marbre"];
 export function materialOf(name: string) {
   const n = name
@@ -302,7 +284,6 @@ export function Swatch({ name, small }: { name: string; small?: boolean }) {
   );
 }
 
-/** Constat 15 : nouveau cumul après une commande, bonus compris. */
 function OrderSimulation({ tier }: { tier: ClassStatus }) {
   const { t, tx } = useT();
   const [euros, setEuros] = useState("");
@@ -401,14 +382,10 @@ export function DashboardView({
   supplier = null,
   issues = [],
 }: {
-  /** Problèmes à la livraison pas encore réglés (équipe seule, 14/12/2026). */
   issues?: OpenIssue[];
-  /** Commandes fournisseurs lues dans Shopify (équipe seule, 13/12/2026). */
   supplier?: SupplierBlock | null;
   firmMissing?: string[];
-  /** Questionnaire « Ma pratique » à remplir, ou merci au retour. */
   practice?: "pending" | "thanks" | null;
-  /** Journal « Ce qui se passe », venu de « Mon compte » (Cyril, 09/12/2026). */
   feed?: Feed | null;
   house?: boolean;
   data: Dashboard;
@@ -421,7 +398,6 @@ export function DashboardView({
 }) {
   const { t: tt, tx, parts } = useT();
   const { quotes, counts } = data;
-  // Un seul devis par clic : le bouton attend la réponse du serveur.
   const nav = useNavigation();
   const creating =
     nav.state !== "idle" &&

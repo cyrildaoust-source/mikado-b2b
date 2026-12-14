@@ -16,7 +16,6 @@ import type { CatalogProduct } from "./catalog.server";
 import { productsByIds, shopInfo, type Admin } from "./shopify-api.server";
 import { createQuote, getQuote, saveQuote } from "./quotes.server";
 
-/** Où placer une variante du catalogue dans un devis. */
 export type Placement =
   | { kind: "end" }
   | { kind: "section"; id: string }
@@ -34,7 +33,6 @@ export function parsePlacement(raw: string): Placement {
   return { kind: "end" };
 }
 
-/** Ajoute une variante du catalogue à un devis : dans une pièce, en alternative ou en option. */
 export function addLineToState(
   state: QuoteState,
   line: Line,
@@ -45,7 +43,6 @@ export function addLineToState(
   const s = state.schemaVersion === 1 ? upgradeQuote(state) : state;
   const item = { ...line, id: itemId, qty };
   if (placement.kind === "option") {
-    // Option d'un produit : sous ce produit, hors total tant qu'elle n'est pas cochée.
     if (placement.group && !s.groups.some((g) => g.id === placement.group))
       throw Error("Ce produit n'est plus dans le devis. Rechargez la page.");
     return repriceExtras(
@@ -95,7 +92,6 @@ export function addLineToState(
     placement.kind === "newSection" ? placement.title : chosen?.title || "Produits";
   const sectionId =
     chosen && !chosen.id.startsWith("legacy:") ? chosen.id : chosen ? "" : crypto.randomUUID();
-  // repriceExtras : la livraison au pourcentage suit les produits ajoutés.
   return repriceExtras(
     quoteSchema.parse({
       ...fillRoom(s, sectionId),
@@ -129,7 +125,6 @@ export async function lineFor(
       detail: "",
       qty: 1,
       price: variant.price,
-      // Démo : prix public HTVA du catalogue fictif, comme une ligne Shopify.
       sourcePrice: variant.price,
       sourceIncludesTax: false,
       discount: 0,
@@ -193,7 +188,6 @@ async function ownQuote(shop: string, owner: OwnerScope, id: number) {
   return getQuote(shop, id);
 }
 
-/** « Annuler » après un ajout : retire la ligne que l'ajout vient de créer. */
 export async function undoAdd(opts: {
   shop: string;
   owner: OwnerScope;
@@ -209,7 +203,6 @@ export async function undoAdd(opts: {
   return q.id;
 }
 
-/** Devis modifiables proposés dans le bouton « Ajouter au devis ». */
 export async function openQuotes(shop: string, owner: OwnerScope) {
   return db.quote.findMany({
     where: {

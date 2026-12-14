@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { leadInfo, leadRequest } from "../app/domain/lead-source";
 
-// Constat 11 : délai de la fiche, sinon délai de marque daté, sinon « à confirmer ».
 test("délai : fiche, marque réglée, défaut de l'outil, inconnu", () => {
   const defaults = { HAY: "7-10 jours ouvrés" };
   assert.deepEqual(

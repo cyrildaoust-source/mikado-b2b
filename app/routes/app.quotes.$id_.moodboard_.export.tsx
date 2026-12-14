@@ -20,7 +20,6 @@ const TYPES = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 } as const;
 
-/** Export du mood board enregistré : PowerPoint, PDF ou image HD d'une planche. */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
@@ -30,10 +29,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (!(format in TYPES)) throw new Response("Format inconnu", { status: 400 });
   const q = await getQuote(c.shop, id);
   const state = await quoteState(q.state);
-  // Ordre des pièces du devis ; les titres viennent des pièces.
   const sections = await boardSections(state, null).catch(() => []);
   const mood = await getMood(id);
-  // Pages des pièces dans l'ordre du devis, puis des pages de chaque pièce.
   const pages = (
     sections.length ? projectPages(mood.boards, sections.map((s) => s.key)) : mood.boards
   ).filter((b) => b.items.length);

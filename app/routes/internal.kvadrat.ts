@@ -4,13 +4,6 @@ import db from "../db.server";
 import { importKvadratProduct } from "../services/library.server";
 import { KVADRAT_PRODUCTS } from "../domain/kvadrat-products";
 
-/*
- * Remplissage de la bibliothèque avec les tissus Kvadrat de la liste
- * (app/domain/kvadrat-products.ts), un produit par appel. Sans effet pour un
- * produit hors liste ou déjà importé : l'appel ne peut rien faire d'autre.
- * GET /internal/kvadrat?product=1000[&dry=1]
- */
-
 /** Un pack Kvadrat peut peser quelques dizaines de Mo : plus de temps que la valeur par défaut. */
 export const config = { maxDuration: 300 };
 

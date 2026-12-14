@@ -35,7 +35,6 @@ export function verifyResendSignature(
 
 type Event = { type?: unknown; created_at?: unknown; data?: { email_id?: unknown } };
 
-/** Applique un événement vérifié. Rend ce qui a changé, pour le journal. */
 export async function applyMailEvent(event: Event) {
   const providerId = typeof event.data?.email_id === "string" ? event.data.email_id : "";
   if (!providerId) return "ignored";
@@ -50,7 +49,6 @@ export async function applyMailEvent(event: Event) {
   if (event.type === "email.bounced" || event.type === "email.complained") {
     const a = await db.mailOutbox.updateMany({ where: { providerId, bouncedAt: null }, data: { bouncedAt: at } });
     const b = await db.decisionReminder.updateMany({ where: { providerId, bouncedAt: null }, data: { bouncedAt: at } });
-    // Rejet : Mikado Deco est prévenu une fois, sans donnée client.
     if (a.count) {
       const row = await db.mailOutbox.findFirst({ where: { providerId }, select: { id: true, key: true } });
       if (row) await alertOnce(row.id, row.key, "rejeté par la boîte du destinataire");

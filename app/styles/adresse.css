@@ -1,7 +1,3 @@
-/*
- * Adresse en champs (Cyril, 04/12/2026) : « Mon bureau » et adresses du
- * client du devis. Rue et boîte, code postal et commune, puis pays.
- */
 .postal-address {
   display: grid;
   gap: 12px;
@@ -48,7 +44,6 @@
     grid-column: span 3;
   }
 }
-/* Dans la fenêtre du client, la grille des champs prend toute la largeur. */
 .fields.postal-address {
   grid-template-columns: minmax(0, 1fr);
 }

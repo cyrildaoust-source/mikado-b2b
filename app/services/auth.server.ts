@@ -36,20 +36,10 @@ export type SessionUser = {
   email: string;
   name: string;
   role: Role;
-  /**
-   * Comptes boutique (Cyril, 06/12/2026) : l'équipe Mikado Deco partage ses
-   * devis. Identifiants de tous les comptes boutique, le sien compris ; absent
-   * pour un architecte.
-   */
   team?: number[];
-  /**
-   * Compte architecte ouvert depuis l'administration (Cyril, 12/12/2026) :
-   * le menu propose d'y revenir. Rien d'autre ne change à l'écran.
-   */
   fromAdmin?: true;
 };
 
-/** Tous les comptes boutique, actifs ou non : les devis d'un ancien membre restent visibles. */
 export async function houseTeam(user: { id: number; role: string; house: boolean }) {
   if (user.role !== "architect" || !user.house) return undefined;
   const rows = await db.user.findMany({
@@ -67,10 +57,6 @@ function secret() {
   return s;
 }
 
-/**
- * admin et av : session du compte architecte de Mikado Deco ouverte depuis
- * l'administration, avec la version de session de l'administrateur.
- */
 type SessionData = { userId: number; v: number; admin: number; av: number };
 let storage: ReturnType<typeof createCookieSessionStorage<SessionData>> | null =
   null;
@@ -109,7 +95,6 @@ export async function verifyPassword(password: string, stored: string | null) {
   return timingSafeEqual(expected, actual);
 }
 
-/** Empreinte au coût d'avant : à refaire quand le mot de passe est connu. */
 export const weakHash = (stored: string | null) => !!stored?.startsWith("scrypt$");
 
 export function passwordProblem(password: string) {
@@ -121,35 +106,20 @@ export function passwordProblem(password: string) {
 
 export const normalizeEmail = (e: string) => e.trim().toLowerCase();
 
-/**
- * Une seule adresse ouvre l'interface Mikado Deco (Cyril, 03/12/2026) :
- * ADMIN_EMAIL, sinon BOOTSTRAP_ADMIN_EMAIL (l'adresse du premier accès, qui
- * sert aussi de secours). Aucune autre, jamais.
- */
 export function ownerEmail(): string | null {
   const raw = process.env.ADMIN_EMAIL || process.env.BOOTSTRAP_ADMIN_EMAIL || "";
   return raw.trim() ? normalizeEmail(raw) : null;
 }
 
-/**
- * Ce compte administrateur est-il admis ? En production sans adresse
- * configurée : aucun (refus par défaut). En local et en test, sans adresse,
- * les comptes administrateurs restent utilisables.
- */
 export function adminAllowed(email: string) {
   const owner = ownerEmail();
   if (!owner) return process.env.NODE_ENV !== "production";
   return normalizeEmail(email) === owner;
 }
 
-/** Compte administrateur qui n'est pas celui de Cyril : refusé partout. */
 export const refusedAdmin = (u: { role: string; email: string }) =>
   u.role === "admin" && !adminAllowed(u.email);
 
-/**
- * Retire l'accès à tout autre compte administrateur (désactivé, jamais
- * supprimé). Sans adresse configurée, ne touche à rien.
- */
 export async function retireOtherAdmins() {
   const owner = ownerEmail();
   if (!owner) return 0;
@@ -169,8 +139,6 @@ export async function currentUser(
   const user = await db.user.findUnique({ where: { id } });
   if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
     return null;
-  // Constat 45 : une session ouverte avant un changement de mot de passe ou une
-  // déconnexion globale ne vaut plus. Cookie sans version : version 0.
   if ((session.get("v") ?? 0) !== user.sessionVersion) return null;
   const adminId = session.get("admin");
   if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), user)))
@@ -186,20 +154,11 @@ export async function currentUser(
   };
 }
 
-/**
- * Compte architecte de Mikado Deco (Cyril, 12/12/2026) : un compte architecte
- * ordinaire, à l'adresse de l'administrateur suivie de « +architecte ». Cyril
- * y voit l'outil exactement comme une architecte le voit.
- */
 export function architectEmailOf(adminEmail: string) {
   const [local, domain] = normalizeEmail(adminEmail).split("@");
   return `${local.split("+")[0]}+architecte@${domain}`;
 }
 
-/**
- * L'administrateur derrière une session « compte architecte » est-il encore
- * valable ? Désactivé, déconnecté partout ou remplacé : la session tombe.
- */
 async function adminBehind(
   adminId: unknown,
   version: unknown,
@@ -217,11 +176,6 @@ async function adminBehind(
   );
 }
 
-/**
- * Passe de l'administration au compte architecte de Mikado Deco, créé à la
- * première fois comme n'importe quel accès architecte (ni compte Mikado
- * Studio, ni droits d'administration).
- */
 export async function switchToArchitect(request: Request, adminId: number) {
   const admin = await db.user.findUnique({ where: { id: adminId } });
   if (!admin || !admin.active || admin.role !== "admin" || refusedAdmin(admin))
@@ -239,10 +193,7 @@ export async function switchToArchitect(request: Request, adminId: number) {
         email,
         name: admin.name,
         role: "architect",
-        // Créé par Mikado Deco : rattachement vérifié (constat 61).
         identityVerifiedAt: new Date(),
-        // Mot de passe inconnu de tous : on y entre depuis l'administration,
-        // ou par « Mot de passe oublié ? » à cette adresse.
         passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
       },
     });
@@ -268,7 +219,6 @@ export async function switchToArchitect(request: Request, adminId: number) {
   });
 }
 
-/** Retour à l'administration depuis le compte architecte de Mikado Deco. */
 export async function switchToAdmin(request: Request) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const adminId = session.get("admin");
@@ -303,12 +253,9 @@ export async function requireUser(request: Request) {
   return user;
 }
 
-// Empreinte factice : un e-mail inconnu coûte le même calcul qu'un vrai compte,
-// la durée de la réponse ne dit pas si l'adresse existe.
 const DUMMY_HASH =
   "scrypt17$" + Buffer.alloc(16).toString("base64") + "$" + Buffer.alloc(64).toString("base64");
 
-/** Limitation des essais de connexion (fenêtre de 15 minutes). */
 export const THROTTLE = {
   windowMs: 15 * 60_000,
   lockMs: 15 * 60_000,
@@ -318,7 +265,6 @@ export const THROTTLE = {
 
 type Throttle = { failures: number; windowStart: Date; lockedUntil: Date | null };
 
-/** État après un échec : compteur remis à zéro hors fenêtre, verrou au seuil. */
 export function nextThrottle(
   t: Throttle | null,
   limit: number,
@@ -356,13 +302,6 @@ function throttleKeys(request: Request, email: string) {
   ];
 }
 
-/**
- * Compte l'essai AVANT de vérifier le mot de passe, sous verrou de ligne :
- * cent essais envoyés en même temps ne passent plus tous le contrôle avant
- * que le premier échec soit écrit (audit du 12/12/2026). Refuse sans compter
- * si une clé est déjà verrouillée. Rend la fonction qui rend l'essai quand le
- * mot de passe est bon.
- */
 async function reserveAttempt(request: Request, email: string) {
   const keys = throttleKeys(request, email);
   const allowed = await db.$transaction(async (tx) => {
@@ -381,7 +320,6 @@ async function reserveAttempt(request: Request, email: string) {
   return allowed;
 }
 
-/** Mot de passe bon : le compteur de l'adresse tombe, l'essai est rendu à l'IP. */
 async function releaseAttempt(request: Request, email: string) {
   const [mail, ip] = throttleKeys(request, email);
   await db.authThrottle.deleteMany({ where: { key: mail.key } });
@@ -407,7 +345,6 @@ export async function login(
   const user = await db.user.findUnique({ where: { email: address } });
   const ok = await verifyPassword(password, user?.passwordHash || DUMMY_HASH);
   if (!user || !user.active || !user.passwordHash || !ok || refusedAdmin(user)) {
-    // Suivi : un compte existant qui n'arrive pas à se connecter.
     if (user?.active && user.passwordHash)
       await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
@@ -435,8 +372,6 @@ export async function startSession(
     where: { id: userId },
     select: { sessionVersion: true, locale: true },
   });
-  // Une connexion, une activation ou un nouveau mot de passe ouvre une session
-  // à soi : le passage par l'administration ne la suit pas.
   if (session.get("userId") !== userId) {
     session.unset("admin");
     session.unset("av");
@@ -444,7 +379,6 @@ export async function startSession(
   session.set("userId", userId);
   session.set("v", user.sessionVersion);
   const headers = new Headers({ "Set-Cookie": await sessions().commitSession(session) });
-  // Langue du compte (13/12/2026) : retrouvée à la connexion, sur tout appareil.
   if (isLang(user.locale)) headers.append("Set-Cookie", await langCookie(user.locale));
   return redirect(safeNext(next), { headers });
 }
@@ -456,22 +390,12 @@ export async function logout(request: Request) {
   });
 }
 
-/**
- * « Déconnecter tous les appareils » (constat 45) : toutes les sessions du
- * compte tombent, y compris celle-ci.
- */
 export async function logoutEverywhere(request: Request, userId: number) {
   await db.user.update({ where: { id: userId }, data: { sessionVersion: { increment: 1 } } });
   await audit({ kind: "session.logout-all", ref: userId });
   return logout(request);
 }
 
-/**
- * Changement de mot de passe une fois connecté (Cyril, 09/12/2026). Le
- * mot de passe actuel est exigé, avec les mêmes limites d'essais que la
- * connexion. Les autres appareils sont déconnectés ; celui-ci garde sa
- * session, renouvelée à la nouvelle version.
- */
 export async function changePassword(
   request: Request,
   userId: number,
@@ -508,13 +432,6 @@ export function safeNext(next: string) {
 
 const tokenHash = (t: string) => createHash("sha256").update(t).digest("hex");
 
-/**
- * Invitation à usage unique, valable 7 jours. Le lien n'est montré qu'une fois.
- * Émettre un lien révoque tous les liens encore ouverts du même compte
- * (audit, constat 62) : seul le dernier fonctionne. Une activation ne pose
- * qu'un premier mot de passe ; seul un lien « recovery », émis volontairement,
- * remplace un mot de passe existant.
- */
 export async function createInvite(
   userId: number,
   purpose: "activation" | "recovery" = "activation",
@@ -546,7 +463,6 @@ export async function findInvite(token: string) {
     invite.expiresAt < new Date() ||
     !invite.user.active ||
     refusedAdmin(invite.user) ||
-    // Compte déjà activé : une invitation d'activation ne sert plus.
     (invite.purpose !== "recovery" && invite.user.passwordHash)
   )
     return null;
@@ -563,14 +479,11 @@ export async function acceptInvite(token: string, password: string) {
   const passwordHash = await hashPassword(password);
   const now = new Date();
   await db.$transaction(async (tx) => {
-    // Usage unique, même avec deux envois simultanés : seule la requête qui
-    // marque le lien encore libre et valable continue.
     const claimed = await tx.invite.updateMany({
       where: { id: invite.id, usedAt: null, expiresAt: { gt: now } },
       data: { usedAt: now },
     });
     if (claimed.count !== 1) throw Error(INVITE_EXPIRED);
-    // Tous les autres liens du compte se ferment.
     await tx.invite.updateMany({
       where: { userId: invite.userId, usedAt: null },
       data: { usedAt: now },
@@ -580,12 +493,10 @@ export async function acceptInvite(token: string, password: string) {
       data: { usedAt: now },
     });
     const done = await tx.user.updateMany({
-      // Activation : seulement si aucun mot de passe n'a été posé entre-temps.
       where:
         invite.purpose === "recovery"
           ? { id: invite.userId, active: true }
           : { id: invite.userId, active: true, passwordHash: null },
-      // Nouveau mot de passe : les autres sessions du compte tombent (constat 45).
       data: { passwordHash, sessionVersion: { increment: 1 } },
     });
     if (done.count !== 1) throw Error(INVITE_EXPIRED);
@@ -594,17 +505,10 @@ export async function acceptInvite(token: string, password: string) {
   return invite.userId;
 }
 
-/**
- * Mot de passe oublié (Cyril, 04/12/2026). Le lien part à l'adresse du compte,
- * vaut une heure et sert une seule fois. La réponse à l'écran est la même que
- * l'adresse ait un compte ou non.
- */
 export const RESET = {
   validMs: 60 * 60_000,
-  /** Demandes par adresse, puis par adresse IP, sur la fenêtre de THROTTLE. */
   perEmail: 3,
   perIp: 10,
-  /** Durée minimale de la réponse : envoyer un e-mail ne se voit pas au chrono. */
   minResponseMs: 1500,
 };
 
@@ -616,7 +520,6 @@ function resetKeys(request: Request, email: string) {
   ];
 }
 
-/** Compte une demande ; vrai si l'adresse ou l'IP a dépassé son quota. */
 async function resetLimited(request: Request, email: string) {
   let limited = false;
   for (const { key, limit } of resetKeys(request, email)) {
@@ -626,7 +529,6 @@ async function resetLimited(request: Request, email: string) {
       continue;
     }
     const n = nextThrottle(t, limit);
-    // Le seuil compte la demande qui l'atteint : la 3e part, la 4e non.
     await db.authThrottle.upsert({
       where: { key },
       create: { key, ...n },
@@ -656,7 +558,6 @@ export function resetMail(name: string, link: string, lang: Lang = "fr") {
   };
 }
 
-/** Crée le lien et l'envoie si l'adresse a un compte actif. Ne dit jamais lequel. */
 export async function requestPasswordReset(request: Request, email: string) {
   const started = Date.now();
   const address = normalizeEmail(email).slice(0, 250);
@@ -673,7 +574,6 @@ export async function requestPasswordReset(request: Request, email: string) {
         expiresAt: new Date(Date.now() + RESET.validMs),
       },
     });
-    // Langue du compte, sinon celle de la page d'où vient la demande (13/12/2026).
     const lang = isLang(user.locale) ? user.locale : await requestLang(request);
     const mail = resetMail(user.name, `${appUrl()}/nouveau-mot-de-passe/${token}`, lang);
     await sendMail({ to: [user.email], ...mail, idempotencyKey: `reset-${reset.id}` });
@@ -683,12 +583,6 @@ export async function requestPasswordReset(request: Request, email: string) {
   }
 }
 
-/**
- * Constat 05 : invitation expirée. Réponse neutre, même délai que la
- * récupération du mot de passe, même quota. Aucun lien n'est envoyé à
- * l'adresse saisie : la personne qui gère le bureau (ou Mikado Deco) est
- * prévenue et renvoie l'invitation si elle le veut.
- */
 export async function requestNewInvite(request: Request, email: string) {
   const started = Date.now();
   const address = normalizeEmail(email).slice(0, 250);
@@ -696,7 +590,6 @@ export async function requestNewInvite(request: Request, email: string) {
     if (!address.includes("@")) return;
     if (await resetLimited(request, address)) return;
     const user = await db.user.findUnique({ where: { email: address } });
-    // Seulement un compte jamais activé : un compte actif passe par le mot de passe oublié.
     if (!user || !user.active || user.passwordHash || refusedAdmin(user)) return;
     const owner = user.officeId
       ? await db.user.findFirst({
@@ -748,7 +641,6 @@ export async function findPasswordReset(token: string) {
 
 const EXPIRED = "Ce lien n'est plus valable. Demandez-en un nouveau depuis « Mot de passe oublié ? ».";
 
-/** Pose le nouveau mot de passe et ferme tous les liens en cours du compte. */
 export async function completePasswordReset(token: string, password: string) {
   const reset = await findPasswordReset(token);
   if (!reset) throw Error(EXPIRED);
@@ -757,7 +649,6 @@ export async function completePasswordReset(token: string, password: string) {
   const passwordHash = await hashPassword(password);
   const now = new Date();
   await db.$transaction(async (tx) => {
-    // Usage unique même si le lien est ouvert deux fois en même temps.
     const claimed = await tx.passwordReset.updateMany({
       where: { id: reset.id, usedAt: null },
       data: { usedAt: now },
@@ -767,8 +658,6 @@ export async function completePasswordReset(token: string, password: string) {
       where: { userId: reset.userId, usedAt: null },
       data: { usedAt: now },
     });
-    // Un lien d'invitation ou de secours encore ouvert remplacerait le
-    // nouveau mot de passe : il tombe aussi.
     await tx.invite.updateMany({
       where: { userId: reset.userId, usedAt: null },
       data: { usedAt: now },
@@ -777,7 +666,6 @@ export async function completePasswordReset(token: string, password: string) {
       where: { id: reset.userId },
       data: { passwordHash, lastLoginAt: now, sessionVersion: { increment: 1 } },
     });
-    // Le compte prouvé par l'e-mail n'a plus à attendre la fin d'un verrou.
     await tx.authThrottle.deleteMany({
       where: { key: pseudonym("email", reset.user.email) },
     });

@@ -1,18 +1,9 @@
 import { useEffect, useRef, useState, type FocusEvent } from "react";
 
-/** Durée d'affichage d'un bandeau « Annuler » (Cyril, 08/12/2026 : il partait trop vite). */
 export const UNDO_MS = 10000;
 
-/** Sortie d'un bandeau : plus rapide que son entrée (mouvement.css, 13/12/2026). */
 export const SORTIE_MS = 120;
 
-/**
- * Ferme un bandeau passager après `ms`, compté depuis le dernier `token`.
- * Le compte s'arrête tant que la souris est dessus ou que le clavier y est,
- * et repart de zéro quand on le quitte. Les gestionnaires se posent sur le
- * bandeau : `<div {...pause}>`. Avant de le retirer, ils y posent
- * `data-sortie` le temps de son fondu de sortie.
- */
 export function useAutoDismiss(
   token: unknown,
   onDismiss: () => void,

@@ -12,15 +12,6 @@ import { Champ } from "../form/Champ";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
 
-/**
- * Adresse de livraison demandée au moment de la commande (Cyril,
- * 13/12/2026), quand le devis a été préparé sans elle.
- *
- * Test complet du 14/12/2026 : le pays d'abord, puis la rue avec les
- * suggestions Google (limitées au pays choisi) qui remplissent code postal et
- * commune ; le téléphone est obligatoire, le livreur appelle avant de passer.
- * `defaults` reprend ce que le devis connaît déjà.
- */
 export function OrderAddressFields({
   errors,
   intro,
@@ -29,7 +20,6 @@ export function OrderAddressFields({
 }: {
   errors: Record<string, string>;
   intro: string;
-  /** Service de suggestions : l'outil par défaut, la page client sinon. */
   endpoint?: string;
   defaults?: Partial<OrderAddress>;
 }) {

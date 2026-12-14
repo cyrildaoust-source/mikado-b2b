@@ -2,11 +2,6 @@ import type { LoaderFunctionArgs } from "react-router";
 import { requireInternal } from "../services/internal.server";
 import { nuxt2State } from "../domain/nuxt2";
 
-/*
- * Lecture d'une page publique d'éditeur pour préparer un import de coloris.
- * Hôtes fixes, chemin seul, aucune écriture : renvoie le statut, les images,
- * quelques liens et le début de la page.
- */
 const SITES: Record<string, string> = {
   pierrefrey: "https://www.pierrefrey.com",
   designersguild: "https://www.designersguild.com",
@@ -36,8 +31,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const code = url.searchParams.get("code");
     let nuxt: unknown = undefined;
     if (url.searchParams.get("nuxt")) {
-      // Motif court, sans groupe ni répétition ouverte (* +) : aucune forme
-      // à retour arrière explosif comme (a|aa)*$ ne passe (audit du 12/12/2026).
       if (code && !/^[\w^$\\{},.|-]{1,60}$/.test(code))
         return Response.json({ error: "Motif refusé." }, { status: 400, headers });
       const state = nuxt2State(text);
@@ -80,7 +73,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 }
 
-/** Aperçu tronqué d'une valeur, pour voir la forme des données. */
 function shape(v: unknown, depth: number): unknown {
   if (Array.isArray(v)) return depth <= 0 ? `[${v.length}]` : [v.length, ...v.slice(0, 2).map((x) => shape(x, depth - 1))];
   if (v && typeof v === "object") {

@@ -15,12 +15,6 @@ import {
 import db from "../db.server";
 import { requestLang } from "../i18n/lang.server";
 
-/**
- * Présentations PDF d'une version du devis (Cyril, 10/12/2026) :
- * `?modele=inspiration|commercial|fournisseur&version=<v>` et les réglages du
- * modèle. `apercu=1` ouvre le PDF dans l'onglet au lieu de le télécharger.
- * Le devis commercial aux réglages d'origine est le PDF figé de la révision.
- */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
@@ -48,7 +42,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       throw e;
     }
   } else bytes = await presentationPdf(src, kind, options, await requestLang(request));
-  // Le devis commercial d'une révision acceptée garde sa page d'acceptation.
   let suffix = "";
   if (kind === "commercial") {
     const revision = await db.revision.findUnique({

@@ -54,7 +54,6 @@ export function ProductPicker({
       clearTimeout(timer.current);
     };
   }, []);
-  // La recherche part pendant la frappe : pas de bouton à viser.
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const type = (value: string) => {
     setSearch(value);
@@ -223,7 +222,6 @@ export async function nativeProducts(): Promise<Line[] | null> {
   return d.items;
 }
 
-/** Lignes d'une liste à choisir (produits, clients) pendant la première recherche. */
 function SqueletteLignes({ n = 4 }: { n?: number }) {
   return (
     <ul className="picker-list squelette-lignes" aria-hidden="true">

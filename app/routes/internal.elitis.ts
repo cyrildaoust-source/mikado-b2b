@@ -2,12 +2,6 @@ import type { LoaderFunctionArgs } from "react-router";
 import { requireInternal } from "../services/internal.server";
 import { elitisMissing, importElitis } from "../services/library.server";
 
-/*
- * Remplissage de la bibliothèque avec le catalogue Élitis.
- * GET /internal/elitis?from=<n>[&count=<k>][&dry=1] : k collections (40 par défaut) à partir de la n-ième.
- * GET /internal/elitis?missing=1 : collections encore absentes.
- * Une photo déjà connue est mise à jour, jamais doublée. L'hôte est fixe.
- */
 export const config = { maxDuration: 300 };
 
 export async function loader({ request }: LoaderFunctionArgs) {

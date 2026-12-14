@@ -47,18 +47,11 @@ import {
 import { StockThumb } from "../components/samples/StockThumb";
 import { StockBrowser } from "../components/samples/StockBrowser";
 
-// Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
-// ce qu'il a au magasin ; les architectes voient la liste. Refonte du
-// 13/12/2026 (Cyril : « moche », « je ne comprends rien à comment ajouter ») :
-// deux onglets, « Au magasin » et « Ajouter », une carte par échantillon avec
-// sa vignette, un clic pour ajouter ou retirer, sans bouton Enregistrer.
-
 export const meta = () => [{ title: pageTitle("Échantillons au magasin") }];
 
 const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
   c.user?.role === "admin" && !canCreateQuotes(c);
 
-/** Marques prioritaires d'abord (Linie Design, Vitra, Kvadrat), puis l'ordre alphabétique. */
 function orderVendors(vendors: string[]) {
   const rank = (v: string) => {
     const i = PRIORITY_VENDORS.findIndex((p) => norm(p) === norm(v));
@@ -94,13 +87,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const [, catalogue] = await Promise.all([
     resetOnce().catch((e) => console.error("[échantillons] remise à zéro", e)),
-    // Marques du catalogue : gardées en base une heure (cache partagé).
     (c.admin ? cached("samples:vendors", 3600000, () => allVendors(c.admin)) : allVendors(c.admin)).catch(
       () => [] as string[],
     ),
   ]);
-  // Kvadrat n'a pas de fiches à son nom : ses tissus sont sur celles des autres.
-  // HAY a sa liste d'échantillons, même sans fiche en ligne.
   const vendors = orderVendors([
     ...catalogue,
     ...[KVADRAT, HAY].filter((x) => !catalogue.some((v) => norm(v) === norm(x))),
@@ -117,7 +107,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     vendor ? listStock(vendor) : [],
     stockCounts(),
   ]);
-  // Mesure (13/12/2026) : où partent les secondes d'une première ouverture.
   console.info(
     `[échantillons] ${vendor} auth ${tAuth} ms, total ${Date.now() - t0} ms, uptime ${Math.round(process.uptime())} s`,
   );
@@ -233,10 +222,6 @@ function groupBy<T>(items: T[], key: (t: T) => string) {
 const label = (r: { model: string; finish: string }) =>
   r.finish === "—" ? r.model : r.finish;
 
-/**
- * Carte d'un échantillon : grande vignette, nom, et l'interrupteur « Au
- * magasin ». Sans interrupteur (vue architecte), la carte est seulement montrée.
- */
 function SampleCard({
   vendor,
   r,
@@ -279,13 +264,10 @@ function AdminList({ d }: { d: AdminData }) {
   const submit = useSubmit();
   const k = (p: Proposal) => stockKey(p.model, p.finish);
   const base = useMemo(() => new Set(d.list.filter((r) => r.held).map(k)), [d.list]);
-  // Ce que l'écran montre tout de suite, avant la réponse du serveur.
   const [held, setHeld] = useState(base);
   useEffect(() => setHeld(base), [base]);
   const [filter, setFilter] = useState<"all" | "held" | "off">("all");
   const [q, setQ] = useState("");
-  // Une carte basculée reste à l'écran, même sous un filtre, jusqu'au
-  // prochain changement de filtre ou de marque : rien ne disparaît sous la main.
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   useEffect(() => setPinned(new Set()), [filter, d.vendor]);
   const [toast, setToast] = useState("");
@@ -319,7 +301,6 @@ function AdminList({ d }: { d: AdminData }) {
         pinned.has(k(r)) ||
         held.has(k(r)) === (filter === "held")),
   );
-  // Rangés par famille de matière (tissus, bois, métal…), puis par groupe.
   const sections = byFamily(shown).map((f) => ({ title: f.family, groups: f.groups }));
   const heldCount = held.size + d.manual.length;
   const offCount = d.list.length - held.size;

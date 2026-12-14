@@ -1,19 +1,3 @@
-/*
- * Direction « studio » (Cyril, 01/12/2026), chargée en tout dernier.
- *
- * Trois références relevées sur Mobbin, reproduites au plus près :
- * - Cosmos : barre du haut en pastilles, recherche au centre, images sans
- *   cadre, titres moyens et calmes, boutons ronds, onglets en pilule.
- * - Programa : devis rangé par pièce, une ligne par produit avec vignette,
- *   petites étiquettes en capitales sous les valeurs.
- * - Mercury : champs à fond gris clair sans bordure, libellé au-dessus,
- *   total aligné à droite, centimes en exposant.
- * Elle ne change que l'apparence : aucune règle ne masque une commande.
- */
-
-/* ------------------------------------------------------------------ */
-/* Jetons                                                              */
-/* ------------------------------------------------------------------ */
 :root {
   --paper: #ffffff;
   --surface: #ffffff;
@@ -25,7 +9,7 @@
   --ink: #111111;
   --ink-hover: #2b2b2b;
   --ink-2: #5d5d5a;
-  --ink-3: #686865; /* constat 51 : 4,5 pour 1 au moins sur les fonds clairs (était #9a9a96, 2,82) */
+  --ink-3: #686865;
   --brass: #8a6a3d;
   --brass-bg: #f6f2ec;
   --t-title: 22px;
@@ -50,9 +34,6 @@
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Typographie : graisses moyennes, titres sans gras appuyé            */
-/* ------------------------------------------------------------------ */
 body {
   background: var(--paper);
   color: var(--ink);
@@ -84,9 +65,6 @@ small {
   color: var(--ink-2);
 }
 
-/* ------------------------------------------------------------------ */
-/* Commandes : pilules                                                 */
-/* ------------------------------------------------------------------ */
 button,
 .button {
   min-height: var(--control);
@@ -134,9 +112,6 @@ button.text-button:hover:not(:disabled) {
   text-decoration-color: currentColor;
 }
 
-/* Champs : fond gris clair, sans bordure (Mercury). Les jetons sont lus
-   par la règle de base des champs (outil.css) : les règles d'écran plus
-   précises gardent la main. */
 :root {
   --field-bg: var(--field);
   --field-border: transparent;
@@ -155,7 +130,6 @@ input[type="search"],
   border-radius: var(--pill);
 }
 
-/* Pastilles d'état : petites, arrondies, sans bordure */
 s-badge,
 .badge,
 .dash-badge {
@@ -180,9 +154,6 @@ s-badge,
   font-weight: 400;
 }
 
-/* ------------------------------------------------------------------ */
-/* Barre du haut (Cosmos) : logo rond, liens en pilule, actions à droite */
-/* ------------------------------------------------------------------ */
 .pro-nav {
   min-height: 64px;
   padding: 12px var(--gutter);
@@ -262,9 +233,6 @@ s-badge,
   box-shadow: var(--shadow-pill);
 }
 
-/* ------------------------------------------------------------------ */
-/* Pages                                                               */
-/* ------------------------------------------------------------------ */
 .workspace {
   padding-top: 24px;
 }
@@ -277,7 +245,6 @@ s-badge,
   letter-spacing: -0.015em;
 }
 
-/* Cartes : plus de cadre ni d'ombre, des filets très fins */
 s-section,
 .list-card,
 .share-panel,
@@ -289,9 +256,6 @@ s-section,
   box-shadow: none;
 }
 
-/* ------------------------------------------------------------------ */
-/* Accueil                                                             */
-/* ------------------------------------------------------------------ */
 .dash-head {
   margin-bottom: 32px;
 }
@@ -366,9 +330,6 @@ s-section,
   font-size: 13px;
 }
 
-/* ------------------------------------------------------------------ */
-/* Listes (devis, à facturer, accès)                                   */
-/* ------------------------------------------------------------------ */
 .quote-table {
   border-top: 0;
 }
@@ -393,9 +354,6 @@ s-section,
     16px 0 0 var(--ground);
 }
 
-/* ------------------------------------------------------------------ */
-/* Catalogue (Cosmos) : images nues, légende courte en dessous         */
-/* ------------------------------------------------------------------ */
 .catalogue-head {
   align-items: center;
 }
@@ -442,7 +400,6 @@ s-section,
   font-size: 13px;
   font-weight: 400;
 }
-/* Bouton + : rond, blanc, discret, posé dans le coin de l'image */
 .catalogue-add {
   width: 32px;
   height: 32px;
@@ -459,7 +416,6 @@ s-section,
   background: #fff;
   box-shadow: 0 2px 8px rgba(17, 17, 17, 0.14);
 }
-/* Barre du bas : une pilule flottante (« Added 1 element · View ») */
 .catalogue-dock {
   border: 0;
   border-radius: 18px;
@@ -473,7 +429,6 @@ s-section,
   box-shadow: var(--shadow-float);
 }
 
-/* Fiche produit */
 .product-vendor {
   font-size: 12px;
   font-weight: 400;
@@ -504,9 +459,6 @@ s-section,
   color: #fff;
 }
 
-/* ------------------------------------------------------------------ */
-/* Éditeur de devis                                                    */
-/* ------------------------------------------------------------------ */
 .quote-header .eyebrow {
   color: var(--ink-3);
   font-size: 12px;
@@ -533,8 +485,6 @@ s-section[heading]::before {
   font-weight: 500;
 }
 
-/* Pièces (Programa) : le nom de la pièce en titre, puis chaque produit
-   dans son propre cadre fin, arrondi, séparé du suivant. */
 .quote-lot,
 .quote-lot:target {
   margin-bottom: 32px;
@@ -593,7 +543,6 @@ s-section[heading]::before {
 .lot-footer {
   padding: 12px 0 0;
 }
-/* Ajouts (+) : discrets, en texte gris ; la pilule n'apparaît qu'au survol */
 button.add-action {
   border: 0;
   border-radius: var(--pill);
@@ -606,8 +555,6 @@ button.add-action:hover:not(:disabled) {
   background: var(--ground);
   color: var(--ink);
 }
-/* « Nouvelle pièce » et ajouts de bas de pièce : pleine largeur, comme
-   « + New Section » de Programa */
 .lot-footer > button.add-action,
 s-section > button.add-action {
   width: 100%;
@@ -631,7 +578,6 @@ s-section > button.add-action {
   border-color: var(--line-strong);
 }
 
-/* Libellés des champs d'une ligne : petites capitales espacées */
 .quote-lot label,
 .product-row label,
 .option-fields label {
@@ -645,7 +591,6 @@ s-section > button.add-action {
   font-variant-numeric: tabular-nums;
 }
 
-/* Total : barre flottante en pilule */
 .total-bar {
   border: 0;
   border-radius: 16px;
@@ -659,7 +604,6 @@ s-section > button.add-action {
   font-variant-numeric: tabular-nums;
 }
 
-/* Panneau catalogue de l'éditeur */
 .catalogue-pane {
   background: var(--paper);
   border-color: var(--line);
@@ -668,7 +612,6 @@ s-section > button.add-action {
   font-weight: 500;
 }
 
-/* Menus et fenêtres */
 details.action-menu > div,
 details.brand-picker > div {
   border: 0;
@@ -685,7 +628,6 @@ dialog::backdrop {
   backdrop-filter: blur(2px);
 }
 
-/* Lignes plus serrées : détails et actions en petit texte gris */
 .quote-lot .product-row {
   padding-top: 14px;
   padding-bottom: 4px;
@@ -708,23 +650,14 @@ dialog::backdrop {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Éditeur allégé (Cyril, 02/12/2026 : « beaucoup trop d'informations ») */
-/* Reste visible : produit, quantité, prix, remise, total, prix pro.   */
-/* Passe au second plan : actions de ligne, détails, rappels.          */
-/* ------------------------------------------------------------------ */
-
-/* Le numéro est déjà dans le fil d'Ariane */
 .quote-header .eyebrow {
   display: none;
 }
 
-/* Les colonnes disent déjà « Prix HTVA » */
 .section-toolbar > span.muted {
   visibility: hidden;
 }
 
-/* Lien client : une ligne, le bouton à droite */
 .share-panel:not(:has(.share-url)) {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -739,9 +672,6 @@ dialog::backdrop {
 .share-panel:not(:has(.share-url)) .share-actions {
   justify-content: flex-end;
 }
-/* Notes, erreurs et confirmation passent sous la ligne, sur toute la largeur
-   (une note tombait dans la colonne du bouton et poussait celui-ci sous le
-   catalogue). */
 .share-panel:not(:has(.share-url)) > .share-head {
   grid-area: 1 / 1;
 }
@@ -752,13 +682,10 @@ dialog::backdrop {
   grid-column: 1 / -1;
 }
 
-/* Prix pro : gris discret, il reste lisible sans tirer l'œil */
 .quote-lot .pro-price {
   color: var(--ink-3);
 }
 
-/* Actions de ligne : au survol ou quand la ligne est active.
-   Sur écran tactile, elles restent visibles. */
 @media (hover: hover) and (pointer: fine) {
   .quote-lot .group-footer,
   .quote-lot .product-row .product-details {
@@ -785,8 +712,6 @@ dialog::backdrop {
     padding-block: 0;
     line-height: 18px;
   }
-  /* Plus de marge négative : « Détails du produit » de la dernière ligne
-     mordait sur « Proposer une alternative » (Cyril, 03/12/2026). */
   .quote-lot .group-footer {
     margin-top: 8px;
     padding-bottom: 6px;
@@ -797,7 +722,6 @@ dialog::backdrop {
     padding-block: 0;
   }
 }
-/* Téléphone : les actions d'une ligne tiennent sur une seule rangée */
 @media (max-width: 700px) {
   .quote-lot .group-footer {
     display: flex;
@@ -822,9 +746,6 @@ dialog::backdrop {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Commandes par marque et suivi (Cyril, 02/12/2026)                   */
-/* ------------------------------------------------------------------ */
 .orders-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -864,7 +785,6 @@ dialog::backdrop {
   margin: 0 0 6px;
   font-size: 17px;
 }
-/* Groupe sans titre (À livrer, Livrés) : pas de filet au-dessus du premier projet. */
 .orders-group > .orders-list:first-child > li:first-child {
   border-top: 0;
 }
@@ -876,9 +796,6 @@ dialog::backdrop {
   padding: 0;
   list-style: none;
 }
-/* Trois colonnes de largeur fixe d'un projet à l'autre : projet, lignes,
-   actions. La colonne des actions a toujours la même largeur, pour que les
-   boutons tombent les uns sous les autres (Cyril, 10/12/2026). */
 .orders-list > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 360px;
@@ -900,7 +817,6 @@ dialog::backdrop {
   min-width: 0;
 }
 
-/* Lignes d'une marque */
 .orders-lines {
   display: grid;
   gap: 6px;
@@ -920,8 +836,6 @@ dialog::backdrop {
 .orders-line-name {
   min-width: 0;
 }
-/* Réception : nom à gauche, « Reçu [ ] / n Noter » dans une colonne de
-   largeur fixe à droite, alignée d'une ligne à l'autre. */
 .orders-lines.is-receiving > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -962,8 +876,6 @@ dialog::backdrop {
   font-size: 13px;
 }
 
-/* Actions d'une marque ou de la livraison : un bloc qui remplit sa colonne,
-   l'action principale toujours au bord droit. */
 .orders-controls {
   display: grid;
   gap: 12px;
@@ -989,8 +901,6 @@ dialog::backdrop {
   min-height: var(--control);
   margin: 0;
 }
-/* État et lien seuls (arrivé, livré) : alignés sur la première ligne de
-   texte, comme le nom du projet en face. */
 .orders-row:not(:has(> button:not(.text-button))) {
   min-height: 0;
   align-items: baseline;
@@ -1079,7 +989,6 @@ dialog::backdrop {
   }
 }
 
-/* Suivi dans le devis */
 .orders-panel {
   display: grid;
   gap: 8px;
@@ -1104,7 +1013,6 @@ dialog::backdrop {
   padding: 0;
   list-style: none;
 }
-/* Même colonne d'actions pour chaque marque et pour la livraison. */
 .orders-brands > li,
 .orders-delivery {
   display: grid;
@@ -1139,7 +1047,6 @@ dialog::backdrop {
   }
 }
 
-/* Retours du client dans le devis */
 .feedback-panel {
   border-color: var(--brass, var(--line-strong));
 }
@@ -1162,7 +1069,6 @@ dialog::backdrop {
   border-top: 1px solid var(--line);
 }
 
-/* Page client : remarques sans accepter, suivi de commande */
 .cp-feedback .cp-note {
   margin: 0 0 12px;
   color: var(--ink-2);
@@ -1185,7 +1091,6 @@ dialog::backdrop {
   font-size: 14px;
   text-align: center;
 }
-/* Vider les devis : carte à part, en bas de la page Accès */
 .danger-card {
   display: grid;
   gap: 8px;
@@ -1218,9 +1123,6 @@ dialog::backdrop {
   color: #b42318;
 }
 
-/* ------------------------------------------------------------------ */
-/* Calendrier (validité du devis) : même champ gris, carte flottante   */
-/* ------------------------------------------------------------------ */
 .date-field {
   position: relative;
   display: grid;
@@ -1347,17 +1249,11 @@ dialog::backdrop {
   font-size: 12px;
 }
 
-/* Bleu Mikado du site (Cyril, 03/12/2026 : même bleu pour la continuité ;
-   valeur du thème, mikado-importer docs/PRESTIGE_SETUP.md). */
 :root {
   --mikado: #1a3f8e;
   --mikado-hover: #15336f;
 }
 
-/* ------------------------------------------------------------------ */
-/* Accueil architecte : classes en échantillons de matière             */
-/* (Cyril, 03/12/2026 : une vraie identité, sans aplat beige)          */
-/* ------------------------------------------------------------------ */
 .dash-tier {
   grid-template-columns: minmax(260px, 340px) 1fr;
   gap: 32px;
@@ -1405,7 +1301,6 @@ dialog::backdrop {
   background: var(--mikado);
 }
 
-/* Échantillons : lin, chêne, travertin, laiton, marbre */
 .mat {
   position: relative;
   display: inline-grid;
@@ -1477,7 +1372,6 @@ dialog::backdrop {
   background: var(--ink);
 }
 
-/* Bonus de bienvenue : une marque ×2 */
 .dash-welcome {
   display: flex;
   align-items: center;
@@ -1509,7 +1403,6 @@ dialog::backdrop {
   font-weight: 500;
 }
 
-/* Parrainage : bandeau bleu Mikado */
 .ref-teaser {
   padding: 16px 20px;
   border: 0;
@@ -1537,7 +1430,6 @@ dialog::backdrop {
   background: #fff;
   color: var(--mikado);
 }
-/* Page Parrainage : la carte du lien en bleu Mikado */
 .ref-hero {
   border: 0;
   border-radius: 14px;
@@ -1613,12 +1505,6 @@ dialog::backdrop {
   background: var(--mikado);
 }
 
-/* ------------------------------------------------------------------ */
-/* En-tête, prix, compte et bas de page (Cyril, 03/12/2026)            */
-/* La marque est celle de la boutique : MIKADO DECO en capitales,      */
-/* comme sur mikadodeco.be. Le compte connecté a sa pastille nommée à  */
-/* droite, qui mène à « Mon compte ».                                  */
-/* ------------------------------------------------------------------ */
 .pro-nav .pro-brand,
 .pro-nav .pro-brand:hover,
 .pro-nav .pro-brand.active,
@@ -1651,7 +1537,6 @@ dialog::backdrop {
   }
 }
 
-/* Prix affichés : un menu déroulant qui nomme le prix choisi */
 .pro-nav .price-menu > summary {
   min-height: 32px;
   padding: 0 14px;
@@ -1712,7 +1597,6 @@ dialog::backdrop {
 .price-menu-list button[aria-pressed="true"] span {
   color: var(--mikado);
 }
-/* Dans le panneau du téléphone et de l'iPad, la même liste à plat */
 .pro-nav-account .price-menu-inline {
   display: grid;
   gap: 4px;
@@ -1730,7 +1614,6 @@ dialog::backdrop {
   min-height: var(--touch, 44px);
 }
 
-/* Compte : pastille aux initiales en bleu Mikado, puis le nom du compte */
 .pro-nav .account-link,
 .pro-nav .account-link:hover,
 .pro-nav .account-link.active {
@@ -1778,8 +1661,6 @@ dialog::backdrop {
     padding: 0 2px;
   }
 }
-/* Au-dessus de 1180 px, la pastille suffit ; en dessous, « Mon compte » est
-   dans le panneau Menu */
 @media (min-width: 1181px) {
   .pro-nav .pro-nav-links a.nav-account {
     display: none;
@@ -1791,7 +1672,6 @@ dialog::backdrop {
   }
 }
 
-/* Bas de page : une ligne discrète, comme une application */
 .pro-footer {
   display: flex;
   flex-wrap: wrap;
@@ -1809,7 +1689,6 @@ dialog::backdrop {
 .pro-footer a {
   color: var(--ink-3);
   text-decoration: none;
-  /* Constat 53 : cible de 24 px au moins, 44 px au doigt. */
   display: inline-flex;
   align-items: center;
   min-height: 24px;
@@ -1833,8 +1712,6 @@ dialog::backdrop {
   }
 }
 
-/* Mon compte : les réglages du compte, en une colonne (09/12/2026). Le
-   journal « Ce qui se passe » est sur l'accueil (.dash-feed). */
 .account-hero {
   display: flex;
   align-items: center;
@@ -2029,7 +1906,6 @@ dialog::backdrop {
   }
 }
 
-/* Parrainage : paiements, avoirs et relevés figés (Cyril, 03/12/2026) */
 .invoice-after {
   display: grid;
   gap: 8px;
@@ -2132,7 +2008,6 @@ dialog::backdrop {
   border-top: 0;
 }
 
-/* Crédit de parrainage (03/12/2026) */
 .invoice-referral {
   color: var(--mikado);
   font-size: 13px;
@@ -2198,10 +2073,8 @@ dialog::backdrop {
   }
 }
 
-/* Prénom et nom côte à côte (Cyril, 03/12/2026) */
 .name-pair {
   display: grid;
-  /* Une colonne quand la carte est trop étroite pour deux libellés (13/12/2026). */
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
 }
@@ -2214,7 +2087,6 @@ dialog::backdrop {
   }
 }
 
-/* Page publique du lien : comment ça se passe (03/12/2026) */
 .ref-landing-steps {
   display: grid;
   gap: 8px;
@@ -2252,7 +2124,6 @@ dialog::backdrop {
   font-weight: 600;
 }
 
-/* Onglets de Mon compte (03/12/2026) */
 .account-tabs {
   display: flex;
   gap: 4px;
@@ -2288,9 +2159,6 @@ dialog::backdrop {
   color: var(--ink-2);
 }
 
-/* Fiche cabinet : identité figée (03/12/2026). Le style est dans charte.css
-   (texte sans cadre) ; le cadre pointillé posé ici, sans marge intérieure,
-   collait le texte au bord (audit du 11/12/2026). */
 .cabinet-locked {
   display: flex;
   gap: 8px;
@@ -2317,7 +2185,6 @@ dialog::backdrop {
   margin-top: 12px;
 }
 
-/* Indication sous un champ (TVA de la demande d'accès). */
 .ref-form .field-hint,
 .cabinet-form .field-hint {
   display: block;
@@ -2335,7 +2202,6 @@ dialog::backdrop {
   font-size: 13.5px;
 }
 
-/* Inscription (Cyril, 03/12/2026) : trois lignes nettes, bouton bleu du site. */
 .signup-perks {
   list-style: none;
   margin: 32px 0 0;
@@ -2387,9 +2253,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   font-weight: 500;
 }
 
-/* Commande directe de l'architecte (Cyril, 03/12/2026) : fermée, une ligne
-   comme le lien client, juste dessous ; ouverte, le montant au prix pro puis
-   la signature. */
 .direct-order {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -2467,7 +2330,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   }
 }
 
-/* Mon bureau : équipe et invitation des collègues (03/12/2026) */
 .cabinet-form label.check {
   display: flex;
   align-items: flex-start;
@@ -2596,8 +2458,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   }
 }
 
-/* Devis : le PDF est l'action du devis, en bleu Mikado ; « Nouveau devis »
-   reste noir dans la barre du haut (Cyril, 03/12/2026). */
 button.primary.pdf-action {
   background: var(--mikado);
   border-color: var(--mikado);
@@ -2608,8 +2468,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   border-color: var(--mikado-hover);
 }
 
-/* Total du devis : une carte à côté des pièces, à sa place dans la page,
-   au lieu de la barre flottante qui couvrait les lignes. */
 .lot-summary a.lot-total {
   border-color: var(--line-strong);
   background: var(--ground);
@@ -2629,7 +2487,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   margin: 0;
 }
 
-/* Mon bureau, venu d'un devis : ce qui manque au PDF, et le retour */
 .firm-needed {
   display: flex;
   flex-wrap: wrap;
@@ -2652,9 +2509,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   text-underline-offset: 3px;
 }
 
-/* « Organiser » reste à sa place quand on l'ouvre (Cyril, 03/12/2026) :
-   ses réglages s'ouvrent en panneau sous le bouton, aligné à droite, au lieu
-   de passer à la ligne et d'emmener le bouton à gauche. */
 @container devis (min-width: 521px) {
   .group-footer > details[open] {
     position: relative;
@@ -2677,7 +2531,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   }
 }
 
-/* Catalogue du devis : libellé visible au-dessus du champ de recherche */
 .catalogue-pane .catalogue-search {
   display: grid;
   flex-basis: 100%;
@@ -2695,9 +2548,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   text-align: center;
 }
 
-/* Charte des boutons (Cyril, 03/12/2026) : « Autres actions » et tout menu
-   d'actions ont la même pilule que les boutons voisins (« Mood board »,
-   « Préparer le PDF ») : même bord, même rayon, même hauteur, même texte. */
 .action-menu > summary {
   min-height: var(--control);
   padding: 0 16px;
@@ -2715,8 +2565,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   background: var(--surface);
 }
 
-/* Recherche d'adresse Google (Cyril, 04/12/2026) : suggestions sous le champ,
-   dans la carte flottante de l'outil. */
 .address-search {
   position: relative;
 }
@@ -2773,7 +2621,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   margin: 4px 0 0;
   font-size: var(--t-small);
 }
-/* Constat 56 : à 320 px, les trois onglets tiennent sur la largeur. */
 @media (max-width: 420px) {
   .account-tabs {
     width: 100%;

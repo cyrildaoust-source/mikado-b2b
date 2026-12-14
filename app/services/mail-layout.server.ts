@@ -1,46 +1,23 @@
 import { APP_NAME } from "../domain/brand";
 
-/**
- * Gabarit commun des e-mails (Cyril, 04/12/2026 : direction « maison »,
- * inspirée de Really Good Emails). Une colonne de 600 px, des tableaux et des
- * styles en ligne pour Gmail, Outlook et Apple Mail ; le mot « MIKADO PRO » en
- * tête, un grand titre, des lignes fines, un seul bouton bleu Mikado, un pied
- * Mikado Deco. Chaque e-mail part aussi en texte brut, construit des mêmes
- * blocs. Toute valeur venue d'un utilisateur est échappée.
- */
-
 export type MailRow = { label: string; value: string; strong?: boolean; muted?: boolean };
 
 export type MailBlock =
-  /** Paragraphe courant. */
   | { kind: "text"; text: string }
-  /** Message d'une personne (client, architecte), sous un filet bleu. */
   | { kind: "quote"; text: string; by?: string | null }
-  /** Tableau en lignes fines : libellé à gauche, valeur à droite. */
   | { kind: "rows"; rows: MailRow[] }
-  /** Liste courte (changements, points à vérifier). */
   | { kind: "list"; items: string[] }
-  /** Action principale : un seul bouton par e-mail. */
   | { kind: "button"; label: string; href: string }
-  /** Petite note sous le bouton. */
   | { kind: "note"; text: string }
-  /** Code à recopier (signature, 14/12/2026) : gros chiffres espacés. */
   | { kind: "code"; code: string };
 
 export type MailContent = {
-  /** Langue du message (attribut lang du HTML) ; le français par défaut. */
   lang?: "fr" | "nl" | "en";
-  /** Texte d'aperçu affiché par la boîte de réception après l'objet. */
   preheader: string;
-  /** En haut à droite : référence du devis, nom du bureau… */
   meta?: (string | null | undefined)[];
   title: string;
   lead?: string;
   blocks: MailBlock[];
-  /**
-   * Message au client d'un bureau (audit architecte du 12/12/2026) : le nom du
-   * bureau en tête et en pied, ses coordonnées, jamais Mikado.
-   */
   sender?: { name: string; email?: string };
 };
 
@@ -70,8 +47,6 @@ export function escapeHtml(s: string) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
-/** Échappe, garde les retours à la ligne et colle « », : ? ! à leur mot. */
-/** Texte écrit par une personne : ses retours à la ligne sont gardés. */
 const lines = (s: string) => html(s).replace(/\r?\n/g, "<br>");
 const html = (s: string) =>
   escapeHtml(s)
@@ -82,7 +57,6 @@ const html = (s: string) =>
 const pad = "padding-left:44px;padding-right:44px;";
 
 function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
-  // Une liste suivie d'un tableau forme un seul ensemble de lignes fines.
   const joined = b.kind === "list" && next?.kind === "rows";
   const follows = b.kind === "rows" && prev?.kind === "list";
   switch (b.kind) {
@@ -110,7 +84,6 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
         .join("")}</table></td></tr>`;
     case "button":
       // Bouton « à l'épreuve des balles » : le fond est sur la cellule, Outlook
-      // le garde même sans coins arrondis.
       return `<tr><td class="mk-pad" style="${pad}padding-top:4px;padding-bottom:22px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MIKADO}" style="border-radius:999px;background:${MIKADO};"><a href="${escapeHtml(b.href)}" target="_blank" style="display:inline-block;padding:13px 26px;font:600 14px/1.2 ${FONT};color:#ffffff;text-decoration:none;border-radius:999px;">${html(b.label)}</a></td></tr></table></td></tr>`;
     case "note":
       return `<tr><td class="mk-pad" style="${pad}padding-bottom:22px;font:13.5px/1.55 ${FONT};color:${MUTE};">${html(b.text)}</td></tr>`;
@@ -141,9 +114,7 @@ ${c.blocks.map((b, i) => block(b, c.blocks[i + 1], c.blocks[i - 1])).join("\n")}
 </td></tr></table></body></html>`;
 }
 
-/** Même contenu en texte brut, pour les boîtes qui n'affichent pas le HTML. */
 export function renderMailText(c: MailContent): string {
-  // Constat 94 : la référence affichée en haut du HTML figure aussi en texte.
   const meta = (c.meta ?? []).filter((m): m is string => Boolean(m));
   const out: string[] = [...(meta.length ? [meta.join(" · "), ""] : []), c.title, ""];
   if (c.lead) out.push(c.lead, "");

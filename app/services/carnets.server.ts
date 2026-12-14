@@ -22,17 +22,8 @@ import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
 
-/**
- * Carnets libres (Cyril, 10/12/2026). Qui voit un carnet : son auteur (et,
- * pour un compte Mikado Studio, toute l'équipe, comme pour les devis), et
- * celles et ceux qui voient le devis auquel il est rattaché. Le compte Mikado
- * Deco ne lit pas les notes libres d'un architecte, seulement les carnets
- * rattachés à un devis.
- */
 export type Who = {
-  /** Compte connecté ; null en démonstration et dans l'admin Shopify. */
   userId: number | null;
-  /** Comptes dont on voit les carnets ; null : tous. */
   owners: number[] | null;
   admin: boolean;
 };
@@ -50,7 +41,6 @@ export function visibleWhere(who: Who): Prisma.NotebookWhereInput {
   return { OR: [{ ownerId: { in: who.owners } }, { quote: { ownerId: { in: who.owners } } }] };
 }
 
-/** Devis auxquels on peut rattacher un carnet : ceux qu'on voit, hors corbeille. */
 function quoteWhere(who: Who, shop: string): Prisma.QuoteWhereInput {
   const base: Prisma.QuoteWhereInput = { shop, status: { not: "deleted" } };
   if (who.owners === null || who.admin) return base;
@@ -66,7 +56,6 @@ export async function assertNotebook(who: Who, id: string) {
 
 const quoteSelect = { id: true, number: true, title: true, customer: true, status: true } as const;
 
-/** Carnets visibles, le plus récent en tête, avec la première page pour l'aperçu. */
 export async function listNotebooks(who: Who, opts: { quoteId?: number; unattached?: boolean } = {}) {
   const where: Prisma.NotebookWhereInput = { ...visibleWhere(who) };
   if (opts.quoteId) where.quoteId = opts.quoteId;
@@ -89,7 +78,6 @@ export async function listNotebooks(who: Who, opts: { quoteId?: number; unattach
   });
   return rows.map(({ pages, owner, _count, ...n }) => {
     const first = pages[0];
-    // Aperçu : une première page très chargée ne part pas dans la liste.
     const cover = first && first.content.length < 400_000 ? readPage(first.content) : emptyPage();
     const last = first && first.updatedAt > n.updatedAt ? first.updatedAt : n.updatedAt;
     return {
@@ -174,7 +162,6 @@ export async function deleteNotebook(who: Who, id: string) {
   await db.notebook.delete({ where: { id } });
 }
 
-/** Devis proposés au rattachement : les plus récents d'abord. */
 export async function attachableQuotes(who: Who, shop: string) {
   const rows = await db.quote.findMany({
     where: quoteWhere(who, shop),
@@ -184,8 +171,6 @@ export async function attachableQuotes(who: Who, shop: string) {
   });
   return rows.map((q) => ({ ...q, updatedAt: q.updatedAt.toISOString() }));
 }
-
-/* ——— Pages ——— */
 
 export async function addPage(who: Who, id: string, after: string | null, paper: Paper) {
   await assertNotebook(who, id);
@@ -198,7 +183,6 @@ export async function addPage(who: Who, id: string, after: string | null, paper:
     if (pages.length >= MAX_PAGES) throw Error(`${MAX_PAGES} pages au plus par carnet.`);
     const at = after ? pages.findIndex((p) => p.id === after) + 1 : pages.length;
     const index = at <= 0 ? pages.length : at;
-    // Les pages qui suivent descendent d'un cran.
     for (const p of pages.slice(index).reverse())
       await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
     const content = emptyPage(paper);
@@ -221,10 +205,6 @@ export async function deletePage(who: Who, id: string, pageId: string) {
 
 export class Conflict extends Error {}
 
-/**
- * Enregistre une page. `version` est celle que le navigateur a lue : si un
- * autre appareil a enregistré entre-temps, rien n'est écrasé.
- */
 export async function savePage(who: Who, id: string, pageId: string, version: number, raw: unknown) {
   await assertNotebook(who, id);
   const content = parsePage(raw);
@@ -247,8 +227,6 @@ export async function savePage(who: Who, id: string, pageId: string, version: nu
   await touch(id);
   return { version: version + 1 };
 }
-
-/* ——— Photos et documents ——— */
 
 const fileSelect = { id: true, kind: true, mime: true, name: true, size: true, width: true, height: true } as const;
 
@@ -284,7 +262,6 @@ export async function addFile(who: Who, id: string, file: File) {
   return created;
 }
 
-/** Retire un document joint. Une photo posée sur une page s'enlève de la page. */
 export async function deleteFile(who: Who, id: string, fileId: string) {
   await assertNotebook(who, id);
   const pages = await db.notebookPage.findMany({ where: { notebookId: id }, select: { content: true } });
@@ -298,13 +275,10 @@ export async function getFile(who: Who, id: string, fileId: string) {
   return db.notebookFile.findFirst({ where: { id: fileId, notebookId: id } });
 }
 
-/** Une photo du carnet rejoint les photos ajoutées du mood board du projet rattaché. */
 export async function photoToMoodBoard(who: Who, id: string, fileId: string, shop: string) {
   await assertNotebook(who, id);
   const n = await db.notebook.findUnique({ where: { id }, select: { quoteId: true } });
   if (!n?.quoteId) throw Error("Rattachez d'abord le carnet à un projet.");
-  // Le devis a pu changer de main depuis le rattachement (transfert dans le
-  // bureau) : seul qui le voit encore écrit dans son mood board.
   if (!(await db.quote.findFirst({ where: { id: n.quoteId, ...quoteWhere(who, shop) }, select: { id: true } })))
     throw Error("Ce projet n'est plus accessible depuis ce carnet.");
   const f = await db.notebookFile.findFirst({ where: { id: fileId, notebookId: id } });
@@ -316,8 +290,6 @@ export async function photoToMoodBoard(who: Who, id: string, fileId: string, sho
   });
 }
 
-/* ——— Reprise de l'ancien carnet du devis ——— */
-
 const LEGACY_DATE = new Intl.DateTimeFormat("fr-BE", {
   timeZone: "Europe/Brussels",
   weekday: "long",
@@ -327,7 +299,6 @@ const LEGACY_DATE = new Intl.DateTimeFormat("fr-BE", {
   minute: "2-digit",
 });
 
-/** Hauteur approximative d'un texte posé, pour ranger la suite dessous. */
 function textHeight(text: string, size: number, width: number) {
   const perLine = Math.max(10, Math.floor(width / (size * 0.52)));
   const lines = text.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
@@ -341,11 +312,6 @@ type LegacyNote = {
   files: { id: string; kind: string; width: number | null; height: number | null }[];
 };
 
-/**
- * Pages tirées des anciennes notes : la date et la pièce en tête, le texte,
- * puis les photos deux par ligne. Une note qui ne tient plus passe à la page
- * suivante. Fonction pure, testée à part.
- */
 export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => string): PageContent[] {
   const pages: PageContent[] = [];
   let page = emptyPage("lines");
@@ -368,7 +334,6 @@ export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => str
     if (n.text) {
       const size = 26;
       const h = textHeight(n.text, size, W);
-      // Un texte plus haut qu'une page reste entier : il déborde plutôt que de se couper.
       put({ t: "text", id: newId(), x: M, y: 0, w: W, size, color: "#1d1d1f", text: n.text }, h + 16);
     }
     const photos = n.files.filter((f) => f.kind === "photo");
@@ -390,11 +355,6 @@ export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => str
   return pages;
 }
 
-/**
- * Les notes de l'ancien carnet d'un devis (ProjectNote, 10/12/2026) sont
- * recopiées une fois dans un carnet rattaché à ce devis. Les anciennes lignes
- * restent en base, intactes : l'ancien code continue de les lire.
- */
 export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) {
   const quotes = await db.quote.findMany({
     where: {
@@ -447,7 +407,6 @@ export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) 
       });
       made++;
     } catch (e) {
-      // Un autre onglet a fait la reprise en même temps : l'index unique l'a arrêtée ici.
       if (!(e instanceof Error && /Unique constraint/i.test(e.message))) throw e;
     }
   }

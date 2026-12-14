@@ -13,14 +13,6 @@ type AppData =
     }
   | undefined;
 
-/**
- * Prix affichés : HTVA, pro (statut de l'architecte) ou TVAC. Un réglage de
- * l'appareil, sans effet sur les devis ni les PDF. Un menu déroulant posé là
- * où les prix se lisent (catalogue, fiche, sélection, catalogue du devis) :
- * il quitte le menu du compte, où il n'avait pas sa place (Cyril, 07/12/2026).
- * Pas de formulaire : le menu se pose aussi à l'intérieur d'un formulaire
- * (fiche produit), et un formulaire dans un autre n'est pas permis.
- */
 export function PriceViewMenu({ className = "" }: { className?: string }) {
   const { t } = useT();
   const data = useRouteLoaderData("routes/app") as AppData;
@@ -49,7 +41,6 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
   ];
   const chosen = choices.find((c) => c.value === current) ?? choices[0];
   const send = (fields: Record<string, string>, action: string) => {
-    // Le choix fait, le menu se referme.
     if (menu.current) menu.current.open = false;
     submit(
       { ...fields, next: pathname + search },

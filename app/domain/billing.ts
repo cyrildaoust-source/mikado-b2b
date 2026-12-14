@@ -82,10 +82,6 @@ const definitions = (state: QuoteState) => {
   return [];
 };
 
-/**
- * Allocate HTVA, TVA and TVAC by milestone. The final milestone absorbs the
- * residual cents so all milestones reconcile exactly with the quote.
- */
 export function billingMilestones(state: QuoteState): BillingMilestone[] {
   const totals = fiscalTotals(state);
   if (!totals.complete || state.taxPolicy !== "BE21")
@@ -167,7 +163,6 @@ function tuneTax(values: number[], target: number) {
   return false;
 }
 
-/** Build only taxable commercial lines; no separate rounding line is allowed. */
 export function billingInvoiceLines(
   state: QuoteState,
   milestone: BillingMilestone,

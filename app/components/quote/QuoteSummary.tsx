@@ -12,7 +12,6 @@ import { ProjectMargin } from "./Margin";
 import { useT } from "../../i18n/react";
 export function QuoteSummary({ state: real }: { state: QuoteState }) {
   const { t, tx } = useT();
-  // Bureau en franchise : montants au client TVAC, sans TVA séparée.
   const s = franchiseView(real);
   const f = fiscalTotals(s),
     breakdown = costBreakdown(s),
@@ -49,7 +48,6 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
         <strong>{s.vatFranchise ? t("Total (TVA non applicable)") : t("Total TVAC")}</strong>
         <strong>{f.complete ? money(f.gross) : t("À vérifier")}</strong>
       </div>
-      {/* Vue privée de l'architecte : jamais reprise dans le PDF. */}
       <ProPrice
         always
         cents={publicMerchandise(real)}

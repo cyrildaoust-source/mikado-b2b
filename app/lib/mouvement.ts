@@ -1,18 +1,9 @@
-/**
- * Petits mouvements de l'outil pro (Cyril, 13/12/2026). Les styles sont dans
- * app/styles/mouvement.css ; ici, ce qui demande un peu de script.
- */
 import { useEffect, useRef, useState } from "react";
 
 const reduit = () =>
   typeof window !== "undefined" &&
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/**
- * Photo du catalogue : `data-charge` une fois l'image arrivée. Tant qu'il
- * manque, son cadre montre une silhouette. Une image déjà là avant
- * l'hydratation est marquée tout de suite. À poser en `ref`.
- */
 export function marquerChargee(img: HTMLImageElement | null) {
   if (!img) return;
   const fait = () => {
@@ -25,10 +16,6 @@ export function marquerChargee(img: HTMLImageElement | null) {
   }
 }
 
-/**
- * Secousse d'un champ refusé : brève, la dernière oscillation plus courte.
- * Rien si le système demande de réduire les animations.
- */
 export function secouer(...elements: (Element | null | undefined)[]) {
   if (reduit()) return;
   for (const el of elements)
@@ -45,11 +32,6 @@ export function secouer(...elements: (Element | null | undefined)[]) {
     );
 }
 
-/**
- * Étapes d'une attente longue : la première tout de suite, puis la suivante
- * toutes les `every` ms, la dernière restant affichée. Des étapes vraies, dans
- * l'ordre où le serveur les fait.
- */
 export function useEtapes(actif: boolean, etapes: string[], every = 1500) {
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -61,10 +43,6 @@ export function useEtapes(actif: boolean, etapes: string[], every = 1500) {
   return etapes[n];
 }
 
-/**
- * Vrai pendant un rendu chaque fois que `valeur` change après le premier
- * affichage : sert de clé pour rejouer un mouvement (total du devis).
- */
 export function useChangement(valeur: unknown) {
   const premier = useRef(valeur);
   const [fois, setFois] = useState(0);
@@ -76,11 +54,6 @@ export function useChangement(valeur: unknown) {
   return fois;
 }
 
-/**
- * Carte du catalogue cliquée : sa photo prend le nom que porte la photo de la
- * fiche produit, pour que le navigateur l'agrandisse de l'une à l'autre
- * (transition de vue). Un seul élément peut porter ce nom à la fois.
- */
 export const PHOTO_FICHE = "fiche-photo";
 
 export function nommerPhoto(e: { currentTarget: Element }) {

@@ -31,10 +31,6 @@ import { firstName, percent } from "../domain/dashboard";
 import { architectStatus } from "./classes.server";
 import { asLang, translate, type Lang } from "../i18n/core";
 
-// Parrainage : le lien personnel, les demandes d'accès laissées sur ce lien,
-// les filleuls et la commission (voir app/domain/referral.ts).
-
-/** Code du lien de l'architecte, créé à la première demande. */
 export async function ensureReferralCode(userId: number) {
   const u = await db.user.findUnique({
     where: { id: userId },
@@ -45,7 +41,6 @@ export async function ensureReferralCode(userId: number) {
   for (let i = 0; i < 5; i++) {
     const code = makeReferralCode((n) => randomBytes(n));
     try {
-      // Écriture conditionnelle : deux onglets ouverts gardent le même code.
       const done = await db.user.updateMany({
         where: { id: userId, referralCode: null },
         data: { referralCode: code },
@@ -57,13 +52,11 @@ export async function ensureReferralCode(userId: number) {
       });
       if (again?.referralCode) return again.referralCode;
     } catch {
-      // Code déjà pris par un autre compte : on en tire un autre.
     }
   }
   throw new Error("Impossible de créer le lien de parrainage.");
 }
 
-/** Parrain d'un lien, s'il a encore un accès actif. */
 export async function findReferrer(code: string) {
   if (!isReferralCode(code)) return null;
   const u = await db.user.findUnique({
@@ -83,7 +76,6 @@ export async function findReferrer(code: string) {
   };
 }
 
-/** Ventes contresignées ou facturées des filleuls, par filleul. */
 async function salesOf(shop: string, userIds: number[]) {
   const map = new Map<number, ReferralSale[]>();
   if (!userIds.length) return map;
@@ -116,7 +108,6 @@ async function salesOf(shop: string, userIds: number[]) {
       if (b.kind === "architect" && typeof b.merchandisePro === "number")
         merchandise = b.merchandisePro;
     } catch {
-      // Montant illisible : pas de commission plutôt qu'une commission fausse.
     }
     map.set(owner, [
       ...(map.get(owner) || []),
@@ -140,7 +131,6 @@ export type Filleul = {
   firm: string;
   stage: Stage;
   since: string;
-  /** Fin de la période de commission (ISO), pour un compte créé. */
   until: string | null;
   lines: (Omit<CommissionLine, "signedAt" | "paidAt"> & {
     signedAt: string;
@@ -148,13 +138,11 @@ export type Filleul = {
   })[];
   earned: number;
   pending: number;
-  /** Raison pour laquelle ce compte n'ouvre aucune commission. */
   excluded: string | null;
 };
 
 const iso = (d: Date) => d.toISOString();
 
-/** Filleuls d'un parrain, demandes en cours comprises, du plus récent au plus ancien. */
 async function filleulsOf(shop: string, referrerId: number) {
   const [parrain, users, requests] = await Promise.all([
     db.user.findUnique({
@@ -227,10 +215,6 @@ async function filleulsOf(shop: string, referrerId: number) {
   return out.sort((a, b) => b.since.localeCompare(a.since));
 }
 
-/**
- * Pas de commission entre deux comptes d'un même cabinet (même numéro de TVA)
- * ni pour un compte boutique de Mikado Deco.
- */
 function exclusion(
   parrain: { house: boolean; firm: { vat: string } | null } | null,
   filleul: { house: boolean; firm: { vat: string } | null },
@@ -242,7 +226,6 @@ function exclusion(
   return null;
 }
 
-/** Relevés d'un parrain, du plus récent au plus ancien. */
 async function statementsOf(referrerId: number) {
   const rows = await db.referralStatement.findMany({
     where: { referrerId },
@@ -271,11 +254,9 @@ async function statementsOf(referrerId: number) {
 }
 export type Statement = Awaited<ReturnType<typeof statementsOf>>[number];
 
-/** Ce qui entrerait dans un relevé établi à `until` pour ce parrain. */
 const nextStatement = (filleuls: Filleul[], until: Date) =>
   nextStatementIn(db, filleuls, until);
 
-/** Page « Parrainage » d'une architecte. */
 export async function referralOverview(shop: string, userId: number) {
   const code = await ensureReferralCode(userId);
   const [filleuls, statements, credit] = await Promise.all([
@@ -293,17 +274,11 @@ export async function referralOverview(shop: string, userId: number) {
     earned: filleuls.reduce((n, f) => n + f.earned, 0),
     pending: filleuls.reduce((n, f) => n + f.pending, 0),
     statements,
-    /** Acquis, pas encore sur un relevé. */
     open,
     credit,
   };
 }
 
-/**
- * Ce que le navigateur du parrain reçoit (audit, constat 41) : par filleul,
- * nom, bureau, étape, période et agrégats. Ni lignes de vente, ni montants
- * pro par dossier, ni identifiant interne : le détail reste à Mikado Deco.
- */
 export type FilleulSummary = Omit<Filleul, "lines">;
 export function referralForReferrer(
   o: Awaited<ReturnType<typeof referralOverview>>,
@@ -319,7 +294,6 @@ export function referralForReferrer(
   };
 }
 
-/** Vue de Mikado Deco : demandes à traiter, puis chaque parrain et ses filleuls. */
 export async function referralAdmin(shop: string) {
   const [requests, parrains, architects] = await Promise.all([
     db.referralRequest.findMany({
@@ -406,44 +380,25 @@ export const requestInput = z.object({
     }),
   phone: z.string().trim().max(40).default(""),
   message: z.string().trim().max(1000).default(""),
-  /// Site web ou compte Instagram, facultatif (Cyril, 13/12/2026).
   web: z.string().trim().max(250).default(""),
 });
 
 export class ReferralRefused extends Error {}
 
-/**
- * « opened-unsent » : le compte existe mais l'e-mail du lien n'est pas parti
- * (audit, constat 88). L'écran le dit et propose la reprise contrôlée par
- * « Mot de passe oublié », qui n'envoie qu'à l'adresse du compte.
- */
 export type RequestOutcome =
   "opened" | "opened-unsent" | "pending" | "duplicate" | "known";
 
-/**
- * Demande d'accès laissée sur un lien de parrainage (Cyril, 03/12/2026 : plus
- * de création à la main). Le numéro de TVA est contrôlé dans le registre
- * européen ; s'il est actif et neuf, l'accès s'ouvre au statut de départ,
- * relié au parrain, et le lien du mot de passe part par e-mail. Un cas
- * douteux (registre muet, TVA déjà connue) attend Mikado Deco comme avant.
- * Limites : 5 demandes par heure depuis une même adresse, une demande
- * ouverte par e-mail, et rien pour une adresse qui a déjà un accès.
- */
 export async function createReferralRequest(
   referrer: { id: number; name: string } | null,
   raw: Record<string, unknown>,
   ip: string,
-  /** Langue du formulaire : celle des réponses au demandeur. */
   lang: Lang = "fr",
 ): Promise<{ outcome: RequestOutcome }> {
   const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   const input = requestInput.parse(withFullName(raw));
-  // Profession (Cyril, 13/12/2026) : exigée par le formulaire
-  // (handleSignup), lue ici sans l'exiger.
   const job = readProfession(raw.profession, raw.professionOther, false);
   const email = normalizeEmail(input.email);
   const vat = input.vat.display;
-  // Constat 65 : l'adresse IP n'est gardée que sous forme d'empreinte, pour le quota.
   ip = ip ? pseudonym("ip", ip) : "";
   if (ip) {
     const recent = await db.referralRequest.count({
@@ -454,8 +409,6 @@ export async function createReferralRequest(
         "Trop de demandes depuis cette connexion. Réessayez dans une heure.",
       );
   }
-  // Constat 64 : une adresse qui a déjà un accès reçoit la marche à suivre par
-  // e-mail (une fois par jour au plus) ; l'écran ne dit rien de plus.
   const known = await db.user.findUnique({
     where: { email },
     select: { id: true, name: true, locale: true },
@@ -498,8 +451,6 @@ export async function createReferralRequest(
 
   const hold = await holdReason(referrer?.id ?? null, vat);
   const registry = hold ? null : await checkVies(input.vat);
-  // Numéro sans TVA active (indépendant en franchise) : pas de refus, la
-  // demande attend l'accord de Cyril (03/12/2026).
   const vatActive = registry?.status !== "invalid";
   const data = {
     vatActive,
@@ -530,10 +481,6 @@ export async function createReferralRequest(
     `E-mail : ${email}${input.phone ? ` · Téléphone : ${input.phone}` : ""}`,
   ];
 
-  // Registre muet ou numéro sans TVA active (franchise) : l'accès s'ouvre
-  // aussi tout de suite, Mikado Deco retire l'accès après coup s'il le faut
-  // (Cyril, 13/12/2026). Seul un numéro déjà connu (hold) attend Cyril : sans
-  // cela, n'importe qui rejoindrait le bureau d'un autre.
   if (hold || !registry) {
     const note = hold;
     const r = await db.referralRequest.create({ data: { ...data, note } });
@@ -550,7 +497,6 @@ export async function createReferralRequest(
       idempotencyKey: `referral-request-${r.id}`,
       tag: `referral-request-${r.id}`,
     });
-    // Constat 89 : accusé de réception au demandeur, avec sa référence.
     await sendMail({
       to: [email],
       subject: t("Demande d’accès reçue · n° {id}", { id: r.id }),
@@ -596,8 +542,6 @@ export async function createReferralRequest(
         locale: lang,
         referredById: referrer?.id ?? null,
         referredAt: referrer ? new Date() : null,
-        // Ouverture automatique : le registre prouve le numéro, pas le mandat
-        // du demandeur (constat 61). Mikado Deco confirme à part.
         identityVerifiedAt: null,
       },
     });
@@ -656,8 +600,6 @@ export async function createReferralRequest(
     idempotencyKey: `referral-opened-${requestId}`,
   });
   if (!welcome.sent) {
-    // File visible dans « Accès », indépendante des e-mails : Mikado Deco voit
-    // le compte dont le lien n'est pas parti, même si son alerte échoue aussi.
     await audit({
       kind: "welcome.failed",
       ref: user.id,
@@ -671,7 +613,6 @@ export async function createReferralRequest(
   return { outcome: "opened" };
 }
 
-/** Raison d'attendre Mikado Deco avant tout appel au registre, ou "". */
 async function holdReason(referrerId: number | null, vat: string) {
   const firms = await db.firmProfile.findMany({
     where: { vat: { not: "" } },
@@ -685,15 +626,12 @@ async function holdReason(referrerId: number | null, vat: string) {
   return "";
 }
 
-/** Mikado Deco crée l'accès d'une demande : le compte est relié au parrain. */
 export async function inviteFromRequest(id: number) {
   const r = await db.referralRequest.findUnique({ where: { id } });
   if (!r || r.status !== "open")
     throw new ReferralRefused("Demande déjà traitée.");
   const exists = await db.user.findUnique({ where: { email: r.email } });
   if (exists) throw new ReferralRefused("Cet e-mail a déjà un accès.");
-  // Même numéro qu'un bureau existant : le compte rejoint ce bureau, sans
-  // parrain ni fiche à lui (Cyril, 03/12/2026).
   const office = r.vat
     ? ((
         await db.firmProfile.findMany({
@@ -716,7 +654,6 @@ export async function inviteFromRequest(id: number) {
         role: "architect",
         locale: r.locale || null,
         officeId: office,
-        // Mikado Deco a traité la demande à la main : rattachement vérifié.
         identityVerifiedAt: new Date(),
         referredById: office ? null : r.referrerId,
         referredAt: !office && r.referrerId ? new Date() : null,
@@ -738,7 +675,6 @@ export async function inviteFromRequest(id: number) {
     await tx.referralRequest.update({ where: { id }, data: { userId: u.id } });
     return u;
   });
-  // Constat 89 : la décision part au demandeur, avec le lien, sans relais à la main.
   const token = await createInvite(user.id);
   const lang = asLang(r.locale);
   const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
@@ -770,10 +706,6 @@ export async function inviteFromRequest(id: number) {
   return { user, token, mailed: sent.sent };
 }
 
-/**
- * Écarte une demande. Par défaut, le demandeur en est prévenu (constat 89) ;
- * `notify: false` pour une demande manifestement abusive.
- */
 export async function dismissRequest(id: number, notify = true) {
   const r = await db.referralRequest.findUnique({
     where: { id },
@@ -804,18 +736,12 @@ export async function dismissRequest(id: number, notify = true) {
   return { mailed: sent.sent };
 }
 
-/** Mikado Deco relie (ou détache) un compte existant à un parrain. */
-/**
- * Relie un filleul à son parrain (ou le délie). Rend « unchanged » quand le
- * compte avait déjà ce parrain, pour que la page le dise au lieu de se taire.
- */
 export async function setReferrer(
   userId: number,
   referrerId: number | null,
 ): Promise<"changed" | "unchanged"> {
   if (referrerId === userId)
     throw new ReferralRefused("Un compte ne peut pas être son propre parrain.");
-  // Deux comptes du même bureau : pas de parrainage entre eux (Cyril, 03/12/2026).
   if (
     referrerId !== null &&
     (await officeOwnerId(userId)) === (await officeOwnerId(referrerId))
@@ -824,7 +750,6 @@ export async function setReferrer(
       "Ces deux comptes sont dans le même bureau : pas de parrainage entre eux.",
     );
   if (referrerId !== null) {
-    // Pas de boucle : le parrain choisi ne doit pas descendre de ce compte.
     let cur: number | null = referrerId;
     for (let i = 0; cur !== null && i < 50; i++) {
       if (cur === userId)
@@ -848,7 +773,6 @@ export async function setReferrer(
   });
   if (!u) throw new ReferralRefused("Accès introuvable.");
   if (u.referredById === referrerId) return "unchanged";
-  // Un filleul déjà repris sur un relevé garde son parrain.
   if (
     await db.referralStatementLine.findFirst({
       where: { filleulId: userId },
@@ -874,18 +798,12 @@ export async function setReferrer(
     where: { id: userId },
     data: {
       referredById: referrerId,
-      // La période de commission part de l'ouverture du compte.
       referredAt: referrerId === null ? null : u.createdAt,
     },
   });
   return "changed";
 }
 
-/**
- * Relevés figés au `until` donné, pour chaque parrain qui a des commissions
- * acquises non relevées. Un verrou de base empêche deux relevés simultanés ;
- * les numéros suivent l'année : PAR-2026-001.
- */
 export async function createStatements(
   shop: string,
   until: Date,
@@ -916,11 +834,9 @@ export async function createStatements(
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
-/** Un seul mouvement d'argent du parrainage à la fois, dans toute la base. */
 export const lockReferral = (tx: Tx) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(4207031203)`;
 
-/** Relevé d'un parrain jusqu'à `until`, s'il y a quelque chose à relever. Sous le verrou. */
 async function statementFor(
   tx: Tx,
   shop: string,
@@ -951,7 +867,6 @@ async function statementFor(
   return { number, referrerId, total };
 }
 
-/** Solde de crédit : relevés moins utilisations actives. */
 async function balanceIn(tx: Tx | typeof db, referrerId: number) {
   const [st, used] = await Promise.all([
     tx.referralStatement.aggregate({
@@ -966,11 +881,6 @@ async function balanceIn(tx: Tx | typeof db, referrerId: number) {
   return (st._sum.total ?? 0) - (used._sum.amount ?? 0);
 }
 
-/**
- * Constat 39 : un seul crédit, réparti sur les factures à émettre d'un même
- * architecte dans l'ordre de la file (la plus ancienne acceptation d'abord),
- * chacune plafonnée à son montant. Fonction pure.
- */
 export function allocateCredit(
   available: number,
   rows: { id: number; net: number }[],
@@ -985,7 +895,6 @@ export function allocateCredit(
   return out;
 }
 
-/** Factures à émettre d'un architecte, sans crédit déjà réservé, dans l'ordre de la file. */
 async function pendingInvoices(
   tx: Tx | typeof db,
   shop: string,
@@ -1013,12 +922,6 @@ async function pendingInvoices(
   });
 }
 
-/**
- * Crédit proposé à chaque facture à émettre de `ownerId` : le solde, avec ce
- * qui est acquis et pas encore relevé, réparti dans l'ordre de la file.
- * Lecture seule, une fois par architecte (constat 78) ; `applyCredit` refait
- * le même calcul sous le verrou.
- */
 export async function creditPlan(shop: string, ownerId: number) {
   const open = (
     await nextStatement(await filleulsOf(shop, ownerId), new Date())
@@ -1029,7 +932,6 @@ export async function creditPlan(shop: string, ownerId: number) {
   );
 }
 
-/** Crédit proposé pour une facture de `net` hors file (aperçu seul). */
 export async function creditPreview(
   shop: string,
   ownerId: number | null,
@@ -1042,7 +944,6 @@ export async function creditPreview(
   return Math.max(0, Math.min((await balanceIn(db, ownerId)) + open, net));
 }
 
-/** Part du crédit qui revient à `decisionId`, sous le verrou, relevé établi. */
 async function shareFor(
   tx: Tx,
   shop: string,
@@ -1062,13 +963,6 @@ async function shareFor(
 const CHANGED =
   "Le crédit de parrainage a changé depuis l'ouverture de la page. Rechargez-la avant de facturer.";
 
-/**
- * Applique le crédit du parrain à sa facture, dans la transaction de la
- * facturation et sous le verrou : relevé de ce qui est acquis, puis une
- * utilisation liée à la facture (une seule active, garantie par la base). Le
- * montant doit être celui que Mikado Deco a vu en facturant, sinon rien ne se
- * fait. Un crédit déjà réservé sur la facture (constat 39) est repris tel quel.
- */
 export async function applyCredit(
   tx: Tx,
   shop: string,
@@ -1087,8 +981,6 @@ export async function applyCredit(
     if (reserved.amount !== expected) throw new ReferralRefused(CHANGED);
     return reserved.amount;
   }
-  // La ligne vient de passer en « invoiced » dans cette transaction : elle
-  // reprend sa place dans la file pour le calcul de sa part.
   let amount = 0;
   if (ownerId && net > 0) {
     await statementFor(tx, shop, ownerId, new Date(), adminId);
@@ -1131,11 +1023,6 @@ export async function applyCredit(
   return amount;
 }
 
-/**
- * Constat 39 : réserve le crédit proposé sur une facture avant de l'émettre
- * dans la comptabilité. Les autres aperçus se recalculent sans lui ; il est
- * repris à la facturation, ou libéré par `releaseCredit`.
- */
 export async function reserveCredit(
   shop: string,
   decisionId: number,
@@ -1176,7 +1063,6 @@ export async function reserveCredit(
   );
 }
 
-/** Libère un crédit réservé sur une facture pas encore émise : il revient au solde. */
 export async function releaseCredit(shop: string, decisionId: number) {
   return db.$transaction(async (tx) => {
     await lockReferral(tx);
@@ -1196,12 +1082,6 @@ export async function releaseCredit(shop: string, decisionId: number) {
   });
 }
 
-/**
- * Avoir sur une facture qui avait utilisé du crédit : le crédit ne dépasse
- * jamais ce qui reste facturé. L'utilisation est annulée et, s'il reste une
- * facture, remplacée par une utilisation au montant restant ; le surplus
- * revient au solde. Rend le crédit qui reste sur la facture.
- */
 export async function adjustCredit(
   tx: Tx,
   decisionId: number,
@@ -1233,10 +1113,6 @@ export async function adjustCredit(
   return keep;
 }
 
-/**
- * Crédit inutilisé versé (fin d'année) : ce qui est acquis est d'abord relevé,
- * puis tout le solde est versé, une fois.
- */
 export async function payOutCredit(
   shop: string,
   referrerId: number,
@@ -1267,7 +1143,6 @@ export async function payOutCredit(
   );
 }
 
-/** Crédit d'un parrain : solde et utilisations, pour les pages. */
 export async function creditOf(referrerId: number) {
   const [balance, uses] = await Promise.all([
     balanceIn(db, referrerId),
@@ -1300,14 +1175,12 @@ export async function creditOf(referrerId: number) {
       })
     ).map((d) => [
       d.id,
-      // Constat 44 : chaque mouvement relié à sa facture (ou « réservé »).
       `${d.invoiceNumber ? `${d.invoiceNumber} · ` : d.status === "signed" ? "à émettre · " : ""}devis ${d.quote.number ?? ""} · ${d.quote.title}`,
     ]),
   );
   const active = uses.filter((u) => !u.cancelledAt);
   return {
     balance,
-    /** Constat 44 : déjà déduit de factures, et versé. */
     deducted: active
       .filter((u) => u.kind !== "payout")
       .reduce((n, u) => n + u.amount, 0),
@@ -1358,11 +1231,6 @@ async function nextStatementIn(
   return statementLines(lines, stated, until);
 }
 
-/**
- * Constat 86 : le courriel de bienvenue dit la classe et le taux de départ,
- * et où choisir « Votre prix pro HTVA » : l'écran affiche d'abord le prix
- * public HTVA.
- */
 export async function startingRate(userId: number, lang: Lang = "fr") {
   const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
   const status = await architectStatus(

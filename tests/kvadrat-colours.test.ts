@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { KVADRAT_IMAGE, kvadratPages, parseKvadratPage } from "../app/domain/kvadrat-colours";
 import { thumbUrl } from "../app/domain/sample-stock";
 
-// Extrait d'une page kvadrat.dk relevée le 13/12/2026 (identifiants raccourcis).
 const PAGE =
   `{&quot;hexCode&quot;:&quot;FFFFFF&quot;,&quot;images&quot;:[{&quot;name&quot;:&quot;Colour setting image - Hallingdal 65 - 1000;;;0100;&quot;,&quot;url&quot;:&quot;https://kvadrat-imageresizer.azureedge.net/iri/862BD5DE-2C30-4A1B-9F00AA11BB22CC33&quot;},` +
   `{&quot;name&quot;:&quot;Tileable images - Hallingdal 65 - 1000;;;0100;&quot;,&quot;url&quot;:&quot;https://kvadrat-imageresizer.azureedge.net/iri/AAAAAAAA-0000-0000-000000000000AAAA&quot;}]}` +

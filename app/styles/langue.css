@@ -1,8 +1,3 @@
-/*
- * Choix de la langue (13/12/2026) : trois petits boutons FR, NL, EN, la
- * langue courante en bleu Mikado. Dans le menu du compte, le tiroir du
- * téléphone et le bas des pages publiques.
- */
 .lang-switch {
   display: inline-flex;
   gap: 2px;
@@ -35,7 +30,6 @@
   outline: 2px solid var(--mikado-ring);
   outline-offset: 1px;
 }
-/* Mon compte : réglage « Langue », noms complets, plus grand. */
 .lang-switch.lang-switch-full {
   margin: 4px 0 10px;
 }
@@ -48,14 +42,12 @@
 .pro-footer .lang-switch {
   margin-left: 4px;
 }
-/* Pages publiques (connexion, inscription) : en haut à droite. */
 .lang-switch.lang-corner {
   position: absolute;
   top: 16px;
   right: 16px;
   z-index: 2;
 }
-/* Mention sous une case juridique : le document reste en français. */
 .cp-lang-note {
   color: var(--ink-3);
 }

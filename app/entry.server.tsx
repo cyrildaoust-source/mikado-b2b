@@ -20,10 +20,8 @@ export default async function handleRequest(
 ) {
   const nonce = randomBytes(16).toString("base64");
   if (isStandalone()) {
-    // Outil pro autonome : aucune page ne s'affiche dans le cadre d'un autre site.
     responseHeaders.set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
     responseHeaders.set("X-Frame-Options", "DENY");
-    // Constat 98 : politique de scripts en observation, jeton par réponse.
     responseHeaders.set("Content-Security-Policy-Report-Only", cspReportOnly(nonce));
   } else addDocumentResponseHeaders(request, responseHeaders);
   const userAgent = request.headers.get("user-agent");
@@ -60,7 +58,6 @@ export default async function handleRequest(
     );
 
     // Automatically timeout the React renderer after 6 seconds, which ensures
-    // React has enough time to flush down the rejected boundary contents
     setTimeout(abort, streamTimeout + 1000);
   });
 }

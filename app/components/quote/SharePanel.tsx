@@ -12,10 +12,6 @@ const day = (iso: string) =>
     timeZone: "Europe/Brussels",
   });
 
-/**
- * Lien en ligne de la révision prête. Le lien complet n'est affiché qu'une fois,
- * juste après sa création ; ensuite on peut le remplacer ou le retirer.
- */
 export function SharePanel({
   version,
   publishedNumber,
@@ -25,11 +21,8 @@ export function SharePanel({
   onComplete,
   clientEmail = "",
 }: {
-  /** E-mail du client sur la version partagée : « Envoyer à mon client ». */
   clientEmail?: string;
-  /** Ouvre les conditions du devis sur ce qui manque. */
   onComplete?: () => void;
-  /** Conditions essentielles manquantes : le client ne pourra donner qu'un accord de principe. */
   missing?: string[];
   version: number;
   publishedNumber: number | null;
@@ -39,16 +32,12 @@ export function SharePanel({
   const { t, tx } = useT();
   const f = useFetcher<{ ok?: string; error?: string; shareUrl?: string }>();
   const mark = useFetcher();
-  // Audit architecte du 12/12/2026 : le lien part par e-mail au nom du bureau.
   const mail = useFetcher<{ ok?: string; error?: string; sentTo?: string }>();
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
-  // Constat 21 : remplacer un lien vivant se confirme d'abord.
   const [confirming, setConfirming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const busy = f.state !== "idle";
-  // Action en cours, lue dans la requête du fetcher : le bouton déclenché dit
-  // ce qui se passe, les autres restent bloqués (pas de double envoi).
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
   const url = f.data?.shareUrl;
   useEffect(() => {
@@ -69,7 +58,6 @@ export function SharePanel({
   };
   const live = share && !share.expired && !share.replaced;
   const older = live && share.version !== version;
-  // Audit du 12/12 : figer une nouvelle révision ferme le lien de l'ancienne.
   const replaced = share?.replaced ? share : null;
   return (
     <section className="share-panel" aria-label={t("Proposition en ligne")}>

@@ -4,12 +4,8 @@ import { ISSUE_KINDS, ISSUE_STATUSES } from "../../domain/delivery-issue";
 import type { IssueView } from "../../services/delivery-issues.server";
 import { orderDay } from "./OrderControls";
 
-// Problème à la livraison (14/12/2026) : sous le suivi de commande.
-// L'architecte signale (photo comprise) ; Mikado Deco répond et règle.
-
 const PHOTO_SIDE = 1600;
 
-/** Photo ramenée à 1 600 px de côté, en JPEG, avant l'envoi. */
 async function shrink(file: File): Promise<Blob> {
   let bitmap: ImageBitmap;
   try {
@@ -37,7 +33,6 @@ export function DeliveryIssuesPanel({
   quoteId: number;
   issues: IssueView[];
   products: string[];
-  /** Mikado Deco : répond et change le statut ; ne signale pas. */
   team: boolean;
 }) {
   const [open, setOpen] = useState(false);

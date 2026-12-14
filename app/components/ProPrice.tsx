@@ -12,28 +12,21 @@ type AppData =
   | { pro?: ProPricing | null; view?: PriceView; presentation?: boolean }
   | undefined;
 
-/** Constat 13 : mode présentation actif sur cet appareil. */
 export function usePresentation(): boolean {
   const data = useRouteLoaderData("routes/app") as AppData;
   return !!data?.presentation;
 }
 
-/** Remise pro du compte, lue dans la barre du haut (routes/app). */
 export function useProPricing(): ProPricing | null {
   const data = useRouteLoaderData("routes/app") as AppData;
   return data?.pro ?? null;
 }
 
-/** Prix affiché choisi dans la barre du haut. */
 export function usePriceView(): PriceView {
   const data = useRouteLoaderData("routes/app") as AppData;
   return data?.view ?? "htva";
 }
 
-/**
- * Prix d'un produit du catalogue dans la vue choisie (HTVA, pro, TVAC), avec
- * sa nature dessous. Le montant change, la place reste la même.
- */
 export function CataloguePrice({
   cents,
   from = false,
@@ -58,11 +51,6 @@ export function CataloguePrice({
   );
 }
 
-/**
- * Prix pro sous le prix public. Dans l'éditeur de devis (`always`), il est
- * toujours là : c'est le prix d'achat de l'architecte chez Mikado Deco
- * (Cyril, 26/11/2026). Jamais dans le PDF ni sur la page du client.
- */
 export function ProPrice({
   cents,
   from = false,
@@ -76,14 +64,12 @@ export function ProPrice({
   className?: string;
   label?: string;
   always?: boolean;
-  /** Montant pro calculé autrement (total du devis : arrondi ligne par ligne). */
   compute?: (discount: number) => number;
 }) {
   const { t } = useT();
   const found = useProPricing();
   const pro = found && always ? { ...found, show: true } : found;
   if (!pro) return null;
-  // Option coupée : la place reste réservée, la page ne bouge pas à la bascule.
   if (!pro.show)
     return (
       <small

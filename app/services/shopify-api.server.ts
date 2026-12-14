@@ -26,11 +26,6 @@ export class ShopifyRejected extends Error {
     this.name = "ShopifyRejected";
   }
 }
-/**
- * Constat 79 : Shopify n'a pas répondu à temps. Pour une lecture, la page
- * montre ce qu'elle a ; pour une écriture, le résultat est incertain et se
- * vérifie avant toute nouvelle tentative (jamais une rejection définitive).
- */
 export class ShopifyTimeout extends Error {
   constructor(public readonly write: boolean) {
     super(
@@ -41,7 +36,6 @@ export class ShopifyTimeout extends Error {
     this.name = "ShopifyTimeout";
   }
 }
-/** Délais maximaux, en millisecondes : lecture 8 s, écriture 20 s. */
 export function shopifyTimeout(write: boolean) {
   const raw = Number(
     process.env[write ? "SHOPIFY_WRITE_TIMEOUT_MS" : "SHOPIFY_READ_TIMEOUT_MS"],
@@ -116,7 +110,6 @@ export async function gql<T>(
   for (let wait = 0; wait <= 2000; wait += 1000) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     try {
-      // Constat 79 : chaque appel a un délai maximal, corps compris.
       const r = await bounded(
         admin
           .graphql(query, { variables })
@@ -164,7 +157,6 @@ export async function shopInfo(admin: Admin | null) {
       currencyCode: "EUR",
       taxesIncluded: false,
     };
-  // Nom, devise et TVA incluse : lus une fois toutes les 10 minutes, pas avant chaque recherche.
   return memo(
     "shop",
     600000,
@@ -263,7 +255,6 @@ export async function products(
       pageInfo: { hasNextPage: boolean; endCursor: string };
     };
   }>(admin, operations.products, {
-    // scope : limite de l'outil pro (fiches actives ou brouillons, marques visibles).
     query:
       [scope, search ? `(${searchPrefix(search)})` : ""]
         .filter(Boolean)
@@ -570,7 +561,6 @@ export async function prepareCalculation(
           },
         };
     } catch {
-      // The unadjusted calculation below remains visible for diagnosis.
     }
   }
   const exact =

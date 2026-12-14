@@ -3,15 +3,9 @@ import { context } from "../services/context.server";
 import { safeNext } from "../services/auth.server";
 import { PRESENTATION_COOKIE } from "../domain/pro";
 
-/**
- * Constat 13 : entrer en mode présentation, ou en sortir sur une action
- * explicite (case cochée). Un cookie de l'appareil, gardé 30 jours.
- */
 export async function action({ request }: ActionFunctionArgs) {
   await context(request);
   const form = await request.formData();
-  // Mode retiré de l'interface (Cyril, 07/12/2026) : on ne l'active plus,
-  // toute demande efface le cookie.
   const on = false as boolean;
   const next = safeNext(String(form.get("next") || "/app/catalogue"));
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";

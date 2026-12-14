@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { referralForReferrer, referralOverview } from "../../app/services/referral.server";
 
-// Audit, constat 41 : le parrain ne reçoit que des agrégats, jamais les lignes
-// de vente de ses filleuls (identifiants, montants pro par dossier, dates).
 const shop = `ref-priv-${Date.now()}.local`;
 const mail = () => `rp-${Date.now()}-${Math.random()}@test.be`;
 

@@ -1,20 +1,3 @@
-// Audit de l'interface noté sur 100, écran par écran et largeur par largeur.
-//
-//   npm run audit:ui -- [--base http://localhost:3001] [--admin http://localhost:3000]
-//                       [--largeurs 320,390,820,1024,1280,1440] [--pages /app,/app/devis]
-//                       [--sortie /tmp/audit-ui] [--devis <id>] [--partage <jeton>] [--sans-etats]
-//
-// Grille (100 points par vue, 5 points retirés par défaut distinct, plancher 0
-// par rubrique) :
-//   cadre         25  rien ne sort de l'écran ni de son cadre, rien ne se chevauche
-//   alignement    20  bords alignés dans une pile, centres et hauteurs égaux sur une rangée
-//   coherence     20  tailles de texte, hauteurs et rayons des commandes pris dans la charte
-//   etats         15  focus visible au clavier, survol qui répond, commande inactive lisible
-//   accessibilite 20  axe-core (WCAG 2.2 AA) : contrastes, noms, cibles
-//
-// Complète scripts/controle-visuel.mjs (coins coupés, commandes recouvertes).
-// Le serveur tourne en démo, comme pour le contrôle visuel. Code de sortie 1
-// tant qu'une vue n'a pas 100.
 import { chromium } from "playwright";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -31,12 +14,10 @@ const WIDTHS = (args.largeurs ?? "320,390,820,1024,1280,1440").split(",").map(Nu
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 const MAX = { cadre: 25, alignement: 20, coherence: 20, etats: 15, accessibilite: 20 };
-// Charte : tailles de texte, hauteurs et rayons admis pour une commande.
 const CHARTE = {
   fonts: [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 40, 44, 48],
   heights: [24, 28, 30, 32, 34, 36, 40, 44, 48, 52, 56],
   radii: [0, 4, 6, 8, 10, 12, 14, 16],
-  // Une seule échelle d'espacement entre les blocs (marges et gaps).
   spaces: [1, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64],
 };
 
@@ -69,7 +50,6 @@ const PAGES = {
   ],
   public: ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-passe/lien-expire", "/inscription", "/conditions", "/mentions-legales", ...(args.partage ? [`/d/${args.partage}`] : [])],
 };
-// États à ouvrir : [rôle, page, largeurs (null = toutes), sélecteur à cliquer, nom].
 const ETATS = args["sans-etats"]
   ? []
   : [
@@ -79,14 +59,10 @@ const ETATS = args["sans-etats"]
       ["archi", "/app/quotes/:devis", null, ".header-actions .action-menu > summary", "autres-actions"],
       ["archi", "/app/catalogue", null, ".dock-pick-quote > summary", "dock-devis"],
       ["admin", "/app", [320, 390, 820, 1024], ".pro-nav-toggle", "menu"],
-      // Menu replié en icônes : en dernier, le choix reste dans le navigateur.
       ["archi", "/app", [1280, 1440], ".nav-collapse", "menu-replie"],
       ["admin", "/app", [1280, 1440], ".nav-collapse", "menu-replie"],
     ];
 
-/* ------------------------------------------------------------------ */
-/* Dans la page                                                        */
-/* ------------------------------------------------------------------ */
 function inspect(CHARTE) {
   const found = [];
   const vw = document.documentElement.clientWidth;
@@ -135,7 +111,6 @@ function inspect(CHARTE) {
     const cs = styleOf(e);
     return ["hidden", "clip", "auto", "scroll"].includes(cs.overflowX) || ["hidden", "clip", "auto", "scroll"].includes(cs.overflowY);
   };
-  // Rectangle réellement visible d'un nœud : rogné par les ancêtres qui masquent.
   const clipped = (r, e) => {
     let { left, right, top, bottom } = r;
     for (let p = e; p && p !== document.documentElement; p = p.parentElement) {
@@ -148,7 +123,6 @@ function inspect(CHARTE) {
   };
   const inView = (r) => r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
 
-  // Textes visibles, un rectangle par ligne.
   const texts = [];
   {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -156,7 +130,6 @@ function inspect(CHARTE) {
       const el = n.parentElement;
       if (!n.textContent.trim() || !el || !visible(el)) continue;
       if (el.closest("svg, option, script, style, noscript")) continue;
-      // Planche du mood board : une image à l'échelle, ses textes suivent sa taille.
       if (el.closest(".mood-canvas")) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
@@ -170,9 +143,7 @@ function inspect(CHARTE) {
   }
   const controls = [...document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button]")].filter(visible);
 
-  /* ---------------- cadre ---------------- */
   if (document.documentElement.scrollWidth > vw + 1) add("cadre", "debord-page", `la page défile de côté (${document.documentElement.scrollWidth} px pour ${vw})`);
-  // Hors de l'écran sur le côté.
   const outside = new Set();
   for (const { c, el } of texts) {
     if (!inView(c)) continue;
@@ -185,7 +156,6 @@ function inspect(CHARTE) {
     if (c.right > vw + 1 || c.left < -1) outside.add(e);
   }
   for (const e of outside) {
-    // Zone qui défile de côté exprès (bande d'onglets, tableau) : admis.
     let scroller = false;
     for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
       const o = styleOf(p).overflowX;
@@ -193,7 +163,6 @@ function inspect(CHARTE) {
     }
     if (!scroller) add("cadre", "hors-ecran", `${label(e)} sort de l'écran`);
   }
-  // Sort de son cadre : un texte ou une commande dépasse du premier cadre dessiné autour.
   const overflowFrame = (r, el, what) => {
     for (let p = el === what ? el.parentElement : el; p && p !== document.body; p = p.parentElement) {
       const cs = styleOf(p);
@@ -202,7 +171,6 @@ function inspect(CHARTE) {
         const dx = Math.max(pr.left - r.left, r.right - pr.right);
         const dy = Math.max(pr.top - r.top, r.bottom - pr.bottom);
         if (dx > 1.5 || dy > 1.5) {
-          // Pastille posée exprès à cheval sur le bord (bouton + d'une photo, compteur).
           let hop = false;
           for (let q = what; q && q !== p; q = q.parentElement) if (["absolute", "fixed"].includes(styleOf(q).position)) hop = true;
           if (!hop) add("cadre", "sort-du-cadre", `${label(what)} dépasse de ${label(p)} de ${Math.round(Math.max(dx, dy))} px`);
@@ -217,14 +185,12 @@ function inspect(CHARTE) {
     const r = e.getBoundingClientRect();
     if (inView(r) && !["absolute", "fixed"].includes(styleOf(e).position)) overflowFrame(clipped(r, e.parentElement), e, e);
   }
-  // Texte coupé sans points de suspension.
   for (const e of document.querySelectorAll("button, a, label, summary, th, td, h1, h2, h3, h4, p, span, strong, small, li, dt, dd")) {
     if (!visible(e) || !e.textContent.trim()) continue;
     const cs = styleOf(e);
     if (!["hidden", "clip"].includes(cs.overflowX) || cs.textOverflow === "ellipsis" || cs.webkitLineClamp !== "none") continue;
     if (e.scrollWidth > e.clientWidth + 2 && inView(e.getBoundingClientRect())) add("cadre", "texte-coupe", `${label(e)} : ${e.scrollWidth - e.clientWidth} px de texte masqués sans « … »`);
   }
-  // Chevauchement de deux textes lisibles.
   {
     const top = (t) => {
       const x = (t.c.left + t.c.right) / 2, y = (t.c.top + t.c.bottom) / 2;
@@ -239,7 +205,6 @@ function inspect(CHARTE) {
       for (let j = i + 1; j < shown.length; j++) {
         const a = shown[i], b = shown[j];
         if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
-        // Menu ouvert ou tiroir : il passe par-dessus la page, c'est son rôle.
         const la = a.el.closest(LAYER), lb = b.el.closest(LAYER);
         if (la !== lb) continue;
         const w = Math.min(a.c.right, b.c.right) - Math.max(a.c.left, b.c.left);
@@ -253,7 +218,6 @@ function inspect(CHARTE) {
     }
   }
 
-  /* ---------------- alignement ---------------- */
   const boxed = (e) => {
     const cs = styleOf(e);
     return parseFloat(cs.borderTopWidth) > 0 && !transparent(cs.borderTopColor) ? true : !transparent(cs.backgroundColor);
@@ -263,9 +227,6 @@ function inspect(CHARTE) {
     for (const t of texts) if (e.contains(t.el) && (!best || t.r.top < best.r.top - 1 || (Math.abs(t.r.top - best.r.top) <= 1 && t.r.left < best.r.left))) best = t;
     return best;
   };
-  // Actions en double (Cyril, 07/12/2026 : dans une carte du catalogue, le nom
-  // et « Fiche produit » ouvraient la même page). Dans un même élément de
-  // liste, deux liens visibles et libellés différemment vers la même adresse.
   for (const box of document.querySelectorAll("main li, main article, main tr")) {
     if (box.querySelector("li, article, tr")) continue;
     const byHref = new Map();
@@ -277,9 +238,6 @@ function inspect(CHARTE) {
     }
     for (const [h, names] of byHref) if (names.size > 1) { add("coherence", "action-en-double", `deux liens vers ${h} dans le même bloc : « ${[...names].join(" » et « ")} »`); break; }
   }
-  // Axe du menu de gauche (Cyril, 07/12/2026 : logo, « + », icônes et pastille
-  // du compte n'étaient pas centrés entre eux, et l'audit ne le voyait pas).
-  // Replié : tous les repères ont le même centre. Ouvert : le même bord gauche.
   const rail = document.querySelector(".pro-nav");
   if (rail && innerWidth >= 1181) {
     const folded = rail.classList.contains("is-collapsed");
@@ -303,9 +261,6 @@ function inspect(CHARTE) {
     const persons = [...rail.querySelectorAll(".pro-nav-links > a.nav-account")].filter((e) => e.getBoundingClientRect().width > 0);
     if (persons.length && pill) add("coherence", "compte-en-double", "le menu montre une entrée « Mon compte » et la pastille du compte");
   }
-  // Bord gauche visible d'un bloc sans cadre : son premier texte, ou le cadre
-  // (bouton, carte) qui contient ce texte. Le libellé d'un bouton ne se compare
-  // pas au texte d'une carte : c'est le bord du bouton que l'œil aligne.
   const edgeOf = (kid, rect) => {
     const t = firstText(kid);
     if (!t) return rect.left;
@@ -320,10 +275,9 @@ function inspect(CHARTE) {
     const kids = [...parent.children].filter((k) => visible(k) && !["absolute", "fixed"].includes(styleOf(k).position) && styleOf(k).display !== "inline" && inView(k.getBoundingClientRect()));
     if (kids.length < 2) continue;
     const rects = kids.map((k) => k.getBoundingClientRect());
-    // Pile : bords gauches presque alignés (1 à 4 px d'écart).
     for (let i = 0; i < kids.length - 1; i++) {
       const a = rects[i], b = rects[i + 1];
-      if (b.top < a.bottom - 1) continue; // pas l'un sous l'autre
+      if (b.top < a.bottom - 1) continue;
       const la = framed(kids[i]) ? a.left : edgeOf(kids[i], a);
       const lb = framed(kids[i + 1]) ? b.left : edgeOf(kids[i + 1], b);
       const ta = styleOf(kids[i]).textAlign, tb = styleOf(kids[i + 1]).textAlign;
@@ -341,7 +295,6 @@ function inspect(CHARTE) {
         }
       }
     }
-    // Rangée : commandes de hauteurs ou de centres presque égaux.
     for (let i = 0; i < kids.length - 1; i++) {
       const a = rects[i], b = rects[i + 1];
       const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -355,20 +308,17 @@ function inspect(CHARTE) {
         if (dh > 0.9 && dh <= 8) add("alignement", "hauteurs", `${label(kids[i])} (${ra.height.toFixed(0)} px) et ${label(kids[i + 1])} (${rb.height.toFixed(0)} px) : hauteurs différentes sur une rangée`);
         else if (dc > 0.9 && dc <= 6) add("alignement", "centres", `${label(kids[i])} et ${label(kids[i + 1])} : centres décalés de ${dc.toFixed(1)} px sur une rangée`);
       } else if (!framed(kids[i]) && !framed(kids[i + 1])) {
-        // Deux textes de même taille sur une rangée : même ligne de base.
         const ta = firstText(kids[i]), tb = firstText(kids[i + 1]);
         if (!ta || !tb) continue;
         const fa = styleOf(ta.el), fb = styleOf(tb.el);
         if (fa.fontSize !== fb.fontSize || fa.lineHeight !== fb.lineHeight) continue;
         if (kids[i].querySelector("img, svg, input, button") || kids[i + 1].querySelector("img, svg, input, button")) continue;
-        // une seule ligne de chaque côté
         if (a.height > parseFloat(fa.fontSize) * 2.2 || b.height > parseFloat(fb.fontSize) * 2.2) continue;
         const d = Math.abs(ta.r.bottom - tb.r.bottom);
         if (d > 0.9 && d <= 5) add("alignement", "ligne-de-base", `${label(kids[i])} et ${label(kids[i + 1])} : textes décalés de ${d.toFixed(1)} px sur une rangée`);
       }
     }
   }
-  // Libellé centré en hauteur dans sa commande.
   for (const e of controls) {
     if (!e.matches("button, a.button, summary") || !boxed(e) || e.querySelector("img, svg, small, input")) continue;
     const r = e.getBoundingClientRect();
@@ -379,13 +329,10 @@ function inspect(CHARTE) {
     if (d > 1.6) add("alignement", "decentre", `${label(e)} : libellé décentré de ${d.toFixed(1)} px en hauteur`);
   }
 
-  /* ---------------- cohérence ---------------- */
   {
     const offFont = new Map();
     for (const { el, c } of texts) {
       if (!inView(c)) continue;
-      // Page d'un carnet : le texte de l'architecte suit la taille de la page
-      // (aperçu ou zoom), ce n'est pas une taille de l'interface.
       if (el.closest(".cn-sheet")) continue;
       const f = parseFloat(styleOf(el).fontSize);
       if (!CHARTE.fonts.includes(f)) offFont.set(f, offFont.get(f) ?? el);
@@ -398,7 +345,6 @@ function inspect(CHARTE) {
       if (!inView(r)) continue;
       const cs = styleOf(e);
       const h = Math.round(r.height * 10) / 10;
-      // Bouton rond ou carré d'icône : sa taille est libre, son rayon aussi.
       const icon = Math.abs(r.width - r.height) < 1.5;
       if (!icon && e.matches("button, a.button, summary, select, input") && !CHARTE.heights.includes(h) && cs.whiteSpace !== "normal" && r.height < 60) offH.set(h, offH.get(h) ?? e);
       const rad = parseFloat(cs.borderTopLeftRadius);
@@ -407,7 +353,6 @@ function inspect(CHARTE) {
     }
     for (const [h, e] of offH) add("coherence", "hauteur-commande", `commande de ${h} px de haut hors charte : ${label(e)}`);
     for (const [r, e] of offR) add("coherence", "rayon", `rayon de ${r} px hors charte : ${label(e)}`);
-    // Boutons pleins voisins : un seul rayon par rangée.
     for (const parent of new Set(controls.map((c) => c.parentElement))) {
       const row = [...parent.children].filter((k) => k.matches("button, a.button") && visible(k) && boxed(k));
       if (row.length < 2) continue;
@@ -416,13 +361,11 @@ function inspect(CHARTE) {
     }
   }
 
-  /* ---------------- rythme et cadres ---------------- */
   {
     const all = [...document.querySelectorAll("body *")].filter((e) => !e.closest("svg, .mood-canvas, option, script, style") && visible(e));
     const px = (v) => Math.round(parseFloat(v) * 100) / 100 || 0;
     const kw = (e, prop) => { try { return String(e.computedStyleMap().get(prop)); } catch { return ""; } };
     const kidsOf = (e) => [...e.children].filter((k) => visible(k) && !["absolute", "fixed"].includes(styleOf(k).position));
-    // Une seule échelle d'espacement entre les blocs.
     const offGap = new Map();
     const note = (v, e) => { if (v > 0 && !CHARTE.spaces.includes(v) && !offGap.has(v)) offGap.set(v, e); };
     for (const e of all) {
@@ -437,11 +380,9 @@ function inspect(CHARTE) {
         const lefts = new Set(kids.map((k) => Math.round(k.getBoundingClientRect().left)));
         if (col && tops.size > 1) note(px(cs.rowGap), e);
         if (row && lefts.size > 1) note(px(cs.columnGap), e);
-        // Un espace n'a qu'un propriétaire : pas de marge d'enfant en plus du gap.
         if (px(cs.rowGap) > 0 && tops.size > 1 && lefts.size === 1) {
           for (const k of kids) {
             const mt = kw(k, "margin-top"), mb = kw(k, "margin-bottom");
-            // Un titre garde le droit d'ouvrir son groupe par plus d'air au-dessus.
             const titre = k.matches("h1, h2, h3, h4, legend, [role=heading]");
             if ((mt !== "auto" && px(mt) > 0 && k !== kids[0] && !titre) || (mb !== "auto" && px(mb) > 0 && k !== kids.at(-1))) {
               add("alignement", "marge-en-double", `${label(k)} ajoute une marge au gap de ${px(cs.rowGap)} px de ${label(e).slice(0, 40)}`);
@@ -456,7 +397,6 @@ function inspect(CHARTE) {
       }
     }
     for (const [v, e] of offGap) add("coherence", "espacement", `espacement de ${v} px hors échelle : ${label(e)}`);
-    // Un titre appartient à ce qui le suit.
     for (const h of all) {
       if (!h.matches("h1, h2, h3, h4")) continue;
       const sibs = kidsOf(h.parentElement);
@@ -467,7 +407,6 @@ function inspect(CHARTE) {
       const above = r.top - a.bottom, below = b.top - r.bottom;
       if (above < below - 1) add("alignement", "titre-detache", `${label(h)} : ${above.toFixed(0)} px au-dessus, ${below.toFixed(0)} px en dessous, le titre est plus près du bloc précédent`);
     }
-    // Pas de cadre dans un cadre.
     const card = (e) => {
       if (e.matches("button, a, input, select, textarea, summary, label, img, picture, td, th, tr, table, li, dialog, kbd, code, mark, span, small, b, strong") || e.closest("button, a, summary, label")) return false;
       const cs = styleOf(e), r = e.getBoundingClientRect();
@@ -485,7 +424,6 @@ function inspect(CHARTE) {
       seenCard.add(k);
       add("cadre", "cadre-imbrique", `${label(e).slice(0, 44)} : cadre posé dans le cadre ${label(p).slice(0, 44)}`);
     }
-    // Pas de grand bloc plein, sombre ou coloré : la couleur va à l'état et à l'action.
     for (const e of all) {
       if (e.matches("button, a, input, select, textarea, summary, img, picture, video, canvas") || e.closest("button, a, summary, .mood-canvas")) continue;
       const r = e.getBoundingClientRect();
@@ -496,12 +434,10 @@ function inspect(CHARTE) {
       const sat = Math.max(m[0], m[1], m[2]) - Math.min(m[0], m[1], m[2]);
       if (lum < 0.6 || sat > 60) add("coherence", "bloc-plein", `${label(e).slice(0, 44)} : grand bloc plein (${styleOf(e).backgroundColor})`);
     }
-    // Montants : chiffres de largeur fixe.
     const loose = texts.find((t) => inView(t.c) && /\d[,.]\d{2}\s*€/.test(t.el.textContent) && !/tabular-nums/.test(styleOf(t.el).fontVariantNumeric));
     if (loose) add("coherence", "chiffres", `montant sans chiffres tabulaires : ${label(loose.el)}`);
   }
 
-  /* ---------------- états (partie statique) ---------------- */
   for (const e of document.querySelectorAll("button:disabled, input:disabled, select:disabled")) {
     if (!visible(e)) continue;
     if (styleOf(e).cursor === "pointer") add("etats", "inactif", `${label(e)} est inactif mais garde le curseur de clic`);
@@ -509,7 +445,6 @@ function inspect(CHARTE) {
   return found;
 }
 
-/** Focus au clavier : chaque commande atteinte par Tab montre un contour. */
 async function focusCheck(page) {
   return page.evaluate(async () => {
     const out = [];
@@ -529,11 +464,9 @@ async function focusCheck(page) {
       })
       .slice(0, 80);
     const seen = new Set();
-    // Champ déjà actif à l'ouverture (autoFocus) : on part d'une page sans focus.
     document.activeElement?.blur?.();
     for (const e of list) {
       const before = snap(e);
-      // Le contour peut être porté par l'enveloppe (champ dans un cadre, case stylée).
       const wrap = e.closest("label, .field, .qty, .search, .password-field") ?? e.parentElement;
       const wrapBefore = wrap ? snap(wrap) : "";
       const sib = e.nextElementSibling;
@@ -552,7 +485,6 @@ async function focusCheck(page) {
   });
 }
 
-/** Survol : un bouton ou un lien de menu répond sous la souris (ordinateur). */
 async function hoverCheck(page) {
   const out = [];
   const handles = await page.$$("main button:not(:disabled), main a.button, main summary, .pro-nav a, .pro-nav button");
@@ -566,7 +498,6 @@ async function hoverCheck(page) {
       const hit = vis && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return { ok: vis && !!hit && (hit === e || e.contains(hit)), key: e.tagName + "." + e.className, sel: e.getAttribute("aria-pressed") === "true" || e.getAttribute("aria-current") || e.classList.contains("active") || e.classList.contains("primary") };
     }).catch(() => ({ ok: false }));
-    // Choix en cours ou bouton principal : son marquage ne doit pas céder au survol.
     if (!info.ok || info.sel || seen.has(info.key)) continue;
     seen.add(info.key);
     n++;
@@ -595,12 +526,10 @@ async function axeCheck(page) {
   return res.map(([id, help, n, where]) => ["accessibilite", id, `${help} — ${n} élément${n > 1 ? "s" : ""} : ${where}`]);
 }
 
-/* ------------------------------------------------------------------ */
 const browser = await chromium.launch();
 const base = { archi: args.base ?? "http://localhost:3001", admin: args.admin ?? "http://localhost:3000", public: args.public ?? args.base ?? "http://localhost:3001" };
 const roles = (args.roles ?? "archi,admin,public").split(",");
 
-// Fiche et devis de démonstration.
 let fiche = args.fiche, devis = args.devis;
 {
   const p = await browser.newPage();
@@ -666,7 +595,6 @@ async function runWidth(w) {
       push(await page.evaluate(inspect, CHARTE).catch((e) => [["cadre", "erreur-audit", String(e).slice(0, 200)]]));
     }
     if (!v.click) await page.evaluate(() => window.scrollTo(0, 0));
-    // Menu ouvert : les cibles qu'il recouvre ne comptent pas comme trop petites.
     push((await axeCheck(page).catch((e) => [["accessibilite", "erreur-audit", String(e).slice(0, 200)]])).filter((d) => !(v.click && d[1] === "target-size")));
     if (!v.click) {
       push(await focusCheck(page).catch((e) => [["etats", "erreur-audit", String(e).slice(0, 200)]]));
@@ -675,7 +603,6 @@ async function runWidth(w) {
   }
   await ctx.close();
 }
-// Deux largeurs à la fois : le serveur de démo n'en sert pas plus sans ralentir.
 for (let i = 0; i < WIDTHS.length; i += 2) await Promise.all(WIDTHS.slice(i, i + 2).map(runWidth));
 await browser.close();
 
@@ -686,12 +613,10 @@ for (const r of results) {
 }
 writeFileSync(`${out}/rapport.json`, JSON.stringify(results, null, 1));
 
-// Tableau : une ligne par vue, une colonne par largeur.
 const byView = new Map();
 for (const r of results) { if (!byView.has(r.vue)) byView.set(r.vue, new Map()); byView.get(r.vue).set(r.largeur, r.note); }
 console.log(`${"vue".padEnd(46)}${WIDTHS.map((w) => String(w).padStart(6)).join("")}`);
 for (const [vue, notes] of byView) console.log(`${vue.padEnd(46)}${WIDTHS.map((w) => String(notes.get(w) ?? "·").padStart(6)).join("")}`);
-// Défauts regroupés : le même défaut sur plusieurs vues ne s'écrit qu'une fois.
 const grouped = new Map();
 for (const r of results) for (const [cat, kind, msg] of r.defauts) {
   const k = `${cat}|${kind}|${msg}`;

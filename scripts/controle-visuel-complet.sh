@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# Contrôle visuel complet, tel qu'il tourne sur chaque PR (.github/workflows/controle-visuel.yml) :
-# base de démo aux noms longs, construction, deux serveurs de démo (architecte sur 3001,
-# Mikado Deco sur 3000), puis scripts/controle-visuel.mjs sur toutes les largeurs.
-#
-#   DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/mikado_controle bash scripts/controle-visuel-complet.sh
-#
-# La base doit être locale ou de test : le remplissage refuse toute autre adresse.
-# Le rapport est écrit dans controle-visuel.txt ; code de sortie 1 s'il reste un défaut.
 set -euo pipefail
 : "${DATABASE_URL:?DATABASE_URL doit viser une base Postgres locale ou de test}"
 export DATABASE_URL_UNPOOLED="${DATABASE_URL_UNPOOLED:-$DATABASE_URL}"

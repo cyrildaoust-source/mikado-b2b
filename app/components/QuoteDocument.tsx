@@ -40,10 +40,8 @@ export function QuoteDocument({
   logoSrc,
   layout = DOCUMENT_MODELS.commercial.defaults,
 }: {
-  /** Réglages du devis commercial (présentations PDF) ; par défaut, le PDF figé. */
   layout?: DocumentOptions;
   seller?: Seller;
-  /** Adresse du logo quand il n'est pas lu dans la révision (page en ligne). */
   logoSrc?: string;
   state: QuoteState;
   number: string;
@@ -52,8 +50,6 @@ export function QuoteDocument({
   issuedAt?: string | Date | null;
   calculation?: Calculation | null;
 }) {
-  // Le devis se lit dans la langue de son client (13/12/2026), à l'écran
-  // comme dans le PDF.
   const { t, money, shortDate, lang } = tools(raw.language ?? "fr");
   const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
   const milestone = (m: BillingMilestone) =>
@@ -69,8 +65,6 @@ export function QuoteDocument({
   const s = raw.schemaVersion === 1 ? raw : inClientLanguage(franchiseView(clientView(raw))),
     linePrices = layout.prices === "lines",
     showDiscount = !s.hideDiscounts && linePrices,
-    // Prix par produit : prix unitaire, remise, montant. Total par pièce : une
-    // colonne de montant pour les sous-totaux. Total seul : aucune colonne de prix.
     cols = linePrices ? (showDiscount ? 6 : 5) : layout.prices === "rooms" ? 4 : 3,
     subtotals = showsSubtotals(layout),
     roomAmounts = layout.prices !== "total",
@@ -96,7 +90,6 @@ export function QuoteDocument({
     roundingAdjustment = net - breakdown.total,
     taxLines = f.taxLines,
     schedule = f.complete ? billingMilestones(s) : [];
-  // « Belgique » plutôt que « BE » ; le code reste si le nom est inconnu.
   const countryName = (code: string) => {
     try {
       return (
@@ -118,12 +111,9 @@ export function QuoteDocument({
       .filter(Boolean)
       .join("\n");
   const sections = quoteSections(s),
-    // Les options rattachées se lisent sous leur produit ; le reste est une prestation.
     prestations = s.extras.filter(
       (e) => !s.groups.some((g) => g.id === e.parent),
     );
-  // Un produit sans alternative n'a rien à choisir : ni « Retenu » ni
-  // « Proposition de base » sous chaque ligne (parcours réel, 07/12/2026).
   const row = (
     i: Line,
     rep: string,
@@ -195,7 +185,6 @@ export function QuoteDocument({
       </>
       )}
     </tr>
-    {/* Lot : ses produits en sous-lignes grises, sans prix propre. */}
     {i.parts?.map((p) => (!selected && !showAll ? null :
       <tr key={p.id} className={`lot-part-row ${selected ? "retained" : "excluded"}`}>
         <td />
@@ -224,7 +213,6 @@ export function QuoteDocument({
           <p>{t("Offre d’aménagement professionnel")}</p>
         </div>
         <div>
-          {/* Le numéro ne se coupe pas aux tirets (« MD-2026- / 0002 », audit du 11/12/2026). */}
           <strong style={{ whiteSpace: "nowrap" }}>{number}</strong>
           <br />
           {issuedAt ? t("Révision {n}", { n: version }) : t("BROUILLON")}
@@ -236,8 +224,6 @@ export function QuoteDocument({
         <div>
           <h3>{t("CLIENT")}</h3>
           {s.client || s.contact || s.email ? (
-            // Le nom n'apparaît qu'une fois quand le client est un
-            // particulier (société = nom du contact).
             [s.client, s.contact, s.email]
               .map((v) => (v || "").trim())
               .filter((v, i, all) => v && all.indexOf(v) === i)
@@ -416,7 +402,6 @@ export function QuoteDocument({
           )}
           <h3>{t("REMARQUES")}</h3>
           <p className="preline">{s.note}</p>
-          {/* Les conditions de Mikado Deco ne valent pas pour l'offre d'un cabinet. */}
           {seller?.kind !== "firm" && (
             <>
               <h3>{t("CONDITIONS GÉNÉRALES DE VENTE")}</h3>

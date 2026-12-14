@@ -1,8 +1,5 @@
 
-/** Chromium local (Playwright) ou, sur Vercel, la version prévue pour les fonctions. */
 export async function launchBrowser() {
-  // Chargé à la demande : importé en tête, Playwright coûtait ~0,3 s à chaque
-  // démarrage de serveur, même pour une page sans PDF.
   const { chromium } = await import("playwright");
   if (process.env.VERCEL) {
     const { default: serverless } = await import("@sparticuz/chromium");
@@ -19,10 +16,6 @@ export async function launchBrowser() {
   });
 }
 
-/**
- * Contrôle du moteur PDF (audit, constat 83) : une page sans donnée, rendue
- * en PDF. Lève une erreur si Chromium ne démarre pas ou ne rend rien.
- */
 export async function pdfSelfCheck(launch = launchBrowser) {
   const browser = await launch();
   try {

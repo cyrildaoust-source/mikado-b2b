@@ -32,19 +32,13 @@ import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
 
-/** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
 export const meta = () => [
   { title: pageTitle() },
-  // Outil privé : aucune page n'a à apparaître dans un moteur de recherche.
   { name: "robots", content: "noindex, nofollow" },
 ];
 
-// L'outil pro (autonome ou démo) charge un seul fichier, ensemble.css, qui
-// réunit ses feuilles dans l'ordre ; l'app intégrée à l'admin Shopify garde
-// les anciennes.
-// document.css habille le devis (aperçu), le PDF l'embarque à part.
 const STYLES = {
   pro: [ensembleCss],
   admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss],
@@ -54,15 +48,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return {
     pro: isDemo() || isStandalone(),
     lang: await requestLang(request),
-    // Mesure de vitesse réelle : sur Vercel seulement (script servi par Vercel).
     insights: process.env.VERCEL === "1",
   };
 }
 
-/**
- * Langue de la page : celle d'une page qui impose la sienne (la proposition
- * d'un client, dans la langue choisie par le bureau), sinon celle du visiteur.
- */
 function usePageLang(): Lang {
   const root = useRouteLoaderData<typeof loader>("root");
   const matches = useMatches();
@@ -84,8 +73,6 @@ export default function App() {
   const lang = usePageLang();
   useEffect(() => {
     if (document.getElementById("polaris-script")) return;
-    // Outil pro : pas de composants Polaris, outil.css habille s-section et
-    // s-badge. Polaris reste chargé dans l'admin Shopify.
     if (pro) return;
     const script = document.createElement("script");
     script.id = "polaris-script";
@@ -111,9 +98,6 @@ export default function App() {
         {(pro ? STYLES.pro : STYLES.admin).map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
-        {/* Les deux graisses du texte courant partent avec la feuille de style,
-            sans attendre qu'elle soit lue : le texte s'affiche d'emblée dans
-            sa police. */}
         {pro &&
           [inter400, inter500].map((href) => (
             <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
@@ -132,11 +116,6 @@ export default function App() {
   );
 }
 
-/**
- * Erreur hors de /app (adresse inconnue, lien mal copié) : une page sobre en
- * français, aux couleurs de l'outil. Sans elle, le visiteur voyait la page
- * anglaise de React Router (« Unhandled Thrown Response! », audit 27/11).
- */
 export function ErrorBoundary() {
   const error = useRouteError();
   const status = isRouteErrorResponse(error) ? error.status : 500;

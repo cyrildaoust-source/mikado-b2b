@@ -50,7 +50,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
   const password = String(form.get("password") || ""),
     confirm = String(form.get("confirm") || "");
-  // Erreurs posées sous le champ concerné (Cyril, 13/12/2026).
   const problem = passwordProblem(password);
   if (problem) return { error: problem, field: "password" };
   if (password !== confirm)
@@ -60,8 +59,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
     };
   try {
     const userId = await acceptInvite(String(params.token), password);
-    // Premier accès d'un architecte : le questionnaire de pratique d'abord,
-    // qu'il peut remettre à plus tard (Cyril, 13/12/2026).
     const user = await db.user.findUnique({
       where: { id: userId },
       select: { id: true, role: true, house: true },

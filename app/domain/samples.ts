@@ -1,10 +1,3 @@
-/**
- * Échantillons suivis (feuille de route du 11/12/2026, chantier 6). La
- * sélection devient une demande enregistrée : l'architecte voit où elle en
- * est, Mikado Deco la prépare, la met à disposition au magasin ou l'envoie,
- * puis note le retour. Fonctions pures, sans base ni réseau.
- */
-
 export const SAMPLE_STATUSES = ["requested", "ready", "sent", "returned", "cancelled"] as const;
 export type SampleStatus = (typeof SAMPLE_STATUSES)[number];
 
@@ -24,14 +17,10 @@ export const DELIVERY_LABELS: Record<SampleDelivery, string> = {
   envoi: "À m'envoyer",
 };
 
-/** Finitions au plus par demande : la taille de la sélection. */
 export const SAMPLE_ITEMS_MAX = 30;
-/** Demandes au plus par compte et par jour. */
 export const SAMPLE_REQUESTS_PER_DAY = 10;
-/** Jours après la remise au-delà desquels un échantillon est « à rendre ». */
 export const SAMPLE_RETURN_DAYS = 30;
 
-/** Ce que Mikado Deco peut faire d'une demande dans chaque état. */
 const NEXT: Record<SampleStatus, SampleStatus[]> = {
   requested: ["ready", "sent", "cancelled"],
   ready: ["returned", "sent", "cancelled"],
@@ -52,10 +41,8 @@ export function isStatus(s: unknown): s is SampleStatus {
   return typeof s === "string" && (SAMPLE_STATUSES as readonly string[]).includes(s);
 }
 
-/** L'architecte peut retirer sa demande tant qu'elle n'est pas préparée. */
 export const canCancelOwn = (status: string) => status === "requested";
 
-/** Libellé d'action pour Mikado Deco. */
 export const ACTION_LABELS: Record<SampleStatus, string> = {
   requested: "",
   ready: "Prête au magasin",
@@ -77,7 +64,6 @@ export type SampleItemInput = {
 const text = (v: unknown, max: number) =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 
-/** Photo gardée seulement si elle vient de Shopify (comme partout dans l'outil). */
 const safeImage = (v: unknown) => {
   const s = text(v, 600);
   try {
@@ -88,10 +74,6 @@ const safeImage = (v: unknown) => {
   }
 };
 
-/**
- * Finitions envoyées par la page Sélection (JSON), relues champ par champ.
- * Les doublons de variante sont retirés ; au plus SAMPLE_ITEMS_MAX.
- */
 export function parseSampleItems(raw: unknown): SampleItemInput[] {
   let list: unknown;
   try {
@@ -124,7 +106,6 @@ export function parseSampleItems(raw: unknown): SampleItemInput[] {
   return out;
 }
 
-/** Date « à recevoir avant le » (AAAA-MM-JJ), à midi UTC ; null si vide ou passée. */
 export function parseNeededBy(raw: unknown, now = new Date()): Date | null {
   const s = text(raw, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
@@ -139,7 +120,6 @@ export function parseDelivery(raw: unknown): SampleDelivery {
   return raw === "envoi" ? "envoi" : "magasin";
 }
 
-/** Échantillons remis depuis plus de 30 jours et pas encore rendus. */
 export function isOverdue(
   r: { status: string; readyAt: Date | string | null; sentAt: Date | string | null },
   now = new Date(),
@@ -151,5 +131,4 @@ export function isOverdue(
   return days > SAMPLE_RETURN_DAYS;
 }
 
-/** Numéro lisible d'une demande : « ECH-0042 ». */
 export const sampleNumber = (id: number) => `ECH-${String(id).padStart(4, "0")}`;

@@ -10,9 +10,6 @@ import {
 } from "../services/delivery-issues.server";
 import { readIssue, readIssueUpdate } from "../domain/delivery-issue";
 
-// Problème à la livraison (14/12/2026) : l'architecte signale depuis le devis,
-// Mikado Deco répond. Route de ressource : photo en GET, actions en POST.
-
 /** Photo réduite dans le navigateur ; la requête reste sous la limite de Vercel. */
 const MAX_REQUEST = 4_400_000;
 
@@ -44,7 +41,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const form = await request.formData();
   try {
     if (form.get("intent") === "update") {
-      // Le suivi est posé par Mikado Deco seul.
       if (isExternal(c)) throw new Response("Réservé à Mikado Pro", { status: 403 });
       const read = readIssueUpdate(form);
       if ("error" in read) return { error: read.error };

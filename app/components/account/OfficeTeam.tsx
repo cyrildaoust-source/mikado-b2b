@@ -13,11 +13,6 @@ const day = (iso: string) =>
     timeZone: "Europe/Brussels",
   });
 
-/**
- * Équipe du bureau (Cyril, 03/12/2026) : les collègues au même numéro
- * d'entreprise partagent la fiche, le logo et le statut. La personne qui a
- * créé le bureau les invite ; une autre structure vient par le parrainage.
- */
 export function OfficeTeamCard({
   team,
   house = false,
@@ -25,15 +20,12 @@ export function OfficeTeamCard({
   busy,
 }: {
   team: OfficeTeam;
-  /** Compte Mikado Studio : l'équipe partage déjà tous ses devis. */
   house?: boolean;
   editable: boolean;
   busy: boolean;
 }) {
   const { t } = useT();
   const check = useVerification();
-  // Rien à inviter : toute la boutique voit, modifie et signe déjà les devis
-  // des autres (Cyril, 07/12/2026).
   if (house)
     return (
       <section className="list-card office-team" aria-labelledby="office-team-title">
@@ -84,7 +76,6 @@ export function OfficeTeamCard({
             {editable && !m.owner && m.active && (
               <Form method="post" className="office-actions">
                 <input type="hidden" name="colleague" value={m.id} />
-                {/* Constat 03 : préparer sans envoyer, commander ni contresigner. */}
                 <button
                   name="intent"
                   value={m.canCommit ? "commit-off" : "commit-on"}

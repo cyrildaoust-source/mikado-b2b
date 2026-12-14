@@ -3,10 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { collisions, bareLayoutClasses, jsxClasses } from "../scripts/collisions-css.mjs";
 
-// Classes de mise en page partagées volontairement par plusieurs écrans
-// (boutons, cartes du catalogue, pages de connexion…), relevées le 06/12/2026.
-// Une classe nouvelle ne s'ajoute ici que si elle doit vraiment avoir la même
-// mise en page partout ; sinon, la renommer (préfixe du composant).
 const known: string[] = JSON.parse(
   readFileSync(new URL("./css-collisions.baseline.json", import.meta.url), "utf8"),
 );

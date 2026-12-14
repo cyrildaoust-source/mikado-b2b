@@ -61,7 +61,6 @@ test("commission : à venir jusqu'au paiement, acquise une fois payée, dans les
   );
   assert.deepEqual(totalsOf(lines), { earned: 1000, pending: 2000, volume: 150000 });
   assert.deepEqual(commissionLines([sale("2026-02-01T10:00:00Z", "signed")], null), []);
-  // Facturée mais pas payée : à venir.
   assert.deepEqual(
     commissionLines([sale("2026-03-01T10:00:00Z", "invoiced", 50000, false)], from).map(
       (l) => l.state,
@@ -93,26 +92,22 @@ test("relevé : rien deux fois, avoir après coup en négatif, payé après la d
   });
   const at = (lines: ReturnType<typeof commissionLines>) => lines.map((l) => ({ ...l, filleulId: 9 }));
   const until = new Date("2026-12-31T22:59:59Z");
-  // Premier relevé : seule la facture payée avant la date entre.
   const first = statementLines(
     at(commissionLines([sale(1, "2026-04-01T12:00:00Z"), sale(2, "2027-01-05T12:00:00Z"), sale(3, null)], from)),
     new Map(),
     until,
   );
   assert.deepEqual(first.map((l) => [l.decisionId, l.commission]), [[1, 2000]]);
-  // Relevé suivant, rien de neuf : vide.
   assert.deepEqual(
     statementLines(at(commissionLines([sale(1, "2026-04-01T12:00:00Z")], from)), new Map([[1, 2000]]), until),
     [],
   );
-  // Avoir de 400 € après le premier relevé : ligne négative de 8 €.
   assert.deepEqual(
     statementLines(at(commissionLines([sale(1, "2026-04-01T12:00:00Z", 40000)], from)), new Map([[1, 2000]]), until).map(
       (l) => [l.decisionId, l.commission, l.merchandise],
     ),
     [[1, -800, 60000]],
   );
-  // Avoir total : toute la commission revient.
   assert.deepEqual(
     statementLines(at(commissionLines([sale(1, "2026-04-01T12:00:00Z", 100000)], from)), new Map([[1, 2000]]), until).map(
       (l) => l.commission,

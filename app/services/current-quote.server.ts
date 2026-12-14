@@ -8,8 +8,6 @@ import {
   upgradeQuote,
 } from "../domain/quote";
 
-// Devis ouvert en dernier : la fiche produit l'affiche à côté pour y ajouter
-// une variante (dans une pièce, en alternative ou en option).
 const cookie = createCookie("mikado_devis", {
   httpOnly: true,
   sameSite: "lax",
@@ -18,8 +16,6 @@ const cookie = createCookie("mikado_devis", {
   maxAge: 60 * 60 * 24 * 30,
 });
 
-// « Fermer » se retient aussi : sans cela le dernier brouillon se rouvrirait
-// tout seul à la visite suivante.
 const CLOSED = "ferme";
 
 export async function rememberQuote(id: number | null) {
@@ -32,12 +28,6 @@ export async function currentQuoteId(request: Request) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-/**
- * Devis ouvert à côté du catalogue. Sans choix retenu (première visite, cookie
- * expiré, devis envoyé depuis), le brouillon modifié en dernier s'ouvre : le
- * bouton + et le glisser-déposer restent ainsi toujours disponibles. Un devis
- * fermé à la main reste fermé.
- */
 export async function currentQuotePanel(
   request: Request,
   shop: string,
@@ -63,7 +53,6 @@ export async function currentQuotePanel(
   return recent ? quotePanel(shop, recent.id, owner) : null;
 }
 
-/** Résumé du devis ouvert, s'il est encore modifiable par cette personne. */
 export async function quotePanel(
   shop: string,
   id: number | null,
@@ -84,7 +73,6 @@ export async function quotePanel(
     select: { id: true, number: true, title: true, state: true },
   });
   if (!q) return null;
-  // Constat 70 : un devis illisible n'est plus le « devis ouvert ».
   const parsed = readState(q.state);
   if (!parsed) return null;
   const s = parsed.schemaVersion === 1 ? upgradeQuote(parsed) : parsed;
@@ -107,7 +95,6 @@ export async function quotePanel(
         };
       }),
     })),
-    // Prestations hors produits ; les options sont comptées sous leur produit.
     options: s.extras.filter(
       (e) => !e.deliveryFee && !s.groups.some((g) => g.id === e.parent),
     ).length,

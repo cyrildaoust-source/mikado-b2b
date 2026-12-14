@@ -1,14 +1,3 @@
-/**
- * Traduction (13/12/2026) : passe les textes français d'un composant par t()
- * et tx(), et ajoute `const { t, tx } = useT();` au composant qui les affiche.
- *
- *   npx tsx scripts/i18n-codemod.ts [--write] fichier.tsx…
- *
- * Sans --write : liste ce qui serait changé. Ne touche que le JSX : texte des
- * balises, attributs lisibles (title, aria-label, placeholder, alt, label…),
- * chaînes rendues dans {…}. Les textes construits ailleurs (messages d'erreur,
- * constantes) restent à reprendre à la main.
- */
 import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
@@ -40,7 +29,6 @@ const ATTRS = new Set([
   "empty",
 ]);
 const LETTERS = /\p{L}{2,}/u;
-/** Balises qui restent dans la phrase ; toute autre coupe la phrase en deux. */
 const INLINE = new Set(["a", "Link", "strong", "b", "em", "i", "span", "small", "abbr", "time", "mark", "u", "sup", "sub", "q"]);
 
 type Edit = { start: number; end: number; text: string };
@@ -104,7 +92,6 @@ export function transform(file: string, src: string) {
     return applyEdits(src.slice(start, end), start, inner);
   };
 
-  // Chaîne (ou gabarit) → appel t(...). Null si rien à traduire.
   const callFor = (e: ts.Expression): { text: string; key: string } | null => {
     if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) {
       if (!LETTERS.test(e.text)) return null;
@@ -131,7 +118,6 @@ export function transform(file: string, src: string) {
     }
     return null;
   };
-  // Expression rendue : chaînes des branches d'un ?: ou d'un && traduites.
   const wrapLeaves = (e: ts.Expression, host: ts.Node): boolean => {
     if (ts.isParenthesizedExpression(e)) return wrapLeaves(e.expression, host);
     if (ts.isConditionalExpression(e)) {
@@ -158,7 +144,6 @@ export function transform(file: string, src: string) {
 
   const children = (node: ts.JsxElement | ts.JsxFragment) => {
     const kids = node.children.filter((c) => !(ts.isJsxText(c) && c.containsOnlyTriviaWhiteSpaces));
-    // Suites coupées par les commentaires {/* */}.
     const runs: ts.JsxChild[][] = [[]];
     for (const c of kids) {
       const tag =
@@ -210,7 +195,6 @@ export function transform(file: string, src: string) {
           vars.push(name === exprText ? name : `${name}: ${exprText}`);
         }
       }
-      // Bornes sans les blancs du bord : la mise en ligne du code reste.
       const first = run[0],
         last = run[run.length - 1];
       const start = ts.isJsxText(first)
@@ -221,12 +205,10 @@ export function transform(file: string, src: string) {
         : last.getEnd();
       const key = tpl.trim();
       if (!LETTERS.test(key.replace(/\{\w+\}/g, ""))) continue;
-      // Espace sans retour à la ligne au bord (« <b>x</b> suite ») : gardée hors de l'appel.
       const lead = /^[ \t]+/.test(tpl) ? " " : "";
       const trail = /[ \t]+$/.test(tpl) ? " " : "";
       const call = vars.length ? `tx(${q(key)}, { ${vars.join(", ")} })` : `t(${q(key)})`;
       if (!mark(node, vars.length ? "tx" : "t")) continue;
-      // Les autres modifications de la suite sont déjà reprises par take().
       edits = edits.filter((e) => !(e.start >= start && e.end <= end));
       edits.push({
         start,
@@ -252,10 +234,8 @@ export function transform(file: string, src: string) {
       return;
     }
     if (ts.isJsxExpression(node) && node.expression && node.parent && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))) {
-      // Rendu seul dans la balise : {cond ? "a" : "b"}.
       const e = node.expression;
       if (ts.isStringLiteral(e) && !LETTERS.test(e.text)) return;
-      // Constante de texte rendue seule ({SIGNUP_LEAD}) : t(SIGNUP_LEAD).
       if (ts.isIdentifier(e) && /^[A-Z][A-Z0-9_]+$/.test(e.text) && e.text !== "APP_NAME") {
         if (!mark(node, "t")) return;
         edits.push({ start: e.getStart(), end: e.getEnd(), text: `t(${e.text})` });
@@ -286,7 +266,6 @@ export function transform(file: string, src: string) {
   }
   if (!edits.length) return { out: src, keys, orphans, changed: false };
 
-  // Hook en tête de chaque composant concerné.
   const declared = (fn: ts.Node, id: string) => {
     let found = false;
     const walk = (n: ts.Node) => {
@@ -329,7 +308,6 @@ export function transform(file: string, src: string) {
       edits.push({ start: b.getEnd(), end: b.getEnd(), text: `;\n}` });
     }
   }
-  // Imports.
   const imports = sf.statements.filter(ts.isImportDeclaration);
   const lastImport = imports[imports.length - 1];
   const at = lastImport ? lastImport.getEnd() : 0;

@@ -49,7 +49,6 @@ export async function action({ request }: ActionFunctionArgs) {
     throw e;
   }
   if (response) return response;
-  // Ralentit les essais répétés sans révéler si l'e-mail existe.
   await new Promise((r) => setTimeout(r, 800));
   return { error: "E-mail ou mot de passe incorrect." };
 }
@@ -59,7 +58,6 @@ export default function Connexion() {
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const { t } = useT();
-  // Refus : les deux champs se secouent brièvement, à chaque essai.
   const fields = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (result?.error) secouer(fields.current);

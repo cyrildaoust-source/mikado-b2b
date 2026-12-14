@@ -14,12 +14,6 @@ import {
   type PhotoItem,
 } from "../../domain/moodboard";
 
-/*
- * Rendu d'une planche, le même à l'écran, dans le PDF et dans l'image HD.
- * Styles en ligne : l'export n'a pas la feuille de l'outil. Les tailles de
- * texte sont en cqw (pour cent de la largeur de la planche), la planche peut
- * donc s'afficher à toute largeur.
- */
 export function BoardView({
   board,
   resolve,
@@ -30,9 +24,7 @@ export function BoardView({
   font = "Inter, -apple-system, 'Segoe UI', Arial, sans-serif",
 }: {
   board: Board;
-  /** Adresse affichable d'une photo (upload:… vers l'adresse du serveur). */
   resolve: (src: string, item: BoardItem) => string;
-  /** Écran : enveloppe chaque élément (sélection, glisser). */
   renderItem?: (item: BoardItem, content: ReactNode, style: CSSProperties) => ReactNode;
   className?: string;
   style?: CSSProperties;
@@ -205,10 +197,6 @@ function ItemContent({
   );
 }
 
-/**
- * Photo recadrée : l'image entière, posée plus grande que le cadre qui n'en
- * montre que la partie gardée. La photo d'origine n'est pas modifiée.
- */
 function CroppedImage({ item, src, alt }: { item: PhotoItem | MaterialItem; src: string; alt: string }) {
   const c = visibleCrop(item.crop, frameRatio(item), sourceRatio(item));
   const b = cropBox(c);
