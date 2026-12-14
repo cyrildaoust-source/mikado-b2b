@@ -3,8 +3,11 @@
  * sans exécuter le script : un petit analyseur d'expressions JavaScript
  * (objets, tableaux, chaînes, nombres, littéraux, paramètres) suffit.
  */
+import { z } from "zod";
 
-type Value = unknown;
+export type NuxtValue = string | number | boolean | null | undefined | NuxtValue[] | NuxtObject;
+export type NuxtObject = { [key: string]: NuxtValue };
+type Value = NuxtValue;
 
 class Parser {
   i = 0;
@@ -72,14 +75,14 @@ class Parser {
       this.eat("(");
       const n = this.value();
       this.eat(")");
-      return Array.from({ length: Number(n) || 0 });
+      return Array.from({ length: Number(n) || 0 }, (): Value => undefined);
     }
     return this.scope.get(id);
   }
 
-  object(): Record<string, Value> {
+  object() {
     this.eat("{");
-    const o: Record<string, Value> = {};
+    const o: NuxtObject = {};
     while (!this.peek("}")) {
       this.ws();
       const c = this.s[this.i];
@@ -105,7 +108,7 @@ class Parser {
 }
 
 /** État Nuxt 2 de la page, ou null s'il est absent ou illisible. */
-export function nuxt2State(html: string): Record<string, unknown> | null {
+export function nuxt2State(html: string): NuxtObject | null {
   const start = html.indexOf("window.__NUXT__=(function(");
   if (start < 0) return null;
   try {
@@ -136,8 +139,19 @@ export function nuxt2State(html: string): Record<string, unknown> | null {
     const body = new Parser(html, scope);
     body.i = ret + "return ".length;
     const v = body.value();
-    return v && typeof v === "object" ? (v as Record<string, unknown>) : null;
+    return nuxtObject(v);
   } catch {
     return null;
   }
+}
+
+const nuxtTextSchema = z.string();
+
+export function nuxtText(v: NuxtValue): string | null {
+  const parsed = nuxtTextSchema.safeParse(v);
+  return parsed.success ? parsed.data : null;
+}
+
+export function nuxtObject(v: NuxtValue): NuxtObject | null {
+  return v instanceof Object && !Array.isArray(v) ? v : null;
 }

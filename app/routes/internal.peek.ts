@@ -1,24 +1,27 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { requireInternal } from "../services/internal.server";
-import { nuxt2State } from "../domain/nuxt2";
+import { nuxt2State, nuxtObject, nuxtText, type NuxtValue } from "../domain/nuxt2";
 
 /*
  * Lecture d'une page publique d'éditeur pour préparer un import de coloris.
  * Hôtes fixes, chemin seul, aucune écriture : renvoie le statut, les images,
  * quelques liens et le début de la page.
  */
-const SITES: Record<string, string> = {
-  pierrefrey: "https://www.pierrefrey.com",
-  designersguild: "https://www.designersguild.com",
-  elitis: "https://www.elitis.fr",
-  elitisapi: "https://backoffice.elitis.fr",
-};
+const SITES = new Map([
+  ["pierrefrey", "https://www.pierrefrey.com"],
+  ["designersguild", "https://www.designersguild.com"],
+  ["elitis", "https://www.elitis.fr"],
+  ["elitisapi", "https://backoffice.elitis.fr"],
+]);
+
+type PeekHit = { path: string; value: NuxtValue };
+type NuxtReport = { parsed: boolean; top: NuxtValue; count: number; hits: PeekHit[] };
 
 export async function loader({ request }: LoaderFunctionArgs) {
   await requireInternal(request);
   const url = new URL(request.url);
   const headers = { "Cache-Control": "no-store" };
-  const base = SITES[url.searchParams.get("site") || ""];
+  const base = SITES.get(url.searchParams.get("site") || "");
   const path = url.searchParams.get("path") || "/";
   if (!base || !/^\/[\w\-./%?=&]*$/.test(path) || path.includes("//")) {
     return Response.json({ error: "Site ou chemin invalide." }, { status: 400, headers });
@@ -34,7 +37,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const links = [...new Set([...text.matchAll(/href="([^"#]+)"/g)].map((m) => m[1]))];
     const find = url.searchParams.get("find");
     const code = url.searchParams.get("code");
-    let nuxt: unknown = undefined;
+    let nuxt: NuxtReport | undefined = undefined;
     if (url.searchParams.get("nuxt")) {
       // Motif court, sans groupe ni répétition ouverte (* +) : aucune forme
       // à retour arrière explosif comme (a|aa)*$ ne passe (audit du 12/12/2026).
@@ -42,20 +45,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
         return Response.json({ error: "Motif refusé." }, { status: 400, headers });
       const state = nuxt2State(text);
       const pattern = new RegExp(code || "^[A-Z]{1,4}_\\d+_\\d+$");
-      const hits: unknown[] = [];
+      const hits: PeekHit[] = [];
       let count = 0;
-      const seen = new Set<unknown>();
-      const walk = (v: unknown, path: string) => {
-        if (!v || typeof v !== "object" || seen.has(v)) return;
+      const seen = new Set<NuxtValue>();
+      const walk = (v: NuxtValue, path: string) => {
+        if (!(v instanceof Object) || seen.has(v)) return;
         seen.add(v);
-        const o = v as Record<string, unknown>;
-        if (typeof o.code === "string" && pattern.test(o.code)) {
+        const o = nuxtObject(v);
+        const code = o ? nuxtText(o.code) : null;
+        if (o && code !== null && pattern.test(code)) {
           count++;
           if (hits.length < 4) hits.push({ path, value: preview(o, 3) });
         }
-        for (const [k, child] of Object.entries(o)) walk(child, `${path}.${k}`);
+        const entries = Array.isArray(v) ? v.map((x, i) => [String(i), x] as const) : Object.entries(v);
+        for (const [k, child] of entries) walk(child, `${path}.${k}`);
       };
-      walk(state, "$");
+      walk(state ?? undefined, "$");
       nuxt = { parsed: !!state, top: state ? preview(state, 2) : null, count, hits };
     }
     const at = find ? text.indexOf(find) : -1;
@@ -81,11 +86,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 /** Aperçu tronqué d'une valeur, pour voir la forme des données. */
-function preview(v: unknown, depth: number): unknown {
+function preview(v: NuxtValue, depth: number): NuxtValue {
   if (Array.isArray(v)) return depth <= 0 ? `[${v.length}]` : [v.length, ...v.slice(0, 2).map((x) => preview(x, depth - 1))];
-  if (v && typeof v === "object") {
-    if (depth <= 0) return `{${Object.keys(v).slice(0, 12).join(",")}}`;
-    return Object.fromEntries(Object.entries(v).slice(0, 40).map(([k, x]) => [k, preview(x, depth - 1)]));
+  const object = nuxtObject(v);
+  if (object) {
+    if (depth <= 0) return `{${Object.keys(object).slice(0, 12).join(",")}}`;
+    return Object.fromEntries(Object.entries(object).slice(0, 40).map(([k, x]) => [k, preview(x, depth - 1)]));
   }
-  return typeof v === "string" && v.length > 200 ? v.slice(0, 200) + "…" : v;
+  const text = nuxtText(v);
+  return text !== null && text.length > 200 ? text.slice(0, 200) + "…" : v;
 }
