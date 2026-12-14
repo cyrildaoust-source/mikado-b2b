@@ -126,8 +126,10 @@ button.product-photo-open > img {
   padding: 0;
 }
 
-/* Menus et listes : invisibles le temps d'être placés (useMenus). */
-:is(.action-menu, .brand-picker, .organiser-menu)[open]
+/* Menus et listes : invisibles le temps d'être placés, une fois useMenus en
+   route (classe posée par lui ; sans script, ils s'affichent comme avant). */
+html.menus-places
+  :is(.action-menu, .brand-picker, .organiser-menu)[open]
   > div:not(.menu-placed) {
   visibility: hidden;
 }
@@ -142,8 +144,8 @@ button.product-photo-open > img {
      donne ; le choix s'abrège s'il est plus long. */
 .brand-picker > summary > .picker-label {
   display: inline-grid;
+  flex: 1 1 auto;
   min-width: 0;
-  max-width: 100%;
 }
 .brand-picker > summary > .picker-label > span {
   grid-area: 1 / 1;
@@ -152,6 +154,7 @@ button.product-photo-open > img {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Le choix ne donne pas sa largeur à la liste : il prend celle qu'elle a. */
 .brand-picker > summary > .picker-label > span:first-child {
   width: 0;
   min-width: 100%;
@@ -159,14 +162,32 @@ button.product-photo-open > img {
 .brand-picker > summary > .picker-label > .picker-label-ghost {
   visibility: hidden;
 }
-.catalogue-reset.is-empty {
-  visibility: hidden;
+/* Grand écran : de la place pour un choix long (« Tables basses et tables
+   d'appoint ») sans abréger ; le libellé entier reste au survol. */
+@media (min-width: 1181px) {
+  .catalogue .catalogue-filters .brand-picker {
+    min-width: 248px;
+  }
+  .catalogue .catalogue-filters .brand-picker > summary {
+    width: 100%;
+  }
 }
 .catalogue-filters .catalogue-reset {
   display: none;
 }
+/* Placé après le menu des prix (les règles « titre + prix » restent vraies),
+   affiché avant lui. */
 .catalogue-head > .catalogue-head-reset {
+  order: 1;
   margin: 0 8px 0 auto;
+}
+.catalogue-head > .price-view:has(+ .catalogue-head-reset) {
+  order: 2;
+  margin-left: 0;
+}
+.pane-reset.is-empty,
+.catalogue-reset.is-empty {
+  visibility: hidden;
 }
 @media (max-width: 700px) {
   .catalogue-head > .catalogue-head-reset {
@@ -176,9 +197,12 @@ button.product-photo-open > img {
     display: inline-flex;
     order: 99;
   }
+  /* Téléphone : le bouton reste visible, désactivé, à sa place. */
   .catalogue .catalogue-filters .catalogue-reset.is-empty {
     visibility: visible;
     opacity: 0.45;
-    pointer-events: none;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
   }
 }

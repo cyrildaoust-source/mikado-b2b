@@ -417,7 +417,10 @@ export function CatalogueBrowser({
             apply(form);
           }}
         />
-        {families.length > 1 && (
+        {/* Comme au catalogue : une marque choisie, les catégories restent
+            et « Tout effacer » a sa place gardée ; cocher un filtre ne
+            déplace pas les autres (Cyril, 14/12/2026). */}
+        {(families.length > 1 || (vendors.length > 0 && families.length > 0) || types.length > 0) && (
           <Picker
             key={`f-${vendors.join("|")}-${types.join("|")}`}
             name="famille"
@@ -433,11 +436,14 @@ export function CatalogueBrowser({
             onChange={(form) => apply(form)}
           />
         )}
-        {filtered && (
-          <button type="button" className="text-button" onClick={clear}>
-            {tt("Tout effacer")}
-          </button>
-        )}
+        <button
+          type="button"
+          className={filtered ? "text-button pane-reset" : "text-button pane-reset is-empty"}
+          onClick={clear}
+          disabled={!filtered}
+        >
+          {tt("Tout effacer")}
+        </button>
       </form>
       <div className="pane-scroll">
         {data?.error && (

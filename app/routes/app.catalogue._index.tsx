@@ -36,6 +36,7 @@ import { sized, widths } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
+import { stickyBarBottom } from "../lib/barre";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
@@ -359,7 +360,11 @@ export default function Catalogue() {
     // ramène plus en haut (Cyril, 14/12/2026). Filtres sortis de l'écran par
     // le haut : on revient au début des nouveaux résultats.
     timer.current = setTimeout(
-      () => submit(form, { replace: true, preventScrollReset: form.getBoundingClientRect().top >= 0 }),
+      () =>
+        submit(form, {
+          replace: true,
+          preventScrollReset: form.getBoundingClientRect().top >= stickyBarBottom(),
+        }),
       delay,
     );
   };
@@ -373,9 +378,9 @@ export default function Catalogue() {
         {tt("Tout effacer")}
       </Link>
     ) : (
-      <span className={`${className} is-empty`} aria-hidden="true">
+      <button type="button" className={`${className} is-empty`} disabled>
         {tt("Tout effacer")}
-      </span>
+      </button>
     );
   const query = (apres?: string) => {
     const p = new URLSearchParams();
@@ -481,8 +486,8 @@ export default function Catalogue() {
     <main className="workspace catalogue">
       <header className="catalogue-head">
         <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
-        {reset("catalogue-reset catalogue-head-reset")}
         <PriceViewMenu />
+        {reset("catalogue-reset catalogue-head-reset")}
       </header>
       {/* Rayons : tout, le mobilier, les luminaires, les objets (Cyril, 11/12/2026)
           et les pièces détachées, à part (Cyril, 10/12/2026). Ils vivent ici, pas

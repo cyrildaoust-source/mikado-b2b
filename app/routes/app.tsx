@@ -36,6 +36,7 @@ import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { stickyBarBottom } from "../lib/barre";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -77,6 +78,8 @@ export default function App() {
     menuIcons,
   } = useLoaderData<typeof loader>();
   useActivity(track);
+  // Menus de l'outil pro, aussi en mode présentation (sans barre de menu).
+  useMenus(!embedded);
   // Éditeur (mood board) : la page prend toute la place à côté du menu,
   // sans pied de page.
   const editor = useMatches().some(
@@ -416,7 +419,8 @@ function ProNav({
   // de suite à la bonne largeur, sans se resserrer après le chargement.
   const [collapsed, setCollapsed] = useState(menuIcons);
   const remember = (next: boolean) => {
-    document.cookie = `mikado-menu=${next ? "icones" : "ouvert"}; path=/; max-age=31536000; samesite=lax`;
+    const secure = location.protocol === "https:" ? "; secure" : "";
+    document.cookie = `mikado-menu=${next ? "icones" : "ouvert"}; path=/; max-age=31536000; samesite=lax${secure}`;
   };
   useEffect(() => {
     // Ancien réglage gardé dans le navigateur : repris une fois, en témoin.
@@ -506,7 +510,6 @@ function ProNav({
     links?.querySelector<HTMLElement>("a, button")?.focus();
     return () => hidden.forEach((el) => el.removeAttribute("inert"));
   }, [open]);
-  useMenus();
   const ahead = useNavPrefetch();
   const account = demo ? t("Mode local · catalogue fictif") : user?.name;
   return (
@@ -795,8 +798,9 @@ function ProNav({
 
 /** Menus déroulants (details) : un seul ouvert à la fois, fermés par Échap
  * (le focus revient sur le menu) ou par un clic en dehors. */
-function useMenus() {
+function useMenus(enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return;
     const menus = () =>
       document.querySelectorAll<HTMLDetailsElement>(
         "details.action-menu[open], details.brand-picker[open], details.organiser-menu[open]",
@@ -831,11 +835,7 @@ function useMenus() {
       // Bornes : l'écran, ou le volet qui défile et rognerait le menu
       // (catalogue à côté du devis).
       // En haut, la barre collée de la tablette et du téléphone compte aussi.
-      const bar = document.querySelector<HTMLElement>(".pro-nav");
-      const barBottom =
-        bar && /sticky|fixed/.test(getComputedStyle(bar).position) && bar.offsetWidth >= window.innerWidth / 2
-          ? bar.getBoundingClientRect().bottom
-          : 0;
+      const barBottom = stickyBarBottom();
       let left = 8,
         right = window.innerWidth - 8,
         top = Math.max(8, barBottom + 8),
@@ -873,12 +873,17 @@ function useMenus() {
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("toggle", onToggle, true);
+    // Panneaux cachés le temps d'être placés : seulement une fois ce script
+    // en route (sans lui, ou avant lui, ils s'affichent comme avant).
+    document.documentElement.classList.add("menus-places");
+    menus().forEach((d) => onToggle({ target: d } as unknown as Event));
     return () => {
+      document.documentElement.classList.remove("menus-places");
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("toggle", onToggle, true);
     };
-  }, []);
+  }, [enabled]);
 }
 export function ErrorBoundary() {
   const error = useRouteError();
@@ -896,6 +901,7 @@ export function ErrorBoundary() {
  * elle peut s'afficher, et deux chemins ramènent au travail. */
 function ErrorPage({ error }: { error: unknown }) {
   const app = useRouteLoaderData<typeof loader>("routes/app");
+  useMenus(!!app && !app.embedded);
   const { t } = useT();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const track = !!app?.track;

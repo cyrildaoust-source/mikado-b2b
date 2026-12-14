@@ -64,7 +64,7 @@ export function Picker({
           search.current?.focus({ preventScroll: true });
       }}
     >
-      <summary>
+      <summary title={label}>
         {/* Le libellé « Toutes les marques », invisible sous le choix, garde
             la largeur de la liste : choisir une marque ne déplace pas les
             filtres voisins (14/12/2026). */}

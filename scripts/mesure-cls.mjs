@@ -24,8 +24,10 @@
 //                - liste déroulante native : ouverte, refermée, puis une autre valeur
 //                  choisie et remise : rien ne bouge ;
 //                - volet dépliant (« Client et conditions »…) : il s'ouvre dans la
-//                  page et la pousse, c'est son rôle ; il est mesuré mais ne compte
-//                  pas comme un défaut.
+//                  page et la pousse, c'est son rôle ; il est mesuré et affiché (·),
+//                  mais ne compte pas comme un défaut.
+//   sans-js      une liste ouverte avant le chargement du script reste visible
+//   menu-reduit  menu réduit aux icônes (témoin) : rien ne bouge au chargement
 // Code de sortie 1 s'il reste un défaut.
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -45,7 +47,9 @@ const out = args.sortie ?? "/tmp/cls";
 mkdirSync(out, { recursive: true });
 const WIDTHS = (args.largeurs ?? "390,820,1440").split(",").map(Number);
 const SEUIL = 0.01;
-const MAX_COMMANDES = 8;
+// Commandes distinctes mesurées par page (les doublons, comme les « Organiser »
+// de chaque ligne du devis, ne comptent qu'une fois).
+const MAX_COMMANDES = 16;
 
 const PAGES = [
   "/app",
@@ -204,7 +208,7 @@ async function measureMenu(page, h) {
   await page.waitForTimeout(450);
   const grow = (await docHeight(page)) - doc0;
   const pop = await h.evaluate((e) => {
-    const p = e.parentElement.querySelector(":scope > div");
+    const p = e.parentElement.querySelector(":scope > :not(summary)");
     if (!p) return null;
     const r = p.getBoundingClientRect();
     const bar = document.querySelector(".pro-nav");
@@ -238,11 +242,27 @@ async function measureMenu(page, h) {
   );
   let scroll = 0;
   const el = box.asElement();
+  // Les voisins de la liste (autres filtres, recherche, « Tout effacer ») :
+  // ni déplacés, ni élargis, ni apparus, ni disparus. Le navigateur ne compte
+  // pas un changement de largeur sur place ; on le relève ici.
+  const boxes = () =>
+    h.evaluate((e) =>
+      [...e.parentElement.parentElement.children]
+        .filter((c) => c !== e.parentElement)
+        .map((c) => {
+          const r = c.getBoundingClientRect();
+          return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`;
+        })
+        .join(" "),
+    );
   if (el && (await el.isVisible())) {
     const y1 = await scrollY(page);
+    const before = await boxes();
     await el.check({ timeout: 2000 }).catch(() => null);
     await settle(page, 600);
     scroll = (await scrollY(page)) - y1;
+    const after = await boxes().catch(() => before);
+    if (after !== before) unusable ||= "filtres voisins déplacés";
   } else {
     await h.click({ timeout: 2000 }).catch(() => page.keyboard.press("Escape"));
     await page.waitForTimeout(450);
@@ -384,6 +404,7 @@ for (const w of WIDTHS) {
     if (raw.includes("moodboard") || raw.includes("carnet")) continue;
     await open(raw);
     let measured = 0;
+    const seen = new Set();
     for (let i = 0; measured < MAX_COMMANDES; i++) {
       const here = new URL(page.url());
       if (here.pathname + here.search !== fill(raw)) await open(raw);
@@ -408,6 +429,8 @@ for (const w of WIDTHS) {
         MENU,
       );
       const volet = tag === "summary" && !menu;
+      if (seen.has(tag + label)) continue;
+      seen.add(tag + label);
       let r;
       try {
         r =
@@ -435,12 +458,58 @@ for (const w of WIDTHS) {
   }
   await ctx.close();
 }
+// 4. Sans script (ou avant qu'il soit chargé) : une liste ouverte se voit.
+{
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page
+    .goto(base + "/app/catalogue", { waitUntil: "load" })
+    .catch(() => null);
+  const s = page.locator(".brand-picker > summary").first();
+  if (await s.count()) {
+    await s.click();
+    const shown = await page.evaluate(() => {
+      const p = document.querySelector(".brand-picker[open] > :not(summary)");
+      return !!p && getComputedStyle(p).visibility === "visible";
+    });
+    note({
+      w: 1440,
+      kind: "sans-js",
+      what: "/app/catalogue · liste ouverte avant le script",
+      cls: 0,
+      unusable: shown ? "" : "liste ouverte invisible",
+      top: [],
+    });
+  }
+  await ctx.close();
+}
+// 5. Menu réduit aux icônes (témoin) : la page arrive à la bonne largeur.
+{
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  await ctx.addCookies([{ name: "mikado-menu", value: "icones", url: base }]);
+  await ctx.addInitScript(INIT);
+  const page = await ctx.newPage();
+  for (const raw of ["/app", "/app/catalogue"]) {
+    await page.goto(base + raw, { waitUntil: "load" }).catch(() => null);
+    await settle(page, 1200);
+    const s = await take(page);
+    note({ w: 1440, kind: "menu-reduit", what: raw, cls: sum(s), top: top(s) });
+  }
+  await ctx.close();
+}
 await browser.close();
 writeFileSync(`${out}/cls.json`, JSON.stringify(rows, null, 2));
 const bad = rows.filter((r) => defects(r).length);
 const total = (k) =>
   rows.filter((r) => r.kind === k && !r.volet).reduce((a, r) => a + r.cls, 0);
 console.log(
-  `\n${rows.length} mesures, ${bad.length} défauts, ${rows.filter((r) => r.volet).length} volets dépliants mis à part. Somme chargement ${total("chargement").toFixed(3)}, navigation ${total("navigation").toFixed(3)}, commandes ${total("commande").toFixed(3)}.`,
+  `\n${rows.length} mesures, ${bad.length} défauts, ${rows.filter((r) => r.volet).length} volets dépliants mis à part (sauts ${rows
+    .filter((r) => r.volet)
+    .reduce((a, r) => a + r.cls, 0)
+    .toFixed(
+      3,
+    )}, attendus). Somme chargement ${total("chargement").toFixed(3)}, navigation ${total("navigation").toFixed(3)}, commandes ${total("commande").toFixed(3)}.`,
 );
 process.exit(bad.length ? 1 : 0);
