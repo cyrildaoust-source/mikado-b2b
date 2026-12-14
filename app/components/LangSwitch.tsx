@@ -33,8 +33,10 @@ export function LangSwitch({
           value={l}
           lang={l}
           aria-pressed={l === lang}
-          title={LANG_NAMES[l]}
-          aria-label={LANG_NAMES[l]}
+          title={full ? undefined : LANG_NAMES[l]}
+          // Le nom accessible commence par le texte visible (WCAG 2.5.3) :
+          // « FR (Français) », ou le nom complet quand il est affiché.
+          aria-label={full ? undefined : `${LANG_SHORT[l]} (${LANG_NAMES[l]})`}
         >
           {full ? LANG_NAMES[l] : LANG_SHORT[l]}
         </button>

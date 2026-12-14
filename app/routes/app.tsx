@@ -16,7 +16,7 @@ import {
   useRouteError,
   useRouteLoaderData,
 } from "react-router";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
@@ -35,7 +35,6 @@ import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
-import { LangSwitch } from "../components/LangSwitch";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -139,7 +138,9 @@ function PresentationBar() {
 }
 
 /** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
- * application. Le détail est dans « Mon compte ». */
+ * application. Le détail est dans « Mon compte ». La langue se choisit dans
+ * « Mon compte » ; l'équipe travaille en français (audit du 14/12/2026,
+ * constat 14). */
 function ProFooter({ vat }: { vat: string }) {
   const { t } = useT();
   return (
@@ -153,7 +154,6 @@ function ProFooter({ vat }: { vat: string }) {
       <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
         {t("Conditions de vente")}
       </a>
-      <LangSwitch />
     </footer>
   );
 }
@@ -245,8 +245,11 @@ function AccountMenu({
     </>
   );
   const cls = `account-link${active ? " active" : ""}`;
+  // Équipe (constat 10) : les réglages et la bascule vers le compte
+  // architecte sont dans ce menu, démonstration comprise.
+  const team = user.role === "admin";
   // Démonstration : pas de déconnexion, la pastille mène au compte.
-  if (demo)
+  if (demo && !team)
     return (
       <div className="account-menu account-static">
         {account ? (
@@ -280,10 +283,13 @@ function AccountMenu({
       >
         <div className="account-menu-links">
           {account && <Link to="/app/compte">{t("Mon compte")}</Link>}
-          <SwitchView user={user} />
-          <Form method="post" action="/deconnexion">
-            <button>{t("Se déconnecter")}</button>
-          </Form>
+          {team && <Link to="/app/reglages">Réglages</Link>}
+          {!demo && <SwitchView user={user} />}
+          {!demo && (
+            <Form method="post" action="/deconnexion">
+              <button>{t("Se déconnecter")}</button>
+            </Form>
+          )}
         </div>
       </div>
     </details>
@@ -386,6 +392,138 @@ function useNavPrefetch() {
         ? createPortal(<PrefetchPageLinks page={page} />, document.head)
         : null,
   };
+}
+
+/** Icônes du menu, tracées sur 16 × 16. */
+const ICON = {
+  today: (
+    <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
+  ),
+  projects: (
+    <>
+      <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
+      <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
+    </>
+  ),
+  architects: (
+    <>
+      <circle cx="6" cy="5.5" r="2.5" />
+      <path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6" />
+    </>
+  ),
+  showroom: (
+    <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
+  ),
+  catalogue: (
+    <>
+      <rect x="2" y="2" width="5" height="5" rx="1" />
+      <rect x="9" y="2" width="5" height="5" rx="1" />
+      <rect x="2" y="9" width="5" height="5" rx="1" />
+      <rect x="9" y="9" width="5" height="5" rx="1" />
+    </>
+  ),
+};
+
+/**
+ * Menu de l'équipe (audit du 14/12/2026, constat 10, option A) : cinq
+ * entrées. Les sous-pages d'une entrée s'affichent quand on est dans sa
+ * section. Carnets, Sélection et Pièces détachées restent au compte
+ * architecte ; les réglages sont dans le menu du compte.
+ */
+function AdminLinks({
+  within,
+  here,
+}: {
+  within: (...roots: string[]) => boolean;
+  /** Page ouverte, ou visée pendant son chargement. */
+  here: string;
+}) {
+  const sections: {
+    to: string;
+    label: string;
+    icon: ReactNode;
+    /** Pages de l'entrée elle-même. */
+    own: string[];
+    end?: boolean;
+    sub: { to: string; label: string; own: string[] }[];
+  }[] = [
+    { to: "/app", label: "Aujourd'hui", icon: ICON.today, own: [], end: true, sub: [] },
+    {
+      to: "/app/devis",
+      label: "Projets",
+      icon: ICON.projects,
+      own: ["/app/devis", "/app/quotes"],
+      sub: [
+        { to: "/app/a-facturer", label: "À facturer", own: ["/app/a-facturer"] },
+        { to: "/app/commandes", label: "Commandes", own: ["/app/commandes"] },
+      ],
+    },
+    {
+      to: "/app/utilisateurs",
+      label: "Architectes",
+      icon: ICON.architects,
+      own: ["/app/utilisateurs"],
+      sub: [
+        { to: "/app/parrainage", label: "Parrainage", own: ["/app/parrainage"] },
+        { to: "/app/activite", label: "Activité", own: ["/app/activite"] },
+      ],
+    },
+    {
+      to: "/app/echantillons",
+      label: "Showroom",
+      icon: ICON.showroom,
+      own: ["/app/echantillons"],
+      sub: SHOWROOM_ENABLED
+        ? [{ to: "/app/showroom", label: "Visites", own: ["/app/showroom"] }]
+        : [],
+    },
+    {
+      to: "/app/catalogue",
+      label: "Catalogue",
+      icon: ICON.catalogue,
+      own: ["/app/catalogue", "/app/selection"],
+      sub: [
+        { to: "/app/marques", label: "Marques", own: ["/app/marques"] },
+        { to: "/app/matieres", label: "Matières", own: ["/app/matieres"] },
+      ],
+    },
+  ];
+  return (
+    <>
+      {sections.map((s) => {
+        const self = s.end ? here === s.to : within(...s.own);
+        const inside = self || s.sub.some((x) => within(...x.own));
+        return (
+          <Fragment key={s.to}>
+            <NavLink
+              to={s.to}
+              end={s.end}
+              title={s.label}
+              className={() => (self ? "active" : inside ? "parent-active" : undefined)}
+            >
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                {s.icon}
+              </svg>
+              <span className="nav-label">{s.label}</span>
+            </NavLink>
+            {inside && s.sub.length > 0 && (
+              <NavSub aria-label={s.label}>
+                {s.sub.map((x) => (
+                  <NavLink
+                    key={x.to}
+                    to={x.to}
+                    className={() => (within(...x.own) ? "active" : undefined)}
+                  >
+                    {x.label}
+                  </NavLink>
+                ))}
+              </NavSub>
+            )}
+          </Fragment>
+        );
+      })}
+    </>
+  );
 }
 
 function ProNav({
@@ -536,139 +674,90 @@ function ProNav({
         </button>
       )}
       <div className="pro-nav-links" id="pro-nav-links">
-        <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
-          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
-          </svg>
-          <span className="nav-label">{t("Accueil")}</span>
-        </NavLink>
-        <NavLink
-          to="/app/devis"
-          title={admin ? t("Devis") : t("Mes devis")}
-          className={() => (within("/app/devis", "/app/quotes") ? "active" : undefined)}
-        >
-          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
-            <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
-          </svg>
-          <span className="nav-label">{admin ? t("Devis") : t("Mes devis")}</span>
-        </NavLink>
-        {/* Carnets libres (Cyril, 10/12/2026) : des notes prises à la volée,
-            rattachées à un projet plus tard, ou jamais. */}
-        {canQuote && (
+        {admin ? (
+          <AdminLinks within={within} here={here} />
+        ) : (
+          <>
+          <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
+            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
+            </svg>
+            <span className="nav-label">{t("Accueil")}</span>
+          </NavLink>
           <NavLink
-            to="/app/carnets"
-            title={t("Carnets")}
-            className={() => (within("/app/carnets") ? "active" : undefined)}
+            to="/app/devis"
+            title={admin ? t("Devis") : t("Mes devis")}
+            className={() => (within("/app/devis", "/app/quotes") ? "active" : undefined)}
           >
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3.5 1.5h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8z" />
-              <path d="M3.5 1.5v13M2 4.5h3M2 8h3M2 11.5h3M7 5h3.5" />
+              <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
+              <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
             </svg>
-            <span className="nav-label">{t("Carnets")}</span>
+            <span className="nav-label">{admin ? t("Devis") : t("Mes devis")}</span>
           </NavLink>
-        )}
-        {/* Visite au showroom d'Uccle depuis un devis (11/12/2026). */}
-        {canQuote && SHOWROOM_ENABLED && (
-          <NavLink to="/app/showroom" title={t("Showroom")} className={() => (within("/app/showroom") ? "active" : undefined)}>
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
-            </svg>
-            <span className="nav-label">{t("Showroom")}</span>
-          </NavLink>
-        )}
-        {admin && (
-          <>
+          {/* Carnets libres (Cyril, 10/12/2026) : des notes prises à la volée,
+              rattachées à un projet plus tard, ou jamais. */}
+          {canQuote && (
             <NavLink
-              to="/app/commandes"
-              title={t("Commandes")}
+              to="/app/carnets"
+              title={t("Carnets")}
+              className={() => (within("/app/carnets") ? "active" : undefined)}
+            >
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3.5 1.5h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8z" />
+                <path d="M3.5 1.5v13M2 4.5h3M2 8h3M2 11.5h3M7 5h3.5" />
+              </svg>
+              <span className="nav-label">{t("Carnets")}</span>
+            </NavLink>
+          )}
+          {/* Visite au showroom d'Uccle depuis un devis (11/12/2026). */}
+          {canQuote && SHOWROOM_ENABLED && (
+            <NavLink to="/app/showroom" title={t("Showroom")} className={() => (within("/app/showroom") ? "active" : undefined)}>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
+              </svg>
+              <span className="nav-label">{t("Showroom")}</span>
+            </NavLink>
+          )}
+          {/* Le compte Mikado Deco retrouve le catalogue, en consultation
+              (Cyril, 13/12/2026). */}
+          {(canQuote || admin) && (
+            <NavLink
+              to="/app/catalogue"
+              title={t("Catalogue")}
               className={() =>
-                within("/app/commandes")
+                within("/app/catalogue") && !inShelf
                   ? "active"
-                  : within("/app/a-facturer")
+                  : inShelf || within("/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))
                     ? "parent-active"
                     : undefined
               }
             >
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z" />
-                <path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7" />
+                <rect x="2" y="2" width="5" height="5" rx="1" />
+                <rect x="9" y="2" width="5" height="5" rx="1" />
+                <rect x="2" y="9" width="5" height="5" rx="1" />
+                <rect x="9" y="9" width="5" height="5" rx="1" />
               </svg>
-              <span className="nav-label">{t("Commandes")}</span>
+              <span className="nav-label">{t("Catalogue")}</span>
             </NavLink>
-            {within("/app/commandes", "/app/a-facturer") && (
-              <NavSub aria-label={t("Commandes")}>
-                <NavLink to="/app/a-facturer" className={() => (within("/app/a-facturer") ? "active" : undefined)}>{t("À facturer")}</NavLink>
-              </NavSub>
-            )}
-          </>
-        )}
-        {/* Le compte Mikado Deco retrouve le catalogue, en consultation
-            (Cyril, 13/12/2026). */}
-        {(canQuote || admin) && (
-          <NavLink
-            to="/app/catalogue"
-            title={t("Catalogue")}
-            className={() =>
-              within("/app/catalogue") && !inShelf
-                ? "active"
-                : inShelf || within("/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))
-                  ? "parent-active"
-                  : undefined
-            }
-          >
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="2" width="5" height="5" rx="1" />
-              <rect x="9" y="2" width="5" height="5" rx="1" />
-              <rect x="2" y="9" width="5" height="5" rx="1" />
-              <rect x="9" y="9" width="5" height="5" rx="1" />
-            </svg>
-            <span className="nav-label">{t("Catalogue")}</span>
-          </NavLink>
-        )}
-        {user && (within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))) && (
-          <NavSub aria-label={t("Catalogue")}>
-            {/* Ordre voulu par Cyril (11/12/2026) : Marques, Sélection, puis les
-                pièces détachées plus bas. Mobilier, Luminaires et Objets sont des
-                onglets du catalogue ; « En stock » est une case de ses filtres. */}
-            <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>{t("Marques")}</NavLink>
-            {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>{t("Sélection")}</NavLink>}
-            {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>{t("Échantillons")}</NavLink>}
-            {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>{t("Matières")}</NavLink>}
-            {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
-          </NavSub>
-        )}
-        {admin && (
-          <>
-            <span className="nav-section">{t("Gestion")}</span>
-            <NavLink to="/app/echantillons" title={t("Échantillons")} className={() => (within("/app/echantillons") ? "active" : undefined)}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="2" y="5" width="8" height="9" rx="1" />
-                <path d="M5 5V2.5h9V12h-4" />
-              </svg>
-              <span className="nav-label">{t("Échantillons")}</span>
-            </NavLink>
-            {SHOWROOM_ENABLED && (
-              <NavLink to="/app/showroom" title={t("Visites")} className={() => (within("/app/showroom") ? "active" : undefined)}>
-                <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
-                </svg>
-                <span className="nav-label">{t("Visites")}</span>
-              </NavLink>
-            )}
-            <NavLink to="/app/activite" title={t("Activité")} className={() => (within("/app/activite") ? "active" : undefined)}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />
-              </svg>
-              <span className="nav-label">{t("Activité")}</span>
-            </NavLink>
-            <NavLink to="/app/utilisateurs" title={t("Accès")} className={() => (within("/app/utilisateurs") ? "active" : undefined)}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="6" cy="5.5" r="2.5" />
-                <path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6" />
-              </svg>
-              <span className="nav-label">{t("Accès")}</span>
-            </NavLink>
+          )}
+          {user && (within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))) && (
+            <NavSub aria-label={t("Catalogue")}>
+              {/* Ordre voulu par Cyril (11/12/2026) : Marques, Sélection, puis les
+                  pièces détachées plus bas. Mobilier, Luminaires et Objets sont des
+                  onglets du catalogue ; « En stock » est une case de ses filtres. */}
+              <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>{t("Marques")}</NavLink>
+              {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>{t("Sélection")}</NavLink>}
+              {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>{t("Échantillons")}</NavLink>}
+              {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>{t("Matières")}</NavLink>}
+              {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
+            </NavSub>
+          )}
+          {/* Le parrainage quitte « Mon compte » pour sa propre entrée (Cyril,
+              09/12/2026), sur tous les comptes architectes, comptes de la
+              boutique compris (Cyril, 10/12/2026). */}
+          {user && !admin && (
             <NavLink to="/app/parrainage" title={tt("Parrainage")} className={() => (within("/app/parrainage") ? "active" : undefined)}>
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="2" y="6" width="12" height="8" rx="1" />
@@ -676,49 +765,39 @@ function ProNav({
               </svg>
               <span className="nav-label">{tt("Parrainage")}</span>
             </NavLink>
-          </>
-        )}
-        {/* Le parrainage quitte « Mon compte » pour sa propre entrée (Cyril,
-            09/12/2026), sur tous les comptes architectes, comptes de la
-            boutique compris (Cyril, 10/12/2026). */}
-        {user && !admin && (
-          <NavLink to="/app/parrainage" title={tt("Parrainage")} className={() => (within("/app/parrainage") ? "active" : undefined)}>
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="6" width="12" height="8" rx="1" />
-              <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
-            </svg>
-            <span className="nav-label">{tt("Parrainage")}</span>
-          </NavLink>
-        )}
-        {user && !admin && (
-          <>
-            <NavLink
-              to="/app/compte"
-              title={t("Mon compte")}
-              className={() =>
-                within("/app/compte", "/app/cabinet", "/app/pratique") ? "nav-account active" : "nav-account"
-              }
-            >
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="8" cy="5.5" r="2.75" />
-                <path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75" />
-              </svg>
-              <span className="nav-label">{t("Mon compte")}</span>
-            </NavLink>
-            {within("/app/compte", "/app/cabinet", "/app/pratique") && (
-              <NavSub aria-label={t("Mon compte")}>
-                <NavLink to="/app/compte" end className={() => (within("/app/compte") ? "active" : undefined)}>
-                  {t("Profil")}
-                </NavLink>
-                <NavLink to="/app/cabinet" className={() => (within("/app/cabinet") ? "active" : undefined)}>{t("Mon bureau")}</NavLink>
-                <NavLink to="/app/pratique" className={() => (within("/app/pratique") ? "active" : undefined)}>{t("Ma pratique")}</NavLink>
-              </NavSub>
-            )}
+          )}
+          {user && !admin && (
+            <>
+              <NavLink
+                to="/app/compte"
+                title={t("Mon compte")}
+                className={() =>
+                  within("/app/compte", "/app/cabinet", "/app/pratique") ? "nav-account active" : "nav-account"
+                }
+              >
+                <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="8" cy="5.5" r="2.75" />
+                  <path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75" />
+                </svg>
+                <span className="nav-label">{t("Mon compte")}</span>
+              </NavLink>
+              {within("/app/compte", "/app/cabinet", "/app/pratique") && (
+                <NavSub aria-label={t("Mon compte")}>
+                  <NavLink to="/app/compte" end className={() => (within("/app/compte") ? "active" : undefined)}>
+                    {t("Profil")}
+                  </NavLink>
+                  <NavLink to="/app/cabinet" className={() => (within("/app/cabinet") ? "active" : undefined)}>{t("Mon bureau")}</NavLink>
+                  <NavLink to="/app/pratique" className={() => (within("/app/pratique") ? "active" : undefined)}>{t("Ma pratique")}</NavLink>
+                </NavSub>
+              )}
+            </>
+          )}
           </>
         )}
         {open && (
           <div className="pro-nav-account">
             <span className="muted">{account}</span>
+            {admin && <Link to="/app/reglages">Réglages</Link>}
             {!demo && <SwitchView user={user} />}
             {!demo && (
               <Form method="post" action="/deconnexion">
