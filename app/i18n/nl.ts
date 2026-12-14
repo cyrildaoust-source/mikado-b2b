@@ -3918,4 +3918,8 @@ export const nl: Record<string, string> = {
     "De aanvraag is niet verzonden. Probeer het zo meteen opnieuw.",
   "Demander les fichiers 3D":
     "3D-bestanden aanvragen",
+  "Ouvrir dans pCon":
+    "Openen in pCon",
+  "Catalogue {vendor} dans pCon.catalog : modèles configurables, téléchargeables avec un compte pCon gratuit. Cherchez « {title} ».":
+    "Catalogus van {vendor} in pCon.catalog: configureerbare modellen, te downloaden met een gratis pCon-account. Zoek op ‘{title}’.",
 };

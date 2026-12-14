@@ -689,7 +689,7 @@ export default function Product() {
             </div>
           )}
           {product.models3d && (
-            <Models3dBlock models={product.models3d} title={product.title} />
+            <Models3dBlock models={product.models3d} title={product.title} productId={product.numericId} />
           )}
           {product.description && (
             <div className="product-description">

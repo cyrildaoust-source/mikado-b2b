@@ -1,5 +1,5 @@
 import { useFetcher } from "react-router";
-import { ACCESS_NOTE, MODEL_REQUEST_FORMATS, type Models3d, type Models3dRequestError } from "../../domain/models3d";
+import { ACCESS_NOTE, MODEL_REQUEST_FORMATS, pconLink, type Models3d, type Models3dRequestError } from "../../domain/models3d";
 import { useT } from "../../i18n/react";
 
 /** Demande des fichiers 3D à Mikado Deco : formats cochés et mot facultatif. */
@@ -50,8 +50,9 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
   );
 }
 
-/** « Modèles 3D » de la fiche : fichiers du produit, page de la marque ou bibliothèque. */
-export function Models3dBlock({ models, title }: { models: Models3d; title: string }) {
+/** « Modèles 3D » de la fiche : fichiers du produit, page de la marque ou bibliothèque,
+ * et le catalogue pCon de la marque quand elle en a un. */
+export function Models3dBlock({ models, title, productId }: { models: Models3d; title: string; productId: string }) {
   const { t, tx } = useT();
   const link = { target: "_blank", rel: "noreferrer noopener" } as const;
   return (
@@ -99,6 +100,16 @@ export function Models3dBlock({ models, title }: { models: Models3d; title: stri
             </p>
           )}
         </div>
+      )}
+      {models.pcon && (
+        <p className="models-pcon">
+          <a className="button" href={pconLink(models.pcon.vendor, productId)} {...link}>
+            {t("Ouvrir dans pCon")}
+          </a>
+          <span className="muted">
+            {tx("Catalogue {vendor} dans pCon.catalog : modèles configurables, téléchargeables avec un compte pCon gratuit. Cherchez « {title} ».", { vendor: models.pcon.vendor, title })}
+          </span>
+        </p>
       )}
     </section>
   );

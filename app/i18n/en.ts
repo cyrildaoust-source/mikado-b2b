@@ -3918,4 +3918,8 @@ export const en: Record<string, string> = {
     "The request was not sent. Try again in a moment.",
   "Demander les fichiers 3D":
     "Request the 3D files",
+  "Ouvrir dans pCon":
+    "Open in pCon",
+  "Catalogue {vendor} dans pCon.catalog : modèles configurables, téléchargeables avec un compte pCon gratuit. Cherchez « {title} ».":
+    "{vendor} catalogue in pCon.catalog: configurable models, downloadable with a free pCon account. Search for “{title}”.",
 };

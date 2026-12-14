@@ -7,21 +7,23 @@ import { pageTitle } from "../domain/brand";
 import { adminJournal } from "../services/journal.server";
 import { JOURNAL_DAYS } from "../domain/journal";
 import { Journal } from "../components/activity/Journal";
+import { models3dUsage } from "../services/models3d-usage.server";
 
 export const meta = () => [{ title: pageTitle("Activité") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  const [overview, journal] = await Promise.all([
+  const [overview, journal, models3d] = await Promise.all([
     activityOverview(c.shop),
     adminJournal(c.shop),
+    models3dUsage(c.shop, WINDOW_DAYS),
   ]);
-  return { ...overview, journal: journal.entries };
+  return { ...overview, journal: journal.entries, models3d };
 }
 
 export default function Activity() {
-  const { rows, funnel: steps, totals, journal } = useLoaderData<typeof loader>();
+  const { rows, funnel: steps, totals, journal, models3d } = useLoaderData<typeof loader>();
   const active = rows.filter((r) => r.active);
   const retired = rows.filter((r) => !r.active);
   return (
@@ -111,6 +113,38 @@ export default function Activity() {
             );
           })}
         </ol>
+      </section>
+
+      <section className="list-card dash-section" aria-labelledby="act-models">
+        <div className="dash-section-head">
+          <h2 id="act-models">Modèles 3D</h2>
+          <p className="muted">
+            Ouvertures du bouton « Ouvrir dans pCon » et demandes de fichiers
+            3D, ces {WINDOW_DAYS} derniers jours. Ces chiffres diront si une
+            licence pCon reliée au devis vaut la peine.
+          </p>
+        </div>
+        <div className="dash-stats activity-stats">
+          <div className="dash-stat">
+            <span>Ouvertures pCon</span>
+            <strong>{models3d.pconOpens}</strong>
+            <small>
+              par {models3d.pconArchitects} architecte
+              {models3d.pconArchitects > 1 ? "s" : ""}
+            </small>
+          </div>
+          <div className="dash-stat">
+            <span>Demandes de fichiers</span>
+            <strong>{models3d.requests}</strong>
+            <small>envoyées à la boutique</small>
+          </div>
+        </div>
+        {models3d.pconByVendor.length > 0 && (
+          <p className="dash-note">
+            Par marque :{" "}
+            {models3d.pconByVendor.map((v) => `${v.vendor} (${v.opens})`).join(", ")}
+          </p>
+        )}
       </section>
 
       <section className="list-card dash-section" aria-labelledby="act-people">

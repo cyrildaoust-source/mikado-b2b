@@ -26,6 +26,8 @@ export type Models3d = {
   library?: BrandLibrary & { vendor: string };
   /** Fichiers sur demande : Mikado Deco les télécharge chez la marque et les envoie. */
   onRequest?: { vendor: string };
+  /** Catalogue de la marque dans pCon.catalog, ouvert par le bouton « Ouvrir dans pCon ». */
+  pcon?: { vendor: string };
 };
 
 export const MODELS_3D_KEY = { namespace: "custom", key: "models_3d" } as const;
@@ -83,13 +85,9 @@ export const BRAND_LIBRARIES: Record<string, BrandLibrary> = {
     access: "dealer_login",
     formats: ["DWG", "SKP"],
   },
-  // Relevées le 14/12/2026 : Fermob ne publie ses modèles que dans pCon.catalog ;
-  // Serax renvoie ses architectes vers son portail média (serax.com, page architectes).
-  Fermob: {
-    url: "https://catalogs.pcon-solutions.com/#/brands/o-0fb1d3ee3154478693c79bdb6330ce05",
-    access: "free_account",
-    formats: ["pCon"],
-  },
+  // Relevée le 14/12/2026 : Serax renvoie ses architectes vers son portail média
+  // (serax.com, page architectes). Fermob ne publie ses modèles que dans pCon.catalog :
+  // le bouton « Ouvrir dans pCon » (PCON_CATALOGS) en tient lieu.
   Serax: {
     url: "https://media.serax.com/",
     access: "public",
@@ -173,11 +171,22 @@ export function parseModelRequestFormats(raw: unknown): string[] {
   return [...new Set(values.filter((v): v is string => typeof v === "string" && known.has(v)))];
 }
 
-/** Modèles 3D d'une fiche : ses fichiers, sinon sa page marque, sinon la bibliothèque. */
+/** Modèles 3D d'une fiche : ses fichiers, sinon sa page marque, sinon la bibliothèque.
+ * Le bouton pCon s'ajoute à tout cela quand la marque a un catalogue pCon. */
 export function productModels3d(
   fields: RawMetafield[],
   vendor: string,
   libraries: Record<string, BrandLibrary> = BRAND_LIBRARIES,
+): Models3d | null {
+  const models = ownOrLibrary(fields, vendor, libraries);
+  if (!PCON_CATALOGS[vendor]) return models;
+  return { ...(models ?? { files: [] }), pcon: { vendor } };
+}
+
+function ownOrLibrary(
+  fields: RawMetafield[],
+  vendor: string,
+  libraries: Record<string, BrandLibrary>,
 ): Models3d | null {
   const field = fields.find(
     (m) => m.namespace === MODELS_3D_KEY.namespace && m.key === MODELS_3D_KEY.key,
@@ -191,6 +200,43 @@ export function productModels3d(
     ? { files: [], library: { ...library, vendor }, onRequest: { vendor } }
     : { files: [], library: { ...library, vendor } };
 }
+
+/**
+ * Catalogues pCon.catalog des marques (Cyril, 14/12/2026 : bouton « Ouvrir dans pCon »,
+ * clics comptés pour décider plus tard d'une licence). Pages relevées le 14/12/2026
+ * depuis le plan du site catalogs.pcon-solutions.com, titre de page vérifié pour
+ * chacune. Le catalogue demande un compte pCon gratuit pour télécharger.
+ */
+export const PCON_CATALOGS: Record<string, string> = {
+  "&Tradition": "https://catalogs.pcon-solutions.com/welcome/o-3c84353540d54ee3bb6efeb9a2379faf",
+  Artemide: "https://catalogs.pcon-solutions.com/welcome/o-d513a81ead6043f7b06821a19d6a2948",
+  "Audo Copenhagen": "https://catalogs.pcon-solutions.com/welcome/o-4c0501ca34944253af766639ab57c41d",
+  Blomus: "https://catalogs.pcon-solutions.com/welcome/o-48878a88be1f4a3a84d11c80a7ea17ec",
+  Ethnicraft: "https://catalogs.pcon-solutions.com/welcome/o-35da22110b4c484b840444367be476ed",
+  "Ferm Living": "https://catalogs.pcon-solutions.com/welcome/o-2dc798435d1d443387aa17dfc22206d3",
+  Fermob: "https://catalogs.pcon-solutions.com/welcome/o-0fb1d3ee3154478693c79bdb6330ce05",
+  "Fritz Hansen": "https://catalogs.pcon-solutions.com/welcome/o-0db97123784b47988b007061d8ab3767",
+  HAY: "https://catalogs.pcon-solutions.com/welcome/o-bf8afd9d7e964496a53c67145c0c5c5e",
+  Knoll: "https://catalogs.pcon-solutions.com/welcome/o-1478e27c7f444a40a1b7dc1a41ccfbd7",
+  "Linie Design": "https://catalogs.pcon-solutions.com/welcome/o-1175260515a5401fb4f0e8097f5192c7",
+  "Louis Poulsen": "https://catalogs.pcon-solutions.com/welcome/o-b1385c4b412c418fb187c98fa07f4b90",
+  Magis: "https://catalogs.pcon-solutions.com/welcome/o-410a4964d1b64ee2aff0210f78821c1d",
+  "Martinelli Luce": "https://catalogs.pcon-solutions.com/welcome/o-3a0a656316db44778f38ed791fe1bdfc",
+  Muuto: "https://catalogs.pcon-solutions.com/welcome/o-fbe5785081e14adc8a168b277e7e9dfc",
+  "Normann Copenhagen": "https://catalogs.pcon-solutions.com/welcome/o-dfcd558c53954f32a6b991bc6fd03389",
+  Softline: "https://catalogs.pcon-solutions.com/welcome/o-5a7027f8ec2144d1be11252619031048",
+  Tiptoe: "https://catalogs.pcon-solutions.com/welcome/o-ec11d537332e40f1b8105db2da202e12",
+  Treku: "https://catalogs.pcon-solutions.com/welcome/o-34e1419eff144c2dbd1d63111a384e50",
+  Verpan: "https://catalogs.pcon-solutions.com/welcome/o-c43868df8d3a48599adedd7f5790ed7d",
+  Vitra: "https://catalogs.pcon-solutions.com/welcome/o-9f334a824c894c49b7af641aeb102614",
+};
+
+/** Adresse pCon d'une marque, ou "" si elle n'en a pas. */
+export const pconCatalogUrl = (vendor: string) => PCON_CATALOGS[vendor] ?? "";
+
+/** Lien interne qui compte le clic puis ouvre pCon (route app.pcon.$vendor). */
+export const pconLink = (vendor: string, productId: string) =>
+  `/app/pcon/${encodeURIComponent(vendor)}?p=${encodeURIComponent(productId)}`;
 
 export const ACCESS_NOTE: Record<ModelAccess, string> = {
   public: "Téléchargement libre sur le site de la marque.",
