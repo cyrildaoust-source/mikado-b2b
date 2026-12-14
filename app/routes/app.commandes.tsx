@@ -5,6 +5,7 @@ import {
 } from "react-router";
 import { context, isExternal, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
+import { loadPurchases } from "../services/supplier-orders.server";
 import { brandStep, type BrandOrderView } from "../domain/orders";
 import {
   BrandControls,
@@ -37,10 +38,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const project = Number(url.searchParams.get("projet")) || null;
   const view = (VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ??
     "a-commander") as View;
-  const { projects, shopifyError, deliveredTotal, deliveredShown } = await loadOrders(c.shop, c.admin, {
-    quoteId: project ?? undefined,
-  });
-  return { projects, shopifyError, view, project, deliveredTotal, deliveredShown };
+  // Constat 16 : Commandé et Arrivé lus sur les bons Shopify (brand.link).
+  const { projects, shopifyError, purchasesRead, deliveredTotal, deliveredShown } =
+    await loadOrders(c.shop, c.admin, {
+      quoteId: project ?? undefined,
+      purchases: () => loadPurchases(c.demo),
+    });
+  return { projects, shopifyError, purchasesRead, view, project, deliveredTotal, deliveredShown };
 }
 
 type Row = { p: ProjectOrders; b: BrandOrderView };

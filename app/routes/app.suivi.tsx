@@ -9,6 +9,7 @@ import {
   setReceived,
   setSchedule,
 } from "../services/orders.server";
+import { loadPurchases } from "../services/supplier-orders.server";
 
 // Suivi des commandes : Mikado Deco coche ce qui est commandé et arrivé chez
 // chaque marque, puis la livraison du projet. L'architecte et le client lisent.
@@ -27,6 +28,8 @@ export async function action({ request }: ActionFunctionArgs) {
       const ok = await setDelivered(c.shop, id, done, new Date(), {
         reason: String(form.get("reason") || ""),
         actor: c.actor,
+        // Constat 16 : une marque reçue sur son bon Shopify compte comme arrivée.
+        purchases: () => loadPurchases(c.demo),
       });
       return ok ? { ok: "Livraison notée." } : { error: "Projet introuvable." };
     }

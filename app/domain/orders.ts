@@ -1,4 +1,5 @@
 import { services, selectedLines, type Line, type QuoteState } from "./quote";
+import type { BrandPurchase } from "./supplier-orders";
 
 /**
  * Commandes d'un projet par marque (Cyril, 02/12/2026). Shopify confirme la
@@ -25,7 +26,38 @@ export type BrandOrderView = {
   expectedAt: string | null;
   revisedAt: string | null;
   delayCause: string;
+  /**
+   * Constat 16 : d'où viennent « Commandé » et « Arrivé ». shopify : d'un bon
+   * Shopify lié ; none : Shopify lu, aucun bon lié ; offline : Shopify non
+   * lu (démonstration, accès, panne), saisie à la main seule.
+   */
+  link: BrandLink;
+  purchase: BrandPurchase | null;
 };
+
+export type BrandLink = "shopify" | "none" | "offline";
+
+/**
+ * Le bon Shopify l'emporte sur la saisie pour « Commandé » ; « Arrivé » saisi
+ * à la main reste tant que Shopify ne dit pas reçu (marchandise reçue hors bon).
+ */
+export function withPurchase(
+  b: Omit<BrandOrderView, "link" | "purchase">,
+  purchase: BrandPurchase | null,
+  read: boolean,
+): BrandOrderView {
+  if (!read) return { ...b, link: "offline", purchase: null };
+  if (!purchase) return { ...b, link: "none", purchase: null };
+  return {
+    ...b,
+    link: "shopify",
+    purchase,
+    orderedAt: purchase.orderedAt,
+    arrivedAt: purchase.arrived ? purchase.arrivedAt : b.arrivedAt,
+    reference: b.reference || purchase.orders.map((o) => o.name).join(", "),
+    expectedAt: b.expectedAt ?? purchase.arrivesAt,
+  };
+}
 
 /** Quantités reçues lues dans le JSON enregistré, bornées à la quantité commandée. */
 export function withReceived(lines: Omit<OrderLine, "received">[], raw: string): OrderLine[] {

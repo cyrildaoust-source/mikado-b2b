@@ -164,7 +164,36 @@ function ScheduleForm({
   );
 }
 
+/**
+ * Constat 16 (Cyril, 14/12/2026) : avec Shopify, Commandé et Arrivé se lisent
+ * sur le bon ; la saisie passe derrière « Saisir à la main ».
+ */
 export function BrandControls({
+  quoteId,
+  brand,
+}: {
+  quoteId: number;
+  brand: BrandOrderView;
+}) {
+  if (brand.link === "offline")
+    return <ManualControls quoteId={quoteId} brand={brand} />;
+  const p = brand.purchase;
+  return (
+    <div className="orders-controls">
+      <span className={`orders-state${brand.arrivedAt ? " is-done" : ""}`}>
+        {p
+          ? `${p.arrived ? "Reçu" : "Commandé"} · bon ${p.orders.map((o) => o.name).join(", ")}${p.of > p.found ? ` (${p.found}/${p.of} réf.)` : ""}`
+          : "Aucun bon Shopify avec ces références"}
+      </span>
+      <details className="orders-manual">
+        <summary>Saisir à la main</summary>
+        <ManualControls quoteId={quoteId} brand={brand} />
+      </details>
+    </div>
+  );
+}
+
+function ManualControls({
   quoteId,
   brand: saved,
 }: {

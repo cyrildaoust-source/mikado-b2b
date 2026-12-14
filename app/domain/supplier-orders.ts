@@ -13,6 +13,8 @@ export type PurchaseShipment = {
   totalAcceptedQuantity: number;
   totalReceivedQuantity: number;
   arrivesAt: string | null;
+  /** Réception terminée de l'envoi (API 2026-10), absente en démonstration. */
+  dateReceived?: string | null;
 };
 
 export type PurchaseTransfer = {
@@ -36,6 +38,8 @@ export type PurchaseOrder = {
   name: string;
   status: string;
   dateCreated: string;
+  /** Passage du bon à « Commandé », absent en démonstration. */
+  orderedAt?: string | null;
   archivedAt: string | null;
   supplier: string;
   lines: PurchaseLine[];
@@ -206,6 +210,78 @@ export function projectPurchase(
     of: wanted.length,
     received: received.size,
     orders: [...orders],
+  };
+}
+
+/**
+ * Constat 16 (Cyril, 14/12/2026) : « Commandé » et « Arrivé » d'une marque
+ * viennent des bons Shopify. Un bon commandé porte la marque s'il contient un
+ * SKU de ses lignes et date d'après le début du projet (un bon plus ancien
+ * servait le stock), ou si son nom est la référence notée chez la marque.
+ * Arrivé : tous les bons liés sont reçus et couvrent tous les SKU (ou le bon
+ * vient de la référence). Faute de date de réception, la date du bon.
+ */
+export type BrandPurchase = {
+  orders: { name: string; step: PurchaseStep; arrivesAt: string | null }[];
+  /** SKU de la marque trouvés sur un bon, sur le total des SKU. */
+  found: number;
+  of: number;
+  orderedAt: string;
+  arrived: boolean;
+  arrivedAt: string | null;
+  arrivesAt: string | null;
+};
+
+const poKey = (s: string) => s.trim().replace(/^#/, "").toLowerCase();
+
+export function brandPurchase(
+  skus: string[],
+  reference: string,
+  pos: PurchaseOrder[],
+  since: string | null = null,
+): BrandPurchase | null {
+  const wanted = new Set(skus.map((s) => s.trim()).filter(Boolean));
+  const ref = poKey(reference);
+  // Un jour de marge : bon préparé la veille de la contresignature.
+  const from = since ? new Date(since).getTime() - 86_400_000 : -Infinity;
+  const found = new Set<string>();
+  let byRef = false;
+  const linked = pos.filter((po) => {
+    if (po.archivedAt || po.status !== "ORDERED") return false;
+    if (ref && poKey(po.name) === ref) {
+      byRef = true;
+      for (const l of po.lines) if (l.sku && wanted.has(l.sku.trim())) found.add(l.sku.trim());
+      return true;
+    }
+    if (new Date(po.orderedAt ?? po.dateCreated).getTime() < from) return false;
+    const hits = po.lines.flatMap((l) => {
+      const sku = l.sku?.trim();
+      return sku && wanted.has(sku) ? [sku] : [];
+    });
+    hits.forEach((h) => found.add(h));
+    return hits.length > 0;
+  });
+  if (!linked.length) return null;
+  const views = linked.map(purchaseView);
+  const dates = (xs: (string | null | undefined)[]) =>
+    xs.filter((x): x is string => !!x).sort();
+  const arrived =
+    views.every((v) => v.step === "received") &&
+    (byRef || found.size === wanted.size);
+  const ordered = dates(linked.map((po) => po.orderedAt ?? po.dateCreated));
+  const received = dates(
+    linked.flatMap((po) =>
+      po.transfers.flatMap((t) => t.shipments.map((s) => s.dateReceived)),
+    ),
+  );
+  return {
+    orders: views.map((v) => ({ name: v.name, step: v.step, arrivesAt: v.arrivesAt })),
+    found: found.size,
+    of: wanted.size,
+    orderedAt: ordered[0],
+    arrived,
+    arrivedAt: arrived ? (received.at(-1) ?? ordered.at(-1)!) : null,
+    arrivesAt: dates(views.map((v) => v.arrivesAt))[0] ?? null,
   };
 }
 

@@ -12,9 +12,14 @@ import {
   goods,
   linesByBrand,
   projectProgress,
+  withPurchase,
   withReceived,
   type BrandOrderView,
 } from "../domain/orders";
+import {
+  brandPurchase,
+  type PurchaseOrder,
+} from "../domain/supplier-orders";
 import { gql, type Admin } from "./shopify-api.server";
 import { audit } from "./audit-log.server";
 import { deliver, enqueueMail, registerMail } from "./outbox.server";
@@ -74,21 +79,29 @@ function parse(raw: string): QuoteState | null {
   }
 }
 
+/** Constat 16 : bons Shopify, lus seulement s'il y a des projets à suivre. */
+export type PurchaseSource = () => Promise<PurchaseOrder[] | null>;
+
 export async function loadOrders(
   shop: string,
   admin: Admin | null,
-  scope: { owner?: OwnerScope; quoteId?: number } = {},
+  scope: { owner?: OwnerScope; quoteId?: number; purchases?: PurchaseSource } = {},
 ) {
-  return build(admin, {
-    shop,
-    ...ownerWhere(scope.owner ?? null),
-    ...(scope.quoteId ? { id: scope.quoteId } : {}),
-  });
+  return build(
+    admin,
+    {
+      shop,
+      ...ownerWhere(scope.owner ?? null),
+      ...(scope.quoteId ? { id: scope.quoteId } : {}),
+    },
+    scope.purchases,
+  );
 }
 
 async function build(
   admin: Admin | null,
   where: { shop?: string; ownerId?: number | { in: number[] }; id?: number },
+  purchases?: PurchaseSource,
 ) {
   const scope = {
     ...where,
@@ -104,7 +117,7 @@ async function build(
     db.quote.count({ where: { ...scope, deliveredAt: { not: null } } }),
   ]);
   const rows = [...open, ...delivered];
-  return finish(admin, rows, deliveredTotal);
+  return finish(admin, rows, deliveredTotal, purchases);
 }
 
 function query(where: Prisma.QuoteWhereInput, take?: number) {
@@ -136,6 +149,7 @@ async function finish(
   admin: Admin | null,
   rows: Awaited<ReturnType<typeof query>>,
   deliveredTotal: number,
+  purchases?: PurchaseSource,
 ) {
   const parsed = rows.flatMap((q) => {
     const d = q.decisions[0];
@@ -159,6 +173,8 @@ async function finish(
   } catch {
     shopifyError = true;
   }
+  const pos =
+    purchases && parsed.length ? await purchases().catch(() => null) : null;
   const vendorOf = (l: Line) =>
     l.vendor || (l.variantId ? map.get(l.variantId) : undefined);
   const projects = parsed.map(({ q, d, lines, access }): ProjectOrders => {
@@ -169,24 +185,37 @@ async function finish(
       ...grouped.keys(),
       ...[...saved.keys()].filter((v) => !grouped.has(v)),
     ];
-    const brands = names.map((vendor) => {
-      const b = saved.get(vendor);
-      return {
-        vendor,
-        lines: withReceived(grouped.get(vendor) ?? [], b?.received ?? "{}"),
-        orderedAt: b?.orderedAt?.toISOString() ?? null,
-        reference: b?.reference ?? "",
-        arrivedAt: b?.arrivedAt?.toISOString() ?? null,
-        expectedAt: b?.expectedAt?.toISOString() ?? null,
-        revisedAt: b?.revisedAt?.toISOString() ?? null,
-        delayCause: b?.delayCause ?? "",
-      };
-    });
     const since =
       d?.architectSignedAt ??
       q.conversion?.acceptedAt ??
       q.conversion?.updatedAt ??
       null;
+    const brands = names.map((vendor) => {
+      const b = saved.get(vendor);
+      const lines = withReceived(grouped.get(vendor) ?? [], b?.received ?? "{}");
+      const reference = b?.reference ?? "";
+      return withPurchase(
+        {
+          vendor,
+          lines,
+          orderedAt: b?.orderedAt?.toISOString() ?? null,
+          reference,
+          arrivedAt: b?.arrivedAt?.toISOString() ?? null,
+          expectedAt: b?.expectedAt?.toISOString() ?? null,
+          revisedAt: b?.revisedAt?.toISOString() ?? null,
+          delayCause: b?.delayCause ?? "",
+        },
+        pos
+          ? brandPurchase(
+              lines.map((l) => l.sku),
+              reference,
+              pos,
+              since?.toISOString() ?? null,
+            )
+          : null,
+        !!pos,
+      );
+    });
     return {
       quoteId: q.id,
       number: q.number,
@@ -203,6 +232,8 @@ async function finish(
   return {
     projects,
     shopifyError,
+    /** Constat 16 : bons Shopify lus ; faux, saisie à la main seule. */
+    purchasesRead: !!pos,
     deliveredTotal,
     deliveredShown: Math.min(deliveredTotal, DELIVERED_SHOWN),
   };
@@ -268,7 +299,7 @@ export async function setDelivered(
   quoteId: number,
   done: boolean,
   now = new Date(),
-  opts: { reason?: string; actor?: string | null } = {},
+  opts: { reason?: string; actor?: string | null; purchases?: PurchaseSource } = {},
 ) {
   const q = await db.quote.findFirst({
     where: { id: quoteId, shop },
@@ -277,7 +308,10 @@ export async function setDelivered(
   if (!q) return false;
   const reason = (opts.reason ?? "").trim().slice(0, 300);
   if (done) {
-    const { projects } = await loadOrders(shop, null, { quoteId });
+    const { projects } = await loadOrders(shop, null, {
+      quoteId,
+      purchases: opts.purchases,
+    });
     const missing = (projects[0]?.brands ?? [])
       .filter((b) => !b.arrivedAt)
       .map((b) => b.vendor);

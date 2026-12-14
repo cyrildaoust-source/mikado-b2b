@@ -16,7 +16,7 @@ export const PURCHASE_API_VERSION = "2026-10";
 const PAGE = 10;
 const PAGES = 10;
 
-const purchaseOrdersQuery = `query SupplierOrders($before: String) { inventoryPurchaseOrders(last: ${PAGE}, before: $before) { nodes { id name status dateCreated archivedAt origin { supplierName } lineItems(first: 50) { nodes { title variantTitle totalQuantity inventoryItem { sku } } } transfers(first: 3) { nodes { id name status totalQuantity shipments(first: 5) { nodes { status totalAcceptedQuantity totalReceivedQuantity tracking { arrivesAt } } } } } } pageInfo { hasPreviousPage startCursor } } }`;
+const purchaseOrdersQuery = `query SupplierOrders($before: String) { inventoryPurchaseOrders(last: ${PAGE}, before: $before) { nodes { id name status dateCreated orderedAt archivedAt origin { supplierName } lineItems(first: 50) { nodes { title variantTitle totalQuantity inventoryItem { sku } } } transfers(first: 3) { nodes { id name status totalQuantity shipments(first: 5) { nodes { status totalAcceptedQuantity totalReceivedQuantity dateReceived tracking { arrivesAt } } } } } } pageInfo { hasPreviousPage startCursor } } }`;
 export const supplierOrdersOperations = { purchaseOrdersQuery };
 
 type RawOrder = {
@@ -24,6 +24,7 @@ type RawOrder = {
   name: string;
   status: string;
   dateCreated: string;
+  orderedAt: string | null;
   archivedAt: string | null;
   origin: { supplierName: string | null } | null;
   lineItems: {
@@ -45,6 +46,7 @@ type RawOrder = {
           status: string;
           totalAcceptedQuantity: number;
           totalReceivedQuantity: number;
+          dateReceived: string | null;
           tracking: { arrivesAt: string | null } | null;
         }[];
       };
@@ -65,6 +67,7 @@ export function toPurchaseOrder(o: RawOrder): PurchaseOrder {
     name: o.name,
     status: o.status,
     dateCreated: o.dateCreated,
+    orderedAt: o.orderedAt ?? null,
     archivedAt: o.archivedAt,
     supplier: o.origin?.supplierName ?? "",
     lines: o.lineItems.nodes.map((l) => ({
@@ -83,6 +86,7 @@ export function toPurchaseOrder(o: RawOrder): PurchaseOrder {
         totalAcceptedQuantity: s.totalAcceptedQuantity,
         totalReceivedQuantity: s.totalReceivedQuantity,
         arrivesAt: s.tracking?.arrivesAt ?? null,
+        dateReceived: s.dateReceived ?? null,
       })),
     })),
   };
@@ -155,6 +159,27 @@ export async function readPurchaseOrders(
     return e instanceof AccessDenied ? { state: "access" } : { state: "error" };
   }
   return { state: "ok", orders, truncated };
+}
+
+let recent: { at: number; orders: PurchaseOrder[] } | null = null;
+
+/**
+ * Bons pour la page « Commandes » et le suivi d'un devis (constat 16) : null
+ * en démonstration, sans accès Shopify ou si Shopify ne répond pas ; la
+ * saisie à la main reste alors la seule voie. Gardés une minute.
+ */
+export async function loadPurchases(demo: boolean): Promise<PurchaseOrder[] | null> {
+  if (demo) return null;
+  if (recent && Date.now() - recent.at < 60_000) return recent.orders;
+  try {
+    const { standaloneAdmin } = await import("./admin-client.server");
+    const r = await readPurchaseOrders(standaloneAdmin(PURCHASE_API_VERSION));
+    if (r.state !== "ok") return null;
+    recent = { at: Date.now(), orders: r.orders };
+    return r.orders;
+  } catch {
+    return null;
+  }
 }
 
 /** Démonstration : trois marques, un bon par étape. */

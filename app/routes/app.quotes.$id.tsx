@@ -86,6 +86,7 @@ import {
 } from "../services/share.server";
 import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
 import { loadOrders } from "../services/orders.server";
+import { loadPurchases } from "../services/supplier-orders.server";
 import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
@@ -144,7 +145,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     signPreview(c.shop, full.id, signer(c)),
     quoteFeedbacks(full.id),
     // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
-    loadOrders(c.shop, c.admin, { quoteId: full.id }).catch(() => null),
+    // Constat 16 : Commandé et Arrivé lus sur les bons Shopify.
+    loadOrders(c.shop, c.admin, {
+      quoteId: full.id,
+      purchases: () => loadPurchases(c.demo),
+    }).catch(() => null),
     canSignQuote(full.ownerId, c),
     // Fiche « Mon bureau » incomplète : « Préparer le PDF » y mène d'abord.
     c.user?.role === "architect" && full.ownerId ? getFirm(full.ownerId) : null,
