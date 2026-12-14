@@ -35,7 +35,6 @@ import {
 import {
   currentQuoteId,
   currentQuotePanel,
-  quotePanel,
   rememberQuote,
 } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
@@ -106,7 +105,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     product.productVariants[0]?.id;
   return {
     product,
-    quotes,
+    quotes: shown,
     panel,
     initial,
     lead,

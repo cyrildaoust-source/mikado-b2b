@@ -499,7 +499,7 @@ test("facturation : acompte, solde, isolation et reprise sans double création",
       model: string,
       method: string,
       args: any[],
-      kwargs: any,
+      _kwargs: any,
     ) => {
       if (model === "res.partner" && method === "search_read")
         return partnerExists

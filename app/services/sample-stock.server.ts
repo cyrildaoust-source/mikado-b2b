@@ -272,7 +272,7 @@ export async function resetOnce() {
   await db.sampleStock.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
   await audit({
     kind: "samples.stock.reset",
-    detail: { removed: rows.length, rows: JSON.stringify(rows.map(({ id: _, ...r }) => r)) },
+    detail: { removed: rows.length, rows: JSON.stringify(rows.map(({ id: _id, ...r }) => r)) },
   });
   resetDone = true;
 }

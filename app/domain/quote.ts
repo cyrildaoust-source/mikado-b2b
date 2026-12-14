@@ -1201,7 +1201,7 @@ export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteStat
         if (i.id !== lotId || !i.parts) return i;
         const parts = [
           ...i.parts,
-          ...lines.map(({ parts: _, ...p }) => ({ ...p, qty: 1, discount: 0 })),
+          ...lines.map(({ parts: _parts, ...p }) => ({ ...p, qty: 1, discount: 0 })),
         ].slice(0, 20);
         return syncLot({
           ...i,

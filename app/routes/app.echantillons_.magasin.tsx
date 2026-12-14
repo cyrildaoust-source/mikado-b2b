@@ -224,12 +224,6 @@ type AdminData = Extract<
 >;
 type Row = AdminData["list"][number];
 
-function groupBy<T>(items: T[], key: (t: T) => string) {
-  const m = new Map<string, T[]>();
-  for (const i of items) m.set(key(i), [...(m.get(key(i)) ?? []), i]);
-  return [...m];
-}
-
 const label = (r: { model: string; finish: string }) =>
   r.finish === "—" ? r.model : r.finish;
 

@@ -624,12 +624,6 @@ export async function brandFamilies(
   }
   return ordered();
 }
-function sortedCounts(counts: Map<string, number>) {
-  return [...counts]
-    .map(([type, count]) => ({ type, count }))
-    .sort((a, b) => a.type.localeCompare(b.type, "fr"));
-}
-
 export async function allVendors(admin: Admin | null) {
   if (!admin) return [...new Set(demoProducts.map((p) => p.vendor))].sort(byName);
   const data = await gql<{ productVendors: { nodes: string[] } }>(

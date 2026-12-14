@@ -377,7 +377,7 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   );
 }
 
-function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHref: string }) {
+function BrandLinks({ brand: b }: { brand: BrandPage; catalogueHref: string }) {
   const lib = b.library;
   const items: ReactNode[] = [];
   for (const c of b.catalogues)

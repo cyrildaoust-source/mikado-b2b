@@ -267,7 +267,6 @@ type ArchitectData = Extract<
 
 function ArchitectView({ data }: { data: ArchitectData }) {
   const { t, tx } = useT();
-  const count = data.filleuls.length;
   return (
     <main className="workspace ref-page">
       <header className="list-header">

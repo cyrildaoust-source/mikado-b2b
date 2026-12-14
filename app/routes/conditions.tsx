@@ -6,7 +6,7 @@ import { RETENTION_MONTHS } from "../domain/activity";
 import { pageTitle, APP_NAME } from "../domain/brand";
 
 /**
- * Conditions d'utilisation de l'outil pro, page publique : elle s'ouvre depuis
+ * Conditions d'utilisation de l'outil pro, page publique : elle s'ouvre depuis
  * l'invitation et la connexion, avant tout compte. Le suivi d'usage y est
  * annoncé (Cyril, 02/12/2026). Texte à faire relire avant la mise en ligne.
  */

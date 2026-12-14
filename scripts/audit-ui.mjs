@@ -212,7 +212,7 @@ function inspect(CHARTE) {
       if (["absolute", "fixed", "sticky"].includes(cs.position)) return;
     }
   };
-  for (const { r, c, el } of texts) if (inView(c)) overflowFrame(c, el, el);
+  for (const { c, el } of texts) if (inView(c)) overflowFrame(c, el, el);
   for (const e of controls) {
     const r = e.getBoundingClientRect();
     if (inView(r) && !["absolute", "fixed"].includes(styleOf(e).position)) overflowFrame(clipped(r, e.parentElement), e, e);
