@@ -126,7 +126,7 @@
   border-radius: var(--pill, 999px);
   background: var(--ground);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 .brand-lead {
   display: flex;
@@ -291,7 +291,7 @@
 }
 .brand-edit-help {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 .brand-edit-actions {
   display: flex;

@@ -1291,7 +1291,7 @@
 }
 /* Lien vers les produits du catalogue qui portent l'échantillon (14/12/2026). */
 .stock-mini-cards .stock-products {
-  font-size: 11px;
+  font-size: var(--t-small);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -1709,7 +1709,7 @@ body:has(main.shared-quote, main.shared-closed) {
   border-radius: 50%;
   background: #2b2b2b;
   color: #fff;
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 600;
 }
 .sign-avatar.is-you {
@@ -1717,7 +1717,7 @@ body:has(main.shared-quote, main.shared-closed) {
   width: auto;
   padding: 0 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--t-small);
   background: #f1f1ef;
   color: var(--ink-2);
 }

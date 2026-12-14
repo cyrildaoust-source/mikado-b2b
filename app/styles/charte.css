@@ -249,7 +249,7 @@ label textarea {
 .field-optional {
   margin-left: 4px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 
 /* Champ figé (identité du bureau) : la valeur se lit comme un texte, sans
@@ -1231,7 +1231,7 @@ dialog.photo-viewer::backdrop {
   border-radius: 999px;
   background: #e8edf7;
   color: var(--mikado);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1490,7 +1490,7 @@ p.payment-between {
 }
 .product-summary-vendor {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;

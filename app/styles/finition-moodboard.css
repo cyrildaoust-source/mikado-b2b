@@ -667,7 +667,7 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 
 /* ——— Étiquettes des photos : lisibles ——— */
 .mood-tag {
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 
 /* ——— Confirmation de suppression d'une photo ajoutée ——— */

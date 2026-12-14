@@ -34,7 +34,10 @@ export function LangSwitch({
           lang={l}
           aria-pressed={l === lang}
           title={LANG_NAMES[l]}
-          aria-label={LANG_NAMES[l]}
+          // Le nom accessible commence par le texte affiché (« FR »), sinon
+          // la commande vocale « cliquer FR » ne trouve pas le bouton (axe,
+          // label-content-name-mismatch, audit du 14/12/2026).
+          aria-label={full ? undefined : `${LANG_SHORT[l]} (${LANG_NAMES[l]})`}
         >
           {full ? LANG_NAMES[l] : LANG_SHORT[l]}
         </button>

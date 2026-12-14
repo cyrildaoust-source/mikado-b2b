@@ -116,7 +116,7 @@ s-badge {
   border-radius: var(--pill);
   background: var(--ground);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 500;
 }
 .demo-ribbon {
@@ -127,7 +127,7 @@ s-badge {
   border-radius: var(--pill);
   background: var(--ground);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 400;
 }
 
@@ -299,7 +299,7 @@ s-section,
   padding-block: 10px;
   border-bottom: 1px solid var(--line);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 400;
 }
 .quote-table td {
@@ -486,7 +486,7 @@ s-section[heading]::before {
   min-height: 24px;
   border-bottom: 0;
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -531,7 +531,7 @@ s-section > button.add-action {
 }
 .lot-summary > strong {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 400;
 }
 .lot-summary a {
@@ -549,7 +549,7 @@ s-section > button.add-action {
 .product-row label,
 .option-fields label {
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1199,7 +1199,7 @@ dialog::backdrop {
 .date-weekday {
   padding: 4px 0;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   text-align: center;
 }
 .date-grid .date-day {
@@ -1311,7 +1311,7 @@ dialog::backdrop {
 .mat-small {
   width: 22px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 .mat-lin {
   background:
@@ -1562,7 +1562,7 @@ dialog::backdrop {
   border-radius: 50%;
   background: var(--mikado);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -1694,7 +1694,7 @@ dialog::backdrop {
 .account-page h2 {
   margin: 0 0 12px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1729,7 +1729,7 @@ dialog::backdrop {
 }
 .feed-actor {
   justify-self: start;
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2466,7 +2466,7 @@ dialog::backdrop {
 }
 .address-suggestions .address-credit {
   padding: 4px 10px 2px;
-  font-size: 11px;
+  font-size: var(--t-small);
   color: var(--ink-3);
   text-align: right;
   cursor: default;

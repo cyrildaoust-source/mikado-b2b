@@ -646,7 +646,7 @@
     height: 20px;
     margin-right: 0;
     border-radius: 6px;
-    font-size: 9px;
+    font-size: var(--t-small);
   }
   .pro-app .pro-nav.pro-nav .account-name {
     display: inline;
@@ -1376,7 +1376,7 @@ html:has(dialog.photo-viewer[open]) {
   }
   .brand-cover .brand-wordmark,
   .brand-wordmark {
-    font-size: 11px;
+    font-size: var(--t-small);
     letter-spacing: 0.03em;
     overflow-wrap: break-word;
     word-break: normal;
@@ -2658,7 +2658,7 @@ label > .field-hint,
 .brand-picker-list .picker-group {
   margin: 10px 8px 2px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
