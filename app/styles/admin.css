@@ -1,0 +1,226 @@
+/*
+ * Refonte de l'admin (audit du 14/12/2026, constats 3, 10, 14 et 19) :
+ * barre latérale blanche, accueil « Aujourd'hui », courbes et entonnoir.
+ * Uniquement des jetons existants : le bleu change par --mikado et
+ * --mikado-soft.
+ */
+
+/* ---- Barre latérale blanche (constat 10) ---- */
+@media (min-width: 1181px) {
+  html,
+  body {
+    background: var(--surface);
+  }
+  .pro-app .pro-nav.pro-nav {
+    background: var(--surface);
+    border-right: thin solid var(--line);
+  }
+  /* La page n'est plus une carte posée sur un fond gris : un filet la
+     sépare du menu. */
+  .pro-app::before,
+  .pro-app::after {
+    inset: 0 0 0 var(--side);
+    border-radius: 0;
+  }
+  .pro-app::after {
+    box-shadow: none;
+    outline: 0;
+  }
+  .pro-app {
+    padding-right: 0;
+  }
+}
+.pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
+.pro-app .pro-nav.pro-nav .nav-sub a.active,
+.pro-nav.menu-open .pro-nav-links > a.active,
+.pro-nav.menu-open .nav-sub a.active {
+  background: var(--mikado-soft);
+  color: var(--mikado);
+  box-shadow: none;
+}
+.pro-app .pro-nav.pro-nav .pro-nav-links > a.active .nav-icon,
+.pro-nav.menu-open .pro-nav-links > a.active .nav-icon {
+  color: var(--mikado);
+}
+.pro-app .pro-nav.pro-nav .pro-nav-links > a.parent-active .nav-icon {
+  color: var(--ink);
+}
+@media (max-width: 1180px) {
+  .pro-nav.menu-open .pro-nav-links {
+    background: var(--surface);
+  }
+}
+
+/* ---- Courbe sur 12 semaines ---- */
+.sparkline {
+  display: block;
+  width: 100%;
+  height: var(--t-title);
+  margin-top: auto;
+  overflow: visible;
+}
+.sparkline-area {
+  fill: var(--mikado-soft);
+}
+.sparkline-line {
+  stroke: var(--mikado);
+}
+.dash-stat-alert .sparkline-area {
+  fill: var(--warn-bg);
+}
+.dash-stat-alert .sparkline-line {
+  stroke: var(--warn);
+}
+
+/* ---- Accueil « Aujourd'hui » (constat 3) ---- */
+.admin-home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--compact-pad);
+  margin-bottom: var(--gutter);
+}
+.admin-home-head h1 {
+  margin: 0;
+}
+.admin-home-head .dash-date {
+  margin: 0;
+}
+.admin-home .admin-kpis {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, calc(var(--control) * 5)), 1fr)
+  );
+}
+.admin-kpi {
+  min-width: 0;
+}
+.admin-kpi .admin-kpi-value {
+  overflow-wrap: anywhere;
+}
+.admin-queue h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--radius);
+}
+.admin-count {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 400;
+}
+.dash-todo.admin-todo li {
+  display: block;
+}
+.dash-todo.admin-todo li a.admin-todo-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--compact-pad);
+}
+.dash-todo.admin-todo .admin-todo-verb {
+  flex: 0 0 calc(var(--control) * 2.5);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.admin-todo-critical .admin-todo-verb.admin-todo-verb {
+  color: var(--danger);
+}
+.admin-todo-warning .admin-todo-verb.admin-todo-verb {
+  color: var(--warn);
+}
+.dash-todo.admin-todo .admin-todo-text {
+  display: flex;
+  flex: 1 1 calc(var(--control) * 5);
+  flex-direction: column;
+  min-width: 0;
+}
+/* Titres longs (250 caractères) : deux lignes, le reste au survol. */
+.dash-todo.admin-todo .admin-todo-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.dash-todo.admin-todo .admin-todo-meta {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dash-note.admin-receive {
+  display: block;
+  color: var(--mikado);
+  font-weight: 500;
+  text-decoration: none;
+}
+.dash-note.admin-receive:hover {
+  text-decoration: underline;
+}
+
+/* ---- Activité (constat 19) ---- */
+.admin-trend-stats .dash-stat {
+  min-width: 0;
+}
+.admin-funnel {
+  display: grid;
+  gap: var(--radius-small);
+  margin: 0;
+  padding: var(--radius-small) var(--control-pad) var(--control-pad);
+  list-style: none;
+}
+.admin-funnel li {
+  display: grid;
+  grid-template-columns:
+    minmax(0, calc(var(--control) * 6)) minmax(0, 1fr)
+    calc(var(--control) * 2.5);
+  align-items: center;
+  gap: 0 var(--compact-pad);
+  min-height: var(--compact);
+}
+.admin-funnel-label {
+  min-width: 0;
+  font-size: var(--t-body);
+}
+.admin-funnel-bar {
+  display: flex;
+  height: var(--t-small);
+  overflow: hidden;
+  border-radius: var(--pill);
+  background: var(--ground);
+}
+/* Téléphone : le libellé au-dessus, la barre et le chiffre dessous. */
+@media (max-width: 700px) {
+  .admin-funnel li {
+    grid-template-columns: minmax(0, 1fr) calc(var(--control) * 2);
+  }
+  .admin-funnel-label {
+    grid-column: 1 / -1;
+  }
+}
+.admin-funnel-kept {
+  height: 100%;
+  background: var(--mikado);
+}
+/* Part perdue depuis l'étape précédente : hachurée. */
+.admin-funnel-lost {
+  height: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--line-hover) 0 var(--radius-small),
+    transparent var(--radius-small) calc(var(--radius-small) * 2)
+  );
+}
+.admin-funnel-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+.admin-funnel-drop {
+  color: var(--warn);
+  font-size: var(--t-small);
+}

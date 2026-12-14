@@ -46,5 +46,7 @@
 @import "./langue.css";
 /* Problème à la livraison et devis perdu (14/12/2026). */
 @import "./suivi-apres-vente.css";
+/* Refonte de l'admin : menu blanc, accueil, courbes (audit du 14/12/2026). */
+@import "./admin.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

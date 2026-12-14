@@ -526,7 +526,7 @@ export function DashboardView({
           {tx("Parlez-nous de votre pratique en deux minutes : vos projets, vos styles, vos marques. {lien}", { lien: <Link to="/app/pratique?bienvenue=1">{tt("Répondre")}</Link> })}
         </p>
       )}
-      {tier && <TierCard tier={tier} />}
+      {tier && !admin && <TierCard tier={tier} />}
       {!admin && !demo && !house && (
         <Link to="/app/parrainage" className="ref-teaser">
           <span>
