@@ -60,8 +60,10 @@ export function Champ({
     >
       <label htmlFor={id} className="champ-nom">
         {tr(label)}
-        {requis && <span className="field-required">{t("obligatoire")}</span>}
-        {facultatif && <span className="field-optional">{t("facultatif")}</span>}
+        {/* L'espace sépare les mots dans le nom lu par un lecteur d'écran
+            (« Prénom obligatoire », pas « Prénomobligatoire »). */}
+        {requis && <> <span className="field-required">{t("obligatoire")}</span></>}
+        {facultatif && <> <span className="field-optional">{t("facultatif")}</span></>}
       </label>
       {cloneElement(children, {
         id,

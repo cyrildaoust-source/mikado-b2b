@@ -87,6 +87,7 @@ export default function Connexion() {
             {t("Mot de passe")}
             <PasswordField
               name="password"
+              aria-label={t("Mot de passe")}
               autoComplete="current-password"
               required
               aria-invalid={invalid}

@@ -79,7 +79,7 @@ export function ProfessionChoice({
       aria-describedby={error ? "profession-erreur" : undefined}
     >
       <legend>
-        {tx("Vous êtes{v1}", { v1: markRequired && <span className="field-required">{t("obligatoire")}</span> })}
+        {tx("Vous êtes{v1}", { v1: markRequired && <> <span className="field-required">{t("obligatoire")}</span></> })}
       </legend>
       <ChoiceChips
         name="profession"

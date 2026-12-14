@@ -77,6 +77,7 @@ export default function NouveauMotDePasse() {
               {t("Nouveau mot de passe (10 caractères au moins)")}
               <PasswordField
                 name="password"
+                aria-label={t("Nouveau mot de passe (10 caractères au moins)")}
                 autoComplete="new-password"
                 minLength={10}
                 required
@@ -87,6 +88,7 @@ export default function NouveauMotDePasse() {
               {t("Confirmer le mot de passe")}
               <PasswordField
                 name="confirm"
+                aria-label={t("Confirmer le mot de passe")}
                 autoComplete="new-password"
                 minLength={10}
                 required
