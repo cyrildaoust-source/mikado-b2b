@@ -45,6 +45,7 @@ import {
 } from "./referral.server";
 import { invoiceBalance, netAfterCredits } from "../domain/invoice-balance";
 import { withFullName } from "../domain/person";
+import { getTermsPdf } from "./firm.server";
 
 /**
  * Adresse donnée à la commande (13/12/2026) : reportée dans le devis de
@@ -189,9 +190,17 @@ export async function recordAcceptance(
     });
     if (moved.count !== 1)
       throw Error("Cette proposition a déjà reçu une réponse.");
+    // CGV du bureau figées avec l'accord : un remplacement ultérieur ne change
+    // pas ce que le client a signé.
+    const owner = await tx.quote.findUnique({
+      where: { id: s.quoteId },
+      select: { ownerId: true },
+    });
+    const terms = owner?.ownerId ? await getTermsPdf(owner.ownerId) : null;
     const created = await tx.quoteDecision.create({
       data: {
         quoteId: s.quoteId,
+        termsPdf: terms ? Buffer.from(terms.data) : null,
         revisionId: s.revisionId,
         shareId: share.shareId,
         choices: JSON.stringify(input.choices),
@@ -526,6 +535,7 @@ export async function decisionForShare(shareId: number) {
     where: { shareId, status: { notIn: ["reopened", "cancelled"] } },
     orderBy: { acceptedAt: "desc" },
     select: {
+      id: true,
       clientFirstName: true,
       clientLastName: true,
       acceptedAt: true,
@@ -537,6 +547,7 @@ export async function decisionForShare(shareId: number) {
   });
   return d
     ? {
+        id: d.id,
         name: `${d.clientFirstName} ${d.clientLastName}`,
         acceptedAt: d.acceptedAt.toISOString(),
         // Constat 35 : le client voit où en est sa commande.

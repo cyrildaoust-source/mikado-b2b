@@ -20,6 +20,7 @@ import {
   lockedFields,
   saveFirm,
   saveLogo,
+  saveTermsPdf,
   getMarginAlert,
   saveMarginAlert,
   storedFirmIssue,
@@ -170,6 +171,17 @@ export async function action({ request }: ActionFunctionArgs) {
       await saveLogo(t.id, null);
       return { ok: "Logo retiré." };
     }
+    if (intent === "terms-pdf") {
+      const file = form.get("terms");
+      if (!(file instanceof File) || !file.size)
+        return { error: "Choisissez un fichier." };
+      await saveTermsPdf(t.id, file);
+      return { ok: "Conditions de vente enregistrées. Elles seront jointes aux prochaines propositions signées." };
+    }
+    if (intent === "terms-pdf-remove") {
+      await saveTermsPdf(t.id, null);
+      return { ok: "Conditions de vente retirées." };
+    }
     await saveFirm(
       t.id,
       {
@@ -259,6 +271,7 @@ export default function Cabinet() {
     } else feedback.current?.scrollIntoView({ block: "center" });
   }, [result]);
   const logoSrc = `/app/cabinet/logo?v=${firm.version}${who.own ? "" : `&compte=${who.id}`}`;
+  const termsSrc = `/app/cabinet/conditions?v=${firm.version}${who.own ? "" : `&compte=${who.id}`}`;
   return (
     <main className="workspace cabinet-page">
       {!who.own && (
@@ -484,9 +497,12 @@ export default function Cabinet() {
             </span>
           </label>
           <h2 className="cabinet-sub">{t("Compte bancaire")}</h2>
+          <p className="muted">
+            {t("Requis : votre client y verse l'acompte. À la contresignature, il reçoit l'IBAN, une communication structurée et un QR code de virement.")}
+          </p>
           <div className="cabinet-row">
             <label>
-              <Optional>{t("IBAN")}</Optional>
+              {t("IBAN")}
               <input
                 name="iban"
                 defaultValue={firm.iban ? formatIban(firm.iban) : ""}
@@ -513,7 +529,7 @@ export default function Cabinet() {
             </p>
           )}
           <p className="muted">
-            {t("Imprimé en bas de vos propositions s'il est rempli, pour que le client sache où payer.")}
+            {t("Imprimé en bas de vos propositions, pour que le client sache où payer.")}
           </p>
           <button
             className="primary"
@@ -576,6 +592,58 @@ export default function Cabinet() {
             </p>
           )}
         </div>
+      </div>
+      <div className="list-card cabinet-margin cabinet-terms">
+        <h2>{t("Conditions générales de vente")}</h2>
+        <p className="muted">
+          {t("Votre PDF est joint à la fin de chaque proposition signée par vos clients.")}
+        </p>
+        <p>
+          {firm.salesTermsPdfName ? (
+            <a href={termsSrc} target="_blank" rel="noreferrer">
+              {firm.salesTermsPdfName}
+            </a>
+          ) : (
+            <span className="muted">{t("Aucun PDF.")}</span>
+          )}
+        </p>
+        {!readOnly && (
+          <div className="cabinet-logo-actions">
+            <Form method="post" encType="multipart/form-data">
+              <input type="hidden" name="intent" value="terms-pdf" />
+              <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
+                {firm.salesTermsPdfName ? t("Remplacer le PDF") : t("Choisir un PDF")}
+                <input
+                  className="visually-hidden"
+                  type="file"
+                  name="terms"
+                  accept="application/pdf"
+                  required
+                  disabled={busy}
+                  onChange={(e) => {
+                    if (e.currentTarget.files?.length)
+                      e.currentTarget.form?.requestSubmit();
+                  }}
+                />
+              </label>
+            </Form>
+            {firm.salesTermsPdfName && (
+              <Form method="post">
+                <button
+                  className="text-button"
+                  name="intent"
+                  value="terms-pdf-remove"
+                  disabled={busy}
+                >
+                  {t("Retirer le PDF")}
+                </button>
+              </Form>
+            )}
+          </div>
+        )}
+        {!readOnly && (
+          <p className="muted cabinet-logo-hint">{t("PDF, 3 Mo au plus.")}</p>
+        )}
       </div>
       {who.own && (
         <div className="list-card cabinet-margin">

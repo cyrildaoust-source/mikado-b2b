@@ -57,7 +57,7 @@ async function setup(email?: string) {
   const u = await db.user.create({
     data: { email: `c-${Date.now()}-${Math.random()}@test.be`, name: "Archi Test", role: "architect" },
   });
-  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "" });
+  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(email), u.id);
   await publishQuote(shop, q.id, 1, null);
   await db.revision.update({
@@ -82,10 +82,11 @@ function mailbox() {
   const sent: Mail[] = [];
   setMailTransport(async (m) => (sent.push(m), { sent: true, id: `sim-${sent.length}` }));
   const codeOf = (m: Mail) => {
-    const hit = /(\d{3}) (\d{3})/.exec(m.text);
+    // Code d'un seul tenant : Gmail et iOS proposent de le copier (14/12/2026).
+    const hit = /(?<!\d)(\d{6})(?!\d)/.exec(m.text);
     assert.ok(hit, "code dans le texte");
     assert.ok(!/\/confirmer\//.test(m.text), "plus de lien de confirmation");
-    return `${hit[1]}${hit[2]}`;
+    return hit[1];
   };
   return { sent, codeOf };
 }

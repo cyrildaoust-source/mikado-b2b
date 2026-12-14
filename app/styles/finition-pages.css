@@ -2100,3 +2100,111 @@ main.shared-quote .order-address {
   font-size: var(--t-small);
   color: var(--ink-2);
 }
+
+/* Proposition signée : la carte seule, le détail sur demande (14/12/2026). */
+.cp.is-signed .cp-main > :not(.cp-accepted),
+.cp.is-signed .cp-top > :not(.cp-main),
+.cp.is-signed > :not(.cp-top) {
+  display: none;
+}
+.cp.is-signed .cp-top {
+  grid-template-columns: minmax(0, 720px);
+  justify-content: center;
+}
+.cp-accepted .sign-next {
+  margin: 4px 0 0;
+  font-size: var(--t-small);
+}
+.cp-accepted .sign-links {
+  align-items: center;
+  margin-top: 10px;
+}
+.cp-accepted .sign-receipt {
+  border-radius: 999px;
+}
+.cp.is-signed .cp-accepted {
+  background: none;
+  padding: 0;
+}
+
+/* Pièces : titre net, rappelé en haut pendant le défilement (14/12/2026). */
+.cp-room {
+  margin-top: 28px;
+}
+.cp-room-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 0 10px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.cp-room-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--ink, #111);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cp-accepted .sign-next {
+  color: var(--ink-2);
+}
+
+/* Virement de l'acompte après la contresignature (14/12/2026). */
+.sign-pay {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font-weight: 400;
+}
+.sign-pay-qr svg {
+  display: block;
+  width: 132px;
+  height: 132px;
+}
+.sign-pay-title {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.sign-pay-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 0;
+  font-size: var(--t-small);
+}
+.sign-pay-rows dt {
+  color: var(--ink-2);
+}
+.sign-pay-rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+.sign-pay .sign-pay-note {
+  margin: 10px 0 0;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+@media (max-width: 520px) {
+  .sign-pay {
+    grid-template-columns: 1fr;
+  }
+}

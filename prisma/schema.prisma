@@ -450,6 +450,10 @@ model FirmProfile {
   /// Lien vers les conditions de vente du bureau (textes juridiques validés
   /// par Cyril le 12/12/2026) ; vide : celles indiquées dans la proposition.
   salesTermsUrl String @default("")
+  /// Conditions générales de vente du bureau en PDF (Cyril, 14/12/2026) :
+  /// proposées au client avant la signature, jointes au PDF signé.
+  salesTermsPdf     Bytes?
+  salesTermsPdfName String @default("")
   /// Faux : numéro d'entreprise sans TVA active (indépendant en franchise,
   /// Cyril, 03/12/2026). Le PDF écrit alors « N° d'entreprise ».
   vatActive   Boolean  @default(true)
@@ -753,6 +757,8 @@ model QuoteDecision {
   cancelledAt         DateTime?
   cancelledById       Int?
   cancelReason        String             @default("")
+  /// Conditions de vente du bureau figées à la signature du client (PDF).
+  termsPdf            Bytes?
   reminders           DecisionReminder[]
 
   @@index([quoteId])

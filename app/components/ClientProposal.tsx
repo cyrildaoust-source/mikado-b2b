@@ -206,6 +206,7 @@ export function ClientProposal({
   issuedAt,
   expiresAt,
   pdfHref,
+  termsHref = null,
   decision = null,
   error,
   feedback = null,
@@ -215,6 +216,7 @@ export function ClientProposal({
   errorField,
   confirmTo = null,
   pending = null,
+  transfer = null,
   estimate = null,
 }: {
   /** Livraison estimée, calculée par le serveur sur les produits retenus. */
@@ -223,6 +225,16 @@ export function ClientProposal({
   confirmTo?: string | null;
   /** Lien de confirmation envoyé : l'accord attend le clic du client. */
   pending?: { sentTo: string; expiresAt: string } | null;
+  /** Commande confirmée : virement de l'acompte au bureau (14/12/2026). */
+  transfer?: {
+    name: string;
+    iban: string;
+    bic: string;
+    amount: number;
+    label: string;
+    reference: string;
+    qr: string;
+  } | null;
   /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
   missing?: string[];
   /** Adresse de livraison absente du devis : demandée avec l'accord (13/12/2026). */
@@ -248,6 +260,8 @@ export function ClientProposal({
   issuedAt: string | null;
   expiresAt: string;
   pdfHref: string;
+  /** CGV en PDF du bureau, servies par le lien. */
+  termsHref?: string | null;
 }) {
   const { t, tx, money, stamp, longDate, list } = useT();
   const [picked, setChoices] = useState<Choices>(() => initialChoices(state));
@@ -267,6 +281,8 @@ export function ClientProposal({
       : "";
   // Le bouton reste grisé tant que les deux cases ne sont pas cochées.
   const [terms, setTerms] = useState(false);
+  // Proposition signée : le détail reste replié sous la carte (14/12/2026).
+  const [showSigned, setShowSigned] = useState(false);
   const [firm, setFirm] = useState(false);
   const [zoom, setZoom] = useState<Zoom | null>(null);
   // « Pas encore prêt à valider ? » : replié, sauf après un envoi ou une erreur.
@@ -350,7 +366,7 @@ export function ClientProposal({
       : "tvac";
   return (
     <PriceModeContext.Provider value={priceMode}>
-    <div className="cp">
+    <div className={`cp${decision && !showSigned ? " is-signed" : ""}`}>
       {/* Grand écran : la proposition et son récapitulatif côte à côte ; la
           fin de page (remarque, acceptation) prend toute la largeur (Cyril,
           05/12/2026). */}
@@ -368,45 +384,60 @@ export function ClientProposal({
               clientSigned
               sellerSigned={Boolean(decision.confirmedAt)}
               fresh={freshAccord}
-            />
-            <p>
-              {t("Proposition acceptée par {name} le {date} (heure de Bruxelles).", {
-                name: decision.name,
-                date: stamp(decision.acceptedAt),
-              })}{" "}
-              {decision.confirmedAt
-                ? t("{from} a confirmé la commande le {date}.", {
-                    from,
-                    date: stamp(decision.confirmedAt),
-                  })
-                : t("{from} doit encore confirmer la commande.", { from })}
-            </p>
-            {firstPayment && (
-              <p>
-                <strong>
+            >
+              {/* Après la signature, l'essentiel seulement (Cyril, 14/12/2026) :
+                  la prochaine étape, le reçu, et le détail sur demande. */}
+              {transfer ? (
+                <div className="sign-pay">
+                  <div className="sign-pay-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: transfer.qr }} />
+                  <div>
+                    <p className="sign-pay-title">
+                      {t("Virez {amount} ({label}) pour lancer la commande.", {
+                        amount: money(transfer.amount),
+                        label: transfer.label.toLowerCase(),
+                      })}
+                    </p>
+                    <dl className="sign-pay-rows">
+                      <dt>{t("Bénéficiaire")}</dt>
+                      <dd>{transfer.name}</dd>
+                      <dt>{t("IBAN")}</dt>
+                      <dd>{transfer.iban}</dd>
+                      {transfer.bic && (
+                        <>
+                          <dt>{t("BIC")}</dt>
+                          <dd>{transfer.bic}</dd>
+                        </>
+                      )}
+                      <dt>{t("Communication")}</dt>
+                      <dd>{transfer.reference}</dd>
+                    </dl>
+                    <p className="sign-pay-note">{t("Scannez le QR code avec votre application bancaire : le virement se remplit tout seul.")}</p>
+                  </div>
+                </div>
+              ) : firstPayment && (
+                <p className="sign-next">
                   {t("Prochaine étape : {step}, {amount}.", {
                     step: firstPayment.label.toLowerCase(),
                     amount: money(firstPayment.amount) + (s.vatFranchise ? "" : ` ${t("TVAC")}`),
-                  })}
-                </strong>{" "}
-                {iban
-                  ? decision.confirmedAt
-                    ? t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès maintenant.", { iban, from, number })
-                    : t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès que la commande est confirmée.", { iban, from, number })
-                  : decision.confirmedAt
-                    ? t("{from} vous indique où le verser.", { from })
-                    : t("{from} vous indique où le verser en confirmant la commande.", { from })}
+                  })}{" "}
+                  {iban
+                    ? decision.confirmedAt
+                      ? t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès maintenant.", { iban, from, number })
+                      : t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès que la commande est confirmée.", { iban, from, number })
+                    : decision.confirmedAt
+                      ? t("{from} vous indique où le verser.", { from })
+                      : t("{from} vous indique où le verser en confirmant la commande.", { from })}
+                </p>
+              )}
+              <p className="sign-links">
+                <a className="button sign-receipt" href={pdfHref} download>
+                  {t("Télécharger votre exemplaire signé (PDF)")}
+                </a>
+                <button type="button" className="text-button" onClick={() => setShowSigned((v) => !v)}>
+                  {showSigned ? t("Masquer le détail") : t("Voir le détail de la proposition")}
+                </button>
               </p>
-            )}
-            <p>
-              {tx("{link} et le garder : c’est votre reçu.", {
-                link: (
-                  <a href={pdfHref} download>
-                    {t("Télécharger votre exemplaire signé (PDF)")}
-                  </a>
-                ),
-              })}
-            </p>
+            </SignCard>
           </div>
         )}
         <header className="cp-head">
@@ -425,9 +456,14 @@ export function ClientProposal({
           </p>
         </header>
 
-        {quoteSections(s).map((section) => (
-          <section key={section.id} className="cp-section">
-            <h2>{section.title}</h2>
+        {quoteSections(s).map((section, i, all) => (
+          <section key={section.id} className="cp-section cp-room">
+            {/* Pièce bien visible, et rappelée en haut de l'écran pendant la
+                lecture (Cyril, 14/12/2026). */}
+            <h2 className="cp-room-head">
+              {all.length > 1 && <span className="cp-room-n">{i + 1}</span>}
+              {section.title}
+            </h2>
             {section.groups.map((g) => {
               const chosen = g.items.find((i) => i.id === g.selected)!;
               const opts = optionsOf(s, g.id).filter((e) => !e.deliveryFee);
@@ -930,11 +966,11 @@ export function ClientProposal({
                 {/* Textes juridiques validés par Cyril le 12/12/2026 : le
                     client d'un bureau accepte les conditions du bureau. */}
                 {seller?.kind === "firm" ? (
-                  seller.termsUrl ? (
+                  termsHref || seller.termsUrl ? (
                     tx("J'accepte les {link} de {from}.", {
                       from,
                       link: (
-                        <a href={seller.termsUrl} target="_blank" rel="noopener noreferrer">
+                        <a href={termsHref || seller.termsUrl} target="_blank" rel="noopener noreferrer">
                           {t("conditions de vente")}
                         </a>
                       ),

@@ -2958,8 +2958,8 @@ export const nl: Record<string, string> = {
     "BE00 0000 0000 0000",
   "BIC":
     "BIC",
-  "Imprimé en bas de vos propositions s'il est rempli, pour que le client sache où payer.":
-    "Onderaan uw voorstellen gedrukt als het ingevuld is, zodat de klant weet waar te betalen.",
+  "Imprimé en bas de vos propositions, pour que le client sache où payer.":
+    "Onderaan uw voorstellen gedrukt, zodat de klant weet waar te betalen.",
   "Enregistrer":
     "Opslaan",
   "Logo":
@@ -3960,8 +3960,8 @@ export const nl: Record<string, string> = {
     "Uw handtekening, daarna die van {from}.",
   "Signé par vous. {from} contresigne pour lancer la commande.":
     "Door u ondertekend. {from} tekent mee om de bestelling te plaatsen.",
-  "Signé par vous et par {from}. La commande est lancée.":
-    "Ondertekend door u en {from}. De bestelling is geplaatst.",
+  "Signé par vous et par {from}. La commande est confirmée.":
+    "Ondertekend door u en {from}. De bestelling is bevestigd.",
   "Tapez le début de l'adresse et choisissez-la dans la liste.":
     "Typ het begin van het adres en kies het uit de lijst.",
   "Le livreur vous appelle avant de passer.":
@@ -4063,4 +4063,50 @@ export const nl: Record<string, string> = {
     "Hij kan ze nog aanvaarden zoals verstuurd: uw wijzigingen heeft hij niet ontvangen. Maak de pdf klaar om deze link te sluiten en de nieuwe versie te sturen, of trek de link nu in.",
   "Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.":
     "Dit zijn de regels die de klant koos. Verderop toont de offerte uw wijzigingen van na het versturen: de klant heeft ze niet ontvangen.",
+  "Masquer le détail":
+    "Details verbergen",
+  "Voir le détail de la proposition":
+    "Details van het voorstel bekijken",
+  "Signé par vous. {from} contresigne pour lancer la commande ; vous recevrez un e-mail à ce moment-là.":
+    "Door u ondertekend. {from} tekent mee om de bestelling te plaatsen; u krijgt dan een e-mail.",
+  "Indiquez un numéro de téléphone.":
+    "Vul een telefoonnummer in.",
+  "Signature du client":
+    "Handtekening van de klant",
+  "Contresignature de {from}":
+    "Medeondertekening door {from}",
+  "En attente de contresignature":
+    "Wacht op medeondertekening",
+  "Exemple : 0470 12 34 56":
+    "Bijvoorbeeld: 0470 12 34 56",
+  "Virez {amount} ({label}) pour lancer la commande.":
+    "Maak {amount} ({label}) over om de bestelling te starten.",
+  "Bénéficiaire":
+    "Begunstigde",
+  "Communication":
+    "Mededeling",
+  "Scannez le QR code avec votre application bancaire : le virement se remplit tout seul.":
+    "Scan de QR-code met uw bankapp: de overschrijving vult zichzelf in.",
+  "Requis : votre client y verse l'acompte. À la contresignature, il reçoit l'IBAN, une communication structurée et un QR code de virement.":
+    "Verplicht: uw klant stort het voorschot op deze rekening. Bij de medeondertekening ontvangt de klant het IBAN, een gestructureerde mededeling en een QR-code voor de overschrijving.",
+  "Conditions générales de vente":
+    "Algemene verkoopvoorwaarden",
+  "Votre PDF est joint à la fin de chaque proposition signée par vos clients.":
+    "Uw pdf wordt achteraan elk voorstel gevoegd dat uw klanten ondertekenen.",
+  "Aucun PDF.":
+    "Geen pdf.",
+  "Remplacer le PDF":
+    "Pdf vervangen",
+  "Choisir un PDF":
+    "Pdf kiezen",
+  "Retirer le PDF":
+    "Pdf verwijderen",
+  "PDF, 3 Mo au plus.":
+    "Pdf, maximaal 3 MB.",
+  "Montant à virer":
+    "Over te maken bedrag",
+  "Pour lancer la commande, virez l'acompte sur le compte de {from} :":
+    "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
+  "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
+    "De bijgevoegde QR-code vult de overschrijving vooraf in: scan hem met uw bankapp. Behoud de mededeling, ze koppelt uw betaling aan de bestelling.",
 };

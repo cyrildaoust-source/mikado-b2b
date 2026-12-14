@@ -6,6 +6,8 @@ import type { Mail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
 import { clientSignedPdf } from "./share.server";
 import { registerMail } from "./outbox.server";
+import { transferFor, transferQrPng } from "./payment-transfer.server";
+import { formatIban } from "../domain/firm-legal";
 
 /**
  * Constat 35 : reçu durable au client après son accord, puis à la confirmation
@@ -108,9 +110,27 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   }
   if (kind === "client-signed") {
     if (!d.architectSignedAt) return null;
+    // Virement de l'acompte (Cyril, 14/12/2026) : IBAN du bureau,
+    // communication structurée et QR code joint, lu par l'app bancaire.
+    const transfer = parsed.success ? transferFor(d, parsed.data, seller) : null;
+    const qr = transfer ? await transferQrPng(transfer) : null;
+    const pdf = await clientSignedPdf(d.quote, d.revision);
+    const payRows = transfer
+      ? [
+          { label: t("Montant à virer"), value: `${money(transfer.amount)} (${transfer.label.toLowerCase()})`, strong: true },
+          { label: t("Bénéficiaire"), value: transfer.name },
+          { label: t("IBAN"), value: formatIban(transfer.iban) },
+          ...(transfer.bic ? [{ label: t("BIC"), value: transfer.bic }] : []),
+          { label: t("Communication"), value: transfer.reference },
+        ]
+      : [];
     return {
       ...base,
       subject: `${t("Commande confirmée")}${d.quote.number ? ` · ${d.quote.number}` : ""}`,
+      attachments: [
+        ...(qr ? [{ filename: "virement-qr.png", content: qr }] : []),
+        ...(pdf ? [{ filename: pdf.name, content: pdf.bytes }] : []),
+      ],
       ...renderMail({
         ...sender,
         lang,
@@ -121,7 +141,19 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
           from,
           date: when(d.architectSignedAt),
         }),
-        blocks: [{ kind: "rows", rows }],
+        blocks: [
+          { kind: "rows", rows: rows.filter((r) => !transfer || (r.label !== t("Compte") && r.label !== transfer.label)) },
+          ...(transfer
+            ? [
+                { kind: "text" as const, text: t("Pour lancer la commande, virez l'acompte sur le compte de {from} :", { from }) },
+                { kind: "rows" as const, rows: payRows },
+                {
+                  kind: "note" as const,
+                  text: t("Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande."),
+                },
+              ]
+            : []),
+        ],
       }),
     };
   }

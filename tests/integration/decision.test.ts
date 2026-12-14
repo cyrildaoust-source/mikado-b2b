@@ -47,7 +47,7 @@ async function setup() {
   const u = await db.user.create({
     data: { email: `d-${Date.now()}-${Math.random()}@test.be`, name: "Archi Test", role: "architect" },
   });
-  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "" });
+  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(), u.id);
   await publishQuote(shop, q.id, 1, null);
   await db.revision.update({
@@ -572,8 +572,15 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
   const u = await db.user.create({
     data: { email: `r-${Date.now()}-${Math.random()}@test.be`, name: "Archi Reçu", role: "architect" },
   });
-  await saveFirm(u.id, { name: "Atelier Reçu", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "atelier@example.test", website: "" });
-  const q = await createQuote(shop, { ...state(), email: "client@example.test" }, u.id);
+  await saveFirm(u.id, { name: "Atelier Reçu", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "atelier@example.test", website: "", iban: "BE68539007547034" });
+  // CGV du bureau en PDF de deux pages, jointes à l'exemplaire signé (14/12/2026).
+  const { saveTermsPdf } = await import("../../app/services/firm.server");
+  const terms = await PDFDocument.create();
+  terms.addPage();
+  terms.addPage();
+  await saveTermsPdf(u.id, new File([(await terms.save()) as Uint8Array<ArrayBuffer>], "cgv.pdf", { type: "application/pdf" }));
+  // Acompte de 30 % : virement au bureau à la contresignature.
+  const q = await createQuote(shop, { ...state(), depositPercent: 30, email: "client@example.test" }, u.id);
   await publishQuote(shop, q.id, 1, null);
   const pdf = await PDFDocument.create();
   pdf.addPage();
@@ -612,11 +619,24 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
     assert.match(receipt.attachments![0].filename, /-signe\.pdf$/);
     const signed = receipt.attachments![0].content.toString("latin1");
     assert.ok(!signed.includes("Adresse IP"), "reçu du client sans IP");
+    const signedDoc = await PDFDocument.load(receipt.attachments![0].content);
+    const { acceptanceForRevision } = await import("../../app/services/share.server");
+    const { withAcceptance } = await import("../../app/domain/acceptance-pdf");
+    const accepted = await acceptanceForRevision(q.id, d.revisionId);
+    const bare = await PDFDocument.load(
+      await withAcceptance(await pdf.save(), { ...accepted!, number: "x", version: 1, shared: true }),
+    );
+    assert.equal(signedDoc.getPageCount(), bare.getPageCount() + 2, "CGV ajoutées à la fin");
 
     const me = { id: u.id, role: "architect", name: "Archi Reçu" };
     await signDecision(shop, q.id, me, { name: "Archi Reçu", confirm: "on", seal: await sealOf(q.id, me) });
     assert.equal(toClient().length, 2);
     assert.match(toClient()[1].subject, /Commande confirmée/);
+    const confirmed = toClient()[1];
+    assert.match(confirmed.text, /Montant à virer/);
+    assert.match(confirmed.text, /BE68 5390 0754 7034/);
+    assert.match(confirmed.text, /\+\+\+\d{3}\/\d{4}\/\d{5}\+\+\+/);
+    assert.ok(confirmed.attachments?.some((a) => a.filename === "virement-qr.png"), "QR de virement joint");
     row = await db.mailOutbox.findUniqueOrThrow({ where: { key: `client-signed-${d.id}` } });
     assert.ok(row.sentAt);
     const page = await decisionForShare(d.shareId!);
