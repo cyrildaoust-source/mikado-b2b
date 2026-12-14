@@ -446,22 +446,21 @@ export default function Editor({
   function remove(id: string) {
     change((current) => removeLine(current, id), true);
   }
-  function add(items: (Line | Customer)[], target: Target, reversible = false) {
-    if (target.kind === "customers") {
-      const c = items[0] as Customer;
-      setClientDraft(fromCustomer(draftFrom(s), c));
-      setModal("client");
-      setPicker(null);
-      return;
-    }
-    const lines = (items as Line[]).map((i) => ({
+  function pickCustomer(c: Customer) {
+    setClientDraft(fromCustomer(draftFrom(s), c));
+    setModal("client");
+    setPicker(null);
+  }
+  function add(items: Line[], target: Target, reversible = false) {
+    const lines = items.map((i) => ({
       ...i,
       id: crypto.randomUUID(),
     }));
-    if (target.lot) {
+    const lotId = target.lot;
+    if (lotId) {
       const lot = s.groups
         .flatMap((g) => g.items)
-        .find((i) => i.id === target.lot);
+        .find((i) => i.id === lotId);
       if (
         lot?.parts?.some((p) =>
           lines.some((l) => l.variantId && l.variantId === p.variantId),
@@ -472,7 +471,7 @@ export default function Editor({
         );
         return;
       }
-      change((previous) => addToLot(previous, target.lot!, lines), reversible);
+      change((previous) => addToLot(previous, lotId, lines), reversible);
       setPicker(null);
       return;
     }
@@ -2267,7 +2266,9 @@ export default function Editor({
         <ProductPicker
           kind={picker.kind}
           onClose={() => setPicker(null)}
-          onSelect={(items) => add(items, picker)}
+          onSelect={(choice) =>
+            choice.kind === "customer" ? pickCustomer(choice.customer) : add(choice.lines, picker)
+          }
         />
       )}
       {infoLine && (
