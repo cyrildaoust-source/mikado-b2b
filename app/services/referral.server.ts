@@ -24,7 +24,7 @@ import {
   type Stage,
 } from "../domain/referral";
 import { APP_NAME } from "../domain/brand";
-import { readBilling } from "../domain/billing";
+import { readBillingFields } from "../domain/billing";
 import { withFullName } from "../domain/person";
 import { parseVat } from "../domain/vat";
 import { EMAIL_MESSAGE, VAT_MESSAGE } from "../domain/form-messages";
@@ -109,7 +109,7 @@ async function salesOf(shop: string, userIds: number[]) {
     const owner = r.quote.ownerId;
     if (owner === null || !r.architectSignedAt) continue;
     // Montant illisible : pas de commission plutôt qu'une commission fausse.
-    const b = readBilling(r.billing);
+    const b = readBillingFields(r.billing);
     const merchandise = b?.kind === "architect" ? (b.merchandisePro ?? 0) : 0;
     map.set(owner, [
       ...(map.get(owner) || []),
@@ -998,8 +998,8 @@ async function pendingInvoices(
   );
   return rows.flatMap((r) => {
     if (reserved.has(r.id) || !r.billing) return [];
-    const b = readBilling(r.billing);
-    return b?.kind === "architect" && b.net > 0
+    const b = readBillingFields(r.billing);
+    return b?.kind === "architect" && b.net !== undefined && b.net > 0
       ? [{ id: r.id, net: b.net }]
       : [];
   });

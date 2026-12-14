@@ -8,7 +8,7 @@ const loadPdfLib = async () => (pdfLib ??= await import("pdf-lib"));
 import { lineTotal, type QuoteState } from "./quote";
 import { applyChoices, type Choices } from "./proposal";
 import { SALES_TERMS_URL } from "./legal";
-import { readBilling } from "./billing";
+import { readBillingFields } from "./billing";
 import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
 
 /**
@@ -93,8 +93,10 @@ export type AcceptanceRecord = {
 
 /** Montants au prix pro d'une commande directe, s'ils sont lisibles. */
 function proAmounts(raw: string | null | undefined) {
-  const b = readBilling(raw);
-  return b && b.tax !== undefined && b.gross !== undefined ? { net: b.net, tax: b.tax, gross: b.gross } : null;
+  const b = readBillingFields(raw);
+  return b && b.net !== undefined && b.tax !== undefined && b.gross !== undefined
+    ? { net: b.net, tax: b.tax, gross: b.gross }
+    : null;
 }
 
 
