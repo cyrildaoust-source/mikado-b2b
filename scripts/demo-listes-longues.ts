@@ -38,7 +38,7 @@ await db.quote.deleteMany({ where: { shop, title: { startsWith: TAG } } });
 await db.notebook.deleteMany({ where: { title: { startsWith: TAG } } });
 
 // 220 comptes architectes, dont 15 parrains d'un filleul chacun.
-const users = [];
+const users: { id: number }[] = [];
 for (let i = 0; i < 220; i++)
   users.push(
     await db.user.create({
