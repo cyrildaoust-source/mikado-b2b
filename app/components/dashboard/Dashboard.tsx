@@ -481,16 +481,11 @@ export function DashboardView({
         </div>
         <div className="dash-actions">
           {canQuote ? (
-            <>
-              <Form method="post" action="/app/devis">
-                <button className="primary" disabled={creating}>
-                  {tt("Créer un devis")}
-                </button>
-              </Form>
-              <Link className="button" to="/app/catalogue">
-                {tt("Parcourir le catalogue")}
-              </Link>
-            </>
+            // « Nouveau devis » est déjà dans le menu, sur chaque écran : un
+            // second bouton bleu ici doublait l'action (critique Interface Craft).
+            <Link className="button" to="/app/catalogue">
+              {tt("Parcourir le catalogue")}
+            </Link>
           ) : (
             <>
               <Link className="button primary" to="/app/commandes">
@@ -640,6 +635,9 @@ export function DashboardView({
             </section>
           )}
 
+          {/* Vide, la section répétait le 0 de la tuile au-dessus : on la tait
+              (critique Interface Craft, « less, but better »). */}
+          {sent.length > 0 && (
           <section
             className="list-card dash-section"
             aria-labelledby="dash-sent"
@@ -650,7 +648,6 @@ export function DashboardView({
                 <Link to="/app/devis?status=sent">{tt("Voir les devis envoyés")}</Link>
               )}
             </div>
-            {sent.length ? (
               <table className="dash-table">
                 <thead>
                   <tr>
@@ -700,13 +697,10 @@ export function DashboardView({
                   ))}
                 </tbody>
               </table>
-            ) : (
-              <p className="dash-empty">
-                {tt("Aucun devis envoyé en attente.")}
-              </p>
-            )}
           </section>
+          )}
 
+          {ordered.length > 0 && (
           <section
             className="list-card dash-section"
             aria-labelledby="dash-orders"
@@ -719,7 +713,6 @@ export function DashboardView({
                 </Link>
               )}
             </div>
-            {ordered.length ? (
               <>
                 <table className="dash-table">
                   <thead>
@@ -825,12 +818,8 @@ export function DashboardView({
                   {tt("Estimation de la marque pour le produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.")}
                 </p>
               </>
-            ) : (
-              <p className="dash-empty">
-                {tt("Aucune commande pour le moment.")}
-              </p>
-            )}
           </section>
+          )}
 
           <OpenIssuesSection issues={issues} />
           {supplier && <SupplierOrdersSection block={supplier} />}

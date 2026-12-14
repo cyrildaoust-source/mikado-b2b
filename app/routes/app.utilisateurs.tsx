@@ -31,6 +31,7 @@ import { withFullName } from "../domain/person";
 import { publicMessage } from "../services/errors.server";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
+import { useConfirmation } from "../components/Confirmation";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -334,6 +335,7 @@ export default function Users() {
   const { users, me, classes, purge } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const invite = useVerification();
+  const { guardClick, dialog } = useConfirmation();
   // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -447,14 +449,12 @@ export default function Users() {
                           <button
                             name="intent"
                             value="verify"
-                            onClick={(e) => {
-                              if (
-                                !window.confirm(
-                                  `Confirmer que ${u.name} agit pour ce bureau ? Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            onClick={guardClick({
+                              title: `Confirmer que ${u.name} agit pour ce bureau ?`,
+                              detail:
+                                "Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).",
+                              confirm: "Confirmer le bureau",
+                            })}
                           >
                             Confirmer le bureau
                           </button>
@@ -468,16 +468,21 @@ export default function Users() {
                           <button
                             name="intent"
                             value="kind"
-                            onClick={(e) => {
-                              if (
-                                !window.confirm(
-                                  u.house
-                                    ? `Passer ${u.name} en accès architecte ? Ses prochains devis seront facturés au bureau, avec sa remise pro.`
-                                    : `Passer ${u.name} en compte Mikado Studio ? Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            onClick={guardClick(
+                              u.house
+                                ? {
+                                    title: `Passer ${u.name} en accès architecte ?`,
+                                    detail:
+                                      "Ses prochains devis seront facturés au bureau, avec sa remise pro.",
+                                    confirm: "Passer en accès architecte",
+                                  }
+                                : {
+                                    title: `Passer ${u.name} en compte Mikado Studio ?`,
+                                    detail:
+                                      "Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.",
+                                    confirm: "Passer en compte Mikado Studio",
+                                  },
+                            )}
                           >
                             {u.house ? "Passer en architecte" : "Passer en compte Mikado Studio"}
                           </button>
@@ -487,16 +492,18 @@ export default function Users() {
                             name="intent"
                             value="toggle"
                             className={u.active ? "danger" : undefined}
-                            onClick={(e) => {
-                              // Retrait immédiat : on demande confirmation.
-                              if (
-                                u.active &&
-                                !window.confirm(
-                                  `Retirer l'accès de ${u.name} ? Ses devis sont conservés et l'accès peut être rouvert.`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            // Retrait immédiat : on demande confirmation.
+                            onClick={
+                              u.active
+                                ? guardClick({
+                                    title: `Retirer l'accès de ${u.name} ?`,
+                                    detail:
+                                      "Ses devis sont conservés et l'accès peut être rouvert.",
+                                    confirm: "Retirer l'accès",
+                                    danger: true,
+                                  })
+                                : undefined
+                            }
                           >
                             {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
                           </button>
@@ -629,6 +636,7 @@ export default function Users() {
           </section>
         </>
       )}
+      {dialog}
     </main>
   );
 }
@@ -702,8 +710,10 @@ function Classes({
   }[];
 }) {
   const euros = (c: number) => String(Math.round(c / 100));
+  const { guardClick, dialog } = useConfirmation();
   return (
     <>
+      {dialog}
       <section className="list-card class-card" aria-labelledby="classes-title">
         <div className="class-head">
           <h2 id="classes-title">Statuts et remises</h2>
@@ -767,14 +777,12 @@ function Classes({
                       name="intent"
                       value="class-delete"
                       className="danger"
-                      onClick={(e) => {
-                        if (
-                          !window.confirm(
-                            `Supprimer le statut ${k.name} ? Ses architectes suivront leur chiffre.`,
-                          )
-                        )
-                          e.preventDefault();
-                      }}
+                      onClick={guardClick({
+                        title: `Supprimer le statut ${k.name} ?`,
+                        detail: "Ses architectes suivront leur chiffre.",
+                        confirm: "Supprimer",
+                        danger: true,
+                      })}
                     >
                       Supprimer
                     </button>

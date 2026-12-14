@@ -4079,4 +4079,16 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  "Retirer l’accès de {name} ?":
+    "Remove {name}'s access?",
+  "Ses devis restent dans le bureau.":
+    "Their quotes stay with the practice.",
+  "Noter le versement de tout le crédit, {amount} ?":
+    "Record the payout of the full credit, {amount}?",
+  "Le crédit passe à zéro.":
+    "The credit goes to zero.",
+  "Noter le versement":
+    "Record the payout",
+  "Établir et figer les relevés de tous les parrains ?":
+    "Issue and lock the statements of all referrers?",
 };

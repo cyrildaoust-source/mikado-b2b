@@ -5,6 +5,7 @@ import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
+import { useConfirmation } from "../Confirmation";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {
@@ -32,6 +33,7 @@ export function OfficeTeamCard({
 }) {
   const { t } = useT();
   const check = useVerification();
+  const { guardClick, dialog } = useConfirmation();
   // Rien à inviter : toute la boutique voit, modifie et signe déjà les devis
   // des autres (Cyril, 07/12/2026).
   if (house)
@@ -102,10 +104,12 @@ export function OfficeTeamCard({
                   name="intent"
                   value="remove"
                   disabled={busy}
-                  onClick={(e) => {
-                    if (!confirm(`Retirer l'accès de ${m.name} ? Ses devis restent dans le bureau.`))
-                      e.preventDefault();
-                  }}
+                  onClick={guardClick({
+                    title: t("Retirer l’accès de {name} ?", { name: m.name }),
+                    detail: t("Ses devis restent dans le bureau."),
+                    confirm: t("Retirer l’accès"),
+                    danger: true,
+                  })}
                 >
                   {t("Retirer l’accès")}
                 </button>
@@ -194,6 +198,7 @@ export function OfficeTeamCard({
           </div>
         </Form>
       )}
+      {dialog}
     </section>
   );
 }

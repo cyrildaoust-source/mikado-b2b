@@ -1887,8 +1887,9 @@ export function MoodBoardEditor({
                           board={b}
                           resolve={thumbResolve}
                           className="mbe-page-thumb"
+                          decorative
                         />
-                        <span className="mbe-page-number">{n + 1}</span>
+                        <span className="mbe-page-number" aria-hidden="true">{n + 1}</span>
                       </button>
                     </li>
                   ))}
@@ -2404,6 +2405,7 @@ function ProjectOverview({
                       board={b}
                       resolve={resolve}
                       className="mbe-page-thumb"
+                      decorative
                     />
                     <span>{tx("Page {v1}", { v1: n + 1 })}</span>
                   </button>
@@ -2428,12 +2430,29 @@ function SheetHandle({
   const { t } = useT();
   const drag = useRef<{ y: number; h: number; last: number } | null>(null);
   const limit = (h: number) => Math.min(innerHeight * 0.75, Math.max(96, h));
+  // Séparateur réglable au clavier : il annonce sa valeur (WAI-ARIA, axe
+  // aria-required-attr). Hauteur du panneau en pixels, lue après rendu.
+  const handle = useRef<HTMLDivElement>(null);
+  const [range, setRange] = useState({ now: 0, max: 0 });
+  const measure = () => {
+    const panel = handle.current?.parentElement;
+    if (panel)
+      setRange({
+        now: Math.round(panel.getBoundingClientRect().height),
+        max: Math.round(innerHeight * 0.75),
+      });
+  };
+  useEffect(measure, []);
   return (
     <div
+      ref={handle}
       className="mbe-sheet-handle"
       role="separator"
       aria-orientation="horizontal"
       aria-label={t("Hauteur de la bibliothèque")}
+      aria-valuemin={96}
+      aria-valuemax={range.max || undefined}
+      aria-valuenow={range.now || undefined}
       tabIndex={0}
       onKeyDown={(e) => {
         const panel = (
@@ -2445,6 +2464,7 @@ function SheetHandle({
         const h = limit(panel + step);
         onResize(h);
         onDone(h);
+        setRange({ now: Math.round(h), max: Math.round(innerHeight * 0.75) });
       }}
       onPointerDown={(e) => {
         const panel = (
@@ -2462,6 +2482,7 @@ function SheetHandle({
       onPointerUp={() => {
         if (drag.current) onDone(drag.current.last);
         drag.current = null;
+        measure();
       }}
       onPointerCancel={() => (drag.current = null)}
     >

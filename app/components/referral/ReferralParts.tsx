@@ -16,6 +16,7 @@ import {
 import { money } from "../../domain/format";
 import { APP_NAME } from "../../domain/brand";
 import { useT } from "../../i18n/react";
+import { useConfirmation } from "../Confirmation";
 
 // Parrainage d'une architecte : sur « Mon compte » pour elle (Cyril,
 // 03/12/2026), et sur « Parrainage » pour Mikado Deco qui ouvre sa page.
@@ -176,6 +177,7 @@ export function CreditLedger({
 }) {
   const { t, tx } = useT();
   const busy = useNavigation().state !== "idle";
+  const { guard, dialog } = useConfirmation();
   const moves = [
     ...statements.map((st) => ({
       key: `s${st.id}`,
@@ -229,14 +231,13 @@ export function CreditLedger({
         <Form
           method="post"
           className="ref-st-settle ref-payout"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                `Noter le versement de tout le crédit, ${money(credit.balance + open)} ? Le crédit passe à zéro.`,
-              )
-            )
-              e.preventDefault();
-          }}
+          onSubmit={guard({
+            title: t("Noter le versement de tout le crédit, {amount} ?", {
+              amount: money(credit.balance + open),
+            }),
+            detail: t("Le crédit passe à zéro."),
+            confirm: t("Noter le versement"),
+          })}
         >
           <input type="hidden" name="intent" value="payout" />
           <input type="hidden" name="id" value={payout} />
@@ -252,6 +253,7 @@ export function CreditLedger({
           </button>
         </Form>
       )}
+      {dialog}
     </>
   );
 }

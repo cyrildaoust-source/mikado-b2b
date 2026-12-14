@@ -4079,4 +4079,16 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
+  "Retirer l’accès de {name} ?":
+    "Toegang van {name} intrekken?",
+  "Ses devis restent dans le bureau.":
+    "Zijn of haar offertes blijven bij het bureau.",
+  "Noter le versement de tout le crédit, {amount} ?":
+    "De uitbetaling van het volledige tegoed, {amount}, noteren?",
+  "Le crédit passe à zéro.":
+    "Het tegoed gaat naar nul.",
+  "Noter le versement":
+    "Uitbetaling noteren",
+  "Établir et figer les relevés de tous les parrains ?":
+    "De overzichten van alle peters opmaken en vastzetten?",
 };

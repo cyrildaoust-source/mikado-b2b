@@ -38,6 +38,7 @@ import {
 } from "../components/referral/ReferralParts";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { useConfirmation } from "../components/Confirmation";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
@@ -298,6 +299,7 @@ function AdminView({ data }: { data: AdminData }) {
   const { t, tx } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
+  const { guard, dialog } = useConfirmation();
   const totalEarned = data.groups.reduce((n, g) => n + g.earned, 0);
   const totalPending = data.groups.reduce((n, g) => n + g.pending, 0);
   return (
@@ -452,14 +454,10 @@ function AdminView({ data }: { data: AdminData }) {
         <Form
           method="post"
           className="ref-link-row"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                "Établir et figer les relevés de tous les parrains ?",
-              )
-            )
-              e.preventDefault();
-          }}
+          onSubmit={guard({
+            title: t("Établir et figer les relevés de tous les parrains ?"),
+            confirm: t("Établir les relevés"),
+          })}
         >
           <input type="hidden" name="intent" value="statements" />
           <label>
@@ -532,6 +530,7 @@ function AdminView({ data }: { data: AdminData }) {
         </p>
         <LinkForm architects={data.architects} busy={busy} result={result} />
       </section>
+      {dialog}
     </main>
   );
 }

@@ -28,6 +28,7 @@ export function BoardView({
   style,
   children,
   font = "Inter, -apple-system, 'Segoe UI', Arial, sans-serif",
+  decorative = false,
 }: {
   board: Board;
   /** Adresse affichable d'une photo (upload:… vers l'adresse du serveur). */
@@ -38,10 +39,13 @@ export function BoardView({
   style?: CSSProperties;
   children?: ReactNode;
   font?: string;
+  /** Vignette dans un bouton qui porte déjà son nom : cachée aux lecteurs d'écran. */
+  decorative?: boolean;
 }) {
   return (
     <div
       className={className}
+      aria-hidden={decorative || undefined}
       style={{
         position: "relative",
         width: "100%",
