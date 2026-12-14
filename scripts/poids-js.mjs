@@ -26,13 +26,19 @@ const args = Object.fromEntries(
 
 const CLIENT = "build/client";
 const assets = join(CLIENT, "assets");
-const manifestFile = readdirSync(assets).find((f) => /^manifest-.*\.js$/.test(f));
+const manifestFile = readdirSync(assets).find((f) =>
+  /^manifest-.*\.js$/.test(f),
+);
 if (!manifestFile) {
-  console.error("Manifeste introuvable : lancer d'abord npx react-router build.");
+  console.error(
+    "Manifeste introuvable : lancer d'abord npx react-router build.",
+  );
   process.exit(2);
 }
 const manifest = JSON.parse(
-  readFileSync(join(assets, manifestFile), "utf8").replace(/^window\.__reactRouterManifest=/, "").replace(/;?\s*$/, ""),
+  readFileSync(join(assets, manifestFile), "utf8")
+    .replace(/^window\.__reactRouterManifest=/, "")
+    .replace(/;?\s*$/, ""),
 );
 
 const sizes = new Map();
@@ -42,7 +48,9 @@ function size(file) {
     sizes.set(file, {
       brut: buf.length,
       gzip: gzipSync(buf, { level: 9 }).length,
-      brotli: brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
+      brotli: brotliCompressSync(buf, {
+        params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
+      }).length,
     });
   }
   return sizes.get(file);
@@ -51,17 +59,24 @@ function size(file) {
 const routes = manifest.routes;
 function chain(id) {
   const out = [];
-  for (let r = routes[id]; r; r = r.parentId ? routes[r.parentId] : null) out.unshift(r);
+  for (let r = routes[id]; r; r = r.parentId ? routes[r.parentId] : null)
+    out.unshift(r);
   return out;
 }
 /** Adresse lisible : les segments des parents mis bout à bout. */
 function urlOf(id) {
-  const parts = chain(id).map((r) => r.path).filter(Boolean);
+  const parts = chain(id)
+    .map((r) => r.path)
+    .filter(Boolean);
   return "/" + parts.join("/").replace(/\/+/g, "/").replace(/^\/+/, "");
 }
 
 // Mises en page (une route parente qui a sa page d'index) : comptées dans leurs pages, pas seules.
-const parents = new Set(Object.values(routes).filter((r) => r.index).map((r) => r.parentId));
+const parents = new Set(
+  Object.values(routes)
+    .filter((r) => r.index)
+    .map((r) => r.parentId),
+);
 parents.add("root");
 const rows = [];
 for (const [id, r] of Object.entries(routes)) {
@@ -74,10 +89,20 @@ for (const [id, r] of Object.entries(routes)) {
   }
   const list = [...files].map((f) => ({ fichier: f, ...size(f) }));
   const total = list.reduce(
-    (t, f) => ({ brut: t.brut + f.brut, gzip: t.gzip + f.gzip, brotli: t.brotli + f.brotli }),
+    (t, f) => ({
+      brut: t.brut + f.brut,
+      gzip: t.gzip + f.gzip,
+      brotli: t.brotli + f.brotli,
+    }),
     { brut: 0, gzip: 0, brotli: 0 },
   );
-  rows.push({ page: urlOf(id), route: id, fichiers: list.length, ...total, detail: list.sort((a, b) => b.brotli - a.brotli) });
+  rows.push({
+    page: urlOf(id),
+    route: id,
+    fichiers: list.length,
+    ...total,
+    detail: list.sort((a, b) => b.brotli - a.brotli),
+  });
 }
 rows.sort((a, b) => b.brotli - a.brotli);
 
@@ -91,39 +116,62 @@ for (const r of rows)
 
 // Fichiers partagés : ceux que presque toutes les pages chargent.
 const usage = new Map();
-for (const r of rows) for (const f of r.detail) usage.set(f.fichier, (usage.get(f.fichier) ?? 0) + 1);
-console.log("\nFichiers les plus lourds (Ko brotli, nombre de pages qui les chargent) :");
+for (const r of rows)
+  for (const f of r.detail)
+    usage.set(f.fichier, (usage.get(f.fichier) ?? 0) + 1);
+console.log(
+  "\nFichiers les plus lourds (Ko brotli, nombre de pages qui les chargent) :",
+);
 [...usage.entries()]
   .map(([f, n]) => ({ f, n, ...size(f) }))
   .sort((a, b) => b.brotli - a.brotli)
   .slice(0, 15)
-  .forEach((x) => console.log(`${ko(x.brotli).padStart(6)}  ${String(x.n).padStart(3)} pages  ${x.f}`));
+  .forEach((x) =>
+    console.log(
+      `${ko(x.brotli).padStart(6)}  ${String(x.n).padStart(3)} pages  ${x.f}`,
+    ),
+  );
 
 if (args.detail) {
   const r = rows.find((x) => x.page === args.detail || x.route === args.detail);
   if (!r) console.error(`\nPage inconnue : ${args.detail}`);
   else {
     console.log(`\nDétail de ${r.page} (${r.route}) :`);
-    for (const f of r.detail) console.log(`${ko(f.brotli).padStart(6)} Ko  ${f.fichier}`);
+    for (const f of r.detail)
+      console.log(`${ko(f.brotli).padStart(6)} Ko  ${f.fichier}`);
   }
 }
 
 if (args.json)
   writeFileSync(
     args.json,
-    JSON.stringify(rows.map(({ detail, ...r }) => ({ ...r, detail: detail.map((d) => [d.fichier, d.brotli]) })), null, 2),
+    JSON.stringify(
+      rows.map(({ detail, ...r }) => ({
+        ...r,
+        detail: detail.map((d) => [d.fichier, d.brotli]),
+      })),
+      null,
+      2,
+    ),
   );
 
 let failed = 0;
 if (args.budgets) {
-  const budgets = JSON.parse(readFileSync(args.budgets, "utf8")).jsKoBrotli ?? {};
+  const budgets =
+    JSON.parse(readFileSync(args.budgets, "utf8")).jsKoBrotli ?? {};
   for (const r of rows) {
     const max = budgets[r.page] ?? budgets["*"];
     if (max !== undefined && r.brotli / 1024 > max) {
-      console.log(`\nDÉPASSEMENT  ${r.page} : ${ko(r.brotli)} Ko brotli pour ${max} Ko au plus`);
+      console.log(
+        `\nDÉPASSEMENT  ${r.page} : ${ko(r.brotli)} Ko brotli pour ${max} Ko au plus`,
+      );
       failed++;
     }
   }
-  console.log(failed ? `\n${failed} page(s) au-dessus du budget JS.` : "\nBudgets JS respectés.");
+  console.log(
+    failed
+      ? `\n${failed} page(s) au-dessus du budget JS.`
+      : "\nBudgets JS respectés.",
+  );
 }
 process.exit(failed ? 1 : 0);

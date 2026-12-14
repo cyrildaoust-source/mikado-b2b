@@ -45,33 +45,60 @@ const PAGES_ARCHI = [
   "/app/selection",
   "/app/compte",
 ];
-const PAGES_ADMIN = ["/app", "/app/activite", "/app/devis", "/app/commandes", "/app/a-facturer", "/app/utilisateurs", "/app/marques"];
+const PAGES_ADMIN = [
+  "/app",
+  "/app/activite",
+  "/app/devis",
+  "/app/commandes",
+  "/app/a-facturer",
+  "/app/utilisateurs",
+  "/app/marques",
+];
 
 const sortie = args.sortie ?? "vitesse";
 const runs = Number(args.runs ?? 1);
 const formats = (args.formats ?? "tel,ordi").split(",");
 const only = args.pages ? args.pages.split(",") : null;
 const targets = [];
-if (args.base !== "-") targets.push(["architecte", args.base ?? "http://localhost:3001", PAGES_ARCHI]);
-if (args.admin && args.admin !== "-") targets.push(["mikado", args.admin, PAGES_ADMIN]);
+if (args.base !== "-")
+  targets.push([
+    "architecte",
+    args.base ?? "http://localhost:3001",
+    PAGES_ARCHI,
+  ]);
+if (args.admin && args.admin !== "-")
+  targets.push(["mikado", args.admin, PAGES_ADMIN]);
 
 const PORT = 9333;
-const browser = await chromium.launch({ args: [`--remote-debugging-port=${PORT}`] });
+const browser = await chromium.launch({
+  args: [`--remote-debugging-port=${PORT}`],
+});
 
 // Une fiche et un devis réels de la base de démo.
 async function firstId(base, path, re) {
   const p = await browser.newPage();
-  await p.goto(base + path, { waitUntil: "domcontentloaded" }).catch(() => null);
-  const hrefs = await p.locator("a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  await p
+    .goto(base + path, { waitUntil: "domcontentloaded" })
+    .catch(() => null);
+  const hrefs = await p
+    .locator("a[href]")
+    .evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   await p.close();
   return hrefs.map((h) => h?.match(re)?.[1]).find(Boolean);
 }
 const archi = targets.find((t) => t[0] === "architecte");
-const fiche = archi ? await firstId(archi[1], "/app/catalogue", /^\/app\/catalogue\/(\d+)/) : null;
-const devis = archi ? await firstId(archi[1], "/app/devis", /^\/app\/quotes\/(\d+)/) : null;
+const fiche = archi
+  ? await firstId(archi[1], "/app/catalogue", /^\/app\/catalogue\/(\d+)/)
+  : null;
+const devis = archi
+  ? await firstId(archi[1], "/app/devis", /^\/app\/quotes\/(\d+)/)
+  : null;
 for (const t of targets)
   t[2] = t[2]
-    .filter((x) => (fiche || !x.includes(":fiche")) && (devis || !x.includes(":devis")))
+    .filter(
+      (x) =>
+        (fiche || !x.includes(":fiche")) && (devis || !x.includes(":devis")),
+    )
     .filter((x) => !only || only.includes(x))
     .map((x) => x.replace(":fiche", fiche).replace(":devis", devis));
 
@@ -101,7 +128,10 @@ async function serverTime(url) {
 /** Adresse des données d'une page lors d'un clic dans l'outil (React Router 7). */
 function dataUrl(url) {
   const u = new URL(url);
-  u.pathname = u.pathname === "/" ? "/_root.data" : u.pathname.replace(/\/$/, "") + ".data";
+  u.pathname =
+    u.pathname === "/"
+      ? "/_root.data"
+      : u.pathname.replace(/\/$/, "") + ".data";
   return u.toString();
 }
 
@@ -118,12 +148,18 @@ for (const [vue, base, pages] of targets) {
       for (let i = 0; i < runs; i++) {
         const r = await lighthouse(
           url,
-          { port: PORT, output: "html", onlyCategories: ["performance"], logLevel: "error" },
+          {
+            port: PORT,
+            output: "html",
+            onlyCategories: ["performance"],
+            logLevel: "error",
+          },
           format === "ordi" ? desktopConfig : undefined,
         );
         const a = r.lhr.audits;
         const items = a["resource-summary"]?.details?.items ?? [];
-        const bytes = (type) => items.find((x) => x.resourceType === type)?.transferSize ?? NaN;
+        const bytes = (type) =>
+          items.find((x) => x.resourceType === type)?.transferSize ?? NaN;
         // Les modules préchargés (modulepreload) sont classés « other » par Lighthouse :
         // le JavaScript se compte ici d'après l'adresse de chaque fichier.
         const requests = a["network-requests"]?.details?.items ?? [];
@@ -141,7 +177,8 @@ for (const [vue, base, pages] of targets) {
           // Fichier introuvable ou en erreur : la mesure ne vaut rien (ancien serveur, construction absente).
           erreurs: requests.filter((x) => (x.statusCode ?? 0) >= 400).length,
           totalKo: bytes("total") / 1024,
-          requetes: items.find((x) => x.resourceType === "total")?.requestCount ?? NaN,
+          requetes:
+            items.find((x) => x.resourceType === "total")?.requestCount ?? NaN,
           finalUrl: r.lhr.finalDisplayedUrl,
         });
         report = r.report;
@@ -149,7 +186,9 @@ for (const [vue, base, pages] of targets) {
       const pick = (k) => median(all.map((x) => x[k]));
       const row = {
         vue,
-        page: path.replace(fiche ?? "\0", ":fiche").replace(devis ?? "\0", ":devis"),
+        page: path
+          .replace(fiche ?? "\0", ":fiche")
+          .replace(devis ?? "\0", ":devis"),
         format,
         note: pick("note"),
         fcp: pick("fcp"),
@@ -182,17 +221,35 @@ const failures = [];
 if (args.budgets) {
   const b = JSON.parse(readFileSync(args.budgets, "utf8")).lighthouse ?? {};
   for (const r of results) {
-    const rule = { ...(b[r.format]?.["*"] ?? {}), ...(b[r.format]?.[r.page] ?? {}) };
-    const over = (k, label, unit) => {
-      if (rule[k] !== undefined && r[k] > rule[k]) failures.push(`${r.vue} ${r.format} ${r.page} : ${label} ${Math.round(r[k])} ${unit} pour ${rule[k]} ${unit} au plus`);
+    const rule = {
+      ...(b[r.format]?.["*"] ?? {}),
+      ...(b[r.format]?.[r.page] ?? {}),
     };
-    if (rule.noteMin !== undefined && r.note < rule.noteMin) failures.push(`${r.vue} ${r.format} ${r.page} : note ${r.note} pour ${rule.noteMin} au moins`);
+    const over = (k, label, unit) => {
+      if (rule[k] !== undefined && r[k] > rule[k])
+        failures.push(
+          `${r.vue} ${r.format} ${r.page} : ${label} ${Math.round(r[k])} ${unit} pour ${rule[k]} ${unit} au plus`,
+        );
+    };
+    if (rule.noteMin !== undefined && r.note < rule.noteMin)
+      failures.push(
+        `${r.vue} ${r.format} ${r.page} : note ${r.note} pour ${rule.noteMin} au moins`,
+      );
     over("lcp", "LCP", "ms");
     over("tbt", "TBT", "ms");
     over("jsKo", "JavaScript", "Ko");
-    if (rule.cls !== undefined && r.cls > rule.cls) failures.push(`${r.vue} ${r.format} ${r.page} : CLS ${r.cls.toFixed(3)} pour ${rule.cls} au plus`);
-    if (r.erreurs) failures.push(`${r.vue} ${r.format} ${r.page} : ${r.erreurs} fichier(s) en erreur pendant le chargement, mesure faussée`);
-    if (r.statut >= 400 || r.redirige) failures.push(`${r.vue} ${r.page} : la page répond ${r.statut}${r.redirige ? " et renvoie ailleurs" : ""}, mesure faussée`);
+    if (rule.cls !== undefined && r.cls > rule.cls)
+      failures.push(
+        `${r.vue} ${r.format} ${r.page} : CLS ${r.cls.toFixed(3)} pour ${rule.cls} au plus`,
+      );
+    if (r.erreurs)
+      failures.push(
+        `${r.vue} ${r.format} ${r.page} : ${r.erreurs} fichier(s) en erreur pendant le chargement, mesure faussée`,
+      );
+    if (r.statut >= 400 || r.redirige)
+      failures.push(
+        `${r.vue} ${r.page} : la page répond ${r.statut}${r.redirige ? " et renvoie ailleurs" : ""}, mesure faussée`,
+      );
   }
 }
 
@@ -209,7 +266,11 @@ const lines = [
       `| ${r.vue} | \`${r.page}\` | ${r.format} | ${r.note} | ${ms(r.fcp)} | ${ms(r.lcp)} | ${ms(r.tbt)} | ${r.cls.toFixed(3)} | ${r.jsKo.toFixed(0)} | ${r.totalKo.toFixed(0)} | ${r.requetes} | ${ms(r.serveurHtml)} | ${ms(r.serveurDonnees)} |`,
   ),
   "",
-  failures.length ? `**${failures.length} dépassement(s) de budget :**\n\n${failures.map((f) => `- ${f}`).join("\n")}` : args.budgets ? "Budgets respectés." : "",
+  failures.length
+    ? `**${failures.length} dépassement(s) de budget :**\n\n${failures.map((f) => `- ${f}`).join("\n")}`
+    : args.budgets
+      ? "Budgets respectés."
+      : "",
 ];
 writeFileSync(`${sortie}.md`, lines.join("\n") + "\n");
 writeFileSync(`${sortie}.json`, JSON.stringify(results, null, 2));
