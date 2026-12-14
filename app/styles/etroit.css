@@ -1,0 +1,218 @@
+/*
+ * Audit du 14/12/2026, constats 4, 20 et 22 : fiche devis et catalogue sur un
+ * écran étroit (300 px), noms longs, cibles et textes trop petits, focus des
+ * champs date. Seulement des variables de la charte. Chargée en dernier.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Suivi de commande dans le devis : sous 700 px, tout s'empile        */
+/* « Arrivé chez Mikado », « Annuler la commande » et la date révisée  */
+/* sortaient de l'écran.                                               */
+/* ------------------------------------------------------------------ */
+@media (max-width: 700px) {
+  .orders-brands > li > *,
+  .orders-delivery > * {
+    min-width: 0;
+  }
+  .orders-controls .orders-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .orders-controls .orders-row > button {
+    white-space: normal;
+  }
+  .orders-controls .orders-row > .text-button {
+    align-self: flex-start;
+  }
+  .orders-row > .orders-state {
+    overflow-wrap: anywhere;
+  }
+  .orders-dates,
+  .orders-order-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Vente finale acceptée : la pièce passe au-dessus du produit, le montant
+   garde sa colonne (il dépassait de 8 px à 300 px). */
+@media (max-width: 700px) {
+  .decision-lines tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--compact-pad);
+  }
+  .decision-lines td {
+    overflow-wrap: anywhere;
+  }
+  .decision-lines td:not(:first-child) {
+    border-top: 0;
+  }
+  .decision-lines td:first-child {
+    grid-column: 1 / -1;
+    color: var(--ink-3);
+    font-size: var(--t-small);
+  }
+  .decision-lines td.num {
+    padding-right: 0;
+  }
+  .decision-invoice {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Bandes qui défilent de côté : onglets de pièce et rayons            */
+/* Un onglet a une largeur maximale et finit en « … » (le nom entier   */
+/* est dans l'infobulle) ; le fondu n'apparaît qu'au bord où il reste  */
+/* quelque chose à voir (data-more-start, data-more-end).              */
+/* ------------------------------------------------------------------ */
+.room-index > a {
+  max-width: calc(var(--touch) * 5);
+}
+.room-index > a > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .pro-app .room-index,
+  .catalogue > .catalogue-shelves {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .pro-app .room-index[data-more-end],
+  .catalogue > .catalogue-shelves[data-more-end] {
+    -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--touch)), transparent);
+    mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--touch)), transparent);
+  }
+  .pro-app .room-index[data-more-start],
+  .catalogue > .catalogue-shelves[data-more-start] {
+    -webkit-mask-image: linear-gradient(to left, var(--ink) calc(100% - var(--touch)), transparent);
+    mask-image: linear-gradient(to left, var(--ink) calc(100% - var(--touch)), transparent);
+  }
+  .pro-app .room-index[data-more-start][data-more-end],
+  .catalogue > .catalogue-shelves[data-more-start][data-more-end] {
+    -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) var(--touch), var(--ink) calc(100% - var(--touch)), transparent);
+    mask-image: linear-gradient(to right, transparent, var(--ink) var(--touch), var(--ink) calc(100% - var(--touch)), transparent);
+  }
+}
+
+/* Sommaire des pièces : un nom très long tient sur deux lignes, le nom entier
+   reste dans l'infobulle (constat 20). */
+.lot-summary > div > a:not(.lot-total) > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ */
+/* Barre du devis dans le catalogue, sur téléphone : le nom du devis   */
+/* sur deux lignes au lieu de « Rénovat… », et la page garde de quoi   */
+/* défiler au-dessus de la barre.                                      */
+/* ------------------------------------------------------------------ */
+@media (max-width: 700px) {
+  .catalogue-dock .dock-pick > summary {
+    height: auto;
+    min-height: var(--control);
+  }
+  .catalogue-dock .dock-pick > summary strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .catalogue:has(.catalogue-dock),
+  .pro-app:has(.catalogue-dock) .pro-footer {
+    padding-bottom: calc(var(--touch) * 2 + var(--gutter));
+  }
+}
+/* Très étroit : le devis prend toute la première rangée, la pièce et
+   « Ouvrir » la seconde. */
+@media (max-width: 480px) {
+  .catalogue-dock {
+    flex-wrap: wrap;
+    border-radius: var(--radius-card);
+  }
+  .catalogue-dock .dock-pick-quote {
+    flex: 1 1 100%;
+  }
+  .catalogue:has(.catalogue-dock),
+  .pro-app:has(.catalogue-dock) .pro-footer {
+    padding-bottom: calc(var(--touch) * 3 + var(--gutter));
+  }
+}
+
+/* Rayons du catalogue sur téléphone : des onglets de 44 px de haut. */
+@media (max-width: 700px) {
+  .catalogue > .catalogue-shelves > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+  }
+}
+
+/* Cases du sélecteur de marques et « En stock » : 24 px. */
+.brand-picker-list label > input[type="checkbox"],
+.catalogue-instock-toggle > input[type="checkbox"] {
+  width: calc(var(--compact-pad) * 2);
+  height: calc(var(--compact-pad) * 2);
+}
+
+/* ------------------------------------------------------------------ */
+/* Cibles du devis au doigt : « Organiser », « Modifier », « Noter »,   */
+/* « Annuler la commande » faisaient 13 à 17 px de haut.               */
+/* ------------------------------------------------------------------ */
+@media (max-width: 700px), (pointer: coarse) {
+  .quote-lot .group-footer.group-footer > details > summary,
+  .group-footer details > summary,
+  .card-title > button.text-button,
+  .orders-controls button.text-button,
+  .orders-received > button.text-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+  }
+}
+
+/* La croix de retrait ne passe plus sous le nom du produit : sa colonne a la
+   largeur de la croix (44 px), au lieu d'un sixième de la carte. */
+@container devis (max-width: 520px) {
+  .product-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) var(--touch);
+  }
+  .product-row > .product-heading,
+  .product-row .product-name {
+    min-width: 0;
+  }
+  .quote-lot .product-name > .product-name-button {
+    max-width: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Constat 22 : focus visible sur les champs date, textes à 12 px      */
+/* ------------------------------------------------------------------ */
+/* Le halo des champs (bleu à 18 %) ne se voyait pas sur un champ date : l'anneau
+   de focus de la charte, plus fort que la règle des champs de charte.css. */
+.pro-app input[type="date"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
+  border-color: var(--mikado);
+  box-shadow: var(--focus);
+}
+.field-required,
+.field-optional {
+  font-size: var(--t-small);
+}
+
+/* Mood board : la vignette d'une page est rangée dans un conteneur masqué aux
+   lecteurs d'écran ; il occupe tout le bouton. */
+.mbe button.mbe-page > span[aria-hidden="true"] {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
