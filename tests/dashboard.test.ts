@@ -312,11 +312,11 @@ test("devis accepté : étape et libellés tirés de la décision", async () => 
   assert.equal(stage({ status: "accepted", version: 1, revisions: sentRev }), "accepted");
   assert.equal(stage({ status: "accepted", version: 1, revisions: [rev(1, 1, true, false)] }), "accepted");
   const q = (decisions: { direct: boolean; status: string }[]) => ({ status: "accepted", version: 1, revisions: sentRev, decisions });
-  assert.equal(commercialStatus(q([{ direct: false, status: "accepted" }])), "Accepté par le client");
-  assert.equal(commercialStatus(q([{ direct: false, status: "signed" }])), "Contresigné · à facturer");
-  assert.equal(commercialStatus(q([{ direct: false, status: "invoiced" }])), "Facturé · commande à créer");
-  assert.equal(commercialStatus(q([{ direct: true, status: "signed" }])), "Commandé directement");
-  assert.equal(commercialStatus({ status: "converted", version: 1 }), "Commande créée");
+  assert.equal(commercialStatus(q([{ direct: false, status: "accepted" }])), "Accepté");
+  assert.equal(commercialStatus(q([{ direct: false, status: "signed" }])), "Contresigné");
+  assert.equal(commercialStatus(q([{ direct: false, status: "invoiced" }])), "Facturé");
+  assert.equal(commercialStatus(q([{ direct: true, status: "signed" }])), "Contresigné");
+  assert.equal(commercialStatus({ status: "converted", version: 1 }), "Commandé");
 });
 
 test("statut : date limite du bonus et simulation du cumul après commande (constat 15)", async () => {

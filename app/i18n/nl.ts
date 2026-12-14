@@ -4109,4 +4109,104 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
     "De bijgevoegde QR-code vult de overschrijving vooraf in: scan hem met uw bankapp. Behoud de mededeling, ze koppelt uw betaling aan de bestelling.",
+  "Livraison prévue : {gras}{v1}{v2}":
+    "Geplande levering: {gras}{v1}{v2}",
+  "Autres vues":
+    "Andere weergaven",
+  "Retirer le filtre {label}":
+    "Filter {label} verwijderen",
+  "Trier":
+    "Sorteren",
+  "croissant":
+    "oplopend",
+  "décroissant":
+    "aflopend",
+  "CGV acceptées":
+    "Algemene voorwaarden aanvaard",
+  "commande ferme":
+    "vaste bestelling",
+  "Lignes retenues":
+    "Gekozen regels",
+  "Le devis plus bas a changé depuis l’envoi : le client n’a pas reçu ces modifications.":
+    "De offerte hieronder is gewijzigd sinds de verzending: de klant heeft die wijzigingen niet ontvangen.",
+  "La contresignature reste possible ; rien n’est facturé avant.":
+    "Medeondertekenen blijft mogelijk; er wordt niets gefactureerd voordien.",
+  "48 h, rappel interne, sans lien avec la validité du devis. Pour réviser, rouvrez le devis.":
+    "48 u, interne herinnering, los van de geldigheid van de offerte. Om te herzien, heropen de offerte.",
+  "Contresignature en retard depuis le {v1}.":
+    "Medeondertekening te laat sinds {v1}.",
+  "À contresigner avant le {v1}.":
+    "Mee te ondertekenen vóór {v1}.",
+  "Marge (privée)":
+    "Marge (privé)",
+  "Détail":
+    "Detail",
+  "Notes, croquis et photos, à rattacher à un projet.":
+    "Notities, schetsen en foto's, te koppelen aan een project.",
+  "À relancer ({n} j)":
+    "Op te volgen ({n} d)",
+  "Montant":
+    "Bedrag",
+  "De (€ HTVA)":
+    "Van (€ excl. btw)",
+  "À (€ HTVA)":
+    "Tot (€ excl. btw)",
+  "du":
+    "van",
+  "au":
+    "tot",
+  "Modifié du":
+    "Gewijzigd van",
+  "Vues des devis":
+    "Weergaven van de offertes",
+  "Modifié":
+    "Gewijzigd",
+  "Sur une fiche du catalogue, ajoutez une finition à votre sélection, puis cochez « Je veux un échantillon ».":
+    "Voeg op een catalogusfiche een afwerking toe aan uw selectie en vink dan « Ik wil een staal » aan.",
+  "Relier":
+    "Koppelen",
+  "Commission {REFERRAL_RATE} %, {REFERRAL_MONTHS} mois.":
+    "Commissie {REFERRAL_RATE} %, {REFERRAL_MONTHS} maanden.",
+  "Lien à envoyer vous-même, valable 7 jours, une seule fois :":
+    "Link om zelf te versturen, 7 dagen geldig, één keer bruikbaar:",
+  "Un numéro encore inconnu ouvre l'accès tout seul, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.":
+    "Een nog onbekend nummer opent de toegang vanzelf en u krijgt een e-mail. Hier alleen de nummers die al een bureau hebben.",
+  "Un relevé reprend les commissions des factures payées jusqu'à la date choisie et les ajoute au crédit du parrain. Il est figé ; un avoir noté après coup revient en négatif sur le relevé suivant.":
+    "Een overzicht neemt de commissies van de betaalde facturen tot de gekozen datum op en voegt ze toe aan het tegoed van de peter. Het is definitief; een later genoteerde creditnota komt negatief terug op het volgende overzicht.",
+  "Automatique à la facturation. À lancer en fin d'année.":
+    "Automatisch bij facturatie. Op het einde van het jaar uit te voeren.",
+  "Aucun parrainage.":
+    "Geen peterschap.",
+  "Relier un filleul":
+    "Een petekind koppelen",
+  "Commandé":
+    "Besteld",
+  "Accepté":
+    "Aanvaard",
+  "Livré":
+    "Geleverd",
+  "Montant : le plus haut d'abord":
+    "Bedrag: hoogste eerst",
+  "Montant : le plus bas d'abord":
+    "Bedrag: laagste eerst",
+  "Date : la plus récente d'abord":
+    "Datum: recentste eerst",
+  "Date : la plus ancienne d'abord":
+    "Datum: oudste eerst",
+  "Montant HTVA":
+    "Bedrag excl. btw",
+  "Tous":
+    "Alle",
+  "À traiter":
+    "Te behandelen",
+  "Brouillons":
+    "Concepten",
+  "Prêts à envoyer":
+    "Klaar om te versturen",
+  "Lien jamais ouvert":
+    "Link nooit geopend",
+  "Lien ouvert, pas accepté":
+    "Link geopend, niet aanvaard",
+  "Commandés":
+    "Besteld",
 };

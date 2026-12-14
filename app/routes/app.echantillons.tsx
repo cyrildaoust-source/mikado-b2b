@@ -147,20 +147,22 @@ export default function Echantillons() {
       <header className="list-header">
         <div>
           <h1>{t("Échantillons")}</h1>
-          <p className="muted">
-            {admin
-              ? toPrepare
-                ? (toPrepare > 1 ? t("{toPrepare} demandes à préparer.", { toPrepare }) : t("{toPrepare} demande à préparer.", { toPrepare }))
-                : t("Aucune demande à préparer.")
-              : t("Vos demandes d'échantillons, de la demande au retour.")}
-          </p>
+          {admin && toPrepare > 0 && (
+            <p className="muted">
+              {toPrepare > 1 ? t("{toPrepare} demandes à préparer.", { toPrepare }) : t("{toPrepare} demande à préparer.", { toPrepare })}
+            </p>
+          )}
         </div>
         <div className="samples-header-actions">
           <Link to="/app/echantillons/magasin" className="button">
             {admin ? t("Échantillons en main") : t("Au magasin")}
           </Link>
           {!admin && (
-            <Link to="/app/selection" className="button">
+            <Link
+              to="/app/selection"
+              className="button"
+              title={t("Sur une fiche du catalogue, ajoutez une finition à votre sélection, puis cochez « Je veux un échantillon ».")}
+            >
               {t("Demander depuis ma sélection")}
             </Link>
           )}
@@ -181,11 +183,6 @@ export default function Echantillons() {
           <p>
             <strong>{t("Aucune demande pour l'instant.")}</strong>
           </p>
-          {!admin && (
-            <p className="muted">
-              {tx("Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Dans {lien1}, cochez « Je veux un échantillon » et envoyez la demande.", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link>, lien1: <Link to="/app/selection">{t("Ma sélection")}</Link> })}
-            </p>
-          )}
         </section>
       ) : (
         <>
@@ -215,28 +212,17 @@ export default function Echantillons() {
           )}
         </>
       )}
+      {inStore.length > 0 && (
       <section aria-labelledby="samples-in-store" className="samples-in-store">
         <h2 id="samples-in-store" className="samples-section">
           {t("Échantillons en main")}
         </h2>
-        {!inStore.length ? (
-          <section className="list-card empty-state samples-empty">
-            <p>
-              <strong>{t("La liste est vide.")}</strong>
-            </p>
-            {admin && (
-              <p className="muted">
-                <Link to="/app/echantillons/magasin">{t("Cochez vos échantillons, marque par marque.")}</Link>
-              </p>
-            )}
-          </section>
-        ) : (
-          <StockBrowser
-            rows={inStore}
-            editHref={admin ? (v) => `/app/echantillons/magasin?marque=${encodeURIComponent(v)}` : undefined}
-          />
-        )}
+        <StockBrowser
+          rows={inStore}
+          editHref={admin ? (v) => `/app/echantillons/magasin?marque=${encodeURIComponent(v)}` : undefined}
+        />
       </section>
+      )}
     </main>
   );
 }

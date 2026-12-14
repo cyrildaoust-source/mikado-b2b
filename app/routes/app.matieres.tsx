@@ -259,10 +259,7 @@ export default function Materials() {
       <header className="list-header">
         <div>
           <h1>Matières</h1>
-          <p>
-            Les tissus et matières que vous avez en magasin. Les architectes les retrouvent dans
-            l'onglet Matières de leur mood board, avec la collection et le coloris en légende.
-          </p>
+          <p>Visibles dans les mood boards des architectes.</p>
         </div>
       </header>
 
@@ -282,10 +279,6 @@ export default function Materials() {
 
       <section className="list-card library-import" aria-labelledby="library-kvadrat-title">
         <h2 id="library-kvadrat-title">Importer depuis Kvadrat</h2>
-        <p className="muted">
-          Collez l'adresse d'une fiche produit kvadrat.dk (ou son numéro). L'outil charge le pack d'images
-          basse résolution que Kvadrat propose sur la fiche, puis vous montre la liste avant tout envoi.
-        </p>
         <form
           className="library-import-row"
           onSubmit={(e) => {
@@ -297,7 +290,8 @@ export default function Materials() {
             <span>Fiche Kvadrat</span>
             <input
               value={kvadrat}
-              placeholder="https://www.kvadrat.dk/en/products/upholstery/1000-hallingdal-65"
+              placeholder="URL ou n° kvadrat.dk"
+              title="L'outil charge les images basse résolution de la fiche, puis montre la liste avant tout envoi."
               onChange={(e) => setKvadrat(e.target.value)}
             />
           </label>
@@ -327,10 +321,8 @@ export default function Materials() {
         }}
       >
         <h2 id="library-import-title">Ajouter des photos</h2>
-        <p className="muted">
-          Choisissez un dossier, plusieurs photos ou un zip, ou déposez-les dans ce cadre. Le nom du fichier donne la collection et le coloris,
-          par exemple « Hallingdal 65 - 130.jpg ». Vérifiez la liste avant l'envoi. Une photo déjà présente
-          (même éditeur, collection et coloris) est remplacée.
+        <p className="muted" title="Vérifiez la liste avant l'envoi. Une photo déjà présente (même éditeur, collection et coloris) est remplacée.">
+          Déposez photos, dossier ou zip. Nom de fichier : « Collection - Coloris.jpg ».
         </p>
         <div className="library-import-row">
           <label className="library-field">
@@ -475,8 +467,7 @@ export default function Materials() {
         </div>
         {library.length === 0 ? (
           <p className="muted">
-            La bibliothèque est vide. Ajoutez les photos de vos tissus Kvadrat pour qu'elles apparaissent
-            dans les mood boards.
+            Bibliothèque vide.
           </p>
         ) : (
           groups.length === 0 && !all ? (

@@ -81,15 +81,14 @@ export default function Carnets() {
       <header className="cn-head">
         <div>
           <h1>{t("Carnets")}</h1>
-          <p className="cn-lede">
-            {t("Écrivez, dessinez au doigt ou au stylet, posez vos photos. Un carnet se rattache à un projet quand vous voulez, ou jamais.")}
-          </p>
         </div>
+        {notebooks.length > 0 && (
         <Form method="post" className="cn-head-actions">
           <button className="button primary" name="intent" value="create" disabled={creating}>
             {creating ? t("Ouverture…") : t("Nouveau carnet")}
           </button>
         </Form>
+        )}
       </header>
       {notebooks.length > 0 ? (
         <>
@@ -129,11 +128,11 @@ export default function Carnets() {
         <div className="cn-empty">
           <h2>{t("Aucun carnet pour l'instant")}</h2>
           <p>
-            {t("Sur place ou en rendez-vous, ouvrez un carnet : des pages blanches pour noter, croquer, prendre des photos et les annoter. Rattachez-le au projet le jour où il se concrétise.")}
+            {t("Notes, croquis et photos, à rattacher à un projet.")}
           </p>
           <Form method="post">
             <button className="button primary" name="intent" value="create" disabled={creating}>
-              {t("Nouveau carnet")}
+              {creating ? t("Ouverture…") : t("Nouveau carnet")}
             </button>
           </Form>
         </div>

@@ -983,6 +983,8 @@ export function paymentSchedule(s: QuoteState, gross: number, lang: Lang = s.lan
 export function commercialStatus(q: {
   status: string;
   version: number;
+  /** Livré au client (Cyril, 02/12/2026). */
+  deliveredAt?: Date | string | null;
   conversion?: { status: string } | null;
   /** Décisions en cours : commande directe, contresignature, facture (constat 34). */
   decisions?: { direct: boolean; status?: string }[];
@@ -997,13 +999,16 @@ export function commercialStatus(q: {
   if (q.status === "archived") return "Archivé";
   if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
     return "À vérifier";
-  if (q.status === "converted") return "Commande créée";
+  // Lexique fixe des étapes (audit du 14/12/2026, constat 7) : Envoyé,
+  // Accepté, Contresigné, Facturé, Commandé, Livré.
+  if (q.deliveredAt && ["accepted", "converted"].includes(q.status)) return "Livré";
+  if (q.status === "converted") return "Commandé";
   if (q.status === "accepted") {
-    if (q.decisions?.some((d) => d.direct)) return "Commandé directement";
     const d = q.decisions?.[0];
-    if (d?.status === "signed") return "Contresigné · à facturer";
-    if (d?.status === "invoiced") return "Facturé · commande à créer";
-    return "Accepté par le client";
+    if (d?.status === "invoiced") return "Facturé";
+    // Une commande directe naît contresignée.
+    if (d?.status === "signed" || q.decisions?.some((x) => x.direct)) return "Contresigné";
+    return "Accepté";
   }
   const ready = q.revisions?.find((r) => r.publishedNumber && r.pdfGeneratedAt);
   if (!ready)

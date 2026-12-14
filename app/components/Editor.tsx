@@ -1560,11 +1560,11 @@ export default function Editor({
   const summarySection = (
     <s-section heading={tt("Récapitulatif")}>
       <QuoteSummary state={s} />
-      <p className="muted summary-footnote">
-        {ready && !dirty
-          ? tt("Version conservée dans l’historique.")
-          : tt("Vérifiez l’aperçu avant de créer la version à transmettre.")}
-      </p>
+      {!(ready && !dirty) && (
+        <p className="muted summary-footnote">
+          {tt("Vérifiez l’aperçu avant de créer la version à transmettre.")}
+        </p>
+      )}
     </s-section>
   );
   const shopifySection = admin && (
@@ -2136,7 +2136,7 @@ export default function Editor({
           flottante qui couvrait les lignes (Cyril, 03/12/2026). */}
       {!embedded && sections.length > 0 && (
         <nav className="lot-summary" aria-label={tt("Sommaire des pièces")}>
-          {sections.length > 1 && <strong>{tt("Vos pièces")}</strong>}
+          {sections.length > 1 && <strong>{tt("Pièces")}</strong>}
           <div>
             {/* Une seule pièce : sa carte répétait le total, seul le total reste. */}
             {sections.length > 1 && sections.map((section, index) => (
@@ -2161,7 +2161,7 @@ export default function Editor({
               </a>
             ))}
             <a className="lot-total" href="#recapitulatif">
-              <span>{tt("Total du devis")}</span>
+              <span>{tt("Total")}</span>
               <strong>{tx("{v1} HTVA", { v1: money(fiscal.net) })}</strong>
               <small>{s.vatFranchise ? tt("TVA non applicable") : tt("{v1} TVAC", { v1: money(fiscal.gross) })}</small>
               <ProPrice
@@ -2175,7 +2175,7 @@ export default function Editor({
           </div>
           {delivery && (
             <p className="lot-delivery">
-              {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
+              {tx("Livraison prévue : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: "", v2: delivery.kind === "dates" && delivery.missing > 0 &&
                 (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
             </p>
           )}

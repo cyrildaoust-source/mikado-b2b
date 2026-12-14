@@ -159,10 +159,6 @@ export default function Brands() {
       <header className="brands-head">
         <div>
           <h1>Marques</h1>
-          <p>
-            Catalogues, photos, fichiers 3D et délais habituels des marques que nous
-            proposons.
-          </p>
         </div>
         <label className="brands-search">
           <span className="visually-hidden">Chercher une marque</span>
@@ -176,8 +172,7 @@ export default function Brands() {
       </header>
       {admin && (
         <p className="muted brands-admin-note">
-          Vous voyez aussi les marques masquées. Les architectes ne voient que les
-          marques visibles. Rien n'est modifié dans Shopify ni sur le site public.
+          Masquer une marque la cache aux architectes, pas sur Shopify.
         </p>
       )}
       {shown.length === 0 ? (
@@ -203,10 +198,6 @@ export default function Brands() {
       )}
       {!admin && <BrandRequestForm initial={shown.length === 0 ? q : ""} />}
       {admin && <BrandDemand rows={demand} />}
-      <p className="muted brands-foot">
-        Délai habituel : délai indicatif de la marque jusqu'à notre showroom, quand la
-        pièce est en stock chez elle. Nous le confirmons sur chaque devis.
-      </p>
     </main>
   );
 }
@@ -289,10 +280,18 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
       <thead>
         <tr>
           <th>Marque</th>
-          <th className="dash-num">Demandée</th>
-          <th className="dash-num">Citée</th>
-          <th className="dash-num">Devisée</th>
-          <th className="dash-num">Commandée</th>
+          <th className="dash-num" title="« Une marque vous manque ? », en nombre de personnes">
+            Demandée
+          </th>
+          <th className="dash-num" title="Marques prescrites de « Ma pratique », en nombre de personnes">
+            Citée
+          </th>
+          <th className="dash-num" title="Présente dans un devis, ligne libre comprise, en nombre de projets">
+            Devisée
+          </th>
+          <th className="dash-num" title="Retenue dans un devis accepté ou commandé, en nombre de projets">
+            Commandée
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -318,16 +317,15 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
   );
   return (
     <section className="list-card brand-demand" aria-labelledby="brand-demand-title">
-      <h2 id="brand-demand-title">Marques demandées par les architectes</h2>
-      <p className="muted">
-        Demandée : « Une marque vous manque ? ». Citée : marques prescrites de
-        « Ma pratique ». Devisée : présente dans un devis, ligne libre comprise.
-        Commandée : retenue dans un devis accepté ou commandé. Nombre de
-        personnes pour les deux premières colonnes, de projets pour les deux
-        dernières. Comptes Mikado Studio exclus.
-      </p>
-      <h3>Absentes du catalogue</h3>
-      {missing.length ? table(missing) : <p className="dash-empty">Aucune pour l'instant.</p>}
+      <h2 id="brand-demand-title" title="Comptes Mikado Studio exclus.">
+        Marques demandées
+      </h2>
+      {missing.length > 0 && (
+        <>
+          <h3>Absentes du catalogue</h3>
+          {table(missing)}
+        </>
+      )}
       <details>
         <summary>Au catalogue ({present.length})</summary>
         {present.length ? table(present) : <p className="dash-empty">Rien encore.</p>}
@@ -359,11 +357,15 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
         {/* Toujours affiché : une ligne absente laissait un trou et décalait
             les cartes voisines (Cyril, 13/12/2026). */}
         <p className="brand-lead">
-          <span className="brand-label">Délai habituel</span>
+          <span className="brand-label" title="Délai indicatif de la marque jusqu'à notre showroom, quand la pièce est en stock chez elle. Nous le confirmons sur chaque devis.">
+            Délai
+          </span>
           {b.leadTime ? (
             <strong>{b.leadTime}</strong>
           ) : (
-            <span className="brand-unset">Non indiqué</span>
+            <span className="brand-unset" title="Non indiqué">
+              —
+            </span>
           )}
         </p>
         <BrandLinks brand={b} catalogueHref={catalogueHref} />
@@ -419,12 +421,7 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
       </a>,
     );
   if (!items.length && !(lib && lib.access === "dealer_login"))
-    return (
-      <p className="brand-lead">
-        <span className="brand-label">Ressources</span>
-        <span className="brand-unset">Non indiquées</span>
-      </p>
-    );
+    return null;
   return (
     <>
       {items.length > 0 && <div className="brand-links">{items}</div>}

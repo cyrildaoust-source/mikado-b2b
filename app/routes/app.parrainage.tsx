@@ -228,7 +228,7 @@ function LinkForm({
               ))}
           </select>
         </label>
-        <button disabled={busy || !user || unchanged}>{t("Enregistrer le parrain")}</button>
+        <button disabled={busy || !user || unchanged}>{t("Relier")}</button>
       </div>
       {current && (
         <p className="muted ref-link-now">
@@ -306,7 +306,7 @@ function AdminView({ data }: { data: AdminData }) {
         <div>
           <h1>{t("Parrainage")}</h1>
           <p>
-            {tx("Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE}\u00a0% sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {tx("Commission {REFERRAL_RATE}\u00a0%, {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>
@@ -321,7 +321,7 @@ function AdminView({ data }: { data: AdminData }) {
           {"link" in result && result.link && (
             <>
               <p>
-                {t("Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7 jours, pour choisir son mot de passe :")}
+                {t("Lien à envoyer vous-même, valable 7 jours, une seule fois :")}
               </p>
               <div className="invite-link">
                 <input
@@ -352,13 +352,16 @@ function AdminView({ data }: { data: AdminData }) {
         </div>
       </dl>
 
+      {data.requests.length > 0 && (
       <section className="list-card" aria-labelledby="ref-req-title">
         <div className="ref-section-head">
-          <h2 id="ref-req-title">{t("Demandes en attente")}</h2>
+          <h2
+            id="ref-req-title"
+            title={t("Un numéro encore inconnu ouvre l'accès tout seul, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.")}
+          >
+            {t("Demandes en attente")}
+          </h2>
         </div>
-        <p className="muted ref-req-lead">
-          {t("Un numéro encore inconnu ouvre l'accès tout seul, même sans TVA active ou registre muet, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.")}
-        </p>
         {data.requests.length ? (
           <ul className="ref-requests">
             {data.requests.map((r) => (
@@ -429,12 +432,9 @@ function AdminView({ data }: { data: AdminData }) {
               </li>
             ))}
           </ul>
-        ) : (
-          <div className="empty-state ref-empty">
-            <p className="muted">{t("Aucune demande en attente.")}</p>
-          </div>
-        )}
+        ) : null}
       </section>
+      )}
 
       <section
         className="list-card ref-statements"
@@ -446,8 +446,11 @@ function AdminView({ data }: { data: AdminData }) {
             {tx("{v1} acquis, pas encore relevés", { v1: money(data.groups.reduce((n, g) => n + g.open, 0)) })}
           </span>
         </div>
-        <p className="muted">
-          {t("Un relevé reprend, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie, et les ajoute à son crédit. Il est figé : une commission n'entre jamais sur deux relevés, et un avoir noté après coup revient en négatif sur le relevé suivant. À la facturation d'un devis du parrain, l'outil établit son relevé et déduit le crédit lui-même ; il n'y a rien à faire ici en cours d'année.")}
+        <p
+          className="muted"
+          title={t("Un relevé reprend les commissions des factures payées jusqu'à la date choisie et les ajoute au crédit du parrain. Il est figé ; un avoir noté après coup revient en négatif sur le relevé suivant.")}
+        >
+          {t("Automatique à la facturation. À lancer en fin d'année.")}
         </p>
         <Form
           method="post"
@@ -514,7 +517,7 @@ function AdminView({ data }: { data: AdminData }) {
         ) : (
           <div className="empty-state ref-empty">
             <p className="muted">
-              {t("Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».")}
+              {t("Aucun parrainage.")}
             </p>
           </div>
         )}
@@ -525,11 +528,13 @@ function AdminView({ data }: { data: AdminData }) {
         aria-labelledby="ref-link-title"
       >
         <div className="ref-section-head">
-          <h2 id="ref-link-title">{t("Relier un compte existant")}</h2>
+          <h2
+            id="ref-link-title"
+            title={t("Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
+          >
+            {t("Relier un filleul")}
+          </h2>
         </div>
-        <p className="muted">
-          {tx("Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
-        </p>
         <LinkForm architects={data.architects} busy={busy} result={result} />
       </section>
     </main>
