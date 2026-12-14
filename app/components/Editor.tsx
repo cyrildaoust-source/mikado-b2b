@@ -80,6 +80,7 @@ import { chooseFinish } from "./catalog/FinishChooser";
 import { Modal } from "./quote/Modal";
 import { ArchiveDialog } from "./quote/ArchiveDialog";
 import { canDeclareLoss, lossLabel } from "../domain/loss";
+import { liveOlderLink, offerFingerprint } from "../domain/offer-drift";
 import { PresentationsModal } from "./quote/PresentationsModal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
@@ -315,7 +316,10 @@ export default function Editor({
     ),
     lastReady = q.revisions.find((r) => r.pdfGeneratedAt),
     ready = Boolean(current?.pdfGeneratedAt),
-    fiscal = fiscalTotals(s);
+    fiscal = fiscalTotals(s),
+    // Test de la variante (14/12/2026) : client et architecte ne voient pas la même offre.
+    olderLink = liveOlderLink({ status: q.status, version: q.version, ready, share }),
+    drift = !!decision && decision.offer !== offerFingerprint(s);
   useEffect(() => {
     if (
       result?.ok === "Devis enregistré." ||
@@ -1935,8 +1939,19 @@ export default function Editor({
           {checkNote}
         </p>
       )}
+      {decision && drift && (
+        <div className="notice offer-drift" role="status">
+          <strong>
+            {tt("Votre client a accepté la R{n}, pas vos modifications", { n: decision.publishedNumber ?? 1 })}
+          </strong>
+          <p>
+            {tt("Les changements faits après l’envoi (finition, quantité, prix) ne lui sont pas parvenus. La commande et la facture suivent la R{n}. Pour les lui proposer, rouvrez le devis et envoyez une nouvelle version.", { n: decision.publishedNumber ?? 1 })}
+          </p>
+        </div>
+      )}
       {decision && (
         <DecisionPanel
+          drift={drift}
           decision={decision}
           signPreview={signPreview}
           supplier={supplier}
@@ -1964,6 +1979,21 @@ export default function Editor({
       )}
       {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
           à faire ici, donc rien à l'écran (Cyril, 02/12/2026). */}
+      {/* Test de la variante (14/12/2026) : un lien ouvert sur une révision
+          plus ancienne reste acceptable tant que le PDF suivant n'est pas prêt. */}
+      {olderLink && share && (
+        <div className="notice offer-drift" role="status">
+          <strong>
+            {tt("Votre client a encore le lien de la R{n}", { n: share.publishedNumber ?? 1 })}
+          </strong>
+          <p>
+            {tt("Il peut toujours l’accepter telle qu’envoyée : vos modifications ne lui sont pas parvenues. Préparez le PDF pour fermer ce lien et lui envoyer la nouvelle version, ou retirez le lien maintenant.")}
+          </p>
+          <button type="button" disabled={busy || dirty} onClick={() => send("unshare")}>
+            {tt("Retirer le lien")}
+          </button>
+        </div>
+      )}
       {q.status === "draft" && ready && !dirty && (
         <SharePanel
           version={q.version}

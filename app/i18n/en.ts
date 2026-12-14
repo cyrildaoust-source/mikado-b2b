@@ -3939,4 +3939,14 @@ export const en: Record<string, string> = {
     "Project dropped or postponed",
   "Autre raison":
     "Other reason",
+  "Votre client a accepté la R{n}, pas vos modifications":
+    "Your client accepted R{n}, not your changes",
+  "Les changements faits après l’envoi (finition, quantité, prix) ne lui sont pas parvenus. La commande et la facture suivent la R{n}. Pour les lui proposer, rouvrez le devis et envoyez une nouvelle version.":
+    "Changes made after sending (finish, quantity, price) never reached them. The order and invoice follow R{n}. To offer them, reopen the quote and send a new version.",
+  "Votre client a encore le lien de la R{n}":
+    "Your client still has the link to R{n}",
+  "Il peut toujours l’accepter telle qu’envoyée : vos modifications ne lui sont pas parvenues. Préparez le PDF pour fermer ce lien et lui envoyer la nouvelle version, ou retirez le lien maintenant.":
+    "They can still accept it as sent: your changes have not reached them. Prepare the PDF to close this link and send the new version, or withdraw the link now.",
+  "Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.":
+    "These are the lines the client chose. Further down, the quote shows your changes made after sending: the client did not receive them.",
 };

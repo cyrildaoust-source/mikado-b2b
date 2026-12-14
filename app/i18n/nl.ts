@@ -3939,4 +3939,14 @@ export const nl: Record<string, string> = {
     "Project stopgezet of uitgesteld",
   "Autre raison":
     "Andere reden",
+  "Votre client a accepté la R{n}, pas vos modifications":
+    "Uw klant heeft R{n} aanvaard, niet uw wijzigingen",
+  "Les changements faits après l’envoi (finition, quantité, prix) ne lui sont pas parvenus. La commande et la facture suivent la R{n}. Pour les lui proposer, rouvrez le devis et envoyez une nouvelle version.":
+    "De wijzigingen na het versturen (afwerking, aantal, prijs) heeft hij niet ontvangen. Bestelling en factuur volgen R{n}. Om ze voor te stellen, heropent u de offerte en verstuurt u een nieuwe versie.",
+  "Votre client a encore le lien de la R{n}":
+    "Uw klant heeft nog de link naar R{n}",
+  "Il peut toujours l’accepter telle qu’envoyée : vos modifications ne lui sont pas parvenues. Préparez le PDF pour fermer ce lien et lui envoyer la nouvelle version, ou retirez le lien maintenant.":
+    "Hij kan ze nog aanvaarden zoals verstuurd: uw wijzigingen heeft hij niet ontvangen. Maak de pdf klaar om deze link te sluiten en de nieuwe versie te sturen, of trek de link nu in.",
+  "Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.":
+    "Dit zijn de regels die de klant koos. Verderop toont de offerte uw wijzigingen van na het versturen: de klant heeft ze niet ontvangen.",
 };

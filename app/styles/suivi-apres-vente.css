@@ -139,3 +139,15 @@
 .loss-notice {
   margin: 6px 0 0;
 }
+
+/* Test de la variante : client et architecte ne voient pas la même offre. */
+.notice.offer-drift {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+.notice.offer-drift p {
+  margin: 0;
+}
