@@ -29,8 +29,6 @@
   min-height: var(--control);
   padding: 0 14px;
   border: 0;
-  border-radius: var(--pill, 999px);
-  background: var(--field, #f4f4f3);
   font: inherit;
 }
 .brands-admin-note {
@@ -128,20 +126,13 @@
   border-radius: var(--pill, 999px);
   background: var(--ground);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 .brand-lead {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin: 0;
-}
-.brand-label {
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .brand-lead strong {
   font-weight: 500;
@@ -290,8 +281,6 @@
 }
 .brand-edit-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 8px;
 }
 .brand-edit-pair + .brand-edit-pair {
   margin-top: 8px;
@@ -302,7 +291,7 @@
 }
 .brand-edit-help {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 .brand-edit-actions {
   display: flex;
@@ -331,16 +320,11 @@
   }
   .brand-cover {
     aspect-ratio: 1;
-    padding: 10px;
     border-radius: var(--radius-field, 10px);
   }
   .brand-logo {
     width: 100%;
     height: 32px;
-  }
-  .brand-wordmark {
-    font-size: 10px;
-    letter-spacing: 0.12em;
   }
   .brand-logo-edit {
     grid-template-columns: 120px minmax(0, 1fr);
@@ -351,14 +335,6 @@
   }
   .brand-body {
     padding-top: 2px;
-  }
-  .brand-edit-pair {
-    grid-template-columns: 1fr;
-  }
-}
-@media (pointer: coarse) {
-  .brand-link {
-    min-height: 40px;
   }
 }
 .brand-edit-form fieldset > input + .brand-edit-pair {

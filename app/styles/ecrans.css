@@ -90,7 +90,6 @@
 .cabinet-page .cabinet-margin-form {
   align-items: flex-end;
   gap: 8px;
-  margin-top: 4px;
 }
 .cabinet-page .cabinet-margin-form label {
   margin: 0;
@@ -101,13 +100,11 @@
    chevauchaient. Chaque bouton prend la largeur de son libellé. */
 @media (max-width: 700px) {
   .user-table td.row-actions form {
-    display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
   .user-table td.row-actions form > button {
     flex: 0 1 auto;
-    width: auto;
     min-width: 0;
     white-space: normal;
   }
@@ -497,7 +494,6 @@
     display: grid;
     place-items: center;
     width: 28px;
-    height: 28px;
     padding: 0;
     border: 0;
     border-radius: 8px;
@@ -514,7 +510,6 @@
   }
   .pro-app .pro-nav.pro-nav .nav-collapse:hover,
   .pro-app .pro-nav.pro-nav .pro-brand:hover {
-    background: var(--ground);
     color: var(--ink);
   }
 
@@ -601,23 +596,18 @@
   }
   .pro-app .pro-nav.pro-nav .nav-section {
     display: block;
-    margin: 16px 0 4px;
-    padding: 0 8px;
     color: var(--ink-3);
     font-size: 12px;
     font-weight: 500;
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
   .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover {
-    background: var(--ground);
     color: var(--ink);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
   .pro-app .pro-nav.pro-nav .nav-sub a.active {
-    background: var(--surface);
     color: var(--ink);
     font-weight: 600;
-    box-shadow: var(--shadow-control), 0 0 0 1px var(--line);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active .nav-icon {
     color: var(--ink);
@@ -626,7 +616,6 @@
   /* Bas de colonne : « Mon compte » à la place des paramètres, puis le
      compte. */
   .pro-app .pro-nav.pro-nav .pro-nav-links a.nav-account {
-    display: flex;
     margin-top: auto;
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a:last-child:not(.nav-account),
@@ -638,7 +627,6 @@
   }
   .pro-app .pro-nav.pro-nav .pro-nav-end .account-menu {
     order: 3;
-    margin-top: 2px;
   }
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link {
     display: flex;
@@ -652,17 +640,13 @@
     border-radius: 8px;
     background: none;
   }
-  .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
-  .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
-    background: var(--ground);
-  }
   .pro-app .pro-nav.pro-nav .account-initials {
     flex: none;
     width: 20px;
     height: 20px;
     margin-right: 0;
     border-radius: 6px;
-    font-size: 9px;
+    font-size: var(--t-small);
   }
   .pro-app .pro-nav.pro-nav .account-name {
     display: inline;
@@ -679,13 +663,9 @@
     padding-inline: 14px;
   }
   .pro-app .pro-nav.is-collapsed .pro-brand {
-    justify-content: center;
-    width: 32px;
     margin: 0 0 16px;
-    padding: 0;
   }
   .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark {
-    gap: 0;
     font-size: 0;
     letter-spacing: 0;
   }
@@ -718,8 +698,6 @@
   }
   .pro-app .pro-nav.is-collapsed .nav-section {
     height: 1px;
-    margin: 8px 6px;
-    padding: 0;
     overflow: hidden;
     background: var(--line-strong);
     font-size: 0;
@@ -799,18 +777,6 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.catalogue-sheet-link {
-  justify-self: start;
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-2, #555);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.catalogue-sheet-link:hover {
-  color: var(--ink, #202020);
-}
 
 /* Tablette et téléphone : le tiroir « Menu » prend l'allure de la barre
    latérale de l'ordinateur (fond gris, page active sur blanc, sous-pages en
@@ -837,13 +803,8 @@
     color: var(--ink-2);
     font-weight: 500;
   }
-  .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-  .pro-nav.menu-open .nav-sub a:not(.active):hover {
-    background: var(--ground);
-  }
   .pro-nav.menu-open .pro-nav-links > a.active,
   .pro-nav.menu-open .nav-sub a.active {
-    background: var(--surface);
     color: var(--ink);
     font-weight: 650;
   }
@@ -962,18 +923,6 @@
 .price-view-list button[aria-pressed="true"] > span {
   color: var(--mikado);
 }
-.action-menu > .price-view-list .price-view-presentation {
-  margin-top: 7px;
-  position: relative;
-}
-.price-view-list .price-view-presentation::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -4px;
-  border-top: 1px solid var(--line);
-}
 /* Catalogue et sélection : le titre à gauche, le menu à droite, sur une ligne */
 .catalogue-head,
 .selection-page > .list-header {
@@ -997,7 +946,6 @@
 .pane-head > .pane-price-view {
   order: 4;
   flex-basis: 100%;
-  margin-top: 8px;
 }
 /* Compte en démonstration : le nom seul, rien à ouvrir */
 .account-static > .account-link {
@@ -1072,9 +1020,6 @@
     font-size: 13px;
     letter-spacing: 0.1em;
   }
-  .pro-app .pro-nav.pro-nav .pro-nav-toggle {
-    min-width: 68px;
-  }
 }
 /* Devis sous 1000 px : la page défile en entier, la barre du haut reste
    collée (la hauteur fixe de l'espace de travail la faisait sortir de l'écran
@@ -1098,7 +1043,6 @@
 @container devis (max-width: 520px) {
   .product-row > label {
     min-width: 0;
-    grid-template-columns: minmax(0, 1fr);
   }
   .product-row > label > .field-label {
     min-width: 0;
@@ -1432,7 +1376,7 @@ html:has(dialog.photo-viewer[open]) {
   }
   .brand-cover .brand-wordmark,
   .brand-wordmark {
-    font-size: 11px;
+    font-size: var(--t-small);
     letter-spacing: 0.03em;
     overflow-wrap: break-word;
     word-break: normal;
@@ -1458,8 +1402,7 @@ html:has(dialog.photo-viewer[open]) {
 }
 /* Audit automatique : tailles de texte de la charte, curseurs, contrastes. */
 .sync-line,
-.ref-req-lead,
-.signup-login {
+.ref-req-lead {
   font-size: 13px;
 }
 .ref-form .field-hint,
@@ -1555,16 +1498,10 @@ button.mood-photo:not(:disabled) {
   flex: 1 1 0;
   min-width: 0;
 }
-@media (max-width: 700px) {
-  .mood-tools > .mood-sep {
-    display: none;
-  }
-}
 /* Outils du mood board : une seule rangée qui défile, à toutes les largeurs.
    Sur plusieurs rangées, la planche sautait au clic ou la barre recouvrait
    l'élément choisi (troisième relecture, 07/12/2026). */
-.mood-tools,
-.mood-tools.has-more {
+.mood-tools {
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1876,7 +1813,6 @@ button.mood-photo:not(:disabled) {
    rubrique parente reste allumée. Sinon aucune icône ne dit où l'on est. */
 @media (min-width: 1181px) {
   .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active {
-    background: #fff;
     color: var(--ink);
   }
 }
@@ -1913,7 +1849,6 @@ button.mood-photo:not(:disabled) {
     align-items: center;
     justify-content: flex-start;
     gap: 8px;
-    height: 28px;
     min-height: 28px;
     padding: 0 8px;
     border: 0;
@@ -1923,10 +1858,6 @@ button.mood-photo:not(:disabled) {
   }
   .pro-app .pro-nav.pro-nav .account-menu > a.account-link {
     cursor: pointer;
-  }
-  .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
-  .pro-app .pro-nav.pro-nav .account-menu > .account-link.active {
-    background: #fff;
   }
   /* Rail d'icônes : logo, « + », icônes et pastille sur le même axe. */
   .pro-app .pro-nav.is-collapsed .pro-brand,
@@ -2727,7 +2658,7 @@ label > .field-hint,
 .brand-picker-list .picker-group {
   margin: 10px 8px 2px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;

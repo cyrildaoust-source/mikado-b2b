@@ -29,10 +29,10 @@
 @import "./delais.css";
 /* Revue écran par écran (06/12/2026) : défauts de mise en page, en dernier. */
 @import "./ecrans.css";
-/* Éditeur de mood board plein écran (09/12/2026). */
-@import "./moodboard-editeur.css";
-/* Carnet du projet : notes, photos et documents (10/12/2026). */
-@import "./carnet.css";
+/* Éditeur de mood board plein écran (09/12/2026) : chargé par sa page seule
+   (app.quotes.$id_.moodboard.tsx), pas par toutes les autres (14/12/2026). */
+/* Carnet du projet : notes, photos et documents (10/12/2026). Chargé par
+   les pages des carnets seules (links(), 14/12/2026). */
 /* Vérification du devis : ce qui a changé au catalogue (10/12/2026). */
 @import "./verification.css";
 @import "./presentations-ecran.css";
@@ -52,5 +52,7 @@
 @import "./ui.css";
 /* Refonte de l'admin : menu blanc, accueil, courbes (audit du 14/12/2026). */
 @import "./admin.css";
+/* Écran étroit, noms longs, cibles et textes lisibles (audit du 14/12/2026). */
+@import "./etroit.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

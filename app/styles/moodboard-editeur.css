@@ -1049,7 +1049,7 @@ body:has(.mbe) {
   border-radius: var(--radius-pill);
   background: rgba(22, 24, 26, 0.72);
   color: #fff;
-  font-size: 10px;
+  font-size: var(--t-small);
   line-height: 16px;
   text-align: center;
 }

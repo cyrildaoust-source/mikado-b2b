@@ -40,6 +40,7 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
+import { useScrollHint } from "../lib/scroll-hint";
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
@@ -222,6 +223,7 @@ export function shouldRevalidate({
 }
 export default function Catalogue() {
   const { t: tt, tx } = useT();
+  const shelvesRef = useScrollHint<HTMLElement>();
   const {
     items,
     next,
@@ -466,7 +468,7 @@ export default function Catalogue() {
       {/* Rayons : tout, le mobilier, les luminaires, les objets (Cyril, 11/12/2026)
           et les pièces détachées, à part (Cyril, 10/12/2026). Ils vivent ici, pas
           dans le menu, pour garder le menu léger. */}
-      <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
+      <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")} ref={shelvesRef}>
         <Link
           to="/app/catalogue"
           aria-current={pieces || univers ? undefined : "page"}

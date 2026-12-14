@@ -5,7 +5,6 @@
  */
 .dash-head {
   display: flex;
-  align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px 24px;
@@ -13,21 +12,15 @@
 }
 .dash-head h1 {
   margin: 0;
-  font-size: var(--t-title);
-  font-weight: 500;
-  letter-spacing: -0.02em;
 }
 .dash-date {
   margin: 0 0 4px;
-  font-size: var(--t-small);
-  color: var(--ink-3);
 }
 .dash-date::first-letter {
   text-transform: uppercase;
 }
 .dash-summary {
   margin: 6px 0 0;
-  color: var(--ink-2);
 }
 .dash-actions {
   display: flex;
@@ -42,7 +35,6 @@
 .dash-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
   margin: 0 0 20px;
 }
 .dash-stat {
@@ -50,37 +42,17 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 16px 18px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   color: var(--ink);
   text-decoration: none;
   transition: border-color 0.15s;
-}
-.dash-stat:hover {
-  border-color: var(--line-hover);
 }
 .dash-stat:focus-visible {
   outline: none;
   box-shadow: var(--focus);
 }
-.dash-stat span {
-  font-size: var(--t-small);
-  color: var(--ink-2);
-}
 .dash-stat strong {
-  font-size: var(--t-title);
-  font-weight: 500;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
-}
-.dash-stat small {
-  font-size: var(--t-small);
-  color: var(--ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .dash-stat-alert {
   border-color: var(--warn);
@@ -92,16 +64,8 @@
 }
 
 /* Sections */
-.dash-section {
-  padding: 20px 0 4px;
-}
-.dash-section + .dash-section {
-  margin-top: 20px;
-}
 .dash-section h2 {
   margin: 0;
-  font-size: var(--t-section);
-  font-weight: 500;
 }
 .dash-section > h2,
 .dash-section-head {
@@ -112,10 +76,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-}
-.dash-section-head a {
-  font-size: var(--t-body);
-  color: var(--ink-2);
 }
 .dash-section-head a:hover {
   color: var(--ink);
@@ -176,14 +136,6 @@
   min-width: 84px;
   justify-content: center;
 }
-s-badge[tone="warning"] {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
-s-badge[tone="info"] {
-  background: var(--brass-bg);
-  color: var(--brass);
-}
 .dash-recent-meta {
   display: flex;
   flex-direction: column;
@@ -204,23 +156,11 @@ s-badge[tone="info"] {
 }
 .dash-table th,
 .dash-table td {
-  padding: 10px 12px;
   text-align: left;
   vertical-align: top;
   border-top: 1px solid var(--line);
 }
-.dash-table th:first-child,
-.dash-table td:first-child {
-  padding-left: 20px;
-}
-.dash-table th:last-child,
-.dash-table td:last-child {
-  padding-right: 20px;
-}
 .dash-table th {
-  font-size: var(--t-small);
-  font-weight: 500;
-  color: var(--ink-3);
   white-space: nowrap;
 }
 .dash-table td small {
@@ -234,7 +174,6 @@ s-badge[tone="info"] {
 }
 .dash-table td:first-child a {
   font-size: var(--t-name);
-  font-weight: 500;
   color: var(--ink);
 }
 .dash-table tbody tr:hover {
@@ -265,12 +204,6 @@ s-badge[tone="info"] {
 
 /* Téléphone : une carte par devis */
 @media (max-width: 700px) {
-  .dash-head {
-    align-items: stretch;
-  }
-  .dash-head h1 {
-    font-size: 24px;
-  }
   .dash-actions {
     width: 100%;
   }
@@ -281,15 +214,6 @@ s-badge[tone="info"] {
   .dash-actions button {
     width: 100%;
     justify-content: center;
-  }
-  .dash-stats {
-    gap: 8px;
-  }
-  .dash-stat {
-    padding: 12px 14px;
-  }
-  .dash-stat strong {
-    font-size: 24px;
   }
   .dash-section > h2,
   .dash-section-head,
@@ -366,45 +290,24 @@ s-badge[tone="info"] {
 }
 
 /* Accueil personnel : le prénom en grand */
-.dash-head h1 {
-  font-size: 48px;
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
 .dash-name {
   display: inline-block;
   margin-left: 0.25em;
-  font-weight: 500;
   color: var(--ink);
 }
 
 /* Classe et remise */
 .dash-tier {
   display: grid;
-  grid-template-columns: minmax(180px, 240px) 1fr;
-  gap: 24px;
   align-items: center;
   margin: 0 0 20px;
-  padding: 20px 24px;
-  background: var(--brass-bg);
   border: 1px solid color-mix(in srgb, var(--brass) 25%, transparent);
-  border-radius: var(--radius);
 }
 .dash-tier-now {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.dash-tier-label {
-  font-size: var(--t-small);
-  color: var(--brass);
 }
 .dash-tier-now strong {
-  font-size: 36px;
-  font-weight: 500;
   line-height: 1.1;
-  letter-spacing: -0.02em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -435,45 +338,20 @@ s-badge[tone="info"] {
   color: var(--warn);
 }
 .dash-tier-bar {
-  height: 8px;
-  background: var(--surface);
-  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 .dash-tier-bar span {
   display: block;
   height: 100%;
-  background: var(--brass);
   border-radius: inherit;
-}
-
-@media (max-width: 700px) {
-  .dash-head h1 {
-    font-size: 34px;
-  }
-  .dash-tier {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 16px;
-  }
-  .dash-tier-now strong {
-    font-size: 30px;
-  }
 }
 
 /* Bonus de bienvenue : bien visible, sous la remise */
 .dash-welcome {
-  display: grid;
-  gap: 4px;
   margin: 16px 0 0;
-  padding: 14px 16px;
-  border: 1px solid var(--brass);
-  border-radius: var(--radius);
   background: color-mix(in srgb, var(--brass) 8%, var(--surface));
 }
 .dash-welcome strong {
-  font-size: 1.25rem;
-  line-height: 1.25;
   color: var(--ink);
 }
 .dash-welcome span {

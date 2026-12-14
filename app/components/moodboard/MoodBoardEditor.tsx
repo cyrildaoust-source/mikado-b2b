@@ -1875,7 +1875,6 @@ export function MoodBoardEditor({
                         type="button"
                         className={`mbe-page${b.key === page ? " active" : ""}`}
                         aria-current={b.key === page ? "page" : undefined}
-                        aria-label={tt("Page {v1}", { v1: n + 1 })}
                         title={tt("Page {v1}", { v1: n + 1 })}
                         onClick={() => {
                           setPage(b.key);
@@ -1883,12 +1882,20 @@ export function MoodBoardEditor({
                           setEditing(null);
                         }}
                       >
-                        <BoardView
-                          board={b}
-                          resolve={thumbResolve}
-                          className="mbe-page-thumb"
-                        />
-                        <span className="mbe-page-number">{n + 1}</span>
+                        {/* La vignette reprend les textes de la page : hors du nom
+                            accessible, qui vient du contenu, « Page n » (axe,
+                            label-content-name-mismatch, 14/12/2026). */}
+                        <span aria-hidden="true">
+                          <BoardView
+                            board={b}
+                            resolve={thumbResolve}
+                            className="mbe-page-thumb"
+                          />
+                        </span>
+                        <span className="mbe-page-number">
+                          <span className="visually-hidden">{tt("Page")} </span>
+                          {n + 1}
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -1966,6 +1973,7 @@ export function MoodBoardEditor({
             }
           >
             <SheetHandle
+              value={sheet}
               onResize={(h) => setSheet(h)}
               onDone={(h) => {
                 try {
@@ -2419,21 +2427,40 @@ function ProjectOverview({
 
 /** Poignée du panneau bas (tablette, téléphone) : on la tire pour régler sa hauteur. */
 function SheetHandle({
+  value,
   onResize,
   onDone,
 }: {
+  /** Hauteur réglée du panneau, null tant qu'elle suit la feuille de style. */
+  value: number | null;
   onResize: (h: number) => void;
   onDone: (h: number) => void;
 }) {
   const { t } = useT();
+  const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; h: number; last: number } | null>(null);
   const limit = (h: number) => Math.min(innerHeight * 0.75, Math.max(96, h));
+  // Constat 22 : un séparateur qu'on règle au clavier annonce sa valeur et ses
+  // bornes. Sans hauteur réglée, la hauteur affichée du panneau.
+  const [range, setRange] = useState<{ now: number; max: number } | null>(null);
+  useEffect(() => {
+    const panel = ref.current?.parentElement;
+    if (!panel) return;
+    setRange({
+      now: Math.round(Math.max(96, value ?? panel.getBoundingClientRect().height)),
+      max: Math.round(innerHeight * 0.75),
+    });
+  }, [value]);
   return (
     <div
+      ref={ref}
       className="mbe-sheet-handle"
       role="separator"
       aria-orientation="horizontal"
       aria-label={t("Hauteur de la bibliothèque")}
+      aria-valuemin={96}
+      aria-valuemax={range?.max}
+      aria-valuenow={range?.now}
       tabIndex={0}
       onKeyDown={(e) => {
         const panel = (

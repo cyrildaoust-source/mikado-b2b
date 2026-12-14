@@ -2,6 +2,7 @@ import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/co
 import { SharePanel } from "./quote/SharePanel";
 import { FranchiseContext } from "./quote/Margin";
 import { liste } from "../lib/liste";
+import { useScrollHint } from "../lib/scroll-hint";
 import { clientLeadText } from "../domain/lead-time";
 import { useAutoDismiss } from "./useAutoDismiss";
 import { useChangement, useEtapes } from "../lib/mouvement";
@@ -287,6 +288,7 @@ export default function Editor({
   const clientCheck = useVerification();
   // PDF demandé sans client : on ajoute le client, puis l'aperçu revient.
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
+  const roomIndexRef = useScrollHint<HTMLElement>();
   const busy = navigation.state !== "idle" || working,
     // Création de la version PDF : les étapes du serveur, dans l'ordre
     // (relecture des prix, version figée, rendu), au lieu d'une attente muette.
@@ -2141,7 +2143,7 @@ export default function Editor({
             {/* Une seule pièce : sa carte répétait le total, seul le total reste. */}
             {sections.length > 1 && sections.map((section, index) => (
               <a key={section.id} href={`#lot-${section.id}`}>
-                <span>
+                <span title={section.title}>
                   {index + 1}. {section.title}
                 </span>
                 <small>
@@ -2203,7 +2205,7 @@ export default function Editor({
           <div className="editor-main">
             {/* Constat 19 : sur téléphone, un index pour aller au client, à
                 une pièce ou au total sans tout faire défiler. */}
-            <nav className="room-index" aria-label={tt("Aller à")}>
+            <nav className="room-index" aria-label={tt("Aller à")} ref={roomIndexRef}>
               <button
                 type="button"
                 disabled={locked || busy}
@@ -2215,8 +2217,8 @@ export default function Editor({
                 {s.client ? tt("Client") : tt("Ajouter le client")}
               </button>
               {sections.map((section) => (
-                <a key={section.id} href={`#lot-${section.id}`}>
-                  {section.title}
+                <a key={section.id} href={`#lot-${section.id}`} title={section.title}>
+                  <span>{section.title}</span>
                 </a>
               ))}
               <a href="#recapitulatif">{tt("Total")}</a>

@@ -87,51 +87,9 @@ small {
 /* ------------------------------------------------------------------ */
 /* Commandes : pilules                                                 */
 /* ------------------------------------------------------------------ */
-button,
-.button {
-  min-height: var(--control);
-  padding: 0 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--surface);
-  box-shadow: none;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-}
-button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  border-color: var(--line-hover);
-  background: var(--surface);
-}
 button.primary,
 .button.primary {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
   box-shadow: none;
-}
-button.primary:hover:not(:disabled),
-.button.primary:hover {
-  border-color: var(--ink-hover);
-  background: var(--ink-hover);
-}
-button.text-button,
-.text-button {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-decoration-color: var(--line-hover);
-  text-underline-offset: 3px;
-}
-button.text-button:hover:not(:disabled) {
-  background: none;
-  color: var(--ink);
-  text-decoration-color: currentColor;
 }
 
 /* Champs : fond gris clair, sans bordure (Mercury). Les jetons sont lus
@@ -149,23 +107,16 @@ textarea:focus {
   background-color: var(--surface);
   box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
 }
-input[type="search"],
-.catalogue-filters select,
-.list-toolbar select {
-  border-radius: var(--pill);
-}
 
 /* Pastilles d'état : petites, arrondies, sans bordure */
-s-badge,
-.badge,
-.dash-badge {
+s-badge {
   min-height: 20px;
   padding: 1px 8px;
   border: 0;
   border-radius: var(--pill);
   background: var(--ground);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 500;
 }
 .demo-ribbon {
@@ -176,7 +127,7 @@ s-badge,
   border-radius: var(--pill);
   background: var(--ground);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 400;
 }
 
@@ -218,23 +169,12 @@ s-badge,
   letter-spacing: 0;
   vertical-align: middle;
 }
-.pro-nav .pro-brand-suffix {
-  color: var(--ink-3);
-}
 .pro-nav-toggle {
   min-height: 40px;
   border-color: var(--line);
 }
 .pro-nav .pro-new-quote button {
-  min-height: 32px;
-  padding: 0 14px;
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
   font-size: 13px;
-}
-.pro-nav .pro-new-quote button:hover:not(:disabled) {
-  background: var(--ink-hover);
 }
 .pro-nav-end {
   gap: 8px;
@@ -299,23 +239,6 @@ s-section,
   color: var(--ink-3);
   font-size: 12px;
 }
-.dash-tier {
-  border: 0;
-  background: var(--ground);
-}
-.dash-tier-label {
-  color: var(--ink-2);
-  font-weight: 400;
-}
-.dash-tier-now strong {
-  font-weight: 500;
-  letter-spacing: -0.03em;
-}
-.dash-tier-bar {
-  height: 4px;
-  border-radius: var(--pill);
-  background: #e6e6e3;
-}
 .dash-stats {
   gap: 12px;
   border: 0;
@@ -376,7 +299,7 @@ s-section,
   padding-block: 10px;
   border-bottom: 1px solid var(--line);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 400;
 }
 .quote-table td {
@@ -396,9 +319,6 @@ s-section,
 /* ------------------------------------------------------------------ */
 /* Catalogue (Cosmos) : images nues, légende courte en dessous         */
 /* ------------------------------------------------------------------ */
-.catalogue-head {
-  align-items: center;
-}
 .catalogue-head p,
 .catalogue-head small,
 .catalogue-head span {
@@ -462,7 +382,6 @@ s-section,
 /* Barre du bas : une pilule flottante (« Added 1 element · View ») */
 .catalogue-dock {
   border: 0;
-  border-radius: 18px;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(16px);
   box-shadow: var(--shadow-float);
@@ -493,7 +412,6 @@ s-section,
   border-radius: 6px;
 }
 .product-values button {
-  min-height: 34px;
   border-radius: var(--pill);
   font-weight: 400;
 }
@@ -568,7 +486,7 @@ s-section[heading]::before {
   min-height: 24px;
   border-bottom: 0;
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -586,10 +504,6 @@ s-section[heading]::before {
 .quote-lot .alternative-group + .alternative-group {
   border-top: 1px solid var(--line);
 }
-.quote-lot .alternative-group.is-target,
-.quote-lot .alternative-group.drop-over {
-  border-color: var(--ink);
-}
 .lot-footer {
   padding: 12px 0 0;
 }
@@ -600,7 +514,6 @@ button.add-action {
   padding: 0 10px 0 8px;
   background: none;
   color: var(--ink-2);
-  font-size: 12px;
 }
 button.add-action:hover:not(:disabled) {
   background: var(--ground);
@@ -618,7 +531,7 @@ s-section > button.add-action {
 }
 .lot-summary > strong {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 400;
 }
 .lot-summary a {
@@ -636,7 +549,7 @@ s-section > button.add-action {
 .product-row label,
 .option-fields label {
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -646,18 +559,6 @@ s-section > button.add-action {
 }
 
 /* Total : barre flottante en pilule */
-.total-bar {
-  border: 0;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(16px);
-  box-shadow: var(--shadow-float);
-  font-size: 13px;
-}
-.total-bar strong {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 
 /* Panneau catalogue de l'éditeur */
 .catalogue-pane {
@@ -762,7 +663,6 @@ dialog::backdrop {
 @media (hover: hover) and (pointer: fine) {
   .quote-lot .group-footer,
   .quote-lot .product-row .product-details {
-    opacity: 0;
     transition: opacity 0.15s ease;
   }
   .quote-lot .alternative-group:hover .group-footer,
@@ -1239,7 +1139,6 @@ dialog::backdrop {
   min-height: var(--control);
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
   background: var(--field);
   color: var(--ink);
   font-size: var(--t-body);
@@ -1300,7 +1199,7 @@ dialog::backdrop {
 .date-weekday {
   padding: 4px 0;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   text-align: center;
 }
 .date-grid .date-day {
@@ -1341,11 +1240,6 @@ dialog::backdrop {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.date-pop-quick button {
-  min-height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
-}
 
 /* Bleu Mikado du site (Cyril, 03/12/2026 : même bleu pour la continuité ;
    valeur du thème, mikado-importer docs/PRESTIGE_SETUP.md). */
@@ -1363,7 +1257,6 @@ dialog::backdrop {
   gap: 32px;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 14px;
   background: var(--surface);
 }
 .dash-tier-now {
@@ -1374,13 +1267,6 @@ dialog::backdrop {
 .dash-tier-figures {
   display: grid;
   gap: 2px;
-}
-.dash-tier-label {
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .dash-tier-now strong {
   font-size: 40px;
@@ -1425,7 +1311,7 @@ dialog::backdrop {
 .mat-small {
   width: 22px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 .mat-lin {
   background:
@@ -1572,9 +1458,6 @@ dialog::backdrop {
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.08);
 }
-.ref-hero .ref-stat dt {
-  color: rgba(255, 255, 255, 0.6);
-}
 .ref-hero .ref-stat dd {
   color: #fff;
 }
@@ -1594,9 +1477,6 @@ dialog::backdrop {
 .ref-landing-from .ref-avatar {
   background: var(--ground);
   color: var(--ink);
-}
-.ref-perks li {
-  border-left-color: var(--ink);
 }
 
 @media (max-width: 700px) {
@@ -1652,83 +1532,7 @@ dialog::backdrop {
 }
 
 /* Prix affichés : un menu déroulant qui nomme le prix choisi */
-.pro-nav .price-menu > summary {
-  min-height: 32px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--surface);
-  font-size: 13px;
-  font-weight: 500;
-}
-.price-menu > .price-menu-list {
-  min-width: 260px;
-  padding: 6px;
-}
-.price-menu-list button,
-.action-menu > .price-menu-list button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 16px;
-  grid-template-rows: auto auto;
-  column-gap: 12px;
-  row-gap: 2px;
-  align-items: center;
-  width: 100%;
-  min-height: 0;
-  padding: 9px 12px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  box-shadow: none;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
-}
-.price-menu-list button:hover:not(:disabled) {
-  background: var(--ground);
-}
-.price-menu-list button small {
-  grid-column: 1;
-  color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 400;
-}
-.price-menu-list button::after {
-  content: "";
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  justify-self: center;
-  width: 5px;
-  height: 10px;
-  margin-top: -3px;
-  border-right: 2px solid transparent;
-  border-bottom: 2px solid transparent;
-  transform: rotate(45deg);
-}
-.price-menu-list button[aria-pressed="true"]::after {
-  border-color: var(--mikado);
-}
-.price-menu-list button[aria-pressed="true"] span {
-  color: var(--mikado);
-}
 /* Dans le panneau du téléphone et de l'iPad, la même liste à plat */
-.pro-nav-account .price-menu-inline {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-}
-.price-menu-title {
-  padding: 0 12px;
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.pro-nav.menu-open .pro-nav-account .price-menu-list button {
-  min-height: var(--touch, 44px);
-}
 
 /* Compte : pastille aux initiales en bleu Mikado, puis le nom du compte */
 .pro-nav .account-link,
@@ -1758,7 +1562,7 @@ dialog::backdrop {
   border-radius: 50%;
   background: var(--mikado);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -1850,7 +1654,6 @@ dialog::backdrop {
   border-radius: 50%;
   background: var(--mikado);
   color: #fff;
-  font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -1891,7 +1694,7 @@ dialog::backdrop {
 .account-page h2 {
   margin: 0 0 12px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1926,7 +1729,7 @@ dialog::backdrop {
 }
 .feed-actor {
   justify-self: start;
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2025,7 +1828,6 @@ dialog::backdrop {
   .account-hero-mark {
     width: 52px;
     height: 52px;
-    font-size: 17px;
   }
 }
 
@@ -2098,9 +1900,6 @@ dialog::backdrop {
   flex: 1;
   min-width: 0;
 }
-.ref-st-empty {
-  margin: 0;
-}
 .ref-group .ref-st-list {
   margin-top: 8px;
 }
@@ -2117,14 +1916,12 @@ dialog::backdrop {
   }
 }
 .ref-group .ref-st-list,
-.ref-statements > .ref-st-list,
-.ref-statements > .ref-st-empty {
+.ref-statements > .ref-st-list {
   padding: 0 20px 8px;
 }
 @media (max-width: 700px) {
   .ref-group .ref-st-list,
-  .ref-statements > .ref-st-list,
-  .ref-statements > .ref-st-empty {
+  .ref-statements > .ref-st-list {
     padding: 0 16px 8px;
   }
 }
@@ -2133,13 +1930,6 @@ dialog::backdrop {
 }
 
 /* Crédit de parrainage (03/12/2026) */
-.invoice-referral {
-  color: var(--mikado);
-  font-size: 13px;
-}
-.invoice-referral strong {
-  font-weight: 600;
-}
 .ref-credit-balance {
   font-size: 20px;
   font-variant-numeric: tabular-nums;
@@ -2215,42 +2005,6 @@ dialog::backdrop {
 }
 
 /* Page publique du lien : comment ça se passe (03/12/2026) */
-.ref-landing-steps {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-.ref-landing-steps h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 500;
-}
-.ref-landing-steps ol {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ref-landing-steps li {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  color: var(--ink-2);
-  line-height: 1.5;
-}
-.ref-landing-steps .ref-step-n {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-pill);
-  background: var(--mikado);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-}
 
 /* Onglets de Mon compte (03/12/2026) */
 .account-tabs {
@@ -2274,13 +2028,6 @@ dialog::backdrop {
 }
 .account-tabs a:hover {
   color: var(--ink);
-}
-.account-tabs a[aria-current="page"] {
-  background: var(--ink);
-  color: #fff;
-}
-.cabinet-page > .account-tabs {
-  margin: 0 0 24px;
 }
 .account-referral-lead {
   margin: 0;
@@ -2321,8 +2068,6 @@ dialog::backdrop {
 .ref-form .field-hint,
 .cabinet-form .field-hint {
   display: block;
-  margin-top: 4px;
-  font-size: 12.5px;
   font-weight: 400;
   line-height: 1.4;
 }
@@ -2332,7 +2077,6 @@ dialog::backdrop {
 }
 .ref-req-lead {
   margin: 16px 20px 0;
-  font-size: 13.5px;
 }
 
 /* Inscription (Cyril, 03/12/2026) : trois lignes nettes, bouton bleu du site. */
@@ -2362,27 +2106,12 @@ dialog::backdrop {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / 16px no-repeat;
 }
-button.primary.signup-submit {
-  background: var(--mikado);
-  border-color: var(--mikado);
-  color: #fff;
-}
-button.primary.signup-submit:hover:not(:disabled) {
-  background: var(--mikado-hover);
-  border-color: var(--mikado-hover);
-}
-.signup-login {
-  margin: 4px 0 0;
-  text-align: center;
-  font-size: 13.5px;
-}
 .auth-signup {
   margin: 4px 0 0;
   text-align: center;
   font-size: 14px;
 }
-.auth-signup a,
-.signup-login a {
+.auth-signup a {
   color: var(--mikado);
   font-weight: 500;
 }
@@ -2478,7 +2207,6 @@ button.primary.signup-submit:hover:not(:disabled) {
 .office-team {
   display: grid;
   gap: 16px;
-  padding: 20px;
   margin-top: 20px;
 }
 .office-team-head h2 {
@@ -2561,18 +2289,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   align-items: center;
   gap: 12px;
 }
-.office-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
-}
-.office-link input {
-  flex: 1 1 280px;
-  min-width: 0;
-  font-size: var(--t-small);
-}
 .office-readonly {
   margin: 0 0 16px;
 }
@@ -2598,15 +2314,6 @@ button.primary.signup-submit:hover:not(:disabled) {
 
 /* Devis : le PDF est l'action du devis, en bleu Mikado ; « Nouveau devis »
    reste noir dans la barre du haut (Cyril, 03/12/2026). */
-button.primary.pdf-action {
-  background: var(--mikado);
-  border-color: var(--mikado);
-  color: #fff;
-}
-button.primary.pdf-action:hover:not(:disabled) {
-  background: var(--mikado-hover);
-  border-color: var(--mikado-hover);
-}
 
 /* Total du devis : une carte à côté des pièces, à sa place dans la page,
    au lieu de la barre flottante qui couvrait les lignes. */
@@ -2638,7 +2345,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   gap: 8px 16px;
   margin: 0 0 16px;
   padding: 14px 18px;
-  border-radius: 14px;
   background: var(--mikado);
   color: #fff;
 }
@@ -2689,10 +2395,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   width: 100%;
   max-width: none;
   margin: 0;
-}
-.catalogue-pane .catalogue-searching {
-  padding: 24px 0;
-  text-align: center;
 }
 
 /* Charte des boutons (Cyril, 03/12/2026) : « Autres actions » et tout menu
@@ -2764,7 +2466,7 @@ button.primary.pdf-action:hover:not(:disabled) {
 }
 .address-suggestions .address-credit {
   padding: 4px 10px 2px;
-  font-size: 11px;
+  font-size: var(--t-small);
   color: var(--ink-3);
   text-align: right;
   cursor: default;

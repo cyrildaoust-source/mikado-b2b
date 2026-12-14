@@ -132,7 +132,6 @@ button.mood-remove {
 
 /* ——— Barre d'outils : une ligne de hauteur fixe, la planche ne saute plus ——— */
 .mood-toolbar {
-  flex-wrap: nowrap;
   gap: 8px;
   min-width: 0;
 }
@@ -145,16 +144,10 @@ button.mood-remove {
   /* Place pour l'anneau de focus, sans couper les boutons */
   margin: -4px;
   padding: 4px;
-  overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: none;
 }
 .mood-tools::-webkit-scrollbar {
   display: none;
-}
-.mood-tools.has-more {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 .mood-tools > *,
 .mood-toolbar-end > * {
@@ -325,20 +318,6 @@ button.mood-remove {
 }
 
 /* Libellés d'Annuler et Rétablir sur grand écran seulement */
-@media (max-width: 1279px) {
-  .mood-btn-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .mood-toolbar button.mood-history {
-    width: var(--compact);
-    padding: 0;
-  }
-}
 
 /* Tablette en portrait et téléphone */
 @media (max-width: 1000px) {
@@ -392,10 +371,6 @@ button.mood-remove {
   }
   .quote-header.mood-header .header-actions > * {
     width: auto;
-  }
-  .quote-header.mood-header .mood-export > div {
-    left: 0;
-    right: auto;
   }
 }
 
@@ -551,12 +526,10 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   width: 48px;
   height: 48px;
   object-fit: cover;
-  border-radius: 4px;
 }
 .library-error {
   display: block;
   margin-top: 4px;
-  color: var(--danger, #b42318);
 }
 .library-list-head {
   display: flex;
@@ -591,7 +564,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 4px;
   background: var(--ground, #f4f1ea);
   box-shadow: inset 0 0 0 1px rgba(22, 24, 26, 0.08);
 }
@@ -600,7 +572,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   gap: 4px;
 }
 .library-grid form input {
-  min-height: 32px;
   width: 100%;
 }
 .library-grid li > div,
@@ -647,9 +618,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 /* ——— En-tête sur téléphone : Exporter à droite du titre, la planche remonte ——— */
 @media (max-width: 700px) {
   .quote-header.mood-header {
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 12px;
     margin-bottom: 16px;
   }
   .quote-header.mood-header > div:first-child {
@@ -657,10 +625,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   }
   .quote-header.mood-header .header-actions {
     flex: none;
-  }
-  .quote-header.mood-header .mood-export > div {
-    left: auto;
-    right: 0;
   }
 }
 /* Pastille d'état : le nom du projet se coupe au lieu de passer à la ligne
@@ -703,7 +667,7 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 
 /* ——— Étiquettes des photos : lisibles ——— */
 .mood-tag {
-  font-size: 11px;
+  font-size: var(--t-small);
 }
 
 /* ——— Confirmation de suppression d'une photo ajoutée ——— */
@@ -797,7 +761,6 @@ button.mood-material:focus-visible {
   white-space: nowrap;
 }
 .library-thumb {
-  border-radius: var(--radius-small);
   box-shadow: inset 0 0 0 1px rgba(22, 24, 26, 0.08);
 }
 .library-error {
@@ -921,17 +884,7 @@ button.mood-material:focus-visible {
     min-width: 0;
     width: min(360px, calc(100vw - 32px));
   }
-  .mood-toolbar {
-    flex-wrap: wrap;
-    row-gap: 8px;
-  }
   .mood-tools {
-    flex-wrap: wrap;
     row-gap: 8px;
-    overflow-x: visible;
-  }
-  .mood-tools.has-more {
-    -webkit-mask-image: none;
-    mask-image: none;
   }
 }
