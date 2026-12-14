@@ -31,8 +31,8 @@
 @import "./ecrans.css";
 /* Éditeur de mood board plein écran (09/12/2026) : chargé par sa page seule
    (app.quotes.$id_.moodboard.tsx), pas par toutes les autres (14/12/2026). */
-/* Carnet du projet : notes, photos et documents (10/12/2026). */
-@import "./carnet.css";
+/* Carnet du projet : notes, photos et documents (10/12/2026). Chargé par
+   les pages des carnets seules (links(), 14/12/2026). */
 /* Vérification du devis : ce qui a changé au catalogue (10/12/2026). */
 @import "./verification.css";
 @import "./presentations-ecran.css";

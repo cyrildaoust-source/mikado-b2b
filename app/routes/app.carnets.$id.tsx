@@ -4,6 +4,10 @@ import { attachableQuotes, getNotebook, whoOf } from "../services/carnets.server
 import { displayTitle } from "../domain/carnet";
 import { CarnetEditor } from "../components/carnet/CarnetEditor";
 import { pageTitle } from "../domain/brand";
+import carnetCss from "../styles/carnet.css?url";
+
+/** Feuille des carnets : chargée par leurs pages seules (constat 21, 14/12/2026). */
+export const links = () => [{ rel: "stylesheet", href: carnetCss }];
 
 export const meta = ({ data }: { data?: { title?: string } }) => [{ title: pageTitle(data?.title || "Carnet") }];
 

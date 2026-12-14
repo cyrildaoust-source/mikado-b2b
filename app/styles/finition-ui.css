@@ -270,15 +270,7 @@ form.ref-form .signup-submit {
   height: auto;
 }
 
-/* ------------------------------------------------------------------ */
-/* 10. Carnets : en-tête comme les autres pages                        */
-/* ------------------------------------------------------------------ */
-/* Titre à 28 px du haut au lieu de 24, et bouton centré verticalement : il
-   s'aligne sur le titre, comme « Créer un devis » à l'accueil. */
-.cn-head {
-  align-items: flex-start;
-  margin-top: 0;
-}
+/* 10. Carnets : en-tête, passé dans carnet.css (chargée par ses pages). */
 
 /* ------------------------------------------------------------------ */
 /* 11. À facturer : choix du fichier                                   */

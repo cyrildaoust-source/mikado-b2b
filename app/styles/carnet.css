@@ -4,8 +4,8 @@
  * en page. Chaque règle commence par .cn-.
  */
 
-/* Page d'éditeur (mood board, carnet) : toute la hauteur. Venue de
-   moodboard-editeur.css, que seule la page du mood board charge. */
+/* Page d'éditeur : toute la hauteur (aussi dans moodboard-editeur.css ; chaque
+   éditeur charge sa feuille, constat 21 de l'audit du 14/12/2026). */
 .pro-app.pro-app-editor {
   min-height: 100svh;
 }
@@ -14,12 +14,15 @@
 .cn-list-page {
   max-width: calc(1180px + 2 * var(--gutter, 24px));
 }
+/* Titre à 28 px du haut, bouton aligné sur le titre, comme « Créer un devis »
+   à l'accueil (venu de finition-ui.css). */
 .cn-head {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px 24px;
-  margin: 4px 0 20px;
+  margin: 0 0 20px;
 }
 .cn-head h1 {
   margin: 0;

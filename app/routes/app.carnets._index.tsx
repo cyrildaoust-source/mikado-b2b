@@ -14,8 +14,12 @@ import { createNotebook, importLegacy, listNotebooks, whoOf } from "../services/
 import { CarnetGrid, projectLabel } from "../components/carnet/CarnetGrid";
 import { displayTitle } from "../domain/carnet";
 import { pageTitle } from "../domain/brand";
+import carnetCss from "../styles/carnet.css?url";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+
+/** Feuille des carnets : chargée par leurs pages seules (constat 21, 14/12/2026). */
+export const links = () => [{ rel: "stylesheet", href: carnetCss }];
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Carnets")) },

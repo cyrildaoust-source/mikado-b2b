@@ -7,7 +7,11 @@ import { attachNotebook, createNotebook, importLegacy, listNotebooks, whoOf } fr
 import { CarnetGrid } from "../components/carnet/CarnetGrid";
 import { Breadcrumb } from "../components/Breadcrumb";
 import { pageTitle } from "../domain/brand";
+import carnetCss from "../styles/carnet.css?url";
 import { useT } from "../i18n/react";
+
+/** Feuille des carnets : chargée par leurs pages seules (constat 21, 14/12/2026). */
+export const links = () => [{ rel: "stylesheet", href: carnetCss }];
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
   { title: pageTitle(`Carnets ${data?.number || ""}`) },
