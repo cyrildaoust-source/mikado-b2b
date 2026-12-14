@@ -4109,4 +4109,104 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
     "The attached QR code prefills the transfer: scan it with your banking app. Keep the reference as is, it links your payment to the order.",
+  "Livraison prévue : {gras}{v1}{v2}":
+    "Planned delivery: {gras}{v1}{v2}",
+  "Autres vues":
+    "Other views",
+  "Retirer le filtre {label}":
+    "Remove filter {label}",
+  "Trier":
+    "Sort",
+  "croissant":
+    "ascending",
+  "décroissant":
+    "descending",
+  "CGV acceptées":
+    "Terms of sale accepted",
+  "commande ferme":
+    "firm order",
+  "Lignes retenues":
+    "Selected lines",
+  "Le devis plus bas a changé depuis l’envoi : le client n’a pas reçu ces modifications.":
+    "The quote below has changed since it was sent: the client has not received these changes.",
+  "La contresignature reste possible ; rien n’est facturé avant.":
+    "Countersigning is still possible; nothing is invoiced before.",
+  "48 h, rappel interne, sans lien avec la validité du devis. Pour réviser, rouvrez le devis.":
+    "48 h, internal reminder, unrelated to the quote's validity. To revise, reopen the quote.",
+  "Contresignature en retard depuis le {v1}.":
+    "Countersignature overdue since {v1}.",
+  "À contresigner avant le {v1}.":
+    "To countersign before {v1}.",
+  "Marge (privée)":
+    "Margin (private)",
+  "Détail":
+    "Details",
+  "Notes, croquis et photos, à rattacher à un projet.":
+    "Notes, sketches and photos, to attach to a project.",
+  "À relancer ({n} j)":
+    "To follow up ({n} d)",
+  "Montant":
+    "Amount",
+  "De (€ HTVA)":
+    "From (€ excl. VAT)",
+  "À (€ HTVA)":
+    "To (€ excl. VAT)",
+  "du":
+    "from",
+  "au":
+    "to",
+  "Modifié du":
+    "Modified from",
+  "Vues des devis":
+    "Quote views",
+  "Modifié":
+    "Modified",
+  "Sur une fiche du catalogue, ajoutez une finition à votre sélection, puis cochez « Je veux un échantillon ».":
+    "On a catalogue page, add a finish to your selection, then tick “I want a sample”.",
+  "Relier":
+    "Link",
+  "Commission {REFERRAL_RATE} %, {REFERRAL_MONTHS} mois.":
+    "Commission {REFERRAL_RATE}%, {REFERRAL_MONTHS} months.",
+  "Lien à envoyer vous-même, valable 7 jours, une seule fois :":
+    "Link to send yourself, valid 7 days, single use:",
+  "Un numéro encore inconnu ouvre l'accès tout seul, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.":
+    "An unknown number opens access on its own and you get an email. Only numbers that already have an office appear here.",
+  "Un relevé reprend les commissions des factures payées jusqu'à la date choisie et les ajoute au crédit du parrain. Il est figé ; un avoir noté après coup revient en négatif sur le relevé suivant.":
+    "A statement takes the commissions of invoices paid up to the chosen date and adds them to the referrer's credit. It is frozen; a credit note recorded later comes back as a negative on the next statement.",
+  "Automatique à la facturation. À lancer en fin d'année.":
+    "Automatic on invoicing. Run at year end.",
+  "Aucun parrainage.":
+    "No referrals.",
+  "Relier un filleul":
+    "Link a referral",
+  "Commandé":
+    "Ordered",
+  "Accepté":
+    "Accepted",
+  "Livré":
+    "Delivered",
+  "Montant : le plus haut d'abord":
+    "Amount: highest first",
+  "Montant : le plus bas d'abord":
+    "Amount: lowest first",
+  "Date : la plus récente d'abord":
+    "Date: newest first",
+  "Date : la plus ancienne d'abord":
+    "Date: oldest first",
+  "Montant HTVA":
+    "Amount excl. VAT",
+  "Tous":
+    "All",
+  "À traiter":
+    "To handle",
+  "Brouillons":
+    "Drafts",
+  "Prêts à envoyer":
+    "Ready to send",
+  "Lien jamais ouvert":
+    "Link never opened",
+  "Lien ouvert, pas accepté":
+    "Link opened, not accepted",
+  "Commandés":
+    "Ordered",
 };

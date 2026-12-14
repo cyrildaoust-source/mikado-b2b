@@ -38,7 +38,7 @@ export function ProjectMargin({ state }: { state: QuoteState }) {
   return (
     <div className={`project-margin${warn ? " is-low" : ""}`} role={warn ? "status" : undefined}>
       <div className="sumrow">
-        <span>{t("Votre marge sur le catalogue")}</span>
+        <span title={t("Privé : jamais dans le PDF ni chez le client.")}>{t("Marge (privée)")}</span>
         {/* Le libellé dit déjà « marge » : le montant seul. */}
         <strong>{text(m).replace(/^Marge /, "")}</strong>
       </div>
@@ -48,7 +48,6 @@ export function ProjectMargin({ state }: { state: QuoteState }) {
           {(m.outside > 1 ? tx("Hors calcul : {outside} lignes sans prix catalogue ({v2}), dont le coût n'est pas connu.", { outside: m.outside, v2: money(m.outsideAmount) }) : tx("Hors calcul : {outside} ligne sans prix catalogue ({v2}), dont le coût n'est pas connu.", { outside: m.outside, v2: money(m.outsideAmount) }))}
         </small>
       )}
-      <small className="muted">{t("Privé : jamais dans le PDF ni chez le client.")}</small>
     </div>
   );
 }

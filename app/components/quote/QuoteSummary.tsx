@@ -6,8 +6,6 @@ import {
   type QuoteState,
 } from "../../domain/quote";
 import { billingMilestones } from "../../domain/billing";
-import { proBilling, publicMerchandise } from "../../domain/pro";
-import { ProPrice } from "../ProPrice";
 import { ProjectMargin } from "./Margin";
 import { useT } from "../../i18n/react";
 export function QuoteSummary({ state: real }: { state: QuoteState }) {
@@ -23,6 +21,9 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
         <span>{t("Total HTVA")}</span>
         <strong>{money(breakdown.total)}</strong>
       </div>
+      {/* Un seul total visible, le calcul replié (audit du 14/12/2026, constat 7). */}
+      <details className="summary-detail">
+        <summary>{t("Détail")}</summary>
       <div className="sumrow">
         <span>{t("Produits retenus")}</span>
         <span>{money(breakdown.products)}</span>
@@ -50,16 +51,10 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
         <strong>{f.complete ? money(f.gross) : t("À vérifier")}</strong>
       </div>
       {/* Vue privée de l'architecte : jamais reprise dans le PDF. */}
-      <ProPrice
-        always
-        cents={publicMerchandise(real)}
-              compute={(d) => proBilling(real, d).merchandisePro}
-        label={t("Marchandise au prix pro, HTVA :")}
-        className="summary-pro"
-      />
+      </details>
       <ProjectMargin state={real} />
       {schedule.length > 0 && (
-        <div className="payment-summary">
+        <div className="payment-summary" title={s.vatFranchise ? t("Montants de paiement") : t("Montants de paiement TVAC")}>
           {schedule.map((stage, index) => (
             <div className="sumrow" key={stage.label}>
               <span>{stage.label}</span>
@@ -70,7 +65,6 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
               )}
             </div>
           ))}
-          <small>{s.vatFranchise ? t("Montants de paiement") : t("Montants de paiement TVAC")}</small>
         </div>
       )}
     </div>
