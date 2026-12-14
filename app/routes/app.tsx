@@ -36,6 +36,10 @@ import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { Toaster } from "../components/ui/Toaster";
+import { UndoHost } from "../components/ui/undo";
+import { TooltipProvider } from "../components/ui/Tooltip";
+import { CommandPalette, PaletteButton } from "../components/ui/CommandPalette";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -86,6 +90,7 @@ export default function App() {
       </AppProvider>
     );
   return (
+    <TooltipProvider delayDuration={400}>
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
       {presentation ? (
         <PresentationBar />
@@ -99,7 +104,18 @@ export default function App() {
       <Outlet />
       {!editor && <ProFooter vat={vat} />}
       <FinishChooserHost />
+      {/* Audit, constats 2 et 18 : toasts, annulation (Cmd+Z), palette Cmd+K. */}
+      <Toaster />
+      <UndoHost />
+      {user && !presentation && (
+        <CommandPalette
+          admin={user.role === "admin"}
+          canQuote={canQuote}
+          showroom={SHOWROOM_ENABLED}
+        />
+      )}
     </div>
+    </TooltipProvider>
   );
 }
 
@@ -535,6 +551,7 @@ function ProNav({
           </svg>
         </button>
       )}
+      {user && <PaletteButton />}
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
