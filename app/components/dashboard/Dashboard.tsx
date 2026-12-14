@@ -8,9 +8,12 @@ import { money } from "../../domain/format";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
 import {
-  FOLLOW_UP_DAYS,
   afterOrder,
+  ago,
+  FOLLOW_UP_DAYS,
   percent,
+  plural,
+  todos,
   type ClassStatus,
 } from "../../domain/dashboard";
 import type {
@@ -42,94 +45,6 @@ const fullDay = (iso: string) =>
     year: "numeric",
     timeZone: TZ,
   });
-const ago = (n: number | null) =>
-  n === null
-    ? ""
-    : n <= 0
-      ? "aujourd'hui"
-      : n === 1
-        ? "hier"
-        : `il y a ${n} jours`;
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n > 1 ? many : one}`;
-
-type Todo = {
-  q: DashboardQuote;
-  text: string;
-  tone: "warning" | "critical" | "info" | "success";
-  rank: number;
-};
-
-/** Ce qu'il y a à faire, du plus urgent au moins urgent. */
-function todos(quotes: DashboardQuote[]): Todo[] {
-  const out: Todo[] = [];
-  for (const q of quotes) {
-    if (q.feedbackAt)
-      out.push({
-        q,
-        rank: 0,
-        tone: "info",
-        text: `Le client a envoyé ses choix et remarques le ${day(q.feedbackAt)} : préparez une nouvelle version`,
-      });
-    if (q.stage === "check")
-      out.push({
-        q,
-        rank: 0,
-        tone: "critical",
-        text: "Commande à vérifier par Mikado Pro",
-      });
-    if (q.stage === "sent" && q.validityLeft !== null && q.validityLeft < 0)
-      out.push({
-        q,
-        rank: 1,
-        tone: "critical",
-        text: `Validité dépassée depuis le ${day(q.validity + "T12:00:00Z")}  : préparez une nouvelle version PDF, valable un mois`,
-      });
-    else if (
-      q.stage === "sent" &&
-      q.validityLeft !== null &&
-      q.validityLeft <= 7
-    )
-      out.push({
-        q,
-        rank: 2,
-        tone: "warning",
-        text:
-          q.validityLeft === 0
-            ? "Dernier jour de validité"
-            : `Valable encore ${plural(q.validityLeft, "jour", "jours")}`,
-      });
-    else if (q.stage === "sent" && (q.sentDays ?? 0) >= FOLLOW_UP_DAYS)
-      out.push({
-        q,
-        rank: 3,
-        tone: "warning",
-        text: `Relancer le client : devis envoyé ${ago(q.sentDays)}`,
-      });
-    // Constat 34 : la tâche vient de la décision, pas du libellé ni du marquage
-    // d'envoi. Contresigné ou facturé : plus rien à signer.
-    if (
-      q.stage === "accepted" &&
-      q.decision?.status === "accepted" &&
-      !q.decision.direct
-    )
-      out.push({
-        q,
-        rank: 0,
-        tone: "success",
-        text: `Accepté par le client : à contresigner, objectif le ${day(q.decision.deadline)}`,
-      });
-    else if (q.stage === "ready")
-      out.push({
-        q,
-        rank: 4,
-        tone: "info",
-        text: `PDF prêt : envoyez la révision R${q.revision} au client`,
-      });
-  }
-  return out.sort((a, b) => a.rank - b.rank).slice(0, 8);
-}
-
 function LeadText({ q }: { q: DashboardQuote }) {
   const { t } = useT();
   if (!q.leadProducts)
@@ -438,7 +353,7 @@ export function DashboardView({
   const preparing = quotes
     .filter((q) => q.stage === "draft" || q.stage === "ready")
     .slice(0, 5);
-  const todo = todos(quotes);
+  const todo = todos(quotes, day);
   const toSign = quotes.filter(
     (q) =>
       q.stage === "accepted" &&
