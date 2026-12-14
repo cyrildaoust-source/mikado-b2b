@@ -13,20 +13,20 @@
 }
 .pq-profession > legend,
 .pq-question > legend {
-  margin: 0 0 8px;
+  margin: 0 0 var(--espace-8);
   padding: 0;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-600);
 }
 .pq-hint {
   color: var(--ink-3);
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
 .pq-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .pq-chips > label.pq-chip {
   position: relative;
@@ -47,13 +47,13 @@
   align-items: center;
   min-height: var(--control);
   padding: 0 var(--control-pad);
-  border: 1px solid var(--line-strong, #d5d9df);
+  border: var(--trait-1) solid var(--line-strong, var(--couleur-d5d9df));
   border-radius: var(--pill);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--control-font);
-  line-height: 1.2;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  line-height: var(--interligne-1-2);
+  transition: background-color var(--duree-120ms) ease, border-color var(--duree-120ms) ease, color var(--duree-120ms) ease;
 }
 .pq-chip:hover > span {
   border-color: var(--mikado);
@@ -61,30 +61,30 @@
 .pq-chip > input:checked + span {
   border-color: var(--mikado);
   background: var(--mikado);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 .pq-chip > input:focus-visible + span {
-  outline: 2px solid var(--mikado);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-2);
 }
 .pq-profession > label.pq-other,
 .pq-question > label.pq-other {
-  margin: 12px 0 0;
+  margin: var(--espace-12) 0 0;
 }
 
 /* Page « Ma pratique ». */
 .pq-page > * {
-  max-width: 760px;
+  max-width: var(--taille-760);
 }
 .pq-page > .account-tabs {
-  margin: -12px 0 28px;
+  margin: var(--espace-moins-12) 0 var(--espace-28);
 }
 .pq-page > .pq-lead {
-  margin: 0 0 20px;
+  margin: 0 0 var(--espace-20);
 }
 .pq-form {
   display: grid;
-  gap: 28px;
+  gap: var(--espace-28);
 }
 .pq-form > label.pq-text {
   margin: 0;
@@ -93,7 +93,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: var(--espace-16);
 }
 @media (max-width: 600px) {
   .pq-actions > button.primary {
@@ -103,33 +103,27 @@
 
 /* Premier accès : un en-tête d'accueil à la place des onglets. */
 .pq-welcome-head {
-  margin: 8px 0 24px;
-}
-.pq-welcome-head > .pq-kicker {
-  margin: 0 0 6px;
-  color: var(--mikado);
-  font-size: 13px;
-  font-weight: 600;
+  margin: var(--espace-8) 0 var(--espace-24);
 }
 .pq-welcome-head > h1 {
-  margin: 0 0 10px;
+  margin: 0 0 var(--espace-10);
 }
 .pq-welcome-head > p:last-child {
   margin: 0;
   color: var(--ink-2);
-  max-width: 60ch;
+  max-width: var(--taille-60ch);
 }
 
 /* Vue de l'équipe : les réponses en liste. */
 .pq-summary {
   display: grid;
-  gap: 14px;
+  gap: var(--espace-14);
   margin: 0;
 }
 .pq-summary > div {
   display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, var(--taille-220)) minmax(0, 1fr);
+  gap: var(--espace-16);
 }
 .pq-summary dt {
   color: var(--ink-3);
@@ -141,19 +135,19 @@
 @media (max-width: 600px) {
   .pq-summary > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: var(--espace-2);
   }
 }
 .pq-page > p.pq-lead {
-  max-width: 62ch;
+  max-width: var(--taille-62ch);
   color: var(--ink-2);
 }
 .pq-page > .list-card {
-  padding: 28px;
+  padding: var(--espace-28);
 }
 @media (max-width: 600px) {
   .pq-page > .list-card {
-    padding: 20px 16px;
+    padding: var(--espace-20) var(--espace-16);
   }
 }
 /* Dans le formulaire d'inscription, « Vous êtes » se lit comme les autres libellés. */

@@ -100,7 +100,7 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
     const t = k ? trusted.get(k) : undefined;
     return {
       ...l,
-      ...(t ?? {}),
+      ...t,
       ...(l.parts?.length ? { parts: l.parts.map(fix) } : {}),
     };
   };

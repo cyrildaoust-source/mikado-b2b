@@ -17,29 +17,56 @@ import composantsJson from "../design/composants.json";
 export type JetonCouleur = {
   cle: string;
   variable: string;
+  /** Couleur rendue, var() résolus : #rrggbb. */
   valeur: string;
   role: string;
   groupe: string;
 };
 
 type JetonBrut = {
+  variable: string;
   valeur: string;
-  variable?: string;
   role?: string;
   groupe?: string;
 };
+const BRUTS = (jetonsJson as { jetons: JetonBrut[] }).jetons;
+const PAR_VARIABLE = new Map(BRUTS.map((j) => [j.variable, j.valeur]));
 
-export const JETONS: JetonCouleur[] = Object.entries(
-  (jetonsJson as { couleurs: Record<string, JetonBrut> }).couleurs,
-).map(([cle, j]) => ({
-  cle,
-  variable: j.variable ?? `--${cle}`,
-  valeur: j.valeur.toLowerCase(),
+/** Valeur rendue d'un jeton, var() résolus (même règle que jeton() de app/design/jetons.ts). */
+function resoudre(variable: string): string {
+  let v = PAR_VARIABLE.get(variable) ?? "";
+  for (let k = 0; k < 8 && v.includes("var("); k++)
+    v = v.replace(
+      /var\((--[\w-]+)(?:,[^)]*)?\)/g,
+      (m, n: string) => PAR_VARIABLE.get(n) ?? m,
+    );
+  return v.trim().toLowerCase();
+}
+
+/** Groupes de rôle dont les couleurs se règlent sur /mark. */
+const GROUPES_COULEUR = ["Marque", "Fonds", "Encre", "Filets", "États"];
+const ROLES = new Set(
+  BRUTS.filter((j) => GROUPES_COULEUR.includes(j.groupe ?? "")).map(
+    (j) => j.variable,
+  ),
+);
+
+// Couleurs de rôle seulement : les primitives (--couleur-xxxxxx) se règlent à
+// travers elles, et un alias (--primary = var(--mikado)) suit son jeton.
+export const JETONS: JetonCouleur[] = BRUTS.filter(
+  (j) =>
+    ROLES.has(j.variable) &&
+    !ROLES.has(j.valeur.match(/^var\((--[\w-]+)\)$/)?.[1] ?? "") &&
+    /^#[0-9a-f]{6}$/.test(resoudre(j.variable)),
+).map((j) => ({
+  cle: j.variable.slice(2),
+  variable: j.variable,
+  valeur: resoudre(j.variable),
   role: j.role ?? "",
   groupe: j.groupe ?? "Autres",
 }));
 
-export const GROUPES = [...new Set(JETONS.map((j) => j.groupe))];
+export const GROUPES = GROUPES_COULEUR.filter((g) => JETONS.some((j) => j.groupe === g));
 
 export type Etat = { cle: string; nom: string; selecteur?: string };
 export type Propriete = { cle: string; nom: string; css: string };
@@ -109,7 +136,7 @@ export function declarationsBoutons(s: Surcharges = {}): [string, string][] {
           refJeton(valeurBouton(b, e.cle, p.cle, s)),
         ]);
   out.push(["--bouton-focus", refJeton(COMMUNS.focus.jeton)]);
-  out.push(["--bouton-desactive-opacite", String(COMMUNS.desactive.opacite)]);
+  out.push(["--bouton-desactive-opacite", `var(--${COMMUNS.desactive.jeton})`]);
   return out;
 }
 
@@ -135,24 +162,10 @@ export function feuilleRegles(): string {
  */
 export function cssSurcharges(s: Surcharges): string {
   const decl: string[] = [];
-  const poses = new Set<string>();
   for (const j of JETONS) {
     const v = s[cleJeton(j.cle)]?.toLowerCase();
-    if (v && HEX.test(v) && v !== j.valeur) {
-      decl.push(`${j.variable}:${v}`);
-      poses.add(j.cle);
-    }
+    if (v && HEX.test(v) && v !== j.valeur) decl.push(`${j.variable}:${v}`);
   }
-  // Alias historiques (--primary, --brass, --error…) : ils suivent leur jeton.
-  const alias: [string, string[]][] = [
-    ["mikado", ["--primary", "--brass"]],
-    ["mikado-hover", ["--primary-hover"]],
-    ["mikado-soft", ["--brass-bg"]],
-    ["danger", ["--error"]],
-    ["danger-soft", ["--error-bg"]],
-  ];
-  for (const [cle, vars] of alias)
-    if (poses.has(cle)) for (const v of vars) decl.push(`${v}:var(--${cle})`);
   const defaut = new Map(declarationsBoutons());
   for (const [k, v] of declarationsBoutons(s))
     if (defaut.get(k) !== v) decl.push(`${k}:${v}`);
@@ -269,12 +282,13 @@ export function nettoyer(s: Surcharges): Surcharges {
  * à recopier dans app/design/ puis « npm run regles:css ».
  */
 export function exporter(s: Surcharges) {
-  const jetons = structuredClone(jetonsJson) as {
-    couleurs: Record<string, JetonBrut>;
-  };
-  for (const [cle, j] of Object.entries(jetons.couleurs)) {
-    const v = s[cleJeton(cle)];
-    if (v) j.valeur = v;
+  const jetons = structuredClone(jetonsJson) as { jetons: JetonBrut[] };
+  for (const j of jetons.jetons) {
+    const v = s[cleJeton(j.variable.slice(2))];
+    if (!v) continue;
+    // La primitive de même couleur si elle existe, sinon la couleur elle-même.
+    const primitive = `--couleur-${v.slice(1)}`;
+    j.valeur = PAR_VARIABLE.has(primitive) ? `var(${primitive})` : v;
   }
   const composants = structuredClone(composantsJson);
   for (const b of composants.boutons as Bouton[])

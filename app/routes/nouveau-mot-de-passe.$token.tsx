@@ -14,7 +14,7 @@ import {
   findPasswordReset,
   startSession,
 } from "../services/auth.server";
-import { pageTitle, APP_NAME } from "../domain/brand";
+import { pageTitle, WORDMARK } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
@@ -60,7 +60,7 @@ export default function NouveauMotDePasse() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <div className="auth-card">
-        <p className="auth-brand">{APP_NAME}</p>
+        <p className="auth-brand">{WORDMARK}</p>
         {data.valid ? (
           <Form method="post">
             <h1>{t("Nouveau mot de passe")}</h1>

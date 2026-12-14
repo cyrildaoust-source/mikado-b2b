@@ -31,6 +31,7 @@ import { demoProducts } from "./catalog.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { launchBrowser } from "./pdf.server";
 import { imageSize } from "./image-size";
+import { jeton } from "../design/jetons";
 export { imageSize };
 
 /** Taille maximale d'une photo ajoutée, après redimensionnement dans le navigateur. */
@@ -126,7 +127,7 @@ async function productPhotos(admin: Admin | null, variantIds: string[]) {
   if (!variantIds.length) return out;
   if (!admin) {
     // Démonstration : les finitions deviennent des pastilles de couleur.
-    const tones = ["#b9a68a", "#6f7d72", "#3e4247", "#c8b9a6"];
+    const tones = [jeton("--couleur-b9a68a"), jeton("--couleur-6f7d72"), jeton("--couleur-3e4247"), jeton("--couleur-c8b9a6")];
     for (const p of demoProducts)
       for (const v of p.productVariants)
         if (variantIds.includes(v.id))
@@ -305,7 +306,7 @@ async function embedAll(quoteId: number, boards: Board[], width: number) {
 const dataUrl = (e: { mime: string; data: Buffer }) =>
   `data:${e.mime};base64,${e.data.toString("base64")}`;
 
-const FONT_CSS = `@font-face{font-family:"Inter";font-weight:400;src:url(${inter400}) format("woff2")}`;
+const FONT_CSS = `@font-face{font-family:"Inter";font-weight:${jeton("--graisse-400")};src:url(${inter400}) format("woff2")}`;
 
 /** Planches en HTML autonome, une par page de 1920 × 1080. */
 async function boardsHtml(quoteId: number, boards: Board[]) {
@@ -329,9 +330,9 @@ async function boardsHtml(quoteId: number, boards: Board[]) {
     )
     .join("");
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${FONT_CSS}
-@page{size:1920px 1080px;margin:0}
+@page{size:${jeton("--taille-1920")} ${jeton("--taille-1080")};margin:0}
 *{box-sizing:border-box}html,body{margin:0;padding:0}
-.page{width:1920px;height:1080px;overflow:hidden;break-after:page}
+.page{width:${jeton("--taille-1920")};height:${jeton("--taille-1080")};overflow:hidden;break-after:page}
 .page:last-child{break-after:auto}
 </style></head><body>${markup}</body></html>`;
 }
@@ -358,7 +359,7 @@ async function withPage<T>(html: string, fn: (page: import("playwright").Page) =
 export async function moodPdf(quoteId: number, boards: Board[]) {
   const html = await boardsHtml(quoteId, boards);
   return withPage(html, (page) =>
-    page.pdf({ width: "1920px", height: "1080px", printBackground: true, pageRanges: "" }),
+    page.pdf({ width: jeton("--taille-1920"), height: jeton("--taille-1080"), printBackground: true, pageRanges: "" }),
   );
 }
 

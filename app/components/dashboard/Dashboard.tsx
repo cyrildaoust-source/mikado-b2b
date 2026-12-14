@@ -464,7 +464,7 @@ export function DashboardView({
   ].filter(Boolean);
 
   return (
-    <main className="workspace dashboard">
+    <main className="workspace">
       <header className="dash-head">
         <div>
           <p className="dash-date">{today}</p>
@@ -512,7 +512,7 @@ export function DashboardView({
         </p>
       )}
       {firmMissing.length > 0 && (
-        <p className="notice firm-notice">
+        <p className="notice">
           {tx("Vos PDF portent le nom de votre bureau. Il manque {v1}. {lien}", { v1: liste(firmMissing), lien: <Link to="/app/cabinet">{tt("Compléter Mon bureau")}</Link> })}
         </p>
       )}
@@ -522,7 +522,7 @@ export function DashboardView({
         </p>
       )}
       {practice === "pending" && (
-        <p className="notice firm-notice">
+        <p className="notice">
           {tx("Parlez-nous de votre pratique en deux minutes : vos projets, vos styles, vos marques. {lien}", { lien: <Link to="/app/pratique?bienvenue=1">{tt("Répondre")}</Link> })}
         </p>
       )}

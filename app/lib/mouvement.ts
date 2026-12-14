@@ -3,6 +3,7 @@
  * app/styles/mouvement.css ; ici, ce qui demande un peu de script.
  */
 import { useEffect, useRef, useState } from "react";
+import { jeton } from "../design/jetons";
 
 const reduit = () =>
   typeof window !== "undefined" &&
@@ -35,10 +36,10 @@ export function secouer(...elements: (Element | null | undefined)[]) {
     el?.animate?.(
       [
         { transform: "translateX(0)" },
-        { transform: "translateX(-6px)" },
-        { transform: "translateX(5px)" },
-        { transform: "translateX(-3px)" },
-        { transform: "translateX(1px)" },
+        { transform: `translateX(${jeton("--espace-moins-6")})` },
+        { transform: `translateX(${jeton("--espace-5")})` },
+        { transform: `translateX(${jeton("--espace-moins-3")})` },
+        { transform: `translateX(${jeton("--espace-1")})` },
         { transform: "translateX(0)" },
       ],
       { duration: 320, easing: "ease-out" },

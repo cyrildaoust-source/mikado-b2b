@@ -156,7 +156,7 @@ export async function getFirm(userId: number): Promise<Firm> {
   const parsed = !rest.street && rest.address ? parseLegacyAddress(rest.address) : null;
   return {
     ...rest,
-    ...(parsed ?? {}),
+    ...parsed,
     hasLogo: !!logoMime,
     version: updatedAt.getTime(),
     person,

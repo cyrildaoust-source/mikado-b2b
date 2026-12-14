@@ -8,17 +8,17 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px 24px;
-  margin: 0 0 24px;
+  gap: var(--espace-16) var(--espace-24);
+  margin: 0 0 var(--espace-24);
 }
 .dash-head h1 {
   margin: 0;
   font-size: var(--t-title);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: var(--graisse-500);
+  letter-spacing: var(--approche-moins-0-02em);
 }
 .dash-date {
-  margin: 0 0 4px;
+  margin: 0 0 var(--espace-4);
   font-size: var(--t-small);
   color: var(--ink-3);
 }
@@ -26,13 +26,13 @@
   text-transform: uppercase;
 }
 .dash-summary {
-  margin: 6px 0 0;
+  margin: var(--espace-6) 0 0;
   color: var(--ink-2);
 }
 .dash-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .dash-actions form {
   margin: 0;
@@ -42,21 +42,21 @@
 .dash-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0 0 20px;
+  gap: var(--espace-12);
+  margin: 0 0 var(--espace-20);
 }
 .dash-stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--espace-4);
   min-width: 0;
-  padding: 16px 18px;
+  padding: var(--espace-16) var(--espace-18);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius);
   color: var(--ink);
   text-decoration: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--duree-0-15s);
 }
 .dash-stat:hover {
   border-color: var(--line-hover);
@@ -71,8 +71,8 @@
 }
 .dash-stat strong {
   font-size: var(--t-title);
-  font-weight: 500;
-  line-height: 1.15;
+  font-weight: var(--graisse-500);
+  line-height: var(--interligne-1-15);
   font-variant-numeric: tabular-nums;
 }
 .dash-stat small {
@@ -93,25 +93,25 @@
 
 /* Sections */
 .dash-section {
-  padding: 20px 0 4px;
+  padding: var(--espace-20) 0 var(--espace-4);
 }
 .dash-section + .dash-section {
-  margin-top: 20px;
+  margin-top: var(--espace-20);
 }
 .dash-section h2 {
   margin: 0;
   font-size: var(--t-section);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .dash-section > h2,
 .dash-section-head {
-  padding: 0 20px 12px;
+  padding: 0 var(--espace-20) var(--espace-12);
 }
 .dash-section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .dash-section-head a {
   font-size: var(--t-body);
@@ -123,13 +123,13 @@
 .dash-empty,
 .dash-note {
   margin: 0;
-  padding: 4px 20px 16px;
+  padding: var(--espace-4) var(--espace-20) var(--espace-16);
   font-size: var(--t-body);
   color: var(--ink-3);
-  line-height: 1.5;
+  line-height: var(--interligne-1-5);
 }
 .workspace > .dash-note {
-  padding: 12px 0 0;
+  padding: var(--espace-12) 0 0;
 }
 
 /* À faire */
@@ -143,9 +143,9 @@
 .dash-recent li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 20px;
-  border-top: 1px solid var(--line);
+  gap: var(--espace-12);
+  padding: var(--espace-10) var(--espace-20);
+  border-top: var(--trait-1) solid var(--line);
 }
 .dash-todo li a,
 .dash-recent li a {
@@ -159,12 +159,12 @@
 .dash-todo li a:hover strong,
 .dash-recent li a:hover strong {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--espace-3);
 }
 .dash-todo strong,
 .dash-recent strong {
   font-size: var(--t-name);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .dash-todo span,
 .dash-recent li a span {
@@ -173,7 +173,7 @@
 }
 .dash-todo s-badge {
   flex: none;
-  min-width: 84px;
+  min-width: var(--taille-84);
   justify-content: center;
 }
 s-badge[tone="warning"] {
@@ -188,7 +188,7 @@ s-badge[tone="info"] {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  min-width: 120px;
+  min-width: var(--taille-120);
   font-variant-numeric: tabular-nums;
 }
 .dash-recent-meta small {
@@ -204,37 +204,37 @@ s-badge[tone="info"] {
 }
 .dash-table th,
 .dash-table td {
-  padding: 10px 12px;
+  padding: var(--espace-10) var(--espace-12);
   text-align: left;
   vertical-align: top;
-  border-top: 1px solid var(--line);
+  border-top: var(--trait-1) solid var(--line);
 }
 .dash-table th:first-child,
 .dash-table td:first-child {
-  padding-left: 20px;
+  padding-left: var(--espace-20);
 }
 .dash-table th:last-child,
 .dash-table td:last-child {
-  padding-right: 20px;
+  padding-right: var(--espace-20);
 }
 .dash-table th {
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   color: var(--ink-3);
   white-space: nowrap;
 }
 .dash-table td small {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--espace-2);
   font-size: var(--t-small);
   color: var(--ink-3);
 }
 .dash-table td s-badge + small {
-  margin-top: 4px;
+  margin-top: var(--espace-4);
 }
 .dash-table td:first-child a {
   font-size: var(--t-name);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   color: var(--ink);
 }
 .dash-table tbody tr:hover {
@@ -269,7 +269,7 @@ s-badge[tone="info"] {
     align-items: stretch;
   }
   .dash-head h1 {
-    font-size: 24px;
+    font-size: var(--texte-24);
   }
   .dash-actions {
     width: 100%;
@@ -283,29 +283,29 @@ s-badge[tone="info"] {
     justify-content: center;
   }
   .dash-stats {
-    gap: 8px;
+    gap: var(--espace-8);
   }
   .dash-stat {
-    padding: 12px 14px;
+    padding: var(--espace-12) var(--espace-14);
   }
   .dash-stat strong {
-    font-size: 24px;
+    font-size: var(--texte-24);
   }
   .dash-section > h2,
   .dash-section-head,
   .dash-empty,
   .dash-note {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--espace-16);
+    padding-right: var(--espace-16);
   }
   .dash-todo li,
   .dash-recent li {
-    padding: 10px 16px;
+    padding: var(--espace-10) var(--espace-16);
     align-items: flex-start;
   }
   .dash-todo li {
     flex-direction: column;
-    gap: 6px;
+    gap: var(--espace-6);
   }
   .dash-todo s-badge {
     min-width: 0;
@@ -318,7 +318,7 @@ s-badge[tone="info"] {
   }
   .dash-recent-meta {
     flex-direction: row;
-    gap: 8px;
+    gap: var(--espace-8);
     align-items: baseline;
     margin-left: auto;
     min-width: 0;
@@ -336,9 +336,9 @@ s-badge[tone="info"] {
   .dash-table tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px 12px;
-    padding: 12px 16px;
-    border-top: 1px solid var(--line);
+    gap: var(--espace-8) var(--espace-12);
+    padding: var(--espace-12) var(--espace-16);
+    border-top: var(--trait-1) solid var(--line);
   }
   .dash-table td,
   .dash-table td:first-child,
@@ -367,44 +367,44 @@ s-badge[tone="info"] {
 
 /* Accueil personnel : le prénom en grand */
 .dash-head h1 {
-  font-size: 48px;
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: var(--texte-48);
+  font-weight: var(--graisse-400);
+  line-height: var(--interligne-1-1);
+  letter-spacing: var(--approche-moins-0-03em);
 }
 .dash-name {
   display: inline-block;
-  margin-left: 0.25em;
-  font-weight: 500;
+  margin-left: var(--espace-0-25em);
+  font-weight: var(--graisse-500);
   color: var(--ink);
 }
 
 /* Classe et remise */
 .dash-tier {
   display: grid;
-  grid-template-columns: minmax(180px, 240px) 1fr;
-  gap: 24px;
+  grid-template-columns: minmax(var(--taille-180), var(--taille-240)) 1fr;
+  gap: var(--espace-24);
   align-items: center;
-  margin: 0 0 20px;
-  padding: 20px 24px;
+  margin: 0 0 var(--espace-20);
+  padding: var(--espace-20) var(--espace-24);
   background: var(--brass-bg);
-  border: 1px solid color-mix(in srgb, var(--brass) 25%, transparent);
+  border: var(--trait-1) solid color-mix(in srgb, var(--brass) 25%, transparent);
   border-radius: var(--radius);
 }
 .dash-tier-now {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--espace-2);
 }
 .dash-tier-label {
   font-size: var(--t-small);
   color: var(--brass);
 }
 .dash-tier-now strong {
-  font-size: 36px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-size: var(--texte-36);
+  font-weight: var(--graisse-500);
+  line-height: var(--interligne-1-1);
+  letter-spacing: var(--approche-moins-0-02em);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -413,21 +413,21 @@ s-badge[tone="info"] {
   color: var(--ink-2);
 }
 .dash-tier-next > p:first-child {
-  margin: 0 0 12px;
+  margin: 0 0 var(--espace-12);
   font-size: var(--t-name);
   color: var(--ink);
 }
 .dash-tier-next strong {
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .dash-tier-next small {
   display: block;
-  margin-top: 8px;
+  margin-top: var(--espace-8);
   font-size: var(--t-small);
   color: var(--ink-2);
 }
 .dash-tier-note {
-  margin: 8px 0 0;
+  margin: var(--espace-8) 0 0;
   font-size: var(--t-small);
   color: var(--ink-2);
 }
@@ -435,7 +435,7 @@ s-badge[tone="info"] {
   color: var(--warn);
 }
 .dash-tier-bar {
-  height: 8px;
+  height: var(--taille-8);
   background: var(--surface);
   border-radius: var(--radius-pill);
   overflow: hidden;
@@ -449,31 +449,31 @@ s-badge[tone="info"] {
 
 @media (max-width: 700px) {
   .dash-head h1 {
-    font-size: 34px;
+    font-size: var(--texte-34);
   }
   .dash-tier {
     grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 16px;
+    gap: var(--espace-12);
+    padding: var(--espace-16);
   }
   .dash-tier-now strong {
-    font-size: 30px;
+    font-size: var(--texte-30);
   }
 }
 
 /* Bonus de bienvenue : bien visible, sous la remise */
 .dash-welcome {
   display: grid;
-  gap: 4px;
-  margin: 16px 0 0;
-  padding: 14px 16px;
-  border: 1px solid var(--brass);
+  gap: var(--espace-4);
+  margin: var(--espace-16) 0 0;
+  padding: var(--espace-14) var(--espace-16);
+  border: var(--trait-1) solid var(--brass);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--brass) 8%, var(--surface));
 }
 .dash-welcome strong {
-  font-size: 1.25rem;
-  line-height: 1.25;
+  font-size: var(--texte-1-25rem);
+  line-height: var(--interligne-1-25);
   color: var(--ink);
 }
 .dash-welcome span {
@@ -492,8 +492,8 @@ s-badge[tone="info"] {
     display: inline-flex;
     align-items: center;
     min-height: var(--touch);
-    margin: -14px 0;
-    padding-left: 12px;
+    margin: var(--espace-moins-14) 0;
+    padding-left: var(--espace-12);
   }
 }
 
@@ -503,14 +503,14 @@ s-badge[tone="info"] {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: var(--espace-0-35rem);
 }
 .supplier-received {
-  margin-top: 0.75rem;
+  margin-top: var(--espace-0-75rem);
 }
 .supplier-received summary {
   cursor: pointer;
 }
 .supplier-received .supplier-orders {
-  margin-top: 0.5rem;
+  margin-top: var(--espace-0-5rem);
 }

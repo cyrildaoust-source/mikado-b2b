@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
 import type { LoaderFunctionArgs } from "react-router";
+import jetonsCss from "./styles/jetons.css?url";
 import appCss from "./styles/app.css?url";
 import ensembleCss from "./styles/ensemble.css?url";
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
@@ -48,7 +49,7 @@ export const meta = () => [
 // document.css habille le devis (aperçu), le PDF l'embarque à part.
 const STYLES = {
   pro: [ensembleCss],
-  admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss],
+  admin: [jetonsCss, appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss],
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {

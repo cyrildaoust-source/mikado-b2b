@@ -49,5 +49,5 @@
   --bouton-danger-appuye-texte: var(--danger);
   --bouton-danger-appuye-filet: var(--danger);
   --bouton-focus: var(--mikado);
-  --bouton-desactive-opacite: 0.45;
+  --bouton-desactive-opacite: var(--opacite-0-45);
 }

@@ -210,7 +210,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   );
 
   // Pendant la saisie, la carte n'est plus un lien : un champ ne peut pas vivre dans un <a>.
-  if (editing) return <div className="cn-card is-renaming">{body}</div>;
+  if (editing) return <div className="cn-card">{body}</div>;
   return (
     <Link ref={link} to={href} className="cn-card" onKeyDown={onCardKey} aria-keyshortcuts="F2">
       {body}

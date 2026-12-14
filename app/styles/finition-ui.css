@@ -15,41 +15,41 @@ main .empty-state:not(.ref-empty):not(.drop-over),
 main .cn-empty {
   display: grid;
   justify-items: start;
-  gap: 6px;
+  gap: var(--espace-6);
   max-width: none;
   margin: 0;
-  padding: 20px;
-  border: 1px solid var(--line);
+  padding: var(--espace-20);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-card);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--couleur-ffffff));
   text-align: left;
 }
 main .empty-state:not(.ref-empty):not(.drop-over) :is(h2, h3),
 main .cn-empty h2 {
   margin: 0;
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--texte-15);
+  font-weight: var(--graisse-500);
 }
 main .empty-state:not(.ref-empty):not(.drop-over) p,
 main .cn-empty p {
-  max-width: 64ch;
+  max-width: var(--taille-64ch);
   margin: 0;
   color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--texte-14);
+  line-height: var(--interligne-1-5);
 }
 main .empty-state:not(.ref-empty):not(.drop-over) p strong {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 main .empty-state:not(.ref-empty):not(.drop-over) > :is(.button, form, a.button),
 main .cn-empty > form {
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 /* Dans le volet catalogue du devis, l'état vide reste léger. */
 main .catalogue-pane .empty-state {
-  padding: 16px;
+  padding: var(--espace-16);
 }
 
 /* ------------------------------------------------------------------ */
@@ -60,26 +60,26 @@ main .catalogue-pane .empty-state {
    dimensions dans une carte, séparées par un filet, et chaque groupe en
    carte pleine largeur, à la hauteur de son contenu. */
 .product-specs .spec-dims dl {
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--taille-120), 1fr));
   gap: 0;
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-card);
   overflow: hidden;
 }
 .product-specs .spec-dims dl > div {
-  padding: 14px 16px;
+  padding: var(--espace-14) var(--espace-16);
   border-radius: 0;
   background: none;
 }
 .product-specs .spec-dims dl > div + div {
-  border-left: 1px solid var(--line);
+  border-left: var(--trait-1) solid var(--line);
 }
 .product-specs .spec-cards {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 .product-specs .spec-cards .spec-group {
-  padding: 16px 18px 8px;
+  padding: var(--espace-16) var(--espace-18) var(--espace-8);
 }
 @media (max-width: 700px) {
   .product-specs .spec-dims dl {
@@ -89,10 +89,10 @@ main .catalogue-pane .empty-state {
     border-left: 0;
   }
   .product-specs .spec-dims dl > div:nth-child(even) {
-    border-left: 1px solid var(--line);
+    border-left: var(--trait-1) solid var(--line);
   }
   .product-specs .spec-dims dl > div:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
+    border-top: var(--trait-1) solid var(--line);
   }
 }
 
@@ -123,20 +123,20 @@ main .catalogue-pane .empty-state {
 .quote-panel-room h3,
 .brand-label {
   color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-500);
 }
 .product-row label,
 .product-row .field-label,
 .product-row > .line-amount > span:first-child {
   color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--texte-12);
+  font-weight: var(--graisse-500);
 }
 .account-block > h2 {
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--texte-15);
+  font-weight: var(--graisse-500);
 }
 
 /* ------------------------------------------------------------------ */
@@ -160,16 +160,16 @@ main .catalogue-pane .empty-state {
 @media (min-width: 701px) {
   .ref-hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: var(--espace-20);
   }
   .ref-hero .ref-hero-stats {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(var(--taille-150), 1fr));
   }
   .ref-hero .ref-hero-stats > .ref-stat.ref-stat {
     grid-column: auto;
   }
   .ref-hero .ref-stat-main dd {
-    font-size: 26px;
+    font-size: var(--texte-26);
   }
 }
 
@@ -181,14 +181,14 @@ main .catalogue-pane .empty-state {
    laissait un trou. Une colonne de 760 px, Logo en tête. */
 .cabinet-page .cabinet-grid {
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  max-width: 760px;
+  gap: var(--espace-20);
+  max-width: var(--taille-760);
 }
 .cabinet-page .cabinet-grid > .cabinet-logo {
   order: -1;
 }
 .cabinet-page > * {
-  max-width: 760px;
+  max-width: var(--taille-760);
 }
 
 /* ------------------------------------------------------------------ */
@@ -202,8 +202,8 @@ main .catalogue-pane .empty-state {
   .catalogue > .catalogue-shelves {
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-24)), transparent);
+    mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-24)), transparent);
   }
   .catalogue > .catalogue-shelves::-webkit-scrollbar {
     display: none;
@@ -211,19 +211,19 @@ main .catalogue-pane .empty-state {
   .catalogue > .catalogue-shelves > a {
     flex: none;
     min-width: auto;
-    padding-inline: 12px;
+    padding-inline: var(--espace-12);
     white-space: nowrap;
   }
   .catalogue > .catalogue-shelves > a:last-child {
-    margin-right: 20px;
+    margin-right: var(--espace-20);
   }
   form.catalogue-filters {
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--espace-8);
   }
   form.catalogue-filters > input[type="search"] {
     order: 1;
-    flex: 1 1 180px;
+    flex: 1 1 var(--taille-180);
     width: auto;
   }
   form.catalogue-filters > .catalogue-instock-toggle {
@@ -232,7 +232,7 @@ main .catalogue-pane .empty-state {
   }
   form.catalogue-filters > .brand-picker {
     order: 3;
-    flex: 1 1 calc(50% - 4px);
+    flex: 1 1 calc(50% - var(--taille-4));
   }
 }
 
@@ -242,11 +242,11 @@ main .catalogue-pane .empty-state {
 /* Le nom de la dernière pièce était tranché au bord droit : un fondu dit
    que la bande défile. */
 .room-index {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-28)), transparent);
+  mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-28)), transparent);
 }
 .room-index > :last-child {
-  margin-right: 24px;
+  margin-right: var(--espace-24);
 }
 
 /* ------------------------------------------------------------------ */
@@ -287,15 +287,15 @@ form.ref-form .signup-submit {
    boutons de la charte. */
 input[type="file"]::file-selector-button {
   min-height: var(--compact);
-  margin-right: 12px;
+  margin-right: var(--espace-12);
   padding: 0 var(--compact-pad);
-  border: 1px solid var(--line-strong);
+  border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--couleur-ffffff));
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-500);
   cursor: pointer;
 }
 input[type="file"]::file-selector-button:hover {
@@ -310,26 +310,25 @@ input[type="file"]::file-selector-button:hover {
 .auth-card .auth-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--espace-8);
   margin: 0;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-600);
+  letter-spacing: var(--approche-0-16em);
 }
 .auth-card .auth-brand::before {
   content: "M";
   display: grid;
   flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
+  width: var(--taille-20);
+  height: var(--taille-20);
+  border-radius: var(--rayon-6);
   background: var(--ink);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
+  color: var(--couleur-ffffff);
+  font-size: var(--texte-12);
+  font-weight: var(--graisse-700);
   letter-spacing: 0;
 }
 
@@ -340,7 +339,7 @@ input[type="file"]::file-selector-button:hover {
     flex-wrap: nowrap;
   }
   form.catalogue-filters > input[type="search"] {
-    flex: 1 1 160px;
+    flex: 1 1 var(--taille-160);
     width: auto;
     min-width: 0;
   }

@@ -194,7 +194,6 @@ export default function Pratique() {
     <main className={`workspace pq-page${welcome ? " pq-welcome" : ""}`}>
       {welcome ? (
         <header className="pq-welcome-head">
-          <p className="pq-kicker">{t("Bienvenue sur Mikado Pro")}</p>
           <h1>{t("Parlez-nous de votre pratique")}</h1>
           <p>
             {t("Deux minutes, surtout des cases à cocher. Vos réponses nous aident à vous proposer les bonnes marques, les bons échantillons et le bon interlocuteur. Seule l'équipe Mikado Pro les lit ; vos clients ne les voient jamais.")}

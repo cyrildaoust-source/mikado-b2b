@@ -9,6 +9,13 @@ import { lineTotal, type QuoteState } from "./quote";
 import { applyChoices, type Choices } from "./proposal";
 import { SALES_TERMS_URL } from "./legal";
 import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
+import { jeton, type NomJeton } from "../design/jetons";
+
+/** Couleur pdf-lib tirée d'un jeton du design system (#rrggbb). */
+function teinte<T>(rgb: (r: number, g: number, b: number) => T, nom: NomJeton): T {
+  const h = jeton(nom).replace("#", "");
+  return rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255);
+}
 
 /**
  * PDF signé : le PDF figé de la révision, suivi d'une page « Acceptation du
@@ -151,8 +158,8 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   const left = 56;
   const width = page.getWidth() - left * 2;
   let y = page.getHeight() - 70;
-  const ink = rgb(0.1, 0.1, 0.1);
-  const muted = rgb(0.42, 0.42, 0.42);
+  const ink = teinte(rgb, "--couleur-1a1a1a");
+  const muted = teinte(rgb, "--couleur-6b6b6b");
   const text = (
     value: string,
     opts: {
@@ -199,7 +206,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
       color: checked ? ink : undefined,
     });
     if (checked) {
-      const white = rgb(1, 1, 1);
+      const white = teinte(rgb, "--couleur-ffffff");
       page.drawLine({
         start: { x: left + 2.2, y: y + 3.2 },
         end: { x: left + 4.3, y: y + 1 },
@@ -325,13 +332,13 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     }
     const col = (width - 20) / 2;
     const cell = (x: number, label: string, who: string, date: Date | null, waiting: string) => {
-      page.drawRectangle({ x, y: y - h, width: col, height: h, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.8 });
+      page.drawRectangle({ x, y: y - h, width: col, height: h, borderColor: teinte(rgb, "--couleur-d9d9d9"), borderWidth: 0.8 });
       page.drawText(encodable(regular, label), { x: x + 12, y: y - 18, size: 8.5, font: regular, color: muted });
       if (date) {
         let size = 20;
         const sig = encodable(script, who);
         while (size > 10 && script.widthOfTextAtSize(sig, size) > col - 24) size -= 1;
-        page.drawText(sig, { x: x + 12, y: y - 52, size, font: script, color: rgb(0.08, 0.15, 0.4) });
+        page.drawText(sig, { x: x + 12, y: y - 52, size, font: script, color: teinte(rgb, "--couleur-142666") });
         page.drawLine({ start: { x: x + 12, y: y - 60 }, end: { x: x + col - 12, y: y - 60 }, thickness: 0.6, color: muted });
         page.drawText(encodable(regular, when(date)), { x: x + 12, y: y - 76, size: 8, font: regular, color: muted });
       } else {
@@ -415,8 +422,8 @@ export function drawAcceptedLines(
   const right = page.getWidth() - 56;
   if (!pdfLib) throw Error("pdf-lib non chargé");
   const { rgb } = pdfLib;
-  const ink = rgb(0.1, 0.1, 0.1);
-  const muted = rgb(0.42, 0.42, 0.42);
+  const ink = teinte(rgb, "--couleur-1a1a1a");
+  const muted = teinte(rgb, "--couleur-6b6b6b");
   let p = page;
   const head = () => {
     for (const [label, x, align] of [[tr("Article"), left, "l"], [tr("Qté"), right - 150, "r"], [tr("TVA"), right - 90, "r"], [tr("HTVA"), right, "r"]] as const) {

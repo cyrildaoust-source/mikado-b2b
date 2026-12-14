@@ -79,7 +79,7 @@ export function OfficeTeamCard({
               </small>
             </span>
             {!m.owner && m.active && !m.canCommit && (
-              <small className="muted office-right">{t("Prépare sans engager le bureau")}</small>
+              <small className="muted">{t("Prépare sans engager le bureau")}</small>
             )}
             {editable && !m.owner && m.active && (
               <Form method="post" className="office-actions">
@@ -112,7 +112,7 @@ export function OfficeTeamCard({
               </Form>
             )}
             {editable && !m.me && team.members.filter((o) => o.active && o.id !== m.id).length > 0 && (
-              <Form method="post" className="office-actions office-transfer">
+              <Form method="post" className="office-actions">
                 <input type="hidden" name="colleague" value={m.id} />
                 <label>
                   {t("Reprise de ses devis par")}

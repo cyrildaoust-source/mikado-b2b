@@ -107,7 +107,6 @@ test("les surcharges se posent en :root, une valeur égale au code s'efface", ()
   });
   assert.match(css, /^:root\{/);
   assert.match(css, /--mikado:#7a1f5c/);
-  assert.match(css, /--primary:var\(--mikado\)/);
   assert.match(css, /--bouton-tertiaire-survol-fond:var\(--mikado-soft\)/);
   assert.equal(cssSurcharges({}), "");
   // Rien d'invalide ne passe dans la page.
@@ -122,7 +121,10 @@ test("l'export reporte les surcharges dans les deux fichiers", () => {
     [cleJeton("mikado")]: "#7a1f5c",
     [cleBouton("danger", "survol", "fond")]: "warn-bg",
   });
-  assert.equal(jetons.couleurs.mikado.valeur, "#7a1f5c");
+  assert.equal(
+    jetons.jetons.find((j) => j.variable === "--mikado")!.valeur,
+    "#7a1f5c",
+  );
   assert.equal(
     composants.boutons.find((b) => b.cle === "danger")!.etats.survol.fond,
     "warn-bg",

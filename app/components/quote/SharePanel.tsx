@@ -133,7 +133,7 @@ export function SharePanel({
         </div>
       )}
       {url && !mail.data?.sentTo && (
-        <mail.Form method="post" className="share-mail">
+        <mail.Form method="post">
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="url" value={url} />
           <label>
@@ -190,7 +190,7 @@ export function SharePanel({
         </p>
       )}
       {confirming && live ? (
-        <f.Form method="post" className="share-confirm" role="group" aria-label={t("Remplacer le lien")}>
+        <f.Form method="post" role="group" aria-label={t("Remplacer le lien")}>
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="replace" value="1" />
           <p className="notice">

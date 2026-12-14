@@ -10,8 +10,10 @@ import { quoteSchema, reference } from "../domain/quote";
 import { QuoteDocument } from "../components/QuoteDocument";
 import legacyCss from "../styles/legacy-document.css?raw";
 import css from "../styles/document.css?raw";
+// Jetons du design system : les feuilles lisent var(--…), le PDF les embarque.
+import jetonsCss from "../styles/jetons.css?raw";
 // Polices intégrées au build : aucun accès disque à l'exécution (Vercel).
-const embeddedCss = css
+const embeddedCss = (jetonsCss + css)
   .replaceAll("/fonts/inter-400.woff2", inter400)
   .replaceAll("/fonts/inter-700.woff2", inter700);
 
@@ -19,6 +21,7 @@ export { launchBrowser } from "./browser.server";
 import { MAX_WAIT, PdfPending, claimRender, pdfStatus, releaseRender } from "./pdf-lease.server";
 export { PdfPending, pdfStatus } from "./pdf-lease.server";
 import { launchBrowser } from "./browser.server";
+import { jeton } from "../design/jetons";
 const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -29,8 +32,8 @@ const escapeHtml = (value: string) =>
 /** En-tête (numéro du devis) et pied (émetteur, page) des PDF A4 portrait. */
 export function documentChrome(head: string, seller?: Seller | null, lang: Lang = "fr") {
   return {
-    headerTemplate: `<div style="font-family:Arial,sans-serif;font-size:8px;width:100%;margin:0 55px;text-align:right">${escapeHtml(head)}</div>`,
-    footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;width:100%;margin:0 55px;display:flex;justify-content:space-between;gap:12px"><span>${[
+    headerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-8")};width:100%;margin:0 ${jeton("--espace-55")};text-align:right">${escapeHtml(head)}</div>`,
+    footerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-7")};width:100%;margin:0 ${jeton("--espace-55")};display:flex;justify-content:space-between;gap:${jeton("--espace-12")}"><span>${[
       seller?.name || "Mikado Deco",
       sellerLines(seller).address.replace(/\s*\n\s*/g, ", "),
       ...sellerLines(seller).contact,
@@ -104,7 +107,7 @@ async function generatePdf(
       }
     });
     await page.setContent(
-      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? legacyCss : embeddedCss}</style></head><body>${markup}</body></html>`,
+      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? jetonsCss + legacyCss : embeddedCss}</style></head><body>${markup}</body></html>`,
       { waitUntil: "networkidle", timeout: 20000 },
     );
     await page.evaluate(() => document.fonts.ready);
@@ -113,7 +116,7 @@ async function generatePdf(
       printBackground: true,
       displayHeaderFooter: true,
       ...documentChrome(number, seller, state.language ?? "fr"),
-      margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+      margin: { top: jeton("--espace-15mm"), bottom: jeton("--espace-18mm"), left: jeton("--espace-15mm"), right: jeton("--espace-15mm") },
     });
     await db.revision.updateMany({
       where: { id: r.id, pdf: null },

@@ -58,6 +58,7 @@ import {
   type TextStyle,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { jeton } from "../../design/jetons";
 
 type Upload = { id: string; name: string; width: number; height: number };
 type Props = {
@@ -96,12 +97,12 @@ const TAGS: Record<PaletteItem["tag"], string> = {
   ajout: "Ajoutée",
   finition: "Finition",
 };
-const INKS = ["#16181a", "#5f5d58", "#8a6a3d", "#ffffff"];
+const INKS = [jeton("--couleur-16181a"), jeton("--couleur-5f5d58"), jeton("--couleur-8a6a3d"), jeton("--couleur-ffffff")];
 const INK_NAMES: Record<string, string> = {
-  "#16181a": "noir",
-  "#5f5d58": "gris",
-  "#8a6a3d": "laiton",
-  "#ffffff": "blanc",
+  [jeton("--couleur-16181a")]: "noir",
+  [jeton("--couleur-5f5d58")]: "gris",
+  [jeton("--couleur-8a6a3d")]: "laiton",
+  [jeton("--couleur-ffffff")]: "blanc",
 };
 const ALIGNS = [
   { value: "left", label: "Aligner à gauche" },
@@ -113,9 +114,7 @@ const ALIGNS = [
 function AlignIcon({ align }: { align: "left" | "center" | "right" }) {
   const widths = [14, 9, 14, 7];
   return (
-    <svg
-      width="16"
-      height="16"
+    <svg className="icone-16"
       viewBox="0 0 16 16"
       aria-hidden="true"
       focusable="false"
@@ -140,9 +139,7 @@ function AlignIcon({ align }: { align: "left" | "center" | "right" }) {
 }
 function HistoryIcon({ redo }: { redo?: boolean }) {
   return (
-    <svg
-      width="16"
-      height="16"
+    <svg className="icone-16"
       viewBox="0 0 16 16"
       aria-hidden="true"
       focusable="false"
@@ -161,9 +158,7 @@ function HistoryIcon({ redo }: { redo?: boolean }) {
 }
 function TrashIcon() {
   return (
-    <svg
-      width="16"
-      height="16"
+    <svg className="icone-16"
       viewBox="0 0 16 16"
       aria-hidden="true"
       focusable="false"
@@ -190,10 +185,10 @@ function errorText(e: unknown, fallback: string) {
 
 /** Nouveau fond : les textes aux couleurs par défaut restent lisibles. */
 const SWAP: Record<string, string> = {
-  "#16181a": "#ffffff",
-  "#ffffff": "#16181a",
-  "#5f5d58": "#d6d3cc",
-  "#d6d3cc": "#5f5d58",
+  [jeton("--couleur-16181a")]: jeton("--couleur-ffffff"),
+  [jeton("--couleur-ffffff")]: jeton("--couleur-16181a"),
+  [jeton("--couleur-5f5d58")]: jeton("--couleur-d6d3cc"),
+  [jeton("--couleur-d6d3cc")]: jeton("--couleur-5f5d58"),
 };
 function withBackground(b: Board, background: string): Board {
   if (isDark(b.background) === isDark(background)) return { ...b, background };
@@ -288,7 +283,7 @@ export function MoodBoardEditor({
   const section = sections.find((s) => s.key === key);
   const board: Board = boards.find((b) => b.key === page) || {
     key: page,
-    background: "#ffffff",
+    background: jeton("--couleur-ffffff"),
     items: [],
   };
   const pages = roomPages(boards, key);
@@ -516,7 +511,7 @@ export function MoodBoardEditor({
   const layoutFor = useCallback(
     async (
       s: BoardSection,
-      background = "#ffffff",
+      background = jeton("--couleur-ffffff"),
       current: BoardItem[] = [],
     ) => {
       // Produits retenus et options d'abord ; à défaut, les photos d'ambiance.
@@ -652,7 +647,7 @@ export function MoodBoardEditor({
       kind: "text",
       text: "Votre texte",
       style: "body",
-      color: isDark(board.background) ? "#ffffff" : "#16181a",
+      color: isDark(board.background) ? jeton("--couleur-ffffff") : jeton("--couleur-16181a"),
       align: "left",
       w: 0.3,
       h: 0.08,
@@ -664,7 +659,7 @@ export function MoodBoardEditor({
     addItem({
       id: newId(),
       kind: "color",
-      color: "#c9b79c",
+      color: jeton("--couleur-c9b79c"),
       label: "",
       w: 0.08,
       h: 0.08 * BOARD_RATIO,
@@ -1431,7 +1426,7 @@ export function MoodBoardEditor({
       )}
 
       {sections.length === 0 ? (
-        <section className="empty-state mood-empty mbe-empty">
+        <section className="empty-state mood-empty">
           <h2>{tt("Aucun produit dans ce devis")}</h2>
           <p>
             {tt("Ajoutez des produits au devis : chaque pièce aura sa planche, avec les photos déjà posées.")}
@@ -1827,7 +1822,7 @@ export function MoodBoardEditor({
                 onPointerDown={(e) => {
                   if (
                     e.target === e.currentTarget ||
-                    (e.target as HTMLElement).classList.contains("mood-canvas")
+                    (e.target as HTMLElement).hasAttribute("data-planche")
                   ) {
                     setSelected(null);
                     setEditing(null);
@@ -1846,7 +1841,7 @@ export function MoodBoardEditor({
                   board={board}
                   resolve={resolve}
                   renderItem={renderItem}
-                  className="mood-canvas"
+                  data-planche=""
                 />
                 {preparing ? (
                   <div className="mood-board-state" role="status">
@@ -2494,9 +2489,7 @@ const ChevronIcon = ({ down }: { down?: boolean }) => (
   </Icon>
 );
 const DotsIcon = () => (
-  <svg
-    width="16"
-    height="16"
+  <svg className="icone-16"
     viewBox="0 0 16 16"
     aria-hidden="true"
     focusable="false"
@@ -2512,9 +2505,7 @@ const PlusIcon = () => (
   </Icon>
 );
 const PlayIcon = () => (
-  <svg
-    width="14"
-    height="14"
+  <svg className="icone-14"
     viewBox="0 0 16 16"
     aria-hidden="true"
     focusable="false"

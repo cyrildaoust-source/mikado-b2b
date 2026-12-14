@@ -18,11 +18,11 @@
   font-weight: 700;
 }
 :root {
-  --ink: #16181a;
-  --soft: #5f5d58;
-  --faint: #8d8a83;
-  --rule: #dcd8d0;
-  --paper: #f4f2ee;
+  --ink: var(--couleur-16181a);
+  --soft: var(--couleur-5f5d58);
+  --faint: var(--couleur-8d8a83);
+  --rule: var(--couleur-dcd8d0);
+  --paper: var(--couleur-f4f2ee);
 }
 * {
   box-sizing: border-box;
@@ -31,9 +31,9 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: #fff;
+  background: var(--couleur-ffffff);
   color: var(--ink);
-  font-family: MikadoInter, Arial, sans-serif;
+  font-family: var(--police-3);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -55,12 +55,6 @@ img {
 .muted {
   color: var(--soft);
 }
-.eyebrow {
-  font-size: 9pt;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--soft);
-}
 
 /* ------------------------------------------------------------------ */
 /* Couverture : page entière, sans marge                               */
@@ -68,22 +62,22 @@ img {
 .cover {
   display: grid;
   overflow: hidden;
-  background: #fff;
+  background: var(--couleur-ffffff);
 }
 .cover-portrait {
-  width: 210mm;
-  height: 297mm;
-  grid-template-rows: 170mm 1fr;
+  width: var(--taille-210mm);
+  height: var(--taille-297mm);
+  grid-template-rows: var(--taille-170mm) 1fr;
 }
 /* Paysage : l'image en 16:9 sur toute la largeur, le texte en bandeau dessous. */
 .cover-landscape {
-  width: 297mm;
-  height: 210mm;
-  grid-template-rows: 167mm 1fr;
+  width: var(--taille-297mm);
+  height: var(--taille-210mm);
+  grid-template-rows: var(--taille-167mm) 1fr;
 }
 .cover-photos {
   display: grid;
-  gap: 0.3mm;
+  gap: var(--espace-0-3mm);
   overflow: hidden;
   min-height: 0;
 }
@@ -100,8 +94,8 @@ img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 8mm;
-  background: #fff;
+  padding: var(--espace-8mm);
+  background: var(--couleur-ffffff);
 }
 .cover-blank {
   background: var(--paper);
@@ -130,7 +124,7 @@ img {
 .cover-text {
   display: flex;
   flex-direction: column;
-  padding: 13mm 16mm 12mm;
+  padding: var(--espace-13mm) var(--espace-16mm) var(--espace-12mm);
   min-height: 0;
 }
 .cover-landscape .cover-text {
@@ -141,32 +135,32 @@ img {
     "title brand"
     "title meta"
     "title seller";
-  column-gap: 12mm;
-  padding: 8mm 16mm 7mm;
+  column-gap: var(--espace-12mm);
+  padding: var(--espace-8mm) var(--espace-16mm) var(--espace-7mm);
 }
 .cover-brand strong {
-  font-size: 11pt;
-  letter-spacing: 0.04em;
+  font-size: var(--texte-11pt);
+  letter-spacing: var(--approche-0-04em);
 }
 .cover-landscape .cover-brand {
   grid-area: brand;
   justify-self: end;
 }
 .cover-landscape .cover-brand strong {
-  font-size: 9pt;
+  font-size: var(--texte-9pt);
 }
 .cover-logo {
-  max-width: 48mm;
-  max-height: 16mm;
+  max-width: var(--taille-48mm);
+  max-height: var(--taille-16mm);
   object-fit: contain;
 }
 .cover-landscape .cover-logo {
-  max-height: 9mm;
-  max-width: 40mm;
+  max-height: var(--taille-9mm);
+  max-width: var(--taille-40mm);
 }
 .cover-title {
   margin: auto 0;
-  padding: 6mm 0;
+  padding: var(--espace-6mm) 0;
 }
 .cover-landscape .cover-title {
   grid-area: title;
@@ -175,79 +169,77 @@ img {
   align-self: center;
 }
 .cover-title h1 {
-  margin-top: 3mm;
-  font-size: 30pt;
-  line-height: 1.08;
-  letter-spacing: -0.01em;
+  margin-top: var(--espace-3mm);
+  font-size: var(--texte-30pt);
+  line-height: var(--interligne-1-08);
+  letter-spacing: var(--approche-moins-0-01em);
   overflow-wrap: anywhere;
 }
 .cover-landscape .cover-title h1 {
-  margin-top: 2mm;
-  font-size: 24pt;
+  margin-top: var(--espace-2mm);
+  font-size: var(--texte-24pt);
 }
 .cover-place {
-  margin-top: 3mm;
-  font-size: 11pt;
+  margin-top: var(--espace-3mm);
+  font-size: var(--texte-11pt);
   color: var(--soft);
 }
 .cover-landscape .cover-place {
-  margin-top: 1.5mm;
-  font-size: 9.5pt;
+  margin-top: var(--espace-1-5mm);
+  font-size: var(--texte-9-5pt);
 }
 .cover-meta {
   display: grid;
   grid-template-columns: repeat(4, auto);
   justify-content: start;
-  gap: 4mm 8mm;
-  padding-top: 5mm;
-  border-top: 0.3mm solid var(--ink);
-  font-size: 9pt;
+  gap: var(--espace-4mm) var(--espace-8mm);
+  padding-top: var(--espace-5mm);
+  border-top: var(--trait-0-3mm) solid var(--ink);
+  font-size: var(--texte-9pt);
 }
 .cover-landscape .cover-meta {
   grid-area: meta;
   align-self: center;
   grid-template-columns: repeat(3, auto);
   justify-content: space-between;
-  padding-top: 3mm;
-  font-size: 8pt;
+  padding-top: var(--espace-3mm);
+  font-size: var(--texte-8pt);
 }
 .cover-meta dt {
-  font-size: 7pt;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: var(--texte-7pt);
   color: var(--faint);
-  margin-bottom: 1mm;
+  margin-bottom: var(--espace-1mm);
 }
 .cover-meta dd {
   overflow-wrap: anywhere;
 }
 .cover-seller {
-  margin-top: 7mm;
+  margin-top: var(--espace-7mm);
   display: flex;
   flex-direction: column;
-  gap: 1mm;
-  font-size: 7.5pt;
+  gap: var(--espace-1mm);
+  font-size: var(--texte-7-5pt);
   color: var(--soft);
 }
 .cover-landscape .cover-seller {
   grid-area: seller;
   margin-top: 0;
-  font-size: 6.5pt;
+  font-size: var(--texte-6-5pt);
 }
 .cover-landscape .cover-seller strong {
   display: none;
 }
 .cover-seller strong {
   color: var(--ink);
-  font-size: 8pt;
+  font-size: var(--texte-8pt);
 }
 
 /* ------------------------------------------------------------------ */
 /* Présentation inspiration : A4 paysage                               */
 /* ------------------------------------------------------------------ */
 .deck {
-  font-size: 9pt;
-  line-height: 1.4;
+  font-size: var(--texte-9pt);
+  line-height: var(--interligne-1-4);
 }
 .deck-room + .deck-room {
   break-before: page;
@@ -255,47 +247,45 @@ img {
 .deck-room-head {
   display: flex;
   align-items: baseline;
-  gap: 5mm;
-  padding-bottom: 3.5mm;
-  margin-bottom: 5mm;
-  border-bottom: 0.3mm solid var(--ink);
+  gap: var(--espace-5mm);
+  padding-bottom: var(--espace-3-5mm);
+  margin-bottom: var(--espace-5mm);
+  border-bottom: var(--trait-0-3mm) solid var(--ink);
   break-after: avoid;
 }
 .deck-room-index {
-  font-size: 10pt;
-  letter-spacing: 0.12em;
+  font-size: var(--texte-10pt);
+  letter-spacing: var(--approche-0-12em);
   color: var(--faint);
 }
 .deck-room-head h2 {
-  font-size: 21pt;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: var(--texte-21pt);
+  line-height: var(--interligne-1-1);
+  letter-spacing: var(--approche-moins-0-01em);
   flex: 1;
 }
 .deck-room-budget {
   display: flex;
   align-items: baseline;
-  gap: 2mm;
+  gap: var(--espace-2mm);
   white-space: nowrap;
 }
 .deck-room-budget small {
-  font-size: 7.5pt;
+  font-size: var(--texte-7-5pt);
   color: var(--soft);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--approche-0-06em);
 }
 .deck-room-budget small:first-child {
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  margin-right: 1mm;
+  margin-right: var(--espace-1mm);
 }
 .deck-room-budget strong {
-  font-size: 13pt;
+  font-size: var(--texte-13pt);
   font-variant-numeric: tabular-nums;
 }
 .deck-board {
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 148mm;
+  max-height: var(--taille-148mm);
   break-inside: avoid;
   background: var(--paper);
 }
@@ -309,7 +299,7 @@ img {
 }
 .deck-products {
   display: grid;
-  gap: 7mm 7mm;
+  gap: var(--espace-7mm) var(--espace-7mm);
 }
 .deck-products.deck-after-board {
   break-before: page;
@@ -318,32 +308,32 @@ img {
    deux lignes tiennent sur une page, avec l'en-tête de la pièce. */
 .images-large .deck-products {
   grid-template-columns: repeat(2, 1fr);
-  gap: 7mm 9mm;
+  gap: var(--espace-7mm) var(--espace-9mm);
 }
 .images-large .deck-product {
   display: grid;
   grid-template-columns: 1.08fr 1fr;
-  gap: 6mm;
-  height: 76mm;
+  gap: var(--espace-6mm);
+  height: var(--taille-76mm);
 }
 .images-large .deck-product-photo {
   aspect-ratio: auto;
-  height: 76mm;
+  height: var(--taille-76mm);
 }
 .images-large .deck-product-text {
-  padding-top: 1mm;
+  padding-top: var(--espace-1mm);
   min-height: 0;
   overflow: hidden;
 }
 .images-large .deck-product h3 {
-  font-size: 12.5pt;
+  font-size: var(--texte-12-5pt);
 }
 .images-large .deck-product-description {
   -webkit-line-clamp: 7;
 }
 .images-small .deck-products {
   grid-template-columns: repeat(5, 1fr);
-  gap: 6mm 5mm;
+  gap: var(--espace-6mm) var(--espace-5mm);
 }
 .deck-product {
   break-inside: avoid;
@@ -355,7 +345,7 @@ img {
    n'applique pas les modes de fusion à l'impression). */
 .deck-product-photo {
   aspect-ratio: 4 / 3;
-  background: #fff;
+  background: var(--couleur-ffffff);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -370,29 +360,27 @@ img {
   object-fit: contain;
 }
 .deck-product-photo span {
-  font-size: 8pt;
+  font-size: var(--texte-8pt);
   color: var(--faint);
 }
 .deck-product-text {
-  padding-top: 3mm;
+  padding-top: var(--espace-3mm);
   display: flex;
   flex-direction: column;
-  gap: 1mm;
+  gap: var(--espace-1mm);
   flex: 1;
 }
 .deck-product-brand {
-  font-size: 7pt;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: var(--texte-7pt);
   color: var(--soft);
 }
 .deck-product h3 {
-  font-size: 11pt;
-  line-height: 1.2;
+  font-size: var(--texte-11pt);
+  line-height: var(--interligne-1-2);
   overflow-wrap: anywhere;
 }
 .images-small .deck-product h3 {
-  font-size: 9pt;
+  font-size: var(--texte-9pt);
 }
 .deck-product-finish {
   color: var(--soft);
@@ -400,14 +388,14 @@ img {
 }
 .deck-product-parts,
 .deck-product-option {
-  font-size: 8pt;
+  font-size: var(--texte-8pt);
   color: var(--soft);
 }
 .deck-product-description {
-  margin-top: 1mm;
-  font-size: 8pt;
-  line-height: 1.45;
-  color: #3e3d3a;
+  margin-top: var(--espace-1mm);
+  font-size: var(--texte-8pt);
+  line-height: var(--interligne-1-45);
+  color: var(--couleur-3e3d3a);
   white-space: pre-line;
   display: -webkit-box;
   -webkit-line-clamp: 5;
@@ -416,62 +404,62 @@ img {
 }
 .images-small .deck-product-description {
   -webkit-line-clamp: 4;
-  font-size: 7.5pt;
+  font-size: var(--texte-7-5pt);
 }
 .deck-product-ref {
   margin-top: auto;
-  padding-top: 1.5mm;
-  font-size: 7.5pt;
+  padding-top: var(--espace-1-5mm);
+  font-size: var(--texte-7-5pt);
   color: var(--faint);
   overflow-wrap: anywhere;
 }
 .deck-product-ref + .deck-product-foot {
-  margin-top: 1mm;
+  margin-top: var(--espace-1mm);
 }
 .deck-product-foot {
   margin-top: auto;
-  padding-top: 2mm;
+  padding-top: var(--espace-2mm);
   display: flex;
   justify-content: space-between;
-  gap: 3mm;
+  gap: var(--espace-3mm);
   align-items: baseline;
-  font-size: 8pt;
+  font-size: var(--texte-8pt);
   color: var(--soft);
-  border-top: 0.2mm solid var(--rule);
+  border-top: var(--trait-0-2mm) solid var(--rule);
 }
 .deck-product-foot strong {
   color: var(--ink);
-  font-size: 9pt;
+  font-size: var(--texte-9pt);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .deck-budget-grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
-  gap: 14mm;
+  gap: var(--espace-14mm);
   align-items: start;
 }
 .deck-budget-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 10pt;
+  font-size: var(--texte-10pt);
 }
 .deck-budget-table th,
 .deck-budget-table td {
-  padding: 3.2mm 0;
-  border-bottom: 0.2mm solid var(--rule);
+  padding: var(--espace-3-2mm) 0;
+  border-bottom: var(--trait-0-2mm) solid var(--rule);
   text-align: left;
-  font-weight: 400;
+  font-weight: var(--graisse-400);
   vertical-align: baseline;
 }
 .deck-budget-table th {
-  font-weight: 700;
+  font-weight: var(--graisse-700);
 }
 .deck-budget-table td:nth-child(2) {
   color: var(--soft);
-  font-size: 8.5pt;
-  padding-left: 4mm;
-  padding-right: 4mm;
+  font-size: var(--texte-8-5pt);
+  padding-left: var(--espace-4mm);
+  padding-right: var(--espace-4mm);
 }
 .deck-budget-table td:last-child {
   text-align: right;
@@ -480,27 +468,27 @@ img {
 }
 .deck-budget-total {
   background: var(--paper);
-  padding: 7mm 8mm;
+  padding: var(--espace-7mm) var(--espace-8mm);
   display: flex;
   flex-direction: column;
-  gap: 2.5mm;
+  gap: var(--espace-2-5mm);
 }
 .deck-budget-total p {
   display: flex;
   justify-content: space-between;
-  gap: 4mm;
-  font-size: 10pt;
+  gap: var(--espace-4mm);
+  font-size: var(--texte-10pt);
   font-variant-numeric: tabular-nums;
 }
 .deck-budget-total .deck-budget-gross {
-  padding-top: 3mm;
-  border-top: 0.3mm solid var(--ink);
-  font-size: 13pt;
+  padding-top: var(--espace-3mm);
+  border-top: var(--trait-0-3mm) solid var(--ink);
+  font-size: var(--texte-13pt);
 }
 .deck-budget-total small {
-  margin-top: 3mm;
-  font-size: 7.5pt;
-  line-height: 1.5;
+  margin-top: var(--espace-3mm);
+  font-size: var(--texte-7-5pt);
+  line-height: var(--interligne-1-5);
   color: var(--soft);
 }
 
@@ -508,98 +496,96 @@ img {
 /* Fiche de commande fournisseur : A4 portrait                         */
 /* ------------------------------------------------------------------ */
 .sheet {
-  font-size: 8.5pt;
-  line-height: 1.4;
+  font-size: var(--texte-8-5pt);
+  line-height: var(--interligne-1-4);
 }
 .sheet-head {
   display: flex;
   justify-content: space-between;
-  gap: 10mm;
-  padding-bottom: 5mm;
-  border-bottom: 0.4mm solid var(--ink);
+  gap: var(--espace-10mm);
+  padding-bottom: var(--espace-5mm);
+  border-bottom: var(--trait-0-4mm) solid var(--ink);
 }
 .sheet-logo {
-  max-width: 45mm;
-  max-height: 14mm;
+  max-width: var(--taille-45mm);
+  max-height: var(--taille-14mm);
   object-fit: contain;
-  margin-bottom: 4mm;
+  margin-bottom: var(--espace-4mm);
 }
 .sheet-seller {
   display: block;
-  margin-bottom: 4mm;
-  font-size: 10pt;
+  margin-bottom: var(--espace-4mm);
+  font-size: var(--texte-10pt);
 }
 .sheet-head h1 {
-  font-size: 19pt;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: var(--texte-19pt);
+  line-height: var(--interligne-1-1);
+  letter-spacing: var(--approche-moins-0-01em);
 }
 .sheet-project {
-  margin-top: 1.5mm;
-  font-size: 11pt;
+  margin-top: var(--espace-1-5mm);
+  font-size: var(--texte-11pt);
   color: var(--soft);
 }
 .sheet-head dl {
   display: grid;
-  gap: 2mm;
+  gap: var(--espace-2mm);
   text-align: right;
   align-content: end;
   white-space: nowrap;
 }
 .sheet-head dt,
 .sheet-info h3 {
-  font-size: 6.5pt;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: var(--texte-6-5pt);
   color: var(--faint);
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
 .sheet-head dd {
-  font-weight: 700;
+  font-weight: var(--graisse-700);
 }
 .sheet-info {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 8mm;
-  padding: 5mm 0;
-  border-bottom: 0.2mm solid var(--rule);
+  gap: var(--espace-8mm);
+  padding: var(--espace-5mm) 0;
+  border-bottom: var(--trait-0-2mm) solid var(--rule);
 }
 .sheet-info h3 {
-  margin-bottom: 1.2mm;
+  margin-bottom: var(--espace-1-2mm);
 }
 .sheet-info h3 ~ h3 {
-  margin-top: 3mm;
+  margin-top: var(--espace-3mm);
 }
 .sheet-info p {
   overflow-wrap: anywhere;
 }
 .sheet-info small {
   display: block;
-  margin-top: 1mm;
-  font-size: 7pt;
+  margin-top: var(--espace-1mm);
+  font-size: var(--texte-7pt);
   color: var(--soft);
 }
 .sheet-count {
-  margin: 5mm 0 2mm;
-  font-size: 8pt;
+  margin: var(--espace-5mm) 0 var(--espace-2mm);
+  font-size: var(--texte-8pt);
   color: var(--soft);
 }
 .sheet-group {
-  margin-top: 6mm;
+  margin-top: var(--espace-6mm);
 }
 .sheet-group h2 {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 4mm;
-  padding: 2.5mm 3mm;
+  gap: var(--espace-4mm);
+  padding: var(--espace-2-5mm) var(--espace-3mm);
   background: var(--paper);
-  font-size: 11pt;
+  font-size: var(--texte-11pt);
   break-after: avoid;
 }
 .sheet-group h2 small {
-  font-size: 7.5pt;
-  font-weight: 400;
+  font-size: var(--texte-7-5pt);
+  font-weight: var(--graisse-400);
   color: var(--soft);
 }
 .sheet table {
@@ -610,102 +596,100 @@ img {
   display: table-header-group;
 }
 .sheet th {
-  font-size: 6.5pt;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--texte-6-5pt);
   color: var(--faint);
-  font-weight: 400;
+  font-weight: var(--graisse-400);
   text-align: left;
-  padding: 2.5mm 2mm 1.5mm;
-  border-bottom: 0.2mm solid var(--ink);
+  padding: var(--espace-2-5mm) var(--espace-2mm) var(--espace-1-5mm);
+  border-bottom: var(--trait-0-2mm) solid var(--ink);
 }
 .sheet td {
-  padding: 2.5mm 2mm;
+  padding: var(--espace-2-5mm) var(--espace-2mm);
   vertical-align: top;
-  border-bottom: 0.2mm solid var(--rule);
+  border-bottom: var(--trait-0-2mm) solid var(--rule);
 }
 .sheet tr {
   break-inside: avoid;
 }
 .sheet td strong {
   display: block;
-  font-size: 9pt;
+  font-size: var(--texte-9pt);
 }
 .sheet-finish {
   display: block;
-  margin-top: 0.5mm;
+  margin-top: var(--espace-0-5mm);
 }
 .sheet td small {
   display: block;
-  margin-top: 1mm;
-  font-size: 7.5pt;
+  margin-top: var(--espace-1mm);
+  font-size: var(--texte-7-5pt);
   color: var(--soft);
 }
 .sheet-description {
   white-space: pre-line;
 }
 .sheet .c-pos {
-  width: 9mm;
+  width: var(--taille-9mm);
   color: var(--faint);
-  padding-left: 3mm;
+  padding-left: var(--espace-3mm);
 }
 .sheet .c-img {
-  width: 17mm;
+  width: var(--taille-17mm);
   padding-right: 0;
 }
 .sheet .c-img img {
-  width: 14mm;
-  height: 14mm;
+  width: var(--taille-14mm);
+  height: var(--taille-14mm);
   object-fit: contain;
 }
 .sheet .c-ref {
-  width: 30mm;
+  width: var(--taille-30mm);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .sheet .c-where {
-  width: 28mm;
+  width: var(--taille-28mm);
   overflow-wrap: anywhere;
 }
 .sheet .c-qty {
-  width: 12mm;
+  width: var(--taille-12mm);
   text-align: right;
-  font-weight: 700;
-  font-size: 10pt;
+  font-weight: var(--graisse-700);
+  font-size: var(--texte-10pt);
 }
 .sheet th.c-qty {
-  font-size: 6.5pt;
-  font-weight: 400;
+  font-size: var(--texte-6-5pt);
+  font-weight: var(--graisse-400);
 }
 .sheet .c-check {
-  width: 13mm;
+  width: var(--taille-13mm);
   text-align: center;
 }
 .sheet .box {
   display: inline-block;
-  width: 3.6mm;
-  height: 3.6mm;
-  border: 0.25mm solid var(--soft);
-  border-radius: 0.6mm;
+  width: var(--taille-3-6mm);
+  height: var(--taille-3-6mm);
+  border: var(--trait-0-25mm) solid var(--soft);
+  border-radius: var(--rayon-0-6mm);
 }
 .sheet-empty {
-  margin: 10mm 0;
+  margin: var(--espace-10mm) 0;
   color: var(--soft);
 }
 .sheet-notes {
-  margin-top: 9mm;
+  margin-top: var(--espace-9mm);
   break-inside: avoid;
 }
 .sheet-notes h3 {
-  font-size: 8pt;
+  font-size: var(--texte-8pt);
 }
 .sheet-lines span {
   display: block;
-  height: 8mm;
-  border-bottom: 0.2mm solid var(--rule);
+  height: var(--taille-8mm);
+  border-bottom: var(--trait-0-2mm) solid var(--rule);
 }
 .sheet-notes p {
-  margin-top: 4mm;
-  font-size: 7.5pt;
+  margin-top: var(--espace-4mm);
+  font-size: var(--texte-7-5pt);
   color: var(--soft);
 }

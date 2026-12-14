@@ -74,7 +74,6 @@ export function SignupPage({
   discount: Discount;
   inviter?: { host: string; firm: string | null };
 }) {
-  const { t: tt } = useT();
   const { t, tx } = useT();
   const result = useActionData<SignupResult>();
   const refused = result && "error" in result ? result : null;
