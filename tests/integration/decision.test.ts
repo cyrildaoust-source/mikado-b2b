@@ -426,8 +426,13 @@ test("adresse de livraison donnée avec l'accord du client", async () => {
     () => acceptProposal(token, form({}, { shipAddress1: "Rue 1", shipZip: "12", shipCity: "Uccle" })),
     (e: Error & { field?: string }) => e.field === "shipZip",
   );
+  // Test complet du 14/12/2026 : le livreur appelle, le téléphone est requis.
+  await assert.rejects(
+    () => acceptProposal(token, form({}, { shipAddress1: "Avenue Brugmann 12", shipZip: "1180", shipCity: "Uccle", shipCountry: "BE" })),
+    (e: Error & { field?: string }) => e.field === "shipPhone",
+  );
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q2.id } }), 0);
-  await acceptProposal(token, form({}, { shipAddress1: "Avenue Brugmann 12", shipZip: "1180", shipCity: "Uccle", shipCountry: "BE" }));
+  await acceptProposal(token, form({}, { shipAddress1: "Avenue Brugmann 12", shipZip: "1180", shipCity: "Uccle", shipCountry: "BE", shipPhone: "0470 12 34 56" }));
   const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q2.id } });
   assert.equal(JSON.parse(d.deliveryAddress!).city, "Uccle");
   const working = JSON.parse((await db.quote.findUniqueOrThrow({ where: { id: q2.id } })).state);

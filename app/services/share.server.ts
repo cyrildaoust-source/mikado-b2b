@@ -145,6 +145,7 @@ export async function activeShare(quoteId: number) {
     expiresAt: s.expiresAt.toISOString(),
     expired: s.expiresAt <= new Date(),
     copiedAt: s.copiedAt?.toISOString() ?? null,
+    mailedAt: s.mailedAt?.toISOString() ?? null,
     views: s.views,
     lastViewedAt: s.lastViewedAt?.toISOString() ?? null,
     version: s.revision.version,
@@ -302,7 +303,7 @@ const acceptanceSelect = {
 /** Décision en cours (non rouverte) sur cette révision, s'il y en a une. */
 export async function acceptanceForRevision(quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, revisionId, status: { not: "reopened" } },
+    where: { quoteId, revisionId, status: { notIn: ["reopened", "cancelled"] } },
     orderBy: { acceptedAt: "desc" },
     select: acceptanceSelect,
   });

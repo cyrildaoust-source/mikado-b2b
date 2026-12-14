@@ -213,21 +213,32 @@
 .user-table .row-actions button[value="toggle"] {
   color: var(--ink-2);
 }
-.user-form {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(160px, 0.7fr) auto;
+/* Formulaire « Ajouter une personne » (Cyril, 14/12/2026) : deux colonnes
+   égales, prénom et nom sur la première ligne, e-mail et type d'accès sur la
+   seconde. Les champs s'alignent par le haut : le libellé du champ e-mail
+   tient sur une ligne et son aide, sous le champ, ne décale plus les voisins.
+   Le sélecteur prend la largeur de sa colonne, pas le reste de la ligne. */
+.list-card > .user-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 20px;
+  max-width: none;
 }
-.user-form button.primary {
-  white-space: nowrap;
-}
-/* Formulaire d'accès (13/12/2026) : la consigne sur toute la largeur, prénom
-   et nom sur deux colonnes, pour que « obligatoire » ne passe plus sur le
-   champ voisin (contrôle visuel, portable 1280). */
-.user-form > .form-consigne {
+.list-card > .user-form > h2,
+.list-card > .user-form > .form-consigne,
+.list-card > .user-form > .user-form-help {
   grid-column: 1 / -1;
+}
+.list-card > .user-form > .form-consigne {
   margin: 0;
 }
-.user-form > .name-pair {
-  grid-column: span 2;
+.list-card > .user-form > .champ > select {
+  width: 100%;
+}
+.list-card > .user-form > button.primary {
+  grid-column: 1 / -1;
+  justify-self: start;
+  white-space: nowrap;
 }
 .user-form-help {
   grid-column: 1 / -1;
@@ -321,23 +332,11 @@
     min-height: var(--touch);
   }
 }
-@media (max-width: 1100px) {
-  .user-form {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .user-form button.primary {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-}
 @media (max-width: 700px) {
-  .user-form {
+  .list-card > .user-form {
     grid-template-columns: minmax(0, 1fr);
   }
-  .user-form > .name-pair {
-    grid-column: 1 / -1;
-  }
-  .user-form button.primary {
+  .list-card > .user-form > button.primary {
     justify-self: stretch;
     min-height: var(--touch);
   }
@@ -1789,4 +1788,315 @@
 }
 .stock-page .stock-card.is-held .stock-switch {
   color: var(--ok, #2f6b4a);
+}
+
+/* ------------------------------------------------------------------ */
+/* Page client : test complet du 14/12/2026 (Cyril)                    */
+/* ------------------------------------------------------------------ */
+/* Fond blanc : la page du client ne reprend pas le gris de l'outil. */
+html:has(main.shared-quote, main.shared-closed),
+body:has(main.shared-quote, main.shared-closed) {
+  background: #fff;
+}
+/* Grand écran : le récapitulatif reste à sa place en haut, il ne suit plus
+   la page (le panneau qui descendait ne plaisait pas). */
+@media (min-width: 1024px) {
+  .cp-top > .cp-total {
+    position: static;
+  }
+}
+/* Nom du produit, puis ses finitions en petit dessous. */
+.cp-name .cp-title {
+  display: block;
+}
+.cp-name .cp-finish {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.cp-more {
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* Options : en plus, annoncées comme telles, avec leur photo. */
+.cp-options-head {
+  margin: 0;
+  padding: 10px 16px 0;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+.cp-option .cp-option-state {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.cp-option.is-on .cp-option-state {
+  color: var(--mikado);
+}
+.cp-plus {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+/* Carte de signature, d'après la référence de Cyril (14/12/2026). */
+.sign-card {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
+}
+.sign-doc {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  min-height: 150px;
+  align-self: start;
+}
+.sign-doc-title {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sign-doc-line {
+  height: 5px;
+  border-radius: 3px;
+  background: #eeeeec;
+}
+.sign-doc-line.is-short {
+  width: 60%;
+}
+.sign-doc-sign {
+  position: relative;
+  display: flex;
+  align-items: end;
+  height: 34px;
+  margin-top: auto;
+  border-bottom: 1px solid #cfcfcc;
+}
+.sign-doc-cross {
+  color: #b9b9b5;
+  font-size: 12px;
+  line-height: 1;
+  padding-bottom: 3px;
+}
+.sign-doc-ink {
+  width: 100%;
+  height: 34px;
+  overflow: hidden;
+}
+.sign-doc-ink text {
+  font-family: "Segoe Script", "Bradley Hand", "Snell Roundhand", "Brush Script MT", cursive;
+  font-size: 22px;
+  fill: var(--ink);
+}
+.sign-card.is-fresh .sign-doc-ink text {
+  clip-path: inset(0 100% 0 0);
+  animation: sign-ink 1.1s 0.25s cubic-bezier(0.45, 0, 0.25, 1) forwards;
+}
+@keyframes sign-ink {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.sign-info {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.sign-people {
+  display: flex;
+  margin-bottom: 4px;
+}
+.sign-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2b2b2b;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+}
+.sign-avatar.is-you {
+  z-index: 1;
+  width: auto;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: #f1f1ef;
+  color: var(--ink-2);
+}
+.sign-avatar.is-you.is-done {
+  background: var(--mikado);
+  color: #fff;
+}
+.sign-avatar + .sign-avatar {
+  margin-left: -4px;
+}
+.sign-avatar.is-done::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #22a559
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2l2 2 4-4.4' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
+}
+.sign-title {
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.sign-sub {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.sign-progress {
+  display: grid;
+  grid-template-columns: 44px 44px auto;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 2px;
+}
+.sign-progress small {
+  margin-left: 6px;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.sign-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: #e6e6e3;
+}
+.sign-bar.is-next {
+  background: var(--mikado-soft, #dce4f3);
+}
+.sign-bar.is-done {
+  background: #22a559;
+}
+.sign-who,
+.sign-hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+.sign-action {
+  margin-top: 6px;
+}
+.sign-code {
+  display: grid;
+  gap: 10px;
+}
+.sign-code input[name="code"] {
+  max-width: 180px;
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+/* Le bouton et ce qui répond au clic, côte à côte. */
+.sign-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.sign-row .sign-message {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: var(--t-small);
+}
+.sign-row button.sign-button {
+  min-height: var(--touch);
+  padding-inline: 22px;
+  border-radius: 999px;
+  background: var(--ink, #111);
+  border-color: var(--ink, #111);
+  color: #fff;
+}
+.sign-row button.sign-button:hover:not(:disabled),
+.sign-row button.sign-button:focus-visible {
+  background: #333;
+  border-color: #333;
+}
+.sign-row button.sign-button:disabled {
+  background: #d9d9d6;
+  border-color: #d9d9d6;
+  color: #6b6b68;
+}
+/* Sur la page client, l'adresse reste dans la carte blanche, sans aplat bleu. */
+main.shared-quote .order-address {
+  background: transparent;
+  padding: 4px 0 0;
+}
+.sign-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: var(--t-small);
+}
+.cp-accept .sign-card {
+  margin-bottom: 18px;
+}
+.cp-accepted .sign-card {
+  margin-bottom: 14px;
+}
+@media (max-width: 520px) {
+  .sign-card {
+    grid-template-columns: 1fr;
+  }
+  .sign-doc {
+    min-height: 0;
+    max-width: 200px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sign-card.is-fresh .sign-doc-ink text {
+    animation: none;
+    clip-path: none;
+  }
+}
+
+/* Lien remplacé : demander le nouveau lien, joindre le bureau (14/12/2026). */
+.shared-closed .relink {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 18px;
+}
+.shared-closed .relink p {
+  margin: 0;
+}
+.shared-closed .relink button {
+  border-radius: 999px;
+}
+.shared-closed .relink-contact {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-small);
+  color: var(--ink-2);
 }

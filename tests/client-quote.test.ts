@@ -24,9 +24,13 @@ test("lien client : liste blanche, sans identifiants Shopify ni données interne
     },
   ];
   s = setDeliveryFee(s, true, "liv", 5);
+  s.phone = "0470 99 88 77";
   const sent = JSON.stringify(clientQuote(s));
+  assert.ok(sent.includes("Rue secrète 1"));
   // 1 210,00 € TVAC est le prix public du site : il peut partir (règle TVAC du 27/11).
-  for (const secret of ["gid://", "INT-SKU-9", "anne@example.be", "BE0123456789", "Rue secrète", "Canapés", "sourcePrice", "variantId", "customerId"])
+  // L'adresse de livraison part (14/12/2026) : elle est déjà sur le PDF du même
+  // lien, et le client la confirme en acceptant. Le téléphone reste interne.
+  for (const secret of ["gid://", "INT-SKU-9", "anne@example.be", "BE0123456789", "0470 99 88 77", "Canapés", "sourcePrice", "variantId", "customerId"])
     assert.ok(!sent.includes(secret), `fuite : ${secret}`);
   // Les montants du client restent exacts.
   const back = fromClientQuote(JSON.parse(sent));
@@ -72,4 +76,13 @@ test("accès : lignes lisibles, manque signalé seulement avec une livraison", a
   delete old.access;
   old.project = "P";
   assert.deepEqual(quoteSchema.parse(old).access, { floor: "", lift: "unknown", hoist: "unknown", parking: "", hours: "", notes: "" });
+});
+
+test("page client : nom du produit séparé de sa finition, détail raccourci", async () => {
+  const { nameParts } = await import("../app/components/ClientProposal");
+  assert.deepEqual(nameParts("Eames DSR - Blanc - Pieds chromés"), {
+    title: "Eames DSR",
+    finish: "Blanc · Pieds chromés",
+  });
+  assert.deepEqual(nameParts("Table Palissade"), { title: "Table Palissade", finish: "" });
 });

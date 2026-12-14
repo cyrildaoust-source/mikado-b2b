@@ -177,9 +177,12 @@ export function CustomerCard({
   onEdit,
   onSearch,
   disabled = false,
+  admin = false,
 }: {
   state: QuoteState;
   disabled?: boolean;
+  /** Équipe Mikado : recherche dans les clients Shopify. Un architecte saisit son client. */
+  admin?: boolean;
   onEdit: () => void;
   onSearch: () => void;
 }) {
@@ -192,9 +195,9 @@ export function CustomerCard({
           className="text-button"
           type="button"
           disabled={disabled}
-          onClick={s.client ? onEdit : onSearch}
+          onClick={s.client || !admin ? onEdit : onSearch}
         >
-          {s.client ? t("Modifier") : t("Choisir un client")}
+          {s.client ? t("Modifier") : admin ? t("Choisir un client") : t("Ajouter le client")}
         </button>
       </div>
       {s.client ? (
@@ -220,7 +223,11 @@ export function CustomerCard({
         </>
       ) : (
         <>
-          <p className="muted">{t("Choisissez un client Shopify ou saisissez ses coordonnées directement pour ce devis.")}</p>
+          <p className="muted">
+            {admin
+              ? t("Choisissez un client Shopify ou saisissez ses coordonnées directement pour ce devis.")
+              : t("Saisissez les coordonnées de votre client pour ce devis.")}
+          </p>
           <button type="button" disabled={disabled} onClick={onEdit}>
             {t("Ajouter un nouveau client")}
           </button>

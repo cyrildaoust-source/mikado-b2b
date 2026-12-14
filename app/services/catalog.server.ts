@@ -1,3 +1,4 @@
+import { rankBySearch } from "../domain/search-rank";
 import { createHash } from "node:crypto";
 import { DEMO_REEL } from "./demo-catalogue-reel";
 import { dashed } from "../domain/quote";
@@ -312,7 +313,7 @@ export async function listCatalog(
     sortHere = true;
   }
   return {
-    items: data.products.nodes
+    items: rankBySearch(data.products.nodes, filters.q)
       .filter(
         (p) => !sortHere || universeOfCategory(categoryOfProduct(p)) === filters.univers,
       )

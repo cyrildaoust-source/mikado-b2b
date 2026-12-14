@@ -169,13 +169,34 @@ dialog form .client-commande > summary h3 {
 .order-address > legend + * {
   clear: both;
 }
+/* Test complet du 14/12/2026 : le pays d'abord, puis la rue (suggestions
+   Google), code postal et commune sur une ligne, le téléphone. Chaque ligne
+   aligne ses champs en haut, le texte d'aide ne décale rien. */
 .order-address-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
+  align-items: start;
+}
+.order-address-grid .oa-country { grid-column: span 3; }
+.order-address-grid .oa-street { grid-column: 1 / span 4; }
+.order-address-grid .oa-box { grid-column: span 2; }
+.order-address-grid .oa-zip { grid-column: 1 / span 2; }
+.order-address-grid .oa-city { grid-column: span 4; }
+.order-address-grid .oa-phone { grid-column: 1 / span 3; }
+/* Même champ partout : le menu du pays a la hauteur, le fond et le bord des
+   autres champs (il avait un cadre de plus que le téléphone). */
+.order-address select,
+.order-address input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
 }
 @media (max-width: 520px) {
   .order-address-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .order-address-grid > .champ {
+    grid-column: 1 / -1;
   }
 }

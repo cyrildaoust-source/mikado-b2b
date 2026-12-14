@@ -2,11 +2,14 @@ import db from "../db.server";
 import { quoteSchema } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 import { audit } from "./audit-log.server";
-import { sendMail } from "./mail.server";
+import { appUrl, sendMail } from "./mail.server";
+import { quoteRecipient } from "./recipient.server";
+import { underLimit } from "./throttle.server";
+import { mailDomainExists } from "./mail-domain.server";
 import { renderMail } from "./mail-layout.server";
 import { translate } from "../i18n/core";
 import { markSent } from "./quotes.server";
-import { hashToken, markShareCopied } from "./share.server";
+import { hashToken } from "./share.server";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -44,6 +47,10 @@ export async function sendShareToClient(
   const to = state.email.trim();
   if (!to)
     throw Error("Ajoutez l'e-mail du client dans « Client et conditions », puis renvoyez.");
+  if (!(await mailDomainExists(to)))
+    throw Error(
+      "Cette adresse ne peut pas recevoir d'e-mail : son domaine n'existe pas. Corrigez l'e-mail du client dans « Client et conditions ».",
+    );
   const seller: Seller | null = share.revision.documentMeta
     ? JSON.parse(share.revision.documentMeta)
     : null;
@@ -67,13 +74,22 @@ export async function sendShareToClient(
       preheader: t("{from} vous envoie sa proposition pour {project}.", { from, project: state.project }),
       meta: [share.quote.number],
       title: state.project,
-      lead: `${greeting} ${t("{from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.", { from })}`,
+      // Test complet du 14/12/2026 : quand l'architecte écrit son mot, il
+      // remplace le texte d'accueil (pas de second « Bonjour » ni de seconde
+      // signature) ; reste une ligne discrète sous le bouton.
+      ...(message
+        ? {}
+        : {
+            lead: `${greeting} ${t("{from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.", { from })}`,
+          }),
       blocks: [
-        ...(message ? [{ kind: "quote" as const, text: message, by: from }] : []),
+        ...(message ? [{ kind: "text" as const, text: message }] : []),
         { kind: "button" as const, label: t("Voir la proposition"), href: url },
         {
           kind: "note" as const,
-          text: t("Pour toute question, répondez simplement à cet e-mail : il arrive chez {from}.", { from }),
+          text: message
+            ? t("Consultez la proposition en ligne, sans compte : vous pouvez la signer ou poser une question depuis la page.")
+            : t("Pour toute question, répondez simplement à cet e-mail : il arrive chez {from}.", { from }),
         },
       ],
     }),
@@ -84,7 +100,51 @@ export async function sendShareToClient(
     detail: { share: share.id, sent: res.sent },
   });
   if (!res.sent) throw Error("L'e-mail n'a pas pu partir. Copiez le lien et envoyez-le vous-même.");
-  await markShareCopied(shop, quoteId);
+  // Test complet du 14/12/2026 : l'écran dit « envoyé à … », pas « copié ».
+  await db.quoteShare.updateMany({
+    where: { id: share.id, mailedAt: null },
+    data: { mailedAt: new Date() },
+  });
   await markSent(shop, quoteId, version).catch(() => {});
   return { to };
+}
+
+/**
+ * Page d'un lien remplacé (test complet du 14/12/2026) : le client demande le
+ * nouveau lien. Le jeton du nouveau lien n'est pas gardé : c'est l'architecte
+ * du devis qui est prévenu et qui l'envoie. Aucune adresse tapée sur la page ;
+ * deux demandes par jour et par ancien lien au plus.
+ */
+export async function askForNewLink(token: string) {
+  if (!TOKEN.test(token)) throw Error("Ce lien n'est pas valable.");
+  const share = await db.quoteShare.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: {
+      quote: { select: { id: true, number: true, status: true } },
+      revision: { select: { state: true, publishedNumber: true } },
+    },
+  });
+  if (!share?.replacedAt || ["deleted", "archived"].includes(share.quote.status))
+    throw Error("Ce lien n'est pas valable.");
+  if (!(await underLimit(`relink:share:${share.id}`, 2, 24 * 60)))
+    throw Error("Votre demande est déjà partie. Le nouveau lien vous sera envoyé.");
+  const state = quoteSchema.parse(JSON.parse(share.revision.state));
+  const to = await quoteRecipient(share.quote.id);
+  const t = (src: string, v?: Record<string, string>) => translate(to.lang, src, v);
+  const client = [state.firstName, state.lastName].map((s) => s.trim()).filter(Boolean).join(" ") || state.client || t("Votre client");
+  const res = await sendMail({
+    to: [to.email],
+    subject: `${t("{client} demande le nouveau lien", { client })} · ${share.quote.number || state.project}`,
+    tag: `share-relink-${share.id}`,
+    ...renderMail({
+      lang: to.lang,
+      preheader: t("{client} a ouvert un ancien lien de {project}.", { client, project: state.project }),
+      meta: [share.quote.number || ""].filter(Boolean),
+      title: t("{client} demande le nouveau lien", { client }),
+      lead: t("{client} a ouvert l'ancien lien de « {project} », remplacé depuis, et demande le nouveau. Envoyez-le depuis « Proposition en ligne » sur le devis.", { client, project: state.project }),
+      blocks: [{ kind: "button", label: t("Ouvrir le devis"), href: `${appUrl()}/app/quotes/${share.quote.id}` }],
+    }),
+  });
+  await audit({ kind: "share.relink", ref: share.quote.id, detail: { share: share.id, sent: res.sent } });
+  if (!res.sent) throw Error("Le message n'a pas pu partir. Réessayez plus tard.");
 }

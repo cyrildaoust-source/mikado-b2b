@@ -35,6 +35,8 @@ async function call(url: string, init: RequestInit, fieldMask?: string) {
 export async function suggestAddresses(
   input: string,
   session: string,
+  /** Pays choisi dans le formulaire (code ISO) : les suggestions s'y limitent. */
+  region = "",
 ): Promise<PlaceSuggestion[]> {
   const q = input.trim().slice(0, 150);
   if (!placesEnabled() || q.length < 3) return [];
@@ -44,8 +46,8 @@ export async function suggestAddresses(
       input: q,
       sessionToken: session,
       languageCode: "fr",
-      includedRegionCodes: REGIONS,
-      regionCode: "be",
+      includedRegionCodes: REGIONS.includes(region) ? [region] : REGIONS,
+      regionCode: REGIONS.includes(region) ? region : "be",
     }),
   });
   type S = {
