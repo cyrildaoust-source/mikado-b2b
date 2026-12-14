@@ -1,0 +1,75 @@
+{
+  "$commentaire": "Règles des boutons, une par variante et par état. Chaque valeur est la clé d'un jeton de couleur de jetons.json, ou « transparent ». Modifiable depuis /mark ; scripts/regles-css.ts en tire app/styles/regles.css.",
+  "etats": [
+    { "cle": "repos", "nom": "Au repos" },
+    { "cle": "survol", "nom": "Survol", "selecteur": ":hover:not(:disabled)" },
+    { "cle": "appuye", "nom": "Appuyé", "selecteur": ":active:not(:disabled)" }
+  ],
+  "proprietes": [
+    { "cle": "fond", "nom": "Fond", "css": "background-color" },
+    { "cle": "texte", "nom": "Texte", "css": "color" },
+    { "cle": "filet", "nom": "Filet", "css": "border-color" }
+  ],
+  "boutons": [
+    {
+      "cle": "principal",
+      "nom": "Principal",
+      "classe": "primary",
+      "usage": "L'action qui fait avancer l'écran : une seule par écran. Le bleu Mikado dit ce qu'on peut faire.",
+      "etats": {
+        "repos": { "fond": "mikado", "texte": "sur-accent", "filet": "mikado" },
+        "survol": { "fond": "mikado-hover", "texte": "sur-accent", "filet": "mikado-hover" },
+        "appuye": { "fond": "mikado-hover", "texte": "sur-accent", "filet": "mikado-hover" }
+      }
+    },
+    {
+      "cle": "secondaire",
+      "nom": "Secondaire",
+      "classe": "",
+      "usage": "Toutes les autres actions : un bouton sans classe est secondaire.",
+      "etats": {
+        "repos": { "fond": "surface", "texte": "ink", "filet": "line-strong" },
+        "survol": { "fond": "surface", "texte": "ink", "filet": "line-hover" },
+        "appuye": { "fond": "ground", "texte": "ink", "filet": "line-hover" }
+      }
+    },
+    {
+      "cle": "tertiaire",
+      "nom": "Tertiaire",
+      "classe": "tertiary",
+      "usage": "Action discrète dans une barre ou un en-tête de carte : pas de cadre, un fond au survol.",
+      "etats": {
+        "repos": { "fond": "transparent", "texte": "ink-2", "filet": "transparent" },
+        "survol": { "fond": "ground", "texte": "ink", "filet": "transparent" },
+        "appuye": { "fond": "line", "texte": "ink", "filet": "transparent" }
+      }
+    },
+    {
+      "cle": "en-ligne",
+      "nom": "En ligne",
+      "classe": "text-button",
+      "usage": "Action dans une phrase ou sous un champ : texte souligné, sans cadre ni fond.",
+      "etats": {
+        "repos": { "fond": "transparent", "texte": "ink-2", "filet": "line-hover" },
+        "survol": { "fond": "transparent", "texte": "ink", "filet": "ink" },
+        "appuye": { "fond": "transparent", "texte": "ink", "filet": "ink" }
+      },
+      "note": "Pour un bouton en ligne, le filet est le soulignement."
+    },
+    {
+      "cle": "danger",
+      "nom": "Danger",
+      "classe": "danger",
+      "usage": "Ce qui supprime ou annule pour de bon : contour rouge, jamais plein.",
+      "etats": {
+        "repos": { "fond": "surface", "texte": "danger", "filet": "danger" },
+        "survol": { "fond": "danger-soft", "texte": "danger", "filet": "danger" },
+        "appuye": { "fond": "danger-soft", "texte": "danger", "filet": "danger" }
+      }
+    }
+  ],
+  "communs": {
+    "focus": { "nom": "Anneau de focus", "jeton": "mikado", "usage": "Un seul anneau, 2 px, décalé de 2 px, sur tout ce qui se clique au clavier." },
+    "desactive": { "nom": "Bouton désactivé", "opacite": 0.45, "usage": "Même bouton, à 45 % d'opacité, curseur interdit." }
+  }
+}

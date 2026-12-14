@@ -1,0 +1,28 @@
+{
+  "$commentaire": "PROVISOIRE (fil /mark) : remplacé par le jetons.json du fil « Bloquer les PR hors design system ». Valeurs relevées dans l'outil le 14/12/2026.",
+  "couleurs": {
+    "mikado": { "valeur": "#1640a6", "groupe": "Marque", "role": "Ce qu'on peut faire : action principale, lien, case cochée, focus." },
+    "mikado-hover": { "valeur": "#10327f", "groupe": "Marque", "role": "Bleu Mikado sous la souris." },
+    "mikado-soft": { "valeur": "#e6ecfa", "groupe": "Marque", "role": "Fond accentué : pastille d'information, ligne choisie, zone de dépôt." },
+    "sur-accent": { "valeur": "#ffffff", "groupe": "Marque", "role": "Texte posé sur le bleu Mikado ou sur l'encre." },
+    "paper": { "valeur": "#ffffff", "groupe": "Fonds", "role": "Fond des documents (devis, PDF)." },
+    "surface": { "valeur": "#ffffff", "groupe": "Fonds", "role": "Fond des cartes, panneaux et boutons secondaires." },
+    "ground": { "valeur": "#ecece8", "groupe": "Fonds", "role": "Fond de page, derrière les cartes." },
+    "field": { "valeur": "#f4f4f3", "groupe": "Fonds", "role": "Fond des champs à remplir." },
+    "ink": { "valeur": "#0d0d0d", "groupe": "Encre", "role": "Texte principal ; où l'on est (onglet, filtre ou pastille sélectionnés)." },
+    "ink-hover": { "valeur": "#2b2b2b", "groupe": "Encre", "role": "Encre sous la souris." },
+    "ink-2": { "valeur": "#3f3f3b", "groupe": "Encre", "role": "Texte secondaire, bouton en ligne." },
+    "ink-3": { "valeur": "#55554f", "groupe": "Encre", "role": "Consigne, mention « facultatif », date." },
+    "line": { "valeur": "#dcdcd7", "groupe": "Filets", "role": "Séparation entre deux lignes ou deux sections." },
+    "line-strong": { "valeur": "#c6c6c0", "groupe": "Filets", "role": "Cadre d'un bouton secondaire ou d'une carte." },
+    "line-hover": { "valeur": "#a3a39c", "groupe": "Filets", "role": "Cadre sous la souris, soulignement d'un bouton en ligne." },
+    "danger": { "valeur": "#b42318", "groupe": "États", "role": "Suppression et erreur : un seul rouge." },
+    "danger-soft": { "valeur": "#fdf0ee", "groupe": "États", "role": "Fond d'une erreur, survol d'un bouton danger." },
+    "ok": { "valeur": "#2f6b4a", "groupe": "États", "role": "Réussite : enregistré, accepté, livré." },
+    "ok-bg": { "valeur": "#e9f2ec", "groupe": "États", "role": "Fond d'un message de réussite." },
+    "warn": { "valeur": "#a8500a", "groupe": "États", "role": "À vérifier : délai, prix changé." },
+    "warn-bg": { "valeur": "#fdf3e2", "groupe": "États", "role": "Fond d'un avertissement." },
+    "info": { "valeur": "#0b5cab", "groupe": "États", "role": "Information neutre." },
+    "info-bg": { "valeur": "#e9f2fc", "groupe": "États", "role": "Fond d'une information." }
+  }
+}

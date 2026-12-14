@@ -1076,3 +1076,13 @@ model BrandRequest {
   @@index([shop, createdAt])
   @@index([userId])
 }
+
+/// Règle du design changée depuis /mark (Cyril, 14/12/2026). La clé suit
+/// app/domain/regles.ts : « jeton:mikado » ou « bouton:principal.survol.fond ».
+/// Une règle absente garde la valeur du code (app/design/*.json).
+model RegleDesign {
+  cle       String   @id
+  valeur    String
+  par       String?
+  updatedAt DateTime @updatedAt
+}

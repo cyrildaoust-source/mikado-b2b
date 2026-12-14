@@ -4109,4 +4109,6 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
     "The attached QR code prefills the transfer: scan it with your banking app. Keep the reference as is, it links your payment to the order.",
+  "Règles du design":
+    "Design rules",
 };

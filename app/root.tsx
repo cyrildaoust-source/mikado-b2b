@@ -31,6 +31,7 @@ import { isStandalone } from "./services/mode.server";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
+import { cssRegles } from "./services/regles.server";
 
 /** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
@@ -51,8 +52,11 @@ const STYLES = {
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
+  const pro = isDemo() || isStandalone();
   return {
-    pro: isDemo() || isStandalone(),
+    pro,
+    // Règles du design changées sur /mark : posées en :root après les feuilles.
+    regles: pro ? await cssRegles() : "",
     lang: await requestLang(request),
     // Mesure de vitesse réelle : sur Vercel seulement (script servi par Vercel).
     insights: process.env.VERCEL === "1",
@@ -119,6 +123,9 @@ export default function App() {
             <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
           ))}
         <Links />
+        {root?.regles ? (
+          <style id="regles-mark" nonce={nonce} dangerouslySetInnerHTML={{ __html: root.regles }} />
+        ) : null}
       </head>
       <body>
         <LangProvider lang={lang}>

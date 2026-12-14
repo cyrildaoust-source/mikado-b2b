@@ -30,6 +30,8 @@
   --mikado-hover: #15336f;
   --mikado-soft: #eef2f9;
   --mikado-ring: rgba(26, 63, 142, 0.18);
+  /* Texte posé sur le bleu Mikado ou sur l'encre (/mark, 14/12/2026). */
+  --sur-accent: #ffffff;
   --primary: var(--mikado);
   --primary-hover: var(--mikado-hover);
   /* L'ancien accent laiton (focus, sélection, glisser-déposer, pastilles
@@ -73,10 +75,10 @@ button,
 .button {
   min-height: var(--control);
   padding: 0 var(--control-pad);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--bouton-secondaire-filet);
   border-radius: var(--pill);
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--bouton-secondaire-fond);
+  color: var(--bouton-secondaire-texte);
   font-size: var(--control-font);
   font-weight: 500;
   box-shadow: none;
@@ -85,9 +87,16 @@ button,
    marquage sous la souris, sinon on ne sait plus ce qu'on a choisi. */
 button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
 .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  border-color: var(--line-hover);
-  background: var(--surface);
-  color: var(--ink);
+  border-color: var(--bouton-secondaire-survol-filet);
+  background: var(--bouton-secondaire-survol-fond);
+  color: var(--bouton-secondaire-survol-texte);
+}
+/* Couleurs des boutons : règles de /mark (app/design/composants.json). */
+button:active:not(:disabled, [aria-pressed="true"], [aria-selected="true"], .primary, .danger, .destructive, .tertiary, .text-button, .link-button),
+.button:active:not(.primary, .danger, .tertiary) {
+  border-color: var(--bouton-secondaire-appuye-filet);
+  background: var(--bouton-secondaire-appuye-fond);
+  color: var(--bouton-secondaire-appuye-texte);
 }
 
 /* Action principale : une seule couleur, le bleu Mikado, partout. */
@@ -97,9 +106,9 @@ a.button.primary,
 .pro-nav .pro-new-quote button,
 button.primary.pdf-action,
 button.primary.signup-submit {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #fff;
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
   font-weight: 500;
 }
 button.primary:hover:not(:disabled),
@@ -108,29 +117,62 @@ a.button.primary:hover,
 .pro-nav .pro-new-quote button:hover:not(:disabled),
 button.primary.pdf-action:hover:not(:disabled),
 button.primary.signup-submit:hover:not(:disabled) {
-  border-color: var(--primary-hover);
-  background: var(--primary-hover);
-  color: #fff;
+  border-color: var(--bouton-principal-survol-filet);
+  background: var(--bouton-principal-survol-fond);
+  color: var(--bouton-principal-survol-texte);
+}
+button.primary:active:not(:disabled),
+.button.primary:active,
+a.button.primary:active {
+  border-color: var(--bouton-principal-appuye-filet);
+  background: var(--bouton-principal-appuye-fond);
+  color: var(--bouton-principal-appuye-texte);
 }
 
 /* Action qui supprime : contour rouge, jamais plein. */
 button.danger,
 .button.danger,
 button.destructive {
-  border-color: var(--danger);
-  background: var(--surface);
-  color: var(--danger);
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 button.danger:hover:not(:disabled),
 button.destructive:hover:not(:disabled) {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-  color: var(--danger);
+  border-color: var(--bouton-danger-survol-filet);
+  background: var(--bouton-danger-survol-fond);
+  color: var(--bouton-danger-survol-texte);
+}
+button.danger:active:not(:disabled),
+button.destructive:active:not(:disabled) {
+  border-color: var(--bouton-danger-appuye-filet);
+  background: var(--bouton-danger-appuye-fond);
+  color: var(--bouton-danger-appuye-texte);
+}
+
+/* Action discrète (tertiaire) : ni cadre ni fond, un fond au survol. */
+button.tertiary,
+.button.tertiary {
+  border-color: var(--bouton-tertiaire-filet);
+  background: var(--bouton-tertiaire-fond);
+  color: var(--bouton-tertiaire-texte);
+}
+button.tertiary:hover:not(:disabled),
+.button.tertiary:hover {
+  border-color: var(--bouton-tertiaire-survol-filet);
+  background: var(--bouton-tertiaire-survol-fond);
+  color: var(--bouton-tertiaire-survol-texte);
+}
+button.tertiary:active:not(:disabled),
+.button.tertiary:active {
+  border-color: var(--bouton-tertiaire-appuye-filet);
+  background: var(--bouton-tertiaire-appuye-fond);
+  color: var(--bouton-tertiaire-appuye-texte);
 }
 
 button:disabled,
 .button[aria-disabled="true"] {
-  opacity: 0.45;
+  opacity: var(--bouton-desactive-opacite);
   cursor: not-allowed;
 }
 
@@ -171,26 +213,32 @@ button.link-button {
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: none;
-  color: var(--ink-2);
+  background: var(--bouton-en-ligne-fond);
+  color: var(--bouton-en-ligne-texte);
   font-size: inherit;
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: var(--line-hover);
+  text-decoration-color: var(--bouton-en-ligne-filet);
   text-underline-offset: 3px;
 }
 button.text-button:hover:not(:disabled),
 button.link-button:hover:not(:disabled) {
-  background: none;
-  color: var(--ink);
-  text-decoration-color: currentColor;
+  background: var(--bouton-en-ligne-survol-fond);
+  color: var(--bouton-en-ligne-survol-texte);
+  text-decoration-color: var(--bouton-en-ligne-survol-filet);
+}
+button.text-button:active:not(:disabled),
+button.link-button:active:not(:disabled) {
+  background: var(--bouton-en-ligne-appuye-fond);
+  color: var(--bouton-en-ligne-appuye-texte);
+  text-decoration-color: var(--bouton-en-ligne-appuye-filet);
 }
 
 /* ------------------------------------------------------------------ */
 /* Focus : un seul anneau, bleu                                         */
 /* ------------------------------------------------------------------ */
 :where(button, a, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--mikado);
+  outline: 2px solid var(--bouton-focus);
   outline-offset: 2px;
 }
 

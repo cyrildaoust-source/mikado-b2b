@@ -1,0 +1,53 @@
+/*
+ * Fichier généré par scripts/regles-css.ts depuis app/design/composants.json :
+ * ne pas modifier à la main. Les règles se lisent et se changent sur /mark.
+ */
+:root {
+  --bouton-principal-fond: var(--mikado);
+  --bouton-principal-texte: var(--sur-accent);
+  --bouton-principal-filet: var(--mikado);
+  --bouton-principal-survol-fond: var(--mikado-hover);
+  --bouton-principal-survol-texte: var(--sur-accent);
+  --bouton-principal-survol-filet: var(--mikado-hover);
+  --bouton-principal-appuye-fond: var(--mikado-hover);
+  --bouton-principal-appuye-texte: var(--sur-accent);
+  --bouton-principal-appuye-filet: var(--mikado-hover);
+  --bouton-secondaire-fond: var(--surface);
+  --bouton-secondaire-texte: var(--ink);
+  --bouton-secondaire-filet: var(--line-strong);
+  --bouton-secondaire-survol-fond: var(--surface);
+  --bouton-secondaire-survol-texte: var(--ink);
+  --bouton-secondaire-survol-filet: var(--line-hover);
+  --bouton-secondaire-appuye-fond: var(--ground);
+  --bouton-secondaire-appuye-texte: var(--ink);
+  --bouton-secondaire-appuye-filet: var(--line-hover);
+  --bouton-tertiaire-fond: transparent;
+  --bouton-tertiaire-texte: var(--ink-2);
+  --bouton-tertiaire-filet: transparent;
+  --bouton-tertiaire-survol-fond: var(--ground);
+  --bouton-tertiaire-survol-texte: var(--ink);
+  --bouton-tertiaire-survol-filet: transparent;
+  --bouton-tertiaire-appuye-fond: var(--line);
+  --bouton-tertiaire-appuye-texte: var(--ink);
+  --bouton-tertiaire-appuye-filet: transparent;
+  --bouton-en-ligne-fond: transparent;
+  --bouton-en-ligne-texte: var(--ink-2);
+  --bouton-en-ligne-filet: var(--line-hover);
+  --bouton-en-ligne-survol-fond: transparent;
+  --bouton-en-ligne-survol-texte: var(--ink);
+  --bouton-en-ligne-survol-filet: var(--ink);
+  --bouton-en-ligne-appuye-fond: transparent;
+  --bouton-en-ligne-appuye-texte: var(--ink);
+  --bouton-en-ligne-appuye-filet: var(--ink);
+  --bouton-danger-fond: var(--surface);
+  --bouton-danger-texte: var(--danger);
+  --bouton-danger-filet: var(--danger);
+  --bouton-danger-survol-fond: var(--danger-soft);
+  --bouton-danger-survol-texte: var(--danger);
+  --bouton-danger-survol-filet: var(--danger);
+  --bouton-danger-appuye-fond: var(--danger-soft);
+  --bouton-danger-appuye-texte: var(--danger);
+  --bouton-danger-appuye-filet: var(--danger);
+  --bouton-focus: var(--mikado);
+  --bouton-desactive-opacite: 0.45;
+}
