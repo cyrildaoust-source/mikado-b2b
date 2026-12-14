@@ -44,6 +44,8 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
     vat: firm.vat,
     vatActive: firm.vatActive,
     phone: firm.phone,
+    iban: firm.iban || undefined,
+    bic: firm.bic || undefined,
     termsUrl: firm.salesTermsUrl || undefined,
     legal: legalLines(firm, firm.person),
     logo: logo

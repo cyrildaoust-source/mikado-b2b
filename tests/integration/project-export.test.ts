@@ -16,7 +16,7 @@ const shop = `export-${Date.now()}.local`;
 
 test("export : révisions PDF et données, PDF signé, décisions sans IP", async () => {
   const u = await db.user.create({ data: { email: `ex-${Date.now()}@test.be`, name: "Archi Export", role: "architect" } });
-  await saveFirm(u.id, { name: "Atelier Export", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "" });
+  await saveFirm(u.id, { name: "Atelier Export", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "", iban: "BE68539007547034" });
   let s = emptyQuote();
   s.client = "Client fictif";
   s = { ...s, payment: "full", terms: "Comptant", delivery: "Sous 6 semaines", shipping: { ...s.shipping, address1: "Rue 1", city: "Bruxelles", zip: "1000" } };

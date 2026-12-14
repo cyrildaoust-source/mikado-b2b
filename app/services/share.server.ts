@@ -5,6 +5,7 @@ import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acce
 import { endOfBrusselsDay, quoteSchema, reference, validityFrom } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
+import { officeOwnerId } from "./office.server";
 
 /**
  * Lien en ligne d'un devis. Le jeton (32 octets aléatoires) n'est jamais
@@ -273,12 +274,40 @@ export async function clientSignedPdf(
   if (!accepted) return null;
   const n = number(quote);
   const version = revision.publishedNumber || 1;
+  const signed = await withAcceptance(revision.pdf, {
+    ...accepted,
+    number: n,
+    version,
+    shared: true,
+  });
   return {
-    bytes: Buffer.from(
-      await withAcceptance(revision.pdf, { ...accepted, number: n, version, shared: true }),
-    ),
+    bytes: Buffer.from(await withTerms(signed, quote.id, revision.id)),
     name: `${n}-R${version}-signe.pdf`,
   };
+}
+
+/**
+ * Conditions générales de vente du bureau, figées à la signature, ajoutées à
+ * la fin de l'exemplaire signé. Un PDF illisible n'empêche pas la remise.
+ */
+async function withTerms(signed: Uint8Array, quoteId: number, revisionId: number) {
+  const d = await db.quoteDecision.findFirst({
+    where: { quoteId, revisionId, status: { notIn: ["reopened", "cancelled"] } },
+    orderBy: { acceptedAt: "desc" },
+    select: { termsPdf: true },
+  });
+  if (!d?.termsPdf) return signed;
+  try {
+    const { PDFDocument } = await import("pdf-lib");
+    const doc = await PDFDocument.load(signed);
+    const terms = await PDFDocument.load(d.termsPdf);
+    const pages = await doc.copyPages(terms, terms.getPageIndices());
+    for (const page of pages) doc.addPage(page);
+    return await doc.save();
+  } catch (e) {
+    console.error("Conditions de vente non jointes", e);
+    return signed;
+  }
 }
 
 const acceptanceSelect = {
@@ -328,4 +357,49 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
     seller = null;
   }
   return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer, lang };
+}
+
+/**
+ * CGV en PDF du bureau derrière un lien ouvert : celles figées avec l'accord
+ * s'il y en a un, sinon celles du bureau aujourd'hui.
+ */
+export async function shareTerms(quoteId: number, revisionId: number) {
+  const d = await db.quoteDecision.findFirst({
+    where: { ...current(quoteId, revisionId), termsPdf: { not: null } },
+    orderBy: { acceptedAt: "desc" },
+    select: { termsPdf: true },
+  });
+  if (d?.termsPdf) return d.termsPdf;
+  const office = await quoteOffice(quoteId);
+  if (!office) return null;
+  const f = await db.firmProfile.findUnique({
+    where: { userId: office },
+    select: { salesTermsPdf: true },
+  });
+  return f?.salesTermsPdf ?? null;
+}
+
+/** Comme shareTerms, sans charger le fichier : y en a-t-il ? */
+export async function hasShareTerms(quoteId: number, revisionId: number) {
+  const frozen = await db.quoteDecision.count({
+    where: { ...current(quoteId, revisionId), termsPdf: { not: null } },
+  });
+  if (frozen) return true;
+  const office = await quoteOffice(quoteId);
+  if (!office) return false;
+  const n = await db.firmProfile.count({
+    where: { userId: office, salesTermsPdf: { not: null } },
+  });
+  return n > 0;
+}
+
+const current = (quoteId: number, revisionId: number) => ({
+  quoteId,
+  revisionId,
+  status: { notIn: ["reopened", "cancelled"] },
+});
+
+async function quoteOffice(quoteId: number) {
+  const q = await db.quote.findUnique({ where: { id: quoteId }, select: { ownerId: true } });
+  return q?.ownerId ? officeOwnerId(q.ownerId) : null;
 }

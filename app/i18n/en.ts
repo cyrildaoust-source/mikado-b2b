@@ -2958,8 +2958,8 @@ export const en: Record<string, string> = {
     "BE00 0000 0000 0000",
   "BIC":
     "BIC",
-  "Imprimé en bas de vos propositions s'il est rempli, pour que le client sache où payer.":
-    "Printed at the bottom of your proposals if filled in, so the client knows where to pay.",
+  "Imprimé en bas de vos propositions, pour que le client sache où payer.":
+    "Printed at the bottom of your proposals, so the client knows where to pay.",
   "Enregistrer":
     "Save",
   "Logo":
@@ -3942,8 +3942,8 @@ export const en: Record<string, string> = {
     "Your signature, then {from}'s.",
   "Signé par vous. {from} contresigne pour lancer la commande.":
     "Signed by you. {from} countersigns to place the order.",
-  "Signé par vous et par {from}. La commande est lancée.":
-    "Signed by you and {from}. The order is placed.",
+  "Signé par vous et par {from}. La commande est confirmée.":
+    "Signed by you and {from}. The order is confirmed.",
   "Tapez le début de l'adresse et choisissez-la dans la liste.":
     "Type the start of the address and pick it from the list.",
   "Le livreur vous appelle avant de passer.":
@@ -4061,4 +4061,34 @@ export const en: Record<string, string> = {
     "Awaiting countersignature",
   "Exemple : 0470 12 34 56":
     "Example: 0470 12 34 56",
+  "Virez {amount} ({label}) pour lancer la commande.":
+    "Transfer {amount} ({label}) to start the order.",
+  "Bénéficiaire":
+    "Beneficiary",
+  "Communication":
+    "Reference",
+  "Scannez le QR code avec votre application bancaire : le virement se remplit tout seul.":
+    "Scan the QR code with your banking app: the transfer fills itself in.",
+  "Requis : votre client y verse l'acompte. À la contresignature, il reçoit l'IBAN, une communication structurée et un QR code de virement.":
+    "Required: your client pays the deposit into this account. At countersignature, they receive the IBAN, a structured reference and a transfer QR code.",
+  "Conditions générales de vente":
+    "General terms of sale",
+  "Votre PDF est joint à la fin de chaque proposition signée par vos clients.":
+    "Your PDF is attached at the end of every proposal your clients sign.",
+  "Aucun PDF.":
+    "No PDF.",
+  "Remplacer le PDF":
+    "Replace the PDF",
+  "Choisir un PDF":
+    "Choose a PDF",
+  "Retirer le PDF":
+    "Remove the PDF",
+  "PDF, 3 Mo au plus.":
+    "PDF, 3 MB max.",
+  "Montant à virer":
+    "Amount to transfer",
+  "Pour lancer la commande, virez l'acompte sur le compte de {from} :":
+    "To start the order, transfer the deposit to {from}'s account:",
+  "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
+    "The attached QR code prefills the transfer: scan it with your banking app. Keep the reference as is, it links your payment to the order.",
 };

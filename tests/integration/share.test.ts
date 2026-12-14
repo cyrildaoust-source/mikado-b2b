@@ -132,7 +132,7 @@ test("devis de Mikado Deco : émis au nom de Mikado Deco, sans fiche cabinet", a
 // volontaire.
 async function sharedQuote() {
   const u = await db.user.create({ data: { email: `arch-${Date.now()}-${Math.random()}@test.be`, name: "Archi", role: "architect" } });
-  await saveFirm(u.id, { name: "Atelier Lien", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "" });
+  await saveFirm(u.id, { name: "Atelier Lien", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(), u.id);
   await ready(q.id, 1);
   const { token } = await createShare(shop, q.id, 1, u.id);

@@ -11,6 +11,9 @@ export type Seller = {
    */
   vatActive?: boolean;
   phone?: string;
+  /** Compte qui reçoit les acomptes, figé avec la révision (14/12/2026). */
+  iban?: string;
+  bic?: string;
   /** Lien vers les conditions de vente du cabinet, figé avec la révision. */
   termsUrl?: string;
   /**

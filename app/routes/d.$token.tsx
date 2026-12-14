@@ -12,8 +12,10 @@ import {
 import { OrderAddressError } from "../domain/order-address";
 import { ClientProposal } from "../components/ClientProposal";
 import { keepFormOnNetworkError } from "../lib/offline";
-import { resolveShare } from "../services/share.server";
+import { hasShareTerms, resolveShare } from "../services/share.server";
 import { askForNewLink } from "../services/share-mail.server";
+import { transferFor, transferQrSvg } from "../services/payment-transfer.server";
+import { formatIban } from "../domain/firm-legal";
 import { countsAsOpening } from "../services/share-views.server";
 import { decisionForShare } from "../services/decision.server";
 import {
@@ -129,12 +131,34 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       // par l'architecte : retirées ici, pas seulement dans le navigateur.
       quote: clientQuote(clientView(share.state)),
       pdfHref: `/d/${String(params.token)}/pdf`,
+      // CGV en PDF du bureau, jointes à l'exemplaire signé (14/12/2026).
+      termsHref:
+        share.seller?.kind === "firm" &&
+        (await hasShareTerms(share.quoteId, share.revisionId))
+          ? `/d/${String(params.token)}/conditions`
+          : null,
       decision,
       feedback,
       // Constat 23 : adresse masquée où partira le code de signature.
       confirmTo: confirmTarget(share.state.email),
       // Code déjà envoyé et encore valable : la carte attend le code (14/12/2026).
       pending: decision ? null : await pendingCode(share.shareId),
+      // Commande confirmée : virement de l'acompte avec QR code (14/12/2026).
+      transfer: await (async () => {
+        if (!decision?.confirmedAt) return null;
+        const t = transferFor(decision, share.state, share.seller);
+        return t
+          ? {
+              name: t.name,
+              iban: formatIban(t.iban),
+              bic: t.bic || "",
+              amount: t.amount,
+              label: t.label,
+              reference: t.reference,
+              qr: await transferQrSvg(t),
+            }
+          : null;
+      })(),
       delivery,
     },
     { headers: PRIVATE },
@@ -310,6 +334,7 @@ export default function SharedQuote() {
         issuedAt={d.issuedAt}
         expiresAt={d.expiresAt}
         pdfHref={d.pdfHref}
+        termsHref={d.termsHref}
         decision={d.decision}
         missing={d.quote.missing}
         needsAddress={d.quote.needsAddress}
@@ -320,6 +345,7 @@ export default function SharedQuote() {
         confirmTo={d.confirmTo}
         estimate={d.delivery}
         pending={result && result.ok && "pending" in result ? result.pending : d.pending}
+        transfer={d.transfer}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />

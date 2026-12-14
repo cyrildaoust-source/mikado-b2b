@@ -1635,3 +1635,7 @@ p.payment-between {
   color: inherit;
   font-weight: 600;
 }
+/* « Conditions générales de vente » : l'allure de la carte « Alerte de marge ». */
+.cabinet-page > .cabinet-terms .cabinet-logo-actions {
+  margin-top: 4px;
+}

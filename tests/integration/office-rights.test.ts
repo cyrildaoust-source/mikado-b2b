@@ -29,7 +29,7 @@ function state() {
 
 test("junior limité : prépare, mais ni lien client ni commande ; reprise par un autre membre", async () => {
   const owner = await db.user.create({ data: { email: mail(), name: "Rita Bureau", role: "architect" } });
-  await saveFirm(owner.id, { name: "Atelier Droits", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "" });
+  await saveFirm(owner.id, { name: "Atelier Droits", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const junior = await db.user.create({ data: { email: mail(), name: "Jules Junior", role: "architect", officeId: owner.id, passwordHash: await hashPassword("x-mot-de-passe-1") } });
   await setColleagueCommit(owner.id, junior.id, false);
 

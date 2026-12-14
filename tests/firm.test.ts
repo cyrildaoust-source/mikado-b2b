@@ -20,7 +20,7 @@ test("fiche cabinet : TVA normalisée, e-mail vide admis", () => {
 });
 
 test("fiche cabinet : champs requis pour une proposition", () => {
-  const full = { name: "n", address: "a", vat: "v", legalForm: "SRL", rpm: "Bruxelles" };
+  const full = { name: "n", address: "a", vat: "v", legalForm: "SRL", rpm: "Bruxelles", iban: "BE68539007547034" };
   assert.deepEqual(firmMissing({ ...full, name: "", vat: "" }), [
     "le nom du bureau",
     "le numéro d'entreprise",
@@ -31,8 +31,12 @@ test("fiche cabinet : champs requis pour une proposition", () => {
   ]);
   // Le tribunal du RPM n'est plus demandé (Cyril, 05/12/2026).
   assert.deepEqual(firmMissing({ ...full, rpm: "" }), []);
-  // Un indépendant n'a pas de RPM ; l'IBAN n'est jamais requis.
+  // Un indépendant n'a pas de RPM.
   assert.deepEqual(firmMissing({ ...full, legalForm: "PP", rpm: "" }), []);
+  // L'IBAN reçoit l'acompte du client : requis depuis le 14/12/2026.
+  assert.deepEqual(firmMissing({ ...full, iban: "" }), [
+    "l'IBAN du compte qui reçoit les acomptes",
+  ]);
 });
 
 test("mentions légales : nom avec la forme, RPM, IBAN et Ordre", () => {
@@ -75,12 +79,12 @@ test("retour vers le devis après « Mon bureau » : seulement un chemin de devi
     assert.equal(quoteReturn(bad), null);
   assert.deepEqual(
     firmMissingFields({ name: "A", address: "", vat: "", legalForm: "SRL", rpm: "Bruxelles" }),
-    ["vat", "street"],
+    ["vat", "street", "iban"],
   );
 });
 
 test("indépendant : son nom tient lieu de nom de bureau (Cyril, 05/12/2026)", () => {
-  const pp = { name: "", address: "a", vat: "v", legalForm: "PP", person: "Jeanne Dupont" };
+  const pp = { name: "", address: "a", vat: "v", legalForm: "PP", person: "Jeanne Dupont", iban: "BE68539007547034" };
   assert.deepEqual(firmMissing(pp), []);
   assert.deepEqual(firmMissing({ ...pp, person: "" }), ["le nom du bureau"]);
   assert.deepEqual(firmMissing({ ...pp, legalForm: "SRL" }), ["le nom du bureau"]);

@@ -206,6 +206,7 @@ export function ClientProposal({
   issuedAt,
   expiresAt,
   pdfHref,
+  termsHref = null,
   decision = null,
   error,
   feedback = null,
@@ -215,6 +216,7 @@ export function ClientProposal({
   errorField,
   confirmTo = null,
   pending = null,
+  transfer = null,
   estimate = null,
 }: {
   /** Livraison estimée, calculée par le serveur sur les produits retenus. */
@@ -223,6 +225,16 @@ export function ClientProposal({
   confirmTo?: string | null;
   /** Lien de confirmation envoyé : l'accord attend le clic du client. */
   pending?: { sentTo: string; expiresAt: string } | null;
+  /** Commande confirmée : virement de l'acompte au bureau (14/12/2026). */
+  transfer?: {
+    name: string;
+    iban: string;
+    bic: string;
+    amount: number;
+    label: string;
+    reference: string;
+    qr: string;
+  } | null;
   /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
   missing?: string[];
   /** Adresse de livraison absente du devis : demandée avec l'accord (13/12/2026). */
@@ -248,6 +260,8 @@ export function ClientProposal({
   issuedAt: string | null;
   expiresAt: string;
   pdfHref: string;
+  /** CGV en PDF du bureau, servies par le lien. */
+  termsHref?: string | null;
 }) {
   const { t, tx, money, stamp, longDate, list } = useT();
   const [picked, setChoices] = useState<Choices>(() => initialChoices(state));
@@ -373,7 +387,34 @@ export function ClientProposal({
             >
               {/* Après la signature, l'essentiel seulement (Cyril, 14/12/2026) :
                   la prochaine étape, le reçu, et le détail sur demande. */}
-              {firstPayment && (
+              {transfer ? (
+                <div className="sign-pay">
+                  <div className="sign-pay-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: transfer.qr }} />
+                  <div>
+                    <p className="sign-pay-title">
+                      {t("Virez {amount} ({label}) pour lancer la commande.", {
+                        amount: money(transfer.amount),
+                        label: transfer.label.toLowerCase(),
+                      })}
+                    </p>
+                    <dl className="sign-pay-rows">
+                      <dt>{t("Bénéficiaire")}</dt>
+                      <dd>{transfer.name}</dd>
+                      <dt>{t("IBAN")}</dt>
+                      <dd>{transfer.iban}</dd>
+                      {transfer.bic && (
+                        <>
+                          <dt>{t("BIC")}</dt>
+                          <dd>{transfer.bic}</dd>
+                        </>
+                      )}
+                      <dt>{t("Communication")}</dt>
+                      <dd>{transfer.reference}</dd>
+                    </dl>
+                    <p className="sign-pay-note">{t("Scannez le QR code avec votre application bancaire : le virement se remplit tout seul.")}</p>
+                  </div>
+                </div>
+              ) : firstPayment && (
                 <p className="sign-next">
                   {t("Prochaine étape : {step}, {amount}.", {
                     step: firstPayment.label.toLowerCase(),
@@ -925,11 +966,11 @@ export function ClientProposal({
                 {/* Textes juridiques validés par Cyril le 12/12/2026 : le
                     client d'un bureau accepte les conditions du bureau. */}
                 {seller?.kind === "firm" ? (
-                  seller.termsUrl ? (
+                  termsHref || seller.termsUrl ? (
                     tx("J'accepte les {link} de {from}.", {
                       from,
                       link: (
-                        <a href={seller.termsUrl} target="_blank" rel="noopener noreferrer">
+                        <a href={termsHref || seller.termsUrl} target="_blank" rel="noopener noreferrer">
                           {t("conditions de vente")}
                         </a>
                       ),

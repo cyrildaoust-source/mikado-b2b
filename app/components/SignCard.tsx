@@ -86,7 +86,7 @@ export function SignCard({
             ? t("Votre signature, puis celle de {from}.", { from })
             : !sellerSigned
               ? t("Signé par vous. {from} contresigne pour lancer la commande ; vous recevrez un e-mail à ce moment-là.", { from })
-              : t("Signé par vous et par {from}. La commande est lancée.", { from })}
+              : t("Signé par vous et par {from}. La commande est confirmée.", { from })}
         </p>
         {children && <div className="sign-action">{children}</div>}
       </div>

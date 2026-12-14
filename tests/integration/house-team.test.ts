@@ -33,7 +33,7 @@ async function account(house: boolean, name: string) {
   const u = await db.user.create({
     data: { email: `h-${Date.now()}-${Math.random()}@test.be`, name, role: "architect", house },
   });
-  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "" });
+  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   return u;
 }
 

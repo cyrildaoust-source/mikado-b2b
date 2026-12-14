@@ -79,6 +79,8 @@ export const firmSchema = z
 export type FirmInput = z.infer<typeof firmSchema>;
 export type Firm = FirmInput & {
   hasLogo: boolean;
+  /** Nom du PDF des conditions de vente, vide s'il n'y en a pas. */
+  salesTermsPdfName?: string;
   /** Faux quand le numéro d'entreprise n'a pas de TVA active (indépendant en franchise). */
   vatActive: boolean;
   version: number;
@@ -130,6 +132,7 @@ function readFirm(ownerId: number) {
       salesTermsUrl: true,
       vatActive: true,
       logoMime: true,
+      salesTermsPdfName: true,
       updatedAt: true,
     },
   });
@@ -161,6 +164,7 @@ export async function getFirm(userId: number): Promise<Firm> {
 }
 
 type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm"> & {
+  iban?: string;
   rpm?: string;
   person?: string;
 };
@@ -169,7 +173,8 @@ type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm"> & {
  * Champs requis pour qu'une proposition porte le nom du bureau (Cyril,
  * 02/12/2026) : nom, adresse, numéro d'entreprise et forme juridique. Le
  * tribunal du RPM n'est plus demandé (Cyril, 05/12/2026) ; une valeur déjà
- * saisie reste imprimée. L'IBAN et le reste sont facultatifs. Un indépendant
+ * saisie reste imprimée. L'IBAN est requis depuis le 14/12/2026 : le client y
+ * verse l'acompte (virement avec QR code). Le reste est facultatif. Un indépendant
  * n'a pas besoin d'un nom de bureau : son propre nom en tient lieu (Cyril,
  * 05/12/2026).
  */
@@ -180,6 +185,8 @@ function missingChecks(f: Required) {
     ["legalForm", "la forme juridique", !f.legalForm],
     ["vat", "le numéro d'entreprise", !f.vat],
     ["address", "l'adresse", !f.address],
+    // Le client verse l'acompte sur ce compte (Cyril, 14/12/2026).
+    ["iban", "l'IBAN du compte qui reçoit les acomptes", !f.iban?.trim()],
   ] as const;
 }
 
@@ -318,6 +325,48 @@ export async function saveLogo(userId: number, file: File | null) {
     create: { userId, logo, logoMime },
     update: { logo, logoMime },
   });
+}
+
+export const TERMS_PDF_MAX = 3_000_000;
+
+/**
+ * Conditions générales de vente du bureau en PDF (Cyril, 14/12/2026). Le
+ * contenu doit être un PDF qui s'ouvre ; null retire le fichier.
+ */
+export async function saveTermsPdf(userId: number, file: File | null) {
+  userId = await officeOwnerId(userId);
+  if (!file) {
+    await db.firmProfile.updateMany({
+      where: { userId },
+      data: { salesTermsPdf: null, salesTermsPdfName: "" },
+    });
+    return;
+  }
+  if (file.size > TERMS_PDF_MAX) throw Error("Conditions de vente : 3 Mo au plus.");
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-")
+    throw Error("Conditions de vente en PDF.");
+  try {
+    const { PDFDocument } = await import("pdf-lib");
+    await PDFDocument.load(bytes, { ignoreEncryption: false });
+  } catch {
+    throw Error("Ce PDF ne s'ouvre pas : enregistrez-le à nouveau en PDF, sans mot de passe.");
+  }
+  const name = (file.name || "conditions-de-vente.pdf").replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 120);
+  await db.firmProfile.upsert({
+    where: { userId },
+    create: { userId, salesTermsPdf: bytes, salesTermsPdfName: name },
+    update: { salesTermsPdf: bytes, salesTermsPdfName: name },
+  });
+}
+
+/** PDF des conditions de vente du bureau, s'il y en a un. */
+export async function getTermsPdf(userId: number) {
+  const f = await db.firmProfile.findUnique({
+    where: { userId: await officeOwnerId(userId) },
+    select: { salesTermsPdf: true, salesTermsPdfName: true },
+  });
+  return f?.salesTermsPdf ? { data: f.salesTermsPdf, name: f.salesTermsPdfName } : null;
 }
 
 export function sniffImage(b: Uint8Array): string | null {
