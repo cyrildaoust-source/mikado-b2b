@@ -192,11 +192,14 @@ export function BrandControls({
           {hidden}
           <input type="hidden" name="step" value="ordered" />
           <input type="hidden" name="done" value="1" />
-          <label>
-            Référence chez la marque
-            <input name="reference" placeholder="Facultatif, ex. PO-1234" maxLength={120} />
-          </label>
-          <button className="primary">Commandé</button>
+          <input
+            name="reference"
+            aria-label="N° de commande chez la marque (facultatif)"
+            placeholder="Réf. marque (facultatif)"
+            title="N° de commande chez la marque, ex. PO-1234"
+            maxLength={120}
+          />
+          <button className="primary">Marquer commandé</button>
         </f.Form>
       )}
       {step === "ordered" && (
@@ -209,7 +212,7 @@ export function BrandControls({
               Commandé le {orderDay(b.orderedAt!)}
               {b.reference && <small>réf. {b.reference}</small>}
             </span>
-            <button className="primary">Arrivé chez Mikado</button>
+            <button className="primary">Marquer arrivé</button>
           </f.Form>
           <ScheduleForm quoteId={quoteId} brand={b} onCancel={undo} />
         </>

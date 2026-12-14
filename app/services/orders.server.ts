@@ -3,6 +3,7 @@ import { ownerWhere, type OwnerScope } from "./context.server";
 import db from "../db.server";
 import {
   accessLines,
+  totals,
   quoteSchema,
   type Line,
   type QuoteState,
@@ -50,6 +51,8 @@ export type ProjectOrders = {
   access: string[];
   brands: BrandOrderView[];
   progress: ReturnType<typeof projectProgress>;
+  /** Total HTVA de la version retenue (centimes), pour le tri par montant. */
+  net: number;
 };
 
 /** Marques des lignes enregistrées avant que le devis ne garde la marque. */
@@ -142,7 +145,7 @@ async function finish(
     const base = parse(d ? d.revision.state : q.state);
     if (!base) return [];
     const state = d ? applyChoices(base, JSON.parse(d.choices)) : base;
-    return [{ q, d, lines: goods(state), access: accessLines(state.access) }];
+    return [{ q, d, lines: goods(state), access: accessLines(state.access), net: totals(state).total }];
   });
   let shopifyError = false;
   let map = new Map<string, string>();
@@ -161,7 +164,7 @@ async function finish(
   }
   const vendorOf = (l: Line) =>
     l.vendor || (l.variantId ? map.get(l.variantId) : undefined);
-  const projects = parsed.map(({ q, d, lines, access }): ProjectOrders => {
+  const projects = parsed.map(({ q, d, lines, access, net }): ProjectOrders => {
     const grouped = linesByBrand(lines, vendorOf);
     const saved = new Map(q.brandOrders.map((b) => [b.vendor, b]));
     // Une marque cochée puis retirée du devis reste visible : la commande existe.
@@ -198,6 +201,7 @@ async function finish(
       access,
       brands,
       progress: projectProgress(brands, q.deliveredAt),
+      net,
     };
   });
   return {
