@@ -91,7 +91,7 @@ import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
-import { fieldOf } from "../domain/fields";
+import { z } from "zod";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -524,6 +524,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
  * dans le nom d'une pièce). La clé ne change donc que si le devis change
  * ailleurs : reprise d'une sauvegarde, photos ajoutées, autre onglet.
  */
+/** Réponse d'un enregistrement : la version écrite. */
+const savedVersion = z.object({ version: z.number() });
+
 function useEditorKey(q: { id: number; version: number; state: string }) {
   const sent = useRef(new Set<string>()),
     // Versions écrites par nos propres enregistrements. Le serveur retouche
@@ -536,8 +539,8 @@ function useEditorKey(q: { id: number; version: number; state: string }) {
   for (const f of useFetchers()) {
     if (f.formData?.get("intent") === "save")
       sent.current.add(String(f.formData.get("state")));
-    const v = fieldOf(f.data, "version");
-    if (typeof v === "number") ownVersions.current.add(v);
+    const saved = savedVersion.safeParse(f.data);
+    if (saved.success) ownVersions.current.add(saved.data.version);
   }
   if (seen.current.id !== q.id || seen.current.version !== q.version) {
     const own =

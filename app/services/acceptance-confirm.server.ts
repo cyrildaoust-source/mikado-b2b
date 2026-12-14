@@ -1,3 +1,4 @@
+import type { FormFields } from "../domain/form-value";
 import { randomBytes, randomInt } from "node:crypto";
 import { orderAddressFields } from "../domain/order-address";
 import db from "../db.server";
@@ -52,7 +53,7 @@ export function confirmTarget(email: string) {
  */
 export async function requestAcceptance(
   token: string,
-  raw: Record<string, unknown>,
+  raw: FormFields,
   meta: { ip?: string; agent?: string } = {},
   now = new Date(),
 ) {

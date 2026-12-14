@@ -19,3 +19,6 @@ export function rawText(v: FormValue | Json): string | null {
 export function lineText(v: FormValue | Json, max: number): string {
   return (rawText(v) ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 }
+
+/** Champs d'un formulaire reçu, ou relus de la charge JSON qui l'a gardé. */
+export type FormFields = Readonly<Record<string, FormValue | Json>>;

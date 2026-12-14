@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { errorText } from "./domain/fields";
+import { errorFields } from "./domain/fields";
 
 // Neon fournit DATABASE_URL ; une autre base Vercel peut ne fournir que POSTGRES_URL.
 process.env.DATABASE_URL ||= process.env.POSTGRES_URL;
@@ -29,12 +29,13 @@ process.env.DATABASE_URL = withWakeTimeout(process.env.DATABASE_URL);
  * Une autre erreur, ou une requête partie puis coupée, remonte telle quelle :
  * une écriture ne se rejoue jamais.
  */
-export function isUnreachable(e: unknown) {
+export function isUnreachable(cause: unknown) {
+  const e = errorFields(cause);
   return (
-    errorText(e, "name") === "PrismaClientInitializationError" ||
-    errorText(e, "code") === "P1001" ||
-    errorText(e, "errorCode") === "P1001" ||
-    /Can't reach database server/i.test(errorText(e, "message"))
+    e.name === "PrismaClientInitializationError" ||
+    e.code === "P1001" ||
+    e.errorCode === "P1001" ||
+    /Can't reach database server/i.test(e.message)
   );
 }
 

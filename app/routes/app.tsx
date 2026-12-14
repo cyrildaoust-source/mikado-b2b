@@ -36,7 +36,10 @@ import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
-import { fieldOf } from "../domain/fields";
+import { z } from "zod";
+/** Page d'éditeur : son `handle` porte `editor: true`. */
+const editorHandle = z.object({ editor: z.boolean().catch(false) }).catch({ editor: false });
+
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -76,9 +79,7 @@ export default function App() {
   useActivity(track);
   // Éditeur (mood board) : la page prend toute la place à côté du menu,
   // sans pied de page.
-  const editor = useMatches().some(
-    (m) => !!fieldOf(m.handle, "editor"),
-  );
+  const editor = useMatches().some((m) => editorHandle.parse(m.handle).editor);
   if (embedded)
     return (
       <AppProvider embedded apiKey={apiKey}>

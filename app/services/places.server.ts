@@ -7,7 +7,6 @@
  */
 import { z } from "zod";
 import { parsePlaceAddress, type PlaceAddress } from "../domain/address";
-import { fieldOf } from "../domain/fields";
 
 const API = "https://places.googleapis.com/v1";
 const REGIONS = ["be", "fr", "lu", "nl", "de"];
@@ -30,6 +29,8 @@ const suggestionsSchema = z.array(
       .optional(),
   }),
 );
+/** Réponse d'« autocomplete » : sans suggestion, Places renvoie un objet vide. */
+const autocompleteSchema = z.object({ suggestions: suggestionsSchema.optional() });
 
 async function call(url: string, init: RequestInit, fieldMask?: string) {
   const headers = new Headers({
@@ -67,8 +68,7 @@ export async function suggestAddresses(
       regionCode: REGIONS.includes(region) ? region : "be",
     }),
   });
-  return suggestionsSchema
-    .parse(fieldOf(data, "suggestions") ?? [])
+  return (autocompleteSchema.parse(data).suggestions ?? [])
     .flatMap((s) => (s.placePrediction?.placeId ? [s.placePrediction] : []))
     .slice(0, 5)
     .map((p) => ({

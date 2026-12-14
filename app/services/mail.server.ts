@@ -1,5 +1,5 @@
 import { APP_NAME } from "../domain/brand";
-import { fieldOf } from "../domain/fields";
+import { z } from "zod";
 
 /**
  * Envoi d'e-mails par Resend (validé par Cyril le 26/11/2026). Sans clé
@@ -68,6 +68,9 @@ export const mailEnabled = () =>
 /** Ce que les journaux disent d'un message : son étiquette, jamais son objet. */
 const label = (mail: Mail) => mail.tag || mail.idempotencyKey || "message sans étiquette";
 
+/** Réponse de Resend : l'identifiant du message accepté, "" s'il manque. */
+const resendReply = z.object({ id: z.string().catch("") }).catch({ id: "" });
+
 export async function sendMail(mail: Mail): Promise<MailResult> {
   const to = mail.to.map((t) => t.trim()).filter(Boolean);
   if (!to.length) return { sent: false as const, reason: "no-recipient" };
@@ -112,8 +115,8 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
     // Constat 91 : envoyé seulement quand Resend l'a accepté ET a rendu son
     // identifiant. Une réponse 200 sans identifiant n'est pas une preuve : le
     // message est retenté, la clé d'idempotence évite un doublon.
-    const id = fieldOf(await r.json().catch(() => null), "id");
-    if (typeof id !== "string" || !id) {
+    const { id } = resendReply.parse(await r.json().catch(() => null));
+    if (!id) {
       console.error(`[mail] Resend sans identifiant : ${label(mail)}`);
       return { sent: false as const, reason: "no-id" };
     }

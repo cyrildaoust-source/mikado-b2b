@@ -1,4 +1,4 @@
-import { errorText } from "../domain/fields";
+import { errorFields } from "../domain/fields";
 
 /**
  * Message d'erreur montré à l'écran (audit du 12/12/2026). Les refus voulus
@@ -23,18 +23,17 @@ const BUG_NAMES = new Set([
 ]);
 
 /** Panne technique, par opposition à un refus rédigé pour l'utilisateur. */
-export function isTechnicalError(e: unknown): boolean {
-  if (!(e instanceof Error)) return true;
-  if (e.name.startsWith("PrismaClient") || BUG_NAMES.has(e.name)) return true;
-  if (/^(P\d{4}|E[A-Z]+)$/.test(errorText(e, "code"))) return true;
-  return /prisma|invocation|database server|ECONN|ETIMEDOUT|\n\s+at /i.test(e.message);
+export function isTechnicalError(cause: unknown): boolean {
+  if (!(cause instanceof Error)) return true;
+  if (cause.name.startsWith("PrismaClient") || BUG_NAMES.has(cause.name)) return true;
+  if (/^(P\d{4}|E[A-Z]+)$/.test(errorFields(cause).code)) return true;
+  return /prisma|invocation|database server|ECONN|ETIMEDOUT|\n\s+at /i.test(cause.message);
 }
 
 /** Texte à montrer ; la panne technique est journalisée sans son contenu. */
-export function publicMessage(e: unknown, where: string, fallback = TECHNICAL_MESSAGE) {
-  if (e instanceof Error && !isTechnicalError(e)) return e.message;
-  const name = errorText(e, "name") || typeof e;
-  const code = errorText(e, "code");
-  console.error(`[${where}] ${name}${code ? ` ${code}` : ""}`);
+export function publicMessage(cause: unknown, where: string, fallback = TECHNICAL_MESSAGE) {
+  if (cause instanceof Error && !isTechnicalError(cause)) return cause.message;
+  const { name, code } = errorFields(cause);
+  console.error(`[${where}] ${name || "valeur levée hors Error"}${code ? ` ${code}` : ""}`);
   return fallback;
 }

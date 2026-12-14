@@ -45,7 +45,7 @@ import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
-import { errorText } from "../domain/fields";
+import { errorFields } from "../domain/fields";
 
 /** Mention « facultatif » à côté d'un libellé. */
 
@@ -219,7 +219,7 @@ export async function action({ request }: ActionFunctionArgs) {
       e instanceof OfficeRefused
         ? e.message
         : e instanceof Error && "issues" in e
-          ? errorText(Array.isArray(e.issues) ? e.issues[0] : undefined, "message") ||
+          ? errorFields(Array.isArray(e.issues) ? e.issues[0] : undefined).message ||
             "Vérifiez les champs, l'e-mail notamment."
           : e instanceof Error
             ? e.message

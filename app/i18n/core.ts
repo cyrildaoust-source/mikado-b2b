@@ -10,12 +10,20 @@
  */
 import { DICTIONARIES } from "./dictionaries";
 import { isOneOf } from "../domain/one-of";
-import { fieldOf } from "../domain/fields";
+import { z } from "zod";
 export { hasDictionary, loadDictionary } from "./dictionaries";
 
 export const LANGS = ["fr", "nl", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = "fr";
+
+const maybeLang = z.enum(LANGS).optional().catch(undefined);
+/**
+ * Langues que porte la donnée d'une page : `lang` (racine, langue du
+ * visiteur) et `docLang` (page qui impose la sienne). Absente ou inconnue :
+ * undefined.
+ */
+export const pageLangs = z.object({ lang: maybeLang, docLang: maybeLang }).catch({});
 
 /** Nom de chaque langue dans sa propre langue, pour le sélecteur. */
 export const LANG_NAMES: Record<Lang, string> = {
@@ -177,10 +185,9 @@ export function langOfMatches(
 ): Lang {
   let lang: Lang = DEFAULT_LANG;
   for (const m of matches ?? []) {
-    const rootLang = fieldOf(m?.data, "lang");
-    const docLang = fieldOf(m?.data, "docLang");
-    if (m?.id === "root" && isLang(rootLang)) lang = rootLang;
-    if (isLang(docLang)) lang = docLang;
+    const { lang: rootLang, docLang } = pageLangs.parse(m?.data);
+    if (m?.id === "root" && rootLang) lang = rootLang;
+    if (docLang) lang = docLang;
   }
   return lang;
 }

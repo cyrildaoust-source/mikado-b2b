@@ -4,7 +4,7 @@ import { TITLE_MAX, displayTitle, updatedLabel } from "../../domain/carnet";
 import type { NotebookCard } from "../../services/carnets.server";
 import { PageArt } from "./PageArt";
 import { useT } from "../../i18n/react";
-import { fieldOf } from "../../domain/fields";
+import { z } from "zod";
 
 export const fileUrl = (notebook: string) => (file: string) => `/app/carnets/${notebook}/fichier/${file}`;
 
@@ -39,6 +39,9 @@ export function CarnetGrid({
 }
 
 /** Délai d'attente d'un second clic sur le nom avant d'ouvrir le carnet. */
+/** Titre que la carte vient d'envoyer au serveur ("" s'il manque). */
+const sentTitle = z.object({ title: z.string().catch("") }).catch({ title: "" });
+
 const DOUBLE_MS = 280;
 /** Appui long sur le nom, au doigt ou au stylet. */
 const LONG_MS = 500;
@@ -65,7 +68,8 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   const done = useRef(false);
 
   // Titre affiché : celui qui part au serveur, puis celui du chargeur.
-  const pending = fetcher.state !== "idle" && fetcher.json ? String(fieldOf(fetcher.json, "title") ?? "") : null;
+  const pending =
+    fetcher.state !== "idle" && fetcher.json ? sentTitle.parse(fetcher.json).title : null;
   const failed = fetcher.state === "idle" && fetcher.data?.error;
   const title = displayTitle(pending ?? n.title, n.createdAt);
 

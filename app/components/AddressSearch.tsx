@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PlaceAddress } from "../domain/address";
-import { errorText } from "../domain/fields";
+import { errorFields } from "../domain/fields";
 import { useT } from "../i18n/react";
 
 type Suggestion = { id: string; main: string; secondary: string };
@@ -89,7 +89,7 @@ export function AddressSearch({
         if (data.enabled !== false && window.matchMedia("(max-width: 700px)").matches)
           input.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       } catch (e) {
-        if (errorText(e, "name") !== "AbortError") setError("Recherche d’adresse indisponible.");
+        if (errorFields(e).name !== "AbortError") setError("Recherche d’adresse indisponible.");
       } finally {
         if (abort.current === ctl) setBusy(false);
       }

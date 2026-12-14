@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { FormFields } from "../app/domain/form-value";
 
 // Adresse de livraison demandée à la commande (Cyril, 13/12/2026).
 
@@ -21,7 +22,7 @@ test("adresse à la commande : chaque champ refusé nomme le champ à corriger",
     countryCode: "BE",
     phone: "0470 12 34 56",
   });
-  const field = (raw: Record<string, unknown>) => {
+  const field = (raw: FormFields) => {
     try {
       readOrderAddress(raw);
       return "";

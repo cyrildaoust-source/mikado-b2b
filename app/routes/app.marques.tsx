@@ -27,7 +27,6 @@ import {
 } from "../domain/brand-page";
 import { ACCESS_NOTE } from "../domain/models3d";
 import { closest, matches } from "../domain/search-fold";
-import { errorText } from "../domain/fields";
 
 export const meta = () => [{ title: pageTitle("Marques") }];
 
@@ -229,8 +228,8 @@ function BrandRequestForm({ initial }: { initial: string }) {
     setSeen(initial);
     if (initial) setBrand(initial);
   }
-  const okText = errorText(f.data, "ok");
-  const errorMsg = errorText(f.data, "error");
+  const okText = f.data && "ok" in f.data ? f.data.ok : "";
+  const errorMsg = f.data && "error" in f.data ? f.data.error : "";
   return (
     <section className="list-card brand-request" id="demander" aria-labelledby="brand-request-title">
       <h2 id="brand-request-title">Une marque vous manque ?</h2>

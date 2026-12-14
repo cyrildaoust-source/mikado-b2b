@@ -11,6 +11,7 @@ import {
 } from "react-router";
 import { OrderAddressError } from "../domain/order-address";
 import { ClientProposal } from "../components/ClientProposal";
+import { z } from "zod";
 import { keepFormOnNetworkError } from "../lib/offline";
 import { hasShareTerms, resolveShare } from "../services/share.server";
 import { askForNewLink } from "../services/share-mail.server";
@@ -34,7 +35,6 @@ import { shareDelivery } from "../services/lead-times.server";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
 import { translate, type Lang } from "../i18n/core";
-import { errorText } from "../domain/fields";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -170,6 +170,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 export const clientAction = (args: ClientActionFunctionArgs) =>
   keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
 
+/** Message d'échec de la demande de nouveau lien, "" s'il manque. */
+const relinkError = z.object({ error: z.string() }).catch({ error: "" });
+
 export async function action({ request, params }: ActionFunctionArgs) {
   // Acceptation envoyée depuis cette page seulement, pas depuis un autre site.
   const origin = request.headers.get("origin");
@@ -276,7 +279,7 @@ export default function SharedQuote() {
               </p>
             ) : (
               <p role="alert" className="error">
-                {t(errorText(result, "error") || "Le message n'a pas pu partir. Réessayez plus tard.")}
+                {t(relinkError.parse(result).error || "Le message n'a pas pu partir. Réessayez plus tard.")}
               </p>
             )
           ) : (

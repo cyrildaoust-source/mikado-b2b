@@ -1,7 +1,8 @@
 import { csvCell } from "./site-sheet";
 import { haySwatch } from "./hay-samples";
 import { isOneOf } from "./one-of";
-import { fieldOf } from "./fields";
+import { lineText, rawText, type FormFields, type FormValue } from "./form-value";
+import { decodeJson, listOf, objectOf, type Json } from "./json-tree";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
  * marque par marque. La liste se remplit depuis le catalogue : pour un tapis
@@ -22,7 +23,7 @@ export const KIND_LABELS: Record<StockKind, string> = {
   autre: "Autre",
 };
 
-export const parseKind = (v: unknown): StockKind =>
+export const parseKind = (v: FormValue | Json): StockKind =>
   isOneOf(STOCK_KINDS, v) ? v : "autre";
 
 /** Marques à remplir d'abord, dans l'ordre de Cyril. */
@@ -38,8 +39,7 @@ export const norm = (s: string) =>
     .trim()
     .toLowerCase();
 
-const clean = (v: unknown, max: number) =>
-  typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+const clean = lineText;
 
 /** Tapis, tissus, rideaux : l'échantillon porte un modèle et une couleur. */
 export const isModelType = (productType: string) =>
@@ -249,7 +249,7 @@ export type StockInput = {
 };
 
 /** Ligne saisie à la main, relue champ par champ ; null sans marque ni finition. */
-export function parseStockInput(form: Record<string, unknown>): StockInput | null {
+export function parseStockInput(form: FormFields): StockInput | null {
   const vendor = clean(form.vendor, 150);
   const finish = clean(form.finish, 200);
   if (!vendor || !finish) return null;
@@ -265,24 +265,21 @@ export function parseStockInput(form: Record<string, unknown>): StockInput | nul
 }
 
 /** Lignes cochées dans la liste d'une marque (JSON « modèle|finition|groupe|type »). */
-export function parseChecked(raw: unknown): Proposal[] {
-  let list: unknown;
-  try {
-    list = typeof raw === "string" ? JSON.parse(raw) : raw;
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(list)) return [];
+export function parseChecked(raw: FormValue): Proposal[] {
+  const json = rawText(raw);
+  const list = json === null ? null : listOf(decodeJson(json));
+  if (!list) return [];
   const seen = new Set<string>();
   const out: Proposal[] = [];
   for (const x of list.slice(0, 3000)) {
-    if (!x || typeof x !== "object") continue;
-    const finish = clean(fieldOf(x, "finish"), 200);
-    const model = clean(fieldOf(x, "model"), 150);
+    const o = objectOf(x);
+    if (!o) continue;
+    const finish = clean(o.finish, 200);
+    const model = clean(o.model, 150);
     const k = stockKey(model, finish);
     if (!finish || seen.has(k)) continue;
     seen.add(k);
-    out.push({ model, finish, group: clean(fieldOf(x, "group"), 120), kind: parseKind(fieldOf(x, "kind")) });
+    out.push({ model, finish, group: clean(o.group, 120), kind: parseKind(o.kind) });
   }
   return out;
 }

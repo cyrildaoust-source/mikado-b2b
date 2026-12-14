@@ -1,4 +1,5 @@
 import { asLang, translator } from "../i18n/core";
+import { rawText, type FormValue } from "../domain/form-value";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
@@ -66,7 +67,7 @@ export async function listVisits(who: { id: number; admin: boolean }) {
 
 export async function requestVisit(
   c: { shop: string; userId: number; owner: OwnerScope },
-  form: { quote: unknown; day: unknown; moment: unknown; people: unknown; note: unknown },
+  form: { quote: FormValue; day: FormValue; moment: FormValue; people: FormValue; note: FormValue },
 ): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
   const day = parseVisitDay(form.day);
   if (!day) return { ok: false, error: "Choisissez un jour à partir de demain, dans les trois mois." };
@@ -78,7 +79,7 @@ export async function requestVisit(
   const quoteId = Number(form.quote);
   const quote = Number.isSafeInteger(quoteId) && quoteId > 0 ? await visitItemsOf(c.shop, quoteId, c.owner) : null;
   const moment = parseMoment(form.moment);
-  const note = typeof form.note === "string" ? form.note.trim().slice(0, 1000) : "";
+  const note = (rawText(form.note) ?? "").trim().slice(0, 1000);
   const visit = await db.showroomVisit.create({
     data: {
       userId: c.userId,
@@ -125,7 +126,7 @@ export async function requestVisit(
 export async function moveVisit(
   id: number,
   to: VisitStatus,
-  form: { time: unknown; answer: unknown },
+  form: { time: FormValue; answer: FormValue },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const v = await db.showroomVisit.findUnique({
     where: { id },
@@ -135,7 +136,7 @@ export async function moveVisit(
   if (!canMoveVisit(v.status, to)) return { ok: false, error: "Cette visite a déjà changé : rechargez la page." };
   const time = to === "confirmed" ? parseTime(form.time) : null;
   if (to === "confirmed" && !time) return { ok: false, error: "Indiquez l'heure du rendez-vous." };
-  const answer = typeof form.answer === "string" ? form.answer.trim().slice(0, 1000) : "";
+  const answer = (rawText(form.answer) ?? "").trim().slice(0, 1000);
   if (to === "declined" && !answer)
     return { ok: false, error: "Proposez un autre jour à l'architecte dans le message." };
   const done = await db.showroomVisit.updateMany({

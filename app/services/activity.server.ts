@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { fieldOf } from "../domain/fields";
+import { decodeJson, listOf, objectOf } from "../domain/json-tree";
 import { lossCounts, lossLabel } from "../domain/loss";
 import type { SessionUser } from "./auth.server";
 import {
@@ -168,16 +168,9 @@ const min = (a: Date | null, b: Date | null | undefined) =>
   !b ? a : !a || b < a ? b : a;
 
 function hasProducts(state: string) {
-  try {
-    const s: unknown = JSON.parse(state);
-    const count = (k: string) => {
-      const v = fieldOf(s, k);
-      return Array.isArray(v) ? v.length : 0;
-    };
-    return count("groups") + count("extras") > 0;
-  } catch {
-    return false;
-  }
+  const s = objectOf(decodeJson(state));
+  const count = (k: string) => listOf(s?.[k])?.length ?? 0;
+  return count("groups") + count("extras") > 0;
 }
 
 type Architect = {

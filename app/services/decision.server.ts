@@ -1,6 +1,8 @@
 import { formatMoney, translate, translator, type Lang } from "../i18n/core";
 import { offerFingerprint } from "../domain/offer-drift";
 import { z } from "zod";
+import type { FormFields } from "../domain/form-value";
+import type { Json } from "../domain/json-tree";
 import type { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { assertFrozenPricesTrusted } from "./price-source.server";
@@ -10,7 +12,7 @@ import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import type { ProDeposit } from "../domain/pro-deposit";
 import { readBilling, type BillingSnapshot } from "../domain/billing";
-import { errorText } from "../domain/fields";
+import { errorFields } from "../domain/fields";
 export { readBilling, type BillingSnapshot };
 import { audit } from "./audit-log.server";
 import db from "../db.server";
@@ -106,7 +108,7 @@ export type AcceptInput = z.infer<typeof acceptSchema> & {
  * Contrôles de l'accord ferme avant toute écriture : lien ouvert, conditions
  * essentielles présentes, formulaire complet, montants calculables.
  */
-export async function checkAcceptance(token: string, raw: Record<string, unknown>) {
+export async function checkAcceptance(token: string, raw: FormFields) {
   const share = await resolveShare(token, false);
   if (share.status !== "open")
     throw Error(
@@ -141,7 +143,7 @@ export async function checkAcceptance(token: string, raw: Record<string, unknown
  */
 export async function acceptProposal(
   token: string,
-  raw: Record<string, unknown>,
+  raw: FormFields,
   meta: { ip?: string; agent?: string; admin?: Admin | null } = {},
 ) {
   const { share, input, f } = await checkAcceptance(token, raw);
@@ -329,23 +331,25 @@ async function directOrderBasis(
   };
 }
 
+const SEAL_KEYS = [
+  "net",
+  "tax",
+  "gross",
+  "merchandisePro",
+  "delivery",
+  "discount",
+  "className",
+  "deposit",
+] as const;
+type SealedOffer = Readonly<Partial<Record<(typeof SEAL_KEYS)[number], Json>>>;
+
 /**
  * Empreinte de l'offre chiffrée montrée à l'architecte (constat 75) : montants
  * pro, livraison, TVA, acompte et statut. Le formulaire la renvoie ; si le
  * serveur recalcule autre chose au clic, rien n'est engagé.
  */
-export function offerSeal(x: Record<string, unknown>) {
-  const keys = [
-    "net",
-    "tax",
-    "gross",
-    "merchandisePro",
-    "delivery",
-    "discount",
-    "className",
-    "deposit",
-  ];
-  const pick = Object.fromEntries(keys.map((k) => [k, x[k] ?? null]));
+export function offerSeal(x: SealedOffer) {
+  const pick = Object.fromEntries(SEAL_KEYS.map((k) => [k, x[k] ?? null]));
   return createHash("sha256")
     .update(JSON.stringify(pick))
     .digest("hex")
@@ -393,7 +397,7 @@ export async function orderDirect(
   quoteId: number,
   version: number,
   actor: Actor,
-  raw: Record<string, unknown>,
+  raw: FormFields,
   meta: { ip?: string; agent?: string; admin?: Admin | null } = {},
 ) {
   if (!actor || actor.role !== "architect")
@@ -663,7 +667,7 @@ export async function signDecision(
   shop: string,
   quoteId: number,
   actor: Actor,
-  raw: Record<string, unknown>,
+  raw: FormFields,
   admin: Admin | null = null,
 ) {
   const input = z
@@ -874,7 +878,7 @@ export async function markInvoiced(
     )
     .catch((e) => {
       // Deux saisies du même numéro au même moment : l'index unique tranche.
-      if (errorText(e, "code") === "P2002")
+      if (errorFields(e).code === "P2002")
         throw Error(`La facture ${number} est déjà reliée à un autre devis.`);
       throw e;
     });

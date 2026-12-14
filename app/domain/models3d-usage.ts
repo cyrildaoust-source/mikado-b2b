@@ -1,5 +1,5 @@
 // Usage des modèles 3D : ouvertures de pCon et demandes de fichiers (Cyril, 14/12/2026).
-import { fieldOf } from "./fields";
+import { decodeJson, objectOf, textOf } from "./json-tree";
 
 
 export type Models3dUsage = {
@@ -30,12 +30,7 @@ export function summarizeModels3dUsage(
     }
     pconOpens++;
     who.add(r.actor);
-    let vendor = "";
-    try {
-      vendor = String(fieldOf(JSON.parse(r.detail), "vendor") ?? "");
-    } catch {
-      vendor = "";
-    }
+    const vendor = textOf(objectOf(decodeJson(r.detail))?.vendor) ?? "";
     if (vendor) byVendor.set(vendor, (byVendor.get(vendor) ?? 0) + 1);
   }
   return {
