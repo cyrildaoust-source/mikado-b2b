@@ -11,8 +11,8 @@ Mikado Deco. Lis cet index avant de piloter l'outil, puis suis la fiche de la fo
 - `verif.sh docteur` répond OK sur les quatre lignes.
 - Variables chargées : `eval "$(.claude/skills/verify-mikado-pro/scripts/verif.sh env)"`.
 - Données de départ (`scripts/demo-donnees-longues.ts`) : architecte
-  `demo-long@local` (Marie-Christine Vandenbroucke-de Wouters d'Oplinter), bureau sans
-  forme juridique ni IBAN et rue sans numéro, devis 1, 2 et 3 en brouillon (le 3 est le
+  `demo-long@local` (Marie-Christine Vandenbroucke-de Wouters d'Oplinter), son bureau,
+  devis 1, 2 et 3 en brouillon (le 3 est le
   plus chargé et le plus récent). Catalogue de démonstration réaliste
   (`APP_DEMO_CATALOGUE=reel`, fiches 201 et suivantes).
 - Ne pilote jamais un serveur que tu n'as pas lancé.

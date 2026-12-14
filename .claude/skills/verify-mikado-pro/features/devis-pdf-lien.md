@@ -24,7 +24,8 @@ Preconditions:
 
 - Banc neuf, `docteur` OK, vue architecte. Devis 2 (deux pièces, prix courts).
 
-- **Fiche du bureau exigée.** Sur `$VERIF_ARCHI/app/quotes/2`, clique
+- **Fiche du bureau exigée.** Avec des données qui n'ont ni forme juridique ni IBAN
+  (avant la PR 251, ou après avoir vidé ces champs dans « Mon bureau »), sur `$VERIF_ARCHI/app/quotes/2`, clique
   `getByRole("button", { name: "Préparer le PDF" })`. L'adresse devient
   `/app/cabinet?retour=/app/quotes/2` et un `status` dit « Il manque la forme juridique
   et l'IBAN… À corriger aussi : l'adresse ».
@@ -32,6 +33,8 @@ Preconditions:
   `getByRole("combobox", { name: "Rue et numéro" }).fill("Avenue du Général de Gaulle 39")`
   puis `Escape` (ferme les suggestions), `getByRole("textbox", { name: "IBAN" }).fill("BE68 5390 0754 7034")`,
   premier `getByRole("button", { name: "Enregistrer" })`. Retour sur `/app/quotes/2`.
+  Avec la PR 251, la fiche de départ est complète : ces deux étapes sautent et le
+  premier clic ouvre la fenêtre ci-dessous.
 - **Version R1.** Clique de nouveau « Préparer le PDF ». Fenêtre
   `getByRole("dialog", { name: "Préparer le PDF" })` avec l'aperçu (article, tableau des
   lignes) ; clique son bouton « Créer la version PDF ». Le statut devient
@@ -48,9 +51,9 @@ Preconditions:
 
 ## Gotchas
 
-- Les données de départ n'ont ni forme juridique, ni IBAN, ni numéro de rue : le premier
-  clic sur « Préparer le PDF » mène toujours à la fiche du bureau. C'est le parcours
-  réel ; ne remplis pas la fiche en base.
+- Sans la PR 251, les données de départ n'ont ni forme juridique, ni IBAN, ni numéro de
+  rue : le premier clic sur « Préparer le PDF » mène à la fiche du bureau. Remplis-la par
+  l'écran, pas en base.
 - Sans date de livraison souhaitée, le client ne peut donner qu'un accord de principe ;
   « Compléter » dans la région du lien ouvre le champ.
 - L'accord ferme demande un code reçu par e-mail. En local aucun e-mail ne part et le
