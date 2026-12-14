@@ -154,7 +154,7 @@ async function sendColleagueInvite(
       t("Choisissez votre mot de passe avec ce lien, valable 7 jours :"),
       link,
       "",
-      t("Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut."),
+      t("Vos devis seront au nom du bureau."),
       "",
       "Mikado Pro",
     ].join("\n"),

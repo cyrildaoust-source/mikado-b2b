@@ -49,7 +49,7 @@ export default function Selection() {
         <div>
           <h1>{t("Ma sélection")}</h1>
           <p className="muted">
-            {t("Les finitions que vous avez mises de côté depuis le catalogue, côte à côte pour les comparer, et d'où demander des échantillons. Gardée sur cet appareil.")}
+            {t("Vos finitions mises de côté, côte à côte. Gardée sur cet appareil.")}
           </p>
         </div>
         <PriceViewMenu />
@@ -74,7 +74,7 @@ export default function Selection() {
             <strong>{t("Votre sélection est vide.")}</strong>
           </p>
           <p className="muted">
-            {tx("Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Vos finitions s'affichent ensuite ici, côte à côte, et vous pouvez en demander des échantillons.", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link> })}
+            {tx("Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ».", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link> })}
           </p>
         </section>
       ) : (
@@ -142,7 +142,7 @@ export default function Selection() {
           >
             <h2 id="samples-title">{t("Demander des échantillons")}</h2>
             <p className="muted">
-              {tx("Cochez « Je veux un échantillon » sur les finitions voulues, puis envoyez la demande. Vous la suivez dans {lien}, et un e-mail vous prévient quand ils sont prêts ou envoyés.", { lien: <Link to="/app/echantillons">{t("Échantillons")}</Link> })}
+              {tx("Cochez « Je veux un échantillon », puis envoyez. Suivi dans {lien}.", { lien: <Link to="/app/echantillons">{t("Échantillons")}</Link> })}
             </p>
             <Form method="post" action="/app/echantillons" className="invoice-form">
               <input type="hidden" name="intent" value="create" />
@@ -204,7 +204,7 @@ export default function Selection() {
               )}
             </Form>
             <p className="muted field-hint" id="samples-date-hint">
-              {t("La date n'est utile que si vous avez une échéance, par exemple un rendez-vous client.")}
+              {t("Seulement si vous avez une échéance.")}
             </p>
           </section>
         </>

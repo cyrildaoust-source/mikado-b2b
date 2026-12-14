@@ -150,7 +150,7 @@ test("code : essais comptés, renvoi, code d'une autre proposition, expiré, nou
   const wrong = codeA === "000000" ? "000001" : "000000";
   for (let i = 1; i < CODE_ATTEMPTS; i++)
     await assert.rejects(() => confirmWithCode(a.token, wrong), /ne correspond pas/);
-  await assert.rejects(() => confirmWithCode(a.token, wrong), /Trop d'essais/);
+  await assert.rejects(() => confirmWithCode(a.token, wrong), /Trop d’essais/);
   await assert.rejects(() => confirmWithCode(a.token, codeA), /expiré/);
 
   await resendCode(a.token);
@@ -168,7 +168,7 @@ test("code : essais comptés, renvoi, code d'une autre proposition, expiré, nou
   const fresh = box.codeOf(box.sent[2]);
   await revokeShares(shop, a.q.id);
   await createShare(shop, a.q.id, 1, a.u.id);
-  await assert.rejects(() => confirmWithCode(a.token, fresh), /plus valable/);
+  await assert.rejects(() => confirmWithCode(a.token, fresh), /Lien périmé/);
   assert.equal(await db.quoteDecision.count({ where: { quoteId: a.q.id } }), 0);
 });
 
@@ -183,7 +183,7 @@ test("constat 23 : quota d'envois, panne d'envoi, proposition sans adresse du cl
 
   const other = await setup();
   setMailTransport(async () => ({ sent: false, reason: "network" }));
-  await assert.rejects(() => requestAcceptance(other.token, form()), /n'a pas pu partir/);
+  await assert.rejects(() => requestAcceptance(other.token, form()), /Envoi impossible/);
   const req = await db.acceptanceRequest.findFirstOrThrow({ where: { quoteId: other.q.id } });
   assert.ok(req.usedAt, "demande close après l'échec");
 

@@ -193,7 +193,7 @@ export function CatalogueBrowser({
     >
       <header className="pane-head">
         <h2>{tt("Catalogue")}</h2>
-        <small>{tt("Glissez un produit dans une pièce, ou utilisez +")}</small>
+        <small>{tt("Glissez ou utilisez +")}</small>
         <PriceViewMenu className="pane-price-view" />
         <button
           type="button"
@@ -237,7 +237,7 @@ export function CatalogueBrowser({
                 {tx("Ajouter dans {gras}", { gras: <strong>{alternative?.name}</strong> })}
               </>
             )}
-            <small>{tt("Ajoutez avec +, ou glissez dans la pièce.")}</small>
+            <small>{tt("+ ou glisser")}</small>
           </p>
           {alternative && (
             <button type="button" className="text-button" onClick={onCancelAlternative}>
@@ -323,8 +323,8 @@ export function CatalogueBrowser({
                 ))}
               {!(pair.product && pair.product.variants > 1) && !family &&
                 (pair.mode === "option"
-                  ? tt("Ajoutez avec + : hors total tant que non coché.")
-                  : tt("Ajoutez avec +, ou glissez sur la ligne."))}
+                  ? tt("Ajoutez avec + ; hors total si non coché.")
+                  : tt("+ ou glisser sur la ligne"))}
             </small>
           </p>
         </div>
@@ -533,8 +533,8 @@ export function CatalogueBrowser({
             <h3>{tt("Aucun produit trouvé")}</h3>
             <p>
               {filtered
-                ? tt("Retirez un filtre ou cherchez un autre mot.")
-                : tt("Le catalogue est vide pour le moment.")}
+                ? tt("Retirez un filtre ou changez de mot.")
+                : tt("Catalogue vide.")}
             </p>
             {filtered && (
               <button type="button" onClick={clear}>

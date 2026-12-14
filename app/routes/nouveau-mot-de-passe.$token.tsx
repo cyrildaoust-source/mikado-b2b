@@ -74,7 +74,7 @@ export default function NouveauMotDePasse() {
               style={{ display: "none" }}
             />
             <label>
-              {t("Nouveau mot de passe (10 caractères au moins)")}
+              {t("Nouveau mot de passe (10 caractères min.)")}
               <PasswordField
                 name="password"
                 autoComplete="new-password"
@@ -105,7 +105,7 @@ export default function NouveauMotDePasse() {
           <>
             <h1>{t("Lien expiré")}</h1>
             <p className="muted">
-              {t("Ce lien a déjà servi ou a dépassé une heure. Demandez-en un nouveau, il arrive en quelques secondes.")}
+              {t("Lien utilisé ou expiré. Demandez-en un nouveau.")}
             </p>
             <a className="button primary" href="/mot-de-passe-oublie">
               {t("Recevoir un nouveau lien")}

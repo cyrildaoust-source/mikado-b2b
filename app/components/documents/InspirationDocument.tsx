@@ -176,7 +176,7 @@ export function InspirationDocument({
               )}
               <small>
                 {t(
-                  "Budget établi d’après le devis {number} ({version}). Seul le devis commercial signé fait foi pour les montants, les finitions et les conditions.",
+                  "Budget d’après le devis {number} ({version}). Seul le devis signé fait foi.",
                   { number, version: versionLabel.toLowerCase() },
                 )}
               </small>

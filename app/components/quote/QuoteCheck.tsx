@@ -181,7 +181,7 @@ export function QuoteCheckDialog({
             </div>
             {!pending && (
               <p className="quote-check-clear" role="status">
-                {t("Tous les articles du devis sont au prix du catalogue.")}
+                {t("Prix à jour.")}
               </p>
             )}
             {changed.length > 0 && (
@@ -226,7 +226,7 @@ export function QuoteCheckDialog({
               <section className="quote-check-group" aria-label={t("Plus au catalogue")}>
                 <h3>{t("Plus au catalogue")}</h3>
                 <p className="muted">
-                  {t("Cette finition ou ce produit a été retiré du catalogue. Le PDF ne pourra pas être préparé tant que l’article reste dans le devis.")}
+                  {t("Retiré du catalogue. Retirez-le du devis pour préparer le PDF.")}
                 </p>
                 <ul>
                   {gone.map((i) => (
@@ -282,8 +282,8 @@ export function QuoteCheckDialog({
           {check && pending > 0 && !locked && (
             <span className="muted">
               {frozen
-                ? t("Appliquer prépare une nouvelle version ; la révision envoyée ne change pas.")
-                : t("Appliquer met le brouillon à jour ; « Annuler » le rétablit.")}
+                ? t("Crée une nouvelle version, l’envoyée ne change pas.")
+                : t("« Annuler » rétablit le brouillon.")}
             </span>
           )}
           <button

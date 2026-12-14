@@ -46,7 +46,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         <div className="ref-hero-share">
           <h2>{t("Votre lien personnel")}</h2>
           <p className="ref-hero-text">
-            {t("Le bureau qui l'ouvre demande son accès. Dès que Mikado Pro l'accepte, il devient votre filleul.")}
+            {t("Le bureau demande son accès. Accepté, il devient votre filleul.")}
           </p>
           <ShareLink link={data.link} first={data.first} />
         </div>
@@ -81,21 +81,21 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           <span className="ref-step-n">1</span>
           <strong>{t("Partagez votre lien")}</strong>
           <span>
-            {t("Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.")}
+            {t("Par e-mail, WhatsApp ou de vive voix.")}
           </span>
         </li>
         <li>
           <span className="ref-step-n">2</span>
           <strong>{t("Le bureau rejoint l'outil")}</strong>
           <span>
-            {t("Il demande son accès, Mikado Pro l'ouvre. Il a ses prix pro dès le premier jour.")}
+            {t("Mikado Pro ouvre son accès, avec ses prix pro.")}
           </span>
         </li>
         <li>
           <span className="ref-step-n">3</span>
           <strong>{tx("Vous touchez {REFERRAL_RATE} %", { REFERRAL_RATE: REFERRAL_RATE })}</strong>
           <span>
-            {tx("Sur la marchandise HTVA de chaque devis qu'il signe pendant {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a payé sa facture.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {tx("Sur la marchandise HTVA de ses devis signés pendant {REFERRAL_MONTHS} mois, acquise à sa facture payée.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </span>
         </li>
       </ol>
@@ -121,7 +121,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
               <strong>{t("Pas encore de filleul.")}</strong>
             </p>
             <p className="muted">
-              {t("Pensez aux bureaux avec qui vous partagez des chantiers : votre lien leur ouvre le catalogue et vos prix pro en deux minutes.")}
+              {t("Pensez aux bureaux avec qui vous partagez des chantiers.")}
             </p>
           </div>
         )}
@@ -139,7 +139,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
             </span>
           </div>
           <p className="muted ref-credit-help">
-            {t("Vos commissions acquises sont déduites automatiquement de votre prochaine facture Mikado Deco, une seule fois. Le crédit encore inutilisé en fin d'année vous est versé.")}
+            {t("Vos commissions acquises sont déduites de votre prochaine facture Mikado Deco. Le reste vous est versé en fin d’année.")}
           </p>
           <CreditLedger
             statements={data.statements}
@@ -210,7 +210,7 @@ export function CreditLedger({
             </strong>
             <span className={m.cancelled ? "ref-st-wait" : "ref-st-done"}>
               {m.detail}
-              {m.cancelled ? t(" · annulé par un avoir, revenu au crédit") : ""}
+              {m.cancelled ? t("· annulé par un avoir") : ""}
             </span>
           </li>
         ))}
@@ -428,7 +428,7 @@ function Simulator() {
           {euros(gain)}
         </p>
         <p className="muted">
-          {tx("de commission sur un an, sans rien changer à votre façon de travailler. Exemple indicatif : {REFERRAL_RATE} % de {v1} de commandes HTVA.", { REFERRAL_RATE: REFERRAL_RATE, v1: euros(n * volume * 100) })}
+          {tx("de commission sur un an. Exemple : {REFERRAL_RATE} % de {v1} HTVA.", { REFERRAL_RATE: REFERRAL_RATE, v1: euros(n * volume * 100) })}
         </p>
       </div>
     </section>

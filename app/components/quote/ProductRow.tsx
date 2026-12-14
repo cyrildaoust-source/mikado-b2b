@@ -104,7 +104,7 @@ export function ProductRow({
             <span className="alternative-caption">
               {i.qty !== base.qty
                 ? (i.qty > 1 ? t("{qty} unités · {v3} HTVA", { qty: i.qty, v3: money(lineTotal(i)) }) : t("{qty} unité · {v3} HTVA", { qty: i.qty, v3: money(lineTotal(i)) }))
-                : t("{v1}{v2} HTVA par rapport au premier choix", { v1: lineTotal(i) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(i) - lineTotal(base)) })}
+                : t("{v1}{v2} HTVA vs premier choix", { v1: lineTotal(i) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(i) - lineTotal(base)) })}
             </span>
           )}
           {option && (

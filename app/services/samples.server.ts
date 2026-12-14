@@ -153,7 +153,7 @@ export async function moveSampleRequest(
           items: r.items.map((i) => `${i.vendor} · ${i.title}${i.finish ? ` - ${i.finish}` : ""}`),
         },
         ...(to !== "cancelled"
-          ? [{ kind: "note" as const, text: t("Merci de les rapporter dans les 30 jours, ou de nous dire si vous les gardez pour le projet.") }]
+          ? [{ kind: "note" as const, text: t("À rapporter sous 30 jours, sauf si vous les gardez pour le projet.") }]
           : []),
         { kind: "button", label: t("Voir mes échantillons"), href: `${appUrl()}/app/echantillons` },
       ],

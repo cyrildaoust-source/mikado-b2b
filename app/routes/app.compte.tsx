@@ -85,7 +85,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
       <h2 id="password-title">{t("Mot de passe")}</h2>
       {changed && !open && (
         <p role="status" className="success">
-          {t("Mot de passe changé. Vos autres appareils sont déconnectés.")}
+          {t("Mot de passe changé. Autres appareils déconnectés.")}
         </p>
       )}
       {open ? (
@@ -109,7 +109,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             />
           </label>
           <label>
-            {t("Nouveau mot de passe (10 caractères au moins)")}
+            {t("Nouveau mot de passe (10 caractères min.)")}
             <PasswordField
               name="password"
               autoComplete="new-password"
@@ -132,7 +132,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             </p>
           )}
           <p className="muted">
-            {t("Vos autres appareils seront déconnectés. Celui-ci reste connecté.")}
+            {t("Vos autres appareils seront déconnectés.")}
           </p>
           <div className="account-password-actions">
             <button className="primary" disabled={busy}>
@@ -179,10 +179,10 @@ export default function Account() {
 
         <section className="account-block account-lang" aria-labelledby="lang-title">
           <h2 id="lang-title">{t("Langue")}</h2>
-          <p>{t("Langue de l'outil et des e-mails que vous recevez de Mikado Pro.")}</p>
+          <p>{t("Langue de l’outil et de vos e-mails.")}</p>
           <LangSwitch full />
           <p className="muted">
-            {t("Vos devis et leur page client se règlent à part, dans la langue de chaque client.")}
+            {t("Chaque devis a la langue de son client.")}
           </p>
         </section>
 
@@ -198,7 +198,7 @@ export default function Account() {
             </div>
             {next ? (
               <p>
-                {tx("Statut {name} ({v1}) dans {v2} de marchandise au prix pro HTVA.", { name: next.name, v1: percent(next.discount), v2: money(d.tier.remaining) })}
+                {tx("Statut {name} ({v1}) dans {v2} HTVA.", { name: next.name, v1: percent(next.discount), v2: money(d.tier.remaining) })}
               </p>
             ) : (
               <p>{t("Vous êtes à la remise la plus haute.")}</p>

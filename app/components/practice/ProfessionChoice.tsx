@@ -89,7 +89,7 @@ export function ProfessionChoice({
           label={t("Précisez votre profession")}
           className="pq-other"
           requis={markRequired}
-          aide={t("Exemple : paysagiste, home stager, scénographe")}
+          aide={t("Ex. paysagiste, home stager")}
           erreur={errors.professionOther}
         >
           <input
@@ -98,8 +98,8 @@ export function ProfessionChoice({
             minLength={2}
             maxLength={80}
             defaultValue={initialOther}
-            data-requis={t("Précisez votre profession, par exemple paysagiste.")}
-            data-format={t("Précisez votre profession en deux lettres au moins.")}
+            data-requis={t("Précisez votre profession.")}
+            data-format={t("Deux lettres au moins.")}
             autoFocus={!initialOther}
           />
         </Champ>

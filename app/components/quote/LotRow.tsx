@@ -110,7 +110,7 @@ export function LotRow({
             <span className="alternative-caption">
               {lot.qty !== base.qty
                 ? (lot.qty > 1 ? t("{qty} lots · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }) : t("{qty} lot · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }))
-                : t("{v1}{v2} HTVA par rapport au premier choix", { v1: lineTotal(lot) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(lot) - lineTotal(base)) })}
+                : t("{v1}{v2} HTVA vs premier choix", { v1: lineTotal(lot) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(lot) - lineTotal(base)) })}
             </span>
           )}
           {onSelect && (

@@ -1,7 +1,7 @@
 import { APP_NAME } from "./brand";
 
 export const SIGNUP_LEAD =
-  "Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la commande et la livraison.";
+  "Vos devis au prix pro. Nous livrons.";
 
 export const PREVIEW_IMAGE = "/apercu-lien.png";
 

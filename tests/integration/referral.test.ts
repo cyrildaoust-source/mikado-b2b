@@ -239,9 +239,9 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     assert.equal(sent.length, 2);
     assert.deepEqual(sent[0].to, [email]);
     assert.match(sent[0].text, /\/invitation\//);
-    assert.match(sent[0].text, /Votre statut de départ : \S+, [\d,]+ % de remise/);
+    assert.match(sent[0].text, /Statut de départ : \S+, [\d,]+ % de remise/);
     assert.match(sent[0].text, /« Votre prix pro HTVA »/);
-    assert.match(sent[0].text, /sur téléphone, ouvrez le menu/);
+    assert.match(sent[0].text, /téléphone : menu/);
     assert.doesNotMatch(sent[0].text, /s'affichent dès votre première connexion/);
     assert.match(sent[1].subject, /Nouveau compte/);
     assert.match(sent[1].text, new RegExp(`compte-${u.id}`));
@@ -281,7 +281,7 @@ test("TVA mal formée refusée ; registre muet ou franchise : accès ouvert tout
     const email = mail();
     await assert.rejects(
       () => createReferralRequest(p, { name: "Max Faux", firm: "Studio F", email, vat: "BE0123456788" }, ""),
-      /numéro de TVA/,
+      /TVA : BE et 10 chiffres/,
     );
     setViesLookupForTests(async () => ({ status: "invalid" }));
     const r = await createReferralRequest(

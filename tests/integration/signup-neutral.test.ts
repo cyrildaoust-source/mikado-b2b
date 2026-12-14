@@ -52,7 +52,7 @@ test("inscription : sans la case des conditions d'utilisation, rien n'est enregi
   });
   const refused = await handleSignup(r, null);
   assert.ok("error" in refused);
-  assert.equal(refused.error, "Cochez la case des conditions d'utilisation pour créer votre accès.");
+  assert.equal(refused.error, "Cochez les conditions d’utilisation.");
   assert.equal(refused.field, "terms");
   assert.equal(refused.values?.firm, "Atelier");
   assert.equal(await db.referralRequest.count({ where: { email } }), 0);
@@ -76,7 +76,7 @@ test("inscription : profession et téléphone exigés (Cyril, 13/12/2026)", asyn
     return { error: r.error, field: r.field };
   };
   assert.deepEqual(await refusal({ phone: "0470000000" }), {
-    error: "Dites-nous quelle est votre profession.",
+    error: "Votre profession ?",
     field: "profession",
   });
   assert.deepEqual(await refusal({ phone: "0470000000", profession: "autre" }), {

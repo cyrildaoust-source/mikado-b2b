@@ -142,8 +142,8 @@ export function ErrorBoundary() {
             <h1>{missing ? t("Page introuvable") : t("Une erreur est survenue")}</h1>
             <p>
               {missing
-                ? t("Cette adresse ne mène à aucune page. Le lien est peut-être incomplet.")
-                : t("Rechargez la page. Si le problème persiste, prévenez Mikado Pro.")}
+                ? t("Le lien est peut-être incomplet.")
+                : t("Rechargez la page, ou prévenez Mikado Pro.")}
             </p>
             <div className="error-actions">
               <a className="button primary" href="/app">

@@ -29,7 +29,7 @@ export function AddressFields({
   const set = (k: keyof QuoteAddress, v: string) => onChange({ ...value, [k]: v });
   return (
     <div className="fields postal-address">
-      <Champ label={t("Entreprise")} facultatif aide={t("Si la livraison se fait au nom d'une société.")}>
+      <Champ label={t("Entreprise")} facultatif aide={t("Pour une société.")}>
         <input
           autoComplete="organization"
           maxLength={150}
@@ -153,7 +153,7 @@ export function ForOrder({
         <span className="muted">
           {complete
             ? t("Adresse de livraison et facturation.")
-            : t("Facultatif pour le devis. L'adresse de livraison est demandée au moment de la commande : votre client la donne en acceptant en ligne, ou vous la saisissez en commandant. Vous pouvez aussi l'ajouter dès maintenant.")}
+            : t("Facultatif. Sinon demandée à la commande.")}
         </span>
       </summary>
       <div className="client-commande-corps">{children}</div>
@@ -204,7 +204,7 @@ export function CustomerCard({
               {s.billingSame
                 ? line(s.shipping)
                   ? t("Identique à la livraison")
-                  : t("Avec l'adresse de livraison, à la commande")
+                  : t("Avec l'adresse de livraison")
                 : line(s.billing) || t("À compléter")}
             </p>
           </div>
@@ -213,8 +213,8 @@ export function CustomerCard({
         <>
           <p className="muted">
             {admin
-              ? t("Choisissez un client Shopify ou saisissez ses coordonnées directement pour ce devis.")
-              : t("Saisissez les coordonnées de votre client pour ce devis.")}
+              ? t("Client Shopify ou saisie directe.")
+              : t("Coordonnées du client.")}
           </p>
           <button type="button" disabled={disabled} onClick={onEdit}>
             {t("Ajouter un nouveau client")}

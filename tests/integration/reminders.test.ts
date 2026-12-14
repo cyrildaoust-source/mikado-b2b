@@ -79,7 +79,7 @@ test("avant l'échéance : un avis la veille, puis le rappel après ; heure d'é
     assert.deepEqual(mine(), [`decision-${d.id}-soon`, `decision-${d.id}-mikado`]);
     await remindOverdue(new Date("2027-03-29T07:00:00Z"));
     assert.equal(mine().length, 2, "aucun doublon");
-    assert.match(sent.find((m) => m.idempotencyKey === `decision-${d.id}-soon`)!.text, /sans lien avec la validité/);
+    assert.match(sent.find((m) => m.idempotencyKey === `decision-${d.id}-soon`)!.text, /À contresigner avant le/);
   } finally {
     setMailTransport(null);
   }

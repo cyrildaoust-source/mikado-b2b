@@ -85,7 +85,7 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
     choices: JSON.stringify({ groups: { g: "b" } }),
   });
   assert.equal(mails.length, 2);
-  assert.match(mails[1].text, /propose ces changements/);
+  assert.match(mails[1].text, /changements proposés par votre client/);
   await db.quoteFeedback.deleteMany({ where: { quoteId: q.id, message: "" } });
   mails.pop();
 

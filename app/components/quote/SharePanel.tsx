@@ -66,24 +66,24 @@ export function SharePanel({
         {live ? (
           <span className="muted">
             {tx("Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}", { publishedNumber: share.publishedNumber, v1: day(share.expiresAt), v2: share.mailedAt ? t("envoyé par e-mail le {v1}", { v1: day(share.mailedAt) }) : share.copiedAt ? t("copié le {v1}", { v1: day(share.copiedAt) }) : t("pas encore envoyé ni copié"), v3: share.views
-              ? t("lien ouvert {views} fois, la dernière le {v2} (lecteur non vérifié)", { views: share.views, v2: day(share.lastViewedAt!) })
+              ? t("ouvert {views} fois, dernière le {v2}", { views: share.views, v2: day(share.lastViewedAt!) })
               : t("pas encore ouvert") })}
           </span>
         ) : replaced ? (
           <span className="muted">
-            {tx("Le lien de R{publishedNumber} est fermé : votre client y lit que la proposition a été remplacée.", { publishedNumber: replaced.publishedNumber })}
+            {tx("Lien de R{publishedNumber} fermé : le client y voit « proposition remplacée ».", { publishedNumber: replaced.publishedNumber })}
           </span>
         ) : share?.expired ? (
           <span className="muted">{t("Le dernier lien a expiré.")}</span>
         ) : (
           <span className="muted">
-            {t("Un lien privé pour votre client, sans compte.")}
+            {t("Lien privé, sans compte.")}
           </span>
         )}
       </div>
       {missing.length > 0 && (
         <p className="notice">
-          {tx("Votre client ne pourra donner qu'un accord de principe : précisez {v1} pour qu'il puisse accepter ferme. {v2}", { v1: liste(missing), v2: onComplete && (
+          {tx("Accord de principe seulement : précisez {v1}. {v2}", { v1: liste(missing), v2: onComplete && (
             <button type="button" className="text-button" onClick={onComplete}>
               {t("Compléter")}
             </button>
@@ -92,17 +92,17 @@ export function SharePanel({
       )}
       {older && (
         <p className="notice">
-          {tx("Le lien montre encore R{publishedNumber}. Créez un nouveau lien pour partager R{publishedNumber1} ; l’ancien cessera de fonctionner.", { publishedNumber: share.publishedNumber, publishedNumber1: publishedNumber })}
+          {tx("Le lien montre encore R{publishedNumber}. Un nouveau lien partage R{publishedNumber1} et ferme l’ancien.", { publishedNumber: share.publishedNumber, publishedNumber1: publishedNumber })}
         </p>
       )}
       {replaced && !url && replaced.publishedNumber !== publishedNumber && (
         <p className="notice">
-          {tx("Créez le lien de R{publishedNumber} et envoyez-le à votre client : il ne peut plus accepter R{publishedNumber1}.", { publishedNumber, publishedNumber1: replaced.publishedNumber })}
+          {tx("Envoyez le lien de R{publishedNumber} : R{publishedNumber1} ne peut plus être acceptée.", { publishedNumber, publishedNumber1: replaced.publishedNumber })}
         </p>
       )}
       {live && !url && !share.copiedAt && !share.mailedAt && !share.views && (
         <p className="notice">
-          {t("Ce lien n’a été ni copié ni ouvert. Il ne peut plus être affiché : si vous ne l’avez pas envoyé, remplacez-le, votre client n’a rien reçu.")}
+          {t("Lien jamais copié ni ouvert. Pas envoyé ? Remplacez-le.")}
         </p>
       )}
       {url && (
@@ -149,11 +149,11 @@ export function SharePanel({
           </button>
           {!clientEmail && (
             <p className="muted">
-              {t("Ajoutez l'e-mail du client dans « Client et conditions » pour l'envoyer d'ici, ou copiez le lien.")}
+              {t("Sans e-mail client, copiez le lien.")}
             </p>
           )}
           <p className="muted">
-            {t("L'e-mail part au nom de votre bureau ; sa réponse arrive chez vous.")}
+            {t("Envoyé au nom de votre bureau, réponse chez vous.")}
           </p>
         </mail.Form>
       )}
@@ -182,12 +182,12 @@ export function SharePanel({
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="replace" value="1" />
           <p className="notice">
-            {tx("{v1}Le remplacer l’arrête aussitôt : il faudra envoyer le nouveau lien à votre client.", { v1: share.views
+            {tx("{v1}Le remplacer le ferme : envoyez ensuite le nouveau.", { v1: share.views
               ? t("Votre client a déjà ouvert ce lien {views} fois. ", { views: share.views })
               : share.mailedAt
                 ? t("Ce lien a été envoyé par e-mail à votre client. ")
                 : share.copiedAt
-                ? t("Ce lien a été copié, il a peut-être été envoyé. ")
+                ? t("Ce lien a été copié.")
                 : "" })}
           </p>
           <div className="share-actions">

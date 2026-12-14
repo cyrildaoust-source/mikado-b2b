@@ -56,7 +56,7 @@ export function DecisionPanel({
             : t("Accepté par {clientName} · {v2} TVAC", { clientName: d.clientName, v2: money(d.gross) })}
         </strong>
         <span className="muted">
-          {d.direct ? t("Commande directe, sans signature du client, le ") : t("Le ")}
+          {d.direct ? t("Commande directe, sans signature client, le") : t("Le ")}
           {when(d.acceptedAt)}
         </span>
       </div>
@@ -98,8 +98,8 @@ export function DecisionPanel({
           </table>
           <p className="muted">
             {drift
-              ? t("Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.")
-              : t("Ce sont les lignes retenues par le client. L’offre initiale du devis, plus bas, reste celle envoyée avant son choix.")}
+              ? t("Les lignes retenues par le client. Vos modifications après l’envoi, plus bas, ne lui sont pas parvenues.")
+              : t("Les lignes retenues par le client. Plus bas, l’offre envoyée avant son choix.")}
           </p>
         </details>
       )}
@@ -118,7 +118,7 @@ export function DecisionPanel({
               {t(" · acompte de {percent} % : {v2} HTVA, soit {v3} TVAC à virer", { percent: signPreview.deposit.percent, v2: money(signPreview.deposit.amount), v3: money(signPreview.net > 0 ? Math.round((signPreview.deposit.amount * signPreview.gross) / signPreview.net * 100) / 100 : signPreview.deposit.amount) })}
             </p>
             <p className="muted">
-              {t("Montant facturé à votre bureau si vous contresignez maintenant. S’il change avant votre clic, la contresignature est refusée.")}
+              {t("Montant facturé à votre bureau à la contresignature.")}
             </p>
           </div>
         )}
@@ -126,8 +126,8 @@ export function DecisionPanel({
         <>
           <p className={d.late ? "notice" : "muted"}>
             {d.late
-              ? t("L’objectif de réponse de 48 h est dépassé depuis le {v1}. La contresignature reste possible ; rien n’est facturé avant.", { v1: when(d.deadline) })
-              : t("Objectif : contresigner avant le {v1} (48 h, rappel interne, sans lien avec la validité du devis). Si une révision est nécessaire, rouvrez le devis : le client recevra une nouvelle proposition.", { v1: when(d.deadline) })}
+              ? t("Objectif de 48 h dépassé depuis le {v1}. Rien n’est facturé avant la contresignature.", { v1: when(d.deadline) })
+              : t("Objectif : contresigner avant le {v1}. Pour réviser, rouvrez le devis.", { v1: when(d.deadline) })}
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">
@@ -192,7 +192,7 @@ export function DecisionPanel({
             </f.Form>
           ) : (
             <p className="muted">
-              {t("En attente de la contresignature de l’architecte.")}
+              {t("Contresignature de l’architecte attendue.")}
             </p>
           )}
         </>
@@ -202,7 +202,7 @@ export function DecisionPanel({
       )}
       {d.status === "signed" && !d.direct && (
         <p className="success">
-          {tx("Contresigné par {architectName} le {v1}. Transmis à Mikado Deco pour facturation.", { architectName: d.architectName, v1: when(d.architectSignedAt!) })}
+          {tx("Contresigné par {architectName} le {v1}, transmis pour facturation.", { architectName: d.architectName, v1: when(d.architectSignedAt!) })}
         </p>
       )}
       {d.status === "invoiced" && (

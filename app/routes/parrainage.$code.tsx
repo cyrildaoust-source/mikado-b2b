@@ -62,7 +62,7 @@ export default function ReferralLanding() {
           <p className="auth-brand">{APP_NAME}</p>
           <h1>{t("Lien de parrainage inconnu")}</h1>
           <p className="muted">
-            {tx("Ce lien ne correspond à aucun parrain actif. Vérifiez-le auprès de la personne qui vous l'a envoyé, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
+            {tx("Lien de parrainage inconnu. Vérifiez-le, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
           </p>
         </div>
       </main>

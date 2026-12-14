@@ -9,7 +9,7 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
   if (result?.ok)
     return (
       <p role="status">
-        {t("Demande envoyée. Nous vous envoyons les fichiers par e-mail.")}
+        {t("Demande envoyée. Fichiers par e-mail.")}
       </p>
     );
   return (
@@ -17,7 +17,7 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
       <input type="hidden" name="intent" value="models3d" />
       {intro && (
         <p>
-          {tx("{vendor} ne publie pas de lien direct vers ses fichiers 3D. Demandez-nous ceux de {title} : nous vous les envoyons.", { vendor, title })}
+          {tx("Fichiers 3D de {title} chez {vendor} : sur demande.", { vendor, title })}
         </p>
       )}
       <fieldset>
@@ -38,8 +38,8 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
           {result.error === "formats"
             ? t("Cochez au moins un format.")
             : result.error === "limit"
-              ? t("Vous avez déjà envoyé vingt demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.")
-              : t("La demande n'est pas partie. Réessayez dans un instant.")}
+              ? t("Vingt demandes aujourd’hui. Urgent ? shop@mikadodeco.be")
+              : t("Échec de l’envoi. Réessayez.")}
         </p>
       )}
       <button type="submit" className="button" disabled={fetcher.state !== "idle"}>
@@ -82,7 +82,7 @@ export function Models3dBlock({ models, title, productId }: { models: Models3d; 
           {models.library.access === "dealer_login" ? (
             <>
               <p>
-                {tx("{vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous le modèle de {title} : nous vous l'envoyons.", { vendor: models.library.vendor, title })}
+                {tx("{vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous {title}.", { vendor: models.library.vendor, title })}
               </p>
               <Models3dRequest vendor={models.library.vendor} title={title} intro={false} />
             </>
@@ -104,7 +104,7 @@ export function Models3dBlock({ models, title, productId }: { models: Models3d; 
             {t("Ouvrir dans pCon")}
           </a>
           <span className="muted">
-            {tx("Catalogue {vendor} dans pCon.catalog : modèles configurables, téléchargeables avec un compte pCon gratuit. Cherchez « {title} ».", { vendor: models.pcon.vendor, title })}
+            {tx("Dans pCon.catalog, compte gratuit : cherchez « {title} » chez {vendor}.", { vendor: models.pcon.vendor, title })}
           </span>
         </p>
       )}
