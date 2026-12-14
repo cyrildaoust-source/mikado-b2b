@@ -98,11 +98,16 @@ export function displayGross(net: number, rate = DISPLAY_VAT) {
  * Prix catalogue (public HTVA) dans la vue choisie. Sans remise connue, la
  * vue pro garde le prix public et le dit.
  */
+/** Prix figé d'une ligne de catalogue, et ses produits de lot. */
+type LockedPrice<L> = { price?: number; priceConfirmed?: boolean; parts?: L[] };
+
+export type ViewedPrice = { cents: number; kind: string; pending?: boolean };
+
 export function viewPrice(
   cents: number,
   view: PriceView,
   pro: ProPricing | null | undefined,
-): { cents: number; kind: string; pending?: boolean } {
+): ViewedPrice {
   if (view === "tvac") return { cents: displayGross(cents), kind: "TVAC" };
   if (view === "pro" && pro) {
     if (pro.discount === null)
@@ -204,7 +209,7 @@ export function lockPrices<
     const catalogue = isCataloguePrice(l);
     // SAFETY: une ligne de devis peut porter des produits de lot, de même forme qu'elle.
     const parts = (l as L & { parts?: (L & { qty: number })[] }).parts;
-    const locked: { price?: number; priceConfirmed?: boolean; parts?: L[] } = {};
+    const locked: LockedPrice<L> = {};
     if (catalogue) {
       locked.price = publicUnitPrice(l);
       locked.priceConfirmed = true;

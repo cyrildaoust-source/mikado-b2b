@@ -12,6 +12,9 @@ const select = { id: true, maker: true, collection: true, colour: true, width: t
 const clean = (s: unknown, max: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** Toute la bibliothèque, sans les photos (servies à part). */
+/** Produit importé, pour le journal : collection et remplacement s'il y en a. */
+type ImportEntry = { product: string; collection?: string; imported: number; replaced?: true };
+
 export async function listLibrary(): Promise<LibraryEntry[]> {
   return db.libraryMaterial.findMany({ select, orderBy: [{ maker: "asc" }, { collection: "asc" }, { colour: "asc" }] });
 }
@@ -344,7 +347,7 @@ export async function importRubelliPage(page: number, dry = false) {
     try {
       const rep = await importRubelliProduct(slug);
       imported += rep.imported;
-      const entry: { product: string; collection?: string; imported: number; replaced?: true } = {
+      const entry: ImportEntry = {
         product: slug,
         collection: "collection" in rep ? rep.collection : undefined,
         imported: rep.imported,

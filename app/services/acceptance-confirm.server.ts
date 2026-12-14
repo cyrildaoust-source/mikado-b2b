@@ -14,7 +14,7 @@ import {
 } from "../domain/acceptance-confirm";
 import { audit } from "./audit-log.server";
 import { checkAcceptance, recordAcceptance } from "./decision.server";
-import { sendMail } from "./mail.server";
+import { sendMail, type Mail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
 import { formatStamp, translate, type Lang } from "../i18n/core";
 import { hashToken, resolveShare } from "./share.server";
@@ -114,7 +114,7 @@ export async function requestAcceptance(
   });
   const from = share.seller?.name || "Mikado Deco";
   const who = `${input.firstName} ${input.lastName}`;
-  const reply: { replyTo?: string } = {};
+  const reply: Partial<Pick<Mail, "replyTo">> = {};
   if (share.seller?.email) reply.replyTo = share.seller.email;
   const res = await sendMail({
     to: [email],

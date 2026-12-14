@@ -297,6 +297,8 @@ export const quoteSchema = z
 
 export type QuoteState = z.infer<typeof quoteSchema>;
 export type Line = z.infer<typeof lineSchema>;
+/** Produits d'un lot, posés seulement quand la ligne en a. */
+export type LotParts<L> = { parts?: L[] };
 type PricedLine = Pick<
   Line,
   | "price"
@@ -453,7 +455,7 @@ export function franchiseView(s: QuoteState): QuoteState {
     const parts = l.parts?.map(conv);
     const rate = l.taxable && l.vatRate !== null ? l.vatRate : 0;
     const unit = grossUnit(l) ?? Math.round(l.price * (1 + rate / 100));
-    const lot: { parts?: typeof parts } = {};
+    const lot: LotParts<NonNullable<typeof parts>[number]> = {};
     if (parts) lot.parts = parts;
     return {
       ...l,

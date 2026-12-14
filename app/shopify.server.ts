@@ -7,7 +7,9 @@ import {
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
 
-const customDomain: { customShopDomains?: string[] } = {};
+/** Domaine de boutique propre, posé seulement s'il est configuré. */
+type CustomDomain = { customShopDomains?: string[] };
+const customDomain: CustomDomain = {};
 if (process.env.SHOP_CUSTOM_DOMAIN)
   customDomain.customShopDomains = [process.env.SHOP_CUSTOM_DOMAIN];
 

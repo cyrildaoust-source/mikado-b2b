@@ -37,6 +37,9 @@ const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Réponse d'image servie au navigateur de rendu à la place du CDN (essais hors réseau). */
+/** Document à rendre : sa page HTML et les réglages du PDF. */
+type RenderBody = { html: string; pdf: Parameters<import("playwright").Page["pdf"]>[0] };
+
 export type Fulfill = (url: string) => Promise<{ body: Buffer; contentType: string } | null>;
 
 export type DocumentSource = {
@@ -199,7 +202,7 @@ export async function renderDocument(
         pdf: { format: "A4", landscape, margin: { top: "0", right: "0", bottom: "0", left: "0" } },
       }
     : null;
-  let body: { html: string; pdf: Parameters<import("playwright").Page["pdf"]>[0] };
+  let body: RenderBody;
   if (kind === "commercial") {
     body = {
       html: html(

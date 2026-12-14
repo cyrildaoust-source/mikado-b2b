@@ -1,4 +1,4 @@
-import { cents, type QuoteState } from "../domain/quote";
+import { cents, type LotParts, type QuoteState } from "../domain/quote";
 import { demoProducts } from "./catalog.server";
 import { gql, shopInfo, type Admin } from "./shopify-api.server";
 import { catalogueKeys, type Snapshot } from "../domain/quote-check";
@@ -99,7 +99,7 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
   const fix = <L extends AnyLine>(l: L): L => {
     const k = catalogueKey(l, demo);
     const t = k ? trusted.get(k) : undefined;
-    const lot: { parts?: AnyLine[] } = {};
+    const lot: LotParts<AnyLine> = {};
     if (l.parts?.length) lot.parts = l.parts.map(fix);
     return {
       ...l,

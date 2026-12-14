@@ -68,6 +68,17 @@ export const mailEnabled = () =>
 /** Ce que les journaux disent d'un message : son étiquette, jamais son objet. */
 const label = (mail: Mail) => mail.tag || mail.idempotencyKey || "message sans étiquette";
 
+/** Corps envoyé à Resend. */
+type ResendPayload = {
+  from: string;
+  to: string[];
+  subject: string;
+  text: string;
+  html?: string;
+  reply_to?: string;
+  attachments?: { filename: string; content: string }[];
+};
+
 /** Réponse de Resend : l'identifiant du message accepté, "" s'il manque. */
 const resendReply = z.object({ id: z.string().catch("") }).catch({ id: "" });
 
@@ -86,15 +97,7 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
       "Content-Type": "application/json",
     });
     if (mail.idempotencyKey) headers.set("Idempotency-Key", mail.idempotencyKey);
-    const payload: {
-      from: string;
-      to: string[];
-      subject: string;
-      text: string;
-      html?: string;
-      reply_to?: string;
-      attachments?: { filename: string; content: string }[];
-    } = { from: fromHeader(mail.fromName), to, subject: mail.subject, text: mail.text };
+    const payload: ResendPayload = { from: fromHeader(mail.fromName), to, subject: mail.subject, text: mail.text };
     if (mail.html) payload.html = mail.html;
     if (mail.replyTo) payload.reply_to = mail.replyTo;
     if (mail.attachments?.length)

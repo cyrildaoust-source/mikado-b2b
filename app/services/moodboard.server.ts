@@ -31,6 +31,9 @@ import { demoProducts } from "./catalog.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { launchBrowser } from "./pdf.server";
 import { imageSize } from "./image-size";
+/** Ligne du devis et le rôle de sa photo sur la planche. */
+type TaggedLine<L> = { line: L; tag: PaletteItem["tag"] };
+
 export { imageSize };
 
 /** Taille maximale d'une photo ajoutée, après redimensionnement dans le navigateur. */
@@ -212,7 +215,7 @@ export async function boardSections(
     const lines = section.groups.flatMap((g) =>
       // Un lot montre les photos de ses produits.
       g.items.flatMap((i) =>
-        (i.parts?.length ? i.parts : [i]).map((line): { line: typeof line; tag: PaletteItem["tag"] } => ({
+        (i.parts?.length ? i.parts : [i]).map((line): TaggedLine<typeof line> => ({
           line,
           tag: i.id === g.selected ? "produit" : "alternative",
         })),

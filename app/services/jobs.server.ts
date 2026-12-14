@@ -1,3 +1,4 @@
+import { z } from "zod";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { keysOf } from "../domain/one-of";
@@ -20,12 +21,17 @@ export type JobName = keyof typeof JOBS;
 /** Une tâche quotidienne est en retard au-delà de 26 h sans succès. */
 export const JOB_LATE_MS = 26 * 3600_000;
 
+/** Durée d'une tâche réussie, et le nombre qu'elle rend quand c'en est un. */
+type JobDetail = { ms: number; count?: number };
+const countSchema = z.number();
+
 export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
   const started = Date.now();
   try {
     const result = await fn();
-    const detail: { ms: number; count?: number } = { ms: Date.now() - started };
-    if (typeof result === "number") detail.count = result;
+    const detail: JobDetail = { ms: Date.now() - started };
+    const count = countSchema.safeParse(result);
+    if (count.success) detail.count = count.data;
     await audit({ kind: "job.ok", ref: name, detail });
     return { ok: true as const, result };
   } catch (e) {

@@ -124,6 +124,13 @@ const throttled = (
   response.status === 429 ||
   !!body?.errors?.some?.((e) => e.extensions?.code === "THROTTLED");
 
+/** Corps d'une réponse GraphQL : seuls les codes d'erreur sont lus ici. */
+type GqlBody = { errors?: { extensions?: { code?: string } }[]; data?: unknown };
+/** Remise d'une ligne de brouillon de commande Shopify. */
+type LineDiscount = {
+  appliedDiscount?: { value: number; valueType: "PERCENTAGE"; title: string };
+};
+
 export async function gql<T>(
   admin: Admin,
   query: string,
@@ -131,8 +138,7 @@ export async function gql<T>(
 ): Promise<T> {
   // Seau de points Shopify vide : il se remplit en une ou deux secondes.
   let response: Response | null = null,
-    body: { errors?: { extensions?: { code?: string } }[]; data?: unknown } =
-      {};
+    body: GqlBody = {};
   const write = isWrite(query);
   for (let wait = 0; wait <= 2000; wait += 1000) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
@@ -397,9 +403,7 @@ export function draftInput(
           : basePrice;
       if (price < 0)
         throw Error("L’ajustement d’arrondi rend un prix invalide.");
-      const discount: {
-        appliedDiscount?: { value: number; valueType: "PERCENTAGE"; title: string };
-      } = {};
+      const discount: LineDiscount = {};
       if (l.discount)
         discount.appliedDiscount = {
           value: l.discount,

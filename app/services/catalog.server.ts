@@ -246,12 +246,14 @@ export function stockedFirst<V extends { inventoryQuantity?: number | null }>(va
   return i > 0 ? [variants[i], ...variants.slice(0, i), ...variants.slice(i + 1)] : variants;
 }
 
+export type SearchedVariant<V> = { variant: V; exact: boolean };
+
 /** Variante dont la référence est exactement celle cherchée : la carte la
  * présélectionne (audit du 07/12/2026). Sinon la première. */
 export function searchedVariant<V extends { sku?: string | null }>(
   variants: V[],
   q?: string,
-): { variant: V; exact: boolean } {
+): SearchedVariant<V> {
   const ref = (q || "").trim().toLowerCase();
   const hit = ref
     ? variants.find((v) => (v.sku || "").trim().toLowerCase() === ref)
