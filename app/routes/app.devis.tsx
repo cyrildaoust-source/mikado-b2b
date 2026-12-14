@@ -366,7 +366,7 @@ export default function Quotes() {
             name="q"
             aria-label={t("Rechercher un devis")}
             placeholder={t("Rechercher")}
-            title={t("Projet, client, n° de devis, référence ou marque")}
+            title={t("Projet, client, n°, référence, marque")}
             defaultValue={search}
           />
           <noscript>

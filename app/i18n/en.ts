@@ -4161,6 +4161,8 @@ export const en: Record<string, string> = {
     "The attached QR code prefills the transfer: scan it with your banking app. Keep the reference as is, it links your payment to the order.",
   "Livraison prévue : {gras}{v1}{v2}":
     "Planned delivery: {gras}{v1}{v2}",
+  "Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.":
+    "For a firm that came through an architect without using her link. The {REFERRAL_MONTHS}-month period starts when the account opens.",
   "Autres vues":
     "Other views",
   "Retirer le filtre {label}":

@@ -4161,6 +4161,8 @@ export const nl: Record<string, string> = {
     "De bijgevoegde QR-code vult de overschrijving vooraf in: scan hem met uw bankapp. Behoud de mededeling, ze koppelt uw betaling aan de bestelling.",
   "Livraison prévue : {gras}{v1}{v2}":
     "Geplande levering: {gras}{v1}{v2}",
+  "Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.":
+    "Voor een bureau dat via een architecte kwam zonder haar link te gebruiken. De periode van {REFERRAL_MONTHS} maanden start bij de opening van het account.",
   "Autres vues":
     "Andere weergaven",
   "Retirer le filtre {label}":

@@ -1564,7 +1564,7 @@ export default function Editor({
       <QuoteSummary state={s} />
       {!(ready && !dirty) && (
         <p className="muted summary-footnote">
-          {tt("Vérifiez l’aperçu avant de créer la version à transmettre.")}
+          {tt("Vérifiez l’aperçu avant d’envoyer.")}
         </p>
       )}
     </s-section>
