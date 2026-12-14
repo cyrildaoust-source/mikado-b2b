@@ -24,6 +24,8 @@ import type {
 import { SupplierOrdersSection } from "./SupplierOrders";
 import { OpenIssuesSection, type OpenIssue } from "./OpenIssues";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 // Accueil de l'outil pro : « Bonjour », les chiffres du moment, ce qu'il y a à
 // faire, puis les devis en attente du client et les commandes en cours.
@@ -312,7 +314,7 @@ function OrderSimulation({ tier }: { tier: ClassStatus }) {
     <div className="dash-simulation">
       <label>
         {t("Simuler une commande HTVA (€)")}
-        <input
+        <Input
           inputMode="decimal"
           value={euros}
           placeholder={t("Ex. 5000")}
@@ -483,9 +485,9 @@ export function DashboardView({
           {canQuote ? (
             <>
               <Form method="post" action="/app/devis">
-                <button className="primary" disabled={creating}>
+                <Button disabled={creating}>
                   {tt("Créer un devis")}
-                </button>
+                </Button>
               </Form>
               <Link className="button" to="/app/catalogue">
                 {tt("Parcourir le catalogue")}
@@ -555,9 +557,9 @@ export function DashboardView({
                 {tt("Vos devis s’afficheront ici.")}
               </p>
               <Form method="post" action="/app/devis">
-                <button className="primary" disabled={creating}>
+                <Button disabled={creating}>
                   {tt("Créer un devis")}
-                </button>
+                </Button>
               </Form>
             </div>
           </div>

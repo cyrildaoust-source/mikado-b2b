@@ -1,6 +1,7 @@
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, type Plugin, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -69,6 +70,7 @@ export default defineConfig({
   },
   plugins: [
     dictionariesForBrowser(),
+    tailwindcss(),
     reactRouter(),
     tsconfigPaths(),
   ],

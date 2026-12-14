@@ -4,6 +4,7 @@ import { TITLE_MAX, displayTitle, updatedLabel } from "../../domain/carnet";
 import type { NotebookCard } from "../../services/carnets.server";
 import { PageArt } from "./PageArt";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
 
 export const fileUrl = (notebook: string) => (file: string) => `/app/carnets/${notebook}/fichier/${file}`;
 
@@ -164,7 +165,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
       </span>
       <span className="cn-card-body">
         {editing ? (
-          <input
+          <Input
             ref={input}
             className="cn-card-rename"
             value={draft}

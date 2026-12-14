@@ -6,6 +6,9 @@ import { COUNTRIES } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 type QuoteAddress = QuoteState["shipping"];
 
@@ -36,7 +39,7 @@ export function AddressFields({
   return (
     <div className="fields postal-address">
       <Champ label={t("Entreprise")} facultatif aide={t("Pour une société.")}>
-        <input
+        <Input
           autoComplete="organization"
           maxLength={150}
           value={value.company}
@@ -64,7 +67,7 @@ export function AddressFields({
         </label>
         <label className="postal-box">
           {t("Boîte, étage")}
-          <input
+          <Input
             autoComplete="address-line2"
             maxLength={150}
             value={value.address2}
@@ -74,7 +77,7 @@ export function AddressFields({
         </label>
         <label className="postal-code">
           {t("Code postal")}
-          <input
+          <Input
             autoComplete="postal-code"
             maxLength={20}
             inputMode={value.countryCode === "BE" ? "numeric" : "text"}
@@ -88,7 +91,7 @@ export function AddressFields({
         </label>
         <label className="postal-city">
           {tx("Commune{v1}", { v1: cities.length > 1 ? (
-            <select value={value.city} onChange={(e) => set("city", e.target.value)}>
+            <NativeSelect value={value.city} onChange={(e) => set("city", e.target.value)}>
               <option value="" disabled>
                 {t("Choisir la localité…")}
               </option>
@@ -97,9 +100,9 @@ export function AddressFields({
                   <option key={c}>{c}</option>
                 ),
               )}
-            </select>
+            </NativeSelect>
           ) : (
-            <input
+            <Input
               autoComplete="address-level2"
               maxLength={150}
               value={value.city}
@@ -109,7 +112,7 @@ export function AddressFields({
         </label>
         <label className="postal-country">
           {t("Pays")}
-          <select
+          <NativeSelect
             autoComplete="country"
             value={value.countryCode}
             onChange={(e) => set("countryCode", e.target.value)}
@@ -122,7 +125,7 @@ export function AddressFields({
                 {n}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       {unknown && (
@@ -191,14 +194,13 @@ export function CustomerCard({
     <>
       <div className="card-title">
         <h2>{t("Client")}</h2>
-        <button
-          className="text-button"
+        <Button variant="link"
           type="button"
           disabled={disabled}
           onClick={s.client || !admin ? onEdit : onSearch}
         >
           {s.client ? t("Modifier") : admin ? t("Choisir un client") : t("Ajouter le client")}
-        </button>
+        </Button>
       </div>
       {s.client ? (
         <>
@@ -228,9 +230,9 @@ export function CustomerCard({
               ? t("Client Shopify ou saisie directe.")
               : t("Coordonnées du client.")}
           </p>
-          <button type="button" disabled={disabled} onClick={onEdit}>
+          <Button variant="outline" type="button" disabled={disabled} onClick={onEdit}>
             {t("Ajouter un nouveau client")}
-          </button>
+          </Button>
         </>
       )}
     </>

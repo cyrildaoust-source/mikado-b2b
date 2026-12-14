@@ -15,6 +15,7 @@ import {
   type OptionKey,
 } from "../../domain/documents";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 const STORE = "mikado.presentations";
 const BOOLEANS: OptionKey[] = [
@@ -256,21 +257,21 @@ export function PresentationsModal({
         ) : (
           <span className="presentation-status" />
         )}
-        <button
+        <Button variant="outline"
           type="button"
           onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
           disabled={!changed}
         >
           {t("Réglages d’origine")}
-        </button>
+        </Button>
         {blocked ? (
           <>
-            <button type="button" disabled>
+            <Button variant="outline" type="button" disabled>
               {t("Aperçu")}
-            </button>
-            <button type="button" className="primary" onClick={onPrepare}>
+            </Button>
+            <Button type="button" onClick={onPrepare}>
               {t("Préparer le PDF")}
-            </button>
+            </Button>
           </>
         ) : (
           <>

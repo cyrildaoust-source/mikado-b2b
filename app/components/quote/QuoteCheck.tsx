@@ -14,6 +14,7 @@ import { safeImage } from "../LegacyQuoteDocument";
 import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 /**
  * Vérification du devis (Cyril, 10/12/2026, d'après l'audit d'OSC Pro) : ce
@@ -99,9 +100,9 @@ export function QuoteCheckBanner({
           .
         </span>
       </p>
-      <button type="button" className="primary" onClick={onOpen}>
+      <Button type="button" onClick={onOpen}>
         {t("Vérifier le devis")}
-      </button>
+      </Button>
     </section>
   );
 }
@@ -302,21 +303,21 @@ export function QuoteCheckDialog({
                 : t("« Annuler » rétablit le brouillon.")}
             </span>
           )}
-          <button
+          <Button variant="outline"
             type="button"
             onClick={checker.refresh}
             disabled={loading}
           >
             {loading ? t("Lecture…") : t("Relire le catalogue")}
-          </button>
+          </Button>
           {check && pending > 0 && !locked ? (
-            <button type="button" className="primary" onClick={apply}>
+            <Button type="button" onClick={apply}>
               {t("Appliquer au devis")}
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="primary" onClick={onClose}>
+            <Button type="button" onClick={onClose}>
               {t("Fermer")}
-            </button>
+            </Button>
           )}
         </footer>
       </div>

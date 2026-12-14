@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointer
 import { Modal } from "../quote/Modal";
 import { FULL_CROP, clampCrop, visibleCrop, type Crop } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 /*
  * Recadrage non destructif (audit du 09/12/2026) : la photo d'origine reste
@@ -156,12 +157,12 @@ export function CropDialog({
           >
             {t("Photo entière")}
           </button>
-          <button type="button" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             {t("Annuler")}
-          </button>
-          <button type="button" className="primary" onClick={() => onApply(c)}>
+          </Button>
+          <Button type="button" onClick={() => onApply(c)}>
             {t("Appliquer")}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

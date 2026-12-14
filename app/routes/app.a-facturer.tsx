@@ -21,6 +21,8 @@ import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -139,24 +141,22 @@ function CreditReservation({ row }: { row: Row }) {
           <span className="muted">
             Crédit de {money(row.referralCredit)} réservé sur cette facture.
           </span>
-          <button
+          <Button variant="link"
             name="intent"
             value="release"
-            className="text-button"
             disabled={f.state !== "idle"}
           >
             Libérer
-          </button>
+          </Button>
         </>
       ) : (
-        <button
+        <Button variant="link"
           name="intent"
           value="reserve"
-          className="text-button"
           disabled={f.state !== "idle"}
         >
           Réserver le crédit de {money(row.referralCredit)} avant de facturer
-        </button>
+        </Button>
       )}
       {f.data?.error && <span className="error">{f.data.error}</span>}
     </f.Form>
@@ -189,7 +189,7 @@ function InvoiceForm({ row }: { row: Row }) {
         {/* Constat 84 : la pièce comptable, unique, relie la décision à la comptabilité. */}
         <label>
           N° de facture
-          <input
+          <Input
             name="invoiceNumber"
             required
             maxLength={60}
@@ -199,11 +199,11 @@ function InvoiceForm({ row }: { row: Row }) {
         </label>
         <label>
           Échéance
-          <input type="date" name="dueDate" defaultValue={in30} required />
+          <Input type="date" name="dueDate" defaultValue={in30} required />
         </label>
-        <button className="primary" disabled={f.state !== "idle"}>
+        <Button disabled={f.state !== "idle"}>
           {f.state !== "idle" ? "Enregistrement…" : "Marquer comme facturé"}
-        </button>
+        </Button>
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
       {row.billing?.kind === "architect" &&
@@ -240,7 +240,7 @@ function CancelOrder({ row }: { row: Row }) {
         <input type="hidden" name="id" value={row.id} />
         <label>
           Raison
-          <input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
+          <Input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
         </label>
         <button name="intent" value="cancel" disabled={f.state !== "idle"}>
           {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
@@ -278,7 +278,7 @@ function PaymentForms({ row }: { row: Row }) {
           <input type="hidden" name="intent" value="paid" />
           <label>
             Payé le
-            <input
+            <Input
               type="date"
               name="paidOn"
               defaultValue={today}
@@ -286,7 +286,7 @@ function PaymentForms({ row }: { row: Row }) {
               required
             />
           </label>
-          <button disabled={paid.state !== "idle"}>Noter payé</button>
+          <Button variant="outline" disabled={paid.state !== "idle"}>Noter payé</Button>
         </paid.Form>
       )}
       {row.billing?.kind === "architect" && (
@@ -301,7 +301,7 @@ function PaymentForms({ row }: { row: Row }) {
             <input type="hidden" name="intent" value="credit" />
             <label>
               Marchandise HTVA au prix pro, en €
-              <input
+              <Input
                 name="amount"
                 inputMode="decimal"
                 required
@@ -523,14 +523,14 @@ export default function ToInvoice() {
         <Form method="get" className="invoice-form" role="search">
           <label>
             Retrouver une facture émise
-            <input
+            <Input
               name="q"
               type="search"
               defaultValue={q}
               placeholder="N° de facture, devis, projet ou bureau"
             />
           </label>
-          <button>Rechercher</button>
+          <Button variant="outline">Rechercher</Button>
         </Form>
         <ReconcileForm />
       </section>

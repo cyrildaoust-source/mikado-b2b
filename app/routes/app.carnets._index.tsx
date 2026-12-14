@@ -16,6 +16,8 @@ import { displayTitle } from "../domain/carnet";
 import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Carnets")) },
@@ -86,9 +88,9 @@ export default function Carnets() {
           </p>
         </div>
         <Form method="post" className="cn-head-actions">
-          <button className="button primary" name="intent" value="create" disabled={creating}>
+          <Button name="intent" value="create" disabled={creating}>
             {creating ? t("Ouverture…") : t("Nouveau carnet")}
-          </button>
+          </Button>
         </Form>
       </header>
       {notebooks.length > 0 ? (
@@ -110,7 +112,7 @@ export default function Carnets() {
                 </Link>
               ))}
             </nav>
-            <input
+            <Input
               type="search"
               className="cn-search"
               placeholder={t("Carnet, projet, client")}
@@ -132,9 +134,9 @@ export default function Carnets() {
             {t("Des pages pour noter, croquer et annoter vos photos.")}
           </p>
           <Form method="post">
-            <button className="button primary" name="intent" value="create" disabled={creating}>
+            <Button name="intent" value="create" disabled={creating}>
               {t("Nouveau carnet")}
-            </button>
+            </Button>
           </Form>
         </div>
       )}

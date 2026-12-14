@@ -3,6 +3,8 @@ import { money, type Line, type QuoteState } from "../../domain/quote";
 import { Modal } from "./Modal";
 import { sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 export type Customer = {
   id: string | null;
   name: string;
@@ -76,7 +78,7 @@ export function ProductPicker({
           void lookup();
         }}
       >
-        <input
+        <Input
           type="search"
           aria-label={isProducts ? t("Rechercher un produit") : t("Rechercher un client")}
           placeholder={
@@ -181,13 +183,12 @@ export function ProductPicker({
               ? (selected.length > 1 ? t("{length} produits choisis", { length: selected.length }) : t("{length} produit choisi", { length: selected.length }))
               : t("Cochez les produits à ajouter")}
           </span>
-          <button
-            className="primary"
+          <Button
             disabled={!selected.length || busy}
             onClick={() => onSelect(selected)}
           >
             {t("Ajouter")}
-          </button>
+          </Button>
         </footer>
       )}
     </Modal>

@@ -32,6 +32,9 @@ import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
@@ -227,9 +230,8 @@ export default function Quotes() {
           ) : (
             <>
               {tx("Devis « {v1} » mis à la corbeille.", { v1: gone.title || t("Sans titre") })}
-              <button
+              <Button variant="link"
                 type="button"
-                className="text-button"
                 onClick={() =>
                   restorer.submit(
                     { intent: "restore-trash", version: String(gone.version) },
@@ -238,14 +240,14 @@ export default function Quotes() {
                 }
               >
                 {t("Annuler")}
-              </button>
+              </Button>
             </>
           )}
         </div>
       )}
       <div className="list-card">
         <Form method="get" className="list-toolbar">
-          <input
+          <Input
             type="search"
             onChange={(e) => apply(e.currentTarget.form, 250)}
             name="q"
@@ -253,7 +255,7 @@ export default function Quotes() {
             placeholder={t("Projet, client, n°, référence, marque")}
             defaultValue={search}
           />
-          <select
+          <NativeSelect
             name="status"
             aria-label={t("Statut du devis")}
             defaultValue={filter}
@@ -271,9 +273,9 @@ export default function Quotes() {
             <option value="ordered">{t("Commandes créées")}</option>
             <option value="archived">{t("Archives")}</option>
             <option value="deleted">{t("Corbeille")}</option>
-          </select>
+          </NativeSelect>
           {showOwner && architects.length > 0 && (
-            <select
+            <NativeSelect
               name="archi"
               aria-label={t("Architecte")}
               defaultValue={archi ?? ""}
@@ -285,10 +287,10 @@ export default function Quotes() {
                   {a.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           )}
           <noscript>
-            <button>{t("Rechercher")}</button>
+            <Button variant="outline">{t("Rechercher")}</Button>
           </noscript>
         </Form>
         {quotes.length ? (
@@ -458,7 +460,7 @@ function EmptyList({
         {t("Votre premier devis s’affichera ici.")}
       </p>
       <Form method="post">
-        <button className="primary">{t("Créer un devis")}</button>
+        <Button>{t("Créer un devis")}</Button>
       </Form>
     </div>
   );

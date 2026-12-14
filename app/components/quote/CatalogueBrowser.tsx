@@ -10,6 +10,9 @@ import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -255,7 +258,7 @@ export function CatalogueBrowser({
             {onTarget && roomList.length > 1 ? (
               <label className="room-switch">
                 {tt("Ajouter dans")}
-                <select
+                <NativeSelect
                   value={alternative?.section || roomList.at(-1)!.id}
                   onChange={(e) => {
                     const r = roomList.find((x) => x.id === e.target.value);
@@ -276,7 +279,7 @@ export function CatalogueBrowser({
                       {r.title || tt("Produits")}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
             ) : (
               <>
@@ -286,9 +289,9 @@ export function CatalogueBrowser({
             <small>{tt("+ ou glisser")}</small>
           </p>
           {alternative && (
-            <button type="button" className="text-button" onClick={onCancelAlternative}>
+            <Button variant="link" type="button" onClick={onCancelAlternative}>
               {tt("Terminé")}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -297,9 +300,9 @@ export function CatalogueBrowser({
           <p>
             {tx("Lot {gras}{el}", { gras: <strong>{lot.name}</strong>, el: <small>{tt("Ajoutez les produits du lot avec +.")}</small> })}
           </p>
-          <button type="button" className="text-button" onClick={onCancelAlternative}>
+          <Button variant="link" type="button" onClick={onCancelAlternative}>
             {tt("Terminé")}
-          </button>
+          </Button>
         </div>
       )}
       {pair && (
@@ -311,9 +314,9 @@ export function CatalogueBrowser({
           <p>
             <span className="pair-head">
               {pair.mode === "option" ? tt("Option pour") : tt("Alternative à")}
-              <button type="button" className="text-button" onClick={onCancelAlternative}>
+              <Button variant="link" type="button" onClick={onCancelAlternative}>
                 {tt("Annuler")}
-              </button>
+              </Button>
             </span>
             <strong className="pair-target" title={pair.name}>
               {pair.name}
@@ -323,9 +326,8 @@ export function CatalogueBrowser({
                   en rotin (Cyril, 08/12/2026). La fenêtre des finitions grise
                   celles déjà au devis. */}
               {pair.product && pair.product.variants > 1 && (
-                <button
+                <Button variant="link"
                   type="button"
-                  className="text-button"
                   title={tt("{v1} · {variants} finitions", { v1: tidy(pair.product.title), variants: pair.product.variants })}
                   onClick={() => {
                     const base = pair.product!;
@@ -345,24 +347,22 @@ export function CatalogueBrowser({
                   }}
                 >
                   {tt("Autre finition")}
-                </button>
+                </Button>
               )}
               {family &&
                 (types.length === 1 && types[0] === family ? (
-                  <button
+                  <Button variant="link"
                     type="button"
-                    className="text-button"
                     onClick={() => {
                       form.current?.reset();
                       setQuery(new URLSearchParams());
                     }}
                   >
                     {tt("Tout le catalogue")}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button variant="link"
                     type="button"
-                    className="text-button"
                     onClick={() => {
                       // Les autres filtres (marque, recherche) restent.
                       clearTimeout(timer.current);
@@ -373,7 +373,7 @@ export function CatalogueBrowser({
                     }}
                   >
                     {tx("Même catégorie : {family}", { family })}
-                  </button>
+                  </Button>
                 ))}
               {!(pair.product && pair.product.variants > 1) && !family &&
                 (pair.mode === "option"
@@ -393,7 +393,7 @@ export function CatalogueBrowser({
       >
         <label className="catalogue-search">
           <span>{tt("Rechercher un produit")}</span>
-          <input
+          <Input
             name="q"
             type="search"
             placeholder={tt("Produit, designer, référence…")}
@@ -434,9 +434,9 @@ export function CatalogueBrowser({
           />
         )}
         {filtered && (
-          <button type="button" className="text-button" onClick={clear}>
+          <Button variant="link" type="button" onClick={clear}>
             {tt("Tout effacer")}
-          </button>
+          </Button>
         )}
       </form>
       <div className="pane-scroll">
@@ -598,15 +598,15 @@ export function CatalogueBrowser({
                 : tt("Catalogue vide.")}
             </p>
             {filtered && (
-              <button type="button" onClick={clear}>
+              <Button variant="outline" type="button" onClick={clear}>
                 {tt("Tout effacer")}
-              </button>
+              </Button>
             )}
           </div>
         )}
         {cursor && (
           <div className="catalogue-more" ref={sentinel}>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={loadMore}
               disabled={more.state !== "idle"}
@@ -614,7 +614,7 @@ export function CatalogueBrowser({
               {more.state !== "idle"
                 ? tt("Chargement…")
                 : tt("Afficher plus de produits")}
-            </button>
+            </Button>
           </div>
         )}
       </div>

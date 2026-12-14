@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
+import { Textarea } from "~/components/ui/textarea";
 
 /**
  * Titre modifiable sur place (nom du projet, nom d'une pièce) : il passe à la
@@ -39,7 +40,7 @@ export function TitreChamp({
     return () => ro.disconnect();
   }, [value]);
   return (
-    <textarea
+    <Textarea
       ref={ref}
       rows={1}
       className={["titre-champ", className].filter(Boolean).join(" ")}

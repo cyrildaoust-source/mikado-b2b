@@ -43,6 +43,8 @@ import { readRoom, saveRoom } from "../lib/room-choice";
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -496,7 +498,7 @@ export default function Catalogue() {
       <Form method="get" className="catalogue-filters">
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}
-        <input
+        <Input
           name="q"
           type="search"
           aria-label={pieces ? tt("Rechercher une pièce détachée") : tt("Rechercher")}
@@ -914,9 +916,9 @@ export default function Catalogue() {
                   >
                     {tx("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" })}
                   </span>
-                  <button type="button" className="text-button" onClick={undo}>
+                  <Button variant="link" type="button" onClick={undo}>
                     {tt("Annuler")}
-                  </button>
+                  </Button>
                 </>
               )
             ) : chooser.data?.error ? (
@@ -949,9 +951,9 @@ export default function Catalogue() {
       )}
       {cursor && (
         <div className="catalogue-more" ref={sentinel}>
-          <button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
+          <Button variant="outline" type="button" onClick={loadMore} disabled={more.state !== "idle"}>
             {more.state !== "idle" ? tt("Chargement…") : tt("Afficher plus de produits")}
-          </button>
+          </Button>
         </div>
       )}
     </main>

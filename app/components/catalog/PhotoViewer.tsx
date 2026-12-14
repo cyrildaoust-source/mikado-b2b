@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 type Photo = { url: string; alt?: string | null };
 
@@ -74,9 +75,9 @@ export function PhotoViewer({
           </span>
         )}
         {actions && <div className="photo-viewer-actions">{actions}</div>}
-        <button type="button" onClick={onClose}>
+        <Button variant="outline" type="button" onClick={onClose}>
           {t("Fermer")}
-        </button>
+        </Button>
       </header>
       <div
         className="photo-viewer-stage"

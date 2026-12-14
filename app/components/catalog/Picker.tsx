@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
 
 /** Menu déroulant à choix multiples, avec recherche au-delà de huit choix.
  * Chaque case s'applique tout de suite ; le menu se ferme au clic dehors
@@ -70,7 +71,7 @@ export function Picker({
       <div className="brand-picker-list">
         {searchable && (
           <div className="picker-find">
-            <input
+            <Input
               ref={search}
               type="search"
               className="picker-search"

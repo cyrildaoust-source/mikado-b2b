@@ -14,6 +14,9 @@ import {
   type DeliveryAccess,
 } from "../../domain/quote";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { NativeSelect } from "~/components/ui/native-select";
 const longDay = (iso: string) => {
   const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     weekday: "long",
@@ -77,7 +80,7 @@ export function PaymentTerms({
       {hint && <p className="full-width payment-between">{hint}</p>}
       <label>
         {t("Modalités de paiement")}
-        <select value={value} onChange={(e) => choose(e.target.value)}>
+        <NativeSelect value={value} onChange={(e) => choose(e.target.value)}>
           <option value="unspecified">{t("À convenir")}</option>
           <option value="cash">{t("Paiement comptant")}</option>
           <option value="deposit40">
@@ -100,12 +103,12 @@ export function PaymentTerms({
           {value === "deposit" && (
             <option value="deposit">{t("Acompte personnalisé")}</option>
           )}
-        </select>
+        </NativeSelect>
       </label>
       {s.payment === "deposit" && (
         <label>
           {t("Acompte %")}
-          <input
+          <Input
             type="number"
             min="0"
             max="100"
@@ -127,7 +130,7 @@ export function PaymentTerms({
         <>
           <label className="full-width">
             {t("Conditions du devis")}
-            <textarea
+            <Textarea
               value={s.terms}
               maxLength={4000}
               onChange={(e) =>
@@ -188,7 +191,7 @@ export function PaymentTerms({
       <DeliveryEstimateNote delivery={delivery} />
       <label>
         {t("Livraison souhaitée")}
-        <input
+        <Input
           value={s.delivery}
           maxLength={4000}
           onChange={(e) => onChange({ ...s, delivery: e.target.value })}
@@ -243,7 +246,7 @@ function AccessFields({
     <fieldset className="delivery-access">
       <label>
         {t("Étage")}
-        <input
+        <Input
           value={a.floor}
           maxLength={40}
           placeholder={t("Rez, 3e, duplex 4e-5e…")}
@@ -252,7 +255,7 @@ function AccessFields({
       </label>
       <label>
         {t("Ascenseur")}
-        <select
+        <NativeSelect
           value={a.lift}
           onChange={(e) =>
             set({ lift: e.target.value as DeliveryAccess["lift"] })
@@ -263,11 +266,11 @@ function AccessFields({
               {o.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         {t("Monte-meubles nécessaire")}
-        <select
+        <NativeSelect
           value={a.hoist}
           onChange={(e) =>
             set({ hoist: e.target.value as DeliveryAccess["hoist"] })
@@ -278,11 +281,11 @@ function AccessFields({
               {o.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         {t("Stationnement")}
-        <input
+        <Input
           value={a.parking}
           maxLength={300}
           placeholder={t("Zone de livraison, rue piétonne, garage…")}
@@ -291,7 +294,7 @@ function AccessFields({
       </label>
       <label>
         {t("Horaires possibles")}
-        <input
+        <Input
           value={a.hours}
           maxLength={300}
           placeholder={t("Jours et heures d'accès, syndic…")}
@@ -300,7 +303,7 @@ function AccessFields({
       </label>
       <label className="full-width">
         {t("Autres contraintes")}
-        <input
+        <Input
           value={a.notes}
           maxLength={1000}
           placeholder={t("Cage d'escalier étroite, porte de 80 cm…")}

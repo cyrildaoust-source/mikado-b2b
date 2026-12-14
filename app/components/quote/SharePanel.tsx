@@ -4,6 +4,9 @@ import { liste } from "../../lib/liste";
 import { useFetcher } from "react-router";
 import type { ActiveShare } from "../../services/share.server";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {
@@ -96,9 +99,9 @@ export function SharePanel({
       {missing.length > 0 && (
         <p className="notice">
           {tx("Accord de principe seulement : précisez {v1}. {v2}", { v1: liste(missing), v2: onComplete && (
-            <button type="button" className="text-button" onClick={onComplete}>
+            <Button variant="link" type="button" onClick={onComplete}>
               {t("Compléter")}
-            </button>
+            </Button>
           ) })}
         </p>
       )}
@@ -119,7 +122,7 @@ export function SharePanel({
       )}
       {url && (
         <div className="share-url">
-          <input
+          <Input
             ref={input}
             readOnly
             value={url}
@@ -127,9 +130,9 @@ export function SharePanel({
             onFocus={(e) => e.currentTarget.select()}
             onCopy={noteCopied}
           />
-          <button type="button" className="primary" onClick={copy}>
+          <Button type="button" onClick={copy}>
             {copied ? t("Copié") : t("Copier le lien")}
-          </button>
+          </Button>
         </div>
       )}
       {url && !mail.data?.sentTo && (
@@ -138,7 +141,7 @@ export function SharePanel({
           <input type="hidden" name="url" value={url} />
           <label>
             {t("Message pour votre client (facultatif)")}
-            <textarea
+            <Textarea
               name="message"
               rows={3}
               maxLength={2000}
@@ -146,10 +149,9 @@ export function SharePanel({
               onChange={(e) => setMessage(e.currentTarget.value)}
             />
           </label>
-          <button
+          <Button
             name="intent"
             value="share-email"
-            className="primary"
             disabled={disabled || mail.state !== "idle" || !clientEmail}
             aria-busy={mail.state !== "idle" || undefined}
           >
@@ -158,7 +160,7 @@ export function SharePanel({
               : clientEmail
                 ? t("Envoyer à {clientEmail}", { clientEmail })
                 : t("Envoyer à mon client")}
-          </button>
+          </Button>
           {!clientEmail && (
             <p className="muted">
               {t("Sans e-mail client, copiez le lien.")}
@@ -203,57 +205,53 @@ export function SharePanel({
                 : "" })}
           </p>
           <div className="share-actions">
-            <button
+            <Button
               name="intent"
               value="share"
-              className="primary"
               disabled={disabled || busy}
               aria-busy={pending === "share" || undefined}
             >
               {pending === "share" ? t("Remplacement du lien…") : t("Confirmer le remplacement")}
-            </button>
-            <button
+            </Button>
+            <Button variant="link"
               type="button"
-              className="text-button"
               disabled={busy}
               onClick={() => setConfirming(false)}
             >
               {t("Garder le lien actuel")}
-            </button>
+            </Button>
           </div>
         </f.Form>
       ) : (
         <f.Form method="post" className="share-actions">
           <input type="hidden" name="version" value={version} />
           {live ? (
-            <button
+            <Button variant="outline"
               type="button"
               disabled={disabled || busy}
               onClick={() => setConfirming(true)}
             >
               {t("Remplacer le lien")}
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               name="intent"
               value="share"
               disabled={disabled || busy}
               aria-busy={pending === "share" || undefined}
-              className="primary"
             >
               {pending === "share" ? t("Création du lien…") : t("Créer le lien")}
-            </button>
+            </Button>
           )}
           {live && (
-            <button
+            <Button variant="link"
               name="intent"
               value="unshare"
-              className="text-button"
               disabled={disabled || busy}
               aria-busy={pending === "unshare" || undefined}
             >
               {pending === "unshare" ? t("Retrait du lien…") : t("Retirer le lien")}
-            </button>
+            </Button>
           )}
         </f.Form>
       )}

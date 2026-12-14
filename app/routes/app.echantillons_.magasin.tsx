@@ -1,4 +1,5 @@
 import { HAY } from "../domain/hay-samples";
+import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -46,6 +47,9 @@ import {
 } from "../domain/sample-stock";
 import { StockThumb } from "../components/samples/StockThumb";
 import { StockBrowser } from "../components/samples/StockBrowser";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 // Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
 // ce qu'il a au magasin ; les architectes voient la liste. Refonte du
@@ -288,8 +292,9 @@ function AdminList({ d }: { d: AdminData }) {
   // prochain changement de filtre ou de marque : rien ne disparaît sous la main.
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   useEffect(() => setPinned(new Set()), [filter, d.vendor]);
-  const [toast, setToast] = useState("");
-  const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => {
+    if (manualResult?.ok) toast(manualResult.ok, { id: "magasin", duration: 3500 });
+  }, [manualResult]);
   const toggle = (r: Row) => {
     const on = !held.has(k(r));
     const next = new Set(held);
@@ -303,9 +308,10 @@ function AdminList({ d }: { d: AdminData }) {
     fd.set("items", JSON.stringify([{ model: r.model, finish: r.finish, group: r.group, kind: r.kind }]));
     fetcher.submit(fd, { method: "post" });
     const one = `${r.model && r.finish !== "—" ? `${r.model} · ` : ""}${label(r)}`;
-    setToast(on ? `${one} coché. Enregistré.` : `${one} décoché. Enregistré.`);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 3500);
+    toast(on ? `${one} coché. Enregistré.` : `${one} décoché. Enregistré.`, {
+      id: "magasin",
+      duration: 3500,
+    });
   };
   const words = norm(q).split(" ").filter(Boolean);
   const match = (r: Row) => {
@@ -342,7 +348,7 @@ function AdminList({ d }: { d: AdminData }) {
       <Form method="get" className="stock-brand">
         <label>
           Marque
-          <select
+          <NativeSelect
             name="marque"
             defaultValue={d.vendor}
             onChange={(e) => submit(e.currentTarget.form)}
@@ -353,10 +359,10 @@ function AdminList({ d }: { d: AdminData }) {
                 {v.count ? ` (${v.count} cochés)` : ""}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <noscript>
-          <button type="submit">Afficher</button>
+          <Button variant="outline" type="submit">Afficher</Button>
         </noscript>
         {d.vendor && (
           <a
@@ -399,7 +405,7 @@ function AdminList({ d }: { d: AdminData }) {
         </p>
       )}
       <div className="stock-tools">
-        <input
+        <Input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -415,25 +421,25 @@ function AdminList({ d }: { d: AdminData }) {
             <input type="hidden" name="vendor" value={d.vendor} />
             <label>
               Collection ou modèle
-              <input name="model" maxLength={150} placeholder="Ex. Lucens" />
+              <Input name="model" maxLength={150} placeholder="Ex. Lucens" />
             </label>
             <label>
               Couleur ou finition
-              <input name="finish" required maxLength={200} placeholder="Ex. Acier" />
+              <Input name="finish" required maxLength={200} placeholder="Ex. Acier" />
             </label>
             <label>
               Type
-              <select name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
+              <NativeSelect name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
                 {STOCK_KINDS.map((s) => (
                   <option key={s} value={s}>
                     {KIND_LABELS[s]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label>
               Note
-              <input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
+              <Input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
             </label>
             <button type="submit" disabled={busy || !d.vendor}>
               Ajouter
@@ -512,9 +518,6 @@ function AdminList({ d }: { d: AdminData }) {
           </ul>
         </section>
       )}
-      <p className="stock-toast" role="status" aria-live="polite">
-        {toast || manualResult?.ok || ""}
-      </p>
     </main>
   );
 }
@@ -564,7 +567,7 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
       ) : (
         <>
           <div className="stock-tools">
-            <input
+            <Input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}

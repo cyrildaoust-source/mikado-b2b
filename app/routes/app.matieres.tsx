@@ -19,6 +19,8 @@ import {
 
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
 import { pageTitle } from "../domain/brand";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = () => [{ title: pageTitle("Matières") }];
 
@@ -273,9 +275,9 @@ export default function Materials() {
         >
           <span>{message.text}</span>
           {message.tone === "error" && (
-            <button type="button" className="text-button" onClick={() => setMessage(null)}>
+            <Button variant="link" type="button" onClick={() => setMessage(null)}>
               Fermer
-            </button>
+            </Button>
           )}
         </p>
       )}
@@ -295,15 +297,15 @@ export default function Materials() {
         >
           <label className="library-field library-field-wide">
             <span>Fiche Kvadrat</span>
-            <input
+            <Input
               value={kvadrat}
               placeholder="https://www.kvadrat.dk/en/products/upholstery/1000-hallingdal-65"
               onChange={(e) => setKvadrat(e.target.value)}
             />
           </label>
-          <button className="primary" disabled={loading || busy || !kvadrat.trim()}>
+          <Button disabled={loading || busy || !kvadrat.trim()}>
             {loading ? "Chargement…" : "Charger les photos"}
-          </button>
+          </Button>
         </form>
       </section>
 
@@ -335,7 +337,7 @@ export default function Materials() {
         <div className="library-import-row">
           <label className="library-field">
             <span>Éditeur</span>
-            <input list="library-makers" value={maker} onChange={(e) => setMaker(e.target.value)} />
+            <Input list="library-makers" value={maker} onChange={(e) => setMaker(e.target.value)} />
             <datalist id="library-makers">
               {makers.map((m) => (
                 <option key={m} value={m} />
@@ -395,7 +397,7 @@ export default function Materials() {
                       <img className="library-thumb" src={p.preview} alt="" />
                     </td>
                     <td>
-                      <input
+                      <Input
                         aria-label={`Collection de ${p.file.name}`}
                         placeholder="Collection"
                         value={p.collection}
@@ -406,7 +408,7 @@ export default function Materials() {
                       {p.error && <small className="library-error">{p.error}</small>}
                     </td>
                     <td>
-                      <input
+                      <Input
                         aria-label={`Coloris de ${p.file.name}`}
                         placeholder="Coloris"
                         value={p.colour}
@@ -416,9 +418,8 @@ export default function Materials() {
                       />
                     </td>
                     <td>
-                      <button
+                      <Button variant="link"
                         type="button"
-                        className="text-button"
                         disabled={busy}
                         aria-label={`Retirer ${p.file.name} de la liste`}
                         onClick={() => {
@@ -427,19 +428,19 @@ export default function Materials() {
                         }}
                       >
                         Retirer
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div className="library-import-row">
-              <button type="button" className="primary" disabled={busy || !maker.trim()} onClick={() => void send()}>
+              <Button type="button" disabled={busy || !maker.trim()} onClick={() => void send()}>
                 {busy
                   ? `Envoi ${progress} / ${pending.length}…`
                   : `Ajouter ${pending.length} matière${pending.length > 1 ? "s" : ""} à ${maker || "…"}`}
-              </button>
-              <button
+              </Button>
+              <Button variant="outline"
                 type="button"
                 disabled={busy}
                 onClick={() => {
@@ -448,7 +449,7 @@ export default function Materials() {
                 }}
               >
                 Tout annuler
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -460,7 +461,7 @@ export default function Materials() {
             Bibliothèque <span className="muted">({count})</span>
           </h2>
           {library.length > 0 && (
-            <input
+            <Input
               type="search"
               aria-label="Rechercher une matière"
               placeholder="Rechercher : Hallingdal 130"
@@ -485,9 +486,9 @@ export default function Materials() {
           ) : groups.length === 0 ? (
             <p className="muted" role="status">
               Aucune matière ne correspond à « {query.trim()} ».{" "}
-              <button type="button" className="text-button" onClick={() => setQuery("")}>
+              <Button variant="link" type="button" onClick={() => setQuery("")}>
                 Effacer la recherche
-              </button>
+              </Button>
             </p>
           ) : groups.map((g) => (
             <div key={g.maker} className="library-maker">
@@ -496,9 +497,8 @@ export default function Materials() {
                   {g.maker} <span className="muted">({totalOf(g)})</span>
                 </h3>
                 {!query.trim() && (
-                  <button
+                  <Button variant="link"
                     type="button"
-                    className="text-button"
                     onClick={() =>
                       // Toutes les matières de l'éditeur, pas seulement celles affichées.
                       void (all ? Promise.resolve(all) : loadAll())
@@ -513,7 +513,7 @@ export default function Materials() {
                     }
                   >
                     Tout retirer
-                  </button>
+                  </Button>
                 )}
               </div>
               <ul className="library-grid">
@@ -528,20 +528,20 @@ export default function Materials() {
                         }}
                         onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
                       >
-                        <input name="maker" aria-label="Éditeur" placeholder="Éditeur" defaultValue={m.maker} />
-                        <input
+                        <Input name="maker" aria-label="Éditeur" placeholder="Éditeur" defaultValue={m.maker} />
+                        <Input
                           name="collection"
                           aria-label="Collection"
                           placeholder="Collection"
                           defaultValue={m.collection}
                           autoFocus
                         />
-                        <input name="colour" aria-label="Coloris" placeholder="Coloris" defaultValue={m.colour} />
+                        <Input name="colour" aria-label="Coloris" placeholder="Coloris" defaultValue={m.colour} />
                         <div>
-                          <button className="text-button">Enregistrer la matière</button>
-                          <button type="button" className="text-button" onClick={() => setEditing(null)}>
+                          <Button variant="link">Enregistrer la matière</Button>
+                          <Button variant="link" type="button" onClick={() => setEditing(null)}>
                             Annuler
-                          </button>
+                          </Button>
                         </div>
                       </form>
                     ) : (
@@ -549,22 +549,20 @@ export default function Materials() {
                         <strong>{m.collection}</strong>
                         <span className="muted">{m.colour || "—"}</span>
                         <div>
-                          <button
+                          <Button variant="link"
                             type="button"
-                            className="text-button"
                             aria-label={`Modifier ${[m.collection, m.colour].filter(Boolean).join(" ")}`}
                             onClick={() => setEditing(m.id)}
                           >
                             Modifier
-                          </button>
-                          <button
+                          </Button>
+                          <Button variant="link"
                             type="button"
-                            className="text-button"
                             aria-label={`Retirer ${[m.collection, m.colour].filter(Boolean).join(" ")}`}
                             onClick={() => void remove([m.id], [m.collection, m.colour].filter(Boolean).join(" "))}
                           >
                             Retirer
-                          </button>
+                          </Button>
                         </div>
                       </>
                     )}
@@ -572,16 +570,15 @@ export default function Materials() {
                 ))}
               </ul>
               {totalOf(g) > (shown[g.maker] || LIBRARY_PAGE) && (
-                <button
+                <Button variant="link"
                   type="button"
-                  className="text-button"
                   onClick={() => {
                     needAll();
                     setShown((s) => ({ ...s, [g.maker]: (s[g.maker] || LIBRARY_PAGE) + LIBRARY_PAGE }));
                   }}
                 >
                   Afficher plus ({totalOf(g) - (shown[g.maker] || LIBRARY_PAGE)} restants)
-                </button>
+                </Button>
               )}
             </div>
           ))

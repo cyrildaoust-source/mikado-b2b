@@ -19,6 +19,8 @@ import type { NotebookFileView, NotebookView } from "../../services/carnets.serv
 import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
 import { SheetEditor, type Selection, type Tool } from "./SheetEditor";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 /**
  * Carnet libre (Cyril, 10/12/2026) : pages blanches, stylo, surligneur,
@@ -587,7 +589,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         </Link>
         <div className="cn-title">
           <h1 className="cn-sr">{shownTitle}</h1>
-          <input
+          <Input
             className="cn-title-input"
             value={title}
             placeholder={displayTitle("", notebook.createdAt)}
@@ -607,9 +609,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           <span className="cn-status-label">{statusText}</span>
         </span>
         {status.kind === "conflict" && (
-          <button type="button" className="button compact" onClick={() => location.reload()}>
+          <Button variant="outline" size="sm" type="button" onClick={() => location.reload()}>
             {tt("Recharger")}
-          </button>
+          </Button>
         )}
         <span className="cn-history">
           <button type="button" className="cn-icon" onClick={doUndo} disabled={!undo.current.length} aria-label={tt("Annuler")} title={tt("Annuler")}>
@@ -773,18 +775,18 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
               selectionActions={(item) => (
                 <>
                   {item.t === "photo" && quote && (
-                    <button type="button" onClick={() => toMoodBoard(item.file)}>
+                    <Button variant="outline" type="button" onClick={() => toMoodBoard(item.file)}>
                       {tt("Mood board")}
-                    </button>
+                    </Button>
                   )}
                   {item.t === "photo" && (
                     <a href={`${fileUrl(item.file)}?telecharger`} download>
                       {tt("Télécharger")}
                     </a>
                   )}
-                  <button type="button" className="danger" onClick={removeSelected}>
+                  <Button variant="destructive" type="button" onClick={removeSelected}>
                     {tt("Retirer")}
-                  </button>
+                  </Button>
                 </>
               )}
             />
@@ -839,9 +841,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           <div className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby="cn-files-title">
             <header>
               <h2 id="cn-files-title">{tt("Documents joints")}</h2>
-              <button type="button" className="button compact" onClick={() => setPanel("")}>
+              <Button variant="outline" size="sm" type="button" onClick={() => setPanel("")}>
                 {tt("Fermer")}
-              </button>
+              </Button>
             </header>
             <p className="cn-dialog-lede">{tt("Plans, relevés, devis d'artisans : 4 Mo au plus par fichier.")}</p>
             {documents.length ? (
@@ -853,18 +855,18 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
                       {f.name}
                     </a>
                     <span className="cn-doc-size">{formatSize(f.size)}</span>
-                    <button type="button" className="button compact" onClick={() => removeFile(f.id)}>
+                    <Button variant="outline" size="sm" type="button" onClick={() => removeFile(f.id)}>
                       {tt("Retirer")}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="cn-none">{tt("Aucun document joint.")}</p>
             )}
-            <button type="button" className="button primary" onClick={() => docs.current?.click()}>
+            <Button type="button" onClick={() => docs.current?.click()}>
               {tt("Joindre un document")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -899,14 +901,14 @@ function AttachDialog({
       <div className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby="cn-attach-title">
         <header>
           <h2 id="cn-attach-title">{t("Rattacher à un projet")}</h2>
-          <button type="button" className="button compact" onClick={onClose}>
+          <Button variant="outline" size="sm" type="button" onClick={onClose}>
             {t("Fermer")}
-          </button>
+          </Button>
         </header>
         <p className="cn-dialog-lede">
           {t("Visible depuis le devis, jamais chez le client.")}
         </p>
-        <input
+        <Input
           ref={input}
           type="search"
           className="cn-search"
@@ -918,10 +920,10 @@ function AttachDialog({
         <ul className="cn-quotes">
           {current !== null && (
             <li>
-              <button type="button" onClick={() => onPick(null)}>
+              <Button variant="outline" type="button" onClick={() => onPick(null)}>
                 <strong>{t("Sans projet")}</strong>
                 <span>{t("Détacher le carnet du projet actuel")}</span>
-              </button>
+              </Button>
             </li>
           )}
           {shown.map((x) => (

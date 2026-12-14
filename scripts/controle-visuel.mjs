@@ -279,7 +279,10 @@ function inspect() {
   // projet, d'une pièce) sont à part.
   const fields = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=search]), select, textarea")]
     .filter((e) => visible(e) && !e.readOnly && !e.disabled && !e.closest("h1, h2, h3, h4, .lot-heading, .lot-row .product-name, .catalogue-filters, .list-toolbar, .catalog-filters, .catalogue-search, .brands-search"));
+  // Champ shadcn (data-slot) : son propre fond, transparent par dessin, quel
+  // que soit le fond de la ligne qui le porte.
   const fill = (e) => {
+    if (e.dataset.slot) return getComputedStyle(e).backgroundColor;
     for (let x = e, i = 0; x && i < 3; x = x.parentElement, i++) {
       const bg = getComputedStyle(x).backgroundColor;
       if (!/rgba\(.*,\s*0\)$/.test(bg) && bg !== "transparent") return bg;

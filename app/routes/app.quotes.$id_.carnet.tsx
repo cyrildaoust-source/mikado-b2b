@@ -8,6 +8,7 @@ import { CarnetGrid } from "../components/carnet/CarnetGrid";
 import { Breadcrumb } from "../components/Breadcrumb";
 import { pageTitle } from "../domain/brand";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
   { title: pageTitle(`Carnets ${data?.number || ""}`) },
@@ -103,9 +104,9 @@ export default function QuoteCarnets() {
             </details>
           )}
           <Form method="post">
-            <button className="button primary" name="intent" value="create" disabled={busy}>
+            <Button name="intent" value="create" disabled={busy}>
               {t("Nouveau carnet")}
-            </button>
+            </Button>
           </Form>
         </div>
       </header>
