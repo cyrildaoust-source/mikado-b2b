@@ -55,9 +55,14 @@ export function voirPlus(url: URL | string, key: string, size = PAR_PAGE) {
      * Coupe la liste. `reveal` : une ligne visée par un lien (e-mail, ancre)
      * qui tombe plus loin agrandit la coupe jusqu'à sa tranche.
      */
-    cut<T>(rows: T[], total: number | null = null, reveal?: (row: T) => boolean): Tranche<T> {
+    cut<T>(
+      rows: T[],
+      total: number | null = null,
+      reveal?: (row: T) => boolean,
+    ): Tranche<T> {
       const at = reveal ? rows.findIndex(reveal) : -1;
-      const shown = at >= limit ? Math.min(Math.ceil((at + 1) / size), MAX_PAGES) : pages;
+      const shown =
+        at >= limit ? Math.min(Math.ceil((at + 1) / size), MAX_PAGES) : pages;
       return {
         items: rows.slice(0, shown * size),
         key,

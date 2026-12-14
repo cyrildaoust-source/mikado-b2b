@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_PAGES, PAR_PAGE, nextSearch, voirPlus } from "../app/lib/voir-plus";
+import {
+  MAX_PAGES,
+  PAR_PAGE,
+  nextSearch,
+  voirPlus,
+} from "../app/lib/voir-plus";
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
@@ -47,6 +52,9 @@ test("voir plus : une ligne visée par un lien agrandit la coupe jusqu'à sa tra
 });
 
 test("voir plus : l'adresse suivante garde les autres paramètres", () => {
-  assert.equal(nextSearch("?q=villa&status=sent&page=2", "page", 2), "?q=villa&status=sent&page=3");
+  assert.equal(
+    nextSearch("?q=villa&status=sent&page=2", "page", 2),
+    "?q=villa&status=sent&page=3",
+  );
   assert.equal(nextSearch("", "journal", 1), "?journal=2");
 });

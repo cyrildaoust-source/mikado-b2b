@@ -17,7 +17,9 @@ import { createQuote } from "../app/services/quotes.server";
 
 const url = process.env.DATABASE_URL ?? "";
 if (!/@(127\.0\.0\.1|localhost|postgres)(:\d+)?\//.test(url)) {
-  console.error("Refusé : DATABASE_URL doit viser une base locale ou de test (127.0.0.1, localhost, postgres).");
+  console.error(
+    "Refusé : DATABASE_URL doit viser une base locale ou de test (127.0.0.1, localhost, postgres).",
+  );
   process.exit(1);
 }
 
@@ -25,10 +27,13 @@ const shop = "demo.local";
 const TAG = "Liste longue";
 const DAY = 86_400_000;
 const now = Date.now();
-const ago = (days: number, minutes = 0) => new Date(now - days * DAY - minutes * 60_000);
+const ago = (days: number, minutes = 0) =>
+  new Date(now - days * DAY - minutes * 60_000);
 
 // Remise à zéro des lignes d'une exécution précédente.
-await db.user.deleteMany({ where: { email: { endsWith: "@liste-longue.local" } } });
+await db.user.deleteMany({
+  where: { email: { endsWith: "@liste-longue.local" } },
+});
 await db.quote.deleteMany({ where: { shop, title: { startsWith: TAG } } });
 await db.notebook.deleteMany({ where: { title: { startsWith: TAG } } });
 
@@ -46,7 +51,10 @@ for (let i = 0; i < 220; i++)
     }),
   );
 for (let i = 0; i < 15; i++)
-  await db.user.update({ where: { id: users[100 + i].id }, data: { referredById: users[i].id } });
+  await db.user.update({
+    where: { id: users[100 + i].id },
+    data: { referredById: users[i].id },
+  });
 const first = users[0];
 
 // 300 devis de la première architecte, mis à jour ces 30 derniers jours (fil
@@ -106,7 +114,11 @@ await db.showroomVisit.createMany({
 });
 
 // 100 carnets, la moitié rattachés à un devis.
-const quotes = await db.quote.findMany({ where: { shop, title: { startsWith: TAG } }, select: { id: true }, take: 50 });
+const quotes = await db.quote.findMany({
+  where: { shop, title: { startsWith: TAG } },
+  select: { id: true },
+  take: 50,
+});
 for (let i = 0; i < 100; i++)
   await db.notebook.create({
     data: {
