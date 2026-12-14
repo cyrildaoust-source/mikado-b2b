@@ -1,5 +1,10 @@
 import type { Seller } from "./seller";
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import type { PDFDocument, PDFFont, PDFPage } from "pdf-lib";
+
+// pdf-lib n'est chargé qu'au premier PDF signé (14/12/2026) : chargé avec le
+// serveur, il allongeait chaque démarrage à froid pour une page rarement servie.
+let pdfLib: typeof import("pdf-lib") | null = null;
+const loadPdfLib = async () => (pdfLib ??= await import("pdf-lib"));
 import { lineTotal, type QuoteState } from "./quote";
 import { applyChoices, type Choices } from "./proposal";
 import { SALES_TERMS_URL } from "./legal";
@@ -134,6 +139,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   const tr = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   const when = (d: Date) => formatStamp(lang, d);
   const money = (c: number) => formatMoney(lang, c);
+  const { PDFDocument, StandardFonts, rgb } = await loadPdfLib();
   const pdf = await PDFDocument.load(bytes);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -379,6 +385,8 @@ export function drawAcceptedLines(
   const money = (c: number) => formatMoney(lang, c);
   const left = 56;
   const right = page.getWidth() - 56;
+  if (!pdfLib) throw Error("pdf-lib non chargé");
+  const { rgb } = pdfLib;
   const ink = rgb(0.1, 0.1, 0.1);
   const muted = rgb(0.42, 0.42, 0.42);
   let p = page;

@@ -9,8 +9,13 @@
     {
       "path": "/internal/decisions",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/internal/reveil",
+      "schedule": "*/5 * * * *"
     }
   ],
+  "fluid": true,
   "git": {
     "deploymentEnabled": {
       "claude/**": false,

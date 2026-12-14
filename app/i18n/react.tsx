@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useMemo, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   DEFAULT_LANG,
   formatList,
@@ -6,6 +6,8 @@ import {
   formatMoney,
   formatShortDate,
   formatStamp,
+  hasDictionary,
+  loadDictionary,
   setScreenLang,
   translate,
   translateValue,
@@ -17,6 +19,14 @@ const LangContext = createContext<Lang>(DEFAULT_LANG);
 
 /** Langue des composants dessous : celle du bureau, ou celle du client du devis. */
 export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+  // Navigateur : une langue dont le dictionnaire n'est pas encore là (page
+  // ouverte sans rechargement dans une autre langue) est chargée, puis
+  // l'écran est redessiné. Au premier affichage, entry.client l'a déjà chargée.
+  const [, redraw] = useState(0);
+  const ready = hasDictionary(lang);
+  useEffect(() => {
+    if (!ready) void loadDictionary(lang).then(() => redraw((n) => n + 1));
+  }, [lang, ready]);
   setScreenLang(lang);
   return <LangContext.Provider value={lang}>{children}</LangContext.Provider>;
 }
@@ -70,5 +80,7 @@ export type Tools = ReturnType<typeof tools>;
 /** `const { t, money } = useT();` */
 export function useT(): Tools {
   const lang = useLang();
-  return useMemo(() => tools(lang), [lang]);
+  // Le dictionnaire arrivé, les outils changent : les composants mémorisés suivent.
+  const ready = hasDictionary(lang);
+  return useMemo(() => tools(lang), [lang, ready]);
 }

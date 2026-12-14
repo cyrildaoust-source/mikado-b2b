@@ -30,6 +30,7 @@ import { isDemo } from "./services/context.server";
 import { isStandalone } from "./services/mode.server";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
+import { MesureVitesse } from "./components/MesureVitesse";
 
 /** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
@@ -50,7 +51,12 @@ const STYLES = {
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  return { pro: isDemo() || isStandalone(), lang: await requestLang(request) };
+  return {
+    pro: isDemo() || isStandalone(),
+    lang: await requestLang(request),
+    // Mesure de vitesse réelle : sur Vercel seulement (script servi par Vercel).
+    insights: process.env.VERCEL === "1",
+  };
 }
 
 /**
@@ -72,7 +78,8 @@ function usePageLang(): Lang {
 export const config = { maxDuration: 60, memory: 2048 };
 
 export default function App() {
-  const pro = useRouteLoaderData<typeof loader>("root")?.pro ?? false;
+  const root = useRouteLoaderData<typeof loader>("root");
+  const pro = root?.pro ?? false;
   const nonce = useNonce();
   const lang = usePageLang();
   useEffect(() => {
@@ -117,6 +124,7 @@ export default function App() {
         <LangProvider lang={lang}>
           <Outlet />
         </LangProvider>
+        {root?.insights && <MesureVitesse />}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
       </body>
