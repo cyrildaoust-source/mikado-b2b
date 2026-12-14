@@ -54,7 +54,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     user: c.user,
     canQuote: canCreateQuotes(c),
     pro: await proPricing(request, c),
-    view: c.embedded ? ("htva" as PriceView) : priceView(request),
+    view: c.embedded ? ("htva" satisfies PriceView) : priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
     track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
     // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.

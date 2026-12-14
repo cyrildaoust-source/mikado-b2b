@@ -1,4 +1,5 @@
 import { expandLine } from "./lot";
+import { isOneOf } from "./one-of";
 /**
  * Prix pro de l'architecte : le prix public moins la remise de sa classe
  * (palier). C'est la seule réduction du portail pro, sans promotion ni autre
@@ -61,7 +62,7 @@ export function readPriceView(cookieHeader: string | null): PriceView {
   const raw = parts
     .find((p) => p.startsWith(`${PRICE_VIEW_COOKIE}=`))
     ?.slice(PRICE_VIEW_COOKIE.length + 1);
-  if (raw && (PRICE_VIEWS as string[]).includes(raw)) return raw as PriceView;
+  if (isOneOf(PRICE_VIEWS, raw)) return raw;
   return parts.includes(`${PRO_COOKIE}=1`) ? "pro" : "htva";
 }
 

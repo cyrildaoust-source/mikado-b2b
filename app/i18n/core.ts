@@ -9,6 +9,7 @@
  * { date })`. Le dictionnaire garde les mêmes noms de variables.
  */
 import { DICTIONARIES } from "./dictionaries";
+import { isOneOf } from "../domain/one-of";
 export { hasDictionary, loadDictionary } from "./dictionaries";
 
 export const LANGS = ["fr", "nl", "en"] as const;
@@ -31,7 +32,7 @@ const MONEY_INTL: Record<Lang, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-IE"
 export { DICTIONARIES };
 
 export function isLang(v: unknown): v is Lang {
-  return typeof v === "string" && (LANGS as readonly string[]).includes(v);
+  return isOneOf(LANGS, v);
 }
 export function asLang(v: unknown, fallback: Lang = DEFAULT_LANG): Lang {
   return isLang(v) ? v : fallback;

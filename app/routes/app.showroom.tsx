@@ -134,7 +134,7 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const OPEN: VisitStatus[] = ["requested", "confirmed"];
+const OPEN: readonly string[] = ["requested", "confirmed"] satisfies VisitStatus[];
 
 export default function Showroom() {
   const { t, tx } = useT();
@@ -143,8 +143,8 @@ export default function Showroom() {
   const busy = useNavigation().state !== "idle";
   const [params] = useSearchParams();
   const submit = useSubmit();
-  const open = visits.filter((v) => OPEN.includes(v.status as VisitStatus));
-  const closed = visits.filter((v) => !OPEN.includes(v.status as VisitStatus));
+  const open = visits.filter((v) => OPEN.includes(v.status));
+  const closed = visits.filter((v) => !OPEN.includes(v.status));
   const toConfirm = visits.filter((v) => v.status === "requested").length;
   return (
     <main className="workspace samples-page showroom-page">
@@ -301,7 +301,7 @@ type Row = ReturnType<typeof useLoaderData<typeof loader>>["visits"][number];
 
 function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
   const { t, tx } = useT();
-  const status = v.status as VisitStatus;
+  const status = v.status;
   return (
     <article className="list-card samples-card" id={v.number}>
       <header className="samples-head">
@@ -315,7 +315,7 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
           </span>
         </div>
         <span className={`samples-status is-${status === "confirmed" ? "ready" : status}`}>
-          {VISIT_LABELS[status] ?? status}
+          {isVisitStatus(status) ? VISIT_LABELS[status] : status}
         </span>
       </header>
       {v.items.length > 0 && <Items items={v.items} empty="" />}

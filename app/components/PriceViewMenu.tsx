@@ -1,17 +1,9 @@
 import { useRef } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
-import type { PriceView, ProPricing } from "../domain/pro";
+import type { PriceView } from "../domain/pro";
 import { useT } from "../i18n/react";
 
-type AppData =
-  | {
-      pro?: ProPricing | null;
-      view?: PriceView;
-      canQuote?: boolean;
-      embedded?: boolean;
-      presentation?: boolean;
-    }
-  | undefined;
+type AppLoader = typeof import("../routes/app").loader;
 
 /**
  * Prix affichés : HTVA, pro (statut de l'architecte) ou TVAC. Un réglage de
@@ -23,7 +15,7 @@ type AppData =
  */
 export function PriceViewMenu({ className = "" }: { className?: string }) {
   const { t } = useT();
-  const data = useRouteLoaderData("routes/app") as AppData;
+  const data = useRouteLoaderData<AppLoader>("routes/app");
   const { pathname, search } = useLocation();
   const submit = useSubmit();
   const menu = useRef<HTMLDetailsElement>(null);

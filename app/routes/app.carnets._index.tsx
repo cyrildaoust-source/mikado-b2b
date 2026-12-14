@@ -51,7 +51,8 @@ export default function Carnets() {
   const { t } = useT();
   const { notebooks, me, now } = useLoaderData<typeof loader>();
   const [params, setParams] = useSearchParams();
-  const filter = (["free", "linked"].includes(params.get("vue") || "") ? params.get("vue") : "all") as Filter;
+  const vue = params.get("vue");
+  const filter: Filter = vue === "free" || vue === "linked" ? vue : "all";
   const [query, setQuery] = useState("");
   const nav = useNavigation();
   const creating = nav.state !== "idle" && nav.formMethod === "POST" && nav.formAction === "/app/carnets?index";

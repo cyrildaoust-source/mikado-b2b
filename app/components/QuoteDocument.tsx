@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import {
+  chosen,
   quoteSections,
   clientView,
   lineTotal,
@@ -297,7 +298,7 @@ export function QuoteDocument({
                     (sum, group) =>
                       sum +
                       lineTotal(
-                        group.items.find((item) => item.id === group.selected)!,
+                        chosen(group),
                       ),
                     0,
                   ),
@@ -363,7 +364,7 @@ export function QuoteDocument({
                     section.groups.reduce(
                       (sum, g) =>
                         sum +
-                        lineTotal(g.items.find((i) => i.id === g.selected)!),
+                        lineTotal(chosen(g)),
                       0,
                     ),
                   )}
@@ -438,7 +439,7 @@ export function QuoteDocument({
                   section.groups.reduce(
                     (sum, g) =>
                       sum +
-                      lineTotal(g.items.find((i) => i.id === g.selected)!),
+                      lineTotal(chosen(g)),
                     0,
                   ),
                 )}

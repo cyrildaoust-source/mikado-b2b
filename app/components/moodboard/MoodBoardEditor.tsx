@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link } from "react-router";
+import { z } from "zod";
 import { BoardView } from "./BoardView";
 import { Modal } from "../quote/Modal";
 import { CropDialog } from "./CropDialog";
@@ -23,7 +24,7 @@ import {
   libraryLabel,
   matchLibrary,
   type LibraryEntry,
-  type LibraryRow,
+  libraryRowsSchema,
 } from "../../domain/library";
 import {
   BACKGROUNDS,
@@ -59,7 +60,8 @@ import {
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
 
-type Upload = { id: string; name: string; width: number; height: number };
+const uploadSchema = z.object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() });
+type Upload = z.infer<typeof uploadSchema>;
 type Props = {
   id: number;
   number: string;
@@ -226,8 +228,8 @@ export function MoodBoardEditor({
     if (libraryAsked.current) return;
     libraryAsked.current = true;
     fetch("/app/matieres/liste", { credentials: "same-origin" })
-      .then((r) => (r.ok ? (r.json() as Promise<LibraryRow[]>) : Promise.reject()))
-      .then((rows) => setLibraryAll(rows.map(fromLibraryRow)))
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((rows) => setLibraryAll(libraryRowsSchema.parse(rows).map(fromLibraryRow)))
       .catch(() => {
         // Échec : la prochaine recherche réessaie.
         libraryAsked.current = false;
@@ -1022,7 +1024,7 @@ export function MoodBoardEditor({
         const json = await r.json().catch(() => ({}));
         if (!r.ok || !json.upload)
           throw Error(json.error || "Envoi impossible.");
-        const u = json.upload as Upload;
+        const u = uploadSchema.parse(json.upload);
         ratios.current.set(`upload:${u.id}`, u.width / u.height);
         setUploads((cur) => [...cur, u]);
         if (asMaterial)

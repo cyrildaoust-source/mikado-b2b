@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { requireInternal } from "../services/internal.server";
-import { DG_KINDS, type DgKind } from "../domain/designersguild";
+import { DG_KINDS } from "../domain/designersguild";
+import { isOneOf } from "../domain/one-of";
 import { importDesignersGuild } from "../services/library.server";
 
 /*
@@ -14,9 +15,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   await requireInternal(request);
   const url = new URL(request.url);
   const headers = { "Cache-Control": "no-store" };
-  const kind = url.searchParams.get("kind") as DgKind;
+  const kind = url.searchParams.get("kind");
   const from = Number(url.searchParams.get("from") || "0");
-  if (!DG_KINDS.includes(kind) || !Number.isInteger(from) || from < 0) {
+  if (!isOneOf(DG_KINDS, kind) || !Number.isInteger(from) || from < 0) {
     return Response.json({ error: "Paramètres invalides." }, { status: 400, headers });
   }
   try {

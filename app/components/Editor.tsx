@@ -39,6 +39,7 @@ import {
 } from "react-router";
 import { SaveBar } from "@shopify/app-bridge-react";
 import {
+  chosen,
   missingEssentials,
   hasDeliveryAddress,
   needsDeliveryAddress,
@@ -991,7 +992,7 @@ export default function Editor({
                 {tx("{v1} HTVA", { v1: money(
                   section.groups.reduce(
                     (n, g) =>
-                      n + lineTotal(g.items.find((i) => i.id === g.selected)!),
+                      n + lineTotal(chosen(g)),
                     0,
                   ),
                 ) })}

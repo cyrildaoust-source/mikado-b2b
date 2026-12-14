@@ -1,3 +1,4 @@
+import { z } from "zod";
 import db from "../db.server";
 import { HAY, hayProposals } from "../domain/hay-samples";
 import { audit } from "./audit-log.server";
@@ -10,6 +11,7 @@ import {
   KVADRAT_COLLECTIONS,
   norm,
   PRIORITY_VENDORS,
+  STOCK_KINDS,
   kvadratProposals,
   proposalsOf,
   stockKey,
@@ -19,6 +21,11 @@ import {
   type Proposal,
   type StockInput,
 } from "../domain/sample-stock";
+
+const thumbEntriesSchema = z.array(z.tuple([z.string(), z.string()]));
+const proposalsSchema = z.array(
+  z.object({ model: z.string(), finish: z.string(), group: z.string(), kind: z.enum(STOCK_KINDS) }),
+) satisfies z.ZodType<Proposal[]>;
 
 /**
  * Échantillons en main (11/12/2026). Mikado Deco coche, marque par marque, ce
@@ -87,7 +94,7 @@ type ThumbNode = {
  */
 export function stockThumbs(admin: Admin | null, vendor: string, model: string): Promise<Map<string, string>> {
   if (!admin) return Promise.resolve(new Map());
-  const entries = cached(`samples:thumbs:${vendor}|${model.toLowerCase()}`, 6 * 3600000, async () => {
+  const entries = cached(`samples:thumbs:${vendor}|${model.toLowerCase()}`, 6 * 3600000, thumbEntriesSchema, async () => {
     const data: { products: { nodes: ThumbNode[] } } = await gql(
       admin,
       `query SampleStockThumbs($query: String!) {
@@ -123,7 +130,7 @@ export async function vendorProposals(admin: Admin | null, vendor: string): Prom
   // Liste gardée en base, pour toutes les instances : la relire demande
   // jusqu'à quinze pages de fiches Shopify (6 à 12 s). Périmée après une heure,
   // elle est encore servie tout de suite et relue en arrière-plan.
-  return admin ? cached(proposalsKey(vendor), 3600000, () => readProposals(admin, vendor)) : readProposals(admin, vendor);
+  return admin ? cached(proposalsKey(vendor), 3600000, proposalsSchema, () => readProposals(admin, vendor)) : readProposals(admin, vendor);
 }
 
 const proposalsKey = (vendor: string) => `samples:proposals:${vendor}`;

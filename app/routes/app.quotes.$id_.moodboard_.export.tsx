@@ -2,6 +2,7 @@ import type { LoaderFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, getQuote } from "../services/quotes.server";
 import { reference } from "../domain/quote";
+import { isKeyOf } from "../domain/one-of";
 import { fileName, projectPages, roomOf } from "../domain/moodboard";
 import {
   boardSections,
@@ -26,8 +27,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
   const url = new URL(request.url);
-  const format = url.searchParams.get("format") as keyof typeof TYPES;
-  if (!(format in TYPES)) throw new Response("Format inconnu", { status: 400 });
+  const format = url.searchParams.get("format");
+  if (!isKeyOf(TYPES, format)) throw new Response("Format inconnu", { status: 400 });
   const q = await getQuote(c.shop, id);
   const state = await quoteState(q.state);
   // Ordre des pièces du devis ; les titres viennent des pièces.

@@ -6,6 +6,8 @@
  * Fonctions pures, sans base ni réseau.
  */
 
+import { isKeyOf, isOneOf } from "./one-of";
+
 /**
  * Visites au showroom masquées le 11/12/2026, sur demande de Cyril : trop peu
  * de pièces exposées pour l'instant (tissus Kvadrat à commander). Le code reste
@@ -65,11 +67,11 @@ const NEXT: Record<VisitStatus, VisitStatus[]> = {
 };
 
 export function canMoveVisit(from: string, to: string) {
-  return (NEXT as Record<string, VisitStatus[]>)[from]?.includes(to as VisitStatus) ?? false;
+  return isKeyOf(NEXT, from) && isOneOf(NEXT[from], to);
 }
 
 export const isVisitStatus = (s: unknown): s is VisitStatus =>
-  typeof s === "string" && (VISIT_STATUSES as readonly string[]).includes(s);
+  isOneOf(VISIT_STATUSES, s);
 
 /** L'architecte annule sa visite tant qu'elle n'a pas eu lieu. */
 export const canCancelVisit = (status: string) => status === "requested" || status === "confirmed";

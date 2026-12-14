@@ -8,7 +8,7 @@ import {
 } from "react-router";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
-import { allVendors, brandCovers, brandRules, visibleVendors } from "../services/catalog.server";
+import { allVendors, brandCovers, brandRules, vendorListSchema, visibleVendors } from "../services/catalog.server";
 import { cached } from "../services/read-cache.server";
 import { brandDemandView, requestBrand } from "../services/brand-demand.server";
 import { readForm } from "../services/form.server";
@@ -41,7 +41,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     brandRules(),
     (admin
       ? c.admin
-        ? cached("samples:vendors", 3600000, () => allVendors(c.admin))
+        ? cached("samples:vendors", 3600000, vendorListSchema, () => allVendors(c.admin))
         : allVendors(c.admin)
       : visibleVendors(c.admin)
     ).catch(() => [] as string[]),

@@ -1,5 +1,6 @@
 import { csvCell } from "./site-sheet";
 import { haySwatch } from "./hay-samples";
+import { isOneOf } from "./one-of";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
  * marque par marque. La liste se remplit depuis le catalogue : pour un tapis
@@ -21,7 +22,7 @@ export const KIND_LABELS: Record<StockKind, string> = {
 };
 
 export const parseKind = (v: unknown): StockKind =>
-  typeof v === "string" && (STOCK_KINDS as readonly string[]).includes(v) ? (v as StockKind) : "autre";
+  isOneOf(STOCK_KINDS, v) ? v : "autre";
 
 /** Marques à remplir d'abord, dans l'ordre de Cyril. */
 export const PRIORITY_VENDORS = ["Linie Design", "Vitra", "Kvadrat", "HAY", "Fermob"];

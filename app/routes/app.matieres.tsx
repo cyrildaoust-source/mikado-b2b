@@ -14,7 +14,7 @@ import {
   parseKvadratProduct,
   parseSwatchName,
   type LibraryEntry,
-  type LibraryRow,
+  libraryRowsSchema,
 } from "../domain/library";
 
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
@@ -75,7 +75,7 @@ export default function Materials() {
     wanted.current = true;
     const r = await fetch(`/app/matieres/liste?frais=${Date.now()}`, { credentials: "same-origin" });
     if (!r.ok) throw Error("Bibliothèque indisponible.");
-    const list = ((await r.json()) as LibraryRow[]).map(fromLibraryRow);
+    const list = libraryRowsSchema.parse(await r.json()).map(fromLibraryRow);
     setAll(list);
     return list;
   }, []);

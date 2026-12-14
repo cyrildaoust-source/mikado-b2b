@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import db from "../db.server";
 import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
 import { endOfBrusselsDay, quoteSchema, reference, validityFrom } from "../domain/quote";
+import { readChoices } from "../domain/proposal";
 import type { Seller } from "../domain/seller";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { officeOwnerId } from "./office.server";
@@ -344,7 +345,7 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   let lang: Lang = "fr";
   try {
     const state = quoteSchema.parse(JSON.parse(revision.state));
-    lines = acceptedLines(state, JSON.parse(choices));
+    lines = acceptedLines(state, readChoices(choices));
     consumer = !state.customerVat.trim();
     lang = state.language;
   } catch {
