@@ -11,6 +11,8 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { Modal } from "../components/quote/Modal";
+import { ConfirmAction } from "../components/ui/ConfirmAction";
+import { ArchitectClassPick, classDeleteSummary } from "../components/account/ArchitectClassPick";
 import { z } from "zod";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
@@ -628,21 +630,16 @@ function PersonPanel({
             </summary>
             <div>
               {u.toVerify && u.active && (
-                <button
+                <ConfirmAction
                   name="intent"
                   value="verify"
                   disabled={busy}
-                  onClick={(e) => {
-                    if (
-                      !window.confirm(
-                        `Confirmer que ${u.name} agit pour ce bureau ? Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).`,
-                      )
-                    )
-                      e.preventDefault();
-                  }}
+                  title={`Confirmer le bureau de ${u.name} ?`}
+                  description="Envoi au client et commande s'ouvrent pour tout le bureau. À faire après un contact trouvé ailleurs que dans la demande."
+                  confirmLabel="Confirmer le bureau"
                 >
                   Confirmer le bureau
-                </button>
+                </ConfirmAction>
               )}
               {u.active && (
                 <button name="intent" value="invite" disabled={busy} title="Les liens précédents ne fonctionneront plus.">
@@ -650,43 +647,45 @@ function PersonPanel({
                 </button>
               )}
               {u.role !== "admin" && u.active && (
-                <button
+                <ConfirmAction
                   name="intent"
                   value="kind"
                   disabled={busy}
-                  onClick={(e) => {
-                    if (
-                      !window.confirm(
-                        u.house
-                          ? `Passer ${u.name} en accès architecte ? Ses prochains devis seront facturés au bureau, avec sa remise pro.`
-                          : `Passer ${u.name} en compte Mikado Studio ? Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.`,
-                      )
-                    )
-                      e.preventDefault();
+                  title={u.house ? `Passer ${u.name} en architecte ?` : `Passer ${u.name} en Mikado Studio ?`}
+                  description={
+                    u.house
+                      ? "Ses prochains devis sont facturés au bureau, avec sa remise pro."
+                      : "Plus de remise pro : ses prochains devis sont facturés au client, et l'équipe Mikado Studio les voit."
+                  }
+                  confirmLabel={u.house ? "Passer en architecte" : "Passer en Mikado Studio"}
+                  undo={{
+                    label: u.house ? `${u.name} passé en architecte` : `${u.name} passé en Mikado Studio`,
+                    action: "/app/utilisateurs",
+                    data: { intent: "kind", id: String(u.id) },
                   }}
                 >
                   {u.house ? "Passer en architecte" : "Passer en Mikado Studio"}
-                </button>
+                </ConfirmAction>
               )}
               {u.id !== me && (
-                <button
+                <ConfirmAction
                   name="intent"
                   value="toggle"
                   disabled={busy}
                   className={u.active ? "danger" : undefined}
-                  onClick={(e) => {
-                    // Retrait immédiat : on demande confirmation.
-                    if (
-                      u.active &&
-                      !window.confirm(
-                        `Retirer l'accès de ${u.name} ? Ses devis sont conservés et l'accès peut être rouvert.`,
-                      )
-                    )
-                      e.preventDefault();
+                  confirm={u.active}
+                  tone="danger"
+                  title={`Retirer l'accès de ${u.name} ?`}
+                  description={`${u.email} est déconnecté tout de suite. Ses devis restent.`}
+                  confirmLabel="Retirer l'accès"
+                  undo={{
+                    label: u.active ? `Accès retiré à ${u.name}` : `Accès rouvert pour ${u.name}`,
+                    action: "/app/utilisateurs",
+                    data: { intent: "toggle", id: String(u.id) },
                   }}
                 >
                   {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
-                </button>
+                </ConfirmAction>
               )}
             </div>
           </details>
@@ -818,21 +817,20 @@ function Classes({
                     />
                   </td>
                   <td className="lt-end">
-                    <button
+                    <ConfirmAction
                       name="delete"
-                      value={k.id}
-                      formNoValidate
+                      value={String(k.id)}
                       className="lt-icon danger"
                       aria-label={`Supprimer ${k.name}`}
-                      title={`Supprimer ${k.name}`}
+                      formNoValidate
                       disabled={busy}
-                      onClick={(e) => {
-                        if (!window.confirm(`Supprimer le statut ${k.name} ? Ses architectes suivront leur chiffre.`))
-                          e.preventDefault();
-                      }}
+                      tone="danger"
+                      title={`Supprimer le statut ${k.name} ?`}
+                      description={classDeleteSummary(k, architects)}
+                      confirmLabel="Supprimer"
                     >
                       ×
-                    </button>
+                    </ConfirmAction>
                   </td>
                 </tr>
               ))}
@@ -851,9 +849,15 @@ function Classes({
             </tbody>
           </table>
           <div className="class-save">
-            <button className="primary" disabled={busy}>
+            <ConfirmAction
+              className="primary"
+              disabled={busy}
+              title="Enregistrer les statuts ?"
+              description="Les remises des architectes concernés changent tout de suite, sur leurs prochains devis."
+              confirmLabel="Enregistrer"
+            >
               Enregistrer
-            </button>
+            </ConfirmAction>
           </div>
         </Form>
       </section>
@@ -883,26 +887,7 @@ function Classes({
                     {money(u.volume)} HTVA
                   </td>
                   <td data-label="Statut minimum">
-                    <Form method="post" className="class-pick">
-                      <input type="hidden" name="id" value={u.id} />
-                      <input type="hidden" name="intent" value="user-class" />
-                      <select
-                        name="classId"
-                        defaultValue={u.classId ?? ""}
-                        aria-label={`Statut minimum de ${u.name}`}
-                        onChange={(e) => e.currentTarget.form?.requestSubmit()}
-                      >
-                        <option value="">Auto</option>
-                        {classes.map((k) => (
-                          <option key={k.id} value={k.id}>
-                            {k.name}
-                          </option>
-                        ))}
-                      </select>
-                      <noscript>
-                        <button>Enregistrer</button>
-                      </noscript>
-                    </Form>
+                    <ArchitectClassPick user={u} classes={classes} />
                   </td>
                   <td data-label="Remise actuelle">
                     {u.current ? (

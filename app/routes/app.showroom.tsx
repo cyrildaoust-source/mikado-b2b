@@ -12,6 +12,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { ConfirmAction } from "../components/ui/ConfirmAction";
 import db from "../db.server";
 import { canCreateQuotes, context, ownerScope, ownerWhere } from "../services/context.server";
 import { pageTitle } from "../domain/brand";
@@ -91,6 +92,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       answer: v.answer,
       quote: v.quote ? { id: v.quote.id, title: v.quote.title } : null,
       who: admin ? (v.user.firm?.name ? `${v.user.name} · ${v.user.firm.name}` : v.user.name) : "",
+      // Audit, constat 2 : la fenêtre de confirmation dit à qui part l'e-mail.
+      email: admin ? v.user.email : "",
       items: readVisitItems(v.items),
     })),
   };
@@ -351,12 +354,32 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
             </label>
           </div>
           <div className="samples-buttons">
-            <button type="submit" name="to" value="confirmed" disabled={busy}>
+            <ConfirmAction
+              name="to"
+              value="confirmed"
+              disabled={busy}
+              title={(form) => t("Confirmer la visite à {time} ?", { time: String(form.get("time") || "…") })}
+              description={t("Un e-mail part à {email}.", { email: v.email })}
+              confirmLabel={t("Confirmer et envoyer")}
+            >
               {t("Confirmer à cette heure")}
-            </button>
-            <button type="submit" name="to" value="declined" className="text-button" disabled={busy}>
+            </ConfirmAction>
+            <ConfirmAction
+              name="to"
+              value="declined"
+              className="text-button"
+              disabled={busy}
+              title={t("Proposer un autre jour ?")}
+              description={(form) =>
+                t("Un e-mail part à {email} avec votre message : « {message} »", {
+                  email: v.email,
+                  message: String(form.get("answer") || "").trim(),
+                })
+              }
+              confirmLabel={t("Envoyer l'e-mail")}
+            >
               {t("Proposer un autre jour")}
-            </button>
+            </ConfirmAction>
           </div>
         </Form>
       )}
@@ -370,9 +393,18 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
                 {t("Visite faite")}
               </button>
             )}
-            <button type="submit" name="to" value="cancelled" className="text-button" disabled={busy}>
+            <ConfirmAction
+              name="to"
+              value="cancelled"
+              className="text-button"
+              disabled={busy}
+              tone="danger"
+              title={t("Annuler la visite {number} ?", { number: v.number })}
+              description={t("Un e-mail part à {email}.", { email: v.email })}
+              confirmLabel={t("Annuler et prévenir")}
+            >
               {t("Annuler la visite")}
-            </button>
+            </ConfirmAction>
           </div>
         </Form>
       )}

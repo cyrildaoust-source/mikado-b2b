@@ -10,6 +10,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { ConfirmAction } from "../components/ui/ConfirmAction";
 import { canCreateQuotes, context } from "../services/context.server";
 import { pageTitle } from "../domain/brand";
 import { sized } from "../components/catalog/image";
@@ -81,6 +82,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       returnedAt: r.returnedAt?.toISOString() ?? null,
       overdue: isOverdue(r, now),
       who: admin ? r.user.firm?.name ? `${r.user.name} · ${r.user.firm.name}` : r.user.name : "",
+      // Audit, constat 2 : la fenêtre de confirmation dit à qui part l'e-mail.
+      email: admin ? r.user.email : "",
       items: r.items.map((i) => ({
         id: i.id,
         vendor: i.vendor,
@@ -307,16 +310,30 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           </label>
           <div className="samples-buttons">
             {nextStatuses(status).map((to) => (
-              <button
+              <ConfirmAction
                 key={to}
-                type="submit"
                 name="to"
                 value={to}
                 disabled={busy}
                 className={to === "cancelled" ? "text-button" : undefined}
+                // Prête, envoyée, annulée : un e-mail part à l'architecte.
+                confirm={to === "ready" || to === "sent" || to === "cancelled"}
+                tone={to === "cancelled" ? "danger" : "primary"}
+                title={
+                  to === "ready"
+                    ? t("{number} prête au magasin ?", { number: r.number })
+                    : to === "sent"
+                      ? t("{number} envoyée ?", { number: r.number })
+                      : t("Annuler la demande {number} ?", { number: r.number })
+                }
+                description={(form) =>
+                  t("Un e-mail part à {email}.", { email: r.email }) +
+                  (String(form.get("answer") || "").trim() ? " " + t("Votre mot y figure.") : "")
+                }
+                confirmLabel={to === "cancelled" ? t("Annuler et prévenir") : t("Envoyer l'e-mail")}
               >
                 {ACTION_LABELS[to]}
-              </button>
+              </ConfirmAction>
             ))}
           </div>
         </Form>

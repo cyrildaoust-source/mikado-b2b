@@ -48,5 +48,7 @@
 @import "./suivi-apres-vente.css";
 /* Listes de l'admin : tri, vues, filtres, À facturer, Accès (14/12/2026). */
 @import "./listes.css";
+/* Composants app/components/ui : fenêtres, menus, toasts, palette (audit, 14/12/2026). */
+@import "./ui.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

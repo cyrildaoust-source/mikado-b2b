@@ -38,6 +38,7 @@ import {
 } from "../components/referral/ReferralParts";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { ConfirmAction } from "../components/ui/ConfirmAction";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
@@ -395,25 +396,32 @@ function AdminView({ data }: { data: AdminData }) {
                 <div className="ref-request-actions">
                   <Form method="post">
                     <input type="hidden" name="id" value={r.id} />
-                    <button
+                    <ConfirmAction
                       name="intent"
                       value="invite"
                       className="primary"
                       disabled={busy}
+                      title={t("Créer l'accès de {name} ?", { name: r.name })}
+                      description={t("Un e-mail part à {email} avec son lien d'accès.", { email: r.email })}
+                      confirmLabel={t("Créer et envoyer")}
                     >
                       {t("Créer l'accès")}
-                    </button>
+                    </ConfirmAction>
                   </Form>
                   <Form method="post">
                     <input type="hidden" name="id" value={r.id} />
-                    <button
+                    <ConfirmAction
                       name="intent"
                       value="dismiss"
                       className="text-button"
                       disabled={busy}
+                      tone="danger"
+                      title={t("Écarter la demande de {name} ?", { name: r.name })}
+                      description={t("Un e-mail part à {email} pour l'en informer.", { email: r.email })}
+                      confirmLabel={t("Écarter et envoyer")}
                     >
                       {t("Écarter et prévenir")}
-                    </button>
+                    </ConfirmAction>
                     <input type="hidden" name="notify" value="1" />
                   </Form>
                   <Form method="post">
@@ -452,18 +460,7 @@ function AdminView({ data }: { data: AdminData }) {
         >
           {t("Automatique à la facturation. À lancer en fin d'année.")}
         </p>
-        <Form
-          method="post"
-          className="ref-link-row"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                "Établir et figer les relevés de tous les parrains ?",
-              )
-            )
-              e.preventDefault();
-          }}
-        >
+        <Form method="post" className="ref-link-row">
           <input type="hidden" name="intent" value="statements" />
           <label>
             {t("Payé jusqu'au")}
@@ -475,7 +472,16 @@ function AdminView({ data }: { data: AdminData }) {
               max={new Date().toISOString().slice(0, 10)}
             />
           </label>
-          <button disabled={busy}>{t("Établir les relevés")}</button>
+          <ConfirmAction
+            disabled={busy}
+            title={t("Établir les relevés ?")}
+            description={(form) =>
+              t("Les relevés de tous les parrains sont figés jusqu'au {date}. Une commission n'entre jamais sur deux relevés.", { date: String(form.get("until") || "") })
+            }
+            confirmLabel={t("Établir et figer")}
+          >
+            {t("Établir les relevés")}
+          </ConfirmAction>
         </Form>
       </section>
 

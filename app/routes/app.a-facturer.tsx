@@ -32,6 +32,7 @@ import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
 import { Modal } from "../components/quote/Modal";
+import { useUndoAfter } from "../components/ui/undo";
 import { SortHeader, SortSheet, onlySortChanged, sortRows, useSort, type Sort } from "../components/lists/Sort";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
@@ -183,6 +184,14 @@ function useDone(onDone: Done, onClose: () => void) {
  */
 function CreditReservation({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  useUndoAfter(f, (sent) => {
+    const reserved = sent.get("intent") === "reserve";
+    return {
+      label: reserved ? `Crédit réservé sur ${row.number}` : `Crédit libéré sur ${row.number}`,
+      action: "/app/a-facturer",
+      data: { id: String(row.id), credit: String(row.referralCredit), intent: reserved ? "release" : "reserve" },
+    };
+  });
   return (
     <f.Form method="post" className="invoice-form invoice-reserve">
       <input type="hidden" name="id" value={row.id} />
