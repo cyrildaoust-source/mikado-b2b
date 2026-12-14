@@ -15,7 +15,9 @@ import {
   useFetcher,
 } from "react-router";
 import { canCreateQuotes, context, ownerScope, ownerWhere } from "../services/context.server";
-import { listQuotes, createQuote } from "../services/quotes.server";
+import { listQuotes, createQuote, countQuoteViews, type QuoteListOptions } from "../services/quotes.server";
+import { readSort, sortValue, SortHeader, SortSheet } from "../components/lists/Sort";
+import { FilterChips, ViewTabs, type Chip, type ViewTab } from "../components/lists/Filters";
 import db from "../db.server";
 import {
   newQuote,
@@ -49,7 +51,28 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Après « Supprimer », retour sur la liste (Cyril, 12/12/2026 : la corbeille
   // s'ouvrait à la place) avec un bandeau « Annuler ».
   const trashedId = Number(u.searchParams.get("supprime")) || 0;
-  const result = await listQuotes(c.shop, search, filter, page, scope);
+  // Tri et filtres dans l'adresse (audit du 14/12/2026, constats 5 et 6).
+  const euros = (k: string) => {
+    const raw = (u.searchParams.get(k) || "").replace(/\s/g, "").replace(",", ".");
+    const n = raw ? Number(raw) : NaN;
+    return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+  };
+  const day = (k: string) => {
+    const v = u.searchParams.get(k) || "";
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  };
+  const sort = readSort(u.searchParams.get("tri"));
+  const opts: QuoteListOptions = {
+    sort: sortValue(sort) as QuoteListOptions["sort"],
+    min: euros("min"),
+    max: euros("max"),
+    from: day("du"),
+    to: day("au"),
+  };
+  const [result, counts] = await Promise.all([
+    listQuotes(c.shop, search, filter, page, scope, opts),
+    countQuoteViews(c.shop, search, scope, opts),
+  ]);
   // Lectures indépendantes une fois la page de devis connue : ensemble.
   const ids = result.quotes.map((q) => q.id);
   const [architects, decided, sent, trashed] = await Promise.all([
@@ -119,6 +142,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
     search,
     filter,
+    counts,
     trashed,
     archi: admin ? picked : null,
     architects,
@@ -154,7 +178,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 export default function Quotes() {
   const { t, tx, parts } = useT();
-  const { quotes, total, page, pages, search, filter, trashed, archi, architects, demo, showOwner, canQuote } =
+  const { quotes, total, page, pages, search, filter, counts, trashed, archi, architects, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   // Devis qui vient d'être supprimé : bandeau « Annuler » 10 s, puis
@@ -191,26 +215,104 @@ export default function Quotes() {
       delay,
     );
   }
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const sort = readSort(params.get("tri"));
   function href(p: number) {
-    return (
-      "?" +
-      new URLSearchParams({
-        q: search,
-        status: filter,
-        ...(archi ? { archi: String(archi) } : {}),
-        page: String(p),
-      })
-    );
+    const next = new URLSearchParams(location.search);
+    next.set("page", String(p));
+    return `?${next}`;
   }
+  // Constat 6 : quatre vues avec compteur, les rares derrière « … ».
+  const view = (key: string, label: string): ViewTab => ({ key, label: t(label), count: counts[key] });
+  const tabs = [
+    view("all", "Tous"),
+    view("open", "À traiter"),
+    view("sent", "Envoyés"),
+    view("accepted", "Acceptés"),
+    view("archived", "Archives"),
+  ];
+  const more = [
+    view("draft", "Brouillons"),
+    view("ready", "Prêts à envoyer"),
+    ...(showOwner ? [view("unopened", "Lien jamais ouvert"), view("viewed", "Lien ouvert, pas accepté")] : []),
+    { ...view("relance", "À relancer"), label: t("À relancer ({n} j)", { n: FOLLOW_UP_DAYS }) },
+    view("ordered", "Commandés"),
+    view("deleted", "Corbeille"),
+  ];
+  const min = params.get("min"),
+    max = params.get("max"),
+    du = params.get("du"),
+    au = params.get("au");
+  const dayText = (d: string) =>
+    new Date(`${d}T12:00:00Z`).toLocaleDateString(screenIntl(), { day: "numeric", month: "short" });
+  const chips: Chip[] = [
+    ...(showOwner && architects.length > 0
+      ? [
+          {
+            label: t("Architecte"),
+            value: archi ? (architects.find((a) => a.id === archi)?.name ?? null) : null,
+            params: ["archi"],
+            fields: (
+              <select name="archi" aria-label={t("Architecte")} required defaultValue="">
+                <option value="" disabled>
+                  {t("Choisir…")}
+                </option>
+                {architects.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+        ]
+      : []),
+    {
+      label: t("Montant"),
+      value:
+        min || max
+          ? [min && `≥ ${min} €`, max && `≤ ${max} €`].filter(Boolean).join(" ")
+          : null,
+      params: ["min", "max"],
+      fields: (
+        <>
+          <label>
+            {t("De (€ HTVA)")}
+            <input name="min" inputMode="decimal" placeholder="0" />
+          </label>
+          <label>
+            {t("À (€ HTVA)")}
+            <input name="max" inputMode="decimal" />
+          </label>
+        </>
+      ),
+    },
+    {
+      label: t("Date"),
+      value: du || au ? [du && `${t("du")} ${dayText(du)}`, au && `${t("au")} ${dayText(au)}`].filter(Boolean).join(" ") : null,
+      params: ["du", "au"],
+      fields: (
+        <>
+          <label>
+            {t("Modifié du")}
+            <input type="date" name="du" />
+          </label>
+          <label>
+            {t("au")}
+            <input type="date" name="au" />
+          </label>
+        </>
+      ),
+    },
+  ];
   return (
     <main className="workspace">
       <header className="list-header">
         <div>
           <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>
-          <p>{t("Vos projets, de la première proposition à la commande.")}</p>
         </div>
       </header>
-      {demo && <p className="demo-ribbon">{t("Démonstration · données fictives")}</p>}
       {result?.error && (
         <p role="alert" className="error">
           {result.error}
@@ -244,69 +346,59 @@ export default function Quotes() {
         </div>
       )}
       <div className="list-card">
-        <Form method="get" className="list-toolbar">
+        <ViewTabs
+          tabs={tabs}
+          more={more}
+          current={filter}
+          param="status"
+          fallback="all"
+          label={t("Vues des devis")}
+        />
+        <Form method="get" className="list-toolbar lt-toolbar">
+          {[...params.entries()]
+            .filter(([k]) => k !== "q" && k !== "page")
+            .map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
+            ))}
           <input
             type="search"
             onChange={(e) => apply(e.currentTarget.form, 250)}
             name="q"
             aria-label={t("Rechercher un devis")}
-            placeholder={t("Projet, client, n° de devis, référence ou marque")}
+            placeholder={t("Rechercher")}
+            title={t("Projet, client, n° de devis, référence ou marque")}
             defaultValue={search}
           />
-          <select
-            name="status"
-            aria-label={t("Statut du devis")}
-            defaultValue={filter}
-            onChange={(e) => apply(e.currentTarget.form)}
-          >
-            <option value="all">{t("Tous les devis actifs")}</option>
-            <option value="open">{t("Ouverts · non envoyés")}</option>
-            <option value="draft">{t("Brouillons et modifications")}</option>
-            <option value="ready">{t("Prêts à envoyer · non envoyés")}</option>
-            <option value="sent">{t("Envoyés")}</option>
-            {showOwner && <option value="unopened">{t("Lien jamais ouvert par le client")}</option>}
-            {showOwner && <option value="viewed">{t("Lien ouvert · pas encore accepté")}</option>}
-            <option value="relance">{tx("À relancer · {FOLLOW_UP_DAYS} jours sans réponse", { FOLLOW_UP_DAYS: FOLLOW_UP_DAYS })}</option>
-            <option value="accepted">{t("Acceptés ou commandés")}</option>
-            <option value="ordered">{t("Commandes créées")}</option>
-            <option value="archived">{t("Archives")}</option>
-            <option value="deleted">{t("Corbeille")}</option>
-          </select>
-          {showOwner && architects.length > 0 && (
-            <select
-              name="archi"
-              aria-label={t("Architecte")}
-              defaultValue={archi ?? ""}
-              onChange={(e) => apply(e.currentTarget.form)}
-            >
-              <option value="">{t("Tous les architectes")}</option>
-              {architects.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          )}
           <noscript>
             <button>{t("Rechercher")}</button>
           </noscript>
         </Form>
+        <div className="lt-filters">
+          <FilterChips chips={chips} />
+          <SortSheet sort={sort} />
+        </div>
         {quotes.length ? (
-          <table className="quote-table" aria-busy={busy}>
+          <table className="lt-table" aria-busy={busy}>
             <thead>
               <tr>
-                <th>{t("Projet")}</th>
-                <th>{showOwner ? t("Client · architecte") : t("Client")}</th>
-                <th>{showOwner ? t("Statut · lien client") : t("Statut")}</th>
-                <th>{t("Total HTVA")}</th>
-                <th>{t("Dernière activité")}</th>
+                <th scope="col">{t("Projet")}</th>
+                <th scope="col">{t("Client")}</th>
+                <th scope="col">{t("Statut")}</th>
+                <SortHeader column="montant" sort={sort} className="lt-num">
+                  {t("Total HTVA")}
+                </SortHeader>
+                <SortHeader column="date" sort={sort}>
+                  {t("Modifié")}
+                </SortHeader>
               </tr>
             </thead>
             <tbody>
               {quotes.map((q) => (
                 <tr key={q.id}>
-                  <td>
-                    <Link to={`/app/quotes/${q.id}`}>{tidy(q.title)}</Link>
+                  <td className="lt-main">
+                    <Link to={`/app/quotes/${q.id}`} className="lt-title" title={tidy(q.title)}>
+                      {tidy(q.title)}
+                    </Link>
                     <small>{q.number}</small>
                     {q.hits && (
                       <ul className="line-hits">
@@ -320,14 +412,14 @@ export default function Quotes() {
                       </ul>
                     )}
                   </td>
-                  <td>
-                    {q.customer || t("Client à choisir")}
-                    {showOwner && q.owner && <small>{q.owner}</small>}
+                  <td data-label={t("Client")} className="lt-side">
+                    <span className="lt-wrap">{q.customer || t("Client à choisir")}</span>
+                    {showOwner && q.owner && <small className="lt-wrap">{q.owner}</small>}
                   </td>
-                  <td>
+                  <td data-label={t("Statut")}>
                     <s-badge
                       tone={
-                        /^(Prêt|Accepté|Commandé|Contresigné|Facturé)/.test(commercialStatus(q))
+                        /^(Prêt|Accepté|Commandé|Contresigné|Facturé|Livré)/.test(commercialStatus(q))
                           ? "success"
                           : "info"
                       }
@@ -337,15 +429,14 @@ export default function Quotes() {
                     {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
                     {showOwner && <LinkLine link={q.link} />}
                   </td>
-                  <td>
+                  <td data-label={t("Total HTVA")} className="lt-num">
                     {q.total === null ? (
                       <small className="danger-text">{t("Données illisibles, à réparer")}</small>
                     ) : (
                       money(q.total)
                     )}
-                    {q.final && <small>{t("Vente finale acceptée")}</small>}
                   </td>
-                  <td>{new Date(q.updatedAt).toLocaleDateString(screenIntl())}</td>
+                  <td data-label={t("Modifié")}>{new Date(q.updatedAt).toLocaleDateString(screenIntl())}</td>
                 </tr>
               ))}
             </tbody>

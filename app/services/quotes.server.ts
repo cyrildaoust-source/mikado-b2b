@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { canDeclareLoss, type LossReason } from "../domain/loss";
 import db from "../db.server";
 import { ownerWhere, type OwnerScope } from "./context.server";
-import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
+import { quoteSchema, emptyQuote, readState, totals, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 import { ownerVatFranchise } from "./seller.server";
 
@@ -17,15 +17,36 @@ export function lineSearchPattern(search: string) {
   const re = json.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
   return `"(sku|name|vendor)":"([^"\\\\]|\\\\.)*${re}`;
 }
-export async function listQuotes(
-  shop: string,
-  search = "",
-  filter = "all",
-  page = 1,
-  owner: OwnerScope = null,
-) {
-  const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
-  const states: Record<string, Prisma.Sql> = {
+/** Tri et filtres de la liste des devis (audit du 14/12/2026, constats 5 et 6). */
+export type QuoteListOptions = {
+  /** « date-desc » par défaut ; « montant-… » trie sur le Total HTVA affiché. */
+  sort?: "date-desc" | "date-asc" | "montant-desc" | "montant-asc";
+  /** Total HTVA minimum et maximum, en centimes. */
+  min?: number | null;
+  max?: number | null;
+  /** Dernière activité, du … au … (jours inclus, AAAA-MM-JJ). */
+  from?: string | null;
+  to?: string | null;
+};
+
+/** Vues de la liste, comptées pour les onglets. */
+export const QUOTE_VIEWS = [
+  "all",
+  "open",
+  "draft",
+  "ready",
+  "sent",
+  "unopened",
+  "viewed",
+  "relance",
+  "accepted",
+  "ordered",
+  "archived",
+  "deleted",
+] as const;
+
+function quoteStates(): Record<string, Prisma.Sql> {
+  return {
     archived: Prisma.sql`q.status = 'archived'`,
     // Lien client créé, jamais ouvert (Cyril, 05/12/2026).
     unopened: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."revokedAt" IS NULL) AND NOT EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
@@ -44,7 +65,22 @@ export async function listQuotes(
     // (domain/dashboard.ts, needsFollowUp) : révision en cours envoyée depuis
     // FOLLOW_UP_DAYS jours ou plus, sans commande en cours de vérification.
     relance: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" < ${followUpCutoff(new Date())}) AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
+    all: Prisma.sql`q.status NOT IN ('archived', 'deleted')`,
   };
+}
+
+/** Jour belge AAAA-MM-JJ en borne de date ; null si illisible. */
+function dayBound(day: string | null | undefined, end: boolean) {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const d = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  if (end) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+}
+
+/** Recherche, propriétaire et dates : tout sauf la vue (statut). */
+function baseWhere(shop: string, search: string, owner: OwnerScope, opts: QuoteListOptions) {
+  const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const ownerSql =
     owner === null
       ? Prisma.sql`1=1`
@@ -58,20 +94,80 @@ export async function listQuotes(
   const lineSql = linePattern
     ? Prisma.sql` OR q.state ~* ${linePattern} OR EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r."publishedNumber" IS NOT NULL AND r.state ~* ${linePattern})`
     : Prisma.empty;
-  const where = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql}) AND ${states[filter] || Prisma.sql`q.status NOT IN ('archived', 'deleted')`}`;
-  const count = await db.$queryRaw<{ n: bigint }[]>(
-    Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
+  const from = dayBound(opts.from, false),
+    to = dayBound(opts.to, true);
+  const fromSql = from ? Prisma.sql` AND q."updatedAt" >= ${from}` : Prisma.empty;
+  const toSql = to ? Prisma.sql` AND q."updatedAt" < ${to}` : Prisma.empty;
+  return Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql})${fromSql}${toSql}`;
+}
+
+/**
+ * Total HTVA affiché dans la liste (centimes) : la vente finale acceptée par
+ * le client, sinon le total du brouillon ; null si le devis est illisible.
+ */
+async function listTotals(where: Prisma.Sql) {
+  const rows = await db.$queryRaw<{ id: number; updatedAt: Date; state: string; net: number | null }[]>(
+    Prisma.sql`SELECT q.id, q."updatedAt", q.state, (SELECT d.net FROM "QuoteDecision" d WHERE d."quoteId"=q.id AND d.status NOT IN ('reopened', 'cancelled') ORDER BY d.id DESC LIMIT 1) AS net FROM "Quote" q WHERE ${where}`,
   );
-  const total = Number(count[0].n),
-    pages = Math.max(1, Math.ceil(total / 25)),
-    current = Math.min(Math.max(1, page), pages);
-  const ids = await db.$queryRaw<{ id: number }[]>(
-    Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where} ORDER BY q."updatedAt" DESC, q.id DESC LIMIT 25 OFFSET ${(current - 1) * 25}`,
-  );
-  const quotes = await db.quote.findMany({
-    where: { shop, id: { in: ids.map((q) => q.id) } },
+  return rows.map((r) => {
+    const state = r.net === null ? readState(r.state) : null;
+    return { id: r.id, updatedAt: r.updatedAt, total: r.net ?? (state ? totals(state).total : null) };
+  });
+}
+
+const inAmount = (total: number | null, opts: QuoteListOptions) =>
+  total !== null &&
+  (opts.min === null || opts.min === undefined || total >= opts.min) &&
+  (opts.max === null || opts.max === undefined || total <= opts.max);
+const hasAmount = (opts: QuoteListOptions) =>
+  (opts.min !== null && opts.min !== undefined) || (opts.max !== null && opts.max !== undefined);
+
+export async function listQuotes(
+  shop: string,
+  search = "",
+  filter = "all",
+  page = 1,
+  owner: OwnerScope = null,
+  opts: QuoteListOptions = {},
+) {
+  const states = quoteStates();
+  const where = Prisma.sql`${baseWhere(shop, search, owner, opts)} AND ${states[filter] || states.all}`;
+  const sort = opts.sort ?? "date-desc";
+  let total: number, current: number, pageIds: number[];
+  if (sort.startsWith("montant") || hasAmount(opts)) {
+    // Le total se calcule sur le devis : tri et filtre de montant en mémoire,
+    // sur les devis déjà retenus par la recherche et la vue.
+    const sign = sort.endsWith("asc") ? 1 : -1;
+    const rows = (await listTotals(where))
+      .filter((r) => !hasAmount(opts) || inAmount(r.total, opts))
+      .sort((a, b) =>
+        sort.startsWith("montant") && a.total !== b.total
+          ? a.total === null
+            ? 1
+            : b.total === null
+              ? -1
+              : (a.total - b.total) * sign
+          : (a.updatedAt.getTime() - b.updatedAt.getTime()) * (sort === "date-asc" ? 1 : -1) || b.id - a.id,
+      );
+    total = rows.length;
+    current = Math.min(Math.max(1, page), Math.max(1, Math.ceil(total / 25)));
+    pageIds = rows.slice((current - 1) * 25, current * 25).map((r) => r.id);
+  } else {
+    const count = await db.$queryRaw<{ n: bigint }[]>(
+      Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
+    );
+    total = Number(count[0].n);
+    current = Math.min(Math.max(1, page), Math.max(1, Math.ceil(total / 25)));
+    const order = sort === "date-asc" ? Prisma.sql`q."updatedAt" ASC, q.id ASC` : Prisma.sql`q."updatedAt" DESC, q.id DESC`;
+    const ids = await db.$queryRaw<{ id: number }[]>(
+      Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where} ORDER BY ${order} LIMIT 25 OFFSET ${(current - 1) * 25}`,
+    );
+    pageIds = ids.map((q) => q.id);
+  }
+  const pages = Math.max(1, Math.ceil(total / 25));
+  const found = await db.quote.findMany({
+    where: { shop, id: { in: pageIds } },
     // ownerId déjà filtré par la requête ci-dessus.
-    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     include: {
       owner: { select: { name: true } },
       conversion: { select: { status: true } },
@@ -90,7 +186,46 @@ export async function listQuotes(
       },
     },
   });
+  // L'ordre de la page est celui du tri, pas celui de la lecture.
+  const rank = new Map(pageIds.map((id, i) => [id, i]));
+  const quotes = found.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
   return { quotes, total, page: current, pages };
+}
+
+/**
+ * Nombre de devis de chaque vue, pour les onglets (constat 6) : mêmes
+ * recherche, architecte, dates et montant que la liste.
+ */
+export async function countQuoteViews(
+  shop: string,
+  search = "",
+  owner: OwnerScope = null,
+  opts: QuoteListOptions = {},
+  views: readonly string[] = QUOTE_VIEWS,
+) {
+  const states = quoteStates();
+  const known = views.filter((v) => states[v]);
+  const base = baseWhere(shop, search, owner, opts);
+  const flags = Prisma.join(
+    known.map((v, i) => Prisma.sql`(${states[v]}) AS ${Prisma.raw(`"v${i}"`)}`),
+  );
+  const rows = await db.$queryRaw<Record<string, unknown>[]>(
+    Prisma.sql`SELECT q.id, ${flags} FROM "Quote" q WHERE ${base}`,
+  );
+  let keep = (_id: number) => true;
+  if (hasAmount(opts)) {
+    const totalsById = new Map((await listTotals(base)).map((r) => [r.id, r.total]));
+    keep = (id) => inAmount(totalsById.get(id) ?? null, opts);
+  }
+  const out: Record<string, number> = {};
+  known.forEach((v) => (out[v] = 0));
+  for (const r of rows) {
+    if (!keep(Number(r.id))) continue;
+    known.forEach((v, i) => {
+      if (r[`v${i}`] === true) out[v] += 1;
+    });
+  }
+  return out;
 }
 export async function getQuote(shop: string, id: number) {
   if (!Number.isSafeInteger(id) || id < 1)

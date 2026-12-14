@@ -1,0 +1,773 @@
+/*
+ * Listes de l'admin (audit du 14/12/2026, constats 5 à 9 et 17) : tri,
+ * onglets-vues, filtres en pastilles, À facturer, Accès. Uniquement des
+ * jetons var(--…) ; sous 700 px, les tableaux deviennent des cartes.
+ */
+
+/* ---- Onglets-vues avec compteur ---- */
+.lt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--compact-pad) / 2);
+  margin: 0 0 var(--compact-pad);
+}
+.lt-tabs > a,
+.lt-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--compact-pad) / 2);
+  min-height: var(--touch);
+  padding: 0 var(--compact-pad);
+  border: thin solid var(--line);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
+}
+.lt-more > summary::-webkit-details-marker {
+  display: none;
+}
+.lt-tabs > a:hover,
+.lt-more > summary:hover {
+  border-color: var(--line-hover);
+  color: var(--ink);
+}
+.lt-tabs > a[aria-current="page"],
+.lt-more > summary[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+.lt-count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+[aria-current="page"] > .lt-count {
+  color: inherit;
+}
+.lt-more {
+  position: relative;
+}
+.lt-more > ul,
+.lt-chip > form {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: max-content;
+  margin: calc(var(--compact-pad) / 2) 0 0;
+  padding: calc(var(--compact-pad) / 2);
+  border: thin solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  list-style: none;
+}
+.lt-more > ul a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--compact-pad);
+  min-height: var(--touch);
+  padding: 0 var(--compact-pad);
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  text-decoration: none;
+}
+.lt-more > ul a:hover,
+.lt-more > ul a[aria-current="page"] {
+  background: var(--ground);
+}
+
+/* ---- Recherche, filtres en pastilles, tri ---- */
+.lt-toolbar {
+  margin: 0;
+}
+.lt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--compact-pad) / 2);
+  padding: 0 var(--control-pad) var(--compact-pad);
+}
+.lt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--compact-pad) / 2);
+  min-width: 0;
+}
+.lt-chip {
+  position: relative;
+}
+.lt-chip > summary,
+.lt-chip.is-on {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--compact-pad) / 2);
+  min-height: var(--touch);
+  max-width: 100%;
+  padding: 0 var(--compact-pad);
+  border: thin dashed var(--line-strong);
+  border-radius: var(--pill);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  cursor: pointer;
+  list-style: none;
+}
+.lt-chip > summary::-webkit-details-marker {
+  display: none;
+}
+.lt-chip.is-on {
+  border-style: solid;
+  border-color: var(--mikado);
+  background: var(--mikado-soft);
+  color: var(--ink);
+  cursor: auto;
+  padding-right: 0;
+}
+.lt-chip.is-on > span {
+  overflow-wrap: anywhere;
+}
+.lt-chip.is-on > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.lt-chip > form {
+  display: grid;
+  gap: var(--compact-pad);
+  padding: var(--compact-pad);
+}
+.lt-chip > form label {
+  display: grid;
+  gap: calc(var(--compact-pad) / 3);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.lt-chip > form input,
+.lt-chip > form select {
+  min-height: var(--touch);
+}
+
+.lt-sort {
+  display: none;
+}
+.lt-sort.is-always {
+  display: block;
+}
+.lt-sort-button {
+  min-height: var(--touch);
+}
+dialog.lt-sheet {
+  width: 100%;
+  max-width: 100%;
+  margin: auto 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  padding: var(--control-pad);
+}
+dialog.lt-sheet h2 {
+  margin: 0 0 var(--compact-pad);
+  font-size: var(--t-section);
+}
+dialog.lt-sheet ul {
+  margin: 0 0 var(--compact-pad);
+  padding: 0;
+  list-style: none;
+}
+dialog.lt-sheet ul a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--compact-pad);
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  text-decoration: none;
+}
+dialog.lt-sheet ul a[aria-current="true"] {
+  background: var(--mikado-soft);
+  font-weight: bold;
+}
+dialog.lt-sheet > button {
+  width: 100%;
+  min-height: var(--touch);
+  margin: 0;
+}
+
+/* ---- Tableau des listes ---- */
+.lt-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.lt-table th,
+.lt-table td {
+  padding: var(--compact-pad) var(--control-pad);
+  border-bottom: thin solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.lt-table th {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: normal;
+  white-space: nowrap;
+}
+.lt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.lt-table tbody tr:hover {
+  background: var(--ground);
+}
+.lt-table td small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.lt-table .lt-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lt-table[aria-busy="true"] {
+  color: var(--ink-3);
+}
+.lt-main {
+  min-width: 0;
+}
+.lt-wrap {
+  overflow-wrap: anywhere;
+}
+/* Titres longs (250 caractères) : deux lignes, le texte entier au survol. */
+.lt-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-weight: bold;
+  text-decoration: none;
+}
+a.lt-title:hover {
+  text-decoration: underline;
+}
+.lt-sortable a {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--compact-pad) / 3);
+  min-height: var(--touch);
+  margin: calc(var(--compact-pad) * -1) 0;
+  color: inherit;
+  text-decoration: none;
+}
+.lt-sortable a:hover {
+  color: var(--ink);
+}
+.lt-sortable[aria-sort="ascending"] a,
+.lt-sortable[aria-sort="descending"] a {
+  color: var(--ink);
+  font-weight: bold;
+}
+.lt-arrow {
+  color: var(--ink-3);
+}
+.lt-sortable.lt-num a {
+  flex-direction: row-reverse;
+}
+
+@media (max-width: 700px) {
+  .lt-sort {
+    display: block;
+  }
+  .lt-filters {
+    padding: 0 var(--compact-pad) var(--compact-pad);
+  }
+  .lt-table thead {
+    display: none;
+  }
+  .lt-table,
+  .lt-table tbody,
+  .lt-table tr,
+  .lt-table td {
+    display: block;
+    width: 100%;
+  }
+  .lt-table tr {
+    padding: var(--compact-pad);
+    border-bottom: thin solid var(--line);
+  }
+  .lt-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .lt-table td {
+    padding: calc(var(--compact-pad) / 4) 0;
+    border: 0;
+  }
+  .lt-table td[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(var(--compact-pad) / 2);
+  }
+  .lt-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--ink-3);
+    font-size: var(--t-small);
+  }
+  .lt-table td[data-label] > * {
+    min-width: 0;
+  }
+  .lt-table td small {
+    flex-basis: 100%;
+    text-align: right;
+  }
+  .lt-table .lt-num {
+    text-align: right;
+    white-space: normal;
+  }
+  .lt-more > ul,
+  .lt-chip > form {
+    position: fixed;
+    top: auto;
+    right: var(--compact-pad);
+    bottom: var(--compact-pad);
+    left: var(--compact-pad);
+    min-width: 0;
+  }
+}
+
+/* ---- Statut, actions, menu « … », détail replié ---- */
+.lt-status {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--compact-pad) / 3);
+}
+.lt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--compact-pad) / 2);
+}
+.lt-actions > button,
+.lt-menu > summary {
+  min-height: var(--touch);
+}
+.lt-end {
+  text-align: right;
+}
+.lt-menu {
+  position: relative;
+}
+.lt-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  border: thin solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+.lt-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.lt-menu > div {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: grid;
+  min-width: max-content;
+  margin-top: calc(var(--compact-pad) / 2);
+  padding: calc(var(--compact-pad) / 2);
+  border: thin solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  text-align: left;
+}
+.lt-menu > div > button,
+.lt-menu > div > a,
+.lt-menu > div > form > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--compact-pad);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  box-shadow: none;
+}
+.lt-menu > div > button:hover,
+.lt-menu > div > a:hover,
+.lt-menu > div > form > button:hover {
+  background: var(--ground);
+}
+.lt-menu .danger,
+.lt-menu > div > form > button.danger {
+  color: var(--danger);
+}
+.lt-detail {
+  margin-top: calc(var(--compact-pad) / 3);
+  text-align: left;
+}
+.lt-detail > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+.lt-num .lt-detail > summary {
+  float: right;
+}
+.lt-detail[open] > summary {
+  float: none;
+}
+.lt-detail dl {
+  display: grid;
+  gap: calc(var(--compact-pad) / 3);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--t-small);
+}
+.lt-detail dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--compact-pad);
+}
+.lt-detail dl > div.is-total {
+  padding-top: calc(var(--compact-pad) / 3);
+  border-top: thin solid var(--line);
+  font-weight: bold;
+}
+.lt-detail dt {
+  color: var(--ink-2);
+}
+.lt-detail dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lt-detail > p {
+  margin: calc(var(--compact-pad) / 2) 0 0;
+  font-size: var(--t-small);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.invoice-table .lt-num {
+  white-space: normal;
+}
+.invoice-table .lt-num > span {
+  white-space: nowrap;
+}
+.invoice-table tr.is-late td:first-child {
+  border-left: calc(var(--compact-pad) / 4) solid var(--warn);
+}
+
+/* ---- Recherche seule au-dessus d'une liste ---- */
+.lt-bare {
+  padding: 0 0 var(--compact-pad);
+}
+.lt-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: calc(var(--touch) * 9);
+}
+.lt-search input {
+  width: 100%;
+  min-height: var(--touch);
+}
+
+@media (max-width: 700px) {
+  .lt-table td.lt-end {
+    padding-top: calc(var(--compact-pad) / 2);
+  }
+  .lt-actions {
+    justify-content: stretch;
+  }
+  .lt-actions > button {
+    flex: 1 1 auto;
+  }
+  .lt-num .lt-detail > summary {
+    float: none;
+  }
+  .lt-table td[data-label] > .lt-detail {
+    flex-basis: 100%;
+  }
+  .lt-menu > div {
+    position: fixed;
+    top: auto;
+    right: var(--compact-pad);
+    bottom: var(--compact-pad);
+    left: var(--compact-pad);
+  }
+}
+
+/* ---- Tri d'une liste sans tableau ---- */
+.lt-sortbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--compact-pad);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.lt-sortbar a {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--compact-pad) / 3);
+  min-height: var(--touch);
+  color: inherit;
+  text-decoration: none;
+}
+.lt-sortbar a[aria-current="true"] {
+  color: var(--ink);
+  font-weight: bold;
+}
+@media (max-width: 700px) {
+  .lt-sortbar {
+    display: none;
+  }
+}
+
+/* ---- Accès : personnes, panneau, statuts ---- */
+.users-page .list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--compact-pad);
+}
+.users-page .list-header > button {
+  min-height: var(--touch);
+}
+.lt-person {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--compact-pad) / 4);
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.lt-person:hover .lt-title {
+  text-decoration: underline;
+}
+.user-list tr.is-off .lt-title {
+  color: var(--ink-3);
+}
+dialog.lt-panel {
+  width: calc(var(--touch) * 10);
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0 0 0 auto;
+  border-radius: 0;
+}
+.lt-facts {
+  display: grid;
+  gap: var(--compact-pad);
+  margin: 0 0 var(--control-pad);
+}
+.lt-facts > div {
+  display: grid;
+  gap: calc(var(--compact-pad) / 4);
+}
+.lt-facts dt {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.lt-facts dd {
+  margin: 0;
+}
+.lt-facts dd.lt-status {
+  display: flex;
+  flex-wrap: wrap;
+}
+.lt-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--compact-pad) / 2);
+}
+.lt-links .button {
+  min-height: var(--touch);
+  display: inline-flex;
+  align-items: center;
+}
+.lt-panel-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+.lt-panel-actions .lt-menu > div {
+  left: 0;
+  right: auto;
+}
+.class-edit input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch);
+}
+.class-edit td {
+  vertical-align: middle;
+}
+.lt-icon {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+}
+.class-save {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--compact-pad) var(--control-pad);
+}
+.class-save > button {
+  min-height: var(--touch);
+}
+.class-pick select {
+  min-height: var(--touch);
+  max-width: 100%;
+}
+.lt-foot {
+  margin: var(--control-pad) 0 0;
+  font-size: var(--t-small);
+}
+.lt-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+
+/* ---- Réglages : zone dangereuse repliée ---- */
+.lt-danger > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+}
+.lt-danger > summary h2 {
+  margin: 0;
+}
+.lt-danger section + section {
+  margin-top: var(--control-pad);
+  padding-top: var(--control-pad);
+  border-top: thin solid var(--line);
+}
+.lt-danger h3 {
+  margin: var(--compact-pad) 0 calc(var(--compact-pad) / 2);
+}
+
+@media (max-width: 700px) {
+  .class-edit td[data-label] > input {
+    flex: 1 1 auto;
+  }
+  .class-edit td.lt-end {
+    text-align: right;
+  }
+  .class-edit td:empty {
+    display: none;
+  }
+}
+
+/* ---- Fiche devis : détail du total replié ---- */
+.summary-detail > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+
+/* Colonne Client : assez large pour un nom de société sans l'écraser. */
+.lt-table td.lt-side {
+  min-width: calc(var(--touch) * 5);
+}
+@media (max-width: 700px) {
+  .lt-table td.lt-main small {
+    text-align: left;
+  }
+  .lt-table td.lt-side {
+    min-width: 0;
+  }
+}
+
+/* À facturer : mêmes colonnes d'un groupe à l'autre. */
+@media (min-width: 701px) {
+  .invoice-table {
+    table-layout: fixed;
+  }
+  .invoice-table th:nth-child(2) {
+    width: calc(var(--touch) * 2);
+  }
+  .invoice-table th:nth-child(3) {
+    width: calc(var(--touch) * 5);
+  }
+  .invoice-table th:nth-child(4) {
+    width: calc(var(--touch) * 5);
+  }
+  .invoice-table th:nth-child(5) {
+    width: calc(var(--touch) * 4);
+  }
+  .lt-actions {
+    flex-wrap: nowrap;
+  }
+}
+.invoice-table tr.is-late td:first-child {
+  padding-left: var(--compact-pad);
+}
+
+/* ---- Formulaires dans une fenêtre ---- */
+dialog .lt-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--control-pad);
+}
+dialog .lt-form label {
+  display: grid;
+  gap: calc(var(--compact-pad) / 3);
+}
+dialog .lt-form input,
+dialog .lt-form select {
+  width: 100%;
+  min-height: var(--touch);
+}
+dialog .lt-form .name-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--touch) * 4)), 1fr));
+  gap: var(--control-pad);
+}
+dialog .lt-form .modal-actions button {
+  min-height: var(--touch);
+}
+main .lt-table .lt-person {
+  display: grid;
+  justify-items: start;
+  justify-content: stretch;
+  text-align: left;
+}
+.lt-menu > div > button,
+.lt-menu > div > form > button {
+  justify-content: flex-start;
+}
