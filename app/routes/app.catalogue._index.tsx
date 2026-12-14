@@ -712,6 +712,17 @@ export default function Catalogue() {
           <div className="empty-state">
             <h2>{tt("Aucun produit trouvé")}</h2>
             <p>{tt("Retirez un filtre ou cherchez un autre mot.")}</p>
+            {filters.q && (
+              <p className="muted">
+                {tx("Une marque vous manque ? {lien}", {
+                  lien: (
+                    <Link to="/app/marques#demander">
+                      {tt("Dites-le-nous")}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
             {filtered && (
               <Link to={home} reloadDocument className="button">
                 {pieces

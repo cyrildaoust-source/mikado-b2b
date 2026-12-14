@@ -90,6 +90,13 @@ export const STEPS = [
   { key: "viewed", label: "Lien ouvert (lecteur non vérifié)" },
   { key: "accepted", label: "Accepté par le client" },
   { key: "signed", label: "Contresigné" },
+  // Après la signature (14/12/2026, addendum de l'étude de marché) : compter
+  // aussi la facture de Mikado Deco, la commande chez la marque, le
+  // paiement (solde dû avant livraison) et la livraison.
+  { key: "invoiced", label: "Facturé par Mikado Deco" },
+  { key: "ordered", label: "Commandé chez la marque" },
+  { key: "paid", label: "Facture réglée" },
+  { key: "delivered", label: "Livré au client" },
 ] as const;
 
 export type StepKey = (typeof STEPS)[number]["key"];
