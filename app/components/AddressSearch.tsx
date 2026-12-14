@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PlaceAddress } from "../domain/address";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
 
 type Suggestion = { id: string; main: string; secondary: string };
 
@@ -116,7 +117,7 @@ export function AddressSearch({
   const showList = open && (items.length > 0 || (!busy && value.trim().length >= 3));
   return (
     <div className="address-search">
-      <input
+      <Input
         ref={input}
         id={id}
         name={name}

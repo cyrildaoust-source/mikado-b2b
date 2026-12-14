@@ -240,7 +240,7 @@ function CancelOrder({ row }: { row: Row }) {
         <input type="hidden" name="id" value={row.id} />
         <label>
           Raison
-          <input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
+          <Input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
         </label>
         <button name="intent" value="cancel" disabled={f.state !== "idle"}>
           {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
@@ -301,7 +301,7 @@ function PaymentForms({ row }: { row: Row }) {
             <input type="hidden" name="intent" value="credit" />
             <label>
               Marchandise HTVA au prix pro, en €
-              <input
+              <Input
                 name="amount"
                 inputMode="decimal"
                 required

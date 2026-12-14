@@ -69,20 +69,28 @@ function attribut(n: ts.JsxOpeningLikeElement, nom: string, sf: ts.SourceFile): 
   return valeur;
 }
 
+const TYPES_NON_TEXTE = new Set(["checkbox", "radio", "hidden", "file", "range", "color", "submit", "button", "image", "reset"]);
+
 function attributsElement(nom: string, n: ts.JsxOpeningLikeElement, sf: ts.SourceFile): string[] | null {
   // Boutons de la barre d'enregistrement Shopify (App Bridge) : natifs, lus
   // par l'admin Shopify (attribut variant).
-  if (attribut(n, "variant", sf) !== undefined) return null;
+  if (n.attributes.properties.some((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === "variant")) return null;
+  if (nom !== "button") {
+    if (nom !== "input") return [];
+    const type = attribut(n, "type", sf);
+    if (typeof type === "string") return TYPES_NON_TEXTE.has(type) ? null : [];
+    // type calculé : champ texte seulement si aucune valeur non texte n'y figure.
+    const expr = n.attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === "type");
+    const texte = expr ? expr.getText(sf) : "";
+    return [...TYPES_NON_TEXTE].some((t) => texte.includes(`"${t}"`)) ? null : [];
+  }
   // Choix, onglets et options (aria-pressed, aria-selected, role) : leur état
   // choisi vient de la charte ; ils passeront sur Toggle, Tabs ou Command.
   if (["aria-pressed", "aria-selected", "aria-current", "role"].some((a) => attribut(n, a, sf) !== undefined))
     return null;
   const classe = attribut(n, "className", sf);
   if (classe === false) return null;
-  if (nom === "button") return attributsBouton(classe ?? "");
-  if (nom === "textarea" || nom === "select") return [];
-  const type = attribut(n, "type", sf);
-  return type === undefined || (type !== false && CHAMPS_TEXTE.has(type)) ? [] : null;
+  return attributsBouton(classe ?? "");
 }
 
 export function convertir(source: string, fichier = "x.tsx"): { texte: string; tags: Set<string> } {
@@ -102,7 +110,7 @@ export function convertir(source: string, fichier = "x.tsx"): { texte: string; t
           if (ts.isJsxElement(p) && ["SaveBar", "details"].includes(p.openingElement.tagName.getText(sf))) return true;
         return false;
       })();
-      const attrs = cible && !ancetreExclu ? attributsElement(nom, ouvrant, sf) : null;
+      const attrs = cible && !(ancetreExclu && nom === "button") ? attributsElement(nom, ouvrant, sf) : null;
       if (cible && attrs) {
         tags.add(nom);
         remplacements.push({

@@ -421,25 +421,25 @@ function AdminList({ d }: { d: AdminData }) {
             <input type="hidden" name="vendor" value={d.vendor} />
             <label>
               Collection ou modèle
-              <input name="model" maxLength={150} placeholder="Ex. Lucens" />
+              <Input name="model" maxLength={150} placeholder="Ex. Lucens" />
             </label>
             <label>
               Couleur ou finition
-              <input name="finish" required maxLength={200} placeholder="Ex. Acier" />
+              <Input name="finish" required maxLength={200} placeholder="Ex. Acier" />
             </label>
             <label>
               Type
-              <select name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
+              <NativeSelect name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
                 {STOCK_KINDS.map((s) => (
                   <option key={s} value={s}>
                     {KIND_LABELS[s]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label>
               Note
-              <input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
+              <Input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
             </label>
             <button type="submit" disabled={busy || !d.vendor}>
               Ajouter

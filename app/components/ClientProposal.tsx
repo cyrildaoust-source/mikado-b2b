@@ -763,7 +763,7 @@ export function ClientProposal({
             <div className="cp-names">
               <label>
                 {t("Prénom")}
-                <input
+                <Input
                   name="firstName"
                   autoComplete="given-name"
                   required
@@ -775,7 +775,7 @@ export function ClientProposal({
               </label>
               <label>
                 {t("Nom")}
-                <input
+                <Input
                   name="lastName"
                   autoComplete="family-name"
                   required
@@ -791,7 +791,7 @@ export function ClientProposal({
                 {t("Un mot pour {from}", { from })}{" "}
                 <span className="field-optional">{t("facultatif")}</span>
               </span>
-              <textarea name="message" rows={4} maxLength={2000} />
+              <Textarea name="message" rows={4} maxLength={2000} />
             </label>
             {feedbackError && (
               <p role="alert" className="error">

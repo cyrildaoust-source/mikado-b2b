@@ -612,6 +612,7 @@ export default function Product() {
                     −
                   </Button>
                   <Input
+                    className="w-11 border-0 px-0 text-center shadow-none"
                     name="qty"
                     type="number"
                     inputMode="numeric"

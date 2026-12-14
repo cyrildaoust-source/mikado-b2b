@@ -1569,7 +1569,7 @@ export function MoodBoardEditor({
                     <div>
                       <label className="mbe-field">
                         <span>{tt("Nom")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. Hallingdal 65")}
                           maxLength={120}
@@ -1581,7 +1581,7 @@ export function MoodBoardEditor({
                       </label>
                       <label className="mbe-field">
                         <span>{tt("Éditeur")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. Kvadrat")}
                           maxLength={120}
@@ -1593,7 +1593,7 @@ export function MoodBoardEditor({
                       </label>
                       <label className="mbe-field">
                         <span>{tt("Référence")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. 130")}
                           maxLength={120}

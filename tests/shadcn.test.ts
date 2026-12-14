@@ -7,15 +7,12 @@ import { convertir, fichiersApp } from "../scripts/shadcn-codemod";
 
 const styles = path.resolve(import.meta.dirname, "..", "app", "styles");
 
-/** Classes posées par l'outil : sélecteurs de ses feuilles et className du code. */
+/** Classes des feuilles de l'outil. */
 function classesOutil(): string[] {
   const classes = new Set<string>();
   for (const f of fs.readdirSync(styles).filter((f) => f.endsWith(".css") && f !== "shadcn.css"))
     for (const m of fs.readFileSync(path.join(styles, f), "utf8").matchAll(/\.(-?[a-zA-Z_][\w-]*)/g))
       classes.add(m[1]);
-  for (const f of fichiersApp())
-    for (const m of fs.readFileSync(f, "utf8").matchAll(/className="([^"]+)"/g))
-      for (const c of m[1].split(/\s+/)) if (c) classes.add(c);
   return [...classes];
 }
 

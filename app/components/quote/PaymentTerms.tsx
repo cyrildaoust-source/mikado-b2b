@@ -246,7 +246,7 @@ function AccessFields({
     <fieldset className="delivery-access">
       <label>
         {t("Étage")}
-        <input
+        <Input
           value={a.floor}
           maxLength={40}
           placeholder={t("Rez, 3e, duplex 4e-5e…")}
@@ -255,7 +255,7 @@ function AccessFields({
       </label>
       <label>
         {t("Ascenseur")}
-        <select
+        <NativeSelect
           value={a.lift}
           onChange={(e) =>
             set({ lift: e.target.value as DeliveryAccess["lift"] })
@@ -266,11 +266,11 @@ function AccessFields({
               {o.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         {t("Monte-meubles nécessaire")}
-        <select
+        <NativeSelect
           value={a.hoist}
           onChange={(e) =>
             set({ hoist: e.target.value as DeliveryAccess["hoist"] })
@@ -281,11 +281,11 @@ function AccessFields({
               {o.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         {t("Stationnement")}
-        <input
+        <Input
           value={a.parking}
           maxLength={300}
           placeholder={t("Zone de livraison, rue piétonne, garage…")}
@@ -294,7 +294,7 @@ function AccessFields({
       </label>
       <label>
         {t("Horaires possibles")}
-        <input
+        <Input
           value={a.hours}
           maxLength={300}
           placeholder={t("Jours et heures d'accès, syndic…")}
@@ -303,7 +303,7 @@ function AccessFields({
       </label>
       <label className="full-width">
         {t("Autres contraintes")}
-        <input
+        <Input
           value={a.notes}
           maxLength={1000}
           placeholder={t("Cage d'escalier étroite, porte de 80 cm…")}

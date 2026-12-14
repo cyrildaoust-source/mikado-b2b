@@ -29,7 +29,7 @@ export function Modal({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         className={cn(
-          "max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain",
+          "max-h-svh overflow-y-auto overscroll-contain",
           wide && "sm:max-w-5xl",
           className,
         )}

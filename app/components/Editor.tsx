@@ -1211,7 +1211,7 @@ export default function Editor({
                     )}
                     <label>
                       {tt("Déplacer vers la pièce")}
-                      <select
+                      <NativeSelect
                         value={section.id}
                         onChange={(e) => {
                           const target = sections.find(
@@ -1236,7 +1236,7 @@ export default function Editor({
                             {x.title}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </label>
                     <div className="button-row">
                       <button
@@ -1420,7 +1420,7 @@ export default function Editor({
             ) : (
               <label>
                 {tt("Description")}
-                <textarea
+                <Textarea
                   value={e.detail}
                   maxLength={4000}
                   onChange={(ev) => patch(e.id, { detail: ev.target.value })}
@@ -1446,7 +1446,7 @@ export default function Editor({
       />
       <details className="notes-details">
         <summary>{tt("Note visible sur le devis")}</summary>
-        <textarea
+        <Textarea
           aria-label={tt("Note visible sur le devis")}
           value={s.note}
           maxLength={4000}
