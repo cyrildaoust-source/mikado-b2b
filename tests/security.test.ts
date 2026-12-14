@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { isLocked, nextThrottle, THROTTLE } from "../app/services/auth.server";
-import { bearerOk, requireInternal } from "../app/services/internal.server";
+import {
+  bearerOk,
+  InternalRefusal,
+  internalRoute,
+  requireInternal,
+} from "../app/services/internal.server";
 
 test("cinq échecs sur un e-mail verrouillent la connexion un quart d'heure", () => {
   const t0 = new Date("2026-11-27T10:00:00Z");
@@ -67,7 +72,7 @@ test("routes internes : jeton exact exigé, jeton court refusé", async () => {
   }
 });
 
-test("chaque route /internal de remplissage passe par requireInternal", () => {
+test("chaque route /internal de remplissage passe par internalRoute", () => {
   for (const name of [
     "dedar",
     "designersguild",
@@ -77,7 +82,54 @@ test("chaque route /internal de remplissage passe par requireInternal", () => {
     "rubelli",
   ]) {
     const src = readFileSync(`app/routes/internal.${name}.ts`, "utf8");
-    assert.match(src, /await requireInternal\(request\);/, name);
+    assert.match(src, /return internalRoute\(request, /, name);
+  }
+});
+
+test("internalRoute : porte, refus 400, panne 502 sans texte technique", async () => {
+  const secret = "x".repeat(40);
+  const before = process.env.INTERNAL_TOKEN;
+  process.env.INTERNAL_TOKEN = secret;
+  try {
+    const call = (run: (url: URL) => Promise<unknown>) =>
+      internalRoute(
+        new Request("https://t.example/internal/x?a=1", {
+          headers: { authorization: `Bearer ${secret}` },
+        }),
+        run,
+      );
+    let r = await call(async (url) => ({ a: url.searchParams.get("a") }));
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await r.json(), { a: "1" });
+    r = await call(async () => {
+      throw new InternalRefusal("Départ invalide.");
+    });
+    assert.equal(r.status, 400);
+    assert.deepEqual(await r.json(), { error: "Départ invalide." });
+    r = await call(async () => {
+      throw new Error("Dedar répond 503.");
+    });
+    assert.equal(r.status, 502);
+    assert.deepEqual(await r.json(), { error: "Dedar répond 503." });
+    const error = console.error;
+    console.error = () => {};
+    try {
+      r = await call(async () => {
+        throw new TypeError("Cannot read properties of undefined");
+      });
+    } finally {
+      console.error = error;
+    }
+    assert.equal(r.status, 502);
+    assert.deepEqual(await r.json(), { error: "Import impossible." });
+    await assert.rejects(
+      () => internalRoute(new Request("https://t.example/internal/x"), async () => ({})),
+      (e: unknown) => e instanceof Response && e.status === 404,
+    );
+  } finally {
+    if (before === undefined) delete process.env.INTERNAL_TOKEN;
+    else process.env.INTERNAL_TOKEN = before;
   }
 });
 

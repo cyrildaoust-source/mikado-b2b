@@ -41,3 +41,39 @@ export async function requireInternal(request: Request) {
     headers: { "Cache-Control": "no-store" },
   });
 }
+
+/** Paramètre refusé par une route interne : 400 et le texte tel quel. */
+export class InternalRefusal extends Error {
+  constructor(
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Route /internal/* de remplissage : la porte (requireInternal), la réponse
+ * JSON jamais mise en cache, le refus d'un paramètre (InternalRefusal) et la
+ * panne d'un import (502). Une panne technique ne montre pas son texte
+ * (publicMessage), un refus rédigé par le service passe tel quel.
+ */
+export async function internalRoute(
+  request: Request,
+  run: (url: URL) => Promise<unknown>,
+  failure = "Import impossible.",
+) {
+  await requireInternal(request);
+  const headers = { "Cache-Control": "no-store" };
+  try {
+    return Response.json(await run(new URL(request.url)), { headers });
+  } catch (e) {
+    if (e instanceof InternalRefusal)
+      return Response.json({ error: e.message }, { status: e.status, headers });
+    const { publicMessage } = await import("./errors.server");
+    return Response.json(
+      { error: publicMessage(e, "internal", failure) },
+      { status: 502, headers },
+    );
+  }
+}
