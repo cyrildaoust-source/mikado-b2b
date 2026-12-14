@@ -1179,7 +1179,9 @@ export default function Editor({
                     )}
                   </>
                 )}
-                <details>
+                {/* Panneau posé sur la page : l'ouvrir ne pousse pas les
+                    lignes du dessous (Cyril, 14/12/2026). */}
+                <details className="organiser-menu">
                   <summary>{tt("Organiser")}</summary>
                   <div className="group-settings">
                     {g.items.length > 1 && (

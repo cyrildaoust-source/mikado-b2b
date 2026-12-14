@@ -1,0 +1,111 @@
+/*
+ * Sans sauts (Cyril, 14/12/2026) : « à chaque fois que je bouge des pages, il
+ * y a des trucs qui bougent ». Ce qui est à l'écran ne bouge plus tout seul :
+ * ni au chargement, ni en changeant de page, ni en ouvrant puis refermant une
+ * liste. Mesuré par scripts/mesure-cls.mjs. Chargée juste avant mouvement.css.
+ */
+
+/* Marge du haut des pages : sur ordinateur, le titre est à la même distance
+   du haut du panneau blanc que de son bord gauche (32 px dans le panneau) ;
+   sur tablette, un peu d'air sous la barre du haut. */
+@media (min-width: 1181px) {
+  .pro-app > main.workspace {
+    padding-top: 40px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  .pro-app > main.workspace {
+    padding-top: 32px;
+  }
+}
+
+/* Pied de page : la page occupe toujours au moins l'écran, le pied reste
+   dessous. Il ne saute plus du bas de l'écran au bas de la page quand on
+   passe d'une page courte à une page longue. */
+.pro-app:not(.pro-app-editor) > main {
+  min-height: calc(100svh - 64px);
+}
+@media (min-width: 1181px) {
+  .pro-app:not(.pro-app-editor) > main {
+    min-height: 100svh;
+  }
+}
+
+/* Menus et listes : ouverts vers le haut quand la place manque en bas
+   (useMenus, app.tsx), ils défilent en eux-mêmes au lieu d'allonger la page. */
+.action-menu > div.menu-up,
+.brand-picker > .brand-picker-list.menu-up,
+.organiser-menu > .group-settings.menu-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform-origin: bottom right;
+}
+.action-menu > div,
+.brand-picker > .brand-picker-list,
+.organiser-menu > .group-settings {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* « Organiser » d'une ligne du devis : le bouton reste à sa place, ouvert ou
+   fermé, et ses réglages s'ouvrent en panneau posé sur la page, à toutes les
+   largeurs. Avant, sur téléphone et tablette, ils s'ouvraient dans le flux et
+   poussaient toutes les lignes du dessous. */
+.quote-lot .group-footer > details.organiser-menu,
+.quote-lot .group-footer > details.organiser-menu[open] {
+  position: relative;
+  flex-basis: auto;
+  order: 0;
+  margin-left: auto;
+  align-self: center;
+}
+.quote-lot .group-footer > details.organiser-menu > .group-settings {
+  /* Aussi pendant la fermeture animée : le panneau ne retombe pas dans la page. */
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: min(320px, calc(100vw - 32px));
+  max-width: none;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.quote-lot .group-footer > details.organiser-menu > .group-settings.flip {
+  right: auto;
+  left: 0;
+}
+
+/* Titres modifiables (nom du projet, nom de pièce) : le navigateur leur
+   donne leur hauteur dès l'affichage. Avant, ils passaient sur deux lignes
+   une fois la page chargée et poussaient tout le devis de 31 px. */
+@supports (field-sizing: content) {
+  .quote-title textarea.titre-champ,
+  .lot-heading textarea.titre-champ {
+    field-sizing: content;
+  }
+  .lot-heading textarea.titre-champ {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* Fiche produit : la petite photo de la carte, qui tient la place pendant
+   que la grande arrive, a exactement le même cadre que la grande. Avant, elle
+   remplissait tout le carré et la grande avait 6 % de marge : à l'arrivée de
+   la grande, le produit rétrécissait d'un coup (Cyril, 14/12/2026). La marge
+   passe du dessin au bouton, pour les deux. */
+button.product-photo-open,
+button.product-photo-open:hover:not(:disabled),
+button.product-photo-open:active:not(:disabled) {
+  padding: 6%;
+  background-origin: content-box;
+  background-clip: content-box;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+button.product-photo-open > img {
+  padding: 0;
+}

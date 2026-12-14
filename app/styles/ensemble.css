@@ -46,5 +46,7 @@
 @import "./langue.css";
 /* Problème à la livraison et devis perdu (14/12/2026). */
 @import "./suivi-apres-vente.css";
+/* Sans sauts : rien ne bouge tout seul à l'écran (14/12/2026). */
+@import "./sans-sauts.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

@@ -18,6 +18,10 @@ export function usePostalCities(
   useEffect(() => {
     if (country !== "BE" || !/^\d{4}$/.test(code)) {
       setCities([]);
+      // Retour à la Belgique : le code n'est plus « vérifié » tant que la
+      // réponse n'est pas revenue. Avant, « n'existe pas en Belgique »
+      // clignotait et poussait le formulaire (14/12/2026).
+      setChecked("");
       return;
     }
     const ctl = new AbortController();

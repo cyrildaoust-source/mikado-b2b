@@ -564,10 +564,14 @@ export default function Product() {
                     ))}
                 </select>
               </label>
-              {all.filter((t) => t.quote === chosen.quote).length > 1 && (
+              {/* Le champ reste en place d'un devis à l'autre, grisé quand le
+                  devis choisi n'a qu'un emplacement : changer de devis ne fait
+                  plus sauter le bouton « Ajouter » (Cyril, 14/12/2026). */}
+              {all.some((t) => all.filter((u) => u.quote === t.quote).length > 1) && (
                 <label>
                   {tt("Emplacement")}
                   <select
+                    disabled={all.filter((t) => t.quote === chosen.quote).length < 2}
                     value={key(chosen)}
                     onChange={(e) => {
                       const [q, pl] = e.target.value.split("|");

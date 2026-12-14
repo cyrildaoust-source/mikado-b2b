@@ -355,7 +355,9 @@ export default function Catalogue() {
   useEffect(() => () => clearTimeout(timer.current), []);
   const apply = (form: HTMLFormElement, delay = 0) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => submit(form, { replace: true }), delay);
+    // La page reste où elle est : cocher une marque en bas de liste ne
+    // ramène plus en haut (Cyril, 14/12/2026).
+    timer.current = setTimeout(() => submit(form, { replace: true, preventScrollReset: true }), delay);
   };
   const query = (apres?: string) => {
     const p = new URLSearchParams();

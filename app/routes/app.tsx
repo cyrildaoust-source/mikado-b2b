@@ -59,6 +59,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
     // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
     vat: process.env.SELLER_VAT || "",
+    // Menu réduit aux icônes : lu côté serveur (témoin), la page arrive déjà
+    // à la bonne largeur au lieu de se resserrer une fois chargée.
+    menuIcons: /(?:^|;\s*)mikado-menu=icones(?:;|$)/.test(request.headers.get("cookie") ?? ""),
   };
 }
 export default function App() {
@@ -71,6 +74,7 @@ export default function App() {
     track,
     vat,
     presentation,
+    menuIcons,
   } = useLoaderData<typeof loader>();
   useActivity(track);
   // Éditeur (mood board) : la page prend toute la place à côté du menu,
@@ -94,6 +98,7 @@ export default function App() {
           demo={demo}
           user={user}
           canQuote={canQuote}
+          menuIcons={menuIcons}
         />
       )}
       <Outlet />
@@ -392,10 +397,12 @@ function ProNav({
   demo,
   user,
   canQuote = true,
+  menuIcons = false,
 }: {
   demo: boolean;
   user: NavUser;
   canQuote?: boolean;
+  menuIcons?: boolean;
 }) {
   const { t: tt } = useT();
   const [open, setOpen] = useState(false);
@@ -405,17 +412,26 @@ function ProNav({
   // Grand écran : barre latérale sombre comme l'admin Shopify (Cyril,
   // 07/12/2026), ouverte ou réduite aux icônes d'un clic (logo ou bouton du
   // haut), choix gardé ; tablette et téléphone : tiroir « Menu ».
-  const [collapsed, setCollapsed] = useState(false);
+  // Le choix vit dans un témoin lu par le serveur : la page s'affiche tout
+  // de suite à la bonne largeur, sans se resserrer après le chargement.
+  const [collapsed, setCollapsed] = useState(menuIcons);
+  const remember = (next: boolean) => {
+    document.cookie = `mikado-menu=${next ? "icones" : "ouvert"}; path=/; max-age=31536000; samesite=lax`;
+  };
   useEffect(() => {
+    // Ancien réglage gardé dans le navigateur : repris une fois, en témoin.
     try {
-      setCollapsed(localStorage.getItem("mikado-menu") === "icones");
+      const old = localStorage.getItem("mikado-menu");
+      if (old && !document.cookie.includes("mikado-menu=")) {
+        remember(old === "icones");
+        setCollapsed(old === "icones");
+      }
+      localStorage.removeItem("mikado-menu");
     } catch {}
   }, []);
   const collapse = (next: boolean) => {
     setCollapsed(next);
-    try {
-      localStorage.setItem("mikado-menu", next ? "icones" : "ouvert");
-    } catch {}
+    remember(next);
   };
   // Section ouverte : ses sous-pages s'affichent dessous, comme dans Shopify.
   // Dès le clic, sans attendre la page : la rubrique visée s'ouvre et prend le
@@ -773,13 +789,13 @@ function useMenus() {
   useEffect(() => {
     const menus = () =>
       document.querySelectorAll<HTMLDetailsElement>(
-        "details.action-menu[open], details.brand-picker[open]",
+        "details.action-menu[open], details.brand-picker[open], details.organiser-menu[open]",
       );
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       menus().forEach((d) => {
         d.open = false;
-        d.querySelector("summary")?.focus();
+        d.querySelector("summary")?.focus({ preventScroll: true });
       });
     };
     const onDown = (e: PointerEvent) => {
@@ -789,26 +805,45 @@ function useMenus() {
     };
     const onToggle = (e: Event) => {
       const d = e.target as HTMLDetailsElement;
-      if (!d.open || !d.matches?.(".action-menu, .brand-picker")) return;
+      if (!d.open || !d.matches?.(".action-menu, .brand-picker, .organiser-menu")) return;
       menus().forEach((m) => m !== d && (m.open = false));
       // Le menu reste dans l'écran : il s'ouvre du côté où il a la place.
       const pop = d.querySelector<HTMLElement>(":scope > div");
       if (!pop) return;
-      pop.classList.remove("flip");
+      pop.classList.remove("flip", "menu-up");
+      pop.style.maxHeight = "";
       // Bornes : l'écran, ou le volet qui défile et rognerait le menu
       // (catalogue à côté du devis).
       let left = 8,
-        right = window.innerWidth - 8;
+        right = window.innerWidth - 8,
+        top = 8,
+        bottom = window.innerHeight - 8;
       for (let el = d.parentElement; el && el !== document.body; el = el.parentElement) {
         const o = getComputedStyle(el);
         if (!/auto|scroll/.test(o.overflowX + o.overflowY)) continue;
         const b = el.getBoundingClientRect();
         left = Math.max(left, b.left);
         right = Math.min(right, b.right);
+        top = Math.max(top, b.top);
+        bottom = Math.min(bottom, b.bottom);
         break;
       }
       const r = pop.getBoundingClientRect();
       if (r.right > right || r.left < left) pop.classList.add("flip");
+      // En hauteur aussi (Cyril, 14/12/2026) : un menu qui dépassait le bas
+      // de l'écran allongeait la page ; on descendait pour le lire, et à la
+      // fermeture la page remontait d'un coup. Il s'ouvre vers le haut s'il y
+      // a plus de place, et défile en lui-même plutôt que de pousser la page.
+      const s = (d.querySelector("summary") ?? d).getBoundingClientRect();
+      const down = r.top >= s.top;
+      const below = bottom - s.bottom - 6,
+        above = s.top - top - 6;
+      let room = down ? below : above;
+      if (r.height > room && down && above > below) {
+        pop.classList.add("menu-up");
+        room = above;
+      }
+      if (r.height > room) pop.style.maxHeight = `${Math.max(room, 120)}px`;
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
@@ -897,6 +932,7 @@ function ErrorPage({ error }: { error: unknown }) {
         demo={app.demo}
         user={app.user}
         canQuote={app.canQuote}
+        menuIcons={app.menuIcons}
       />
       {body}
     </div>

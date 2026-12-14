@@ -61,7 +61,7 @@ export function Picker({
           e.currentTarget.open &&
           window.matchMedia("(hover: hover) and (pointer: fine)").matches
         )
-          search.current?.focus();
+          search.current?.focus({ preventScroll: true });
       }}
     >
       <summary>
@@ -88,7 +88,7 @@ export function Picker({
                 title={t("Effacer la recherche")}
                 onClick={() => {
                   setFind("");
-                  search.current?.focus();
+                  search.current?.focus({ preventScroll: true });
                 }}
               >
                 <span aria-hidden="true">×</span>
@@ -102,7 +102,7 @@ export function Picker({
                   title={t("Décocher {v1}", { v1: selected.length > 1 ? t("les {n} {plural}", { n: selected.length, plural }) : selected[0] })}
                   onClick={(e) => {
                     clearAll(e.currentTarget);
-                    search.current?.focus();
+                    search.current?.focus({ preventScroll: true });
                   }}
                 >
                   {tx("Effacer ({length}) {el}", { length: selected.length, el: <span aria-hidden="true">×</span> })}
