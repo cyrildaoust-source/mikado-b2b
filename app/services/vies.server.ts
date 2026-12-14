@@ -5,8 +5,8 @@ import { z } from "zod";
 const viesSchema = z.object({
   isValid: z.boolean().optional().catch(undefined),
   userError: z.string().optional().catch(undefined),
-  name: z.unknown(),
-  address: z.unknown(),
+  name: z.unknown().optional(),
+  address: z.unknown().optional(),
 });
 
 /**
