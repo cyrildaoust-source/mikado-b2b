@@ -91,6 +91,7 @@ import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
+import { fieldOf } from "../domain/fields";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -535,7 +536,7 @@ function useEditorKey(q: { id: number; version: number; state: string }) {
   for (const f of useFetchers()) {
     if (f.formData?.get("intent") === "save")
       sent.current.add(String(f.formData.get("state")));
-    const v = (f.data as { version?: unknown } | undefined)?.version;
+    const v = fieldOf(f.data, "version");
     if (typeof v === "number") ownVersions.current.add(v);
   }
   if (seen.current.id !== q.id || seen.current.version !== q.version) {

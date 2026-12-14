@@ -9,6 +9,9 @@ import { quoteRecipient } from "./recipient.server";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import type { ProDeposit } from "../domain/pro-deposit";
+import { readBilling, type BillingSnapshot } from "../domain/billing";
+import { errorText } from "../domain/fields";
+export { readBilling, type BillingSnapshot };
 import { audit } from "./audit-log.server";
 import db from "../db.server";
 import {
@@ -800,13 +803,6 @@ export async function cancelSignedDecision(
   await audit({ kind: "decision.cancelled", shop, ref: decisionId, detail: { by: adminId } });
 }
 
-export const readBilling = (raw: string | null): BillingSnapshot | null => {
-  try {
-    return raw ? (JSON.parse(raw) as BillingSnapshot) : null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Mikado Deco note la facture : échéance fixée, la ligne quitte la file. Si
@@ -879,7 +875,7 @@ export async function markInvoiced(
     )
     .catch((e) => {
       // Deux saisies du même numéro au même moment : l'index unique tranche.
-      if ((e as { code?: string })?.code === "P2002")
+      if (errorText(e, "code") === "P2002")
         throw Error(`La facture ${number} est déjà reliée à un autre devis.`);
       throw e;
     });
@@ -1113,20 +1109,6 @@ export async function invoiceQueue(shop: string, search = "") {
     })(),
   }));
 }
-export type BillingSnapshot = {
-  kind: "architect" | "direct";
-  className?: string | null;
-  discount?: number;
-  merchandisePublic?: number;
-  merchandisePro?: number;
-  deliveryPercent?: number;
-  delivery?: number;
-  net: number;
-  tax?: number;
-  gross?: number;
-  /** Acompte figé à la contresignature ; absent avant le 13/12/2026. */
-  deposit?: ProDeposit;
-};
 
 /**
  * Acompte d'une commande facturée à l'architecte : celui figé à la

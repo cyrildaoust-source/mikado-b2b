@@ -56,9 +56,9 @@ import {
   type Crop,
   type MoodState,
   type PaletteItem,
-  type TextStyle,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { isKeyOf } from "../../domain/one-of";
 
 const uploadSchema = z.object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() });
 type Upload = z.infer<typeof uploadSchema>;
@@ -1616,11 +1616,10 @@ export function MoodBoardEditor({
                     <select
                       aria-label={tt("Style du texte")}
                       value={item.style}
-                      onChange={(e) =>
-                        updateItem(item.id, {
-                          style: e.target.value as TextStyle,
-                        })
-                      }
+                      onChange={(e) => {
+                        const style = e.target.value;
+                        if (isKeyOf(TEXT_STYLES, style)) updateItem(item.id, { style });
+                      }}
                     >
                       {Object.entries(TEXT_STYLES).map(([k, v]) => (
                         <option key={k} value={k}>

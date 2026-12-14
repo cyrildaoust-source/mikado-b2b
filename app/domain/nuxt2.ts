@@ -105,7 +105,7 @@ class Parser {
 }
 
 /** État Nuxt 2 de la page, ou null s'il est absent ou illisible. */
-export function nuxt2State(html: string): Record<string, unknown> | null {
+export function nuxt2State(html: string): object | null {
   const start = html.indexOf("window.__NUXT__=(function(");
   if (start < 0) return null;
   try {
@@ -136,7 +136,7 @@ export function nuxt2State(html: string): Record<string, unknown> | null {
     const body = new Parser(html, scope);
     body.i = ret + "return ".length;
     const v = body.value();
-    return v && typeof v === "object" ? (v as Record<string, unknown>) : null;
+    return v && typeof v === "object" ? v : null;
   } catch {
     return null;
   }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { z } from "zod";
 import {
   MARKER_COLORS,
   MARKER_SIZES,
@@ -19,6 +20,17 @@ import type { NotebookFileView, NotebookView } from "../../services/carnets.serv
 import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
 import { SheetEditor, type Selection, type Tool } from "./SheetEditor";
 import { useT } from "../../i18n/react";
+
+/** Fichier renvoyé par l'API après un envoi. */
+const fileSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  mime: z.string(),
+  name: z.string(),
+  size: z.number(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+}) satisfies z.ZodType<NotebookFileView>;
 
 /**
  * Carnet libre (Cyril, 10/12/2026) : pages blanches, stylo, surligneur,
@@ -40,6 +52,16 @@ function errorText(e: unknown, fallback: string) {
   return e instanceof Error && e.message ? e.message : fallback;
 }
 
+/** Refus de l'API des carnets, avec son statut HTTP. */
+class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 async function api(id: string, body: Record<string, unknown> | FormData) {
   const isForm = body instanceof FormData;
   const res = await fetch(`/app/carnets/${id}/api`, {
@@ -50,9 +72,7 @@ async function api(id: string, body: Record<string, unknown> | FormData) {
   });
   const data = await res.json().catch(() => ({ error: "Réponse illisible du serveur." }));
   if (!res.ok || data.error) {
-    const err = Error(data.error || "Action impossible.") as Error & { status?: number };
-    err.status = res.status;
-    throw err;
+    throw new ApiError(data.error || "Action impossible.", res.status);
   }
   return data;
 }
@@ -166,7 +186,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     saving.current = true;
     try {
       while (dirty.current.size) {
-        const pageId = dirty.current.values().next().value as string;
+        const [pageId] = dirty.current;
         dirty.current.delete(pageId);
         const page = pagesRef.current.find((p) => p.id === pageId);
         if (!page) continue;
@@ -182,7 +202,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           }
         } catch (e) {
           dirty.current.add(pageId);
-          const status = (e as { status?: number }).status;
+          const status = e instanceof ApiError ? e.status : undefined;
           if (e instanceof TypeError || !status || status >= 500) {
             setStatus({ kind: "offline", text: "Hors ligne : gardé sur cet appareil" });
             clearTimeout(timer.current);
@@ -415,7 +435,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     const body = new FormData();
     body.set("intent", "upload");
     body.set("file", file);
-    return (await api(id, body)).file as NotebookFileView;
+    return fileSchema.parse((await api(id, body)).file);
   };
 
   const addPhotos = async (list: FileList | null) => {

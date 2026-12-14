@@ -24,6 +24,7 @@ import {
   type Stage,
 } from "../domain/referral";
 import { APP_NAME } from "../domain/brand";
+import { readBilling } from "../domain/billing";
 import { withFullName } from "../domain/person";
 import { parseVat } from "../domain/vat";
 import { EMAIL_MESSAGE, VAT_MESSAGE } from "../domain/form-messages";
@@ -107,17 +108,9 @@ async function salesOf(shop: string, userIds: number[]) {
   for (const r of rows) {
     const owner = r.quote.ownerId;
     if (owner === null || !r.architectSignedAt) continue;
-    let merchandise = 0;
-    try {
-      const b = JSON.parse(r.billing || "{}") as {
-        kind?: string;
-        merchandisePro?: number;
-      };
-      if (b.kind === "architect" && typeof b.merchandisePro === "number")
-        merchandise = b.merchandisePro;
-    } catch {
-      // Montant illisible : pas de commission plutôt qu'une commission fausse.
-    }
+    // Montant illisible : pas de commission plutôt qu'une commission fausse.
+    const b = readBilling(r.billing);
+    const merchandise = b?.kind === "architect" ? (b.merchandisePro ?? 0) : 0;
     map.set(owner, [
       ...(map.get(owner) || []),
       {
@@ -211,11 +204,11 @@ async function filleulsOf(shop: string, referrerId: number) {
         excluded,
       };
     }),
-    ...requests.map((r) => ({
+    ...requests.map((r): Filleul => ({
       key: `r${r.id}`,
       name: r.name,
       firm: r.firm,
-      stage: "request" as Stage,
+      stage: "request",
       since: iso(r.createdAt),
       until: null,
       lines: [],
@@ -1006,8 +999,8 @@ async function pendingInvoices(
   );
   return rows.flatMap((r) => {
     if (reserved.has(r.id) || !r.billing) return [];
-    const b = JSON.parse(r.billing) as { kind?: string; net?: number };
-    return b.kind === "architect" && typeof b.net === "number" && b.net > 0
+    const b = readBilling(r.billing);
+    return b?.kind === "architect" && b.net > 0
       ? [{ id: r.id, net: b.net }]
       : [];
   });

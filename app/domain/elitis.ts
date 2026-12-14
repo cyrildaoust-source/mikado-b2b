@@ -5,6 +5,8 @@
  * Import voulu par Cyril le 26/11/2026 (« un maximum de tissus »).
  */
 
+import { fieldOf } from "./fields";
+
 export const ELITIS_API = "https://backoffice.elitis.fr";
 const CDN = "https://d1znk9ex7ihxii.cloudfront.net/media/cache/square_big/";
 const PATH = /^[0-9a-f]{2}\/[0-9a-f]{2}\/[\w.-]{1,200}\.(?:jpe?g|png|webp)$/i;
@@ -14,36 +16,40 @@ export const ELITIS_SLUG = /^[a-z0-9][a-z0-9-]{0,120}$/;
 export type ElitisCollection = { category: string; name: string; slug: string };
 export type ElitisColour = { colour: string; image: string };
 
-type Taxon = { name?: unknown; slug?: unknown; enabled?: unknown; children?: unknown };
-
 /** Collections des catégories de matières (les accessoires sont laissés de côté). */
 export function elitisCollections(tree: unknown): ElitisCollection[] {
   const out: ElitisCollection[] = [];
   const seen = new Set<string>();
-  for (const top of Array.isArray(tree) ? (tree as Taxon[]) : []) {
-    if (typeof top?.name !== "string" || top.slug === "accessoire" || !Array.isArray(top.children)) continue;
-    for (const child of top.children as Taxon[]) {
-      if (child?.enabled === false || typeof child?.name !== "string" || typeof child.slug !== "string") continue;
-      if (!ELITIS_SLUG.test(child.slug) || seen.has(child.slug)) continue;
-      seen.add(child.slug);
-      out.push({ category: top.name.trim(), name: child.name.trim(), slug: child.slug });
+  for (const top of Array.isArray(tree) ? tree : []) {
+    const category = fieldOf(top, "name");
+    const children = fieldOf(top, "children");
+    if (typeof category !== "string" || fieldOf(top, "slug") === "accessoire" || !Array.isArray(children)) continue;
+    for (const child of children) {
+      const name = fieldOf(child, "name");
+      const slug = fieldOf(child, "slug");
+      if (fieldOf(child, "enabled") === false || typeof name !== "string" || typeof slug !== "string") continue;
+      if (!ELITIS_SLUG.test(slug) || seen.has(slug)) continue;
+      seen.add(slug);
+      out.push({ category: category.trim(), name: name.trim(), slug });
     }
   }
   return out;
 }
 
-type Item = { code?: unknown; name?: unknown; images?: unknown };
-
 /** Coloris d'une page de l'API : référence, nom et photo carrée de l'échantillon. */
 export function elitisColours(page: unknown): ElitisColour[] {
-  const items = (page as { items?: unknown })?.items;
+  const items = fieldOf(page, "items");
   const out: ElitisColour[] = [];
-  for (const it of Array.isArray(items) ? (items as Item[]) : []) {
-    if (typeof it?.code !== "string" || typeof it.name !== "string") continue;
-    const images = Array.isArray(it.images) ? (it.images as { code?: unknown; path?: unknown }[]) : [];
-    const main = images.find((i) => i?.code === "main") ?? images[0];
-    if (typeof main?.path !== "string" || !PATH.test(main.path)) continue;
-    out.push({ colour: `${it.code.trim()} ${it.name.trim()}`.slice(0, 120), image: CDN + main.path });
+  for (const it of Array.isArray(items) ? items : []) {
+    const code = fieldOf(it, "code");
+    const name = fieldOf(it, "name");
+    if (typeof code !== "string" || typeof name !== "string") continue;
+    const list = fieldOf(it, "images");
+    const images: unknown[] = Array.isArray(list) ? list : [];
+    const main = images.find((i) => fieldOf(i, "code") === "main") ?? images[0];
+    const path = fieldOf(main, "path");
+    if (typeof path !== "string" || !PATH.test(path)) continue;
+    out.push({ colour: `${code.trim()} ${name.trim()}`.slice(0, 120), image: CDN + path });
   }
   return out;
 }

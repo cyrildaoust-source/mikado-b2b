@@ -31,6 +31,7 @@ import { isStandalone } from "./services/mode.server";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
+import { fieldOf } from "./domain/fields";
 
 /** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
@@ -67,8 +68,8 @@ function usePageLang(): Lang {
   const root = useRouteLoaderData<typeof loader>("root");
   const matches = useMatches();
   for (let i = matches.length - 1; i >= 0; i--) {
-    const d = matches[i].data as { docLang?: unknown } | undefined;
-    if (d && isLang(d.docLang)) return d.docLang;
+    const docLang = fieldOf(matches[i].data, "docLang");
+    if (isLang(docLang)) return docLang;
   }
   return root?.lang ?? "fr";
 }

@@ -212,9 +212,9 @@ export async function boardSections(
     const lines = section.groups.flatMap((g) =>
       // Un lot montre les photos de ses produits.
       g.items.flatMap((i) =>
-        (i.parts?.length ? i.parts : [i]).map((line) => ({
+        (i.parts?.length ? i.parts : [i]).map((line): { line: typeof line; tag: PaletteItem["tag"] } => ({
           line,
-          tag: (i.id === g.selected ? "produit" : "alternative") as PaletteItem["tag"],
+          tag: i.id === g.selected ? "produit" : "alternative",
         })),
       ),
     );

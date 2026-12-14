@@ -39,6 +39,13 @@ export function useLang(): Lang {
  * Texte traduit avec des éléments React à la place des variables :
  * `tx("J'accepte les {lien} de {nom}.", { lien: <a>…</a>, nom })`.
  */
+/** Variable d'un texte riche : un texte connu est traduit, le reste passe tel quel. */
+function fillPart(lang: Lang, key: string, vars: Record<string, ReactNode>): ReactNode {
+  if (!(key in vars)) return `{${key}}`;
+  const v = vars[key];
+  return typeof v === "string" ? translateValue(lang, v) : v;
+}
+
 export function richTranslate(
   lang: Lang,
   src: string,
@@ -51,11 +58,7 @@ export function richTranslate(
       p
     ) : (
       <Fragment key={i}>
-        {p in vars
-          ? typeof vars[p] === "string"
-            ? translateValue(lang, vars[p] as string)
-            : vars[p]
-          : `{${p}}`}
+        {fillPart(lang, p, vars)}
       </Fragment>
     ),
   );

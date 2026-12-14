@@ -6,6 +6,7 @@
  */
 
 import { isOneOf } from "./one-of";
+import { fieldOf } from "./fields";
 
 export const SAMPLE_STATUSES = ["requested", "ready", "sent", "returned", "cancelled"] as const;
 export type SampleStatus = (typeof SAMPLE_STATUSES)[number];
@@ -106,20 +107,19 @@ export function parseSampleItems(raw: unknown): SampleItemInput[] {
   const out: SampleItemInput[] = [];
   for (const x of list) {
     if (!x || typeof x !== "object") continue;
-    const o = x as Record<string, unknown>;
-    const variantId = text(o.variantId, 120);
-    const title = text(o.title, 300);
+    const variantId = text(fieldOf(x, "variantId"), 120);
+    const title = text(fieldOf(x, "title"), 300);
     if (!/^gid:\/\/shopify\/ProductVariant\/\d+$/.test(variantId) || !title) continue;
     if (seen.has(variantId)) continue;
     seen.add(variantId);
     out.push({
       variantId,
-      productId: text(o.productId, 120),
-      vendor: text(o.vendor, 150),
+      productId: text(fieldOf(x, "productId"), 120),
+      vendor: text(fieldOf(x, "vendor"), 150),
       title,
-      finish: text(o.finish, 200),
-      sku: text(o.sku, 80),
-      image: safeImage(o.image),
+      finish: text(fieldOf(x, "finish"), 200),
+      sku: text(fieldOf(x, "sku"), 80),
+      image: safeImage(fieldOf(x, "image")),
     });
     if (out.length >= SAMPLE_ITEMS_MAX) break;
   }

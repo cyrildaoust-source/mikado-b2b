@@ -12,6 +12,7 @@
 
 import { BRAND_LIBRARIES, type BrandLibrary, type ModelAccess } from "./models3d";
 import { isOneOf } from "./one-of";
+import { fieldOf } from "./fields";
 
 export type Catalogue = { label: string; url: string };
 
@@ -136,9 +137,9 @@ export function parseCatalogues(raw: string | null | undefined): Catalogue[] {
   if (!Array.isArray(data)) return [];
   const out: Catalogue[] = [];
   for (const c of data) {
-    const url = httpsUrl((c as { url?: unknown })?.url);
+    const url = httpsUrl(fieldOf(c, "url"));
     if (!url || out.some((x) => x.url === url)) continue;
-    out.push({ url, label: clean((c as { label?: unknown })?.label, 80) || "Catalogue" });
+    out.push({ url, label: clean(fieldOf(c, "label"), 80) || "Catalogue" });
   }
   return out.slice(0, 12);
 }

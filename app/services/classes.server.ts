@@ -3,6 +3,7 @@ import { officeMemberIds } from "./office.server";
 import { quoteSchema } from "../domain/quote";
 import { applyChoices, readChoices } from "../domain/proposal";
 import { proBilling } from "../domain/pro";
+import { readBilling } from "../domain/billing";
 import {
   GUARANTEE_DAYS,
   WINDOW_DAYS,
@@ -44,11 +45,8 @@ export function billedMerchandise(
   state: string,
 ) {
   if (decision?.billing) {
-    const b = JSON.parse(decision.billing) as {
-      kind?: string;
-      merchandisePro?: unknown;
-    };
-    if (b.kind === "architect" && typeof b.merchandisePro === "number")
+    const b = readBilling(decision.billing);
+    if (b?.kind === "architect" && b.merchandisePro !== undefined)
       return b.merchandisePro;
   }
   const base = quoteSchema.parse(

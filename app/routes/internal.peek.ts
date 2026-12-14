@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { requireInternal } from "../services/internal.server";
 import { nuxt2State } from "../domain/nuxt2";
+import { fieldOf } from "../domain/fields";
 
 /*
  * Lecture d'une page publique d'éditeur pour préparer un import de coloris.
@@ -48,12 +49,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
       const walk = (v: unknown, path: string) => {
         if (!v || typeof v !== "object" || seen.has(v)) return;
         seen.add(v);
-        const o = v as Record<string, unknown>;
-        if (typeof o.code === "string" && pattern.test(o.code)) {
+        const code = fieldOf(v, "code");
+        if (typeof code === "string" && pattern.test(code)) {
           count++;
-          if (hits.length < 4) hits.push({ path, value: shape(o, 3) });
+          if (hits.length < 4) hits.push({ path, value: shape(v, 3) });
         }
-        for (const [k, child] of Object.entries(o)) walk(child, `${path}.${k}`);
+        for (const [k, child] of Object.entries(v)) walk(child, `${path}.${k}`);
       };
       walk(state, "$");
       nuxt = { parsed: !!state, top: state ? shape(state, 2) : null, count, hits };
