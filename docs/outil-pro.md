@@ -825,9 +825,9 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
   Admin s'obtient par le « client credentials grant », qui exige que l'app et la boutique
   soient dans la même organisation du Dev Dashboard.
 - `SHOPIFY_APP_URL` : l'adresse publique de l'outil (sert aux liens d'invitation).
-- `INTERNAL_TOKEN` : au moins 32 caractères aléatoires. Ouvre les routes de remplissage
-  de la bibliothèque (`/internal/dedar`, `designersguild`, `elitis`, `kvadrat`, `peek`,
-  `rubelli`) par `Authorization: Bearer <jeton>`. Sans lui, seule une session admin les
+- `INTERNAL_TOKEN` : au moins 32 caractères aléatoires. Ouvre la route de remplissage
+  de la bibliothèque (`/internal/bibliotheque?editeur=dedar|designersguild|elitis|kvadrat|rubelli`)
+  par `Authorization: Bearer <jeton>`. Sans lui, seule une session admin les
   ouvre ; tout autre visiteur reçoit 404.
 
 ## Sécurité
@@ -840,10 +840,8 @@ Variables en plus de celles de Mikado Devis (voir `.env.production.example`) :
   (`vercel.json`), et une préversion n'applique jamais les migrations : elle reçoit la
   base de production.
 - En-têtes : HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy` sur toutes les
-  réponses (`vercel.json`) ; en mode autonome, aucune page ne peut s'afficher dans le
+  réponses (`vercel.json`) ; aucune page ne peut s'afficher dans le
   cadre d'un autre site (`frame-ancestors 'none'`).
-
-Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme avant.
 
 ## Charte graphique
 
@@ -1026,11 +1024,8 @@ La base est Postgres (Neon, ajouté depuis l'onglet « Storage » du projet Verc
    Francfort (`vercel.json`).
 5. Domaine : `pro.mikadodeco.be`, avec un enregistrement CNAME chez GoDaddy vers
    l'adresse indiquée par Vercel.
-6. Premier accès, sans terminal : définir `BOOTSTRAP_ADMIN_EMAIL` (l'e-mail de Cyril) et
-   `BOOTSTRAP_TOKEN` (32 caractères aléatoires ou plus), puis ouvrir
-   `https://pro.mikadodeco.be/premier-acces?jeton=<BOOTSTRAP_TOKEN>`. La page mène au choix
-   du mot de passe. Secours si l'e-mail ne passe pas : rouvrir la même adresse donne un
-   nouveau lien pour cet accès admin. Retirer `BOOTSTRAP_TOKEN` ferme la page.
+6. Premier accès : `npm run user:invite` crée l'accès admin de Cyril ; ensuite,
+   « Mot de passe oublié » sert de secours.
 
 Le PDF utilise `@sparticuz/chromium` sur Vercel (fonction de 60 s et 2 Go) et le Chromium
 de Playwright ailleurs.
@@ -1041,11 +1036,6 @@ Une seule instance rend le PDF d'une révision : un bail en base (`Revision.pdfR
 figé. Dans une instance, une demande qui attend plus de 8 s dans la file rend la main de la même
 façon. Un échec est noté (`pdfRenderError`, `pdfRenderAttempts`) et la demande suivante relance
 le rendu ; « Préparer le PDF » garde la version figée même si le rendu échoue.
-
-**Facturation Odoo : non disponible sur Vercel pour l'instant.** Le pont Odoo est un
-script Python et le worker tourne en continu ; ni l'un ni l'autre n'existe dans une
-fonction Vercel. L'automatisation était déjà désactivée. La porter en TypeScript, avec une
-tâche planifiée Vercel, sera un chantier à part.
 
 ## Tests
 

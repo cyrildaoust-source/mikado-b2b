@@ -45,13 +45,12 @@ npm run build
 
 Les tests d’intégration migrent une base temporaire indépendante et n’appellent pas Shopify. Vérification du 18 septembre 2026 : 13 tests unitaires et 7 tests d’intégration ; parcours navigateur ordinateur/mobile, récupération de saisie, sauvegarde depuis l’aperçu et publication ; PDF court et devis de 30 lignes sur cinq pages contrôlés visuellement ; sauvegarde chiffrée/restauration et refus d’une archive altérée vérifiés. Exemple : 5 150 € HTVA + 1 081,50 € TVA = 6 231,50 € TVAC, acompte de 30 % = 1 869,45 €.
 
-Les opérations GraphQL ajoutées ont été vérifiées contre le schéma Shopify. Ces contrôles et les simulations ne remplacent pas un essai sur la boutique réelle. L’image Docker n’a pas été construite ici, faute de moteur Docker disponible.
+Les opérations GraphQL ajoutées ont été vérifiées contre le schéma Shopify. Ces contrôles et les simulations ne remplacent pas un essai sur la boutique réelle.
 
 ## Mise en service
 
-Voir [le guide d’exploitation](docs/exploitation.md) et [le plan B2B](docs/plan-b2b-v0.2.md).
+Voir [le guide d’exploitation](docs/exploitation.md) et [l’outil pro](docs/outil-pro.md).
 
-Restent nécessaires : hébergement avec HTTPS et volume persistant, secrets Shopify et installation privée, coordonnées complètes du vendeur, confirmation des règles fiscales du catalogue et essais réels. L’application Shopify est enregistrée ; les URL du TOML doivent être remplacées par le domaine définitif. Publier la configuration Shopify ne déploie pas le serveur web.
 
 ## Limites
 

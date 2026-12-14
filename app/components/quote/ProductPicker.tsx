@@ -202,27 +202,6 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() || "")
     .join("") || "?";
 
-export async function nativeProducts(): Promise<Line[] | null> {
-  const selection = await window.shopify.resourcePicker({
-    type: "product",
-    multiple: true,
-    action: "add",
-  });
-  if (!selection) return null;
-  const ids = [...new Set(selection.flatMap((product) =>
-    product.variants.map((variant) => variant.id),
-  ))];
-  if (!ids.length) return null;
-  if (ids.length > 100)
-    throw Error("Ajoutez au maximum 100 variantes à la fois.");
-  const r = await fetch(
-    "/app/catalog?kind=variants&ids=" + encodeURIComponent(ids.join(",")),
-  );
-  const d = await r.json();
-  if (!r.ok) throw Error(d.error || "Catalogue indisponible");
-  return d.items;
-}
-
 /** Lignes d'une liste à choisir (produits, clients) pendant la première recherche. */
 function SqueletteLignes({ n = 4 }: { n?: number }) {
   return (
