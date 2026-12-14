@@ -1,0 +1,65 @@
+/*
+ * Bloc repliable unique (components/Disclosure.tsx, 14/12/2026).
+ *
+ * L'en-tête est du texte : il commence au bord des champs, il a la hauteur de
+ * sa ligne, et le survol ne fait que foncer le texte. Même allure pour tous :
+ * « Note visible sur le devis », « Description », « Accès au lieu de livraison ». L'ancien en-tête de
+ * « Accès au lieu de livraison » héritait de la règle des petits dépliants
+ * (outil.css) : marge de -8 px à gauche, fond gris au survol, hauteur de
+ * 40 px pour une ligne de 20 px. Le résultat ressemblait à un bug.
+ * Chargé à la fin de ensemble.css, juste avant les mouvements.
+ */
+.disclosure > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* Sur deux lignes (téléphone), l'état reste collé sous le titre. */
+  align-content: center;
+  gap: 2px 0.5em;
+  margin: 0;
+  padding: 0;
+  /* Hauteur d'une commande compacte (tactile sur téléphone) : la zone à
+     toucher reste grande, le texte est centré, rien ne se voit autour. */
+  min-height: var(--compact);
+  border-radius: 0;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure > summary:hover,
+.disclosure[open] > summary {
+  background: none;
+  color: var(--ink);
+}
+/* Chevron : même trait que les autres dépliants, aligné sur le texte. */
+.disclosure > summary::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-right: 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.12s;
+}
+.disclosure[open] > summary::before {
+  transform: rotate(45deg);
+}
+.disclosure > summary::after {
+  content: none;
+}
+.disclosure-aside {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 400;
+}
+.disclosure[open] > summary {
+  margin-bottom: 12px;
+}

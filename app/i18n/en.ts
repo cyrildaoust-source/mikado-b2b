@@ -1366,8 +1366,6 @@ export const en: Record<string, string> = {
     "Other constraints",
   "Cage d'escalier étroite, porte de 80 cm…":
     "Narrow stairwell, 80 cm door…",
-  "À préciser : {v1}. Mikado Pro confirme la faisabilité avant de fixer la date.":
-    "To be specified: {v1}. Mikado Pro confirms feasibility before setting the date.",
   "Mikado Pro relit ces informations avant de fixer la date.":
     "Mikado Pro reviews this information before setting the date.",
   "Présentations PDF":

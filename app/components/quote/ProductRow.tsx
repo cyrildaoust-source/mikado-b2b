@@ -7,6 +7,7 @@ import { ProPrice } from "../ProPrice";
 import { LineMargin } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
+import { Disclosure } from "../Disclosure";
 export function ProductRow({
   line: i,
   base,
@@ -245,8 +246,7 @@ export function ProductRow({
             {t("Voir la fiche")}
           </button>
         ) : fromCatalogue ? null : (
-          <details>
-            <summary>{t("Description")}</summary>
+          <Disclosure title={t("Description")}>
             <label>
               {t("Description")}
               <textarea
@@ -256,7 +256,7 @@ export function ProductRow({
                 onChange={(e) => onChange({ detail: e.target.value })}
               />
             </label>
-          </details>
+          </Disclosure>
         )}
       </div>
     </div>

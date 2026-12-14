@@ -2165,9 +2165,6 @@ s-section details > summary {
   align-items: center;
   gap: 6px;
   min-height: var(--compact);
-  margin: 0 -8px;
-  padding: 0 8px;
-  border-radius: var(--radius);
   font-weight: 500;
   color: var(--ink-2);
   user-select: none;
@@ -2195,7 +2192,7 @@ details[open] > summary::before {
 .optional-row details > summary:hover,
 .timeline details > summary:hover,
 s-section details > summary:hover {
-  background: var(--ground);
+  /* Le texte fonce, sans bloc gris autour (Cyril, 14/12/2026). */
   color: var(--ink);
 }
 /* Pied de produit : ajouter une alternative, organiser */
@@ -3440,9 +3437,6 @@ html:has(.quote-workspace) {
 }
 .coords-band[open] > summary::before {
   transform: rotate(45deg);
-}
-.coords-band > summary:hover {
-  background: var(--paper);
 }
 .coords-title {
   flex: none;

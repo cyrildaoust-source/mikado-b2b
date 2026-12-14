@@ -106,6 +106,7 @@ import {
   type Customer,
 } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
+import { Disclosure } from "./Disclosure";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
 type Target = {
@@ -1412,8 +1413,7 @@ export default function Editor({
             )}
             <strong>{tx("{v1} HTVA", { v1: money(lineTotal(e)) })}</strong>
           </div>
-          <details>
-            <summary>{tt("Description")}</summary>
+          <Disclosure title={tt("Description")}>
             {e.variantId ? (
               <p className="preline">
                 {e.detail || tt("Aucune description dans Shopify.")}
@@ -1428,7 +1428,7 @@ export default function Editor({
                 />
               </label>
             )}
-          </details>
+          </Disclosure>
         </div>
       ))}
     </s-section>
@@ -1445,15 +1445,14 @@ export default function Editor({
             : tt("Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez.")
         }
       />
-      <details className="notes-details">
-        <summary>{tt("Note visible sur le devis")}</summary>
+      <Disclosure className="notes-details" title={tt("Note visible sur le devis")}>
         <textarea
           aria-label={tt("Note visible sur le devis")}
           value={s.note}
           maxLength={4000}
           onChange={(e) => field("note", e.target.value)}
         />
-      </details>
+      </Disclosure>
     </s-section>
   );
   const historySection = showHistory && (
@@ -1524,8 +1523,7 @@ export default function Editor({
             </a> })}
           </p>
         )}
-        <details>
-          <summary>{tt("Sauvegardes de travail")}</summary>
+        <Disclosure title={tt("Sauvegardes de travail")}>
           {q.revisions.slice(0, 20).map((r) => (
             <button
               key={r.version}
@@ -1537,7 +1535,7 @@ export default function Editor({
               {tx("Reprendre la sauvegarde du {v1}", { v1: new Date(r.createdAt).toLocaleString(screenIntl()) })}
             </button>
           ))}
-        </details>
+        </Disclosure>
       </div>
     </s-section>
   );

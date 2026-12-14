@@ -208,21 +208,7 @@
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.delivery-access-band > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  min-height: 40px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.delivery-access-band > summary > small {
-  font-weight: 400;
-}
-.delivery-access-band[open] > summary {
-  margin-bottom: 12px;
-}
+/* L'en-tête est le bloc repliable commun (disclosure.css). */
 
 /* Téléphone : alternative, option, lot et « Organiser » sur une seule ligne
    sous le produit, au lieu de deux (06/12/2026). */
