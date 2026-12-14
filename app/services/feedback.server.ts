@@ -57,7 +57,7 @@ export async function sendFeedback(
   const share = await resolveShare(token, false);
   if (share.status !== "open")
     throw Error(
-      "Ce lien n'est plus valable : demandez une nouvelle proposition.",
+      "Lien périmé : demandez une nouvelle proposition.",
     );
   if (share.quoteStatus !== "draft")
     throw Error("Cette proposition a déjà été acceptée.");
@@ -67,11 +67,11 @@ export async function sendFeedback(
   });
   if (sent >= FEEDBACK_LIMIT)
     throw Error(
-      "Vos messages sont bien arrivés. Attendez la nouvelle proposition.",
+      "Messages reçus. La nouvelle proposition suit.",
     );
   if (!input.message && !choiceChanges(share.state, input.choices).length)
     throw Error(
-      "Changez un choix ci-dessus ou écrivez un mot à votre architecte.",
+      "Changez un choix ou écrivez un mot.",
     );
   const chosen = applyChoices(share.state, input.choices);
   const f = fiscalTotals(chosen);
@@ -131,15 +131,15 @@ registerMail("feedback-architect", async (id) => {
   const mail = renderMail({
     lang: t.lang,
     preheader: changes.length > 1
-      ? t("{name} propose {n} changements et vous laisse un message.", { name: fb.name, n: changes.length })
+      ? t("{name} propose {n} changements, avec un message.", { name: fb.name, n: changes.length })
       : changes.length
-        ? t("{name} propose 1 changement et vous laisse un message.", { name: fb.name })
+        ? t("{name} propose 1 changement, avec un message.", { name: fb.name })
         : t("{name} vous laisse un message sur « {title} ».", { name: fb.name, title: q.title }),
     meta: [q.number],
     title: t("{name} demande une révision.", { name: fb.name }),
     lead: fb.message
-      ? t("Pas encore d'acceptation pour « {title} » : votre client vous laisse ce message.", { title: q.title })
-      : t("Pas encore d'acceptation pour « {title} » : votre client propose ces changements.", { title: q.title }),
+      ? t("« {title} » : message de votre client, pas encore d'acceptation.", { title: q.title })
+      : t("« {title} » : changements proposés par votre client, pas encore d'acceptation.", { title: q.title }),
     blocks: [
       ...(fb.message ? [{ kind: "quote" as const, text: fb.message }] : []),
       ...(changes.length
@@ -168,7 +168,7 @@ registerMail("feedback-architect", async (id) => {
       },
       {
         kind: "note",
-        text: t("Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé."),
+        text: t("Rien n’est accepté ni facturé. Reprenez ses choix dans le devis."),
       },
     ],
   });

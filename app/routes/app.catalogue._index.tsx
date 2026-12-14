@@ -598,14 +598,14 @@ export default function Catalogue() {
       {elsewhere > 0 && (
         <p className="catalogue-elsewhere" role="status">
           {pieces
-            ? (elsewhere > 1 ? tt("{v1} produits du catalogue correspondent aussi à « {q} ».", { v1: elsewhere >= 1000 ? tt("Plus de 1 000") : elsewhere, q: filters.q }) : tt("{v1} produit du catalogue correspond aussi à « {q} ».", { v1: elsewhere, q: filters.q }))
-            : (elsewhere > 1 ? tt("{v1} pièces détachées correspondent aussi à « {q} ».", { v1: elsewhere >= 1000 ? tt("Plus de 1 000") : elsewhere, q: filters.q }) : tt("{v1} pièce détachée correspond aussi à « {q} ».", { v1: elsewhere, q: filters.q }))}{" "}
+            ? (elsewhere > 1 ? tt("{v1} autres produits pour « {q} ».", { v1: elsewhere >= 1000 ? tt("Plus de 1 000") : elsewhere, q: filters.q }) : tt("{v1} autre produit pour « {q} ».", { v1: elsewhere, q: filters.q }))
+            : (elsewhere > 1 ? tt("{v1} pièces détachées pour « {q} ».", { v1: elsewhere >= 1000 ? tt("Plus de 1 000") : elsewhere, q: filters.q }) : tt("{v1} pièce détachée pour « {q} ».", { v1: elsewhere, q: filters.q }))}{" "}
           <Link to={otherShelf}>{pieces ? tt("Voir dans le catalogue") : tt("Voir les pièces détachées")}</Link>
         </p>
       )}
       {stocked && !error && (
         <p className="catalogue-stock-note">
-          {tt("Pièces disponibles en ce moment au magasin d'Uccle. Pour un projet, la quantité se confirme au moment du devis.")}
+          {tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}
         </p>
       )}
       {error && (
@@ -720,7 +720,7 @@ export default function Catalogue() {
         !error && (
           <div className="empty-state">
             <h2>{tt("Aucun produit trouvé")}</h2>
-            <p>{tt("Retirez un filtre ou cherchez un autre mot.")}</p>
+            <p>{tt("Retirez un filtre ou changez de mot.")}</p>
             {filters.q && (
               <p className="muted">
                 {tx("Une marque vous manque ? {lien}", {
@@ -897,7 +897,7 @@ export default function Catalogue() {
           <span className="dock-status" role="status" {...addedPause}>
             {dragCard && openQuote ? (
               <span className="dock-hint">
-                {tx("Déposez {gras} dans une pièce, en alternative ou en option, dans le panneau à droite.", { gras: <b>{dragCard.title}</b> })}
+                {tx("Déposez {gras} dans une pièce, à droite.", { gras: <b>{dragCard.title}</b> })}
               </span>
             ) : added ? (
               adder.state !== "idle" ? (
@@ -923,7 +923,7 @@ export default function Catalogue() {
               <span className="dock-error">{chooser.data.error}</span>
             ) : openQuote ? null : (
               <span className="dock-hint">
-                {tt("Choisissez le devis sur lequel vous travaillez pour y ajouter des produits en un geste.")}
+                {tt("Choisissez le devis en cours pour y ajouter des produits.")}
               </span>
             )}
           </span>

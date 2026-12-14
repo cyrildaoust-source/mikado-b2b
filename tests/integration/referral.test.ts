@@ -258,9 +258,9 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     assert.deepEqual(sent[0].to, [email]);
     assert.match(sent[0].text, /\/invitation\//);
     // Constat 86 : classe et taux de départ, et où choisir le prix pro.
-    assert.match(sent[0].text, /Votre statut de départ : \S+, [\d,]+ % de remise/);
+    assert.match(sent[0].text, /Statut de départ : \S+, [\d,]+ % de remise/);
     assert.match(sent[0].text, /« Votre prix pro HTVA »/);
-    assert.match(sent[0].text, /sur téléphone, ouvrez le menu/);
+    assert.match(sent[0].text, /téléphone : menu/);
     assert.doesNotMatch(sent[0].text, /s'affichent dès votre première connexion/);
     assert.match(sent[1].subject, /Nouveau compte/);
     assert.match(sent[1].text, new RegExp(`compte-${u.id}`));
@@ -303,7 +303,7 @@ test("TVA mal formée refusée ; registre muet ou franchise : accès ouvert tout
     const email = mail();
     await assert.rejects(
       () => createReferralRequest(p, { name: "Max Faux", firm: "Studio F", email, vat: "BE0123456788" }, ""),
-      /numéro de TVA/,
+      /TVA : BE et 10 chiffres/,
     );
     // Indépendant en franchise : l'accès s'ouvre (Cyril, 13/12/2026), la
     // fiche dira « N° d'entreprise » et le bureau reste à confirmer.
