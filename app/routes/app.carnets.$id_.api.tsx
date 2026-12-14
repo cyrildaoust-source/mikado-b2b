@@ -32,7 +32,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       case "save-page":
         return Response.json(await savePage(who, id, str("page"), Number(body.version), body.content));
       case "add-page": {
-        const paper = (PAPERS.some((p) => p.value === body.paper) ? body.paper : "blank") as Paper;
+        const paper: Paper = PAPERS.find((p) => p.value === body.paper)?.value ?? "blank";
         return Response.json({ page: await addPage(who, id, str("after") || null, paper) });
       }
       case "delete-page":

@@ -3,6 +3,7 @@
 // leurs réglages (couverture, photos, descriptions, références, sous-totaux,
 // détail des prix). Rien n'est enregistré : les réglages voyagent dans l'adresse
 // du PDF, et le devis commercial aux réglages d'origine reste le PDF figé.
+import { isOneOf } from "./one-of";
 import { expandLine, lineTotal, quoteSections, type Line, type QuoteState } from "./quote";
 import { findDimensions, splitFinish } from "./site-sheet";
 
@@ -125,7 +126,7 @@ export const GROUPING_LABELS: Record<Grouping, string> = {
 };
 
 export function isDocumentKind(v: unknown): v is DocumentKind {
-  return typeof v === "string" && (DOCUMENT_KINDS as readonly string[]).includes(v);
+  return isOneOf(DOCUMENT_KINDS, v);
 }
 
 const BOOLEAN_KEYS = ["cover", "descriptions", "references", "subtotals", "alternatives", "moodboard"] as const;
@@ -138,12 +139,12 @@ export function readOptions(kind: DocumentKind, params: URLSearchParams): Docume
     const v = params.get(k);
     if (m.options.includes(k) && (v === "1" || v === "0")) o[k] = v === "1";
   }
-  const images = params.get("images") as ImageSize | null;
-  if (m.options.includes("images") && images && m.images.includes(images)) o.images = images;
-  const prices = params.get("prices") as PriceDetail | null;
-  if (m.options.includes("prices") && prices && m.prices.includes(prices)) o.prices = prices;
-  const groupBy = params.get("groupBy") as Grouping | null;
-  if (m.options.includes("groupBy") && groupBy && (GROUPINGS as readonly string[]).includes(groupBy)) o.groupBy = groupBy;
+  const images = params.get("images");
+  if (m.options.includes("images") && isOneOf(m.images, images)) o.images = images;
+  const prices = params.get("prices");
+  if (m.options.includes("prices") && isOneOf(m.prices, prices)) o.prices = prices;
+  const groupBy = params.get("groupBy");
+  if (m.options.includes("groupBy") && isOneOf(GROUPINGS, groupBy)) o.groupBy = groupBy;
   return o;
 }
 

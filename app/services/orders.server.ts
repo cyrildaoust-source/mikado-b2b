@@ -7,7 +7,7 @@ import {
   type Line,
   type QuoteState,
 } from "../domain/quote";
-import { applyChoices } from "../domain/proposal";
+import { applyChoices, readChoices } from "../domain/proposal";
 import {
   goods,
   linesByBrand,
@@ -141,7 +141,7 @@ async function finish(
     const d = q.decisions[0];
     const base = parse(d ? d.revision.state : q.state);
     if (!base) return [];
-    const state = d ? applyChoices(base, JSON.parse(d.choices)) : base;
+    const state = d ? applyChoices(base, readChoices(d.choices)) : base;
     return [{ q, d, lines: goods(state), access: accessLines(state.access) }];
   });
   let shopifyError = false;

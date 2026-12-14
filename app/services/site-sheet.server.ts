@@ -1,7 +1,7 @@
 import db from "../db.server";
 import { withOrderAddress } from "../domain/order-address";
 import { quoteSchema, reference } from "../domain/quote";
-import { selectChoices } from "../domain/proposal";
+import { readChoices, selectChoices } from "../domain/proposal";
 import { sheetCsv, sheetRows, type SheetMode } from "../domain/site-sheet";
 import { architectStatus } from "./classes.server";
 
@@ -27,7 +27,7 @@ export async function siteSheet(shop: string, quoteId: number, mode: SheetMode) 
     ? selectChoices(
         // Adresse donnée à la commande, si le devis n'en avait pas (13/12/2026).
         withOrderAddress(quoteSchema.parse(JSON.parse(d.revision.state)), d.deliveryAddress),
-        JSON.parse(d.choices),
+        readChoices(d.choices),
       )
     : quoteSchema.parse(JSON.parse(q.state));
   const statut = d

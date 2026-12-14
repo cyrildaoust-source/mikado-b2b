@@ -1,7 +1,7 @@
 import db from "../db.server";
 import { officeMemberIds } from "./office.server";
 import { quoteSchema } from "../domain/quote";
-import { applyChoices } from "../domain/proposal";
+import { applyChoices, readChoices } from "../domain/proposal";
 import { proBilling } from "../domain/pro";
 import {
   GUARANTEE_DAYS,
@@ -55,7 +55,7 @@ export function billedMerchandise(
     JSON.parse(decision ? decision.revision.state : state),
   );
   const chosen = decision
-    ? applyChoices(base, JSON.parse(decision.choices))
+    ? applyChoices(base, readChoices(decision.choices))
     : base;
   return proBilling(chosen, 0).merchandisePro;
 }

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   clientView,
   optionsOf,
@@ -14,6 +15,22 @@ export type Choices = {
   groups: Record<string, string>;
   options: Record<string, boolean>;
 };
+
+/** Choix envoyés par le navigateur : identifiants bornés, champs absents vides. */
+export const choicesSchema = z.object({
+  groups: z.record(z.string().max(100), z.string().max(100)).default({}),
+  options: z.record(z.string().max(100), z.boolean()).default({}),
+}) satisfies z.ZodType<Choices, unknown>;
+
+/** Choix enregistrés en base, relus sans les bornes de saisie. */
+const storedChoicesSchema = z.object({
+  groups: z.record(z.string(), z.string()).default({}),
+  options: z.record(z.string(), z.boolean()).default({}),
+}) satisfies z.ZodType<Choices, unknown>;
+
+/** Relit la colonne `choices` d'une décision ou d'un retour client. */
+export const readChoices = (raw: string): Choices =>
+  storedChoicesSchema.parse(JSON.parse(raw));
 
 /** Options que le client peut cocher : celles rattachées à un produit. */
 export const choosableOptions = (s: QuoteState) =>

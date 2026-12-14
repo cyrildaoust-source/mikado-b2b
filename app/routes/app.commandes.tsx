@@ -35,8 +35,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (isExternal(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
   const url = new URL(request.url);
   const project = Number(url.searchParams.get("projet")) || null;
-  const view = (VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ??
-    "a-commander") as View;
+  const view: View = VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ?? "a-commander";
   const { projects, shopifyError, deliveredTotal, deliveredShown } = await loadOrders(c.shop, c.admin, {
     quoteId: project ?? undefined,
   });

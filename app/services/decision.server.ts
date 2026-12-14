@@ -22,7 +22,7 @@ import {
   withOrderAddress,
   type OrderAddress,
 } from "../domain/order-address";
-import { applyChoices, initialChoices, type Choices } from "../domain/proposal";
+import { applyChoices, choicesSchema, initialChoices, readChoices } from "../domain/proposal";
 import { quoteSchema } from "../domain/quote";
 import { proBilling } from "../domain/pro";
 import { acceptedLines } from "../domain/acceptance-pdf";
@@ -69,11 +69,6 @@ async function fillQuoteAddress(
 
 /** Délai de contresignature de l'architecte (Cyril, 26/11/2026). */
 export const SIGN_HOURS = 48;
-
-const choicesSchema = z.object({
-  groups: z.record(z.string().max(100), z.string().max(100)).default({}),
-  options: z.record(z.string().max(100), z.boolean()).default({}),
-});
 
 export const acceptSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
@@ -487,7 +482,7 @@ export async function currentDecision(quoteId: number) {
       : null;
   return {
     /** Constat 32 : la vente finale acceptée, ligne par ligne, en lecture seule. */
-    lines: acceptedLines(accepted, JSON.parse(d.choices)),
+    lines: acceptedLines(accepted, readChoices(d.choices)),
     /** Révision acceptée (R1, R2…) et empreinte de son offre (offer-drift.ts). */
     publishedNumber: d.revision.publishedNumber,
     offer: offerFingerprint(accepted),
@@ -554,7 +549,7 @@ export async function decisionForShare(shareId: number) {
           d.status !== "accepted"
             ? (d.architectSignedAt?.toISOString() ?? null)
             : null,
-        choices: JSON.parse(d.choices) as Choices,
+        choices: readChoices(d.choices),
         gross: d.gross,
       }
     : null;
@@ -618,7 +613,7 @@ async function signingBilling(
 ): Promise<SigningBilling> {
   const chosen = applyChoices(
     JSON.parse(d.revision.state),
-    JSON.parse(d.choices),
+    readChoices(d.choices),
   );
   const billsArchitect = d.revision.debtor
     ? d.revision.debtor === "architect"

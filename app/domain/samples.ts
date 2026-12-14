@@ -5,6 +5,8 @@
  * puis note le retour. Fonctions pures, sans base ni réseau.
  */
 
+import { isOneOf } from "./one-of";
+
 export const SAMPLE_STATUSES = ["requested", "ready", "sent", "returned", "cancelled"] as const;
 export type SampleStatus = (typeof SAMPLE_STATUSES)[number];
 
@@ -45,11 +47,11 @@ export function nextStatuses(status: string): SampleStatus[] {
 }
 
 export function canMove(from: string, to: string) {
-  return nextStatuses(from).includes(to as SampleStatus);
+  return isOneOf(nextStatuses(from), to);
 }
 
 export function isStatus(s: unknown): s is SampleStatus {
-  return typeof s === "string" && (SAMPLE_STATUSES as readonly string[]).includes(s);
+  return isOneOf(SAMPLE_STATUSES, s);
 }
 
 /** L'architecte peut retirer sa demande tant qu'elle n'est pas préparée. */

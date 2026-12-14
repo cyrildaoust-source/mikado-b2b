@@ -412,7 +412,7 @@ export function readState(text: string | null | undefined): QuoteState | null {
 export function totals(s: QuoteState) {
   const base = s.groups.reduce((n, g) => n + lineTotal(g.items[0]), 0),
     selected = s.groups.reduce(
-      (n, g) => n + lineTotal(g.items.find((i) => i.id === g.selected)!),
+      (n, g) => n + lineTotal(chosen(g)),
       0,
     ),
     extras = s.extras
@@ -422,7 +422,7 @@ export function totals(s: QuoteState) {
 }
 export function costBreakdown(s: QuoteState) {
   const products = s.groups.reduce(
-      (n, g) => n + lineTotal(g.items.find((i) => i.id === g.selected)!),
+      (n, g) => n + lineTotal(chosen(g)),
       0,
     ),
     delivery = s.extras
@@ -865,7 +865,7 @@ function chargeBase(s: {
       .reduce((n, p) => n + lineTotal(p), 0);
   return (
     s.groups.reduce(
-      (n, g) => n + shipped(g.items.find((i) => i.id === g.selected)!),
+      (n, g) => n + shipped(chosen(g)),
       0,
     ) +
     s.extras

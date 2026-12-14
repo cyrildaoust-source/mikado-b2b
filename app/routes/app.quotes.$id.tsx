@@ -58,7 +58,8 @@ import {
   retryBilling,
   simulateBilling,
 } from "../services/billing-v2.server";
-import { billingKinds, type BillingKind } from "../domain/billing";
+import { billingKinds } from "../domain/billing";
+import { isOneOf } from "../domain/one-of";
 import { fiscalTotals } from "../domain/quote";
 import Editor from "../components/Editor";
 import {
@@ -277,8 +278,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       };
     }
     if (intent === "billing-request") {
-      const kind = String(form.get("kind")) as BillingKind;
-      if (!billingKinds.includes(kind)) throw Error("Échéance inconnue.");
+      const kind = String(form.get("kind"));
+      if (!isOneOf(billingKinds, kind)) throw Error("Échéance inconnue.");
       await requestBilling(
         c.shop,
         id,

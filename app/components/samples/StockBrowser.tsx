@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { Link } from "react-router";
 import { byFamily, productsHref, productsQuery, thumbUrl } from "../../domain/sample-stock";
 import { useT } from "../../i18n/react";
 import { StockThumb } from "./StockThumb";
+
+const countsSchema = z.record(z.string(), z.number());
 
 type Row = { id?: number; vendor: string; model: string; finish: string; kind: string; group: string; note?: string };
 
@@ -83,7 +86,7 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
         const p = new URLSearchParams();
         chunk.forEach((q) => p.append("q", q));
         return fetch(`/app/echantillons/produits?${p}`, { credentials: "same-origin" }).then((r) =>
-          r.ok ? (r.json() as Promise<Record<string, number>>) : {},
+          r.ok ? r.json().then((d) => countsSchema.parse(d)) : {},
         );
       }),
     )
