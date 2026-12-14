@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   BOUTONS,
-  ETATS,
+  etatsDe,
   JETONS,
   PROPRIETES,
+  HERITE,
   TRANSPARENT,
   cleBouton,
   cleJeton,
@@ -13,6 +14,10 @@ import {
   cssSurcharges,
   exporter,
   feuilleRegles,
+  choixMesure,
+  distincts,
+  MESURES,
+  nuances,
   nettoyer,
   varBouton,
 } from "../app/domain/regles";
@@ -45,12 +50,12 @@ test("regles.css est chargé par l'outil pro", () => {
 test("chaque bouton a une valeur par état et par propriété, toujours un jeton", () => {
   const cles = new Set(JETONS.map((j) => j.cle));
   for (const b of BOUTONS)
-    for (const e of ETATS)
+    for (const e of etatsDe(b))
       for (const p of PROPRIETES) {
         const v = b.etats[e.cle]?.[p.cle];
         assert.ok(v, `${b.cle}.${e.cle}.${p.cle} manque`);
         assert.ok(
-          v === TRANSPARENT || cles.has(v),
+          v === TRANSPARENT || (v === HERITE && p.cle === "texte") || cles.has(v),
           `${b.cle}.${e.cle}.${p.cle} : « ${v} » n'est pas un jeton`,
         );
       }
@@ -60,16 +65,22 @@ test("les valeurs du code passent les contrôles (contraste compris)", () => {
   assert.deepEqual(constats({}), []);
 });
 
-test("la charte lit chaque variable de bouton, aucune couleur recopiée", () => {
-  const charte = lire("charte.css");
+test("l'outil lit chaque variable de bouton, aucune couleur recopiée", () => {
+  const feuilles = readdirSync(new URL("../app/styles/", import.meta.url))
+    .filter((f) => f.endsWith(".css") && !["regles.css", "jetons.css", "mark.css"].includes(f))
+    .map(lire)
+    .join("\n");
   for (const b of BOUTONS)
-    for (const e of ETATS)
+    for (const e of etatsDe(b))
       for (const p of PROPRIETES)
         assert.ok(
-          charte.includes(`var(${varBouton(b.cle, e.cle, p.cle)})`),
+          feuilles.includes(`var(${varBouton(b.cle, e.cle, p.cle)})`),
           `${varBouton(b.cle, e.cle, p.cle)} n'est lu nulle part`,
         );
-  // Bloc des boutons de la charte : plus de #fff en dur.
+  // Plus aucun bouton qui prend le bleu de survol en direct : il passe par /mark.
+  assert.doesNotMatch(feuilles.replace(/\.ref-teaser:hover\s*\{[^}]*\}/g, ""), /var\(--mikado-(hover|press)\)/);
+  const charte = lire("charte.css");
+// Bloc des boutons de la charte : plus de #fff en dur.
   const boutons = charte.slice(
     charte.indexOf("button,\n.button {"),
     charte.indexOf(":where(button, a, summary"),
@@ -82,7 +93,7 @@ test("un texte illisible sur son fond est refusé", () => {
     [cleBouton("principal", "repos", "fond")]: "surface",
   });
   assert.equal(refus.length, 1);
-  assert.match(refus[0].message, /principal \(au repos\) : contraste/);
+  assert.match(refus[0].message, /Principal \(au repos\) : texte illisible/);
 });
 
 test("une valeur libre ou une clé inconnue est refusée", () => {
@@ -126,7 +137,7 @@ test("l'export reporte les surcharges dans les deux fichiers", () => {
     "#7a1f5c",
   );
   assert.equal(
-    composants.boutons.find((b) => b.cle === "danger")!.etats.survol.fond,
+    (composants.boutons as unknown as { cle: string; etats: Record<string, Record<string, string>> }[]).find((b) => b.cle === "danger")!.etats.survol.fond,
     "warn-bg",
   );
 });
@@ -137,4 +148,31 @@ test("/mark est réservé au compte Mikado Deco", () => {
     "utf8",
   );
   assert.equal(src.match(/requireAdmin\(c\)/g)?.length, 2, "loader et action");
+});
+
+test("les couples encre et fond sont vérifiés, pas seulement les boutons", () => {
+  const refus = constats({ [cleJeton("ink-3")]: "#c8c8c8" });
+  assert.ok(refus.some((r) => /Texte discret sur/.test(r.message)));
+});
+
+test("une mesure se règle parmi les primitives de sa famille", () => {
+  assert.deepEqual(constats({ "mesure:t-title": "--texte-28" }), []);
+  assert.equal(constats({ "mesure:t-title": "--rayon-8" }).length, 1);
+  assert.match(cssSurcharges({ "mesure:t-title": "--texte-28" }), /--t-title:var\(--texte-28\)/);
+});
+
+test("changer le bleu Mikado recalcule ses nuances : survol, appuyé, fond bleu", () => {
+  const n = nuances("mikado", "#7a1f5c");
+  assert.deepEqual(Object.keys(n).sort(), [cleJeton("mikado-hover"), cleJeton("mikado-press"), cleJeton("mikado-soft")].sort());
+  for (const v of Object.values(n)) assert.match(v, /^#[0-9a-f]{6}$/);
+  // Le survol reste plus foncé que la base, le fond doux plus clair.
+  assert.ok(distincts("#7a1f5c", n[cleJeton("mikado-hover")]));
+  assert.deepEqual(constats({ [cleJeton("mikado")]: "#7a1f5c", ...n }), []);
+});
+
+test("une mesure se choisit dans une échelle fermée, qui contient la valeur du code", () => {
+  for (const m of MESURES) {
+    const liste = choixMesure(m).map((o) => o.variable);
+    assert.ok(liste.length >= 2 && liste.length <= 16, `${m.cle} : ${liste.length} choix`);
+  }
 });

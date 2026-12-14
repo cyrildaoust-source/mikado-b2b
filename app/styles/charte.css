@@ -217,8 +217,9 @@ textarea {
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus,
 select:focus,
 textarea:focus {
-  border-color: var(--mikado);
-  background-color: var(--surface);
+  border-color: var(--bouton-champ-focus-filet);
+  background-color: var(--bouton-champ-focus-fond);
+  color: var(--bouton-champ-focus-texte);
   box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
   outline: none;
 }
@@ -229,8 +230,8 @@ textarea:focus {
   background: var(--field, var(--couleur-f4f4f3));
 }
 .stepper:focus-within {
-  border-color: var(--mikado);
-  background: var(--surface);
+  border-color: var(--bouton-champ-focus-filet);
+  background: var(--bouton-champ-focus-fond);
   box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
 }
 .stepper input:not([type="checkbox"]):not([type="radio"]):focus {
@@ -368,8 +369,48 @@ input[type="file"]::file-selector-button:hover {
 /* Onglets et sélection : l'encre dit où l'on est                      */
 /* ------------------------------------------------------------------ */
 .account-tabs a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-selection-filet);
+  background: var(--bouton-selection-fond);
+  color: var(--bouton-selection-texte);
+}
+/* Pastilles de statut : leurs couleurs viennent de /mark. */
+s-badge,
+.badge,
+.dash-badge,
+s-badge[tone="info"] {
+  border-color: var(--bouton-pastille-neutre-filet);
+  background: var(--bouton-pastille-neutre-fond);
+  color: var(--bouton-pastille-neutre-texte);
+}
+s-badge[tone="success"],
+.badge.ok {
+  border-color: var(--bouton-pastille-succes-filet);
+  background: var(--bouton-pastille-succes-fond);
+  color: var(--bouton-pastille-succes-texte);
+}
+s-badge[tone="warning"],
+s-badge[tone="caution"] {
+  border-color: var(--bouton-pastille-attention-filet);
+  background: var(--bouton-pastille-attention-fond);
+  color: var(--bouton-pastille-attention-texte);
+}
+s-badge[tone="critical"] {
+  border-color: var(--bouton-pastille-critique-filet);
+  background: var(--bouton-pastille-critique-fond);
+  color: var(--bouton-pastille-critique-texte);
+}
+
+/* Lien dans une phrase : couleurs de /mark. */
+:where(.pro-app, .mark) :where(p, li, dd, td, small) > a:where(:not([class])) {
+  background: var(--bouton-lien-fond);
+  color: var(--bouton-lien-texte);
+  text-decoration-line: underline;
+  text-decoration-color: var(--bouton-lien-filet);
+}
+:where(.pro-app, .mark) :where(p, li, dd, td, small) > a:where(:not([class])):hover {
+  background: var(--bouton-lien-survol-fond);
+  color: var(--bouton-lien-survol-texte);
+  text-decoration-color: var(--bouton-lien-survol-filet);
 }
 
 /* ------------------------------------------------------------------ */
@@ -378,14 +419,15 @@ input[type="file"]::file-selector-button:hover {
 .class-table .row-actions button.primary,
 .cp a.cp-to-accept,
 .cp-to-accept {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
 }
 .class-table .row-actions button.primary:hover:not(:disabled),
 .cp a.cp-to-accept:hover {
-  border-color: var(--primary-hover);
-  background: var(--primary-hover);
+  border-color: var(--bouton-principal-survol-filet);
+  background: var(--bouton-principal-survol-fond);
+  color: var(--bouton-principal-survol-texte);
 }
 .cp a.cp-to-accept,
 .cp-to-accept {
@@ -394,9 +436,9 @@ input[type="file"]::file-selector-button:hover {
 }
 button.catalogue-add:hover:not(:disabled),
 .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
 }
 .switch input[type="checkbox"]:checked {
   background: var(--primary);
@@ -485,15 +527,15 @@ button.catalogue-add:hover:not(:disabled),
    gris (outil.css posait #000 sur le bleu). */
 button:active:not(:disabled),
 .button:active {
-  background: var(--paper);
-  border-color: var(--line-hover);
+  border-color: var(--bouton-secondaire-appuye-filet);
+  background: var(--bouton-secondaire-appuye-fond);
 }
 button.primary:active:not(:disabled),
 .button.primary:active,
 .pro-nav .pro-new-quote button:active:not(:disabled) {
-  border-color: var(--mikado-hover);
-  background: var(--mikado-hover);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-appuye-filet);
+  background: var(--bouton-principal-appuye-fond);
+  color: var(--bouton-principal-appuye-texte);
 }
 /* Un bouton dont le libellé change pendant l'envoi garde sa largeur
    (app/lib/steady-buttons.ts) : le texte se centre dans la place prise. */

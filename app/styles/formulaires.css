@@ -51,8 +51,10 @@ legend > .field-required {
 .champ[data-erreur] > textarea[aria-invalid],
 .champ[data-erreur] .address-search input,
 .champ[data-erreur] .password-field input {
-  border-color: var(--danger, var(--couleur-b42318));
-  box-shadow: 0 0 0 var(--espace-1) var(--danger, var(--couleur-b42318));
+  border-color: var(--bouton-champ-erreur-filet);
+  background-color: var(--bouton-champ-erreur-fond);
+  color: var(--bouton-champ-erreur-texte);
+  box-shadow: 0 0 0 var(--espace-1) var(--bouton-champ-erreur-filet);
 }
 fieldset[data-erreur] .pq-chip > span {
   border-color: var(--danger, var(--couleur-b42318));

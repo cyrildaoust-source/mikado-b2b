@@ -2283,13 +2283,14 @@ dialog::backdrop {
     center / var(--taille-16) no-repeat;
 }
 button.primary.signup-submit {
-  background: var(--mikado);
-  border-color: var(--mikado);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
 }
 button.primary.signup-submit:hover:not(:disabled) {
-  background: var(--mikado-hover);
-  border-color: var(--mikado-hover);
+  background: var(--bouton-principal-survol-fond);
+  border-color: var(--bouton-principal-survol-filet);
+  color: var(--bouton-principal-survol-texte);
 }
 .signup-login {
   margin: var(--espace-4) 0 0;
@@ -2519,13 +2520,14 @@ button.primary.signup-submit:hover:not(:disabled) {
 /* Devis : le PDF est l'action du devis, en bleu Mikado ; « Nouveau devis »
    reste noir dans la barre du haut (Cyril, 03/12/2026). */
 button.primary.pdf-action {
-  background: var(--mikado);
-  border-color: var(--mikado);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
 }
 button.primary.pdf-action:hover:not(:disabled) {
-  background: var(--mikado-hover);
-  border-color: var(--mikado-hover);
+  background: var(--bouton-principal-survol-fond);
+  border-color: var(--bouton-principal-survol-filet);
+  color: var(--bouton-principal-survol-texte);
 }
 
 /* Total du devis : une carte à côté des pièces, à sa place dans la page,

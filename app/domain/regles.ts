@@ -3,72 +3,86 @@
  * fois pour toutes, et ensuite tout va devoir respecter ça »).
  *
  * Deux sources versionnées :
- * - app/design/jetons.json : les jetons (couleurs…), une variable CSS chacun ;
- * - app/design/composants.json : les boutons, variante par variante et état
- *   par état, chaque valeur étant la clé d'un jeton de couleur.
+ * - app/design/jetons.json : les jetons, une variable CSS chacun ;
+ * - app/design/composants.json : ce que /mark montre et règle (couleurs de
+ *   rôle, boutons état par état, mesures, paires de contraste).
  *
  * Par-dessus, des surcharges enregistrées en base depuis /mark : elles
  * s'appliquent à tout l'outil sans déploiement (root.tsx les pose en :root),
- * et /mark les exporte en JSON pour les reporter dans le code.
+ * et /mark les exporte pour les reporter dans le code.
  */
 import jetonsJson from "../design/jetons.json";
 import composantsJson from "../design/composants.json";
 
-export type JetonCouleur = {
-  cle: string;
-  variable: string;
-  /** Couleur rendue, var() résolus : #rrggbb. */
-  valeur: string;
-  role: string;
-  groupe: string;
-};
-
-type JetonBrut = {
-  variable: string;
-  valeur: string;
-  role?: string;
-  groupe?: string;
-};
+type JetonBrut = { variable: string; valeur: string; role?: string; groupe?: string };
 const BRUTS = (jetonsJson as { jetons: JetonBrut[] }).jetons;
 const PAR_VARIABLE = new Map(BRUTS.map((j) => [j.variable, j.valeur]));
 
+/**
+ * Surcharges enregistrées depuis /mark, par clé :
+ * - « jeton:mikado » → « #1640a6 » ;
+ * - « bouton:principal.survol.fond » → « mikado-hover » (clé de jeton) ;
+ * - « mesure:t-title » → « --texte-24 » (primitive) ;
+ * - « commun:focus » → « mikado » ; « commun:desactive » → « --opacite-0-5 ».
+ */
+export type Surcharges = Record<string, string>;
+
+export const cleJeton = (cle: string) => `jeton:${cle}`;
+export const cleBouton = (b: string, e: string, p: string) => `bouton:${b}.${e}.${p}`;
+export const cleMesure = (cle: string) => `mesure:${cle}`;
+export const CLE_FOCUS = "commun:focus";
+export const CLE_DESACTIVE = "commun:desactive";
+
 /** Valeur rendue d'un jeton, var() résolus (même règle que jeton() de app/design/jetons.ts). */
-function resoudre(variable: string): string {
-  let v = PAR_VARIABLE.get(variable) ?? "";
+export function resoudre(variable: string, s: Surcharges = {}): string {
+  const lire = (n: string) => {
+    const cle = n.slice(2);
+    if (s[cleJeton(cle)]) return s[cleJeton(cle)];
+    if (s[cleMesure(cle)]) return `var(${s[cleMesure(cle)]})`;
+    return PAR_VARIABLE.get(n);
+  };
+  let v = lire(variable) ?? "";
   for (let k = 0; k < 8 && v.includes("var("); k++)
-    v = v.replace(
-      /var\((--[\w-]+)(?:,[^)]*)?\)/g,
-      (m, n: string) => PAR_VARIABLE.get(n) ?? m,
-    );
+    v = v.replace(/var\((--[\w-]+)(?:,[^)]*)?\)/g, (m, n: string) => lire(n) ?? m);
   return v.trim().toLowerCase();
 }
 
-/** Groupes de rôle dont les couleurs se règlent sur /mark. */
-const GROUPES_COULEUR = ["Marque", "Fonds", "Encre", "Filets", "États"];
-const ROLES = new Set(
-  BRUTS.filter((j) => GROUPES_COULEUR.includes(j.groupe ?? "")).map(
-    (j) => j.variable,
-  ),
-);
+/* ------------------------------------------------------------------ */
+/* Couleurs                                                            */
+/* ------------------------------------------------------------------ */
+export type JetonCouleur = {
+  cle: string;
+  variable: string;
+  /** Couleur du code, var() résolus : #rrggbb. */
+  valeur: string;
+  nom: string;
+  role: string;
+  groupe: string;
+  /** Pour un fond accentué : l'encre qui se pose dessus. */
+  encre?: string;
+};
 
-// Couleurs de rôle seulement : les primitives (--couleur-xxxxxx) se règlent à
-// travers elles, et un alias (--primary = var(--mikado)) suit son jeton.
-export const JETONS: JetonCouleur[] = BRUTS.filter(
-  (j) =>
-    ROLES.has(j.variable) &&
-    !ROLES.has(j.valeur.match(/^var\((--[\w-]+)\)$/)?.[1] ?? "") &&
-    /^#[0-9a-f]{6}$/.test(resoudre(j.variable)),
-).map((j) => ({
-  cle: j.variable.slice(2),
-  variable: j.variable,
-  valeur: resoudre(j.variable),
-  role: j.role ?? "",
-  groupe: j.groupe ?? "Autres",
-}));
+type Libelle = { nom: string; groupe: string; role: string; encre?: string };
+const LIBELLES = composantsJson.couleurs as Record<string, Libelle>;
 
-export const GROUPES = GROUPES_COULEUR.filter((g) => JETONS.some((j) => j.groupe === g));
+export const GROUPES = ["Marque", "Fonds", "Fonds accentués", "Encre", "Filets", "États"];
 
-export type Etat = { cle: string; nom: string; selecteur?: string };
+export const JETONS: JetonCouleur[] = Object.entries(LIBELLES)
+  .filter(([cle]) => PAR_VARIABLE.has(`--${cle}`))
+  .map(([cle, l]) => ({
+    cle,
+    variable: `--${cle}`,
+    valeur: resoudre(`--${cle}`),
+    nom: l.nom,
+    role: l.role,
+    groupe: l.groupe,
+    ...(l.encre ? { encre: l.encre } : {}),
+  }));
+
+/* ------------------------------------------------------------------ */
+/* Boutons                                                             */
+/* ------------------------------------------------------------------ */
+export type Etat = { cle: string; nom: string; alias?: string };
 export type Propriete = { cle: string; nom: string; css: string };
 export type Bouton = {
   cle: string;
@@ -76,67 +90,103 @@ export type Bouton = {
   classe: string;
   usage: string;
   note?: string;
+  exemple?: string;
+  /** « boutons » ou « composants » : la section de /mark qui la montre. */
+  section?: string;
+  /** Mots qui la font trouver par la recherche (hover, inline…). */
+  alias?: string;
   etats: Record<string, Record<string, string>>;
 };
 
 export const ETATS: Etat[] = composantsJson.etats;
 export const PROPRIETES: Propriete[] = composantsJson.proprietes;
-export const BOUTONS: Bouton[] = composantsJson.boutons;
+export const BOUTONS = composantsJson.boutons as unknown as Bouton[];
 export const COMMUNS = composantsJson.communs;
+export const PAIRES = composantsJson.paires as [string, string][];
 
-/** Valeur d'un bouton qui n'est pas un jeton. */
+/** États réglés pour un bouton (le choix sélectionné n'a que « au repos »). */
+export const etatsDe = (b: Bouton) => ETATS.filter((e) => b.etats[e.cle]);
+
+/** Valeurs d'un composant qui ne sont pas des jetons. */
 export const TRANSPARENT = "transparent";
+/** Texte d'un lien : la couleur du texte qui l'entoure. */
+export const HERITE = "herite";
+
+export type RegleFixe = { regle: string; controle: string };
+export const FIXES = composantsJson.fixes as RegleFixe[];
+const NOMS = composantsJson.noms as Record<string, string>;
+const LIEES = composantsJson.liees as Record<string, string[]>;
 
 /** Variable CSS d'une propriété de bouton : --bouton-principal-survol-fond. */
 export const varBouton = (bouton: string, etat: string, prop: string) =>
   `--bouton-${bouton}${etat === "repos" ? "" : `-${etat}`}-${prop}`;
 
-/**
- * Surcharges enregistrées depuis /mark, par clé :
- * - « jeton:mikado » → « #1640a6 » ;
- * - « bouton:principal.survol.fond » → « mikado-hover » (clé de jeton).
- */
-export type Surcharges = Record<string, string>;
+/* ------------------------------------------------------------------ */
+/* Mesures : typographie, tailles, rayons, espacements, ombres          */
+/* ------------------------------------------------------------------ */
+export type Mesure = {
+  cle: string;
+  nom: string;
+  groupe: string;
+  famille: string;
+  apercu: string;
+  exemple?: string;
+  note?: string;
+  echelle?: string[];
+};
+export const MESURES = composantsJson.mesures as Mesure[];
+export const GROUPES_MESURES = [...new Set(MESURES.map((m) => m.groupe))];
 
-export const cleJeton = (cle: string) => `jeton:${cle}`;
-export const cleBouton = (b: string, e: string, p: string) =>
-  `bouton:${b}.${e}.${p}`;
+/** Échelle proposée pour une mesure : une liste fermée, dans l'ordre. */
+export function choixMesure(m: Mesure): { variable: string; valeur: string }[] {
+  const liste = m.echelle ?? BRUTS.filter((j) => j.groupe === m.famille).map((j) => j.variable);
+  const code = PAR_VARIABLE.get(`--${m.cle}`)?.match(/^var\((--[\w-]+)\)$/)?.[1];
+  const avecCode = code && !liste.includes(code) ? [...liste, code] : liste;
+  return avecCode.filter((v) => PAR_VARIABLE.has(v)).map((v) => ({ variable: v, valeur: PAR_VARIABLE.get(v)! }));
+}
 
+/** Primitive du code pour une mesure (--texte-22 pour --t-title). */
+export function primitiveMesure(m: Mesure): string {
+  const brute = PAR_VARIABLE.get(`--${m.cle}`) ?? "";
+  return brute.match(/^var\((--[\w-]+)\)$/)?.[1] ?? "";
+}
+
+/* ------------------------------------------------------------------ */
+/* Valeurs                                                             */
+/* ------------------------------------------------------------------ */
 const HEX = /^#[0-9a-f]{6}$/i;
+export const estHex = (v: string) => HEX.test(v);
 
 export function couleurs(s: Surcharges = {}): Map<string, string> {
-  return new Map(JETONS.map((j) => [j.cle, s[cleJeton(j.cle)] ?? j.valeur]));
+  return new Map(JETONS.map((j) => [j.cle, (s[cleJeton(j.cle)] ?? j.valeur).toLowerCase()]));
 }
 
-export function valeurBouton(
-  b: Bouton,
-  etat: string,
-  prop: string,
-  s: Surcharges = {},
-) {
-  return (
-    s[cleBouton(b.cle, etat, prop)] ?? b.etats[etat]?.[prop] ?? TRANSPARENT
-  );
+export function valeurBouton(b: Bouton, etat: string, prop: string, s: Surcharges = {}) {
+  return s[cleBouton(b.cle, etat, prop)] ?? b.etats[etat]?.[prop] ?? TRANSPARENT;
 }
+
+export const focus = (s: Surcharges = {}) => s[CLE_FOCUS] ?? COMMUNS.focus.jeton;
+export const desactive = (s: Surcharges = {}) => s[CLE_DESACTIVE] ?? `--${COMMUNS.desactive.jeton}`;
+export const OPACITES = BRUTS.filter((j) => j.groupe === "Opacités").map((j) => ({
+  variable: j.variable,
+  valeur: j.valeur,
+}));
 
 const refJeton = (cle: string) => {
   if (cle === TRANSPARENT) return TRANSPARENT;
-  const j = JETONS.find((t) => t.cle === cle);
-  return j ? `var(${j.variable})` : TRANSPARENT;
+  if (cle === HERITE) return "inherit";
+  return PAR_VARIABLE.has(`--${cle}`) ? `var(--${cle})` : TRANSPARENT;
 };
 
 /** Déclarations des variables des boutons (valeurs du code + surcharges). */
 export function declarationsBoutons(s: Surcharges = {}): [string, string][] {
   const out: [string, string][] = [];
   for (const b of BOUTONS)
-    for (const e of ETATS)
+    for (const e of etatsDe(b))
       for (const p of PROPRIETES)
-        out.push([
-          varBouton(b.cle, e.cle, p.cle),
-          refJeton(valeurBouton(b, e.cle, p.cle, s)),
-        ]);
-  out.push(["--bouton-focus", refJeton(COMMUNS.focus.jeton)]);
-  out.push(["--bouton-desactive-opacite", `var(--${COMMUNS.desactive.jeton})`]);
+        out.push([varBouton(b.cle, e.cle, p.cle), refJeton(valeurBouton(b, e.cle, p.cle, s))]);
+  out.push(["--bouton-focus", refJeton(focus(s))]);
+  out.push(["--bouton-desactive-opacite", `var(${desactive(s)})`]);
   return out;
 }
 
@@ -155,21 +205,66 @@ export function feuilleRegles(): string {
   ].join("\n");
 }
 
+/** Déclarations des couleurs et mesures changées (sans les boutons). */
+function declarationsJetons(s: Surcharges): [string, string][] {
+  const out: [string, string][] = [];
+  for (const j of JETONS) {
+    const v = s[cleJeton(j.cle)]?.toLowerCase();
+    if (v && HEX.test(v) && v !== j.valeur) out.push([j.variable, v]);
+  }
+  for (const m of MESURES) {
+    const v = s[cleMesure(m.cle)];
+    if (v && v !== primitiveMesure(m) && choixMesure(m).some((c) => c.variable === v))
+      out.push([`--${m.cle}`, `var(${v})`]);
+  }
+  return out;
+}
+
 /**
  * Surcharges posées en :root au chargement de chaque page. Seules les
  * valeurs valides passent : une clé inconnue ou une couleur mal formée est
  * ignorée, jamais recopiée dans la page.
  */
 export function cssSurcharges(s: Surcharges): string {
-  const decl: string[] = [];
-  for (const j of JETONS) {
-    const v = s[cleJeton(j.cle)]?.toLowerCase();
-    if (v && HEX.test(v) && v !== j.valeur) decl.push(`${j.variable}:${v}`);
-  }
+  const decl = declarationsJetons(s).map(([k, v]) => `${k}:${v}`);
   const defaut = new Map(declarationsBoutons());
-  for (const [k, v] of declarationsBoutons(s))
-    if (defaut.get(k) !== v) decl.push(`${k}:${v}`);
+  for (const [k, v] of declarationsBoutons(s)) if (defaut.get(k) !== v) decl.push(`${k}:${v}`);
   return decl.length ? `:root{${decl.join(";")}}` : "";
+}
+
+/**
+ * Variables qui dérivent d'un jeton réglable (--primary = var(--mikado),
+ * --focus, --mikado-ring…). Calculées une fois sur :root, elles ne suivraient
+ * pas un aperçu posé plus bas dans la page : /mark les redéclare avec lui.
+ */
+const DERIVEES: [string, string][] = (() => {
+  const sources = new Set([...JETONS.map((j) => j.variable), ...MESURES.map((m) => `--${m.cle}`)]);
+  const out: [string, string][] = [];
+  let ajout = true;
+  while (ajout) {
+    ajout = false;
+    for (const j of BRUTS) {
+      if (sources.has(j.variable)) continue;
+      const refs = [...j.valeur.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]);
+      if (refs.some((r) => sources.has(r))) {
+        sources.add(j.variable);
+        out.push([j.variable, j.valeur]);
+        ajout = true;
+      }
+    }
+  }
+  return out;
+})();
+
+/** Style de l'aperçu en direct : toutes les valeurs en cours, dérivées comprises. */
+export function styleApercu(s: Surcharges): Record<string, string> {
+  const v: Record<string, string> = {};
+  const c = couleurs(s);
+  for (const j of JETONS) v[j.variable] = c.get(j.cle)!;
+  for (const m of MESURES) v[`--${m.cle}`] = `var(${s[cleMesure(m.cle)] ?? primitiveMesure(m)})`;
+  for (const [k, x] of DERIVEES) v[k] = x;
+  for (const [k, x] of declarationsBoutons(s)) v[k] = x;
+  return v;
 }
 
 /* ------------------------------------------------------------------ */
@@ -183,6 +278,7 @@ const lum = (hex: string) => {
 };
 
 export function contraste(a: string, b: string): number {
+  if (!HEX.test(a) || !HEX.test(b)) return 0;
   const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
   return Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100;
 }
@@ -191,17 +287,18 @@ export function contraste(a: string, b: string): number {
 export const SEUIL = 4.5;
 
 /** Fond réel d'un bouton : le sien, ou la surface s'il est transparent. */
-function fondReel(
-  b: Bouton,
-  etat: string,
-  c: Map<string, string>,
-  s: Surcharges,
-) {
+export function fondReel(b: Bouton, etat: string, c: Map<string, string>, s: Surcharges) {
   const f = valeurBouton(b, etat, "fond", s);
   return c.get(f === TRANSPARENT ? "surface" : f);
 }
 
 export type Constat = { cle: string; message: string };
+
+export const virgule = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
+export const nomCouleur = (cle: string) =>
+  cle === TRANSPARENT ? "Aucun" : cle === HERITE ? "Couleur du texte autour" : (LIBELLES[cle]?.nom ?? cle);
+/** « Bleu Mikado » → « bleu Mikado » : seule la première lettre passe en minuscule. */
+export const minuscule = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 /**
  * Ce qui empêche d'enregistrer : valeur mal formée, jeton inconnu, texte
@@ -212,51 +309,56 @@ export function constats(s: Surcharges): Constat[] {
   const cles = new Set(JETONS.map((j) => j.cle));
   for (const [k, v] of Object.entries(s)) {
     if (k.startsWith("jeton:")) {
-      if (!cles.has(k.slice(6)))
-        out.push({ cle: k, message: `Jeton inconnu : ${k.slice(6)}` });
+      if (!cles.has(k.slice(6))) out.push({ cle: k, message: `Couleur inconnue : ${k.slice(6)}` });
       else if (!HEX.test(v))
-        out.push({
-          cle: k,
-          message: `${k.slice(6)} : « ${v} » n'est pas une couleur #rrggbb`,
-        });
+        out.push({ cle: k, message: `${nomCouleur(k.slice(6))} : « ${v} » n'est pas une couleur (#rrggbb)` });
     } else if (k.startsWith("bouton:")) {
       const [b, e, p] = k.slice(7).split(".");
-      if (
-        !BOUTONS.some((x) => x.cle === b) ||
-        !ETATS.some((x) => x.cle === e) ||
-        !PROPRIETES.some((x) => x.cle === p)
-      )
-        out.push({
-          cle: k,
-          message: `Règle de bouton inconnue : ${k.slice(7)}`,
-        });
-      else if (v !== TRANSPARENT && !cles.has(v))
-        out.push({
-          cle: k,
-          message: `${k.slice(7)} : « ${v} » n'est pas un jeton de couleur`,
-        });
+      const bt = BOUTONS.find((x) => x.cle === b);
+      if (!bt || !bt.etats[e] || !PROPRIETES.some((x) => x.cle === p))
+        out.push({ cle: k, message: `Règle inconnue : ${k.slice(7)}` });
+      else if (v !== TRANSPARENT && !(v === HERITE && p === "texte") && !cles.has(v))
+        out.push({ cle: k, message: `${libelle(k)} : « ${v} » n'est pas une couleur de la charte` });
+    } else if (k.startsWith("mesure:")) {
+      const m = MESURES.find((x) => x.cle === k.slice(7));
+      if (!m || !choixMesure(m).some((c) => c.variable === v))
+        out.push({ cle: k, message: `Mesure inconnue : ${k.slice(7)} = ${v}` });
+    } else if (k === CLE_FOCUS) {
+      if (!cles.has(v)) out.push({ cle: k, message: `Anneau de focus : « ${v} » n'est pas une couleur de la charte` });
+    } else if (k === CLE_DESACTIVE) {
+      if (!OPACITES.some((o) => o.variable === v))
+        out.push({ cle: k, message: `Désactivé : « ${v} » n'est pas une opacité de la charte` });
     } else out.push({ cle: k, message: `Clé inconnue : ${k}` });
   }
   if (out.length) return out;
   const c = couleurs(s);
   for (const b of BOUTONS)
-    for (const e of ETATS) {
+    for (const e of etatsDe(b)) {
+      if (valeurBouton(b, e.cle, "texte", s) === HERITE) continue;
       const texte = c.get(valeurBouton(b, e.cle, "texte", s));
       const fond = fondReel(b, e.cle, c, s);
+      const cle = cleBouton(b.cle, e.cle, "texte");
       if (!texte || !fond) {
-        out.push({
-          cle: cleBouton(b.cle, e.cle, "texte"),
-          message: `Bouton ${b.nom.toLowerCase()} (${e.nom.toLowerCase()}) : texte transparent`,
-        });
+        out.push({ cle, message: `${b.nom} (${e.nom.toLowerCase()}) : le texte ne peut pas être transparent` });
         continue;
       }
       const r = contraste(texte, fond);
       if (r < SEUIL)
         out.push({
-          cle: cleBouton(b.cle, e.cle, "texte"),
-          message: `Bouton ${b.nom.toLowerCase()} (${e.nom.toLowerCase()}) : contraste ${String(r).replace(".", ",")} pour 1, il faut ${String(SEUIL).replace(".", ",")} au moins`,
+          cle,
+          message: `${b.nom} (${e.nom.toLowerCase()}) : texte illisible, ${virgule(r)} pour 1 (il faut ${virgule(SEUIL)})`,
         });
     }
+  for (const [encre, fond] of PAIRES) {
+    const r = contraste(c.get(encre) ?? "", c.get(fond) ?? "");
+    if (r < SEUIL)
+      out.push({
+        cle: cleJeton(encre),
+        message: `${nomCouleur(encre)} sur ${minuscule(nomCouleur(fond))} : illisible, ${virgule(r)} pour 1 (il faut ${virgule(SEUIL)})`,
+      });
+  }
+  if (contraste(c.get(focus(s)) ?? "", c.get("surface") ?? "") < 3)
+    out.push({ cle: CLE_FOCUS, message: "Anneau de focus : trop pâle sur le fond des cartes (3 pour 1 au moins)" });
   return out;
 }
 
@@ -264,38 +366,137 @@ export function constats(s: Surcharges): Constat[] {
 export function nettoyer(s: Surcharges): Surcharges {
   const out: Surcharges = {};
   for (const [k, raw] of Object.entries(s)) {
-    const v = raw.trim().toLowerCase();
-    if (k.startsWith("jeton:")) {
-      const j = JETONS.find((t) => t.cle === k.slice(6));
-      if (!j || v !== j.valeur) out[k] = v;
-    } else if (k.startsWith("bouton:")) {
-      const [b, e, p] = k.slice(7).split(".");
-      const bt = BOUTONS.find((x) => x.cle === b);
-      if (!bt || bt.etats[e]?.[p] !== v) out[k] = v;
-    } else out[k] = v;
+    const v = k.startsWith("mesure:") || k === CLE_DESACTIVE ? raw.trim() : raw.trim().toLowerCase();
+    if (valeurCode(k) === v) continue;
+    out[k] = v;
   }
   return out;
 }
 
+/** Libellé lisible d'une surcharge, pour le récapitulatif avant enregistrement. */
+export function libelle(k: string): string {
+  if (k.startsWith("jeton:")) return nomCouleur(k.slice(6));
+  if (k.startsWith("bouton:")) {
+    const [b, e, p] = k.slice(7).split(".");
+    const bt = BOUTONS.find((x) => x.cle === b);
+    const et = ETATS.find((x) => x.cle === e);
+    const pr = PROPRIETES.find((x) => x.cle === p);
+    return `${bt?.nom ?? b}, ${minuscule(et?.nom ?? e)} : ${minuscule(pr?.nom ?? p)}`;
+  }
+  if (k.startsWith("mesure:")) return MESURES.find((m) => m.cle === k.slice(7))?.nom ?? k.slice(7);
+  if (k === CLE_FOCUS) return COMMUNS.focus.nom;
+  if (k === CLE_DESACTIVE) return `${COMMUNS.desactive.nom} : opacité`;
+  return k;
+}
+
+/** Valeur du code pour une clé de surcharge (pour « avant → après »). */
+export function valeurCode(k: string): string {
+  if (k.startsWith("jeton:")) return JETONS.find((j) => j.cle === k.slice(6))?.valeur ?? "";
+  if (k.startsWith("bouton:")) {
+    const [b, e, p] = k.slice(7).split(".");
+    return BOUTONS.find((x) => x.cle === b)?.etats[e]?.[p] ?? "";
+  }
+  if (k.startsWith("mesure:")) {
+    const m = MESURES.find((x) => x.cle === k.slice(7));
+    return m ? primitiveMesure(m) : "";
+  }
+  if (k === CLE_FOCUS) return COMMUNS.focus.jeton;
+  if (k === CLE_DESACTIVE) return `--${COMMUNS.desactive.jeton}`;
+  return "";
+}
+
+/** Valeur lisible : une primitive par sa valeur (« --texte-22 » → « 22px »), une couleur par son nom. */
+export function lisible(v: string): string {
+  if (NOMS[v]) return NOMS[v];
+  if (v.startsWith("--")) {
+    const brute = PAR_VARIABLE.get(v) ?? v;
+    if (v.startsWith("--opacite-")) return `${Math.round(parseFloat(brute) * 100)} %`;
+    return brute.length > 24 ? v.slice(2) : brute;
+  }
+  if (HEX.test(v)) return v.toLowerCase();
+  return nomCouleur(v);
+}
+
 /**
  * Export pour le code : les deux fichiers JSON avec les surcharges reportées,
- * à recopier dans app/design/ puis « npm run regles:css ».
+ * à recopier dans app/design/ puis « npm run design:jetons » et « npm run regles:css ».
  */
 export function exporter(s: Surcharges) {
   const jetons = structuredClone(jetonsJson) as { jetons: JetonBrut[] };
   for (const j of jetons.jetons) {
-    const v = s[cleJeton(j.variable.slice(2))];
-    if (!v) continue;
-    // La primitive de même couleur si elle existe, sinon la couleur elle-même.
-    const primitive = `--couleur-${v.slice(1)}`;
-    j.valeur = PAR_VARIABLE.has(primitive) ? `var(${primitive})` : v;
+    const cle = j.variable.slice(2);
+    const v = s[cleJeton(cle)];
+    if (v) {
+      // La primitive de même couleur si elle existe, sinon la couleur elle-même.
+      const primitive = `--couleur-${v.slice(1).toLowerCase()}`;
+      j.valeur = PAR_VARIABLE.has(primitive) ? `var(${primitive})` : v.toLowerCase();
+    }
+    const m = s[cleMesure(cle)];
+    if (m) j.valeur = `var(${m})`;
   }
   const composants = structuredClone(composantsJson);
-  for (const b of composants.boutons as Bouton[])
-    for (const e of ETATS)
+  for (const b of composants.boutons as unknown as Bouton[])
+    for (const e of etatsDe(b))
       for (const p of PROPRIETES) {
         const v = s[cleBouton(b.cle, e.cle, p.cle)];
         if (v) b.etats[e.cle][p.cle] = v;
       }
+  if (s[CLE_FOCUS]) composants.communs.focus.jeton = s[CLE_FOCUS];
+  if (s[CLE_DESACTIVE]) composants.communs.desactive.jeton = s[CLE_DESACTIVE].slice(2);
   return { jetons, composants };
 }
+
+/** Alias d'un jeton (--primary et --brass pour --mikado) : ils le suivent partout. */
+export function alias(variable: string): string[] {
+  return BRUTS.filter((j) => j.valeur === `var(${variable})`).map((j) => j.variable);
+}
+
+/* ------------------------------------------------------------------ */
+/* Nuances liées : changer le bleu recalcule son survol, son appui…     */
+/* ------------------------------------------------------------------ */
+type Hsl = [number, number, number];
+function versHsl(hex: string): Hsl {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, sat, l];
+}
+function versHex([h, sat, l]: Hsl): string {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sat * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return `#${[0, 8, 4].map((n) => Math.round(f(n) * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+const borne = (x: number) => Math.min(1, Math.max(0, x));
+
+/** Couleurs qui suivent une couleur de base (le bleu Mikado : survol, appuyé, fond bleu). */
+export const liees = (cle: string) => LIEES[cle] ?? [];
+
+/**
+ * Nouvelles nuances liées quand la couleur de base passe de « avant » à
+ * « apres » : chaque nuance garde son écart de teinte, de saturation et de
+ * clarté avec la base, tel qu'il est dans le code.
+ */
+export function nuances(cle: string, apres: string): Surcharges {
+  const base = JETONS.find((j) => j.cle === cle);
+  if (!base || !HEX.test(apres)) return {};
+  const [h0, s0, l0] = versHsl(base.valeur);
+  const [h1, s1, l1] = versHsl(apres);
+  const out: Surcharges = {};
+  for (const n of liees(cle)) {
+    const j = JETONS.find((x) => x.cle === n);
+    if (!j) continue;
+    const [h, sat, l] = versHsl(j.valeur);
+    const ratio = s0 > 0 ? sat / s0 : 1;
+    out[cleJeton(n)] = versHex([(h1 + (h - h0) + 360) % 360, borne(s1 * ratio), borne(l1 + (l - l0))]);
+  }
+  return out;
+}
+
+/** Écart de clarté entre deux couleurs : sous 1,15 pour 1, deux états se confondent. */
+export const distincts = (a: string, b: string) => contraste(a, b) >= 1.15 || a === b;

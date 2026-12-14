@@ -37,6 +37,12 @@
       "role": ""
     },
     {
+      "variable": "--couleur-0c2a6b",
+      "valeur": "#0c2a6b",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-0d0d0d",
       "valeur": "#0d0d0d",
       "groupe": "Couleurs",
@@ -1281,6 +1287,12 @@
     {
       "variable": "--couleur-f7f8f8",
       "valeur": "#f7f8f8",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-f8ddd8",
+      "valeur": "#f8ddd8",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -5101,6 +5113,12 @@
       "role": ""
     },
     {
+      "variable": "--danger-press",
+      "valeur": "var(--couleur-f8ddd8)",
+      "groupe": "États",
+      "role": "Fond rouge au moment du clic"
+    },
+    {
       "variable": "--error",
       "valeur": "var(--danger)",
       "groupe": "États",
@@ -5215,6 +5233,24 @@
       "role": ""
     },
     {
+      "variable": "--ok-line",
+      "valeur": "var(--couleur-c6e8b9)",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille verte"
+    },
+    {
+      "variable": "--warn-line",
+      "valeur": "var(--couleur-f5dcb0)",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille orange"
+    },
+    {
+      "variable": "--danger-line",
+      "valeur": "var(--couleur-f7c6d2)",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille rouge"
+    },
+    {
       "variable": "--mikado",
       "valeur": "var(--couleur-1640a6)",
       "groupe": "Marque",
@@ -5227,10 +5263,16 @@
       "role": "Bleu Mikado au survol"
     },
     {
-      "variable": "--mikado-ring",
-      "valeur": "var(--couleur-1a3f8e-a18)",
+      "variable": "--mikado-press",
+      "valeur": "var(--couleur-0c2a6b)",
       "groupe": "Marque",
-      "role": ""
+      "role": "Bleu Mikado au moment du clic"
+    },
+    {
+      "variable": "--mikado-ring",
+      "valeur": "color-mix(in srgb, var(--mikado) 18%, transparent)",
+      "groupe": "Marque",
+      "role": "Halo de focus des champs : suit le bleu Mikado"
     },
     {
       "variable": "--mikado-soft",
@@ -5303,12 +5345,6 @@
       "valeur": "var(--mikado)",
       "groupe": "Marque",
       "role": "Action principale (= --mikado)"
-    },
-    {
-      "variable": "--primary-hover",
-      "valeur": "var(--mikado-hover)",
-      "groupe": "Marque",
-      "role": ""
     },
     {
       "variable": "--radius",

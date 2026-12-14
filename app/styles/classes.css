@@ -60,16 +60,16 @@
   margin: 0;
 }
 .class-table .row-actions button:not(.text-button):not(.primary) {
-  border: var(--trait-1) solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink);
+  border: var(--trait-1) solid var(--bouton-secondaire-filet);
+  background: var(--bouton-secondaire-fond);
+  color: var(--bouton-secondaire-texte);
   box-shadow: var(--shadow-control);
   font-weight: var(--graisse-500);
 }
 .class-table .row-actions button.primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+  background: var(--bouton-principal-fond);
+  border-color: var(--bouton-principal-filet);
+  color: var(--bouton-principal-texte);
 }
 .class-table .row-actions .text-button {
   color: var(--ink-2);

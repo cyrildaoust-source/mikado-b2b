@@ -28,8 +28,8 @@
   color: var(--ink);
 }
 .lang-switch button[aria-pressed="true"] {
-  background: var(--mikado);
-  color: var(--couleur-ffffff);
+  background: var(--bouton-selection-fond);
+  color: var(--bouton-selection-texte);
 }
 .lang-switch button:focus-visible {
   outline: var(--trait-2) solid var(--mikado-ring);

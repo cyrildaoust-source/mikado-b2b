@@ -1,5 +1,5 @@
 {
-  "$commentaire": "Règles des boutons, une par variante et par état. Chaque valeur est la clé d'un jeton de couleur de jetons.json, ou « transparent ». Modifiable depuis /mark ; scripts/regles-css.ts en tire app/styles/regles.css.",
+  "$commentaire": "Règles des composants de Mikado Pro, lues et changées sur /mark. Couleurs : chaque valeur est la clé d'un jeton de couleur de jetons.json (sans --), ou « transparent ». Mesures : chaque valeur est une primitive de jetons.json. scripts/regles-css.ts en tire app/styles/regles.css.",
   "etats": [
     {
       "cle": "repos",
@@ -8,12 +8,41 @@
     {
       "cle": "survol",
       "nom": "Survol",
-      "selecteur": ":hover:not(:disabled)"
+      "alias": "hover"
     },
     {
       "cle": "appuye",
       "nom": "Appuyé",
-      "selecteur": ":active:not(:disabled)"
+      "alias": "active pressed clic"
+    },
+    {
+      "cle": "focus",
+      "nom": "En cours de saisie",
+      "alias": "focus actif"
+    },
+    {
+      "cle": "erreur",
+      "nom": "En erreur",
+      "alias": "error invalide"
+    },
+    {
+      "cle": "neutre",
+      "nom": "Neutre"
+    },
+    {
+      "cle": "succes",
+      "nom": "Accepté",
+      "alias": "success vert"
+    },
+    {
+      "cle": "attention",
+      "nom": "À vérifier",
+      "alias": "warning orange"
+    },
+    {
+      "cle": "critique",
+      "nom": "Refusé",
+      "alias": "critical rouge"
     }
   ],
   "proprietes": [
@@ -29,7 +58,7 @@
     },
     {
       "cle": "filet",
-      "nom": "Filet",
+      "nom": "Bordure",
       "css": "border-color"
     }
   ],
@@ -38,7 +67,7 @@
       "cle": "principal",
       "nom": "Principal",
       "classe": "primary",
-      "usage": "L'action qui fait avancer l'écran : une seule par écran. Le bleu Mikado dit ce qu'on peut faire.",
+      "usage": "L'action qui fait avancer l'écran : une seule par écran.",
       "etats": {
         "repos": {
           "fond": "mikado",
@@ -51,17 +80,19 @@
           "filet": "mikado-hover"
         },
         "appuye": {
-          "fond": "mikado-hover",
+          "fond": "mikado-press",
           "texte": "sur-accent",
-          "filet": "mikado-hover"
+          "filet": "mikado-press"
         }
-      }
+      },
+      "section": "boutons",
+      "alias": "primary primaire cta"
     },
     {
       "cle": "secondaire",
       "nom": "Secondaire",
       "classe": "",
-      "usage": "Toutes les autres actions : un bouton sans classe est secondaire.",
+      "usage": "Toutes les autres actions. Un bouton sans classe est secondaire.",
       "etats": {
         "repos": {
           "fond": "surface",
@@ -78,13 +109,15 @@
           "texte": "ink",
           "filet": "line-hover"
         }
-      }
+      },
+      "section": "boutons",
+      "alias": "secondary"
     },
     {
       "cle": "tertiaire",
       "nom": "Tertiaire",
       "classe": "tertiary",
-      "usage": "Action discrète dans une barre ou un en-tête de carte : pas de cadre, un fond au survol.",
+      "usage": "Action discrète dans une barre ou un en-tête de carte : pas de bordure, un fond au survol.",
       "etats": {
         "repos": {
           "fond": "transparent",
@@ -101,13 +134,15 @@
           "texte": "ink",
           "filet": "transparent"
         }
-      }
+      },
+      "section": "boutons",
+      "alias": "tertiary ghost discret"
     },
     {
       "cle": "en-ligne",
       "nom": "En ligne",
       "classe": "text-button",
-      "usage": "Action dans une phrase ou sous un champ : texte souligné, sans cadre ni fond.",
+      "usage": "Action dans une phrase ou sous un champ : texte souligné, sans bordure ni fond.",
       "etats": {
         "repos": {
           "fond": "transparent",
@@ -125,13 +160,15 @@
           "filet": "ink"
         }
       },
-      "note": "Pour un bouton en ligne, le filet est le soulignement."
+      "note": "La bordure est le soulignement.",
+      "section": "boutons",
+      "alias": "inline lien texte text-button"
     },
     {
       "cle": "danger",
       "nom": "Danger",
       "classe": "danger",
-      "usage": "Ce qui supprime ou annule pour de bon : contour rouge, jamais plein.",
+      "usage": "Ce qui supprime ou annule pour de bon : bordure rouge, jamais plein.",
       "etats": {
         "repos": {
           "fond": "surface",
@@ -144,9 +181,98 @@
           "filet": "danger"
         },
         "appuye": {
-          "fond": "danger-soft",
+          "fond": "danger-press",
           "texte": "danger",
           "filet": "danger"
+        }
+      },
+      "section": "boutons",
+      "alias": "destructive supprimer rouge"
+    },
+    {
+      "cle": "selection",
+      "nom": "Choix sélectionné",
+      "classe": "",
+      "usage": "Où l'on est : onglet, langue, filtre choisis. L'encre, jamais le bleu.",
+      "exemple": "onglet",
+      "etats": {
+        "repos": {
+          "fond": "ink",
+          "texte": "sur-accent",
+          "filet": "ink"
+        }
+      },
+      "section": "composants",
+      "alias": "actif active sélectionné onglet filtre aria-pressed"
+    },
+    {
+      "cle": "lien",
+      "nom": "Lien dans le texte",
+      "classe": "",
+      "section": "composants",
+      "alias": "link a souligné",
+      "usage": "Un lien dans une phrase : couleur du texte autour, souligné au survol.",
+      "etats": {
+        "repos": {
+          "fond": "transparent",
+          "texte": "herite",
+          "filet": "transparent"
+        },
+        "survol": {
+          "fond": "transparent",
+          "texte": "herite",
+          "filet": "ink"
+        }
+      },
+      "note": "La bordure est le soulignement."
+    },
+    {
+      "cle": "champ",
+      "nom": "Champ à remplir",
+      "classe": "",
+      "section": "composants",
+      "alias": "input champ saisie formulaire",
+      "usage": "Au repos, le fond des champs. Quand on écrit dedans, et quand la valeur est refusée.",
+      "etats": {
+        "focus": {
+          "fond": "surface",
+          "texte": "ink",
+          "filet": "mikado"
+        },
+        "erreur": {
+          "fond": "field",
+          "texte": "ink",
+          "filet": "danger"
+        }
+      }
+    },
+    {
+      "cle": "pastille",
+      "nom": "Pastille de statut",
+      "classe": "",
+      "section": "composants",
+      "alias": "badge statut étiquette",
+      "usage": "Le statut d'un devis ou d'une commande : un fond accentué, son encre et une bordure de la même teinte.",
+      "etats": {
+        "neutre": {
+          "fond": "ground",
+          "texte": "ink-2",
+          "filet": "line-strong"
+        },
+        "succes": {
+          "fond": "ok-bg",
+          "texte": "ok",
+          "filet": "ok-line"
+        },
+        "attention": {
+          "fond": "warn-bg",
+          "texte": "warn",
+          "filet": "warn-line"
+        },
+        "critique": {
+          "fond": "danger-soft",
+          "texte": "danger",
+          "filet": "danger-line"
         }
       }
     }
@@ -155,12 +281,652 @@
     "focus": {
       "nom": "Anneau de focus",
       "jeton": "mikado",
-      "usage": "Un seul anneau, 2 px, décalé de 2 px, sur tout ce qui se clique au clavier."
+      "usage": "Au clavier, tout ce qui se clique prend le même anneau de 2 px, décalé de 2 px."
     },
     "desactive": {
-      "nom": "Bouton désactivé",
+      "nom": "Désactivé",
       "jeton": "opacite-0-45",
-      "usage": "Même bouton, à 45 % d'opacité, curseur interdit."
+      "usage": "Le même bouton, en transparence, curseur interdit."
     }
-  }
+  },
+  "couleurs": {
+    "mikado": {
+      "nom": "Bleu Mikado",
+      "groupe": "Marque",
+      "role": "Ce qu'on peut faire : bouton principal, case cochée, anneau de focus."
+    },
+    "mikado-hover": {
+      "nom": "Bleu au survol",
+      "groupe": "Marque",
+      "role": "Le bouton principal sous la souris."
+    },
+    "mikado-press": {
+      "nom": "Bleu appuyé",
+      "groupe": "Marque",
+      "role": "Le bouton principal au moment du clic."
+    },
+    "sur-accent": {
+      "nom": "Texte sur couleur",
+      "groupe": "Marque",
+      "role": "Texte posé sur le bleu Mikado ou sur l'encre."
+    },
+    "surface": {
+      "nom": "Fond des cartes",
+      "groupe": "Fonds",
+      "role": "Cartes, panneaux, menus, bouton secondaire."
+    },
+    "paper": {
+      "nom": "Fond du document",
+      "groupe": "Fonds",
+      "role": "Le devis et son PDF."
+    },
+    "ground": {
+      "nom": "Fond de page",
+      "groupe": "Fonds",
+      "role": "Derrière les cartes ; fond d'un bouton tertiaire au survol."
+    },
+    "field": {
+      "nom": "Fond des champs",
+      "groupe": "Fonds",
+      "role": "Tout champ à remplir."
+    },
+    "mikado-soft": {
+      "nom": "Fond bleu",
+      "groupe": "Fonds accentués",
+      "role": "Ligne choisie, zone de dépôt, information Mikado.",
+      "encre": "mikado"
+    },
+    "ok-bg": {
+      "nom": "Fond vert",
+      "groupe": "Fonds accentués",
+      "role": "Message de réussite, pastille « accepté ».",
+      "encre": "ok"
+    },
+    "warn-bg": {
+      "nom": "Fond orange",
+      "groupe": "Fonds accentués",
+      "role": "Avertissement, pastille « à vérifier ».",
+      "encre": "warn"
+    },
+    "danger-soft": {
+      "nom": "Fond rouge",
+      "groupe": "Fonds accentués",
+      "role": "Erreur, survol d'un bouton danger.",
+      "encre": "danger"
+    },
+    "danger-press": {
+      "nom": "Fond rouge appuyé",
+      "groupe": "Fonds accentués",
+      "role": "Bouton danger au moment du clic.",
+      "encre": "danger"
+    },
+    "ink": {
+      "nom": "Encre",
+      "groupe": "Encre",
+      "role": "Texte principal et ce qui est sélectionné."
+    },
+    "ink-hover": {
+      "nom": "Encre au survol",
+      "groupe": "Encre",
+      "role": "Texte d'un élément d'encre sous la souris."
+    },
+    "ink-2": {
+      "nom": "Texte secondaire",
+      "groupe": "Encre",
+      "role": "Descriptions, bouton tertiaire et bouton en ligne."
+    },
+    "ink-3": {
+      "nom": "Texte discret",
+      "groupe": "Encre",
+      "role": "Consignes, dates, mention « facultatif »."
+    },
+    "line": {
+      "nom": "Filet",
+      "groupe": "Filets",
+      "role": "Sépare deux lignes ou deux sections."
+    },
+    "line-strong": {
+      "nom": "Bordure",
+      "groupe": "Filets",
+      "role": "Bordure d'un bouton secondaire ou d'une carte."
+    },
+    "line-hover": {
+      "nom": "Bordure au survol",
+      "groupe": "Filets",
+      "role": "Bordure sous la souris ; soulignement d'un bouton en ligne."
+    },
+    "ok-line": {
+      "nom": "Bordure verte",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille « accepté »."
+    },
+    "warn-line": {
+      "nom": "Bordure orange",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille « à vérifier »."
+    },
+    "danger-line": {
+      "nom": "Bordure rouge",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille « refusé »."
+    },
+    "danger": {
+      "nom": "Rouge",
+      "groupe": "États",
+      "role": "Le seul rouge : erreur, supprimer, retirer."
+    },
+    "ok": {
+      "nom": "Vert",
+      "groupe": "États",
+      "role": "Le seul vert : enregistré, accepté, livré."
+    },
+    "warn": {
+      "nom": "Orange",
+      "groupe": "États",
+      "role": "À vérifier : délai, prix changé."
+    },
+    "info": {
+      "nom": "Bleu information",
+      "groupe": "États",
+      "role": "Information neutre."
+    }
+  },
+  "paires": [
+    [
+      "ink",
+      "surface"
+    ],
+    [
+      "ink",
+      "ground"
+    ],
+    [
+      "ink",
+      "field"
+    ],
+    [
+      "ink-2",
+      "surface"
+    ],
+    [
+      "ink-2",
+      "ground"
+    ],
+    [
+      "ink-3",
+      "surface"
+    ],
+    [
+      "ink-3",
+      "ground"
+    ],
+    [
+      "ink-3",
+      "field"
+    ],
+    [
+      "sur-accent",
+      "mikado"
+    ],
+    [
+      "sur-accent",
+      "ink"
+    ],
+    [
+      "mikado",
+      "surface"
+    ],
+    [
+      "mikado",
+      "mikado-soft"
+    ],
+    [
+      "ok",
+      "ok-bg"
+    ],
+    [
+      "warn",
+      "warn-bg"
+    ],
+    [
+      "danger",
+      "danger-soft"
+    ],
+    [
+      "danger",
+      "surface"
+    ]
+  ],
+  "mesures": [
+    {
+      "cle": "font",
+      "nom": "Police de l'interface",
+      "groupe": "Typographie",
+      "famille": "Polices",
+      "apercu": "police",
+      "exemple": "Devis Villa Uccle, 3 pièces",
+      "echelle": [
+        "--police-7",
+        "--police-4"
+      ]
+    },
+    {
+      "cle": "t-title",
+      "nom": "Titre de page",
+      "groupe": "Typographie",
+      "famille": "Tailles de texte",
+      "apercu": "texte",
+      "exemple": "Devis Villa Uccle",
+      "echelle": [
+        "--texte-11",
+        "--texte-12",
+        "--texte-13",
+        "--texte-14",
+        "--texte-15",
+        "--texte-16",
+        "--texte-18",
+        "--texte-20",
+        "--texte-22",
+        "--texte-24",
+        "--texte-28",
+        "--texte-32"
+      ]
+    },
+    {
+      "cle": "t-section",
+      "nom": "Titre de section",
+      "groupe": "Typographie",
+      "famille": "Tailles de texte",
+      "apercu": "texte",
+      "exemple": "Pièces du projet",
+      "echelle": [
+        "--texte-11",
+        "--texte-12",
+        "--texte-13",
+        "--texte-14",
+        "--texte-15",
+        "--texte-16",
+        "--texte-18",
+        "--texte-20",
+        "--texte-22",
+        "--texte-24",
+        "--texte-28",
+        "--texte-32"
+      ]
+    },
+    {
+      "cle": "t-name",
+      "nom": "Nom de produit",
+      "groupe": "Typographie",
+      "famille": "Tailles de texte",
+      "apercu": "texte",
+      "exemple": "Fauteuil Lounge Chair",
+      "echelle": [
+        "--texte-11",
+        "--texte-12",
+        "--texte-13",
+        "--texte-14",
+        "--texte-15",
+        "--texte-16",
+        "--texte-18",
+        "--texte-20",
+        "--texte-22",
+        "--texte-24",
+        "--texte-28",
+        "--texte-32"
+      ]
+    },
+    {
+      "cle": "t-body",
+      "nom": "Texte courant",
+      "groupe": "Typographie",
+      "famille": "Tailles de texte",
+      "apercu": "texte",
+      "exemple": "Livraison prévue la semaine du 12 janvier.",
+      "echelle": [
+        "--texte-11",
+        "--texte-12",
+        "--texte-13",
+        "--texte-14",
+        "--texte-15",
+        "--texte-16",
+        "--texte-18",
+        "--texte-20",
+        "--texte-22",
+        "--texte-24",
+        "--texte-28",
+        "--texte-32"
+      ]
+    },
+    {
+      "cle": "t-small",
+      "nom": "Petit texte",
+      "groupe": "Typographie",
+      "famille": "Tailles de texte",
+      "apercu": "texte",
+      "exemple": "Prix public TVAC · facultatif",
+      "echelle": [
+        "--texte-11",
+        "--texte-12",
+        "--texte-13",
+        "--texte-14",
+        "--texte-15",
+        "--texte-16",
+        "--texte-18",
+        "--texte-20",
+        "--texte-22",
+        "--texte-24",
+        "--texte-28",
+        "--texte-32"
+      ]
+    },
+    {
+      "cle": "control-font",
+      "nom": "Texte des boutons",
+      "groupe": "Typographie",
+      "famille": "Tailles de texte",
+      "apercu": "texte",
+      "exemple": "Créer un devis",
+      "echelle": [
+        "--texte-11",
+        "--texte-12",
+        "--texte-13",
+        "--texte-14",
+        "--texte-15",
+        "--texte-16",
+        "--texte-18",
+        "--texte-20",
+        "--texte-22",
+        "--texte-24",
+        "--texte-28",
+        "--texte-32"
+      ]
+    },
+    {
+      "cle": "control",
+      "nom": "Hauteur d'un bouton ou d'un champ",
+      "groupe": "Tailles et rayons",
+      "famille": "Dimensions",
+      "apercu": "hauteur",
+      "note": "Au doigt (iPad, téléphone), elle passe à la cible au doigt.",
+      "echelle": [
+        "--taille-24",
+        "--taille-28",
+        "--taille-30",
+        "--taille-32",
+        "--taille-36",
+        "--taille-40",
+        "--taille-44",
+        "--taille-48",
+        "--taille-52",
+        "--taille-56"
+      ]
+    },
+    {
+      "cle": "compact",
+      "nom": "Hauteur compacte",
+      "groupe": "Tailles et rayons",
+      "famille": "Dimensions",
+      "apercu": "hauteur",
+      "echelle": [
+        "--taille-24",
+        "--taille-28",
+        "--taille-30",
+        "--taille-32",
+        "--taille-36",
+        "--taille-40",
+        "--taille-44",
+        "--taille-48",
+        "--taille-52",
+        "--taille-56"
+      ]
+    },
+    {
+      "cle": "touch",
+      "nom": "Cible au doigt",
+      "groupe": "Tailles et rayons",
+      "famille": "Dimensions",
+      "apercu": "hauteur",
+      "echelle": [
+        "--taille-24",
+        "--taille-28",
+        "--taille-30",
+        "--taille-32",
+        "--taille-36",
+        "--taille-40",
+        "--taille-44",
+        "--taille-48",
+        "--taille-52",
+        "--taille-56"
+      ]
+    },
+    {
+      "cle": "pill",
+      "nom": "Rayon des boutons, onglets et filtres",
+      "groupe": "Tailles et rayons",
+      "famille": "Rayons",
+      "apercu": "rayon",
+      "echelle": [
+        "--rayon-2",
+        "--rayon-4",
+        "--rayon-6",
+        "--rayon-8",
+        "--rayon-10",
+        "--rayon-12",
+        "--rayon-14",
+        "--rayon-16",
+        "--rayon-20",
+        "--rayon-999"
+      ]
+    },
+    {
+      "cle": "radius-field",
+      "nom": "Rayon des champs",
+      "groupe": "Tailles et rayons",
+      "famille": "Rayons",
+      "apercu": "rayon",
+      "echelle": [
+        "--rayon-2",
+        "--rayon-4",
+        "--rayon-6",
+        "--rayon-8",
+        "--rayon-10",
+        "--rayon-12",
+        "--rayon-14",
+        "--rayon-16",
+        "--rayon-20",
+        "--rayon-999"
+      ]
+    },
+    {
+      "cle": "radius-card",
+      "nom": "Rayon des cartes",
+      "groupe": "Tailles et rayons",
+      "famille": "Rayons",
+      "apercu": "rayon",
+      "echelle": [
+        "--rayon-2",
+        "--rayon-4",
+        "--rayon-6",
+        "--rayon-8",
+        "--rayon-10",
+        "--rayon-12",
+        "--rayon-14",
+        "--rayon-16",
+        "--rayon-20",
+        "--rayon-999"
+      ]
+    },
+    {
+      "cle": "control-pad",
+      "nom": "Marge intérieure d'un bouton",
+      "groupe": "Espacements",
+      "famille": "Espacements",
+      "apercu": "marge",
+      "echelle": [
+        "--espace-4",
+        "--espace-6",
+        "--espace-8",
+        "--espace-10",
+        "--espace-12",
+        "--espace-14",
+        "--espace-16",
+        "--espace-20",
+        "--espace-24",
+        "--espace-32",
+        "--espace-40",
+        "--espace-48",
+        "--espace-64"
+      ]
+    },
+    {
+      "cle": "compact-pad",
+      "nom": "Marge intérieure compacte",
+      "groupe": "Espacements",
+      "famille": "Espacements",
+      "apercu": "marge",
+      "echelle": [
+        "--espace-4",
+        "--espace-6",
+        "--espace-8",
+        "--espace-10",
+        "--espace-12",
+        "--espace-14",
+        "--espace-16",
+        "--espace-20",
+        "--espace-24",
+        "--espace-32",
+        "--espace-40",
+        "--espace-48",
+        "--espace-64"
+      ]
+    },
+    {
+      "cle": "gutter",
+      "nom": "Marge de page",
+      "groupe": "Espacements",
+      "famille": "Espacements",
+      "apercu": "marge",
+      "echelle": [
+        "--espace-4",
+        "--espace-6",
+        "--espace-8",
+        "--espace-10",
+        "--espace-12",
+        "--espace-14",
+        "--espace-16",
+        "--espace-20",
+        "--espace-24",
+        "--espace-32",
+        "--espace-40",
+        "--espace-48",
+        "--espace-64"
+      ]
+    },
+    {
+      "cle": "shadow-float",
+      "nom": "Ombre des menus et fenêtres",
+      "groupe": "Ombres",
+      "famille": "Ombres",
+      "apercu": "ombre",
+      "echelle": [
+        "--ombre-3",
+        "--ombre-11",
+        "--ombre-36",
+        "--ombre-26",
+        "--ombre-1"
+      ]
+    },
+    {
+      "cle": "shadow-pill",
+      "nom": "Ombre des pastilles",
+      "groupe": "Ombres",
+      "famille": "Ombres",
+      "apercu": "ombre",
+      "echelle": [
+        "--ombre-2",
+        "--ombre-37",
+        "--ombre-4",
+        "--ombre-35"
+      ]
+    }
+  ],
+  "liees": {
+    "mikado": [
+      "mikado-hover",
+      "mikado-press",
+      "mikado-soft"
+    ],
+    "danger": [
+      "danger-soft",
+      "danger-press",
+      "danger-line"
+    ],
+    "ok": [
+      "ok-bg",
+      "ok-line"
+    ],
+    "warn": [
+      "warn-bg",
+      "warn-line"
+    ],
+    "ink": [
+      "ink-hover"
+    ],
+    "line-strong": [
+      "line-hover"
+    ]
+  },
+  "noms": {
+    "--ombre-3": "Légère",
+    "--ombre-11": "Douce",
+    "--ombre-36": "Moyenne",
+    "--ombre-26": "Marquée",
+    "--ombre-1": "Forte",
+    "--ombre-2": "À peine",
+    "--ombre-37": "Légère",
+    "--ombre-4": "Nette",
+    "--ombre-35": "Marquée",
+    "--rayon-999": "Pilule",
+    "--police-7": "Inter",
+    "--police-4": "Arial"
+  },
+  "fixes": [
+    {
+      "regle": "Toute couleur, taille, marge, rayon, ombre ou durée vient d'une règle de cette page. Une valeur écrite à la main est refusée.",
+      "controle": "valeur-en-dur"
+    },
+    {
+      "regle": "Une variable qui n'existe pas dans les règles est refusée.",
+      "controle": "variable-inconnue"
+    },
+    {
+      "regle": "Une règle que plus rien n'emploie est retirée.",
+      "controle": "jeton-inutilise"
+    },
+    {
+      "regle": "Une seule police, Inter : pas de police à chasse fixe.",
+      "controle": "forme-interdite"
+    },
+    {
+      "regle": "Pas de surtitre en capitales, pas de titre en deux couleurs.",
+      "controle": "forme-interdite"
+    },
+    {
+      "regle": "Pas de classe inventée : chaque classe posée existe dans une feuille de style.",
+      "controle": "hors-systeme"
+    },
+    {
+      "regle": "Tout texte se lit sur son fond : 4,5 pour 1 au moins.",
+      "controle": "cette page"
+    },
+    {
+      "regle": "Graisses : 400 pour le texte, 500 pour les boutons et les noms, 600 pour les titres.",
+      "controle": ""
+    },
+    {
+      "regle": "Une seule action principale par écran.",
+      "controle": ""
+    }
+  ]
 }

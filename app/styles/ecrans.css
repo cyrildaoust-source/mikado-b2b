@@ -1220,9 +1220,9 @@ html:has(dialog.photo-viewer[open]) {
    les autres boutons bleus, au lieu de passer en blanc. */
 .pro-app a.button.primary:hover:not(.active, .is-active, [aria-current="page"]),
 .pro-app button.primary:hover:not(:disabled, .active, .is-active) {
-  border-color: var(--mikado-hover);
-  background: var(--mikado-hover);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-survol-filet);
+  background: var(--bouton-principal-survol-fond);
+  color: var(--bouton-principal-survol-texte);
 }
 /* Accueil : les sous-titres des compteurs passent à la ligne au lieu d'être
    coupés, et les chiffres restent sur la même ligne d'une carte à l'autre. */
@@ -1343,8 +1343,9 @@ html:has(dialog.photo-viewer[open]) {
 /* Accès, statuts : « Supprimer » en rouge comme les autres actions qui
    suppriment. */
 .class-table .row-actions button.danger:not(.text-button):not(.primary) {
-  border-color: var(--danger);
-  color: var(--danger);
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 /* Pied de page : même largeur que le contenu de la page. */
 .pro-app > .pro-footer {
@@ -2410,13 +2411,14 @@ label > .field-hint,
 }
 .ref-hero.ref-hero .ref-link button,
 .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
-  border-color: var(--mikado);
-  background: var(--mikado);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
 }
 .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
-  border-color: var(--mikado-hover);
-  background: var(--mikado-hover);
+  border-color: var(--bouton-principal-survol-filet);
+  background: var(--bouton-principal-survol-fond);
+  color: var(--bouton-principal-survol-texte);
 }
 .ref-hero.ref-hero .ref-share-buttons .button,
 .ref-hero.ref-hero .ref-share-buttons button {
