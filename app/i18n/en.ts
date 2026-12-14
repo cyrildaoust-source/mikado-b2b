@@ -3138,6 +3138,8 @@ export const en: Record<string, string> = {
     "Tick your samples, brand by brand.",
   "{total} en main":
     "{total} on hand",
+  "Voir les produits":
+    "See the products",
   "Voir le détail":
     "View details",
   "À rendre":

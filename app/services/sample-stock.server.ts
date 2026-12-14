@@ -4,7 +4,7 @@ import { audit } from "./audit-log.server";
 import { memo } from "./memo.server";
 import { cached, recache } from "./read-cache.server";
 import { gql, type Admin } from "./shopify-api.server";
-import { demoProducts } from "./catalog.server";
+import { catalogCounts, demoProducts } from "./catalog.server";
 import {
   KVADRAT,
   KVADRAT_COLLECTIONS,
@@ -300,4 +300,43 @@ export async function releaseMany(vendor: string, items: Proposal[]) {
   const r = await db.sampleStock.deleteMany({ where: { vendor, key: { in: keys } } });
   await audit({ kind: "samples.stock", detail: { vendor, added: 0, removed: r.count } });
   return r.count;
+}
+
+const COUNT_FRESH = 6 * 3600000;
+const countKey = (q: string) => `samples:products:${norm(q)}`;
+
+/**
+ * Produits du catalogue par échantillon (14/12/2026), pour le lien « Voir les
+ * produits ». Lus quand une famille s'ouvre, jamais au chargement de la page,
+ * et gardés six heures en base pour toutes les instances.
+ */
+export async function sampleProductCounts(admin: Admin | null, queries: string[]): Promise<Record<string, number>> {
+  const wanted = [...new Set(queries.map((q) => q.trim()).filter(Boolean))];
+  if (!admin) return catalogCounts(null, wanted);
+  const out: Record<string, number> = {};
+  const rows = await db.readCache
+    .findMany({ where: { key: { in: wanted.map(countKey) } } })
+    .catch(() => [] as { key: string; value: string; at: Date }[]);
+  const known = new Map(rows.map((r) => [r.key, r]));
+  const missing: string[] = [];
+  for (const q of wanted) {
+    const row = known.get(countKey(q));
+    const n = row && Date.now() - row.at.getTime() < COUNT_FRESH ? Number(row.value) : NaN;
+    if (Number.isFinite(n)) out[q] = n;
+    else missing.push(q);
+  }
+  if (missing.length) {
+    const fresh = await catalogCounts(admin, missing);
+    Object.assign(out, fresh);
+    await Promise.all(
+      Object.entries(fresh).map(([q, n]) =>
+        db.readCache.upsert({
+          where: { key: countKey(q) },
+          create: { key: countKey(q), value: String(n) },
+          update: { value: String(n), at: new Date() },
+        }),
+      ),
+    ).catch((e) => console.warn("[échantillons] produits", e instanceof Error ? e.message.slice(0, 200) : e));
+  }
+  return out;
 }

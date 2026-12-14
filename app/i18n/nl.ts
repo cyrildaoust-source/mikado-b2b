@@ -3138,6 +3138,8 @@ export const nl: Record<string, string> = {
     "Vink uw stalen aan, merk per merk.",
   "{total} en main":
     "{total} in bezit",
+  "Voir les produits":
+    "Bekijk de producten",
   "Voir le détail":
     "Details bekijken",
   "À rendre":

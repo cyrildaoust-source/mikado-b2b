@@ -380,6 +380,31 @@ export async function otherShelfCount(
   return data.productsCount?.count ?? 0;
 }
 
+/**
+ * Nombre de fiches que la recherche du catalogue montre pour chaque mot cherché
+ * (rayon principal, marques visibles), lu en une requête par lot de 25.
+ */
+export async function catalogCounts(admin: Admin | null, queries: string[]): Promise<Record<string, number>> {
+  const rules = await brandRules();
+  const out: Record<string, number> = {};
+  if (!admin) {
+    for (const q of queries) out[q] = demoMatches({ q }, rules).length;
+    return out;
+  }
+  for (let i = 0; i < queries.length; i += 25) {
+    const chunk = queries.slice(i, i + 25);
+    const vars = chunk.map((_, j) => `$q${j}: String!`).join(", ");
+    const fields = chunk.map((_, j) => `c${j}: productsCount(query: $q${j}, limit: 1000) { count }`).join("\n");
+    const data = await gql<Record<string, { count: number } | null>>(
+      admin,
+      `query SampleProducts(${vars}) { ${fields} }`,
+      Object.fromEntries(chunk.map((q, j) => [`q${j}`, catalogQuery(rules, { q })])),
+    );
+    chunk.forEach((q, j) => (out[q] = data[`c${j}`]?.count ?? 0));
+  }
+  return out;
+}
+
 export async function catalogFacets(admin: Admin | null) {
   const rules = await brandRules();
   if (!admin)
