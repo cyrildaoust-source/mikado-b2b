@@ -81,6 +81,18 @@ export const BRAND_LIBRARIES: Record<string, BrandLibrary> = {
     access: "dealer_login",
     formats: ["DWG", "SKP"],
   },
+  // Relevées le 14/12/2026 : Fermob ne publie ses modèles que dans pCon.catalog ;
+  // Serax renvoie ses architectes vers son portail média (serax.com, page architectes).
+  Fermob: {
+    url: "https://catalogs.pcon-solutions.com/#/brands/o-0fb1d3ee3154478693c79bdb6330ce05",
+    access: "free_account",
+    formats: ["pCon"],
+  },
+  Serax: {
+    url: "https://media.serax.com/",
+    access: "public",
+    formats: ["2D", "3D"],
+  },
   // Relevées le 30/11/2026 depuis le menu des pages produit de chaque marque.
   "Audo Copenhagen": {
     url: "https://audo.presscloud.com/digitalshowroom/#/gallery/2D-3D-Files",

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseModels3d, productModels3d } from "../app/domain/models3d";
+import { BRAND_LIBRARIES, parseModels3d, productModels3d } from "../app/domain/models3d";
 import type { RawMetafield } from "../app/domain/specs";
 
 const field = (value: string): RawMetafield => ({
@@ -60,4 +60,14 @@ test("le métachamp texte des modèles 3D ne s'affiche pas dans les caractérist
     { ...field('{"files":[]}'), type: "multi_line_text_field" },
   ]);
   assert.equal(groups.flatMap((g) => g.specs).length, 0);
+});
+
+test("la page Muuto de la médiathèque garde son fragment", () => {
+  const page = "https://download.muuto.com/digitalshowroom/#/product/255769659278806?tag=573684022989939";
+  assert.deepEqual(parseModels3d(JSON.stringify({ files: [], page })), { files: [], page });
+});
+
+test("Fermob et Serax ont une bibliothèque 3D", () => {
+  assert.equal(BRAND_LIBRARIES.Fermob.access, "free_account");
+  assert.equal(BRAND_LIBRARIES.Serax.url, "https://media.serax.com/");
 });
