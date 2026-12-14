@@ -392,6 +392,29 @@ export function thumbUrl(r: { vendor: string; model: string; finish: string; kin
 }
 
 /**
+ * Recherche du catalogue qui retrouve les produits d'un échantillon (Cyril,
+ * 14/12/2026 : « depuis les matières, voir directement les produits qui y
+ * sont liés »). La recherche Shopify lit aussi les valeurs d'options : un
+ * tissu Kvadrat se trouve sur les fiches de toutes les marques par sa
+ * collection et son numéro ; ailleurs, la marque, le modèle et la finition.
+ * Ponctuation retirée : « poli/noir » devient deux mots.
+ */
+export function productsQuery(r: { vendor: string; model: string; finish: string }) {
+  const finish = r.finish === "—" ? "" : r.finish;
+  const words = norm(r.vendor) === norm(KVADRAT) ? [r.model, finish] : [r.vendor, r.model, finish];
+  return words
+    .join(" ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 150);
+}
+
+/** Lien du catalogue pour un échantillon. */
+export const productsHref = (r: { vendor: string; model: string; finish: string }) =>
+  `/app/catalogue?${new URLSearchParams({ q: productsQuery(r) })}`;
+
+/**
  * Famille de matière d'un échantillon (13/12/2026, Cyril : « subdiviser par
  * type de matériaux, genre tissus, bois, métal ou autre »). Tirée du type
  * d'échantillon et du nom de son groupe ; « Autres » quand rien ne parle.

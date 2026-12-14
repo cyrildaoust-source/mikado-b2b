@@ -1465,6 +1465,12 @@
   font-size: 12px;
   line-height: 1.3;
 }
+/* Lien vers les produits du catalogue qui portent l'échantillon (14/12/2026). */
+.stock-mini-cards .stock-products {
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .stock-mini-cards .stock-thumb.is-large {
   width: 100%;
   height: auto;
