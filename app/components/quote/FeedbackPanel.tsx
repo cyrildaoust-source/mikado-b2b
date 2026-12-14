@@ -1,6 +1,6 @@
 import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
-import { money } from "../../domain/quote";
+import { money } from "../../domain/format";
 import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
 
@@ -49,9 +49,9 @@ export function FeedbackPanel({
             <li key={c}>{c}</li>
           ))}
         </ul>
-      ) : (
+      ) : fb.choosable ? (
         <p className="muted">{t("Garde la composition proposée.")}</p>
-      )}
+      ) : null}
       {apply && fb.changes.length > 0 && (
         <f.Form method="post">
           <input type="hidden" name="version" value={version} />

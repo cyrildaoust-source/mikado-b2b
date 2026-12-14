@@ -1,4 +1,5 @@
 import { formatMoney, translate, translator, type Lang } from "../i18n/core";
+import { offerFingerprint } from "../domain/offer-drift";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
@@ -8,6 +9,7 @@ import { quoteRecipient } from "./recipient.server";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import type { ProDeposit } from "../domain/pro-deposit";
+import { audit } from "./audit-log.server";
 import db from "../db.server";
 import {
   fiscalTotals,
@@ -461,12 +463,13 @@ export async function orderDirect(
 /** Dernière décision non rouverte d'un devis, pour l'écran du devis. */
 export async function currentDecision(quoteId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, status: { not: "reopened" } },
+    where: { quoteId, status: { notIn: ["reopened", "cancelled"] } },
     orderBy: { acceptedAt: "desc" },
-    include: { revision: { select: { state: true } } },
+    include: { revision: { select: { state: true, publishedNumber: true } } },
   });
   if (!d) return null;
   const b = readBilling(d.billing);
+  const accepted = quoteSchema.parse(JSON.parse(d.revision.state));
   const use =
     d.status === "invoiced" || d.status === "signed"
       ? await db.referralCreditUse.findFirst({
@@ -476,10 +479,10 @@ export async function currentDecision(quoteId: number) {
       : null;
   return {
     /** Constat 32 : la vente finale acceptée, ligne par ligne, en lecture seule. */
-    lines: acceptedLines(
-      quoteSchema.parse(JSON.parse(d.revision.state)),
-      JSON.parse(d.choices),
-    ),
+    lines: acceptedLines(accepted, JSON.parse(d.choices)),
+    /** Révision acceptée (R1, R2…) et empreinte de son offre (offer-drift.ts). */
+    publishedNumber: d.revision.publishedNumber,
+    offer: offerFingerprint(accepted),
     id: d.id,
     status: d.status,
     direct: d.direct,
@@ -520,7 +523,7 @@ export type CurrentDecision = NonNullable<
 /** Décision du client derrière un lien, pour la page client. */
 export async function decisionForShare(shareId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { shareId, status: { not: "reopened" } },
+    where: { shareId, status: { notIn: ["reopened", "cancelled"] } },
     orderBy: { acceptedAt: "desc" },
     select: {
       clientFirstName: true,
@@ -551,7 +554,7 @@ type Actor = { id: number; role: string; name: string } | null;
 
 async function loadForActor(shop: string, quoteId: number, actor: Actor) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, status: { not: "reopened" }, quote: { shop } },
+    where: { quoteId, status: { notIn: ["reopened", "cancelled"] }, quote: { shop } },
     orderBy: { acceptedAt: "desc" },
     include: {
       quote: {
@@ -747,6 +750,48 @@ export async function reopenDecision(
     });
   });
   await deliver(`client-reopened-${d.id}`);
+}
+
+/**
+ * Mikado Deco annule une commande contresignée avant de la facturer : commande
+ * d'essai ou faite par erreur (test complet du 14/12/2026). Rien ne part chez
+ * le client ni chez les fournisseurs ; la décision reste au journal, le devis
+ * est archivé et son lien fermé. Une commande facturée ne s'annule pas ici
+ * (avoir dans la comptabilité).
+ */
+export async function cancelSignedDecision(
+  shop: string,
+  decisionId: number,
+  adminId: number | null,
+  rawReason: string,
+) {
+  const reason = rawReason.trim().slice(0, 500);
+  if (reason.length < 3) throw Error("Indiquez la raison de l'annulation.");
+  await db.$transaction(async (tx) => {
+    const d = await tx.quoteDecision.findFirst({
+      where: { id: decisionId, quote: { shop } },
+      select: { id: true, quoteId: true, status: true },
+    });
+    if (!d) throw Error("Commande introuvable.");
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${d.quoteId} FOR UPDATE`;
+    const credit = await tx.referralCreditUse.count({
+      where: { decisionId: d.id, cancelledAt: null },
+    });
+    if (credit) throw Error("Libérez d'abord le crédit de parrainage réservé sur cette commande.");
+    const now = new Date();
+    const moved = await tx.quoteDecision.updateMany({
+      where: { id: d.id, status: "signed", invoicedAt: null },
+      data: { status: "cancelled", cancelledAt: now, cancelledById: adminId, cancelReason: reason },
+    });
+    if (moved.count !== 1)
+      throw Error("Seule une commande contresignée et pas encore facturée s'annule ici.");
+    await tx.quote.update({ where: { id: d.quoteId }, data: { status: "archived" } });
+    await tx.quoteShare.updateMany({
+      where: { quoteId: d.quoteId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+  });
+  await audit({ kind: "decision.cancelled", shop, ref: decisionId, detail: { by: adminId } });
 }
 
 export const readBilling = (raw: string | null): BillingSnapshot | null => {

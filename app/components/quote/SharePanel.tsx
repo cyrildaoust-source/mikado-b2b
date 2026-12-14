@@ -77,7 +77,7 @@ export function SharePanel({
         <strong>{t("Proposition en ligne")}</strong>
         {live ? (
           <span className="muted">
-            {tx("Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}", { publishedNumber: share.publishedNumber, v1: day(share.expiresAt), v2: share.copiedAt ? t("copié le {v1}", { v1: day(share.copiedAt) }) : t("pas encore copié"), v3: share.views
+            {tx("Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}", { publishedNumber: share.publishedNumber, v1: day(share.expiresAt), v2: share.mailedAt ? t("envoyé par e-mail le {v1}", { v1: day(share.mailedAt) }) : share.copiedAt ? t("copié le {v1}", { v1: day(share.copiedAt) }) : t("pas encore envoyé ni copié"), v3: share.views
               ? t("lien ouvert {views} fois, la dernière le {v2} (lecteur non vérifié)", { views: share.views, v2: day(share.lastViewedAt!) })
               : t("pas encore ouvert") })}
           </span>
@@ -112,7 +112,7 @@ export function SharePanel({
           {tx("Créez le lien de R{publishedNumber} et envoyez-le à votre client : il ne peut plus accepter R{publishedNumber1}.", { publishedNumber, publishedNumber1: replaced.publishedNumber })}
         </p>
       )}
-      {live && !url && !share.copiedAt && !share.views && (
+      {live && !url && !share.copiedAt && !share.mailedAt && !share.views && (
         <p className="notice">
           {t("Ce lien n’a été ni copié ni ouvert. Il ne peut plus être affiché : si vous ne l’avez pas envoyé, remplacez-le, votre client n’a rien reçu.")}
         </p>
@@ -196,7 +196,9 @@ export function SharePanel({
           <p className="notice">
             {tx("{v1}Le remplacer l’arrête aussitôt : il faudra envoyer le nouveau lien à votre client.", { v1: share.views
               ? t("Votre client a déjà ouvert ce lien {views} fois. ", { views: share.views })
-              : share.copiedAt
+              : share.mailedAt
+                ? t("Ce lien a été envoyé par e-mail à votre client. ")
+                : share.copiedAt
                 ? t("Ce lien a été copié, il a peut-être été envoyé. ")
                 : "" })}
           </p>

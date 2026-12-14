@@ -1,4 +1,4 @@
-import { dashed } from "../../domain/quote";
+import { dashed } from "../../domain/format";
 import { useEffect, useRef, useState } from "react";
 import { sized } from "./image";
 import { FinishPicker } from "./FinishPicker";

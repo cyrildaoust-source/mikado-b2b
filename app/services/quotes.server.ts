@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { canDeclareLoss, type LossReason } from "../domain/loss";
 import db from "../db.server";
 import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
@@ -76,7 +77,7 @@ export async function listQuotes(
       conversion: { select: { status: true } },
       shares: { select: { createdAt: true, views: true, lastViewedAt: true, revokedAt: true } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -100,7 +101,7 @@ export async function getQuote(shop: string, id: number) {
       conversion: true,
       billingRequests: { orderBy: { createdAt: "asc" } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         select: {
           version: true,
@@ -278,7 +279,12 @@ export async function saveQuote(
     return version + 1;
   });
 }
-export async function archiveQuote(shop: string, id: number, version: number) {
+export async function archiveQuote(
+  shop: string,
+  id: number,
+  version: number,
+  loss: { reason: LossReason | null; note: string } = { reason: null, note: "" },
+) {
   return db.$transaction(async (tx) => {
     const q = await tx.quote.findFirst({
       where: { id, shop, version, status: { not: "deleted" } },
@@ -287,7 +293,18 @@ export async function archiveQuote(shop: string, id: number, version: number) {
     if (!q) throw Error("Le devis a changé. Rechargez la page.");
     if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
       throw Error("Vérifiez la conversion avant archivage.");
-    await tx.quote.update({ where: { id }, data: { status: "archived" } });
+    // Devis perdu (14/12/2026) : un motif seulement pour un devis qui n'est
+    // ni accepté ni commandé ; sinon, simple rangement.
+    const lost = loss.reason && canDeclareLoss(q.status) ? loss : null;
+    await tx.quote.update({
+      where: { id },
+      data: {
+        status: "archived",
+        lostReason: lost?.reason ?? null,
+        lostNote: lost?.note ?? "",
+        lostAt: lost ? new Date() : null,
+      },
+    });
     // Constat 25 : archiver retire le lien client ; restaurer ne le rouvre pas.
     await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   });
@@ -331,7 +348,7 @@ export async function restoreRevision(
  */
 async function businessStatus(tx: Pick<typeof db, "quoteDecision" | "conversion">, id: number) {
   const [decision, conversion] = await Promise.all([
-    tx.quoteDecision.count({ where: { quoteId: id, status: { not: "reopened" } } }),
+    tx.quoteDecision.count({ where: { quoteId: id, status: { notIn: ["reopened", "cancelled"] } } }),
     tx.conversion.findUnique({ where: { quoteId: id }, select: { status: true } }),
   ]);
   if (conversion?.status === "complete") return "converted";
@@ -347,7 +364,8 @@ export async function unarchiveQuote(
   await db.$transaction(async (tx) => {
     const result = await tx.quote.updateMany({
       where: { id, shop, version, status: "archived" },
-      data: { status: await businessStatus(tx, id) },
+      // Restauré, le devis n'est plus perdu.
+      data: { status: await businessStatus(tx, id), lostReason: null, lostNote: "", lostAt: null },
     });
     if (!result.count) throw Error("Ce devis a changé. Rechargez-le.");
   });

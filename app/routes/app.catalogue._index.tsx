@@ -31,7 +31,7 @@ import {
 import { browseBrands, globalHint, type BrowseCard } from "../services/catalog-index.server";
 import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server";
 import { shelfOf } from "../domain/spare-parts";
-import { money } from "../domain/quote";
+import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
@@ -347,6 +347,8 @@ export default function Catalogue() {
     added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
     () => setAdded(null),
   );
+  // Carte dont le produit vient d'entrer au devis : son « + » montre une coche.
+  const addedHere = added && adder.state === "idle" && adder.data?.ok ? added.product : "";
   // Chaque filtre s'applique tout de suite : pas de bouton « Afficher ».
   const submit = useSubmit(),
     timer = useRef<ReturnType<typeof setTimeout>>();
@@ -636,13 +638,20 @@ export default function Catalogue() {
               {openQuote && !p.group && (
                 <button
                   type="button"
-                  className="catalogue-add"
+                  // Le « + » devient une coche le temps du bandeau « Ajouté »
+                  // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
+                  className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
                   aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
                   title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
                   disabled={adder.state !== "idle"}
                   onClick={() => void quickAdd(p)}
                 >
-                  <span aria-hidden="true">+</span>
+                  <span aria-hidden="true" className="catalogue-add-signe">
+                    +
+                  </span>
+                  <svg aria-hidden="true" className="catalogue-add-coche" viewBox="0 0 20 20">
+                    <path d="M5.5 10.5l3 3 6-7" />
+                  </svg>
                 </button>
               )}
               <Link
@@ -712,6 +721,17 @@ export default function Catalogue() {
           <div className="empty-state">
             <h2>{tt("Aucun produit trouvé")}</h2>
             <p>{tt("Retirez un filtre ou cherchez un autre mot.")}</p>
+            {filters.q && (
+              <p className="muted">
+                {tx("Une marque vous manque ? {lien}", {
+                  lien: (
+                    <Link to="/app/marques#demander">
+                      {tt("Dites-le-nous")}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
             {filtered && (
               <Link to={home} reloadDocument className="button">
                 {pieces

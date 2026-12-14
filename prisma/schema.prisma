@@ -62,6 +62,12 @@ model Quote {
   showroomVisits  ShowroomVisit[]
   /// Livré au client, coché par Mikado Deco (Cyril, 02/12/2026).
   deliveredAt     DateTime?
+  /// Devis perdu : motif choisi à l'archivage (Cyril, 14/12/2026,
+  /// app/domain/loss.ts). Null : simple rangement, ou devis actif.
+  lostReason      String?
+  lostNote        String           @default("")
+  lostAt          DateTime?
+  deliveryIssues  DeliveryIssue[]
 
   @@index([shop, updatedAt])
   @@index([shop, deliveredAt])
@@ -636,6 +642,8 @@ model QuoteShare {
   replacedAt         DateTime?
   /// Premier clic sur « Copier le lien » (constat 21).
   copiedAt           DateTime?
+  /// Premier envoi par « Envoyer à mon client » (test complet du 14/12/2026).
+  mailedAt           DateTime?
   firstViewedAt      DateTime?
   lastViewedAt       DateTime?
   views              Int                 @default(0)
@@ -663,6 +671,10 @@ model AcceptanceRequest {
   createdAt  DateTime   @default(now())
   expiresAt  DateTime
   usedAt     DateTime?
+  /// Code à 6 chiffres envoyé par e-mail, tapé sur la page (Cyril, 14/12/2026) : son empreinte seulement.
+  codeHash   String?
+  /// Codes faux tapés : au-delà de CODE_ATTEMPTS, la demande se ferme.
+  attempts   Int        @default(0)
 
   @@index([shareId, createdAt])
 }
@@ -679,7 +691,8 @@ model QuoteDecision {
   revision            Revision           @relation(fields: [revisionId], references: [id], onDelete: Restrict)
   shareId             Int?
   /// accepted : le client a signé ; signed : l'architecte a contresigné, à
-  /// facturer ; invoiced : facturé par Mikado ; reopened : l'architecte révise.
+  /// facturer ; invoiced : facturé par Mikado ; reopened : l'architecte révise ;
+  /// cancelled : commande annulée par Mikado Deco avant facture (essai, erreur).
   status              String             @default("accepted")
   /// Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même,
   /// sans signature du client. Prénom et nom sont alors les siens, la
@@ -736,6 +749,10 @@ model QuoteDecision {
   creditedMerchandise Int                @default(0)
   creditedAt          DateTime?
   reopenedAt          DateTime?
+  /// Annulation par Mikado Deco avant facture (test complet du 14/12/2026).
+  cancelledAt         DateTime?
+  cancelledById       Int?
+  cancelReason        String             @default("")
   reminders           DecisionReminder[]
 
   @@index([quoteId])
@@ -1012,4 +1029,44 @@ model ReadCache {
   key   String   @id
   value String
   at    DateTime @default(now())
+}
+
+/// Problème à la livraison signalé par l'architecte (Cyril, 14/12/2026) :
+/// casse, pièce manquante ou erronée. Mikado Deco le suit et répond ;
+/// l'architecte voit où il en est. app/domain/delivery-issue.ts.
+model DeliveryIssue {
+  id          Int       @id @default(autoincrement())
+  quoteId     Int
+  quote       Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  /// Auteur (compte qui a signalé), sans relation pour garder la ligne si le compte part.
+  userId      Int?
+  kind        String
+  product     String    @default("")
+  description String
+  photo       Bytes?
+  photoMime   String?
+  /// open, progress, resolved
+  status      String    @default("open")
+  response    String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  resolvedAt  DateTime?
+
+  @@index([quoteId])
+  @@index([status])
+}
+
+/// Marque demandée par un architecte (Cyril, 14/12/2026) : depuis le
+/// catalogue, quand une marque lui manque. Compte avec les lignes libres et
+/// « Ma pratique » dans la vue des marques demandées (app/domain/brand-demand.ts).
+model BrandRequest {
+  id        Int      @id @default(autoincrement())
+  shop      String
+  userId    Int
+  brand     String
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([shop, createdAt])
+  @@index([userId])
 }

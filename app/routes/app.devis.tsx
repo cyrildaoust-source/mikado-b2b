@@ -63,7 +63,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // Constat 32 : un devis accepté affiche la vente finale du client, pas
     // l'offre initiale ni le coût pro.
     db.quoteDecision.findMany({
-      where: { quoteId: { in: ids }, status: { not: "reopened" } },
+      where: { quoteId: { in: ids }, status: { notIn: ["reopened", "cancelled"] } },
       select: { quoteId: true, net: true },
     }),
     // Constat 58 : pièce et version où la référence cherchée apparaît. Seuls

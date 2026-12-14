@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supplierLine, type Supplier } from "./DecisionPanel";
 import { useFetcher } from "react-router";
-import { money } from "../../domain/quote";
+import { money } from "../../domain/format";
 import { splitName } from "../../domain/person";
 import { SALES_TERMS_URL } from "../../domain/legal";
 import type { DirectOrderPreview } from "../../services/decision.server";

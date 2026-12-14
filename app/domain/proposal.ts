@@ -69,6 +69,15 @@ export function productBlock(s: QuoteState, groupId: string) {
 }
 
 /** Ce que le client a changé par rapport à la proposition, en phrases courtes. */
+/**
+ * La proposition laissait-elle un choix au client (alternative ou option) ?
+ * Sans choix, « il garde la composition proposée » ne veut rien dire
+ * (test complet du 14/12/2026).
+ */
+export function hasChoices(s: QuoteState) {
+  return s.groups.some((g) => g.items.length > 1) || choosableOptions(s).length > 0;
+}
+
 export function choiceChanges(s: QuoteState, choices: Partial<Choices>): string[] {
   const init = initialChoices(s);
   const out: string[] = [];

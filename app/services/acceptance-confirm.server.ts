@@ -1,12 +1,15 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { orderAddressFields } from "../domain/order-address";
 import db from "../db.server";
 import {
-  CONFIRM_HOURS,
+  CODE_ATTEMPTS,
+  CODE_MINUTES,
+  CODE_PATTERN,
+  cleanCode,
+  codeExpiry,
   CONFIRM_SECRET,
   MAX_REQUESTS,
   REQUEST_WINDOW_MINUTES,
-  confirmExpiry,
   maskEmail,
 } from "../domain/acceptance-confirm";
 import { audit } from "./audit-log.server";
@@ -25,7 +28,14 @@ import { hashToken, resolveShare } from "./share.server";
  *
  * Le lien du message ouvre une page avec un bouton : les antivirus de
  * messagerie qui suivent les liens ne confirment donc rien.
+ *
+ * Depuis le 14/12/2026 (Cyril) : le message porte un code à 6 chiffres que le
+ * client tape sur la page, dans la carte de signature, sans changer d'onglet.
+ * Les liens des messages déjà envoyés restent valables jusqu'à leur échéance.
  */
+
+/** Empreinte du code, liée à la demande : un code ne vaut que pour elle. */
+const codeHash = (tokenHash: string, code: string) => hashToken(`${tokenHash}:${code}`);
 
 const NO_EMAIL =
   "Votre adresse e-mail ne figure pas sur cette proposition : l'accord ferme en ligne demande de la confirmer. Demandez à votre interlocuteur de l'ajouter, ou donnez votre accord de principe avec « Envoyer une remarque sans accepter ».";
@@ -68,7 +78,8 @@ export async function requestAcceptance(
     );
   }
   const secret = randomBytes(32).toString("base64url");
-  const expiresAt = confirmExpiry(now, share.expiresAt);
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const expiresAt = codeExpiry(now, share.expiresAt);
   // Une seule demande ouverte par lien : la plus récente. Un ancien e-mail de
   // confirmation (autres choix, autre remarque, envoyé par quelqu'un d'autre
   // qui a le lien) ne peut plus être cliqué par erreur (audit du 12/12/2026).
@@ -82,6 +93,7 @@ export async function requestAcceptance(
       quoteId: share.quoteId,
       revisionId: share.revisionId,
       tokenHash: hashToken(secret),
+      codeHash: codeHash(hashToken(secret), code),
       email,
       payload: JSON.stringify({
         firstName: input.firstName,
@@ -100,43 +112,28 @@ export async function requestAcceptance(
     },
   });
   const from = share.seller?.name || "Mikado Deco";
-  const href = `${appUrl()}/d/${token}/confirmer/${secret}`;
   const who = `${input.firstName} ${input.lastName}`;
   const res = await sendMail({
     to: [email],
     fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
     ...(share.seller?.email ? { replyTo: share.seller.email } : {}),
-    subject: `${t("Confirmez votre accord")} · ${share.number}`,
+    subject: `${t("Votre code de signature : {code}", { code })} · ${share.number}`,
     idempotencyKey: `accept-request-${req.id}`,
     tag: `accept-request-${req.id}`,
     ...renderMail({
       ...(share.seller?.kind === "firm" ? { sender: { name: share.seller.name, email: share.seller.email } } : {}),
       lang,
-      preheader: t("Un clic pour confirmer votre accord sur la proposition de {from}.", { from }),
+      preheader: t("Tapez ce code sur la proposition de {from} pour la signer.", { from }),
       meta: [share.number],
-      title: t("Confirmez votre accord."),
-      lead: t(
-        "Une demande d'accord ferme a été faite au nom de {who} sur la proposition de {from}. Elle n'est enregistrée qu'après votre confirmation.",
-        { who, from },
-      ),
+      title: t("Votre code de signature"),
+      lead: t("Tapez ce code sur la page de la proposition de {from}, au nom de {who}, pour la signer.", { who, from }),
       blocks: [
-        {
-          kind: "rows",
-          rows: [
-            { label: t("Proposition de"), value: from },
-            {
-              label: t("Référence"),
-              value: `${share.number} · ${t("révision R{v}", { v: share.publishedNumber })}`,
-            },
-            { label: t("Accord au nom de"), value: who },
-          ],
-        },
-        { kind: "button", label: t("Confirmer mon accord"), href },
+        { kind: "code", code: `${code.slice(0, 3)} ${code.slice(3)}` },
         {
           kind: "note",
           text: t(
-            "Ce lien est valable jusqu'au {date} (heure de Bruxelles), pour une seule confirmation. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : rien n'est engagé.",
-            { date: when(expiresAt) },
+            "Valable {minutes} minutes, jusqu'à {date} (heure de Bruxelles). Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message : rien n'est signé sans ce code.",
+            { minutes: CODE_MINUTES, date: when(expiresAt) },
           ),
         },
       ],
@@ -154,67 +151,86 @@ export async function requestAcceptance(
       t("Le message de confirmation n'a pas pu partir. Réessayez dans quelques minutes ou contactez {from}.", { from }),
     );
   }
-  return { sentTo: maskEmail(email), expiresAt: expiresAt.toISOString(), hours: CONFIRM_HOURS };
+  return { sentTo: maskEmail(email), expiresAt: expiresAt.toISOString() };
 }
 
-type Peek =
-  | { status: "invalid" | "closed" | "used" | "expired" | "changed" }
-  | {
-      status: "ready";
-      name: string;
-      gross: string;
-      number: string;
-      from: string;
-      consumer: boolean;
-      lang: Lang;
-    };
-
-/** Lecture seule, pour la page ouverte depuis le message : n'engage rien. */
-export async function peekConfirmation(token: string, secret: string): Promise<Peek> {
-  if (!CONFIRM_SECRET.test(secret)) return { status: "invalid" };
+/** « Renvoyer un code » : la dernière saisie du client, envoyée à nouveau. */
+export async function resendCode(token: string, meta: { ip?: string; agent?: string } = {}) {
   const share = await resolveShare(token, false);
-  const req = await db.acceptanceRequest.findUnique({ where: { tokenHash: hashToken(secret) } });
-  if (!req || (share.status === "open" && req.shareId !== share.shareId)) return { status: "invalid" };
-  if (share.status !== "open") return { status: "closed" };
-  if (req.usedAt) return { status: "used" };
-  if (req.expiresAt <= new Date()) return { status: "expired" };
-  if (req.revisionId !== share.revisionId || share.quoteStatus !== "draft") return { status: "changed" };
-  try {
-    const { input, f } = await checkAcceptance(token, JSON.parse(req.payload));
-    const lang: Lang = share.state.language ?? "fr";
-    return {
-      status: "ready",
-      lang,
-      name: `${input.firstName} ${input.lastName}`,
-      gross: `${formatMoney(lang, f.gross)} ${translate(lang, "TVAC")}`,
-      number: share.number,
-      from: share.seller?.name || "Mikado Deco",
-      // Particulier : droit de rétractation sauf sur mesure (textes du 12/12/2026).
-      consumer: !share.state.customerVat.trim(),
-    };
-  } catch {
-    return { status: "changed" };
-  }
+  if (share.status !== "open") throw Error("Ce lien n'est plus valable : la proposition ne peut plus être acceptée.");
+  const last = await db.acceptanceRequest.findFirst({
+    where: { shareId: share.shareId },
+    orderBy: { createdAt: "desc" },
+    select: { payload: true },
+  });
+  if (!last) throw Error("Remplissez d'abord le formulaire, puis signez.");
+  return requestAcceptance(token, JSON.parse(last.payload), meta);
+}
+
+/** Code envoyé et encore valable pour ce lien : la carte attend le code. */
+export async function pendingCode(shareId: number, now = new Date()) {
+  const req = await db.acceptanceRequest.findFirst({
+    where: { shareId, usedAt: null, expiresAt: { gt: now }, codeHash: { not: null } },
+    orderBy: { createdAt: "desc" },
+    select: { email: true, expiresAt: true },
+  });
+  return req ? { sentTo: maskEmail(req.email), expiresAt: req.expiresAt.toISOString() } : null;
 }
 
 /**
- * Second temps : le client a ouvert le message et appuie sur « Confirmer ».
- * Le lien se consomme sous le verrou du devis, dans la transaction de l'accord.
+ * Le client tape le code reçu (Cyril, 14/12/2026). La demande ouverte la plus
+ * récente du lien est la seule qui compte ; chaque code faux est compté, et la
+ * demande se ferme au bout de CODE_ATTEMPTS.
  */
-export async function confirmAcceptance(
+export async function confirmWithCode(
   token: string,
-  secret: string,
+  rawCode: unknown,
   meta: { ip?: string; agent?: string } = {},
 ) {
-  const invalid = Error("Ce lien de confirmation n'est pas valable. Recommencez depuis la proposition.");
-  if (!CONFIRM_SECRET.test(secret)) throw invalid;
-  const req = await db.acceptanceRequest.findUnique({ where: { tokenHash: hashToken(secret) } });
-  if (!req) throw invalid;
+  const share = await resolveShare(token, false);
+  if (share.status !== "open") throw Error("Ce lien n'est plus valable : la proposition ne peut plus être acceptée.");
+  const lang: Lang = share.state.language ?? "fr";
+  const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
+  const code = cleanCode(rawCode);
+  if (!CODE_PATTERN.test(code)) throw Error(t("Tapez les 6 chiffres du code reçu par e-mail."));
+  const now = new Date();
+  const req = await db.acceptanceRequest.findFirst({
+    where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now }, codeHash: { not: null } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!req) throw Error(t("Ce code a expiré. Demandez-en un nouveau avec « Signer »."));
+  if (codeHash(req.tokenHash, code) !== req.codeHash) {
+    const left = CODE_ATTEMPTS - req.attempts - 1;
+    await db.acceptanceRequest.update({
+      where: { id: req.id },
+      data: { attempts: { increment: 1 }, ...(left <= 0 ? { expiresAt: now } : {}) },
+    });
+    await audit({ kind: "accept.code.wrong", ref: req.quoteId, detail: { share: req.shareId, request: req.id } });
+    throw Error(
+      left <= 0
+        ? t("Trop d'essais : ce code ne vaut plus. Demandez-en un nouveau avec « Signer ».")
+        : left === 1
+          ? t("Ce code ne correspond pas. Il vous reste 1 essai.")
+          : t("Ce code ne correspond pas. Il vous reste {n} essais.", { n: left }),
+    );
+  }
+  return consume(req, token, meta);
+}
+
+type Request = NonNullable<Awaited<ReturnType<typeof db.acceptanceRequest.findUnique>>>;
+
+/** La demande devient l'accord, sous le verrou du devis, en une transaction. */
+async function consume(
+  req: Request,
+  token: string,
+  meta: { ip?: string; agent?: string },
+  invalid = Error("Cette demande n'est pas valable. Recommencez depuis la proposition."),
+) {
   const { share, input, f } = await checkAcceptance(token, JSON.parse(req.payload));
   if (req.shareId !== share.shareId) throw invalid;
   if (req.revisionId !== share.revisionId || req.email !== share.state.email.trim())
     throw Error("La proposition a changé depuis votre demande. Recommencez depuis le lien de la proposition.");
-  const decision = await recordAcceptance(share, input, f, meta, {
+  return recordAcceptance(share, input, f, meta, {
     claim: async (tx) => {
       const now = new Date();
       const used = await tx.acceptanceRequest.updateMany({
@@ -224,8 +240,8 @@ export async function confirmAcceptance(
       if (used.count !== 1)
         throw Error(
           req.usedAt
-            ? "Ce lien de confirmation a déjà servi."
-            : "Ce lien de confirmation a expiré. Recommencez depuis la proposition : un nouveau lien vous sera envoyé.",
+            ? "Cette demande a déjà servi."
+            : "Cette demande a expiré. Recommencez depuis la proposition.",
         );
       await audit(
         { kind: "accept.confirmed", ref: req.quoteId, detail: { share: req.shareId, request: req.id } },
@@ -234,5 +250,4 @@ export async function confirmAcceptance(
       return { email: req.email, requestedAt: req.createdAt };
     },
   });
-  return decision;
 }

@@ -19,7 +19,7 @@ export async function siteSheet(shop: string, quoteId: number, mode: SheetMode) 
     select: { id: true, number: true, title: true, state: true, createdAt: true, ownerId: true },
   });
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, status: { not: "reopened" } },
+    where: { quoteId, status: { notIn: ["reopened", "cancelled"] } },
     orderBy: { acceptedAt: "desc" },
     select: { choices: true, direct: true, acceptedAt: true, deliveryAddress: true, revision: { select: { state: true, publishedNumber: true } } },
   });

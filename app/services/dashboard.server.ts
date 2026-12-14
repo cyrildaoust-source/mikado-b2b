@@ -285,7 +285,7 @@ export async function loadDashboard(
         select: { createdAt: true, revisionId: true },
       },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { not: "reopened" } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },

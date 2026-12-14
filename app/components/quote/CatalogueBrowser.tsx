@@ -1,6 +1,6 @@
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
-import { dashed } from "../../domain/quote";
+import { dashed } from "../../domain/format";
 import { useEffect, useRef, useState } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
@@ -136,6 +136,21 @@ export function CatalogueBrowser({
   const pair =
     alternative && alternative.mode !== "room" && !lot ? alternative : null;
   const sentinel = useRef<HTMLDivElement>(null);
+  // Test complet du 14/12/2026 : une alternative s'ouvre sur la catégorie du
+  // produit (une chaise parmi les chaises), une fois par produit visé ; le
+  // bouton « Tout le catalogue » du bandeau la retire. Une option garde les
+  // filtres (Cyril, 08/12/2026).
+  const aimed = useRef("");
+  useEffect(() => {
+    if (pair?.mode !== "alternative" || !family) return;
+    const key = `${pair.group}:${family}`;
+    if (aimed.current === key) return;
+    aimed.current = key;
+    if (query.getAll("famille").length) return;
+    const p = new URLSearchParams(query);
+    p.set("famille", family);
+    setQuery(p);
+  }, [pair?.mode, pair?.group, family]);
 
   const url = (q: URLSearchParams, after?: string) => {
     const p = new URLSearchParams(q);

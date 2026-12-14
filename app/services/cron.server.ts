@@ -10,6 +10,7 @@ import { warmSamples } from "./sample-stock.server";
 // qu'un import sans nom dans une route casse la construction du client.
 import "./feedback.server";
 import "./orders.server";
+import "./delivery-issues.server";
 
 /**
  * Passage quotidien : rappels des acceptations sans contresignature après 48 h,

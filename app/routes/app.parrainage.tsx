@@ -27,7 +27,7 @@ import {
 } from "../services/referral.server";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../domain/referral";
 import { firstName } from "../domain/dashboard";
-import { money } from "../domain/quote";
+import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import {
   CopyButton,

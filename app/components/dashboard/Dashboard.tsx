@@ -4,7 +4,7 @@ import { liste } from "../../lib/liste";
 import { useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
-import { money } from "../../domain/quote";
+import { money } from "../../domain/format";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
 import {
@@ -22,6 +22,7 @@ import type {
   SupplierBlock,
 } from "../../domain/supplier-orders";
 import { SupplierOrdersSection } from "./SupplierOrders";
+import { OpenIssuesSection, type OpenIssue } from "./OpenIssues";
 import { useT } from "../../i18n/react";
 
 // Accueil de l'outil pro : « Bonjour », les chiffres du moment, ce qu'il y a à
@@ -398,7 +399,10 @@ export function DashboardView({
   house = false,
   feed = null,
   supplier = null,
+  issues = [],
 }: {
+  /** Problèmes à la livraison pas encore réglés (équipe seule, 14/12/2026). */
+  issues?: OpenIssue[];
   /** Commandes fournisseurs lues dans Shopify (équipe seule, 13/12/2026). */
   supplier?: SupplierBlock | null;
   firmMissing?: string[];
@@ -557,6 +561,7 @@ export function DashboardView({
               </Form>
             </div>
           </div>
+          <OpenIssuesSection issues={issues} />
           {supplier && <SupplierOrdersSection block={supplier} />}
         </>
       ) : (
@@ -827,6 +832,7 @@ export function DashboardView({
             )}
           </section>
 
+          <OpenIssuesSection issues={issues} />
           {supplier && <SupplierOrdersSection block={supplier} />}
 
           {preparing.length > 0 && (

@@ -1,6 +1,6 @@
 import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
-import { money } from "../../domain/quote";
+import { money } from "../../domain/format";
 import { usePresentation } from "../ProPrice";
 import type {
   CurrentDecision,
@@ -37,7 +37,10 @@ export function DecisionPanel({
   supplier = null,
   signerName,
   canSign,
+  drift = false,
 }: {
+  /** Le devis a changé après l'envoi de la révision acceptée (offer-drift.ts). */
+  drift?: boolean;
   decision: CurrentDecision;
   signPreview?: SignPreview | null;
   supplier?: Supplier | null;
@@ -106,7 +109,9 @@ export function DecisionPanel({
             </tbody>
           </table>
           <p className="muted">
-            {t("Ce sont les lignes retenues par le client. L’offre initiale du devis, plus bas, reste celle envoyée avant son choix.")}
+            {drift
+              ? t("Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.")
+              : t("Ce sont les lignes retenues par le client. L’offre initiale du devis, plus bas, reste celle envoyée avant son choix.")}
           </p>
         </details>
       )}
