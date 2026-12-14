@@ -61,12 +61,11 @@ export default function Selection() {
         <PriceViewMenu />
         {items.length > 0 && (
           <div className="selection-actions">
-            <Button type="button" onClick={() => window.print()}>
+            <Button variant="outline" type="button" onClick={() => window.print()}>
               {t("Imprimer")}
             </Button>
-            <Button
+            <Button variant="link"
               type="button"
-              variant="link"
               onClick={() => clearSelection()}
             >
               {t("Tout retirer")}
@@ -118,7 +117,7 @@ export default function Selection() {
                   <small className="muted">{tx("Ajouté le {v1}", { v1: day(p.addedAt) })}</small>
                   <div className="selection-row-actions">
                     <label className="check">
-                      <Input
+                      <input
                         type="checkbox"
                         checked={samples.has(p.variantId)}
                         onChange={(e) => {
@@ -130,9 +129,8 @@ export default function Selection() {
                       />
                       {t("Je veux un échantillon")}
                     </label>
-                    <Button
+                    <Button variant="link"
                       type="button"
-                      variant="link"
                       onClick={() => removePicked(p.variantId)}
                     >
                       {t("Retirer")}
@@ -151,8 +149,8 @@ export default function Selection() {
               {tx("Cochez « Je veux un échantillon », puis envoyez. Suivi dans {lien}.", { lien: <Link to="/app/echantillons">{t("Échantillons")}</Link> })}
             </p>
             <Form method="post" action="/app/echantillons" className="invoice-form">
-              <Input type="hidden" name="intent" value="create" />
-              <Input
+              <input type="hidden" name="intent" value="create" />
+              <input
                 type="hidden"
                 name="items"
                 value={JSON.stringify(
@@ -170,11 +168,11 @@ export default function Selection() {
               <fieldset className="samples-delivery">
                 <legend>{t("Remise")}</legend>
                 <label className="check">
-                  <Input type="radio" name="delivery" value="magasin" defaultChecked />
+                  <input type="radio" name="delivery" value="magasin" defaultChecked />
                   {t("Je passe au magasin d'Uccle")}
                 </label>
                 <label className="check">
-                  <Input type="radio" name="delivery" value="envoi" />
+                  <input type="radio" name="delivery" value="envoi" />
                   {t("À m'envoyer")}
                 </label>
               </fieldset>
@@ -202,7 +200,7 @@ export default function Selection() {
                 <Input name="note" maxLength={1000} placeholder={t("Ex. pour un rendez-vous client mardi")} />
               </label>
               {chosen.length ? (
-                <Button type="submit" className="button" disabled={sending}>
+                <Button variant="outline" type="submit" disabled={sending}>
                   {(chosen.length > 1 ? tx("Demander {length} échantillons", { length: chosen.length }) : tx("Demander {length} échantillon", { length: chosen.length }))}
                 </Button>
               ) : (

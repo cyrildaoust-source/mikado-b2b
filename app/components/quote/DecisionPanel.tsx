@@ -147,7 +147,7 @@ export function DecisionPanel({
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">
-              <Input
+              <input
                 type="hidden"
                 name="seal"
                 value={signPreview?.seal ?? ""}
@@ -175,14 +175,13 @@ export function DecisionPanel({
                 </label>
               </div>
               <label className="decision-confirm">
-                <Input type="checkbox" name="confirm" required />
+                <input type="checkbox" name="confirm" required />
                 <span>
                   {t("Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.")}
                 </span>
               </label>
               <div className="decision-actions">
                 <Button
-                  variant="primary"
                   name="intent"
                   value="sign"
                   disabled={busy}
@@ -192,8 +191,7 @@ export function DecisionPanel({
                     ? t("Contresignature en cours…")
                     : t("Contresigner")}
                 </Button>
-                <Button
-                  variant="link"
+                <Button variant="link"
                   name="intent"
                   value="reopen"
                   formNoValidate

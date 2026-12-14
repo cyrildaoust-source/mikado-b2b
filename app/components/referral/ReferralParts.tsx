@@ -240,8 +240,8 @@ export function CreditLedger({
               e.preventDefault();
           }}
         >
-          <Input type="hidden" name="intent" value="payout" />
-          <Input type="hidden" name="id" value={payout} />
+          <input type="hidden" name="intent" value="payout" />
+          <input type="hidden" name="id" value={payout} />
           <Input
             name="how"
             required
@@ -249,7 +249,7 @@ export function CreditLedger({
             placeholder={t("Virement du … ou référence")}
             aria-label={t("Référence du versement")}
           />
-          <Button disabled={busy}>
+          <Button variant="outline" disabled={busy}>
             {tx("Noter le versement de {v1}", { v1: money(credit.balance + open) })}
           </Button>
         </Form>
@@ -277,7 +277,6 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
         />
         <Button
           type="button"
-          variant="primary"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(link);
@@ -307,7 +306,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
           {t("WhatsApp")}
         </a>
         {canShare && (
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={() =>
               navigator.share({ title: subject, text: message }).catch(() => {})
@@ -403,7 +402,7 @@ function Simulator() {
           <span>
             <strong>{n}</strong> {n > 1 ? t("bureaux") : t("bureau")}
           </span>
-          <Input
+          <input
             type="range"
             min={1}
             max={10}
@@ -420,14 +419,14 @@ function Simulator() {
           <span className="muted">{t("Commandes par cabinet et par an, HTVA")}</span>
           <div className="price-switch">
             {VOLUMES.map((v) => (
-              <Button
+              <button
                 key={v}
                 type="button"
                 aria-pressed={volume === v}
                 onClick={() => setVolume(v)}
               >
                 {v / 1000} k€
-              </Button>
+              </button>
             ))}
           </div>
         </div>
@@ -453,7 +452,7 @@ export function CopyButton({ text }: { text: string }) {
   const { t } = useT();
   const [done, setDone] = useState(false);
   return (
-    <Button
+    <Button variant="outline"
       type="button"
       onClick={async () => {
         try {

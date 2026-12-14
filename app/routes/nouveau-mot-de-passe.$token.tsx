@@ -99,7 +99,7 @@ export default function NouveauMotDePasse() {
                 {result.error}
               </p>
             )}
-            <Button variant="primary" disabled={busy}>
+            <Button disabled={busy}>
               {busy ? t("Enregistrement…") : t("Enregistrer et me connecter")}
             </Button>
           </Form>

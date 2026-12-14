@@ -1,12 +1,12 @@
 /*
- * shadcn/ui sur Mikado Pro (14/12/2026) : Tailwind v4, sans sa remise à zéro
- * (preflight), et le thème shadcn lu depuis les jetons de la charte. Aucune
- * valeur en dur : chaque couleur, rayon, taille ou durée renvoie à un jeton
- * existant (charte.css, outil.css, mouvement.css).
+ * shadcn/ui sur Mikado Pro : Tailwind v4 sans sa remise à zéro (preflight).
+ * Les composants gardent tout le dessin shadcn (hauteurs, marges, rayons,
+ * tailles de texte) ; seules les couleurs et la police viennent de l'outil.
+ * Couleurs : les règles de /mark (--bouton-*) quand elles existent, sinon
+ * les jetons de la charte.
  *
- * Chargé par racine.css après les feuilles de l'outil, rangées dans la couche
- * « mikado » : les classes Tailwind des composants ui/ passent devant les
- * règles d'éléments de la charte (button, input…), sans toucher aux pages.
+ * racine.css charge ce fichier après les feuilles de l'outil, rangées dans
+ * la couche « mikado » : les classes shadcn passent devant elles.
  */
 @import "tw-animate-css";
 
@@ -15,75 +15,91 @@
 @source "../routes";
 @source "../lib";
 /* « inline » est aussi une classe de l'outil (prix en ligne) : Tailwind ne la
-   génère pas. tests/shadcn-classes.test.ts refuse toute nouvelle collision. */
+   génère pas. tests/shadcn.test.ts refuse toute nouvelle collision. */
 @source not inline("inline");
 
-/* Calque des fenêtres, menus et infobulles shadcn : au-dessus de toute la
-   page (la barre du haut monte à 100), comme l'était le <dialog> natif. */
+/* Calque des fenêtres, menus et infobulles : au-dessus de toute la page (la
+   barre du haut monte à 100). */
 :root {
   --z-calque: 1000;
-  --flou-voile: 2px;
+  --radius-shadcn: 0.625rem;
 }
 
 @theme inline {
-  --spacing: 4px;
   --font-sans: var(--font);
 
-  --color-background: var(--paper);
+  --color-background: var(--surface);
   --color-foreground: var(--ink);
   --color-card: var(--surface);
   --color-card-foreground: var(--ink);
   --color-popover: var(--surface);
   --color-popover-foreground: var(--ink);
-  --color-primary: var(--mikado);
-  --color-primary-foreground: var(--surface);
-  --color-secondary: var(--ground);
-  --color-secondary-foreground: var(--ink);
+  --color-primary: var(--bouton-principal-fond, var(--mikado));
+  --color-primary-foreground: var(--bouton-principal-texte, var(--surface));
+  --color-secondary: var(--bouton-secondaire-fond, var(--ground));
+  --color-secondary-foreground: var(--bouton-secondaire-texte, var(--ink));
   --color-muted: var(--ground);
   --color-muted-foreground: var(--ink-2);
-  --color-accent: var(--mikado-soft);
-  --color-accent-foreground: var(--ink);
-  --color-destructive: var(--danger);
-  --color-destructive-foreground: var(--surface);
+  --color-accent: var(--bouton-tertiaire-survol-fond, var(--mikado-soft));
+  --color-accent-foreground: var(--bouton-tertiaire-survol-texte, var(--ink));
+  --color-destructive: var(--bouton-danger-fond, var(--danger));
   --color-border: var(--line);
-  --color-input: var(--line-strong);
-  --color-ring: var(--mikado);
+  --color-input: var(--bouton-champ-filet, var(--line-strong));
+  --color-ring: var(--bouton-focus, var(--mikado));
 
-  --text-xs: var(--t-small);
-  --text-xs--line-height: 1.4;
-  --text-sm: var(--t-body);
-  --text-sm--line-height: 1.45;
-  --text-base: var(--t-name);
-  --text-base--line-height: 1.45;
-  --text-lg: var(--t-section);
-  --text-lg--line-height: 1.3;
-
-  --radius-xs: var(--radius-small);
-  --radius-sm: var(--radius-small);
-  --radius-md: var(--radius-field);
-  --radius-lg: var(--radius-card);
-  --radius-xl: var(--radius-card);
-
-  --shadow-xs: var(--shadow-control);
-  --shadow-sm: var(--shadow-control);
-  --shadow-md: var(--shadow-float);
-  --shadow-lg: var(--shadow-float);
-
-  --ease-out: var(--mvt-courbe);
-  --default-transition-duration: var(--mvt-entree);
-  --default-transition-timing-function: var(--mvt-courbe);
+  --radius-sm: calc(var(--radius-shadcn) - 4px);
+  --radius-md: calc(var(--radius-shadcn) - 2px);
+  --radius-lg: var(--radius-shadcn);
+  --radius-xl: calc(var(--radius-shadcn) + 4px);
 }
 
 /*
- * Hauteurs de la charte : 36 px (44 px au doigt) pour une commande, 30 px
- * pour une commande compacte. Les tailles h-9 / h-8 de shadcn les reprennent.
+ * Remise à zéro des éléments shadcn seulement (ce que fait preflight) : les
+ * règles d'éléments de l'outil (button, input, textarea…) ne s'appliquent pas
+ * aux composants ui, qui gardent le dessin shadcn. Le reste de l'outil n'est
+ * pas touché.
  */
-@utility h-control {
-  height: var(--control);
-}
-@utility h-compact {
-  height: var(--compact);
-}
-@utility min-h-control {
-  min-height: var(--control);
+@layer components {
+  :where([data-slot]),
+  :where([data-slot])::before,
+  :where([data-slot])::after {
+    box-sizing: border-box;
+    border: 0 solid var(--color-border);
+    outline-color: color-mix(in oklab, var(--color-ring) 50%, transparent);
+  }
+  :where(
+      [data-slot="button"],
+      [data-slot="input"],
+      [data-slot="textarea"],
+      [data-slot="select-trigger"],
+      [data-slot="native-select"],
+      [data-slot="dialog-close"],
+      [data-slot="sheet-close"],
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"]
+    ) {
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-decoration: none;
+    text-align: inherit;
+    scale: none;
+    animation: none;
+  }
+  :where([data-slot="button"]) {
+    cursor: pointer;
+  }
+  :where([data-slot="button"]):disabled {
+    cursor: default;
+  }
+  :where([data-slot="input"], [data-slot="textarea"])::placeholder {
+    opacity: 1;
+  }
 }

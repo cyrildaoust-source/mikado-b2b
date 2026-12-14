@@ -33,6 +33,7 @@ import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -444,9 +445,9 @@ export default function Users() {
                   <td className="row-actions">
                     {(u.active || u.id !== me) && (
                       <Form method="post">
-                        <Input type="hidden" name="id" value={u.id} />
+                        <input type="hidden" name="id" value={u.id} />
                         {u.toVerify && u.active && (
-                          <Button
+                          <Button variant="outline"
                             name="intent"
                             value="verify"
                             onClick={(e) => {
@@ -462,12 +463,12 @@ export default function Users() {
                           </Button>
                         )}
                         {u.active && (
-                          <Button name="intent" value="invite">
+                          <Button variant="outline" name="intent" value="invite">
                             Nouveau lien
                           </Button>
                         )}
                         {u.role !== "admin" && u.active && (
-                          <Button
+                          <Button variant="outline"
                             name="intent"
                             value="kind"
                             onClick={(e) => {
@@ -485,7 +486,7 @@ export default function Users() {
                           </Button>
                         )}
                         {u.id !== me && (
-                          <Button
+                          <button
                             name="intent"
                             value="toggle"
                             className={u.active ? "danger" : undefined}
@@ -501,7 +502,7 @@ export default function Users() {
                             }}
                           >
                             {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
-                          </Button>
+                          </button>
                         )}
                       </Form>
                     )}
@@ -564,14 +565,14 @@ export default function Users() {
             />
           </Champ>
           <Champ label="Type d'accès">
-            <select name="kind" defaultValue="architect">
+            <NativeSelect name="kind" defaultValue="architect">
               <option value="architect">Architecte</option>
               <option value="house">
                 Compte Mikado Studio (devis communs à l'équipe, facturés au client)
               </option>
-            </select>
+            </NativeSelect>
           </Champ>
-          <Button variant="primary" name="intent" value="create">
+          <Button name="intent" value="create">
             Créer l'accès
           </Button>
           <p className="user-form-help">
@@ -654,7 +655,7 @@ function UserState({
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
-    <Button
+    <Button variant="outline"
       type="button"
       onClick={async (e) => {
         const field = e.currentTarget.parentElement?.querySelector("input");
@@ -761,14 +762,13 @@ function Classes({
                 </td>
                 <td className="row-actions">
                   <Form method="post" id={`class-${k.id}`}>
-                    <Input type="hidden" name="id" value={k.id} />
-                    <Button name="intent" value="class-update">
+                    <input type="hidden" name="id" value={k.id} />
+                    <Button variant="outline" name="intent" value="class-update">
                       Enregistrer
                     </Button>
-                    <Button
+                    <Button variant="destructive"
                       name="intent"
                       value="class-delete"
-                      variant="destructive"
                       onClick={(e) => {
                         if (
                           !window.confirm(
@@ -819,7 +819,6 @@ function Classes({
               <td className="row-actions">
                 <Form method="post" id="class-new">
                   <Button
-                    variant="primary"
                     name="intent"
                     value="class-create"
                   >
@@ -852,9 +851,9 @@ function Classes({
                   <td data-label="Chiffre 12 mois">{money(u.volume)} HTVA</td>
                   <td data-label="Statut choisi">
                     <Form method="post" className="class-pick">
-                      <Input type="hidden" name="id" value={u.id} />
-                      <Input type="hidden" name="intent" value="user-class" />
-                      <select
+                      <input type="hidden" name="id" value={u.id} />
+                      <input type="hidden" name="intent" value="user-class" />
+                      <NativeSelect
                         name="classId"
                         defaultValue={u.classId ?? ""}
                         aria-label={`Statut de ${u.name}`}
@@ -866,9 +865,9 @@ function Classes({
                             {k.name} au minimum
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                       <noscript>
-                        <Button>Enregistrer</Button>
+                        <Button variant="outline">Enregistrer</Button>
                       </noscript>
                     </Form>
                   </td>

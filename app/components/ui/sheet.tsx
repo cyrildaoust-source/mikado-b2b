@@ -34,7 +34,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-(--z-calque) bg-card/60 backdrop-blur-(--flou-voile) data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-(--z-calque) bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -52,7 +52,6 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
-  const { t } = useT()
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -76,7 +75,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
             <XIcon className="size-4" />
-            <span className="sr-only">{t("Fermer")}</span>
+            <span className="sr-only"><FermerLibelle /></span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>
@@ -139,4 +138,9 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
+}
+
+function FermerLibelle() {
+  const { t } = useT()
+  return <>{t("Fermer")}</>
 }

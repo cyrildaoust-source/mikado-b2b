@@ -1,15 +1,17 @@
-// Passe les éléments HTML de l'outil sur les composants shadcn/ui :
-// <button> → <Button>, <input> → <Input>, <textarea> → <Textarea>.
-// Les classes de la charte deviennent des variantes (primary, danger,
-// text-button, small) ; le reste des classes et des attributs est gardé tel
-// quel. Le rendu HTML ne change pas (voir app/components/ui/button.tsx).
+// Passe les éléments HTML simples de l'outil sur les composants shadcn/ui :
+// <button> → <Button>, <input> → <Input>, <textarea> → <Textarea>,
+// <select> → <NativeSelect>, au dessin
+// shadcn natif. Les classes de la charte deviennent des variantes : rien →
+// outline, primary → default, danger → destructive, text-button → link,
+// small → sm. Un bouton qui porte une autre classe (tuile photo, pastille,
+// outil du mood board…) garde son dessin : il passera sur la primitive qui
+// lui va (Toggle, DropdownMenuItem…). Les champs gardent leurs classes.
 //
 //   npx tsx scripts/shadcn-codemod.ts            réécrit les fichiers
 //   npx tsx scripts/shadcn-codemod.ts --check    liste les fichiers à passer (code 1)
 //
-// Rejouable : à relancer après une fusion qui ajoute des éléments natifs.
-// tests/shadcn-composants.test.ts refuse un <button>, <input> ou <textarea>
-// écrit à la main dans app/.
+// Rejouable après une fusion. tests/shadcn.test.ts refuse un bouton ou un
+// champ simple écrit à la main.
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -21,14 +23,19 @@ const TAGS: Record<string, { composant: string; module: string }> = {
   button: { composant: "Button", module: "~/components/ui/button" },
   input: { composant: "Input", module: "~/components/ui/input" },
   textarea: { composant: "Textarea", module: "~/components/ui/textarea" },
+  select: { composant: "NativeSelect", module: "~/components/ui/native-select" },
 };
 
-const VARIANTES: Record<string, string> = {
-  primary: 'variant="primary"',
+const VARIANTES: Record<string, string | null> = {
+  primary: null,
   danger: 'variant="destructive"',
+  destructive: 'variant="destructive"',
   "text-button": 'variant="link"',
+  "link-button": 'variant="link"',
 };
-const TAILLES: Record<string, string> = { small: 'size="sm"' };
+const TAILLES: Record<string, string> = { small: 'size="sm"', compact: 'size="sm"' };
+const SANS_EFFET = new Set(["button"]);
+const CHAMPS_TEXTE = new Set(["text", "email", "search", "tel", "number", "password", "url", "date", "time"]);
 
 export function fichiersApp(dir = RACINE): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -40,22 +47,42 @@ export function fichiersApp(dir = RACINE): string[] {
 
 type Remplacement = { debut: number; fin: number; texte: string };
 
-/** Classes d'un bouton → variante, taille et classes restantes. */
-function classesBouton(valeur: string): { attrs: string[]; reste: string } {
-  const attrs: string[] = [];
-  const reste: string[] = [];
-  let variante = false;
-  let taille = false;
-  for (const c of valeur.split(/\s+/).filter(Boolean)) {
-    if (!variante && VARIANTES[c]) {
-      attrs.push(VARIANTES[c]);
-      variante = true;
-    } else if (!taille && TAILLES[c]) {
-      attrs.push(TAILLES[c]);
-      taille = true;
-    } else reste.push(c);
+/** Classes d'un bouton → attributs shadcn, ou null si une classe n'est pas de la charte. */
+function attributsBouton(valeur: string): string[] | null {
+  const classes = valeur.split(/\s+/).filter(Boolean);
+  if (!classes.every((c) => c in VARIANTES || c in TAILLES || SANS_EFFET.has(c))) return null;
+  const variante = classes.find((c) => c in VARIANTES);
+  const taille = classes.find((c) => c in TAILLES);
+  return [variante ? VARIANTES[variante] : 'variant="outline"', taille ? TAILLES[taille] : null].filter(
+    (a): a is string => !!a,
+  );
+}
+
+/** Valeur d'un attribut texte : undefined si absent, false si calculé ou si l'élément a un spread. */
+function attribut(n: ts.JsxOpeningLikeElement, nom: string, sf: ts.SourceFile): string | undefined | false {
+  let valeur: string | undefined | false;
+  for (const a of n.attributes.properties) {
+    if (ts.isJsxSpreadAttribute(a)) return false;
+    if (a.name.getText(sf) !== nom) continue;
+    valeur = a.initializer && ts.isStringLiteral(a.initializer) ? a.initializer.text : false;
   }
-  return { attrs, reste: reste.join(" ") };
+  return valeur;
+}
+
+function attributsElement(nom: string, n: ts.JsxOpeningLikeElement, sf: ts.SourceFile): string[] | null {
+  // Boutons de la barre d'enregistrement Shopify (App Bridge) : natifs, lus
+  // par l'admin Shopify (attribut variant).
+  if (attribut(n, "variant", sf) !== undefined) return null;
+  // Choix, onglets et options (aria-pressed, aria-selected, role) : leur état
+  // choisi vient de la charte ; ils passeront sur Toggle, Tabs ou Command.
+  if (["aria-pressed", "aria-selected", "aria-current", "role"].some((a) => attribut(n, a, sf) !== undefined))
+    return null;
+  const classe = attribut(n, "className", sf);
+  if (classe === false) return null;
+  if (nom === "button") return attributsBouton(classe ?? "");
+  if (nom === "textarea" || nom === "select") return [];
+  const type = attribut(n, "type", sf);
+  return type === undefined || (type !== false && CHAMPS_TEXTE.has(type)) ? [] : null;
 }
 
 export function convertir(source: string, fichier = "x.tsx"): { texte: string; tags: Set<string> } {
@@ -63,22 +90,35 @@ export function convertir(source: string, fichier = "x.tsx"): { texte: string; t
   const remplacements: Remplacement[] = [];
   const tags = new Set<string>();
   const visiter = (n: ts.Node) => {
-    if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n) || ts.isJsxClosingElement(n)) {
-      const nom = n.tagName.getText(sf);
+    if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) {
+      const ouvrant = ts.isJsxElement(n) ? n.openingElement : n;
+      const nom = ouvrant.tagName.getText(sf);
       const cible = TAGS[nom];
-      if (cible) {
+      // Barre d'enregistrement Shopify (boutons natifs lus par l'admin) et
+      // menus <details> (leurs lignes passeront sur DropdownMenuItem) : on
+      // n'y touche pas.
+      const ancetreExclu = (() => {
+        for (let p: ts.Node | undefined = n.parent; p; p = p.parent)
+          if (ts.isJsxElement(p) && ["SaveBar", "details"].includes(p.openingElement.tagName.getText(sf))) return true;
+        return false;
+      })();
+      const attrs = cible && !ancetreExclu ? attributsElement(nom, ouvrant, sf) : null;
+      if (cible && attrs) {
         tags.add(nom);
-        remplacements.push({ debut: n.tagName.getStart(sf), fin: n.tagName.getEnd(), texte: cible.composant });
-        if (nom === "button" && !ts.isJsxClosingElement(n)) {
-          for (const a of n.attributes.properties) {
-            if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== "className") continue;
-            if (!a.initializer || !ts.isStringLiteral(a.initializer)) continue;
-            const { attrs, reste } = classesBouton(a.initializer.text);
-            if (!attrs.length) continue;
-            const texte = [...attrs, ...(reste ? [`className="${reste}"`] : [])].join(" ");
-            remplacements.push({ debut: a.getStart(sf), fin: a.getEnd(), texte });
-          }
-        }
+        remplacements.push({
+          debut: ouvrant.tagName.getStart(sf),
+          fin: ouvrant.tagName.getEnd(),
+          texte: [cible.composant, ...attrs].join(" "),
+        });
+        for (const a of nom === "button" ? ouvrant.attributes.properties : [])
+          if (ts.isJsxAttribute(a) && a.name.getText(sf) === "className")
+            remplacements.push({ debut: a.getFullStart(), fin: a.getEnd(), texte: "" });
+        if (ts.isJsxElement(n))
+          remplacements.push({
+            debut: n.closingElement.tagName.getStart(sf),
+            fin: n.closingElement.tagName.getEnd(),
+            texte: cible.composant,
+          });
       }
     }
     ts.forEachChild(n, visiter);
@@ -97,7 +137,6 @@ function ajouterImports(texte: string, tags: Set<string>): string {
     .filter((c) => !new RegExp(`import \\{[^}]*\\b${c.composant}\\b[^}]*\\} from "${c.module}"`).test(texte))
     .map((c) => `import { ${c.composant} } from "${c.module}";`);
   if (!lignes.length) return texte;
-  // Après le dernier import du début du fichier.
   const sf = ts.createSourceFile("x.tsx", texte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const imports = sf.statements.filter(ts.isImportDeclaration);
   const pos = imports.length ? imports[imports.length - 1].getEnd() : 0;

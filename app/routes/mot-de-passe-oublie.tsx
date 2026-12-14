@@ -82,7 +82,7 @@ export default function MotDePasseOublie() {
                 autoFocus
               />
             </label>
-            <Button variant="primary" disabled={busy}>
+            <Button disabled={busy}>
               {busy ? t("Envoi…") : t("Recevoir le lien")}
             </Button>
             <p className="auth-signup">

@@ -139,7 +139,7 @@ export function FinishChooserHost() {
               <small>{data?.vendor || t("Finition")}</small>
               {req.title}
             </h2>
-            <Button type="button" onClick={() => finish(null)}>
+            <Button variant="outline" type="button" onClick={() => finish(null)}>
               {t("Fermer")}
             </Button>
           </header>
@@ -185,7 +185,6 @@ export function FinishChooserHost() {
             </span>
             <Button
               type="button"
-              variant="primary"
               disabled={!variant || used}
               onClick={() => finish(value)}
             >

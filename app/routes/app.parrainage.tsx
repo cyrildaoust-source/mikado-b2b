@@ -38,8 +38,9 @@ import {
 } from "../components/referral/ReferralParts";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
@@ -188,11 +189,11 @@ function LinkForm({
   const name = (id: number | null) => architects.find((a) => a.id === id)?.name;
   return (
     <Form method="post" className="ref-link-form-body">
-      <Input type="hidden" name="intent" value="link" />
+      <input type="hidden" name="intent" value="link" />
       <div className="ref-link-row">
         <label>
           {t("Filleul")}
-          <select
+          <NativeSelect
             name="user"
             required
             value={user}
@@ -210,11 +211,11 @@ function LinkForm({
                 {a.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           {t("Parrain")}
-          <select
+          <NativeSelect
             name="referrer"
             value={referrer}
             disabled={!user}
@@ -228,9 +229,9 @@ function LinkForm({
                   {a.name}
                 </option>
               ))}
-          </select>
+          </NativeSelect>
         </label>
-        <Button disabled={busy || !user || unchanged}>{t("Enregistrer le parrain")}</Button>
+        <Button variant="outline" disabled={busy || !user || unchanged}>{t("Enregistrer le parrain")}</Button>
       </div>
       {current && (
         <p className="muted ref-link-now">
@@ -393,35 +394,32 @@ function AdminView({ data }: { data: AdminData }) {
                 </div>
                 <div className="ref-request-actions">
                   <Form method="post">
-                    <Input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="id" value={r.id} />
                     <Button
                       name="intent"
                       value="invite"
-                      variant="primary"
                       disabled={busy}
                     >
                       {t("Créer l'accès")}
                     </Button>
                   </Form>
                   <Form method="post">
-                    <Input type="hidden" name="id" value={r.id} />
-                    <Button
+                    <input type="hidden" name="id" value={r.id} />
+                    <Button variant="link"
                       name="intent"
                       value="dismiss"
-                      variant="link"
                       disabled={busy}
                     >
                       {t("Écarter et prévenir")}
                     </Button>
-                    <Input type="hidden" name="notify" value="1" />
+                    <input type="hidden" name="notify" value="1" />
                   </Form>
                   <Form method="post">
-                    <Input type="hidden" name="id" value={r.id} />
-                    <Input type="hidden" name="notify" value="0" />
-                    <Button
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="notify" value="0" />
+                    <Button variant="link"
                       name="intent"
                       value="dismiss"
-                      variant="link"
                       disabled={busy}
                     >
                       {t("Écarter sans message")}
@@ -463,7 +461,7 @@ function AdminView({ data }: { data: AdminData }) {
               e.preventDefault();
           }}
         >
-          <Input type="hidden" name="intent" value="statements" />
+          <input type="hidden" name="intent" value="statements" />
           <label>
             {t("Payé jusqu'au")}
             <Input
@@ -474,7 +472,7 @@ function AdminView({ data }: { data: AdminData }) {
               max={new Date().toISOString().slice(0, 10)}
             />
           </label>
-          <Button disabled={busy}>{t("Établir les relevés")}</Button>
+          <Button variant="outline" disabled={busy}>{t("Établir les relevés")}</Button>
         </Form>
       </section>
 

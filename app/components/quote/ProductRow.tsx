@@ -7,9 +7,6 @@ import { ProPrice } from "../ProPrice";
 import { LineMargin } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
-import { Input } from "~/components/ui/input";
-import { Button } from "~/components/ui/button";
-import { Textarea } from "~/components/ui/textarea";
 export function ProductRow({
   line: i,
   base,
@@ -53,7 +50,7 @@ export function ProductRow({
     >
       <div className="product-heading">
         {option && (
-          <Input
+          <input
             type="checkbox"
             aria-label={t("Inclure l’option {name} dans le total", { name: i.name })}
             checked={selected}
@@ -61,7 +58,7 @@ export function ProductRow({
           />
         )}
         {onSelect && (
-          <Input
+          <input
             type="radio"
             aria-label={t("Retenir {name}", { name: i.name })}
             checked={selected}
@@ -69,7 +66,7 @@ export function ProductRow({
           />
         )}
         {info ? (
-          <Button
+          <button
             type="button"
             className="product-thumb-button"
             onClick={info}
@@ -83,7 +80,7 @@ export function ProductRow({
                 ◇
               </span>
             )}
-          </Button>
+          </button>
         ) : safeImage(i.image) ? (
           <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
         ) : (
@@ -93,14 +90,14 @@ export function ProductRow({
         )}
         <div className="product-name">
           {info ? (
-            <Button
+            <button
               type="button"
               className="product-name-button"
               onClick={info}
               title={t("Voir la fiche du produit")}
             >
               {i.name}
-            </Button>
+            </button>
           ) : (
             <strong>{i.name}</strong>
           )}
@@ -232,7 +229,7 @@ export function ProductRow({
         )}
         {i.sourcePrice !== null && <LineMargin line={i} />}
       </div>
-      <Button
+      <button
         className="icon-button"
         aria-label={t("Retirer {name}", { name: i.name })}
         title={t("Retirer")}
@@ -240,19 +237,19 @@ export function ProductRow({
         type="button"
       >
         ×
-      </Button>
+      </button>
       <div className="product-details">
         {/* Produit du catalogue : sa fiche résumée. Ligne libre : sa description. */}
         {info ? (
-          <Button type="button" variant="link" className="product-info-open" onClick={info}>
+          <button type="button" className="text-button product-info-open" onClick={info}>
             {t("Voir la fiche")}
-          </Button>
+          </button>
         ) : fromCatalogue ? null : (
           <details>
             <summary>{t("Description")}</summary>
             <label>
               {t("Description")}
-              <Textarea
+              <textarea
                 aria-label={t("Description {name}", { name: i.name })}
                 value={i.detail}
                 maxLength={4000}

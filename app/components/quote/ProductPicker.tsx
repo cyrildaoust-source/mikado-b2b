@@ -112,7 +112,7 @@ export function ProductPicker({
             "price" in i ? (
               <li key={i.id}>
                 <label className="picker-item">
-                  <Input
+                  <input
                     type="checkbox"
                     checked={selected.some((x) => x.id === i.id)}
                     onChange={(e) =>
@@ -137,7 +137,7 @@ export function ProductPicker({
               </li>
             ) : (
               <li key={i.id || n}>
-                <Button
+                <button
                   type="button"
                   className="picker-item"
                   onClick={() => onSelect([i])}
@@ -160,21 +160,21 @@ export function ProductPicker({
                   <span className="picker-go" aria-hidden="true">
                     {t("Choisir")}
                   </span>
-                </Button>
+                </button>
               </li>
             ),
           )}
         </ul>
       )}
       {next && (
-        <Button
+        <button
           type="button"
-          variant="link" className="picker-more"
+          className="text-button picker-more"
           disabled={busy}
           onClick={() => void lookup(next)}
         >
           {t("Afficher plus")}
-        </Button>
+        </button>
       )}
       {isProducts && (
         <footer className="modal-actions">
@@ -184,7 +184,6 @@ export function ProductPicker({
               : t("Cochez les produits à ajouter")}
           </span>
           <Button
-            variant="primary"
             disabled={!selected.length || busy}
             onClick={() => onSelect(selected)}
           >

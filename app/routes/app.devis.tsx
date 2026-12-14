@@ -34,6 +34,7 @@ import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
@@ -229,9 +230,8 @@ export default function Quotes() {
           ) : (
             <>
               {tx("Devis « {v1} » mis à la corbeille.", { v1: gone.title || t("Sans titre") })}
-              <Button
+              <Button variant="link"
                 type="button"
-                variant="link"
                 onClick={() =>
                   restorer.submit(
                     { intent: "restore-trash", version: String(gone.version) },
@@ -255,7 +255,7 @@ export default function Quotes() {
             placeholder={t("Projet, client, n°, référence, marque")}
             defaultValue={search}
           />
-          <select
+          <NativeSelect
             name="status"
             aria-label={t("Statut du devis")}
             defaultValue={filter}
@@ -273,9 +273,9 @@ export default function Quotes() {
             <option value="ordered">{t("Commandes créées")}</option>
             <option value="archived">{t("Archives")}</option>
             <option value="deleted">{t("Corbeille")}</option>
-          </select>
+          </NativeSelect>
           {showOwner && architects.length > 0 && (
-            <select
+            <NativeSelect
               name="archi"
               aria-label={t("Architecte")}
               defaultValue={archi ?? ""}
@@ -287,10 +287,10 @@ export default function Quotes() {
                   {a.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           )}
           <noscript>
-            <Button>{t("Rechercher")}</Button>
+            <Button variant="outline">{t("Rechercher")}</Button>
           </noscript>
         </Form>
         {quotes.length ? (
@@ -460,7 +460,7 @@ function EmptyList({
         {t("Votre premier devis s’affichera ici.")}
       </p>
       <Form method="post">
-        <Button variant="primary">{t("Créer un devis")}</Button>
+        <Button>{t("Créer un devis")}</Button>
       </Form>
     </div>
   );

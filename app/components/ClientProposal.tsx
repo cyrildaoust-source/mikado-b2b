@@ -127,9 +127,9 @@ function Detail({ text }: { text: string }) {
       <p className="preline">
         {short && !all ? short : text.trim()}{" "}
         {short && (
-          <Button type="button" variant="link" className="cp-more" onClick={() => setAll((v) => !v)}>
+          <button type="button" className="text-button cp-more" onClick={() => setAll((v) => !v)}>
             {all ? t("Réduire") : t("Lire la suite")}
-          </Button>
+          </button>
         )}
       </p>
     </details>
@@ -146,7 +146,7 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
   const src = safeImage(l.image);
   if (!src) return null;
   return (
-    <Button
+    <button
       type="button"
       className="cp-photo-button"
       aria-label={t("Agrandir la photo : {name}", { name: l.name })}
@@ -157,7 +157,7 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
       }}
     >
       <img className="cp-photo" src={sized(src, 200)} alt="" loading="lazy" />
-    </Button>
+    </button>
   );
 }
 
@@ -189,9 +189,9 @@ function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }
           <figcaption>{zoom.name}</figcaption>
         </figure>
       )}
-      <Button type="button" className="cp-zoom-close" onClick={onClose}>
+      <button type="button" className="cp-zoom-close" onClick={onClose}>
         {t("Fermer")}
-      </Button>
+      </button>
     </dialog>
   );
 }
@@ -436,7 +436,7 @@ export function ClientProposal({
                 <a className="button sign-receipt" href={pdfHref} download>
                   {t("Télécharger votre exemplaire signé (PDF)")}
                 </a>
-                <Button type="button" variant="link" onClick={() => setShowSigned((v) => !v)}>
+                <Button variant="link" type="button" onClick={() => setShowSigned((v) => !v)}>
                   {showSigned ? t("Masquer le détail") : t("Voir le détail de la proposition")}
                 </Button>
               </p>
@@ -496,7 +496,7 @@ export function ClientProposal({
                             key={item.id}
                             className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
                           >
-                            <Input
+                            <input
                               type="radio"
                               name={`g-${g.id}`}
                               checked={item.id === g.selected}
@@ -548,7 +548,7 @@ export function ClientProposal({
                   )}
                   {opts.map((o) => (
                     <label key={o.id} className={`cp-line cp-option${o.selected ? " is-on" : ""}`}>
-                      <Input
+                      <input
                         type="checkbox"
                         checked={o.selected}
                         disabled={locked}
@@ -759,11 +759,11 @@ export function ClientProposal({
             </p>
           )}
           <Form method="post" className="cp-form" key={feedback?.at ?? "new"}>
-            <Input type="hidden" name="choices" value={JSON.stringify(choices)} />
+            <input type="hidden" name="choices" value={JSON.stringify(choices)} />
             <div className="cp-names">
               <label>
                 {t("Prénom")}
-                <Input
+                <input
                   name="firstName"
                   autoComplete="given-name"
                   required
@@ -775,7 +775,7 @@ export function ClientProposal({
               </label>
               <label>
                 {t("Nom")}
-                <Input
+                <input
                   name="lastName"
                   autoComplete="family-name"
                   required
@@ -791,14 +791,14 @@ export function ClientProposal({
                 {t("Un mot pour {from}", { from })}{" "}
                 <span className="field-optional">{t("facultatif")}</span>
               </span>
-              <Textarea name="message" rows={4} maxLength={2000} />
+              <textarea name="message" rows={4} maxLength={2000} />
             </label>
             {feedbackError && (
               <p role="alert" className="error">
                 {t(feedbackError)}
               </p>
             )}
-            <Button
+            <button
               name="intent"
               value="feedback"
               disabled={busy}
@@ -807,7 +807,7 @@ export function ClientProposal({
               {sending === "feedback"
                 ? t("Envoi des remarques…")
                 : t("Envoyer sans accepter")}
-            </Button>
+            </button>
           </Form>
         </details>
       )}
@@ -888,15 +888,15 @@ export function ClientProposal({
                   />
                 </Champ>
                 <div className="sign-row">
-                  <Button
-                    variant="primary" className="sign-button"
+                  <button
+                    className="primary sign-button"
                     name="intent"
                     value="code"
                     disabled={busy}
                     aria-busy={sending === "code" || undefined}
                   >
                     {sending === "code" ? t("Signature…") : t("Signer")}
-                  </Button>
+                  </button>
                   {error && !errorField && (
                     <p role="alert" className="error sign-message">
                       {t(error)}
@@ -907,7 +907,7 @@ export function ClientProposal({
                   <Button variant="link" name="intent" value="resend" formNoValidate disabled={busy}>
                     {sending === "resend" ? t("Envoi…") : t("Renvoyer un code")}
                   </Button>
-                  <Button type="button" variant="link" onClick={() => setEditing(true)}>
+                  <Button variant="link" type="button" onClick={() => setEditing(true)}>
                     {t("Modifier mes informations")}
                   </Button>
                 </p>
@@ -920,7 +920,7 @@ export function ClientProposal({
           </SignCard>
           {(!pending || editing) && (
           <Form method="post" className="cp-form" {...acceptCheck.props}>
-            <Input type="hidden" name="choices" value={JSON.stringify(choices)} />
+            <input type="hidden" name="choices" value={JSON.stringify(choices)} />
             <div className="cp-names">
               <Champ label={t("Prénom")} requis erreur={acceptCheck.erreurs.firstName}>
                 <Input
@@ -958,7 +958,7 @@ export function ClientProposal({
               <Textarea name="remark" rows={3} maxLength={2000} />
             </label>
             <label className="cp-agree">
-              <Input
+              <input
                 type="checkbox"
                 name="terms"
                 required
@@ -998,7 +998,7 @@ export function ClientProposal({
               </span>
             </label>
             <label className="cp-agree">
-              <Input
+              <input
                 type="checkbox"
                 name="firm"
                 required
@@ -1019,8 +1019,8 @@ export function ClientProposal({
             {/* Le bouton et son message sur une même ligne (14/12/2026) : ce
                 qui répond au clic s'affiche à côté du bouton. */}
             <div className="sign-row">
-              <Button
-                variant="primary" className="sign-button"
+              <button
+                className="primary sign-button"
                 name="intent"
                 value="accept"
                 disabled={busy || !terms || !firm}
@@ -1029,7 +1029,7 @@ export function ClientProposal({
                 {sending === "accept"
                   ? t("Envoi du code…")
                   : t("Signer pour {total}", { total: `${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}` })}
-              </Button>
+              </button>
               {error && !errorField ? (
                 <p role="alert" className="error sign-message">
                   {t(error)}

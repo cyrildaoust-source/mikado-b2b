@@ -282,7 +282,7 @@ export default function SharedQuote() {
           ) : (
             <Form method="post" className="relink">
               <p>{t("Pas reçu le nouveau lien ? Voyez les indésirables, ou demandez-le ici.")}</p>
-              <Button variant="primary" name="intent" value="relink" disabled={busy}>
+              <Button name="intent" value="relink" disabled={busy}>
                 {busy ? t("Envoi…") : d.from ? t("Demander le nouveau lien à {from}", { from: d.from }) : t("Demander le nouveau lien")}
               </Button>
             </Form>

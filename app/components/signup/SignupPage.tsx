@@ -20,7 +20,6 @@ import { ProfessionChoice } from "../practice/ProfessionChoice";
 import { useT } from "../../i18n/react";
 import { LangSwitch } from "../LangSwitch";
 import { Input } from "~/components/ui/input";
-import { Button } from "~/components/ui/button";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -276,7 +275,7 @@ export function SignupPage({
               </label>
               <div className="champ-case" data-erreur={errors.terms ? "" : undefined}>
                 <label className="signup-terms">
-                  <Input
+                  <input
                     type="checkbox"
                     name="terms"
                     required
@@ -307,9 +306,9 @@ export function SignupPage({
                   {t(general)}
                 </p>
               )}
-              <Button variant="primary" className="signup-submit" disabled={busy}>
+              <button className="primary signup-submit" disabled={busy}>
                 {busy ? t("Vérification…") : t("Créer mon accès")}
-              </Button>
+              </button>
               <p className="auth-signup">
                 {tx("Déjà un accès ? {lien}", { lien: <a href="/connexion">{t("Se connecter")}</a> })}
               </p>

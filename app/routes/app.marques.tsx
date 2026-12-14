@@ -30,6 +30,7 @@ import { closest, matches } from "../domain/search-fold";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = () => [{ title: pageTitle("Marques") }];
 
@@ -190,7 +191,7 @@ export default function Brands() {
             <>
               {" "}
               Vouliez-vous dire{" "}
-              <Button type="button" variant="link" onClick={() => setQ(suggestion)}>
+              <Button variant="link" type="button" onClick={() => setQ(suggestion)}>
                 {suggestion}
               </Button>{" "}
               ?
@@ -242,7 +243,7 @@ function BrandRequestForm({ initial }: { initial: string }) {
         className="brand-request-form"
         onSubmit={() => setTimeout(() => setBrand(""), 0)}
       >
-        <Input type="hidden" name="intent" value="request-brand" />
+        <input type="hidden" name="intent" value="request-brand" />
         <label>
           Marque
           <Input
@@ -259,7 +260,7 @@ function BrandRequestForm({ initial }: { initial: string }) {
           Pour quel produit ou quel projet ? (facultatif)
           <Input name="note" maxLength={300} autoComplete="off" />
         </label>
-        <Button variant="primary" disabled={f.state !== "idle"}>
+        <Button disabled={f.state !== "idle"}>
           Demander cette marque
         </Button>
       </f.Form>
@@ -485,9 +486,9 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
   return (
     <div className="brand-admin">
       <toggle.Form method="post" className="brand-form">
-        <Input type="hidden" name="vendor" value={b.vendor} />
+        <input type="hidden" name="vendor" value={b.vendor} />
         <label className="switch">
-          <Input
+          <input
             type="checkbox"
             role="switch"
             name="visible"
@@ -498,9 +499,9 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           <span>{on ? "Visible" : "Masquée"}</span>
         </label>
       </toggle.Form>
-      <Button type="button" className="brand-edit-open" onClick={() => setOpen(true)}>
+      <button type="button" className="brand-edit-open" onClick={() => setOpen(true)}>
         Modifier
-      </Button>
+      </button>
       {open && (
       <Modal title={b.vendor} onClose={() => setOpen(false)} wide>
         <section className="brand-logo-edit" aria-label="Logo">
@@ -509,10 +510,10 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           </div>
           <div className="brand-logo-side">
             <logo.Form method="post" encType="multipart/form-data" className="brand-logo-actions">
-              <Input type="hidden" name="vendor" value={b.vendor} />
+              <input type="hidden" name="vendor" value={b.vendor} />
               <label className={`button brand-logo-pick${logoBusy ? " is-busy" : ""}`}>
                 {logoBusy ? "Envoi…" : b.logo ? "Remplacer le logo" : "Choisir un logo"}
-                <Input
+                <input
                   type="file"
                   name="logo"
                   className="visually-hidden"
@@ -528,11 +529,10 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
                 />
               </label>
               {b.logo && (
-                <Button
+                <Button variant="link"
                   type="submit"
                   name="intent"
                   value="logo-remove"
-                  variant="link"
                   disabled={logoBusy}
                 >
                   Retirer le logo
@@ -547,8 +547,8 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           </div>
         </section>
         <edit.Form method="post" className="brand-edit-form">
-          <Input type="hidden" name="vendor" value={b.vendor} />
-          <Input type="hidden" name="intent" value="edit" />
+          <input type="hidden" name="vendor" value={b.vendor} />
+          <input type="hidden" name="intent" value="edit" />
           <label>
             Délai habituel
             <Input name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3-4 semaines" maxLength={60} />
@@ -578,9 +578,9 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
               </div>
             ))}
             {rows < 12 && (
-              <Button type="button" className="brand-add" onClick={() => setRows(rows + 1)}>
+              <button type="button" className="brand-add" onClick={() => setRows(rows + 1)}>
                 Ajouter un catalogue
-              </Button>
+              </button>
             )}
           </fieldset>
           <fieldset>
@@ -593,13 +593,13 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
               aria-label="Lien de la bibliothèque 3D"
             />
             <div className="brand-edit-pair">
-              <select name="library3dAccess" defaultValue={e.library3dAccess} aria-label="Accès">
+              <NativeSelect name="library3dAccess" defaultValue={e.library3dAccess} aria-label="Accès">
                 {Object.entries(ACCESS_LABEL).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <Input
                 name="library3dFormats"
                 defaultValue={e.library3dFormats}
@@ -624,7 +624,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             relevés de l'importateur.
           </p>
           <div className="brand-edit-actions">
-            <Button type="submit" variant="primary" disabled={edit.state !== "idle"}>
+            <Button type="submit" disabled={edit.state !== "idle"}>
               {edit.state !== "idle" ? "Enregistrement…" : "Enregistrer"}
             </Button>
             <span role="status" className={editResult && "error" in editResult ? "error" : "muted"}>

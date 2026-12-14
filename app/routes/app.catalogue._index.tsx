@@ -496,8 +496,8 @@ export default function Catalogue() {
       </nav>
       {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
       <Form method="get" className="catalogue-filters">
-        {pieces && <Input type="hidden" name="rayon" value="pieces" />}
-        {univers && <Input type="hidden" name="univers" value={univers} />}
+        {pieces && <input type="hidden" name="rayon" value="pieces" />}
+        {univers && <input type="hidden" name="univers" value={univers} />}
         <Input
           name="q"
           type="search"
@@ -550,12 +550,12 @@ export default function Catalogue() {
             onChange={(form) => apply(form)}
           />
         )}
-        {filters.model && <Input type="hidden" name="modele" value={filters.model} />}
+        {filters.model && <input type="hidden" name="modele" value={filters.model} />}
         {/* En stock : une case qui vaut pour tout le catalogue, le mobilier et
             les objets (Cyril, 11/12/2026). */}
         {!pieces && (
           <label className="catalogue-instock-toggle">
-            <Input
+            <input
               type="checkbox"
               name="stock"
               value="1"
@@ -638,7 +638,7 @@ export default function Catalogue() {
               }}
             >
               {openQuote && !p.group && (
-                <Button
+                <button
                   type="button"
                   // Le « + » devient une coche le temps du bandeau « Ajouté »
                   // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
@@ -654,7 +654,7 @@ export default function Catalogue() {
                   <svg aria-hidden="true" className="catalogue-add-coche" viewBox="0 0 20 20">
                     <path d="M5.5 10.5l3 3 6-7" />
                   </svg>
-                </Button>
+                </button>
               )}
               <Link
                 to={
@@ -816,7 +816,7 @@ export default function Catalogue() {
             </summary>
             <div>
               {openQuote && (
-                <Button type="button" className="active" aria-pressed="true" onClick={(e) => {
+                <button type="button" className="active" aria-pressed="true" onClick={(e) => {
                   e.currentTarget.closest("details")!.open = false;
                 }}>
                   <span>
@@ -833,10 +833,10 @@ export default function Catalogue() {
                         .join(" · ")}
                     </small>
                   </span>
-                </Button>
+                </button>
               )}
               {otherQuotes.map((q) => (
-                <Button
+                <button
                   key={q.id}
                   type="button"
                   onClick={(e) => {
@@ -849,10 +849,10 @@ export default function Catalogue() {
                     {/* Le numéro distingue deux devis du même nom. */}
                     <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
                   </span>
-                </Button>
+                </button>
               ))}
               {openQuote && (
-                <Button
+                <button
                   type="button"
                   className="dock-pick-leave"
                   onClick={(e) => {
@@ -861,7 +861,7 @@ export default function Catalogue() {
                   }}
                 >
                   {tt("Ne plus ajouter à ce devis")}
-                </Button>
+                </button>
               )}
             </div>
           </details>
@@ -873,7 +873,7 @@ export default function Catalogue() {
               </summary>
               <div>
                 {openQuote.sections.map((section) => (
-                  <Button
+                  <button
                     key={section.id}
                     type="button"
                     aria-pressed={section.id === room.id}
@@ -891,7 +891,7 @@ export default function Catalogue() {
                           : tt("Vide")}
                       </small>
                     </span>
-                  </Button>
+                  </button>
                 ))}
               </div>
             </details>
@@ -916,7 +916,7 @@ export default function Catalogue() {
                   >
                     {tx("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" })}
                   </span>
-                  <Button type="button" variant="link" onClick={undo}>
+                  <Button variant="link" type="button" onClick={undo}>
                     {tt("Annuler")}
                   </Button>
                 </>
@@ -951,7 +951,7 @@ export default function Catalogue() {
       )}
       {cursor && (
         <div className="catalogue-more" ref={sentinel}>
-          <Button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
+          <Button variant="outline" type="button" onClick={loadMore} disabled={more.state !== "idle"}>
             {more.state !== "idle" ? tt("Chargement…") : tt("Afficher plus de produits")}
           </Button>
         </div>

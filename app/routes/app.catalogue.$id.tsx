@@ -62,6 +62,7 @@ import { stockFor } from "../domain/sample-stock";
 import { useT } from "../i18n/react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -346,9 +347,8 @@ export default function Product() {
     ],
   });
   const undo = result && "line" in result && result.line && (
-    <Button
+    <Button variant="link"
       type="button"
-      variant="link"
       disabled={busy}
       onClick={() => {
         setHere("");
@@ -402,7 +402,7 @@ export default function Product() {
         <section className="product-gallery" aria-label={tt("Photos")}>
           <div className="product-photo">
             {photo ? (
-              <Button
+              <button
                 type="button"
                 className="product-photo-open"
                 onClick={() => setViewer(true)}
@@ -431,7 +431,7 @@ export default function Product() {
                   </svg>
                   {tt("Agrandir")}
                 </span>
-              </Button>
+              </button>
             ) : (
               <span className="catalogue-nophoto">
                 {product.vendor}
@@ -442,7 +442,7 @@ export default function Product() {
           {images.length > 1 && (
             <div className="product-thumbs">
               {images.map((img, i) => (
-                <Button
+                <button
                   key={img.url}
                   type="button"
                   className={photo?.url === img.url ? "active" : ""}
@@ -451,7 +451,7 @@ export default function Product() {
                   aria-label={tt("Photo {v1}", { v1: i + 1 })}
                 >
                   <img src={sized(img.url, 160)} alt="" loading="lazy" />
-                </Button>
+                </button>
               ))}
             </div>
           )}
@@ -539,14 +539,14 @@ export default function Product() {
               className="product-add"
               onSubmit={() => setHere("")}
             >
-              <Input type="hidden" name="variant" value={variant?.id} />
-              <Input type="hidden" name="quote" value={chosen.quote} />
-              <Input type="hidden" name="placement" value={chosen.placement} />
+              <input type="hidden" name="variant" value={variant?.id} />
+              <input type="hidden" name="quote" value={chosen.quote} />
+              <input type="hidden" name="placement" value={chosen.placement} />
               {/* Deux choix (audit architecte du 12/12/2026) : d'abord le
                   devis, puis l'emplacement dans ce devis s'il y en a plusieurs. */}
               <label>
                 {tt("Ajouter à")}
-                <select
+                <NativeSelect
                   value={chosen.quote}
                   onChange={(e) => {
                     setQuoteId(e.target.value);
@@ -564,12 +564,12 @@ export default function Product() {
                           : t.label}
                       </option>
                     ))}
-                </select>
+                </NativeSelect>
               </label>
               {all.filter((t) => t.quote === chosen.quote).length > 1 && (
                 <label>
                   {tt("Emplacement")}
-                  <select
+                  <NativeSelect
                     value={key(chosen)}
                     onChange={(e) => {
                       const [q, pl] = e.target.value.split("|");
@@ -599,12 +599,12 @@ export default function Product() {
                           ))}
                         </optgroup>
                       ))}
-                  </select>
+                  </NativeSelect>
                 </label>
               )}
               <div className="product-add-row">
                 <div className="stepper" role="group" aria-label={tt("Quantité")}>
-                  <Button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     aria-label={tt("Moins")}
                     onClick={() => setQty(Math.max(1, qty - 1))}
@@ -629,7 +629,7 @@ export default function Product() {
                     }
                     required
                   />
-                  <Button
+                  <Button variant="ghost" size="icon"
                     type="button"
                     aria-label={tt("Plus")}
                     onClick={() => setQty(Math.min(10000, qty + 1))}
@@ -637,7 +637,7 @@ export default function Product() {
                     +
                   </Button>
                 </div>
-                <Button variant="primary" disabled={busy || !variant}>
+                <Button disabled={busy || !variant}>
                   {chosen.button}
                 </Button>
               </div>
@@ -677,15 +677,15 @@ export default function Product() {
                 )}
               </div>
               <div className="stepper" role="group" aria-label={tt("Quantité")}>
-                <Button type="button" aria-label={tt("Moins")} onClick={() => setQty(Math.max(1, qty - 1))}>
+                <Button variant="ghost" size="icon" type="button" aria-label={tt("Moins")} onClick={() => setQty(Math.max(1, qty - 1))}>
                   −
                 </Button>
                 <output aria-live="polite">{qty}</output>
-                <Button type="button" aria-label={tt("Plus")} onClick={() => setQty(Math.min(10000, qty + 1))}>
+                <Button variant="ghost" size="icon" type="button" aria-label={tt("Plus")} onClick={() => setQty(Math.min(10000, qty + 1))}>
                   +
                 </Button>
               </div>
-              <Button variant="primary" form="product-add" disabled={busy}>
+              <Button form="product-add" disabled={busy}>
                 {tt("Ajouter")}
               </Button>
             </div>
@@ -735,9 +735,8 @@ export default function Product() {
               <section key={section.id}>
                 <div className="quote-panel-room">
                   <h3>{section.title}</h3>
-                  <Button
+                  <Button variant="link"
                     type="button"
-                    variant="link"
                     disabled={busy || !variant}
                     aria-label={tt("Ajouter ici, dans {title}", { title: section.title })}
                     onClick={() =>
@@ -786,9 +785,8 @@ export default function Product() {
                         )}
                       </span>
                       <span className="quote-panel-actions">
-                        <Button
+                        <Button variant="link"
                           type="button"
-                          variant="link"
                           disabled={busy || !variant}
                           aria-label={tt("Ajouter en alternative à {name}", { name: g.name })}
                           onClick={() =>
@@ -800,9 +798,8 @@ export default function Product() {
                         >
                           {tt("+ alternative")}
                         </Button>
-                        <Button
+                        <Button variant="link"
                           type="button"
-                          variant="link"
                           disabled={busy || !variant}
                           aria-label={tt("Ajouter en option de {name}", { name: g.name })}
                           onClick={() =>
@@ -831,7 +828,7 @@ export default function Product() {
               <Form method="post">
                 {/* Même libellé que dans la barre du catalogue : l'action
                     détache le devis, elle ne replie pas seulement le volet. */}
-                <Button name="intent" value="close" variant="link">
+                <Button variant="link" name="intent" value="close">
                   {tt("Ne plus ajouter à ce devis")}
                 </Button>
               </Form>
@@ -874,18 +871,16 @@ function SelectionToggle({
       {inside ? (
         <>
           {tx("Dans votre sélection · {lien} ·", { lien: <Link to="/app/selection">{t("Voir ma sélection")}</Link> })}{" "}
-          <Button
+          <Button variant="link"
             type="button"
-            variant="link"
             onClick={() => removePicked(picked.variantId)}
           >
             {t("Retirer")}
           </Button>
         </>
       ) : (
-        <Button
+        <Button variant="link"
           type="button"
-          variant="link"
           onClick={() =>
             setError(
               addPicked({ ...picked, addedAt: new Date().toISOString() })
@@ -989,7 +984,6 @@ export function ErrorBoundary() {
         <div className="error-actions">
           <Button
             type="button"
-            variant="primary" className="button"
             onClick={() => history.back()}
           >
             {t("Revenir à la recherche")}

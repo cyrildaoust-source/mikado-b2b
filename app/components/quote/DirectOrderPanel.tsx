@@ -61,15 +61,15 @@ export function DirectOrderPanel({
       </div>
       {!open && (
         <div className="direct-order-actions">
-          <Button type="button" disabled={disabled} onClick={() => setOpen(true)}>
+          <Button variant="outline" type="button" disabled={disabled} onClick={() => setOpen(true)}>
             {t("Commander")}
           </Button>
         </div>
       )}
       {open && (
         <f.Form method="post" className="direct-order-form" {...check.props}>
-          <Input type="hidden" name="version" value={version} />
-          <Input type="hidden" name="seal" value={p.seal} />
+          <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="seal" value={p.seal} />
           <p className="muted direct-order-lead">
             {tx("Mikado Pro reçoit la R{publishedNumber} et vous la facture au prix pro. Le lien client est retiré.", { publishedNumber: p.publishedNumber })}
           </p>
@@ -162,7 +162,7 @@ export function DirectOrderPanel({
             />
           </label>
           <label className="decision-confirm">
-            <Input
+            <input
               type="checkbox"
               name="terms"
               required
@@ -177,7 +177,7 @@ export function DirectOrderPanel({
           </label>
           {check.erreurs.terms && <p className="champ-erreur">{check.erreurs.terms}</p>}
           <label className="decision-confirm">
-            <Input
+            <input
               type="checkbox"
               name="firm"
               required
@@ -190,12 +190,11 @@ export function DirectOrderPanel({
           </label>
           {check.erreurs.firm && <p className="champ-erreur">{check.erreurs.firm}</p>}
           <div className="decision-actions">
-            <Button variant="primary" name="intent" value="order-direct" disabled={busy}>
+            <Button name="intent" value="order-direct" disabled={busy}>
               {busy ? t("Envoi…") : t("Confirmer la commande")}
             </Button>
-            <Button
+            <Button variant="link"
               type="button"
-              variant="link"
               disabled={busy}
               onClick={() => setOpen(false)}
             >

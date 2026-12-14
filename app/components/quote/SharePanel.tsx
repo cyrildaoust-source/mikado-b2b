@@ -99,7 +99,7 @@ export function SharePanel({
       {missing.length > 0 && (
         <p className="notice">
           {tx("Accord de principe seulement : précisez {v1}. {v2}", { v1: liste(missing), v2: onComplete && (
-            <Button type="button" variant="link" onClick={onComplete}>
+            <Button variant="link" type="button" onClick={onComplete}>
               {t("Compléter")}
             </Button>
           ) })}
@@ -130,15 +130,15 @@ export function SharePanel({
             onFocus={(e) => e.currentTarget.select()}
             onCopy={noteCopied}
           />
-          <Button type="button" variant="primary" onClick={copy}>
+          <Button type="button" onClick={copy}>
             {copied ? t("Copié") : t("Copier le lien")}
           </Button>
         </div>
       )}
       {url && !mail.data?.sentTo && (
         <mail.Form method="post" className="share-mail">
-          <Input type="hidden" name="version" value={version} />
-          <Input type="hidden" name="url" value={url} />
+          <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="url" value={url} />
           <label>
             {t("Message pour votre client (facultatif)")}
             <Textarea
@@ -152,7 +152,6 @@ export function SharePanel({
           <Button
             name="intent"
             value="share-email"
-            variant="primary"
             disabled={disabled || mail.state !== "idle" || !clientEmail}
             aria-busy={mail.state !== "idle" || undefined}
           >
@@ -194,8 +193,8 @@ export function SharePanel({
       )}
       {confirming && live ? (
         <f.Form method="post" className="share-confirm" role="group" aria-label={t("Remplacer le lien")}>
-          <Input type="hidden" name="version" value={version} />
-          <Input type="hidden" name="replace" value="1" />
+          <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="replace" value="1" />
           <p className="notice">
             {tx("{v1}Le remplacer le ferme : envoyez ensuite le nouveau.", { v1: share.views
               ? t("Votre client a déjà ouvert ce lien {views} fois. ", { views: share.views })
@@ -209,15 +208,13 @@ export function SharePanel({
             <Button
               name="intent"
               value="share"
-              variant="primary"
               disabled={disabled || busy}
               aria-busy={pending === "share" || undefined}
             >
               {pending === "share" ? t("Remplacement du lien…") : t("Confirmer le remplacement")}
             </Button>
-            <Button
+            <Button variant="link"
               type="button"
-              variant="link"
               disabled={busy}
               onClick={() => setConfirming(false)}
             >
@@ -227,9 +224,9 @@ export function SharePanel({
         </f.Form>
       ) : (
         <f.Form method="post" className="share-actions">
-          <Input type="hidden" name="version" value={version} />
+          <input type="hidden" name="version" value={version} />
           {live ? (
-            <Button
+            <Button variant="outline"
               type="button"
               disabled={disabled || busy}
               onClick={() => setConfirming(true)}
@@ -242,16 +239,14 @@ export function SharePanel({
               value="share"
               disabled={disabled || busy}
               aria-busy={pending === "share" || undefined}
-              variant="primary"
             >
               {pending === "share" ? t("Création du lien…") : t("Créer le lien")}
             </Button>
           )}
           {live && (
-            <Button
+            <Button variant="link"
               name="intent"
               value="unshare"
-              variant="link"
               disabled={disabled || busy}
               aria-busy={pending === "unshare" || undefined}
             >

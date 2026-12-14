@@ -1,16 +1,14 @@
 import { useRef, type ReactNode } from "react";
-import { Dialog as DialogPrimitive } from "radix-ui";
-import { Dialog, DialogContent } from "~/components/ui/dialog";
-import { Button } from "~/components/ui/button";
-import { useT } from "../../i18n/react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/components/ui/dialog";
+import { cn } from "~/lib/utils";
 
 const PREMIER_CHAMP =
   'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(:disabled), textarea:not(:disabled)';
 
 /**
- * Fenêtre de l'outil, sur le Dialog shadcn/Radix. Elle s'ouvre au montage et
- * se ferme par « Fermer », Échap ou un clic sur le voile : le parent la
- * retire alors (onClose).
+ * Fenêtre de l'outil : le Dialog shadcn tel quel. Elle s'ouvre au montage et
+ * se ferme par la croix, Échap ou un clic sur le voile : le parent la retire
+ * alors (onClose).
  */
 export function Modal({
   title,
@@ -26,16 +24,19 @@ export function Modal({
   /** Classe en plus sur la fenêtre, pour une mise en page propre. */
   className?: string;
 }) {
-  const { t } = useT();
   const opener = useRef<HTMLElement | null>(null);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className={[wide ? "wide-dialog" : "", className].filter(Boolean).join(" ")}
+        className={cn(
+          "max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain",
+          wide && "sm:max-w-5xl",
+          className,
+        )}
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
-          // Le focus va au premier champ à remplir, pas au bouton « Fermer ».
-          // Sur écran tactile on le laisse : le clavier masquerait la fenêtre.
+          // Le focus va au premier champ à remplir, pas à la croix. Sur écran
+          // tactile on le laisse : le clavier masquerait la fenêtre.
           event.preventDefault();
           if (document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
           const dialog = event.currentTarget as HTMLElement;
@@ -54,16 +55,9 @@ export function Modal({
           (menu?.querySelector<HTMLElement>("summary") ?? ouvreur).focus({ preventScroll: true });
         }}
       >
-        <header className="modal-head">
-          <DialogPrimitive.Title asChild>
-            <h2>{title}</h2>
-          </DialogPrimitive.Title>
-          <DialogPrimitive.Close asChild>
-            <Button type="button">
-              {t("Fermer")}
-            </Button>
-          </DialogPrimitive.Close>
-        </header>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
         {children}
       </DialogContent>
     </Dialog>

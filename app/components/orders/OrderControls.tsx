@@ -44,10 +44,10 @@ function ReceivedInput({ quoteId, vendor, line }: { quoteId: number; vendor: str
   const f = useFetcher<{ ok?: string; error?: string }>();
   return (
     <f.Form method="post" action="/app/suivi" className="orders-received">
-      <Input type="hidden" name="quote" value={quoteId} />
-      <Input type="hidden" name="vendor" value={vendor} />
-      <Input type="hidden" name="step" value="received" />
-      <Input type="hidden" name="line" value={line.key} />
+      <input type="hidden" name="quote" value={quoteId} />
+      <input type="hidden" name="vendor" value={vendor} />
+      <input type="hidden" name="step" value="received" />
+      <input type="hidden" name="line" value={line.key} />
       <span aria-hidden="true">Reçu</span>
       <Input
         type="number"
@@ -134,9 +134,9 @@ function ScheduleForm({
   const iso = (v: string | null) => (v ? v.slice(0, 10) : "");
   return (
     <f.Form method="post" action="/app/suivi" className="orders-schedule-form">
-      <Input type="hidden" name="quote" value={quoteId} />
-      <Input type="hidden" name="vendor" value={brand.vendor} />
-      <Input type="hidden" name="step" value="schedule" />
+      <input type="hidden" name="quote" value={quoteId} />
+      <input type="hidden" name="vendor" value={brand.vendor} />
+      <input type="hidden" name="step" value="schedule" />
       <div className="orders-dates">
         <label>
           Arrivée annoncée
@@ -156,8 +156,8 @@ function ScheduleForm({
         </label>
       )}
       <div className="orders-row">
-        <Button>Enregistrer le délai</Button>
-        <Button type="button" variant="link" onClick={onCancel}>
+        <Button variant="outline">Enregistrer le délai</Button>
+        <Button variant="link" type="button" onClick={onCancel}>
           Annuler la commande
         </Button>
       </div>
@@ -178,8 +178,8 @@ export function BrandControls({
   const step = brandStep(b);
   const hidden = (
     <>
-      <Input type="hidden" name="quote" value={quoteId} />
-      <Input type="hidden" name="vendor" value={b.vendor} />
+      <input type="hidden" name="quote" value={quoteId} />
+      <input type="hidden" name="vendor" value={b.vendor} />
     </>
   );
   const undo = () =>
@@ -192,26 +192,26 @@ export function BrandControls({
       {step === "todo" && (
         <f.Form method="post" action="/app/suivi" className="orders-order-form">
           {hidden}
-          <Input type="hidden" name="step" value="ordered" />
-          <Input type="hidden" name="done" value="1" />
+          <input type="hidden" name="step" value="ordered" />
+          <input type="hidden" name="done" value="1" />
           <label>
             Référence chez la marque
             <Input name="reference" placeholder="Facultatif, ex. PO-1234" maxLength={120} />
           </label>
-          <Button variant="primary">Commandé</Button>
+          <Button>Commandé</Button>
         </f.Form>
       )}
       {step === "ordered" && (
         <>
           <f.Form method="post" action="/app/suivi" className="orders-row">
             {hidden}
-            <Input type="hidden" name="step" value="arrived" />
-            <Input type="hidden" name="done" value="1" />
+            <input type="hidden" name="step" value="arrived" />
+            <input type="hidden" name="done" value="1" />
             <span className="orders-state">
               Commandé le {orderDay(b.orderedAt!)}
               {b.reference && <small>réf. {b.reference}</small>}
             </span>
-            <Button variant="primary">Arrivé chez Mikado</Button>
+            <Button>Arrivé chez Mikado</Button>
           </f.Form>
           <ScheduleForm quoteId={quoteId} brand={b} onCancel={undo} />
         </>
@@ -222,7 +222,7 @@ export function BrandControls({
             Arrivé le {orderDay(b.arrivedAt!)}
             {b.reference && <small>réf. {b.reference}</small>}
           </span>
-          <Button type="button" variant="link" onClick={undo}>
+          <Button variant="link" type="button" onClick={undo}>
             Annuler l’arrivée
           </Button>
         </div>
@@ -250,9 +250,9 @@ export function DeliveredControl({
     : saved;
   return (
     <f.Form method="post" action="/app/suivi" className="orders-controls orders-deliver-form">
-      <Input type="hidden" name="quote" value={quoteId} />
-      <Input type="hidden" name="step" value="delivered" />
-      <Input type="hidden" name="done" value={deliveredAt ? "0" : "1"} />
+      <input type="hidden" name="quote" value={quoteId} />
+      <input type="hidden" name="step" value="delivered" />
+      <input type="hidden" name="done" value={deliveredAt ? "0" : "1"} />
       {deliveredAt ? (
         <div className="orders-row">
           <span className="orders-state is-done">Livré le {orderDay(deliveredAt)}</span>
@@ -268,12 +268,12 @@ export function DeliveredControl({
             <Input name="reason" required minLength={5} maxLength={300} placeholder="Ex. livraison en deux fois, accord du client" />
           </label>
           <div className="orders-row is-end">
-            <Button variant="primary">Livré au client malgré tout</Button>
+            <Button>Livré au client malgré tout</Button>
           </div>
         </>
       ) : (
         <div className="orders-row is-end">
-          <Button variant="primary">Livré au client</Button>
+          <Button>Livré au client</Button>
         </div>
       )}
       {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}

@@ -12,6 +12,7 @@ import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -241,13 +242,13 @@ export function CatalogueBrowser({
         <h2>{tt("Catalogue")}</h2>
         <small>{tt("Glissez ou utilisez +")}</small>
         <PriceViewMenu className="pane-price-view" />
-        <Button
+        <button
           type="button"
-          variant="link" className="pane-close"
+          className="text-button pane-close"
           onClick={onClose}
         >
           {tt("Fermer")}
-        </Button>
+        </button>
       </header>
       {(alternative?.mode === "room" || (!alternative && onTarget && savedRooms.length > 1)) && (
         <div className="alternative-banner room-banner" role="status">
@@ -257,7 +258,7 @@ export function CatalogueBrowser({
             {onTarget && roomList.length > 1 ? (
               <label className="room-switch">
                 {tt("Ajouter dans")}
-                <select
+                <NativeSelect
                   value={alternative?.section || roomList.at(-1)!.id}
                   onChange={(e) => {
                     const r = roomList.find((x) => x.id === e.target.value);
@@ -278,7 +279,7 @@ export function CatalogueBrowser({
                       {r.title || tt("Produits")}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
             ) : (
               <>
@@ -288,7 +289,7 @@ export function CatalogueBrowser({
             <small>{tt("+ ou glisser")}</small>
           </p>
           {alternative && (
-            <Button type="button" variant="link" onClick={onCancelAlternative}>
+            <Button variant="link" type="button" onClick={onCancelAlternative}>
               {tt("Terminé")}
             </Button>
           )}
@@ -299,7 +300,7 @@ export function CatalogueBrowser({
           <p>
             {tx("Lot {gras}{el}", { gras: <strong>{lot.name}</strong>, el: <small>{tt("Ajoutez les produits du lot avec +.")}</small> })}
           </p>
-          <Button type="button" variant="link" onClick={onCancelAlternative}>
+          <Button variant="link" type="button" onClick={onCancelAlternative}>
             {tt("Terminé")}
           </Button>
         </div>
@@ -313,7 +314,7 @@ export function CatalogueBrowser({
           <p>
             <span className="pair-head">
               {pair.mode === "option" ? tt("Option pour") : tt("Alternative à")}
-              <Button type="button" variant="link" onClick={onCancelAlternative}>
+              <Button variant="link" type="button" onClick={onCancelAlternative}>
                 {tt("Annuler")}
               </Button>
             </span>
@@ -325,9 +326,8 @@ export function CatalogueBrowser({
                   en rotin (Cyril, 08/12/2026). La fenêtre des finitions grise
                   celles déjà au devis. */}
               {pair.product && pair.product.variants > 1 && (
-                <Button
+                <Button variant="link"
                   type="button"
-                  variant="link"
                   title={tt("{v1} · {variants} finitions", { v1: tidy(pair.product.title), variants: pair.product.variants })}
                   onClick={() => {
                     const base = pair.product!;
@@ -351,9 +351,8 @@ export function CatalogueBrowser({
               )}
               {family &&
                 (types.length === 1 && types[0] === family ? (
-                  <Button
+                  <Button variant="link"
                     type="button"
-                    variant="link"
                     onClick={() => {
                       form.current?.reset();
                       setQuery(new URLSearchParams());
@@ -362,9 +361,8 @@ export function CatalogueBrowser({
                     {tt("Tout le catalogue")}
                   </Button>
                 ) : (
-                  <Button
+                  <Button variant="link"
                     type="button"
-                    variant="link"
                     onClick={() => {
                       // Les autres filtres (marque, recherche) restent.
                       clearTimeout(timer.current);
@@ -436,7 +434,7 @@ export function CatalogueBrowser({
           />
         )}
         {filtered && (
-          <Button type="button" variant="link" onClick={clear}>
+          <Button variant="link" type="button" onClick={clear}>
             {tt("Tout effacer")}
           </Button>
         )}
@@ -499,7 +497,7 @@ export function CatalogueBrowser({
                   {already ? (
                     <span className="catalogue-taken">{tt("Déjà proposé")}</span>
                   ) : (
-                    <Button
+                    <button
                       type="button"
                       className={`catalogue-add${pair ? " as-alternative" : ""}`}
                       aria-label={
@@ -534,7 +532,7 @@ export function CatalogueBrowser({
                             : tt("Alternative")}
                         </span>
                       )}
-                    </Button>
+                    </button>
                   )}
                   <div className="catalogue-card">
                     <div
@@ -561,14 +559,14 @@ export function CatalogueBrowser({
                       {/* Le nom ouvre un aperçu par-dessus le devis : ni nouvel
                           onglet, ni second lien « Fiche produit » qui faisait
                           la même chose (Cyril, 07/12/2026). */}
-                      <Button
+                      <button
                         type="button"
                         className="catalogue-sheet"
                         draggable={false}
                         onClick={() => setPreview({ card: p, add: already ? null : () => add(p) })}
                       >
                         <strong>{tidy(p.title)}</strong>
-                      </Button>
+                      </button>
                       <span className="catalogue-row">
                         <span className="catalogue-finish">
                           {p.variants > 1 && !p.variantTitle
@@ -600,7 +598,7 @@ export function CatalogueBrowser({
                 : tt("Catalogue vide.")}
             </p>
             {filtered && (
-              <Button type="button" onClick={clear}>
+              <Button variant="outline" type="button" onClick={clear}>
                 {tt("Tout effacer")}
               </Button>
             )}
@@ -608,7 +606,7 @@ export function CatalogueBrowser({
         )}
         {cursor && (
           <div className="catalogue-more" ref={sentinel}>
-            <Button
+            <Button variant="outline"
               type="button"
               onClick={loadMore}
               disabled={more.state !== "idle"}
@@ -642,16 +640,16 @@ export function CatalogueBrowser({
           }
           action={
             preview.add && (
-              <Button
+              <button
                 type="button"
-                variant="primary" className="product-summary-add"
+                className="primary product-summary-add"
                 onClick={() => {
                   preview.add?.();
                   setPreview(null);
                 }}
               >
                 {tt("Ajouter au devis")}
-              </Button>
+              </button>
             )
           }
         />

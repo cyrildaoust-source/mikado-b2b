@@ -75,7 +75,7 @@ export function PhotoViewer({
           </span>
         )}
         {actions && <div className="photo-viewer-actions">{actions}</div>}
-        <Button type="button" onClick={onClose}>
+        <Button variant="outline" type="button" onClick={onClose}>
           {t("Fermer")}
         </Button>
       </header>
@@ -102,29 +102,29 @@ export function PhotoViewer({
         />
         {count > 1 && (
           <>
-            <Button
+            <button
               type="button"
               className="photo-viewer-nav prev"
               aria-label={t("Photo précédente")}
               onClick={() => go(-1)}
             >
               <span aria-hidden="true">‹</span>
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
               className="photo-viewer-nav next"
               aria-label={t("Photo suivante")}
               onClick={() => go(1)}
             >
               <span aria-hidden="true">›</span>
-            </Button>
+            </button>
           </>
         )}
       </div>
       {count > 1 && (
         <div className="photo-viewer-thumbs">
           {images.map((img, i) => (
-            <Button
+            <button
               key={img.url}
               type="button"
               className={i === index ? "active" : ""}
@@ -133,7 +133,7 @@ export function PhotoViewer({
               onClick={() => onIndex(i)}
             >
               <img src={sized(img.url, 160)} alt="" loading="lazy" />
-            </Button>
+            </button>
           ))}
         </div>
       )}

@@ -73,7 +73,7 @@ export default function Connexion() {
       <Form method="post" className="auth-card">
         <p className="auth-brand">{APP_NAME}</p>
         <h1>{t("Connexion")}</h1>
-        <Input type="hidden" name="next" value={next} />
+        <input type="hidden" name="next" value={next} />
         <div className="auth-fields" ref={fields}>
           <label>
             {t("E-mail")}
@@ -103,7 +103,7 @@ export default function Connexion() {
             {t(result.error)}
           </p>
         )}
-        <Button variant="primary" disabled={busy}>
+        <Button disabled={busy}>
           {busy ? t("Connexion…") : t("Se connecter")}
         </Button>
         <p className="auth-signup">

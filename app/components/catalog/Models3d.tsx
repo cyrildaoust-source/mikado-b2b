@@ -1,7 +1,6 @@
 import { useFetcher } from "react-router";
 import { ACCESS_NOTE, MODEL_REQUEST_FORMATS, pconLink, type Models3d, type Models3dRequestError } from "../../domain/models3d";
 import { useT } from "../../i18n/react";
-import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 import { Button } from "~/components/ui/button";
 
@@ -18,7 +17,7 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
     );
   return (
     <fetcher.Form method="post" className="models-request">
-      <Input type="hidden" name="intent" value="models3d" />
+      <input type="hidden" name="intent" value="models3d" />
       {intro && (
         <p>
           {tx("Fichiers 3D de {title} chez {vendor} : sur demande.", { vendor, title })}
@@ -28,7 +27,7 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
         <legend>{t("Formats souhaités")}</legend>
         {MODEL_REQUEST_FORMATS.map((f) => (
           <label key={f.id}>
-            <Input type="checkbox" name="format" value={f.id} defaultChecked={f.id === "dwg2d" || f.id === "dwg3d"} />{" "}
+            <input type="checkbox" name="format" value={f.id} defaultChecked={f.id === "dwg2d" || f.id === "dwg3d"} />{" "}
             {f.label}
           </label>
         ))}
@@ -46,7 +45,7 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
               : t("Échec de l’envoi. Réessayez.")}
         </p>
       )}
-      <Button type="submit" className="button" disabled={fetcher.state !== "idle"}>
+      <Button variant="outline" type="submit" disabled={fetcher.state !== "idle"}>
         {t("Demander les fichiers 3D")}
       </Button>
     </fetcher.Form>

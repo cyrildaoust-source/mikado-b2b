@@ -8,7 +8,6 @@ import { CarnetGrid } from "../components/carnet/CarnetGrid";
 import { Breadcrumb } from "../components/Breadcrumb";
 import { pageTitle } from "../domain/brand";
 import { useT } from "../i18n/react";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
@@ -93,19 +92,19 @@ export default function QuoteCarnets() {
               <div>
                 <span className="cn-menu-label">{t("Carnets sans projet")}</span>
                 <Form method="post">
-                  <Input type="hidden" name="intent" value="attach" />
+                  <input type="hidden" name="intent" value="attach" />
                   {free.map((n) => (
-                    <Button key={n.id} name="notebook" value={n.id} disabled={busy}>
+                    <button key={n.id} name="notebook" value={n.id} disabled={busy}>
                       {n.label}
                       <small className="cn-menu-when">{n.when}</small>
-                    </Button>
+                    </button>
                   ))}
                 </Form>
               </div>
             </details>
           )}
           <Form method="post">
-            <Button variant="primary" className="button" name="intent" value="create" disabled={busy}>
+            <Button name="intent" value="create" disabled={busy}>
               {t("Nouveau carnet")}
             </Button>
           </Form>

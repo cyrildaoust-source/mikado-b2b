@@ -12,6 +12,7 @@ import { Champ } from "../form/Champ";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
 import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 /**
  * Adresse de livraison demandée au moment de la commande (Cyril,
@@ -45,7 +46,7 @@ export function OrderAddressFields({
       <p className="muted form-consigne">{intro}</p>
       <div className="order-address-grid">
         <Champ label={t("Pays")} requis className="oa-country">
-          <select
+          <NativeSelect
             name={F.countryCode}
             autoComplete="shipping country"
             value={country}
@@ -56,7 +57,7 @@ export function OrderAddressFields({
                 {t(n)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Champ>
         <Champ
           label={t("Rue et numéro")}

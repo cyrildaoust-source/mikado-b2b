@@ -144,16 +144,16 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Vos autres appareils seront déconnectés.")}
           </p>
           <div className="account-password-actions">
-            <Button variant="primary" disabled={busy}>
+            <Button disabled={busy}>
               {t("Enregistrer le mot de passe")}
             </Button>
-            <Button type="button" onClick={() => setOpen(false)}>
+            <Button variant="outline" type="button" onClick={() => setOpen(false)}>
               {t("Annuler")}
             </Button>
           </div>
         </Form>
       ) : (
-        <Button type="button" onClick={() => setOpen(true)}>
+        <Button variant="outline" type="button" onClick={() => setOpen(true)}>
           {t("Changer le mot de passe")}
         </Button>
       )}
@@ -236,7 +236,7 @@ export default function Account() {
 
         {!d.demo && (
           <Form method="post" action="/deconnexion" className="account-logout">
-            <Button>{t("Se déconnecter")}</Button>
+            <Button variant="outline">{t("Se déconnecter")}</Button>
             {/* Constat 45 : tablette perdue, session oubliée ailleurs. */}
             <Button variant="link" name="intent" value="all">
               {t("Déconnecter tous les appareils")}

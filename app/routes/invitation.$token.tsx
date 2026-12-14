@@ -135,7 +135,7 @@ export default function Invitation() {
                 {refused.error}
               </p>
             )}
-            <Button variant="primary" disabled={busy}>
+            <Button disabled={busy}>
               {busy ? t("Ouverture…") : t("Ouvrir mon accès")}
             </Button>
             <p className="auth-terms">
@@ -156,7 +156,7 @@ export default function Invitation() {
               </p>
             ) : (
               <Form method="post" {...reask.props}>
-                <Input type="hidden" name="intent" value="reask" />
+                <input type="hidden" name="intent" value="reask" />
                 <Champ
                   label={t("Votre adresse e-mail professionnelle")}
                   requis
@@ -176,7 +176,7 @@ export default function Invitation() {
                     data-format={EMAIL_MESSAGE}
                   />
                 </Champ>
-                <Button variant="primary" disabled={busy}>
+                <Button disabled={busy}>
                   {t("Demander une nouvelle invitation")}
                 </Button>
               </Form>

@@ -88,7 +88,7 @@ export default function Carnets() {
           </p>
         </div>
         <Form method="post" className="cn-head-actions">
-          <Button variant="primary" className="button" name="intent" value="create" disabled={creating}>
+          <Button name="intent" value="create" disabled={creating}>
             {creating ? t("Ouverture…") : t("Nouveau carnet")}
           </Button>
         </Form>
@@ -134,7 +134,7 @@ export default function Carnets() {
             {t("Des pages pour noter, croquer et annoter vos photos.")}
           </p>
           <Form method="post">
-            <Button variant="primary" className="button" name="intent" value="create" disabled={creating}>
+            <Button name="intent" value="create" disabled={creating}>
               {t("Nouveau carnet")}
             </Button>
           </Form>

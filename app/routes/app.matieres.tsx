@@ -275,7 +275,7 @@ export default function Materials() {
         >
           <span>{message.text}</span>
           {message.tone === "error" && (
-            <Button type="button" variant="link" onClick={() => setMessage(null)}>
+            <Button variant="link" type="button" onClick={() => setMessage(null)}>
               Fermer
             </Button>
           )}
@@ -303,7 +303,7 @@ export default function Materials() {
               onChange={(e) => setKvadrat(e.target.value)}
             />
           </label>
-          <Button variant="primary" disabled={loading || busy || !kvadrat.trim()}>
+          <Button disabled={loading || busy || !kvadrat.trim()}>
             {loading ? "Chargement…" : "Charger les photos"}
           </Button>
         </form>
@@ -346,7 +346,7 @@ export default function Materials() {
           </label>
           <label className="button library-pick">
             Choisir des photos
-            <Input
+            <input
               type="file"
               accept="image/jpeg,image/png,image/webp,.zip,application/zip"
               multiple
@@ -360,7 +360,7 @@ export default function Materials() {
           </label>
           <label className="button library-pick">
             Choisir un dossier
-            <Input
+            <input
               type="file"
               multiple
               className="visually-hidden"
@@ -418,9 +418,8 @@ export default function Materials() {
                       />
                     </td>
                     <td>
-                      <Button
+                      <Button variant="link"
                         type="button"
-                        variant="link"
                         disabled={busy}
                         aria-label={`Retirer ${p.file.name} de la liste`}
                         onClick={() => {
@@ -436,12 +435,12 @@ export default function Materials() {
               </tbody>
             </table>
             <div className="library-import-row">
-              <Button type="button" variant="primary" disabled={busy || !maker.trim()} onClick={() => void send()}>
+              <Button type="button" disabled={busy || !maker.trim()} onClick={() => void send()}>
                 {busy
                   ? `Envoi ${progress} / ${pending.length}…`
                   : `Ajouter ${pending.length} matière${pending.length > 1 ? "s" : ""} à ${maker || "…"}`}
               </Button>
-              <Button
+              <Button variant="outline"
                 type="button"
                 disabled={busy}
                 onClick={() => {
@@ -487,7 +486,7 @@ export default function Materials() {
           ) : groups.length === 0 ? (
             <p className="muted" role="status">
               Aucune matière ne correspond à « {query.trim()} ».{" "}
-              <Button type="button" variant="link" onClick={() => setQuery("")}>
+              <Button variant="link" type="button" onClick={() => setQuery("")}>
                 Effacer la recherche
               </Button>
             </p>
@@ -498,9 +497,8 @@ export default function Materials() {
                   {g.maker} <span className="muted">({totalOf(g)})</span>
                 </h3>
                 {!query.trim() && (
-                  <Button
+                  <Button variant="link"
                     type="button"
-                    variant="link"
                     onClick={() =>
                       // Toutes les matières de l'éditeur, pas seulement celles affichées.
                       void (all ? Promise.resolve(all) : loadAll())
@@ -541,7 +539,7 @@ export default function Materials() {
                         <Input name="colour" aria-label="Coloris" placeholder="Coloris" defaultValue={m.colour} />
                         <div>
                           <Button variant="link">Enregistrer la matière</Button>
-                          <Button type="button" variant="link" onClick={() => setEditing(null)}>
+                          <Button variant="link" type="button" onClick={() => setEditing(null)}>
                             Annuler
                           </Button>
                         </div>
@@ -551,17 +549,15 @@ export default function Materials() {
                         <strong>{m.collection}</strong>
                         <span className="muted">{m.colour || "—"}</span>
                         <div>
-                          <Button
+                          <Button variant="link"
                             type="button"
-                            variant="link"
                             aria-label={`Modifier ${[m.collection, m.colour].filter(Boolean).join(" ")}`}
                             onClick={() => setEditing(m.id)}
                           >
                             Modifier
                           </Button>
-                          <Button
+                          <Button variant="link"
                             type="button"
-                            variant="link"
                             aria-label={`Retirer ${[m.collection, m.colour].filter(Boolean).join(" ")}`}
                             onClick={() => void remove([m.id], [m.collection, m.colour].filter(Boolean).join(" "))}
                           >
@@ -574,9 +570,8 @@ export default function Materials() {
                 ))}
               </ul>
               {totalOf(g) > (shown[g.maker] || LIBRARY_PAGE) && (
-                <Button
+                <Button variant="link"
                   type="button"
-                  variant="link"
                   onClick={() => {
                     needAll();
                     setShown((s) => ({ ...s, [g.maker]: (s[g.maker] || LIBRARY_PAGE) + LIBRARY_PAGE }));

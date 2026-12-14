@@ -15,7 +15,6 @@ import {
   type OptionKey,
 } from "../../domain/documents";
 import { useT } from "../../i18n/react";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 
 const STORE = "mikado.presentations";
@@ -150,7 +149,7 @@ export function PresentationsModal({
       <div className="segmented">
         {values.map((v) => (
           <label key={v} className={o[key] === v ? "on" : ""}>
-            <Input
+            <input
               type="radio"
               name={`${kind}-${key}`}
               checked={o[key] === v}
@@ -183,7 +182,7 @@ export function PresentationsModal({
               key={k}
               className={`presentation-model${k === kind ? " on" : ""}`}
             >
-              <Input
+              <input
                 type="radio"
                 name="presentation-model"
                 checked={k === kind}
@@ -205,7 +204,7 @@ export function PresentationsModal({
               .filter((k) => BOOLEANS.includes(k))
               .map((k) => (
                 <label key={k} className="checkbox">
-                  <Input
+                  <input
                     type="checkbox"
                     checked={Boolean(o[k])}
                     disabled={k === "subtotals" && o.prices !== "lines"}
@@ -258,7 +257,7 @@ export function PresentationsModal({
         ) : (
           <span className="presentation-status" />
         )}
-        <Button
+        <Button variant="outline"
           type="button"
           onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
           disabled={!changed}
@@ -267,10 +266,10 @@ export function PresentationsModal({
         </Button>
         {blocked ? (
           <>
-            <Button type="button" disabled>
+            <Button variant="outline" type="button" disabled>
               {t("Aperçu")}
             </Button>
-            <Button type="button" variant="primary" onClick={onPrepare}>
+            <Button type="button" onClick={onPrepare}>
               {t("Préparer le PDF")}
             </Button>
           </>

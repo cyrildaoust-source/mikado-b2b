@@ -50,13 +50,13 @@ export function DraftConflict({
         {tx("Saisie non enregistrée du {v1} ignorée : le devis a changé ailleurs.", { v1: time(entry.savedAt) })}
       </p>
       <div className="draft-conflict-actions">
-        <Button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Button variant="outline" type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? t("Masquer les différences") : t("Voir les différences ({length})", { length: diff.length })}
         </Button>
-        <Button type="button" disabled={busy} onClick={onCopy}>
+        <Button variant="outline" type="button" disabled={busy} onClick={onCopy}>
           {t("Récupérer dans un nouveau devis")}
         </Button>
-        <Button type="button" variant="link" onClick={onIgnore}>
+        <Button variant="link" type="button" onClick={onIgnore}>
           {t("Écarter cette saisie")}
         </Button>
       </div>

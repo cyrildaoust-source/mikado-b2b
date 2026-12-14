@@ -133,7 +133,7 @@ export function CropDialog({
         ) : (
           <div className="mbe-crop-ratios" role="group" aria-label={t("Proportions")}>
             {RATIOS.map((r) => (
-              <Button
+              <button
                 key={r.label}
                 type="button"
                 className={ratio === r.value ? "active" : ""}
@@ -144,23 +144,23 @@ export function CropDialog({
                 }}
               >
                 {r.label}
-              </Button>
+              </button>
             ))}
           </div>
         )}
         <div className="mbe-crop-actions">
-          <Button
+          <button
             type="button"
-            variant="link" className="mbe-crop-reset"
+            className="text-button mbe-crop-reset"
             disabled={whole && !frame}
             onClick={() => setC(frame ? visibleCrop(FULL_CROP, frame, source) : FULL_CROP)}
           >
             {t("Photo entière")}
-          </Button>
-          <Button type="button" onClick={onClose}>
+          </button>
+          <Button variant="outline" type="button" onClick={onClose}>
             {t("Annuler")}
           </Button>
-          <Button type="button" variant="primary" onClick={() => onApply(c)}>
+          <Button type="button" onClick={() => onApply(c)}>
             {t("Appliquer")}
           </Button>
         </div>

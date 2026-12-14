@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useT } from "../../i18n/react";
-import { Button } from "~/components/ui/button";
 
 type Variant = { id: string; options: { name: string; value: string }[] };
 
@@ -63,7 +62,7 @@ export function FinishPicker({
                 const exact = match(axis.name, val);
                 const used = !!exact && !!taken?.(exact.id);
                 return (
-                  <Button
+                  <button
                     key={val}
                     type="button"
                     aria-pressed={val === sel}
@@ -80,17 +79,17 @@ export function FinishPicker({
                     onClick={() => pick(axis.name, val)}
                   >
                     {val}
-                  </Button>
+                  </button>
                 );
               })}
               {visible.length < axis.values.length && (
-                <Button
+                <button
                   type="button"
                   className="more"
                   onClick={() => setAllValues([...allValues, axis.name])}
                 >
                   + {axis.values.length - visible.length}
-                </Button>
+                </button>
               )}
             </div>
           </fieldset>

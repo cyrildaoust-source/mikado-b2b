@@ -226,7 +226,7 @@ export default function Pratique() {
         )}
       </div>
       <Form method="post" className="list-card pq-form">
-        {welcome && <Input type="hidden" name="welcome" value="1" />}
+        {welcome && <input type="hidden" name="welcome" value="1" />}
         <ProfessionChoice
           initial={practice.profession}
           initialOther={practice.professionOther}
@@ -270,12 +270,11 @@ export default function Pratique() {
           />
         </label>
         <div className="pq-actions">
-          <Button variant="primary" name="intent" value="save" disabled={busy}>
+          <Button name="intent" value="save" disabled={busy}>
             {welcome ? t("Enregistrer et commencer") : t("Enregistrer")}
           </Button>
           {welcome && (
-            <Button
-              variant="link"
+            <Button variant="link"
               name="intent"
               value="skip"
               formNoValidate

@@ -15,7 +15,6 @@ import { audit } from "../services/audit-log.server";
 import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
@@ -67,11 +66,11 @@ export default function Repair() {
         {result?.error && <p className="danger-text" role="alert">{result.error}</p>}
         {broken.source ? (
           <Form method="post">
-            <Input type="hidden" name="version" value={broken.version} />
+            <input type="hidden" name="version" value={broken.version} />
             <p>
               {tx("Dernière version lisible : sauvegarde du {when}{v1}.", { when, v1: broken.source.publishedNumber ? t(", révision R{publishedNumber}", { publishedNumber: broken.source.publishedNumber }) : "" })}
             </p>
-            <Button variant="primary" disabled={busy}>
+            <Button disabled={busy}>
               {t("Reprendre cette version")}
             </Button>
           </Form>

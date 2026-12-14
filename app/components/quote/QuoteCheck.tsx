@@ -15,7 +15,6 @@ import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
 
 /**
  * Vérification du devis (Cyril, 10/12/2026, d'après l'audit d'OSC Pro) : ce
@@ -101,7 +100,7 @@ export function QuoteCheckBanner({
           .
         </span>
       </p>
-      <Button type="button" variant="primary" onClick={onOpen}>
+      <Button type="button" onClick={onOpen}>
         {t("Vérifier le devis")}
       </Button>
     </section>
@@ -266,13 +265,13 @@ export function QuoteCheckDialog({
                         />
                       )}
                       {!locked && onReplace && i.groupId && !i.lot && i.role !== "option" && i.role !== "option-non-cochee" && (
-                        <Button
+                        <button
                           type="button"
-                          variant="link" className="quote-check-replace"
+                          className="text-button quote-check-replace"
                           onClick={() => onReplace(i)}
                         >
                           {t("Proposer un remplaçant")}
-                        </Button>
+                        </button>
                       )}
                     </Row>
                   ))}
@@ -304,7 +303,7 @@ export function QuoteCheckDialog({
                 : t("« Annuler » rétablit le brouillon.")}
             </span>
           )}
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={checker.refresh}
             disabled={loading}
@@ -312,11 +311,11 @@ export function QuoteCheckDialog({
             {loading ? t("Lecture…") : t("Relire le catalogue")}
           </Button>
           {check && pending > 0 && !locked ? (
-            <Button type="button" variant="primary" onClick={apply}>
+            <Button type="button" onClick={apply}>
               {t("Appliquer au devis")}
             </Button>
           ) : (
-            <Button type="button" variant="primary" onClick={onClose}>
+            <Button type="button" onClick={onClose}>
               {t("Fermer")}
             </Button>
           )}
@@ -379,7 +378,7 @@ function Choice({
     <div className="quote-check-choice" role="radiogroup">
       {options.map((o) => (
         <label key={o.value} className={value === o.value ? "is-on" : ""}>
-          <Input
+          <input
             type="radio"
             name={name}
             value={o.value}

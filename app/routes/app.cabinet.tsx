@@ -47,6 +47,7 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 /** Mention « facultatif » à côté d'un libellé. */
 
@@ -337,12 +338,12 @@ export default function Cabinet() {
           className="list-card cabinet-form"
           key={firm.version}
         >
-          {back && <Input type="hidden" name="retour" value={back.to} />}
+          {back && <input type="hidden" name="retour" value={back.to} />}
           <fieldset className="unframed" disabled={readOnly}>
           <h2>{t("Identité")}</h2>
           <label>
             {t("Forme juridique")}
-            <select
+            <NativeSelect
               name="legalForm"
               value={legalForm}
               onChange={(e) => setLegalForm(e.target.value)}
@@ -356,7 +357,7 @@ export default function Cabinet() {
                   {label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           {individual ? (
             <label>
@@ -406,7 +407,7 @@ export default function Cabinet() {
           </label>
           {!who.own && (
             <label className="check">
-              <Input
+              <input
                 type="checkbox"
                 name="vatActive"
                 defaultChecked={firm.vatActive}
@@ -534,7 +535,6 @@ export default function Cabinet() {
             {t("Imprimé en bas de vos propositions.")}
           </p>
           <Button
-            variant="primary"
             name="intent"
             value="save"
             disabled={busy}
@@ -557,10 +557,10 @@ export default function Cabinet() {
               {/* Un seul bouton : le choix du fichier l'envoie tout de suite
                   (Cyril, 04/12/2026 : plus de « Choose File » natif). */}
               <Form method="post" encType="multipart/form-data">
-                <Input type="hidden" name="intent" value="logo" />
+                <input type="hidden" name="intent" value="logo" />
                 <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
                   {firm.hasLogo ? t("Remplacer le logo") : t("Choisir un logo")}
-                  <Input
+                  <input
                     className="visually-hidden"
                     type="file"
                     name="logo"
@@ -576,8 +576,7 @@ export default function Cabinet() {
               </Form>
               {firm.hasLogo && (
                 <Form method="post">
-                  <Button
-                    variant="link"
+                  <Button variant="link"
                     name="intent"
                     value="logo-remove"
                     disabled={busy}
@@ -612,10 +611,10 @@ export default function Cabinet() {
         {!readOnly && (
           <div className="cabinet-logo-actions">
             <Form method="post" encType="multipart/form-data">
-              <Input type="hidden" name="intent" value="terms-pdf" />
+              <input type="hidden" name="intent" value="terms-pdf" />
               <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
                 {firm.salesTermsPdfName ? t("Remplacer le PDF") : t("Choisir un PDF")}
-                <Input
+                <input
                   className="visually-hidden"
                   type="file"
                   name="terms"
@@ -631,8 +630,7 @@ export default function Cabinet() {
             </Form>
             {firm.salesTermsPdfName && (
               <Form method="post">
-                <Button
-                  variant="link"
+                <Button variant="link"
                   name="intent"
                   value="terms-pdf-remove"
                   disabled={busy}
@@ -667,7 +665,7 @@ export default function Cabinet() {
                   size={4}
                 />
               </label>
-              <Button name="intent" value="margin-alert" disabled={busy}>
+              <Button variant="outline" name="intent" value="margin-alert" disabled={busy}>
                 {t("Enregistrer")}
               </Button>
             </Form>

@@ -4,8 +4,9 @@ import { ISSUE_KINDS, ISSUE_STATUSES } from "../../domain/delivery-issue";
 import type { IssueView } from "../../services/delivery-issues.server";
 import { orderDay } from "./OrderControls";
 import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 // Problème à la livraison (14/12/2026) : sous le suivi de commande.
 // L'architecte signale (photo comprise) ; Mikado Deco répond et règle.
@@ -74,7 +75,7 @@ export function DeliveryIssuesPanel({
         (open ? (
           <IssueForm quoteId={quoteId} products={products} onDone={() => setOpen(false)} />
         ) : (
-          <Button type="button" onClick={() => setOpen(true)}>
+          <Button variant="outline" type="button" onClick={() => setOpen(true)}>
             Signaler un problème
           </Button>
         ))}
@@ -128,17 +129,17 @@ function IssueUpdate({ quoteId, issue: i }: { quoteId: number; issue: IssueView 
   const f = useFetcher<Result>();
   return (
     <f.Form method="post" action={`/app/quotes/${quoteId}/probleme`} className="issues-update">
-      <Input type="hidden" name="intent" value="update" />
-      <Input type="hidden" name="issue" value={i.id} />
+      <input type="hidden" name="intent" value="update" />
+      <input type="hidden" name="issue" value={i.id} />
       <label>
         Statut
-        <select name="status" defaultValue={i.status}>
+        <NativeSelect name="status" defaultValue={i.status}>
           {ISSUE_STATUSES.map((s) => (
             <option key={s.key} value={s.key}>
               {s.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         Réponse à l'architecte
@@ -150,7 +151,7 @@ function IssueUpdate({ quoteId, issue: i }: { quoteId: number; issue: IssueView 
           placeholder="Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier"
         />
       </label>
-      <Button disabled={f.state !== "idle"}>Enregistrer et prévenir l'architecte</Button>
+      <Button variant="outline" disabled={f.state !== "idle"}>Enregistrer et prévenir l'architecte</Button>
       {f.data?.error && (
         <p className="error" role="alert">
           {f.data.error}
@@ -211,7 +212,7 @@ function IssueForm({
     >
       <label>
         Type de problème
-        <select name="kind" required defaultValue="">
+        <NativeSelect name="kind" required defaultValue="">
           <option value="" disabled>
             Choisir
           </option>
@@ -220,7 +221,7 @@ function IssueForm({
               {k.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         Produit concerné
@@ -244,13 +245,13 @@ function IssueForm({
       </label>
       <label className="issues-form-wide">
         Photo (facultatif)
-        <Input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
+        <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
       </label>
       <div className="issues-form-actions">
-        <Button type="button" onClick={onDone}>
+        <Button variant="outline" type="button" onClick={onDone}>
           Annuler
         </Button>
-        <Button variant="primary" disabled={busy || f.state !== "idle"}>
+        <Button disabled={busy || f.state !== "idle"}>
           {busy || f.state !== "idle" ? "Envoi…" : "Envoyer à Mikado Pro"}
         </Button>
       </div>

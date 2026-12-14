@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useT } from "../../i18n/react";
 import { LOSS_NOTE_MAX, LOSS_REASONS } from "../../domain/loss";
 import { Modal } from "./Modal";
-import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 import { Button } from "~/components/ui/button";
 
@@ -35,7 +34,7 @@ export function ArchiveDialog({
             {t("Facultatif.")}
           </p>
           <label className="check">
-            <Input
+            <input
               type="radio"
               name="lossReason"
               value=""
@@ -46,7 +45,7 @@ export function ArchiveDialog({
           </label>
           {LOSS_REASONS.map((r) => (
             <label className="check" key={r.key}>
-              <Input
+              <input
                 type="radio"
                 name="lossReason"
                 value={r.key}
@@ -71,9 +70,8 @@ export function ArchiveDialog({
         </fieldset>
       )}
       <footer className="modal-actions">
-        <Button onClick={onClose}>{t("Annuler")}</Button>
+        <Button variant="outline" onClick={onClose}>{t("Annuler")}</Button>
         <Button
-          variant="primary"
           disabled={busy}
           onClick={() =>
             onArchive(reason ? { lossReason: reason, lossNote: note } : {})

@@ -33,7 +33,7 @@ test("shadcn : aucune classe de l'outil n'a le nom d'une classe Tailwind", async
   assert.deepEqual(collisions, [], "renommer ces classes, ou les écarter dans app/styles/shadcn.css (@source not inline)");
 });
 
-test("shadcn : boutons, champs et zones de texte passent par les composants ui", () => {
+test("shadcn : boutons, champs et zones de texte simples passent par les composants ui", () => {
   const restants = fichiersApp().filter((f) => {
     const s = fs.readFileSync(f, "utf8");
     return convertir(s, f).texte !== s;
@@ -41,12 +41,14 @@ test("shadcn : boutons, champs et zones de texte passent par les composants ui",
   assert.deepEqual(restants.map((f) => path.relative(process.cwd(), f)), [], "lancer npx tsx scripts/shadcn-codemod.ts");
 });
 
-test("shadcn : le codemod garde les classes et pose les variantes de la charte", () => {
+test("shadcn : le codemod pose les variantes natives et laisse les éléments à dessin propre", () => {
   const { texte } = convertir(
-    'import { x } from "y";\nconst a = <button className="primary wide" onClick={f}>Ok</button>;\nconst b = <input type="text" />;',
+    'import { x } from "y";\nconst a = <button className="primary" onClick={f}>Ok</button>;\nconst b = <button>Non</button>;\nconst c = <button className="tuile">T</button>;\nconst d = <input type="text" />;\nconst e = <input type="checkbox" />;',
   );
-  assert.match(texte, /<Button variant="primary" className="wide" onClick=\{f\}>Ok<\/Button>/);
+  assert.match(texte, /<Button onClick=\{f\}>Ok<\/Button>/);
+  assert.match(texte, /<Button variant="outline">Non<\/Button>/);
+  assert.match(texte, /<button className="tuile">T<\/button>/);
   assert.match(texte, /<Input type="text" \/>/);
+  assert.match(texte, /<input type="checkbox" \/>/);
   assert.match(texte, /import \{ Button \} from "~\/components\/ui\/button";/);
-  assert.match(texte, /import \{ Input \} from "~\/components\/ui\/input";/);
 });

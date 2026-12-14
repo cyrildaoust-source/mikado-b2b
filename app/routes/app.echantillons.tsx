@@ -315,15 +315,15 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
       )}
       {admin && nextStatuses(status).length > 0 && (
         <Form method="post" className="samples-actions">
-          <Input type="hidden" name="id" value={r.id} />
-          <Input type="hidden" name="intent" value="move" />
+          <input type="hidden" name="id" value={r.id} />
+          <input type="hidden" name="intent" value="move" />
           <label>
             {t("Mot pour l'architecte (facultatif)")}
             <Input name="answer" maxLength={1000} placeholder={t("Ex. le Hallingdal 130 arrive jeudi")} />
           </label>
           <div className="samples-buttons">
             {nextStatuses(status).map((to) => (
-              <Button
+              <button
                 key={to}
                 type="submit"
                 name="to"
@@ -332,15 +332,15 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
                 className={to === "cancelled" ? "text-button" : undefined}
               >
                 {ACTION_LABELS[to]}
-              </Button>
+              </button>
             ))}
           </div>
         </Form>
       )}
       {!admin && canCancelOwn(status) && (
         <Form method="post" className="samples-actions">
-          <Input type="hidden" name="id" value={r.id} />
-          <Button type="submit" name="intent" value="withdraw" variant="link" disabled={busy}>
+          <input type="hidden" name="id" value={r.id} />
+          <Button variant="link" type="submit" name="intent" value="withdraw" disabled={busy}>
             {t("Retirer ma demande")}
           </Button>
         </Form>

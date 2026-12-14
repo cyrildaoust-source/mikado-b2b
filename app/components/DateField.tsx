@@ -98,7 +98,7 @@ export function DateField({
       <span className="date-field-label" id={`${id}-label`}>
         {label}
       </span>
-      <Button
+      <button
         type="button"
         className="date-field-trigger"
         aria-labelledby={`${id}-label ${id}-value`}
@@ -116,15 +116,15 @@ export function DateField({
           <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" />
           <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" />
         </svg>
-      </Button>
+      </button>
       {open && (
         <div className="date-pop" role="dialog" aria-label={label}>
           <div className="date-pop-head">
-            <Button type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
+            <Button variant="outline" type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
               ‹
             </Button>
             <strong>{MONTH.format(view)}</strong>
-            <Button type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
+            <Button variant="outline" type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
               ›
             </Button>
           </div>
@@ -137,7 +137,7 @@ export function DateField({
             {days.map((d) => {
               const iso = isoDay(d);
               return (
-                <Button
+                <button
                   type="button"
                   key={iso}
                   className="date-day"
@@ -149,13 +149,13 @@ export function DateField({
                   onClick={() => pick(d)}
                 >
                   {d.getDate()}
-                </Button>
+                </button>
               );
             })}
           </div>
           <div className="date-pop-quick">
             {QUICK.map((n) => (
-              <Button type="button" key={n} onClick={() => pick(addDays(today, n))}>
+              <Button variant="outline" type="button" key={n} onClick={() => pick(addDays(today, n))}>
                 {tx("{n} jours", { n })}
               </Button>
             ))}

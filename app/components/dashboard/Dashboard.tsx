@@ -485,7 +485,7 @@ export function DashboardView({
           {canQuote ? (
             <>
               <Form method="post" action="/app/devis">
-                <Button variant="primary" disabled={creating}>
+                <Button disabled={creating}>
                   {tt("Créer un devis")}
                 </Button>
               </Form>
@@ -557,7 +557,7 @@ export function DashboardView({
                 {tt("Vos devis s’afficheront ici.")}
               </p>
               <Form method="post" action="/app/devis">
-                <Button variant="primary" disabled={creating}>
+                <Button disabled={creating}>
                   {tt("Créer un devis")}
                 </Button>
               </Form>

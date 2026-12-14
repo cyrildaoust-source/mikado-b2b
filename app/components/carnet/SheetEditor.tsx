@@ -448,7 +448,7 @@ export function SheetEditor({
             )}
             <div className={`cn-sel-bar${box.y < 90 ? " below" : ""}`} onPointerDown={(e) => e.stopPropagation()}>
               {selected.t === "text" && (
-                <Button type="button" onClick={() => setEditing(selected)}>
+                <Button variant="outline" type="button" onClick={() => setEditing(selected)}>
                   {tt("Modifier")}
                 </Button>
               )}

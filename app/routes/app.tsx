@@ -36,7 +36,6 @@ import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
@@ -128,13 +127,13 @@ function PresentationBar() {
         action="/app/presentation"
         className="presentation-exit"
       >
-        <Input type="hidden" name="mode" value="off" />
-        <Input type="hidden" name="next" value={pathname} />
+        <input type="hidden" name="mode" value="off" />
+        <input type="hidden" name="next" value={pathname} />
         <label className="check">
-          <Input type="checkbox" name="confirm" required />
+          <input type="checkbox" name="confirm" required />
           {t("Le client ne voit plus l'écran")}
         </label>
-        <Button>{t("Quitter la présentation")}</Button>
+        <Button variant="outline">{t("Quitter la présentation")}</Button>
       </Form>
     </header>
   );
@@ -284,7 +283,7 @@ function AccountMenu({
           {account && <Link to="/app/compte">{t("Mon compte")}</Link>}
           <SwitchView user={user} />
           <Form method="post" action="/deconnexion">
-            <Button>{t("Se déconnecter")}</Button>
+            <button>{t("Se déconnecter")}</button>
           </Form>
         </div>
       </div>
@@ -304,7 +303,7 @@ function SwitchView({ user }: { user: NavUser }) {
   if (!user || (user.role !== "admin" && !user.fromAdmin)) return null;
   return (
     <Form method="post" action="/app/changer-de-vue">
-      <Button>{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</Button>
+      <Button variant="outline">{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</Button>
     </Form>
   );
 }
@@ -504,7 +503,7 @@ function ProNav({
     >
       {ahead.links}
       {collapsed ? (
-        <Button
+        <button
           type="button"
           className="pro-brand nav-expand"
           aria-label={`${APP_NAME}, ${t("ouvrir le menu")}`}
@@ -512,7 +511,7 @@ function ProNav({
           onClick={() => collapse(false)}
         >
           <span className="mk-wordmark">{APP_NAME}</span>
-        </Button>
+        </button>
       ) : (
         <NavLink
           to="/app"
@@ -524,7 +523,7 @@ function ProNav({
         </NavLink>
       )}
       {!collapsed && (
-        <Button
+        <button
           type="button"
           className="nav-collapse"
           aria-label={t("Réduire le menu aux icônes")}
@@ -535,7 +534,7 @@ function ProNav({
             <rect x="1.5" y="2.5" width="13" height="11" rx="2.5" />
             <path d="M6 2.5v11" />
           </svg>
-        </Button>
+        </button>
       )}
       <div className="pro-nav-links" id="pro-nav-links">
         <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
@@ -724,7 +723,7 @@ function ProNav({
             {!demo && <SwitchView user={user} />}
             {!demo && (
               <Form method="post" action="/deconnexion">
-                <Button>{t("Se déconnecter")}</Button>
+                <Button variant="outline">{t("Se déconnecter")}</Button>
               </Form>
             )}
           </div>
@@ -747,7 +746,7 @@ function ProNav({
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />
-        <Button
+        <button
           ref={toggle}
           type="button"
           className="pro-nav-toggle"
@@ -756,7 +755,7 @@ function ProNav({
           onClick={() => setOpen(!open)}
         >
           {open ? t("Fermer") : t("Menu")}
-        </Button>
+        </button>
       </div>
       {open && (
         <div

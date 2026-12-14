@@ -41,6 +41,7 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 // Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
 // l'architecte vient avec son client, les produits du devis sont sortis.
@@ -180,7 +181,7 @@ export default function Showroom() {
           <Form method="get" className="showroom-quote">
             <label>
               {t("Devis à préparer")}
-              <select
+              <NativeSelect
                 name="devis"
                 defaultValue={params.get("devis") ?? ""}
                 onChange={(e) => submit(e.currentTarget.form, { replace: true })}
@@ -192,7 +193,7 @@ export default function Showroom() {
                     {q.customer ? ` · ${q.customer}` : ""}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </Form>
           {chosen && (
@@ -202,8 +203,8 @@ export default function Showroom() {
             />
           )}
           <Form method="post" className="showroom-form">
-            <Input type="hidden" name="intent" value="request" />
-            {chosen && <Input type="hidden" name="quote" value={chosen.id} />}
+            <input type="hidden" name="intent" value="request" />
+            {chosen && <input type="hidden" name="quote" value={chosen.id} />}
             <label>
               {t("Jour souhaité")}
               <Input type="date" name="day" min={tomorrow} required />
@@ -211,11 +212,11 @@ export default function Showroom() {
             <fieldset className="samples-delivery">
               <legend>{t("Moment")}</legend>
               <label className="check">
-                <Input type="radio" name="moment" value="matin" defaultChecked />
+                <input type="radio" name="moment" value="matin" defaultChecked />
                 {t("Matin")}
               </label>
               <label className="check">
-                <Input type="radio" name="moment" value="apres-midi" />
+                <input type="radio" name="moment" value="apres-midi" />
                 {t("Après-midi")}
               </label>
             </fieldset>
@@ -227,7 +228,7 @@ export default function Showroom() {
               {t("Message (facultatif)")}
               <Input name="note" maxLength={1000} placeholder={t("Ex. essayer les deux canapés")} />
             </label>
-            <Button type="submit" className="button" disabled={busy}>
+            <Button variant="outline" type="submit" disabled={busy}>
               {t("Demander la visite")}
             </Button>
           </Form>
@@ -340,8 +341,8 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
       )}
       {admin && status === "requested" && (
         <Form method="post" className="samples-actions">
-          <Input type="hidden" name="id" value={v.id} />
-          <Input type="hidden" name="intent" value="move" />
+          <input type="hidden" name="id" value={v.id} />
+          <input type="hidden" name="intent" value="move" />
           <div className="showroom-confirm">
             <label>
               {t("Heure")}
@@ -353,10 +354,10 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
             </label>
           </div>
           <div className="samples-buttons">
-            <Button type="submit" name="to" value="confirmed" disabled={busy}>
+            <Button variant="outline" type="submit" name="to" value="confirmed" disabled={busy}>
               {t("Confirmer à cette heure")}
             </Button>
-            <Button type="submit" name="to" value="declined" variant="link" disabled={busy}>
+            <Button variant="link" type="submit" name="to" value="declined" disabled={busy}>
               {t("Proposer un autre jour")}
             </Button>
           </div>
@@ -364,15 +365,15 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
       )}
       {admin && status === "confirmed" && (
         <Form method="post" className="samples-actions">
-          <Input type="hidden" name="id" value={v.id} />
-          <Input type="hidden" name="intent" value="move" />
+          <input type="hidden" name="id" value={v.id} />
+          <input type="hidden" name="intent" value="move" />
           <div className="samples-buttons">
             {canMoveVisit(status, "done") && (
-              <Button type="submit" name="to" value="done" disabled={busy}>
+              <Button variant="outline" type="submit" name="to" value="done" disabled={busy}>
                 {t("Visite faite")}
               </Button>
             )}
-            <Button type="submit" name="to" value="cancelled" variant="link" disabled={busy}>
+            <Button variant="link" type="submit" name="to" value="cancelled" disabled={busy}>
               {t("Annuler la visite")}
             </Button>
           </div>
@@ -380,8 +381,8 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
       )}
       {!admin && canCancelVisit(status) && (
         <Form method="post" className="samples-actions">
-          <Input type="hidden" name="id" value={v.id} />
-          <Button type="submit" name="intent" value="withdraw" variant="link" disabled={busy}>
+          <input type="hidden" name="id" value={v.id} />
+          <Button variant="link" type="submit" name="intent" value="withdraw" disabled={busy}>
             {t("Annuler ma visite")}
           </Button>
         </Form>

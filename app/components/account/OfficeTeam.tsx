@@ -5,8 +5,9 @@ import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {
@@ -85,9 +86,9 @@ export function OfficeTeamCard({
             )}
             {editable && !m.owner && m.active && (
               <Form method="post" className="office-actions">
-                <Input type="hidden" name="colleague" value={m.id} />
+                <input type="hidden" name="colleague" value={m.id} />
                 {/* Constat 03 : préparer sans envoyer, commander ni contresigner. */}
-                <Button
+                <Button variant="outline"
                   name="intent"
                   value={m.canCommit ? "commit-off" : "commit-on"}
                   disabled={busy}
@@ -95,12 +96,11 @@ export function OfficeTeamCard({
                   {m.canCommit ? t("Limiter à la préparation") : t("Autoriser à engager le bureau")}
                 </Button>
                 {!m.ready && (
-                  <Button name="intent" value="reinvite" disabled={busy}>
+                  <Button variant="outline" name="intent" value="reinvite" disabled={busy}>
                     {t("Renvoyer l’invitation")}
                   </Button>
                 )}
-                <Button
-                  variant="destructive"
+                <Button variant="destructive"
                   name="intent"
                   value="remove"
                   disabled={busy}
@@ -115,10 +115,10 @@ export function OfficeTeamCard({
             )}
             {editable && !m.me && team.members.filter((o) => o.active && o.id !== m.id).length > 0 && (
               <Form method="post" className="office-actions office-transfer">
-                <Input type="hidden" name="colleague" value={m.id} />
+                <input type="hidden" name="colleague" value={m.id} />
                 <label>
                   {t("Reprise de ses devis par")}
-                  <select name="to" defaultValue="">
+                  <NativeSelect name="to" defaultValue="">
                     <option value="" disabled>
                       {t("Choisir")}
                     </option>
@@ -129,9 +129,9 @@ export function OfficeTeamCard({
                           {o.name}
                         </option>
                       ))}
-                  </select>
+                  </NativeSelect>
                 </label>
-                <Button name="intent" value="transfer" disabled={busy}>
+                <Button variant="outline" name="intent" value="transfer" disabled={busy}>
                   {t("Transférer")}
                 </Button>
               </Form>
@@ -187,7 +187,7 @@ export function OfficeTeamCard({
             </Champ>
           </div>
           <div className="office-invite-actions">
-            <Button variant="primary" name="intent" value="invite" disabled={busy}>
+            <Button name="intent" value="invite" disabled={busy}>
               {t("Envoyer l’invitation")}
             </Button>
             <span className="muted">

@@ -35,7 +35,7 @@ export function ChoiceChips({
     <div className="pq-chips">
       {choices.map(([code, label]) => (
         <label key={code} className="pq-chip">
-          <Input
+          <input
             type={multiple ? "checkbox" : "radio"}
             name={name}
             value={code}

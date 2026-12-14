@@ -6,9 +6,7 @@ import { sized } from "../catalog/image";
 import { ProPrice } from "../ProPrice";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
-import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
-import { Button } from "~/components/ui/button";
 
 /**
  * Lot du devis (Cyril, 04/12/2026) : une ligne avec son nom, sa quantité, sa
@@ -67,7 +65,7 @@ export function LotRow({
     >
       <div className="product-heading">
         {onSelect && (
-          <Input
+          <input
             type="radio"
             aria-label={t("Retenir {name}", { name: lot.name })}
             checked={selected}
@@ -109,9 +107,9 @@ export function LotRow({
             <span className="lot-badge">
               {(parts.length > 1 ? tx("Lot · {length} produits", { length: parts.length }) : tx("Lot · {length} produit", { length: parts.length }))}
             </span>
-            <Button
+            <button
               type="button"
-              variant="link" className="lot-rename"
+              className="text-button lot-rename"
               onClick={() => {
                 const el = nameRef.current;
                 if (!el) return;
@@ -120,7 +118,7 @@ export function LotRow({
               }}
             >
               {t("Renommer")}
-            </Button>
+            </button>
           </span>
           {base && (
             <span className="alternative-caption">
@@ -173,7 +171,7 @@ export function LotRow({
           <ProPrice always cents={publicTotal} />
         )}
       </div>
-      <Button
+      <button
         className="icon-button"
         aria-label={t("Retirer le lot {name}", { name: lot.name })}
         title={t("Retirer le lot")}
@@ -181,20 +179,20 @@ export function LotRow({
         type="button"
       >
         ×
-      </Button>
+      </button>
       <div className="lot-parts">
         {parts.map((p) => (
           <div className="lot-part" key={p.id}>
             <div className="lot-part-name">
               {onPartInfo && (p.variantId || p.sku) ? (
-                <Button
+                <button
                   type="button"
                   className="product-name-button"
                   onClick={() => onPartInfo(p)}
                   title={t("Voir la fiche du produit")}
                 >
                   {p.name}
-                </Button>
+                </button>
               ) : (
                 <span>{p.name}</span>
               )}
@@ -212,7 +210,7 @@ export function LotRow({
               />
             </label>
             <span className="lot-part-price">{money(p.price)}</span>
-            <Button
+            <button
               className="icon-button"
               aria-label={t("Retirer {name} du lot", { name: p.name })}
               title={t("Retirer du lot")}
@@ -220,17 +218,17 @@ export function LotRow({
               type="button"
             >
               ×
-            </Button>
+            </button>
           </div>
         ))}
-        <Button
+        <button
           type="button"
           className="add-action lot-add"
           aria-pressed={adding}
           onClick={onAddPart}
         >
           {t("Ajouter un produit au lot")}
-        </Button>
+        </button>
       </div>
     </div>
   );

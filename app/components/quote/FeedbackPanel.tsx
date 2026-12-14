@@ -3,7 +3,6 @@ import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
 import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 
 const when = (iso: string) =>
@@ -56,10 +55,9 @@ export function FeedbackPanel({
       ) : null}
       {apply && fb.changes.length > 0 && (
         <f.Form method="post">
-          <Input type="hidden" name="version" value={version} />
-          <Input type="hidden" name="feedback" value={fb.id} />
+          <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="feedback" value={fb.id} />
           <Button
-            variant="primary"
             name="intent"
             value="apply-feedback"
             disabled={disabled || f.state !== "idle"}

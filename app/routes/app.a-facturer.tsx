@@ -21,8 +21,8 @@ import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -134,27 +134,25 @@ function CreditReservation({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   return (
     <f.Form method="post" className="invoice-form invoice-reserve">
-      <Input type="hidden" name="id" value={row.id} />
-      <Input type="hidden" name="credit" value={row.referralCredit} />
+      <input type="hidden" name="id" value={row.id} />
+      <input type="hidden" name="credit" value={row.referralCredit} />
       {row.creditReserved ? (
         <>
           <span className="muted">
             Crédit de {money(row.referralCredit)} réservé sur cette facture.
           </span>
-          <Button
+          <Button variant="link"
             name="intent"
             value="release"
-            variant="link"
             disabled={f.state !== "idle"}
           >
             Libérer
           </Button>
         </>
       ) : (
-        <Button
+        <Button variant="link"
           name="intent"
           value="reserve"
-          variant="link"
           disabled={f.state !== "idle"}
         >
           Réserver le crédit de {money(row.referralCredit)} avant de facturer
@@ -186,8 +184,8 @@ function InvoiceForm({ row }: { row: Row }) {
             e.preventDefault();
         }}
       >
-        <Input type="hidden" name="id" value={row.id} />
-        <Input type="hidden" name="credit" value={row.referralCredit} />
+        <input type="hidden" name="id" value={row.id} />
+        <input type="hidden" name="credit" value={row.referralCredit} />
         {/* Constat 84 : la pièce comptable, unique, relie la décision à la comptabilité. */}
         <label>
           N° de facture
@@ -203,7 +201,7 @@ function InvoiceForm({ row }: { row: Row }) {
           Échéance
           <Input type="date" name="dueDate" defaultValue={in30} required />
         </label>
-        <Button variant="primary" disabled={f.state !== "idle"}>
+        <Button disabled={f.state !== "idle"}>
           {f.state !== "idle" ? "Enregistrement…" : "Marquer comme facturé"}
         </Button>
         {f.data?.error && <span className="error">{f.data.error}</span>}
@@ -239,14 +237,14 @@ function CancelOrder({ row }: { row: Row }) {
             e.preventDefault();
         }}
       >
-        <Input type="hidden" name="id" value={row.id} />
+        <input type="hidden" name="id" value={row.id} />
         <label>
           Raison
-          <Input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
+          <input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
         </label>
-        <Button name="intent" value="cancel" disabled={f.state !== "idle"}>
+        <button name="intent" value="cancel" disabled={f.state !== "idle"}>
           {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
-        </Button>
+        </button>
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
     </details>
@@ -276,8 +274,8 @@ function PaymentForms({ row }: { row: Row }) {
               e.preventDefault();
           }}
         >
-          <Input type="hidden" name="id" value={row.id} />
-          <Input type="hidden" name="intent" value="paid" />
+          <input type="hidden" name="id" value={row.id} />
+          <input type="hidden" name="intent" value="paid" />
           <label>
             Payé le
             <Input
@@ -288,7 +286,7 @@ function PaymentForms({ row }: { row: Row }) {
               required
             />
           </label>
-          <Button disabled={paid.state !== "idle"}>Noter payé</Button>
+          <Button variant="outline" disabled={paid.state !== "idle"}>Noter payé</Button>
         </paid.Form>
       )}
       {row.billing?.kind === "architect" && (
@@ -299,18 +297,18 @@ function PaymentForms({ row }: { row: Row }) {
               : "Noter un avoir"}
           </summary>
           <credit.Form method="post" className="invoice-form">
-            <Input type="hidden" name="id" value={row.id} />
-            <Input type="hidden" name="intent" value="credit" />
+            <input type="hidden" name="id" value={row.id} />
+            <input type="hidden" name="intent" value="credit" />
             <label>
               Marchandise HTVA au prix pro, en €
-              <Input
+              <input
                 name="amount"
                 inputMode="decimal"
                 required
                 placeholder="0,00"
               />
             </label>
-            <Button disabled={credit.state !== "idle"}>Ajouter l'avoir</Button>
+            <button disabled={credit.state !== "idle"}>Ajouter l'avoir</button>
           </credit.Form>
         </details>
       )}
@@ -451,13 +449,13 @@ function ReconcileForm() {
       encType="multipart/form-data"
       className="invoice-form invoice-reconcile"
     >
-      <Input type="hidden" name="intent" value="reconcile" />
+      <input type="hidden" name="intent" value="reconcile" />
       <span className="invoice-reconcile-title">
         Rapprocher avec l’export comptable
       </span>
       <label className={`button${busy ? " is-busy" : ""}`}>
         {busy ? "Comparaison…" : "Choisir l’export CSV"}
-        <Input
+        <input
           className="visually-hidden"
           type="file"
           name="file"
@@ -532,7 +530,7 @@ export default function ToInvoice() {
               placeholder="N° de facture, devis, projet ou bureau"
             />
           </label>
-          <Button>Rechercher</Button>
+          <Button variant="outline">Rechercher</Button>
         </Form>
         <ReconcileForm />
       </section>

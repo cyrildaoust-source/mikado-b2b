@@ -47,8 +47,9 @@ import {
 } from "../domain/sample-stock";
 import { StockThumb } from "../components/samples/StockThumb";
 import { StockBrowser } from "../components/samples/StockBrowser";
-import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 // Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
 // ce qu'il a au magasin ; les architectes voient la liste. Refonte du
@@ -261,7 +262,7 @@ function SampleCard({
       {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
       {onToggle && (
         <label className="stock-switch">
-          <Input
+          <input
             type="checkbox"
             checked={held}
             onChange={onToggle}
@@ -347,7 +348,7 @@ function AdminList({ d }: { d: AdminData }) {
       <Form method="get" className="stock-brand">
         <label>
           Marque
-          <select
+          <NativeSelect
             name="marque"
             defaultValue={d.vendor}
             onChange={(e) => submit(e.currentTarget.form)}
@@ -358,10 +359,10 @@ function AdminList({ d }: { d: AdminData }) {
                 {v.count ? ` (${v.count} cochés)` : ""}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <noscript>
-          <Button type="submit">Afficher</Button>
+          <Button variant="outline" type="submit">Afficher</Button>
         </noscript>
         {d.vendor && (
           <a
@@ -381,7 +382,7 @@ function AdminList({ d }: { d: AdminData }) {
             ["off", "Je ne les ai pas", offCount],
           ] as const
         ).map(([v, t, n]) => (
-          <Button
+          <button
             key={v}
             type="button"
             aria-pressed={filter === v}
@@ -389,7 +390,7 @@ function AdminList({ d }: { d: AdminData }) {
             onClick={() => setFilter(v)}
           >
             {t} <span>{n}</span>
-          </Button>
+          </button>
         ))}
       </div>
       {(error || manualResult?.error) && (
@@ -416,15 +417,15 @@ function AdminList({ d }: { d: AdminData }) {
         <details className="stock-manual-add">
           <summary>Un échantillon absent de la liste ? L'ajouter à la main</summary>
           <Form method="post" className="stock-add">
-            <Input type="hidden" name="intent" value="add" />
-            <Input type="hidden" name="vendor" value={d.vendor} />
+            <input type="hidden" name="intent" value="add" />
+            <input type="hidden" name="vendor" value={d.vendor} />
             <label>
               Collection ou modèle
-              <Input name="model" maxLength={150} placeholder="Ex. Lucens" />
+              <input name="model" maxLength={150} placeholder="Ex. Lucens" />
             </label>
             <label>
               Couleur ou finition
-              <Input name="finish" required maxLength={200} placeholder="Ex. Acier" />
+              <input name="finish" required maxLength={200} placeholder="Ex. Acier" />
             </label>
             <label>
               Type
@@ -438,11 +439,11 @@ function AdminList({ d }: { d: AdminData }) {
             </label>
             <label>
               Note
-              <Input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
+              <input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
             </label>
-            <Button type="submit" disabled={busy || !d.vendor}>
+            <button type="submit" disabled={busy || !d.vendor}>
               Ajouter
-            </Button>
+            </button>
           </Form>
         </details>
       )}
@@ -506,11 +507,11 @@ function AdminList({ d }: { d: AdminData }) {
                 </span>
                 {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
                 <Form method="post">
-                  <Input type="hidden" name="intent" value="remove" />
-                  <Input type="hidden" name="id" value={r.id} />
-                  <Button type="submit" className="stock-card-action is-remove" disabled={busy}>
+                  <input type="hidden" name="intent" value="remove" />
+                  <input type="hidden" name="id" value={r.id} />
+                  <button type="submit" className="stock-card-action is-remove" disabled={busy}>
                     Retirer
-                  </Button>
+                  </button>
                 </Form>
               </li>
             ))}

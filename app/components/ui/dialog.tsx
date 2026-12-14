@@ -1,10 +1,10 @@
 import * as React from "react"
 import { cn } from "~/lib/utils"
+import { useT } from "~/i18n/react"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "~/components/ui/button"
-import { useT } from "~/i18n/react"
 
 function Dialog({
   ...props
@@ -38,7 +38,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-(--z-calque) bg-card/60 backdrop-blur-(--flou-voile) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-(--mvt-entree)",
+        "fixed inset-0 z-(--z-calque) bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -46,41 +46,35 @@ function DialogOverlay({
   )
 }
 
-/**
- * Fenêtre Radix rendue dans un élément <dialog open> : la charte de l'outil
- * (largeur, marges, en-tête .modal-head, animation d'entrée de mouvement.css)
- * s'applique telle quelle. Radix fournit le reste : focus piégé, Échap, clic
- * hors de la fenêtre, page figée dessous, rôle et titre lus par les lecteurs
- * d'écran.
- */
 function DialogContent({
   className,
   children,
-  showCloseButton = false,
+  showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
-  const { t } = useT()
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
-      <DialogPrimitive.Content asChild {...props}>
-        <dialog
-          open
-          data-slot="dialog-content"
-          className={cn("fixed inset-0 z-(--z-calque) m-auto outline-none", className)}
-        >
-          {children}
-          {showCloseButton && (
-            <DialogPrimitive.Close data-slot="dialog-close" asChild>
-              <Button variant="ghost" size="icon" className="absolute top-4 right-4">
-                <XIcon />
-                <span className="sr-only">{t("Fermer")}</span>
-              </Button>
-            </DialogPrimitive.Close>
-          )}
-        </dialog>
+      <DialogPrimitive.Content
+        data-slot="dialog-content"
+        className={cn(
+          "fixed top-[50%] left-[50%] z-(--z-calque) grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          className
+        )}
+        {...props}
+      >
+        {children}
+        {showCloseButton && (
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+          >
+            <XIcon />
+            <span className="sr-only"><FermerLibelle /></span>
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPortal>
   )
@@ -116,18 +110,11 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">
-            <FermerLibelle />
-          </Button>
+          <Button variant="outline"><FermerLibelle /></Button>
         </DialogPrimitive.Close>
       )}
     </div>
   )
-}
-
-function FermerLibelle() {
-  const { t } = useT()
-  return <>{t("Fermer")}</>
 }
 
 function DialogTitle({
@@ -167,4 +154,9 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+}
+
+function FermerLibelle() {
+  const { t } = useT()
+  return <>{t("Fermer")}</>
 }
