@@ -139,7 +139,7 @@
   }
 }
 .pq-page > p.pq-lead {
-  max-width: var(--taille-62ch);
+  max-width: var(--mesure);
   color: var(--ink-2);
 }
 .pq-page > .list-card {

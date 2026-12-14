@@ -112,7 +112,7 @@
   text-decoration: none;
 }
 .brand-title h2 a:hover {
-  color: var(--mikado, var(--couleur-1a3f8e));
+  color: var(--mikado);
 }
 .brand-count {
   flex: none;
@@ -160,14 +160,14 @@
   min-height: var(--taille-30);
   padding: 0 var(--espace-12);
   border-radius: var(--pill, var(--rayon-999));
-  background: var(--couleur-eef2f9);
-  color: var(--mikado, var(--couleur-1a3f8e));
+  background: var(--mikado-soft);
+  color: var(--mikado);
   font-size: var(--texte-13);
   font-weight: var(--graisse-500);
   text-decoration: none;
 }
 .brand-link:hover {
-  background: var(--mikado, var(--couleur-1a3f8e));
+  background: var(--mikado);
   color: var(--couleur-ffffff);
 }
 .brand-icon {
@@ -377,7 +377,7 @@
 .brand-request > p.muted,
 .brand-demand > p.muted {
   margin: 0 0 var(--espace-14);
-  max-width: var(--taille-70ch);
+  max-width: var(--mesure);
 }
 .brand-request-form {
   display: grid;

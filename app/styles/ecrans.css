@@ -1498,7 +1498,7 @@ button.mood-photo:not(:disabled) {
 /* Parrainage, carte bleue : libellés des chiffres lisibles (4,5 pour 1). */
 .ref-hero .ref-stat dt,
 .ref-hero-stats .ref-stat dt {
-  color: var(--couleur-dbe2f1);
+  color: var(--mikado-soft);
 }
 .ref-section-head:has(#ref-link-title) + p.muted {
   margin-left: var(--espace-16);

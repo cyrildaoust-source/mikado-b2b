@@ -1542,7 +1542,7 @@
   background: none;
 }
 .stock-page .stock-tabs button.is-on {
-  border-bottom-color: var(--mikado, var(--couleur-1a3f8e));
+  border-bottom-color: var(--mikado);
   color: var(--ink, var(--couleur-0d0d0d));
   font-weight: var(--graisse-600);
 }
@@ -1555,8 +1555,8 @@
   font-weight: var(--graisse-600);
 }
 .stock-page .stock-tabs button.is-on span {
-  background: var(--mikado-soft, var(--couleur-eef2f9));
-  color: var(--mikado, var(--couleur-1a3f8e));
+  background: var(--mikado-soft);
+  color: var(--mikado);
 }
 .stock-page .stock-manual-add {
   margin: 0 0 var(--espace-16);
@@ -1567,7 +1567,7 @@
 .stock-page .stock-manual-add summary {
   cursor: pointer;
   font-size: var(--texte-14);
-  color: var(--mikado, var(--couleur-1a3f8e));
+  color: var(--mikado);
 }
 .stock-page .stock-manual-add[open] summary {
   margin-bottom: var(--espace-12);
@@ -1666,12 +1666,12 @@
   font-size: var(--texte-13);
 }
 .stock-page .stock-card-action.is-add {
-  border: var(--trait-1) solid var(--mikado, var(--couleur-1a3f8e));
-  background: var(--mikado, var(--couleur-1a3f8e));
+  border: var(--trait-1) solid var(--mikado);
+  background: var(--mikado);
   color: var(--couleur-ffffff);
 }
 .stock-page .stock-card-action.is-add:hover {
-  background: var(--mikado-hover, var(--couleur-15336f));
+  background: var(--mikado-hover);
 }
 .stock-page .stock-card-action.is-remove {
   border: var(--trait-1) solid var(--line-strong, var(--couleur-c6c6c0));
@@ -1699,7 +1699,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--couleur-9db8ff);
+  color: var(--mikado-clair);
   font: inherit;
   font-weight: var(--graisse-600);
   text-decoration: underline;
@@ -1781,7 +1781,7 @@
   transform: rotate(var(--angle-45deg));
 }
 .stock-page .stock-switch input:focus-visible + .stock-switch-box {
-  outline: var(--trait-2) solid var(--mikado, var(--couleur-1a3f8e));
+  outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
 .stock-page .stock-card.is-held .stock-switch {
@@ -1989,7 +1989,7 @@ body:has(main.shared-quote, main.shared-closed) {
   background: var(--couleur-e6e6e3);
 }
 .sign-bar.is-next {
-  background: var(--mikado-soft, var(--couleur-dce4f3));
+  background: var(--mikado-soft);
 }
 .sign-bar.is-done {
   background: var(--couleur-22a559);

@@ -1,0 +1,29 @@
+/*
+ * Mesure du texte (Cyril, 14/12/2026) : une ligne de texte ne s'étale pas sur
+ * toute la largeur de l'écran. Les blocs de texte s'arrêtent à --mesure (60
+ * signes), quelle que soit la largeur de la page. Sélecteurs sans poids
+ * (:where) : un composant peut viser plus court, jamais plus long ;
+ * scripts/controle-visuel.mjs (« ligne-longue ») refuse toute ligne qui dépasse.
+ * Une liste à classe (rangées, grilles) et un libellé qui enveloppe son champ
+ * se règlent au cas par cas. La page du devis (.paper) suit la mise en page du PDF et reste à part.
+ */
+:where(p, dd, dt, blockquote, figcaption, small, h1, h2, h3, h4, h5, h6, legend, caption, :is(ul, ol):not([class]) > li, label:not(:has(input, select, textarea))):where(:not(.paper *)) {
+  max-width: var(--mesure);
+}
+
+/* Noms de projet longs : liste des devis, devis récents de l'accueil, palier
+   suivant, fil d'Ariane et en-tête du mood board. */
+.quote-table td > a,
+.dash-recent strong,
+.dash-welcome span,
+.mbe-project,
+label .muted,
+.mbe :is(.hint-fine, .hint-coarse) {
+  max-width: var(--mesure);
+}
+.breadcrumb :is(li, a) {
+  max-width: min(100%, var(--mesure));
+}
+.quote-table td > a {
+  display: inline-block;
+}

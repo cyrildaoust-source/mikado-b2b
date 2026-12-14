@@ -317,7 +317,7 @@
   cursor: pointer;
 }
 .quote-check-choice label:has(input:focus-visible) {
-  outline: var(--trait-2) solid var(--mikado, var(--couleur-1a3f8e));
+  outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
 

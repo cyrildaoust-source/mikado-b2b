@@ -338,7 +338,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
         let size = 20;
         const sig = encodable(script, who);
         while (size > 10 && script.widthOfTextAtSize(sig, size) > col - 24) size -= 1;
-        page.drawText(sig, { x: x + 12, y: y - 52, size, font: script, color: teinte(rgb, "--couleur-142666") });
+        page.drawText(sig, { x: x + 12, y: y - 52, size, font: script, color: teinte(rgb, "--mikado-actif") });
         page.drawLine({ start: { x: x + 12, y: y - 60 }, end: { x: x + col - 12, y: y - 60 }, thickness: 0.6, color: muted });
         page.drawText(encodable(regular, when(date)), { x: x + 12, y: y - 76, size: 8, font: regular, color: muted });
       } else {

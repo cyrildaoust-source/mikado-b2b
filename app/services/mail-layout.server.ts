@@ -45,7 +45,7 @@ export type MailContent = {
   sender?: { name: string; email?: string };
 };
 
-const MIKADO = jeton("--couleur-1a3f8e");
+const MIKADO = jeton("--mikado");
 const INK = jeton("--couleur-1d1d1f");
 const BODY = jeton("--couleur-4a4d52");
 const MUTE = jeton("--couleur-6b6e74");

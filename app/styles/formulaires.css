@@ -156,7 +156,7 @@ dialog form .client-commande > summary h3 {
   margin: var(--espace-4) 0;
   padding: var(--espace-14);
   border-radius: var(--rayon-10);
-  background: var(--mikado-soft, var(--couleur-eef2f9));
+  background: var(--mikado-soft);
   border: 0;
   min-width: 0;
 }

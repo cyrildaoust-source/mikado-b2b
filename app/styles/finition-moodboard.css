@@ -320,7 +320,7 @@ button.mood-remove {
   }
 }
 .mood-stage > .mood-hint {
-  max-width: var(--taille-72ch);
+  max-width: var(--mesure);
   line-height: var(--interligne-1-5);
 }
 

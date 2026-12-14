@@ -365,7 +365,7 @@ export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => str
   };
   for (const n of [...notes].sort((a, b) => +a.createdAt - +b.createdAt)) {
     const head = LEGACY_DATE.format(n.createdAt) + (n.room ? ` · ${n.room}` : "");
-    put({ t: "text", id: newId(), x: M, y: 0, w: W, size: 20, color: jeton("--couleur-1a3f8e"), text: head.charAt(0).toUpperCase() + head.slice(1) }, 40);
+    put({ t: "text", id: newId(), x: M, y: 0, w: W, size: 20, color: jeton("--mikado"), text: head.charAt(0).toUpperCase() + head.slice(1) }, 40);
     if (n.text) {
       const size = 26;
       const h = textHeight(n.text, size, W);

@@ -31,12 +31,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-0b5cab",
-      "valeur": "#0b5cab",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-0d0d0d",
       "valeur": "#0d0d0d",
       "groupe": "Couleurs",
@@ -45,18 +39,6 @@
     {
       "variable": "--couleur-1a1a1a",
       "valeur": "#1a1a1a",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-1a3f8e",
-      "valeur": "#1a3f8e",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-1a3f8e-a18",
-      "valeur": "rgba(26, 63, 142, 0.18)",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -355,18 +337,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-9cc9ff",
-      "valeur": "#9cc9ff",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-9db8ff",
-      "valeur": "#9db8ff",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-9f7a3f",
       "valeur": "#9f7a3f",
       "groupe": "Couleurs",
@@ -375,12 +345,6 @@
     {
       "variable": "--couleur-22a559",
       "valeur": "#22a559",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-245bb2",
-      "valeur": "#245bb2",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -403,38 +367,8 @@
       "role": ""
     },
     {
-      "variable": "--couleur-568dda",
-      "valeur": "#568dda",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-1640a6",
-      "valeur": "#1640a6",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-2463a5",
-      "valeur": "#2463a5",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-10327f",
-      "valeur": "#10327f",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-11161f",
       "valeur": "#11161f",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-15336f",
-      "valeur": "#15336f",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -501,12 +435,6 @@
     {
       "variable": "--couleur-111111-a32",
       "valeur": "rgba(17, 17, 17, 0.32)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-142666",
-      "valeur": "#142666",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -883,12 +811,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-dbe2f1",
-      "valeur": "#dbe2f1",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-dcd8d0",
       "valeur": "#dcd8d0",
       "groupe": "Couleurs",
@@ -897,12 +819,6 @@
     {
       "variable": "--couleur-dcdcd7",
       "valeur": "#dcdcd7",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-dce4f3",
-      "valeur": "#dce4f3",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1015,12 +931,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-e6ecfa",
-      "valeur": "#e6ecfa",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-e7ddcc",
       "valeur": "#e7ddcc",
       "groupe": "Couleurs",
@@ -1041,12 +951,6 @@
     {
       "variable": "--couleur-e8dfcf",
       "valeur": "#e8dfcf",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-e8edf7",
-      "valeur": "#e8edf7",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1131,12 +1035,6 @@
     {
       "variable": "--couleur-eeeeee",
       "valeur": "#eeeeee",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-eef2f9",
-      "valeur": "#eef2f9",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -2575,12 +2473,6 @@
       "role": ""
     },
     {
-      "variable": "--taille-64ch",
-      "valeur": "64ch",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
       "variable": "--taille-64",
       "valeur": "64px",
       "groupe": "Dimensions",
@@ -2605,12 +2497,6 @@
       "role": ""
     },
     {
-      "variable": "--taille-70ch",
-      "valeur": "70ch",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
       "variable": "--taille-70",
       "valeur": "70px",
       "groupe": "Dimensions",
@@ -2619,12 +2505,6 @@
     {
       "variable": "--taille-70vh",
       "valeur": "70vh",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
-      "variable": "--taille-72ch",
-      "valeur": "72ch",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -5168,7 +5048,7 @@
     },
     {
       "variable": "--info",
-      "valeur": "var(--couleur-0b5cab)",
+      "valeur": "var(--mikado)",
       "groupe": "États",
       "role": ""
     },
@@ -5216,27 +5096,39 @@
     },
     {
       "variable": "--mikado",
-      "valeur": "var(--couleur-1640a6)",
+      "valeur": "var(--couleur-2355e8)",
       "groupe": "Marque",
       "role": "Bleu Mikado : action principale, liens, cases cochées et focus"
     },
     {
       "variable": "--mikado-hover",
-      "valeur": "var(--couleur-10327f)",
+      "valeur": "var(--couleur-1b45c9)",
       "groupe": "Marque",
       "role": "Bleu Mikado au survol"
     },
     {
       "variable": "--mikado-ring",
-      "valeur": "var(--couleur-1a3f8e-a18)",
+      "valeur": "var(--couleur-2355e8-a22)",
       "groupe": "Marque",
       "role": ""
     },
     {
       "variable": "--mikado-soft",
-      "valeur": "var(--couleur-e6ecfa)",
+      "valeur": "var(--couleur-e8eefd)",
       "groupe": "Marque",
       "role": "Fond bleu léger (pastille, survol)"
+    },
+    {
+      "variable": "--mikado-actif",
+      "valeur": "var(--couleur-15379e)",
+      "groupe": "Marque",
+      "role": "Bleu Mikado à l'appui (bouton enfoncé), encre de signature"
+    },
+    {
+      "variable": "--mikado-clair",
+      "valeur": "var(--couleur-b9ccff)",
+      "groupe": "Marque",
+      "role": "Bleu Mikado clair, pour un texte ou un trait sur fond sombre"
     },
     {
       "variable": "--mvt-courbe",
@@ -5410,6 +5302,48 @@
       "variable": "--warn-bg",
       "valeur": "var(--couleur-fdf3e2)",
       "groupe": "États",
+      "role": ""
+    },
+    {
+      "variable": "--mesure",
+      "valeur": "var(--taille-60ch)",
+      "groupe": "Texte",
+      "role": "Longueur maximale d'une ligne de texte (environ 70 signes) : tout bloc de texte s'y arrête"
+    },
+    {
+      "variable": "--couleur-2355e8",
+      "valeur": "#2355e8",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-1b45c9",
+      "valeur": "#1b45c9",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-15379e",
+      "valeur": "#15379e",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-e8eefd",
+      "valeur": "#e8eefd",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-b9ccff",
+      "valeur": "#b9ccff",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-2355e8-a22",
+      "valeur": "rgba(35, 85, 232, 0.22)",
+      "groupe": "Couleurs",
       "role": ""
     }
   ]

@@ -148,7 +148,7 @@ s-badge:not(:defined) {
   background: none !important;
   border: 0;
   box-shadow: none;
-  color: var(--couleur-245bb2);
+  color: var(--mikado);
   padding: var(--espace-3) 0;
   min-height: var(--taille-28);
   font-weight: var(--graisse-500);

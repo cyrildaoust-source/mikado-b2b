@@ -850,8 +850,11 @@ Sans `APP_MODE`, l'application reste l'app intégrée à l'admin Shopify, comme 
 `app/styles/charte.css` est chargée en dernier et fixe une règle par composant
 (Cyril, 03/12/2026). Une nouvelle page reprend ces jetons au lieu d'en poser d'autres :
 
-- Bleu Mikado `#1a3f8e` (`--mikado`, `--primary`) pour l'action principale, les liens,
-  les cases cochées et le focus. L'encre (`--ink`) marque ce qui est sélectionné :
+- Bleu Mikado `#2355e8` (`--mikado`, `--primary`) pour l'action principale, les liens,
+  les cases cochées et le focus (Cyril, 14/12/2026 : un bleu franc qui ressort du
+  fond, 5,9 pour 1 sur blanc). Une seule famille : `--mikado-hover` au survol,
+  `--mikado-actif` à l'appui, `--mikado-soft` en fond léger, `--mikado-clair` sur
+  fond sombre, `--mikado-ring` pour l'anneau de focus. Aucun autre bleu. L'encre (`--ink`) marque ce qui est sélectionné :
   onglet, filtre, pastille. L'ancien accent laiton (`--brass`) pointe vers le bleu.
 - Boutons en pilule, 36 px de haut (44 px au doigt), 30 px pour une commande
   secondaire dans un en-tête de carte ; contour rouge pour une suppression.

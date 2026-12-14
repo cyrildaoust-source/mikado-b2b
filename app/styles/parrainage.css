@@ -12,7 +12,7 @@
   margin-bottom: 0;
 }
 .ref-page > .list-header p {
-  max-width: var(--taille-62ch);
+  max-width: var(--mesure);
 }
 .ref-page h2 {
   margin: 0;
@@ -266,7 +266,7 @@
 }
 .ref-empty p {
   margin: 0 0 var(--espace-4);
-  max-width: none;
+  max-width: var(--mesure);
 }
 
 /* ---------- Simulateur ---------- */

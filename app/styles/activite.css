@@ -7,7 +7,7 @@
   gap: var(--espace-16);
 }
 .activity-page .list-header p {
-  max-width: var(--taille-64ch);
+  max-width: var(--mesure);
 }
 .activity-back {
   margin-bottom: var(--espace-8);

@@ -405,6 +405,7 @@ button.catalogue-add:hover:not(:disabled),
   margin: var(--espace-moins-12) 0 var(--espace-28);
 }
 .cabinet-page > .cabinet-lead {
+  max-width: var(--mesure);
   margin: 0 0 var(--espace-20);
 }
 
@@ -445,8 +446,8 @@ button:active:not(:disabled),
 button.primary:active:not(:disabled),
 .button.primary:active,
 .pro-nav .pro-new-quote button:active:not(:disabled) {
-  border-color: var(--mikado-hover);
-  background: var(--mikado-hover);
+  border-color: var(--mikado-actif);
+  background: var(--mikado-actif);
   color: var(--couleur-ffffff);
 }
 /* Un bouton dont le libellé change pendant l'envoi garde sa largeur
@@ -1240,7 +1241,7 @@ dialog.photo-viewer::backdrop {
   margin-top: var(--espace-2);
   padding: var(--espace-1) var(--espace-8);
   border-radius: var(--rayon-999);
-  background: var(--couleur-e8edf7);
+  background: var(--mikado-soft);
   color: var(--mikado);
   font-size: var(--texte-11);
   font-weight: var(--graisse-600);
@@ -1373,7 +1374,7 @@ p.payment-between {
   margin: 0;
   padding: var(--espace-10) var(--espace-14);
   border-radius: var(--radius-field);
-  background: var(--couleur-e8edf7);
+  background: var(--mikado-soft);
   color: var(--ink);
   font-size: var(--texte-13);
   line-height: var(--interligne-1-45);

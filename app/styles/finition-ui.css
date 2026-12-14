@@ -33,7 +33,7 @@ main .cn-empty h2 {
 }
 main .empty-state:not(.ref-empty):not(.drop-over) p,
 main .cn-empty p {
-  max-width: var(--taille-64ch);
+  max-width: var(--mesure);
   margin: 0;
   color: var(--ink-2);
   font-size: var(--texte-14);

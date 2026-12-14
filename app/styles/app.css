@@ -12,7 +12,7 @@ body {
   margin: 0;
 }
 a {
-  color: var(--couleur-2463a5);
+  color: var(--mikado);
   text-decoration: none;
 }
 a:hover {
@@ -80,7 +80,7 @@ button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: var(--trait-3) solid var(--couleur-568dda);
+  outline: var(--trait-3) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
 h1 {

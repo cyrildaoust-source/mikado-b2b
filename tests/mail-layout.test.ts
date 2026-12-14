@@ -31,7 +31,7 @@ test("e-mail : HTML du gabarit commun, valeurs échappées", () => {
   assert.match(html, /href="https:\/\/pro\.mikadodeco\.be\/app\/quotes\/14\?a=1&amp;b=2"/);
   // Un seul bouton, bleu Mikado (le pied ajoute le lien mailto du contact, constat 95).
   assert.equal(html.match(/<a href="https?:/g)?.length, 1);
-  assert.match(html, /bgcolor="#1a3f8e"/);
+  assert.match(html, /bgcolor="#2355e8"/);
   assert.match(html, /Mikado Deco · Uccle, Bruxelles/);
 });
 

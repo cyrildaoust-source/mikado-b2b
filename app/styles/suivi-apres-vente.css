@@ -23,7 +23,7 @@
 }
 .issues-lead {
   margin: 0;
-  max-width: var(--taille-70ch);
+  max-width: var(--mesure);
 }
 .issues-panel > button {
   justify-self: start;
