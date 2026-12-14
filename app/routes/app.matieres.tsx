@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
+import { useConfirm } from "../components/ui/ConfirmAction";
 import { context, requireAdmin } from "../services/context.server";
 import { listLibrary } from "../services/library.server";
 import {
@@ -90,6 +91,7 @@ export default function Materials() {
   const totalOf = (g: { maker: string; items: LibraryEntry[] }) =>
     all || query.trim() ? g.items.length : (totals[g.maker] ?? g.items.length);
   const revalidator = useRevalidator();
+  const [ask, confirmDialog] = useConfirm();
   const [maker, setMaker] = useState("Kvadrat");
   const [pending, setPending] = useState<Pending[]>([]);
   const [busy, setBusy] = useState(false);
@@ -220,10 +222,15 @@ export default function Materials() {
   }
 
   async function remove(ids: string[], label: string, all = false) {
-    const question = all
-      ? `Retirer ${label} de la bibliothèque ? Elles disparaîtront aussi des mood boards.`
-      : `Retirer ${label} de la bibliothèque ? Cette matière disparaîtra aussi des mood boards.`;
-    if (!window.confirm(question)) return;
+    const ok = await ask({
+      title: `Retirer ${label} de la bibliothèque ?`,
+      description: all
+        ? "Elles disparaissent aussi des mood boards."
+        : "Elle disparaît aussi des mood boards.",
+      confirmLabel: "Retirer",
+      tone: "danger",
+    });
+    if (!ok) return;
     const body = new FormData();
     body.set("intent", "delete");
     ids.forEach((id) => body.append("id", id));
@@ -256,6 +263,7 @@ export default function Materials() {
 
   return (
     <main className="workspace library-page">
+      {confirmDialog}
       <header className="list-header">
         <div>
           <h1>Matières</h1>

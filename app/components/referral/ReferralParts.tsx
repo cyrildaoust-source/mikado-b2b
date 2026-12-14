@@ -1,6 +1,7 @@
 import { screenIntl } from "../../i18n/core";
 import { useEffect, useState } from "react";
 import { Form, useNavigation } from "react-router";
+import { ConfirmAction } from "../ui/ConfirmAction";
 import type {
   Credit,
   FilleulSummary,
@@ -226,18 +227,7 @@ export function CreditLedger({
         ))}
       </ul>
       {payout !== undefined && credit.balance + open > 0 && (
-        <Form
-          method="post"
-          className="ref-st-settle ref-payout"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                `Noter le versement de tout le crédit, ${money(credit.balance + open)} ? Le crédit passe à zéro.`,
-              )
-            )
-              e.preventDefault();
-          }}
-        >
+        <Form method="post" className="ref-st-settle ref-payout">
           <input type="hidden" name="intent" value="payout" />
           <input type="hidden" name="id" value={payout} />
           <input
@@ -247,9 +237,14 @@ export function CreditLedger({
             placeholder={t("Virement du … ou référence")}
             aria-label={t("Référence du versement")}
           />
-          <button disabled={busy}>
+          <ConfirmAction
+            disabled={busy}
+            title={t("Noter le versement de {amount} ?", { amount: money(credit.balance + open) })}
+            description={t("Tout le crédit est versé : il passe à zéro.")}
+            confirmLabel={t("Noter le versement")}
+          >
             {tx("Noter le versement de {v1}", { v1: money(credit.balance + open) })}
-          </button>
+          </ConfirmAction>
         </Form>
       )}
     </>

@@ -1,5 +1,85 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en: Record<string, string> = {
+  "Retirer l'accès de {name} ?":
+    "Remove {name}'s access?",
+  "{name} est déconnecté tout de suite. Ses devis restent dans le bureau.":
+    "{name} is signed out right away. Their quotes stay with the office.",
+  "Noter le versement de {amount} ?":
+    "Record the {amount} payout?",
+  "Tout le crédit est versé : il passe à zéro.":
+    "The whole credit is paid out and goes to zero.",
+  "Noter le versement":
+    "Record payout",
+  "Inviter un architecte":
+    "Invite an architect",
+  "Annuler la dernière action":
+    "Undo last action",
+  "Pages, devis et actions":
+    "Pages, quotes and actions",
+  "Devis, client, architecte, page…":
+    "Quote, client, architect, page…",
+  "Devis, client, page…":
+    "Quote, client, page…",
+  "Aucun résultat.":
+    "No results.",
+  "Actions":
+    "Actions",
+  "Navigation":
+    "Navigation",
+  "Architectes":
+    "Architects",
+  "choisir":
+    "select",
+  "ouvrir":
+    "open",
+  "fermer":
+    "close",
+  "L'annulation n'a pas abouti.":
+    "Undo failed.",
+  "Annulé : {label}":
+    "Undone: {label}",
+  "{number} prête au magasin ?":
+    "{number} ready in store?",
+  "{number} envoyée ?":
+    "{number} sent?",
+  "Annuler la demande {number} ?":
+    "Cancel request {number}?",
+  "Un e-mail part à {email}.":
+    "An email goes to {email}.",
+  "Votre mot y figure.":
+    "Your note is included.",
+  "Annuler et prévenir":
+    "Cancel and notify",
+  "Envoyer l'e-mail":
+    "Send email",
+  "Créer l'accès de {name} ?":
+    "Create access for {name}?",
+  "Un e-mail part à {email} avec son lien d'accès.":
+    "An email with the access link goes to {email}.",
+  "Créer et envoyer":
+    "Create and send",
+  "Écarter la demande de {name} ?":
+    "Decline {name}'s request?",
+  "Un e-mail part à {email} pour l'en informer.":
+    "An email goes to {email} to let them know.",
+  "Écarter et envoyer":
+    "Decline and send",
+  "Établir les relevés ?":
+    "Issue the statements?",
+  "Les relevés de tous les parrains sont figés jusqu'au {date}. Une commission n'entre jamais sur deux relevés.":
+    "Statements for all referrers are locked up to {date}. A commission never appears on two statements.",
+  "Établir et figer":
+    "Issue and lock",
+  "Confirmer la visite à {time} ?":
+    "Confirm the visit at {time}?",
+  "Confirmer et envoyer":
+    "Confirm and send",
+  "Proposer un autre jour ?":
+    "Suggest another day?",
+  "Un e-mail part à {email} avec votre message : « {message} »":
+    "An email goes to {email} with your message: “{message}”",
+  "Annuler la visite {number} ?":
+    "Cancel visit {number}?",
   "remise {n} %":
     "{n}% discount",
   "TVAC":

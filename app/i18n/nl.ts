@@ -1,5 +1,85 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl: Record<string, string> = {
+  "Retirer l'accès de {name} ?":
+    "Toegang van {name} intrekken?",
+  "{name} est déconnecté tout de suite. Ses devis restent dans le bureau.":
+    "{name} wordt meteen afgemeld. De offertes blijven in het bureau.",
+  "Noter le versement de {amount} ?":
+    "Uitbetaling van {amount} noteren?",
+  "Tout le crédit est versé : il passe à zéro.":
+    "Het volledige tegoed wordt uitbetaald en staat dan op nul.",
+  "Noter le versement":
+    "Uitbetaling noteren",
+  "Inviter un architecte":
+    "Architect uitnodigen",
+  "Annuler la dernière action":
+    "Laatste actie ongedaan maken",
+  "Pages, devis et actions":
+    "Pagina's, offertes en acties",
+  "Devis, client, architecte, page…":
+    "Offerte, klant, architect, pagina…",
+  "Devis, client, page…":
+    "Offerte, klant, pagina…",
+  "Aucun résultat.":
+    "Geen resultaten.",
+  "Actions":
+    "Acties",
+  "Navigation":
+    "Navigatie",
+  "Architectes":
+    "Architecten",
+  "choisir":
+    "kiezen",
+  "ouvrir":
+    "openen",
+  "fermer":
+    "sluiten",
+  "L'annulation n'a pas abouti.":
+    "Ongedaan maken is mislukt.",
+  "Annulé : {label}":
+    "Ongedaan gemaakt: {label}",
+  "{number} prête au magasin ?":
+    "{number} klaar in de winkel?",
+  "{number} envoyée ?":
+    "{number} verzonden?",
+  "Annuler la demande {number} ?":
+    "Aanvraag {number} annuleren?",
+  "Un e-mail part à {email}.":
+    "Er gaat een e-mail naar {email}.",
+  "Votre mot y figure.":
+    "Uw bericht staat erin.",
+  "Annuler et prévenir":
+    "Annuleren en verwittigen",
+  "Envoyer l'e-mail":
+    "E-mail versturen",
+  "Créer l'accès de {name} ?":
+    "Toegang voor {name} aanmaken?",
+  "Un e-mail part à {email} avec son lien d'accès.":
+    "Er gaat een e-mail met de toegangslink naar {email}.",
+  "Créer et envoyer":
+    "Aanmaken en versturen",
+  "Écarter la demande de {name} ?":
+    "Aanvraag van {name} afwijzen?",
+  "Un e-mail part à {email} pour l'en informer.":
+    "Er gaat een e-mail naar {email} om het te melden.",
+  "Écarter et envoyer":
+    "Afwijzen en versturen",
+  "Établir les relevés ?":
+    "Overzichten opmaken?",
+  "Les relevés de tous les parrains sont figés jusqu'au {date}. Une commission n'entre jamais sur deux relevés.":
+    "De overzichten van alle peters worden vastgelegd tot {date}. Een commissie komt nooit op twee overzichten.",
+  "Établir et figer":
+    "Opmaken en vastleggen",
+  "Confirmer la visite à {time} ?":
+    "Bezoek om {time} bevestigen?",
+  "Confirmer et envoyer":
+    "Bevestigen en versturen",
+  "Proposer un autre jour ?":
+    "Een andere dag voorstellen?",
+  "Un e-mail part à {email} avec votre message : « {message} »":
+    "Er gaat een e-mail naar {email} met uw bericht: « {message} »",
+  "Annuler la visite {number} ?":
+    "Bezoek {number} annuleren?",
   "remise {n} %":
     "korting {n} %",
   "TVAC":

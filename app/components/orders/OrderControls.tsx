@@ -1,4 +1,5 @@
 import { useFetcher } from "react-router";
+import { useUndoAfter } from "../ui/undo";
 import {
   BRAND_STEP_LABEL,
   PROJECT_STEP_LABEL,
@@ -173,6 +174,16 @@ export function BrandControls({
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const b = optimistic(saved, f.formData);
+  // Audit, constat 2 : « Commandé » et « Arrivé » s'annulent du toast ou de Cmd+Z.
+  useUndoAfter(f, (sent) => {
+    const done = sent.get("step");
+    if (sent.get("done") !== "1" || (done !== "ordered" && done !== "arrived")) return null;
+    return {
+      label: done === "ordered" ? `${saved.vendor} : commandé` : `${saved.vendor} : arrivé chez Mikado`,
+      action: "/app/suivi",
+      data: { quote: String(quoteId), vendor: saved.vendor, step: done, done: "0" },
+    };
+  });
   const step = brandStep(b);
   const hidden = (
     <>
@@ -246,6 +257,15 @@ export function DeliveredControl({
       ? new Date().toISOString()
       : null
     : saved;
+  useUndoAfter(f, (sent) =>
+    sent.get("done") === "1"
+      ? {
+          label: "Livré au client",
+          action: "/app/suivi",
+          data: { quote: String(quoteId), step: "delivered", done: "0" },
+        }
+      : null,
+  );
   return (
     <f.Form method="post" action="/app/suivi" className="orders-controls orders-deliver-form">
       <input type="hidden" name="quote" value={quoteId} />

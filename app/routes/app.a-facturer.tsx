@@ -21,6 +21,8 @@ import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
+import { ConfirmAction } from "../components/ui/ConfirmAction";
+import { useUndoAfter } from "../components/ui/undo";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -130,6 +132,15 @@ type Row = Awaited<ReturnType<typeof invoiceQueue>>[number];
  */
 function CreditReservation({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  // Audit, constat 2 : réserver et libérer s'annulent l'un l'autre (toast, Cmd+Z).
+  useUndoAfter(f, (sent) => {
+    const reserved = sent.get("intent") === "reserve";
+    return {
+      label: reserved ? `Crédit réservé sur ${row.number}` : `Crédit libéré sur ${row.number}`,
+      action: "/app/a-facturer",
+      data: { id: String(row.id), credit: String(row.referralCredit), intent: reserved ? "release" : "reserve" },
+    };
+  });
   return (
     <f.Form method="post" className="invoice-form invoice-reserve">
       <input type="hidden" name="id" value={row.id} />
@@ -168,22 +179,7 @@ function InvoiceForm({ row }: { row: Row }) {
   const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
   return (
     <>
-      <f.Form
-        method="post"
-        className="invoice-form"
-        onSubmit={(e) => {
-          // Sans retour possible depuis l'écran : on demande confirmation.
-          const credit = row.referralCredit
-            ? `\n\nCrédit parrainage déduit : ${money(row.referralCredit)} HTVA. Montant à facturer : ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé sur cette facture.`
-            : "";
-          if (
-            !window.confirm(
-              `Marquer le devis ${row.number} comme facturé ? Il quittera la liste « À facturer ».${credit}`,
-            )
-          )
-            e.preventDefault();
-        }}
-      >
+      <f.Form method="post" className="invoice-form">
         <input type="hidden" name="id" value={row.id} />
         <input type="hidden" name="credit" value={row.referralCredit} />
         {/* Constat 84 : la pièce comptable, unique, relie la décision à la comptabilité. */}
@@ -201,9 +197,21 @@ function InvoiceForm({ row }: { row: Row }) {
           Échéance
           <input type="date" name="dueDate" defaultValue={in30} required />
         </label>
-        <button className="primary" disabled={f.state !== "idle"}>
+        {/* Sans retour possible depuis l'écran : on demande confirmation. */}
+        <ConfirmAction
+          className="primary"
+          disabled={f.state !== "idle"}
+          title={`Marquer ${row.number} comme facturé ?`}
+          description={(form) =>
+            `Facture ${String(form.get("invoiceNumber") || "")}, échéance ${String(form.get("dueDate") || "")}. Le devis quitte « À facturer ».` +
+            (row.referralCredit
+              ? ` Crédit parrainage déduit : ${money(row.referralCredit)} HTVA, à facturer ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé.`
+              : "")
+          }
+          confirmLabel="Marquer comme facturé"
+        >
           {f.state !== "idle" ? "Enregistrement…" : "Marquer comme facturé"}
-        </button>
+        </ConfirmAction>
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
       {row.billing?.kind === "architect" &&
@@ -225,26 +233,23 @@ function CancelOrder({ row }: { row: Row }) {
   return (
     <details className="invoice-cancel">
       <summary>Annuler cette commande (essai ou erreur)</summary>
-      <f.Form
-        method="post"
-        className="invoice-form"
-        onSubmit={(e) => {
-          if (
-            !window.confirm(
-              `Annuler la commande du devis ${row.number} ? Elle quitte « À facturer » et le devis est archivé. Rien n'est envoyé au client.`,
-            )
-          )
-            e.preventDefault();
-        }}
-      >
+      <f.Form method="post" className="invoice-form">
         <input type="hidden" name="id" value={row.id} />
         <label>
           Raison
           <input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
         </label>
-        <button name="intent" value="cancel" disabled={f.state !== "idle"}>
+        <ConfirmAction
+          name="intent"
+          value="cancel"
+          disabled={f.state !== "idle"}
+          tone="danger"
+          title={`Annuler la commande de ${row.number} ?`}
+          description="Le devis est archivé et quitte « À facturer ». Rien ne part chez le client."
+          confirmLabel="Annuler la commande"
+        >
           {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
-        </button>
+        </ConfirmAction>
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
     </details>
@@ -262,18 +267,7 @@ function PaymentForms({ row }: { row: Row }) {
       {row.paidAt ? (
         <span className="invoice-paid">Payé le {day(row.paidAt)}</span>
       ) : (
-        <paid.Form
-          method="post"
-          className="invoice-form"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                `Noter la facture du devis ${row.number} comme payée ? La commission de parrainage devient acquise.`,
-              )
-            )
-              e.preventDefault();
-          }}
-        >
+        <paid.Form method="post" className="invoice-form">
           <input type="hidden" name="id" value={row.id} />
           <input type="hidden" name="intent" value="paid" />
           <label>
@@ -286,7 +280,14 @@ function PaymentForms({ row }: { row: Row }) {
               required
             />
           </label>
-          <button disabled={paid.state !== "idle"}>Noter payé</button>
+          <ConfirmAction
+            disabled={paid.state !== "idle"}
+            title={`Noter ${row.number} comme payé ?`}
+            description="La commission de parrainage devient acquise."
+            confirmLabel="Noter payé"
+          >
+            Noter payé
+          </ConfirmAction>
         </paid.Form>
       )}
       {row.billing?.kind === "architect" && (
@@ -308,7 +309,16 @@ function PaymentForms({ row }: { row: Row }) {
                 placeholder="0,00"
               />
             </label>
-            <button disabled={credit.state !== "idle"}>Ajouter l'avoir</button>
+            <ConfirmAction
+              disabled={credit.state !== "idle"}
+              title={`Noter un avoir sur ${row.number} ?`}
+              description={(form) =>
+                `Avoir de ${String(form.get("amount") || "")} € HTVA : la facture et la commission de parrainage baissent d'autant.`
+              }
+              confirmLabel="Ajouter l'avoir"
+            >
+              Ajouter l'avoir
+            </ConfirmAction>
           </credit.Form>
         </details>
       )}

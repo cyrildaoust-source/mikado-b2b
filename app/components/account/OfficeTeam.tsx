@@ -1,5 +1,6 @@
 import { screenIntl } from "../../i18n/core";
 import { Form } from "react-router";
+import { ConfirmAction } from "../ui/ConfirmAction";
 import type { OfficeTeam } from "../../services/office.server";
 import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";
@@ -97,18 +98,18 @@ export function OfficeTeamCard({
                     {t("Renvoyer l’invitation")}
                   </button>
                 )}
-                <button
+                <ConfirmAction
                   className="danger"
                   name="intent"
                   value="remove"
                   disabled={busy}
-                  onClick={(e) => {
-                    if (!confirm(`Retirer l'accès de ${m.name} ? Ses devis restent dans le bureau.`))
-                      e.preventDefault();
-                  }}
+                  tone="danger"
+                  title={t("Retirer l'accès de {name} ?", { name: m.name })}
+                  description={t("{name} est déconnecté tout de suite. Ses devis restent dans le bureau.", { name: m.name })}
+                  confirmLabel={t("Retirer l’accès")}
                 >
                   {t("Retirer l’accès")}
-                </button>
+                </ConfirmAction>
               </Form>
             )}
             {editable && !m.me && team.members.filter((o) => o.active && o.id !== m.id).length > 0 && (
