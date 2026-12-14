@@ -128,7 +128,7 @@ export async function requestAcceptance(
       title: t("Votre code de signature"),
       lead: t("Tapez ce code sur la page de la proposition de {from}, au nom de {who}, pour la signer.", { who, from }),
       blocks: [
-        { kind: "code", code: `${code.slice(0, 3)} ${code.slice(3)}` },
+        { kind: "code", code },
         {
           kind: "note",
           text: t(

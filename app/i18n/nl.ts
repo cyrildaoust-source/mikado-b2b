@@ -4045,4 +4045,20 @@ export const nl: Record<string, string> = {
     "Hij kan ze nog aanvaarden zoals verstuurd: uw wijzigingen heeft hij niet ontvangen. Maak de pdf klaar om deze link te sluiten en de nieuwe versie te sturen, of trek de link nu in.",
   "Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.":
     "Dit zijn de regels die de klant koos. Verderop toont de offerte uw wijzigingen van na het versturen: de klant heeft ze niet ontvangen.",
+  "Masquer le détail":
+    "Details verbergen",
+  "Voir le détail de la proposition":
+    "Details van het voorstel bekijken",
+  "Signé par vous. {from} contresigne pour lancer la commande ; vous recevrez un e-mail à ce moment-là.":
+    "Door u ondertekend. {from} tekent mee om de bestelling te plaatsen; u krijgt dan een e-mail.",
+  "Indiquez un numéro de téléphone.":
+    "Vul een telefoonnummer in.",
+  "Signature du client":
+    "Handtekening van de klant",
+  "Contresignature de {from}":
+    "Medeondertekening door {from}",
+  "En attente de contresignature":
+    "Wacht op medeondertekening",
+  "Exemple : 0470 12 34 56":
+    "Bijvoorbeeld: 0470 12 34 56",
 };

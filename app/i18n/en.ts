@@ -4045,4 +4045,20 @@ export const en: Record<string, string> = {
     "They can still accept it as sent: your changes have not reached them. Prepare the PDF to close this link and send the new version, or withdraw the link now.",
   "Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.":
     "These are the lines the client chose. Further down, the quote shows your changes made after sending: the client did not receive them.",
+  "Masquer le détail":
+    "Hide details",
+  "Voir le détail de la proposition":
+    "See the proposal details",
+  "Signé par vous. {from} contresigne pour lancer la commande ; vous recevrez un e-mail à ce moment-là.":
+    "Signed by you. {from} countersigns to place the order; you will get an email when they do.",
+  "Indiquez un numéro de téléphone.":
+    "Enter a phone number.",
+  "Signature du client":
+    "Client signature",
+  "Contresignature de {from}":
+    "Countersignature of {from}",
+  "En attente de contresignature":
+    "Awaiting countersignature",
+  "Exemple : 0470 12 34 56":
+    "Example: 0470 12 34 56",
 };

@@ -79,7 +79,7 @@ export function readOrderAddress(raw: Record<string, unknown>): OrderAddress {
   // Téléphone obligatoire : le transporteur appelle avant de livrer (14/12/2026).
   if (!a.phone)
     throw new OrderAddressError(
-      "Indiquez un numéro de téléphone : le livreur vous appelle avant de passer.",
+      "Indiquez un numéro de téléphone.",
       f.phone,
     );
   if (!phoneValid(a.phone)) throw new OrderAddressError(PHONE_MESSAGE, f.phone);

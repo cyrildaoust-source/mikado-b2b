@@ -143,6 +143,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   const pdf = await PDFDocument.load(bytes);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const script = await pdf.embedFont(StandardFonts.TimesRomanBoldItalic);
   const annexPages = pdf.getPageCount();
   // Constat 31 : le bon accepté vient en tête ; la proposition initiale suit,
   // en annexe datée. Les pages ajoutées sont ensuite déplacées devant.
@@ -314,13 +315,40 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     text(tr("Remarque du client"), { font: bold, size: 11, gap: 2 });
     text(r.remark, { gap: 14 });
   }
-  if (r.architectName && r.architectSignedAt)
-    text(
-      tr("Contresigné par {name} le {date}.", { name: r.architectName, date: when(r.architectSignedAt) }),
-      {
-        gap: 14,
-      },
+  // Test complet du 14/12/2026 : les deux signatures se voient sur le PDF,
+  // comme sur la carte de signature de la page.
+  const signatures = () => {
+    const h = 92;
+    if (y - h < 90) {
+      page = pdf.addPage([595.28, 841.89]);
+      y = page.getHeight() - 70;
+    }
+    const col = (width - 20) / 2;
+    const cell = (x: number, label: string, who: string, date: Date | null, waiting: string) => {
+      page.drawRectangle({ x, y: y - h, width: col, height: h, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.8 });
+      page.drawText(encodable(regular, label), { x: x + 12, y: y - 18, size: 8.5, font: regular, color: muted });
+      if (date) {
+        let size = 20;
+        const sig = encodable(script, who);
+        while (size > 10 && script.widthOfTextAtSize(sig, size) > col - 24) size -= 1;
+        page.drawText(sig, { x: x + 12, y: y - 52, size, font: script, color: rgb(0.08, 0.15, 0.4) });
+        page.drawLine({ start: { x: x + 12, y: y - 60 }, end: { x: x + col - 12, y: y - 60 }, thickness: 0.6, color: muted });
+        page.drawText(encodable(regular, when(date)), { x: x + 12, y: y - 76, size: 8, font: regular, color: muted });
+      } else {
+        page.drawText(encodable(regular, waiting), { x: x + 12, y: y - 52, size: 9.5, font: regular, color: muted });
+      }
+    };
+    cell(left, tr("Signature du client"), name, r.acceptedAt, "");
+    cell(
+      left + col + 20,
+      tr("Contresignature de {from}", { from: r.seller?.name || "Mikado Deco" }),
+      r.architectName || "",
+      r.architectName && r.architectSignedAt ? r.architectSignedAt : null,
+      tr("En attente de contresignature"),
     );
+    y -= h + 18;
+  };
+  signatures();
 
   annex();
   // Constat 24 : la copie diffusée par le lien ne porte pas l'IP ; la preuve

@@ -5,7 +5,6 @@ import {
   type OrderAddress,
 } from "../../domain/order-address";
 import {
-  PHONE_EXAMPLE,
   PHONE_MESSAGE,
   ZIP_MESSAGE,
 } from "../../domain/form-messages";
@@ -62,7 +61,6 @@ export function OrderAddressFields({
           label={t("Rue et numéro")}
           requis
           erreur={errors[F.address1]}
-          aide={t("Tapez le début de l'adresse et choisissez-la dans la liste.")}
           className="oa-street"
         >
           <AddressSearch
@@ -119,10 +117,9 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ
-          label={t("Téléphone pour la livraison")}
+          label={t("Téléphone")}
           requis
           erreur={errors[F.phone]}
-          aide={`${t("Le livreur vous appelle avant de passer.")} ${t(PHONE_EXAMPLE)}.`}
           className="oa-phone"
         >
           <input
@@ -134,7 +131,8 @@ export function OrderAddressFields({
             maxLength={40}
             defaultValue={defaults?.phone ?? ""}
             data-telephone=""
-            data-requis={t("Indiquez un numéro de téléphone : le livreur vous appelle avant de passer.")}
+            placeholder={t("Exemple : 0470 12 34 56")}
+            data-requis={t("Indiquez un numéro de téléphone.")}
             data-format={t(PHONE_MESSAGE)}
           />
         </Champ>

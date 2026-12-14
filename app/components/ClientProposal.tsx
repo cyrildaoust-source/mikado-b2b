@@ -267,6 +267,8 @@ export function ClientProposal({
       : "";
   // Le bouton reste grisé tant que les deux cases ne sont pas cochées.
   const [terms, setTerms] = useState(false);
+  // Proposition signée : le détail reste replié sous la carte (14/12/2026).
+  const [showSigned, setShowSigned] = useState(false);
   const [firm, setFirm] = useState(false);
   const [zoom, setZoom] = useState<Zoom | null>(null);
   // « Pas encore prêt à valider ? » : replié, sauf après un envoi ou une erreur.
@@ -350,7 +352,7 @@ export function ClientProposal({
       : "tvac";
   return (
     <PriceModeContext.Provider value={priceMode}>
-    <div className="cp">
+    <div className={`cp${decision && !showSigned ? " is-signed" : ""}`}>
       {/* Grand écran : la proposition et son récapitulatif côte à côte ; la
           fin de page (remarque, acceptation) prend toute la largeur (Cyril,
           05/12/2026). */}
@@ -368,45 +370,33 @@ export function ClientProposal({
               clientSigned
               sellerSigned={Boolean(decision.confirmedAt)}
               fresh={freshAccord}
-            />
-            <p>
-              {t("Proposition acceptée par {name} le {date} (heure de Bruxelles).", {
-                name: decision.name,
-                date: stamp(decision.acceptedAt),
-              })}{" "}
-              {decision.confirmedAt
-                ? t("{from} a confirmé la commande le {date}.", {
-                    from,
-                    date: stamp(decision.confirmedAt),
-                  })
-                : t("{from} doit encore confirmer la commande.", { from })}
-            </p>
-            {firstPayment && (
-              <p>
-                <strong>
+            >
+              {/* Après la signature, l'essentiel seulement (Cyril, 14/12/2026) :
+                  la prochaine étape, le reçu, et le détail sur demande. */}
+              {firstPayment && (
+                <p className="sign-next">
                   {t("Prochaine étape : {step}, {amount}.", {
                     step: firstPayment.label.toLowerCase(),
                     amount: money(firstPayment.amount) + (s.vatFranchise ? "" : ` ${t("TVAC")}`),
-                  })}
-                </strong>{" "}
-                {iban
-                  ? decision.confirmedAt
-                    ? t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès maintenant.", { iban, from, number })
-                    : t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès que la commande est confirmée.", { iban, from, number })
-                  : decision.confirmedAt
-                    ? t("{from} vous indique où le verser.", { from })
-                    : t("{from} vous indique où le verser en confirmant la commande.", { from })}
+                  })}{" "}
+                  {iban
+                    ? decision.confirmedAt
+                      ? t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès maintenant.", { iban, from, number })
+                      : t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès que la commande est confirmée.", { iban, from, number })
+                    : decision.confirmedAt
+                      ? t("{from} vous indique où le verser.", { from })
+                      : t("{from} vous indique où le verser en confirmant la commande.", { from })}
+                </p>
+              )}
+              <p className="sign-links">
+                <a className="button sign-receipt" href={pdfHref} download>
+                  {t("Télécharger votre exemplaire signé (PDF)")}
+                </a>
+                <button type="button" className="text-button" onClick={() => setShowSigned((v) => !v)}>
+                  {showSigned ? t("Masquer le détail") : t("Voir le détail de la proposition")}
+                </button>
               </p>
-            )}
-            <p>
-              {tx("{link} et le garder : c’est votre reçu.", {
-                link: (
-                  <a href={pdfHref} download>
-                    {t("Télécharger votre exemplaire signé (PDF)")}
-                  </a>
-                ),
-              })}
-            </p>
+            </SignCard>
           </div>
         )}
         <header className="cp-head">
@@ -425,9 +415,14 @@ export function ClientProposal({
           </p>
         </header>
 
-        {quoteSections(s).map((section) => (
-          <section key={section.id} className="cp-section">
-            <h2>{section.title}</h2>
+        {quoteSections(s).map((section, i, all) => (
+          <section key={section.id} className="cp-section cp-room">
+            {/* Pièce bien visible, et rappelée en haut de l'écran pendant la
+                lecture (Cyril, 14/12/2026). */}
+            <h2 className="cp-room-head">
+              {all.length > 1 && <span className="cp-room-n">{i + 1}</span>}
+              {section.title}
+            </h2>
             {section.groups.map((g) => {
               const chosen = g.items.find((i) => i.id === g.selected)!;
               const opts = optionsOf(s, g.id).filter((e) => !e.deliveryFee);
