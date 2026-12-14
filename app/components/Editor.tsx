@@ -2494,6 +2494,9 @@ export default function Editor({
                 discount: 0,
                 vatRate: 21,
                 requiresShipping: data.get("shipping") === "on",
+                // Marque hors catalogue (14/12/2026) : Mikado Deco compte les
+                // marques qui manquent aux architectes.
+                vendor: String(data.get("vendor") ?? "").trim() || undefined,
               });
               add([line], custom);
               setCustom(null);
@@ -2503,6 +2506,15 @@ export default function Editor({
               {tt("Désignation")}
               <input name="name" required maxLength={250} />
             </label>
+            {!custom.extra && (
+              <label>
+                {tt("Marque (facultatif)")}
+                <input name="vendor" maxLength={120} autoComplete="off" />
+                <small className="muted">
+                  {tt("Un produit hors catalogue ? Sa marque nous dit ce qui vous manque.")}
+                </small>
+              </label>
+            )}
             <label>
               {tt("Prix HTVA")}
               <NumberField
