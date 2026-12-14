@@ -73,6 +73,7 @@ async function ordered(u: { id: number }, s: QuoteState) {
     shipZip: "1180",
     shipCity: "Uccle",
     shipCountry: "BE",
+    shipPhone: "0470 12 34 56",
     seal,
   });
   return q;
