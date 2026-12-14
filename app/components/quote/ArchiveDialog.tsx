@@ -24,12 +24,12 @@ export function ArchiveDialog({
   const [note, setNote] = useState("");
   return (
     <Modal title={t("Archiver ce devis ?")} onClose={onClose}>
-      <p>{t("Vous pourrez le retrouver et le restaurer depuis les archives.")}</p>
+      <p>{t("Restaurable depuis les archives.")}</p>
       {askReason && (
         <fieldset className="loss-reasons">
-          <legend>{t("Le projet s'arrête ? Dites-nous pourquoi")}</legend>
+          <legend>{t("Pourquoi le projet s'arrête ?")}</legend>
           <p className="muted">
-            {t("Facultatif. Mikado Pro compte ces raisons pour améliorer l'outil et le catalogue.")}
+            {t("Facultatif.")}
           </p>
           <label className="check">
             <input
@@ -39,7 +39,7 @@ export function ArchiveDialog({
               checked={reason === ""}
               onChange={() => setReason("")}
             />
-            {t("Simple rangement, le devis n'est pas perdu")}
+            {t("Rangement seulement")}
           </label>
           {LOSS_REASONS.map((r) => (
             <label className="check" key={r.key}>
@@ -61,7 +61,7 @@ export function ArchiveDialog({
                 maxLength={LOSS_NOTE_MAX}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder={t("Par exemple : chaises trouvées 8 % moins cher sur un site allemand")}
+                placeholder={t("Ex. chaises 8 % moins cher ailleurs")}
               />
             </label>
           )}

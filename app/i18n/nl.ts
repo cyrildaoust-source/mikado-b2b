@@ -44,8 +44,8 @@ export const nl: Record<string, string> = {
     "Prijzen gegarandeerd tot {date} om 23.59 uur (Brusselse tijd).",
   "Votre choix parmi {n} propositions":
     "Uw keuze uit {n} voorstellen",
-  "{n} propositions, choisissez celle qui vous convient":
-    "{n} voorstellen, kies wat u het best past",
+  "{n} propositions, à vous de choisir":
+    "{n} voorstellen, kies er een",
   "{amount} TVAC sur votre total":
     "{amount} incl. btw op uw totaal",
   "Détails":
@@ -88,14 +88,14 @@ export const nl: Record<string, string> = {
     "Het voorstel aanvaarden",
   "Pas encore prêt à valider ?":
     "Nog niet klaar om te bevestigen?",
-  "Envoyé le {date}. Vous pouvez en envoyer un autre.":
-    "Verstuurd op {date}. U kunt er nog een sturen.",
-  "Envoyez vos choix ou une question, sans engagement.":
-    "Stuur uw keuzes of een vraag, vrijblijvend.",
-  "Vos choix ci-dessus partent vers {from}, avec un mot si vous le souhaitez. Une proposition ajustée vous revient.":
-    "Uw keuzes hierboven gaan naar {from}, eventueel met een bericht. U krijgt een aangepast voorstel terug.",
-  "Message envoyé le {date}. Vous pouvez en envoyer un autre.":
-    "Bericht verstuurd op {date}. U kunt er nog een sturen.",
+  "Envoyé le {date}.":
+    "Verzonden op {date}.",
+  "Vos choix ou une question, sans engagement.":
+    "Uw keuzes of een vraag, vrijblijvend.",
+  "Vos choix partent vers {from}, qui vous renvoie une proposition ajustée.":
+    "Uw keuzes gaan naar {from}, die een aangepast voorstel terugstuurt.",
+  "Message envoyé le {date}.":
+    "Bericht verzonden op {date}.",
   "Prénom":
     "Voornaam",
   "Nom":
@@ -112,12 +112,12 @@ export const nl: Record<string, string> = {
     "Versturen zonder te aanvaarden",
   "Accord de principe":
     "Principieel akkoord",
-  "Cette proposition n'est pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra ensuite la version complète, que vous pourrez accepter.":
-    "Dit voorstel is nog geen vast aanbod: {missing} moeten nog bevestigd worden. Als het u bevalt, laat het weten via {link}. {from} stuurt u daarna de volledige versie, die u kunt aanvaarden.",
-  "Cette proposition n'est pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra ensuite la version complète, que vous pourrez accepter.":
-    "Dit voorstel is nog geen vast aanbod: {missing} moet nog bevestigd worden. Als het u bevalt, laat het weten via {link}. {from} stuurt u daarna de volledige versie, die u kunt aanvaarden.",
-  "L'accord ferme en ligne se confirme par un lien envoyé à votre adresse e-mail, qui ne figure pas sur cette proposition. Demandez à {from} de l'ajouter, ou dites que la proposition vous convient avec {link}.":
-    "Een definitief akkoord online bevestigt u via een link naar uw e-mailadres, en dat staat niet op dit voorstel. Vraag {from} om het toe te voegen, of laat weten dat het voorstel u bevalt via {link}.",
+  "Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.":
+    "Nog geen vast aanbod: {missing} moeten nog bevestigd worden. Past het u, zeg het met {link}. {from} stuurt u dan de versie om te aanvaarden.",
+  "Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.":
+    "Nog geen vast aanbod: {missing} moet nog bevestigd worden. Past het u, zeg het met {link}. {from} stuurt u dan de versie om te aanvaarden.",
+  "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à {from} de l’ajouter, ou dites que la proposition vous convient avec {link}.":
+    "Om online te aanvaarden is uw e-mailadres nodig. Vraag {from} het toe te voegen, of zeg met {link} dat het voorstel u past.",
   "Vérifiez votre boîte e-mail.":
     "Kijk in uw mailbox.",
   "Un lien de confirmation vient d'être envoyé à {to}, dans un e-mail au nom de {from}. Votre accord n'est enregistré qu'après un clic sur ce lien, valable jusqu'au {date} (heure de Bruxelles). Rien reçu ? Regardez dans les indésirables, ou renvoyez le formulaire ci-dessous.":
@@ -130,8 +130,8 @@ export const nl: Record<string, string> = {
     "Vul uw naam in.",
   "Indiquez votre prénom et votre nom.":
     "Vul uw voornaam en naam in.",
-  "Où livrer votre commande ? {from} vous contactera pour fixer le jour.":
-    "Waar mogen we uw bestelling leveren? {from} neemt contact met u op om de dag af te spreken.",
+  "Où livrer ? {from} vous appelle pour fixer le jour.":
+    "Waar leveren? {from} belt u voor de dag.",
   "Remarque pour {from} (facultatif)":
     "Opmerking voor {from} (optioneel)",
   "J'accepte les {link} de {from}.":
@@ -202,8 +202,8 @@ export const nl: Record<string, string> = {
     "Geldig tot {date} om 23.59 uur (Brusselse tijd)",
   "Seuls les produits et options retenus entrent dans le total.":
     "Alleen de gekozen producten en opties tellen mee in het totaal.",
-  "Tous les prix sont exprimés hors TVA, sauf le total TVAC et les échéances de paiement. Seuls les produits et options retenus entrent dans le total.":
-    "Alle prijzen zijn exclusief btw, behalve het totaal incl. btw en de betalingstermijnen. Alleen de gekozen producten en opties tellen mee in het totaal.",
+  "Prix HTVA, sauf total TVAC et échéances. Seuls les produits et options retenus comptent.":
+    "Prijzen excl. btw, behalve totaal incl. btw en termijnen. Alleen gekozen producten en opties tellen.",
   "Sommaire des pièces":
     "Overzicht van de ruimtes",
   "POS.":
@@ -270,10 +270,10 @@ export const nl: Record<string, string> = {
     "Demonstratie — zonder commerciële waarde.",
   "Adresse de livraison":
     "Leveringsadres",
-  "Indiquez la rue et le numéro de la livraison, comme Avenue Brugmann 12.":
-    "Vul straat en huisnummer van de levering in, bv. Brugmannlaan 12.",
-  "Indiquez la commune de livraison, comme Uccle.":
-    "Vul de gemeente van de levering in, bv. Ukkel.",
+  "Rue et numéro, ex. Avenue Brugmann 12.":
+    "Straat en nummer, bv. Brugmannlaan 12.",
+  "Commune, ex. Uccle.":
+    "Gemeente, bv. Ukkel.",
   "Prévenu avant la livraison.":
     "Wordt vóór de levering verwittigd.",
   "J'accepte les conditions générales de vente de Mikado Deco.":
@@ -364,21 +364,21 @@ export const nl: Record<string, string> = {
     "Fout {status}",
   "Une erreur est survenue":
     "Er ging iets mis",
-  "Cette adresse ne mène à aucune page. Le lien est peut-être incomplet.":
-    "Dit adres leidt naar geen enkele pagina. Misschien is de link onvolledig.",
-  "Rechargez la page. Si le problème persiste, prévenez Mikado Pro.":
-    "Laad de pagina opnieuw. Blijft het probleem, verwittig dan Mikado Pro.",
+  "Le lien est peut-être incomplet.":
+    "De link is misschien onvolledig.",
+  "Rechargez la page, ou prévenez Mikado Pro.":
+    "Herlaad de pagina, of verwittig Mikado Pro.",
   "Ouvrir {app}":
     "{app} openen",
-  "Proposition de {from}, à consulter et accepter en ligne.":
-    "Voorstel van {from}, online te bekijken en te aanvaarden.",
+  "Proposition de {from}, à accepter en ligne.":
+    "Voorstel van {from}, online te aanvaarden.",
   "Cette proposition n'est plus disponible.":
     "Dit voorstel is niet meer beschikbaar.",
   "Proposition":
     "Voorstel",
   "Proposition indisponible":
     "Voorstel niet beschikbaar",
-  "Ce lien a dépassé sa date de validité.":
+  "Ce lien a expiré.":
     "Deze link is verlopen.",
   "Ce lien a été remplacé ou retiré.":
     "Deze link werd vervangen of ingetrokken.",
@@ -386,8 +386,8 @@ export const nl: Record<string, string> = {
     "Deze link bestaat niet of is niet meer geldig.",
   "Demandez un nouveau lien à {from}.":
     "Vraag een nieuwe link aan {from}.",
-  "Demandez un nouveau lien à la personne qui vous l'a envoyé.":
-    "Vraag een nieuwe link aan de persoon die hem u stuurde.",
+  "Demandez un nouveau lien à son expéditeur.":
+    "Vraag een nieuwe link aan de afzender.",
   "Confirmation impossible":
     "Bevestiging niet mogelijk",
   "Revenir à la proposition":
@@ -410,8 +410,8 @@ export const nl: Record<string, string> = {
     "Hebt u deze aanvraag niet gedaan? Sluit deze pagina: er is niets vastgelegd.",
   "Cette proposition a déjà reçu une réponse.":
     "Op dit voorstel werd al geantwoord.",
-  "Trop de demandes de confirmation pour cette proposition. Réessayez dans une heure, ou cherchez le message déjà envoyé à {to} (pensez aux indésirables).":
-    "Te veel bevestigingsaanvragen voor dit voorstel. Probeer het over een uur opnieuw, of zoek het bericht dat al naar {to} werd gestuurd (kijk ook bij de ongewenste e-mail).",
+  "Trop de demandes. Réessayez dans une heure, ou cherchez le message envoyé à {to}.":
+    "Te veel aanvragen. Probeer over een uur opnieuw, of zoek het bericht aan {to}.",
   "Confirmez votre accord":
     "Bevestig uw akkoord",
   "Un clic pour confirmer votre accord sur la proposition de {from}.":
@@ -424,8 +424,8 @@ export const nl: Record<string, string> = {
     "Voorstel van",
   "Ce lien est valable jusqu'au {date} (heure de Bruxelles), pour une seule confirmation. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : rien n'est engagé.":
     "Deze link is geldig tot {date} (Brusselse tijd), voor één enkele bevestiging. Hebt u deze aanvraag niet gedaan, negeer dan dit bericht: er is niets vastgelegd.",
-  "Le message de confirmation n'a pas pu partir. Réessayez dans quelques minutes ou contactez {from}.":
-    "Het bevestigingsbericht kon niet vertrekken. Probeer het over enkele minuten opnieuw of neem contact op met {from}.",
+  "Envoi impossible. Réessayez plus tard ou contactez {from}.":
+    "Verzenden mislukt. Probeer later opnieuw of contacteer {from}.",
   "Projet":
     "Project",
   "Accord donné par":
@@ -440,32 +440,30 @@ export const nl: Record<string, string> = {
     "{iban} ({from}), referentie {ref}",
   "Votre accord est enregistré":
     "Uw akkoord is geregistreerd",
-  "Accord enregistré le {date}. {from} doit encore confirmer la commande.":
-    "Akkoord geregistreerd op {date}. {from} moet de bestelling nog bevestigen.",
+  "Accord du {date}. {from} doit encore confirmer la commande.":
+    "Akkoord van {date}. {from} moet de bestelling nog bevestigen.",
   "Votre accord est enregistré.":
     "Uw akkoord is geregistreerd.",
   "Voici le reçu de votre accord.":
     "Hier is het ontvangstbewijs van uw akkoord.",
-  "L’exemplaire signé est joint en PDF : gardez-le.":
-    "Het ondertekende exemplaar zit als pdf in de bijlage: bewaar het.",
-  "Prochaine étape : {from} confirme la commande. Vous recevrez un message à ce moment-là. Pour toute question, répondez à cet e-mail.":
-    "Volgende stap: {from} bevestigt de bestelling. U krijgt dan een bericht. Hebt u een vraag, antwoord dan op deze e-mail.",
+  "L’exemplaire signé est joint en PDF.":
+    "Het ondertekende exemplaar zit als pdf in bijlage.",
+  "{from} doit encore confirmer la commande. Une question ? Répondez à cet e-mail.":
+    "{from} moet de bestelling nog bevestigen. Een vraag? Antwoord op deze e-mail.",
   "Commande confirmée":
     "Bestelling bevestigd",
   "{from} a confirmé votre commande le {date}.":
     "{from} heeft uw bestelling bevestigd op {date}.",
   "Votre commande est confirmée.":
     "Uw bestelling is bevestigd.",
-  "{from} a confirmé le {date} la commande que vous avez acceptée.":
-    "{from} heeft op {date} de bestelling bevestigd die u aanvaard hebt.",
   "Proposition rouverte":
     "Voorstel heropend",
   "{from} a rouvert la proposition pour la réviser.":
     "{from} heeft het voorstel heropend om het te herzien.",
   "La proposition est rouverte.":
     "Het voorstel is heropend.",
-  "{from} a rouvert le {date} la proposition que vous aviez acceptée, pour la réviser. Une nouvelle version vous sera proposée ; l’ancien lien ne permet plus d’accepter.":
-    "{from} heeft op {date} het voorstel heropend dat u had aanvaard, om het te herzien. U krijgt een nieuwe versie; met de oude link kunt u niet meer aanvaarden.",
+  "Le {date}, {from} a rouvert la proposition acceptée pour la réviser. Une nouvelle version suit ; l’ancien lien est fermé.":
+    "Op {date} heropende {from} het aanvaarde voorstel om het te herzien. Een nieuwe versie volgt; de oude link is gesloten.",
   "sur":
     "van",
   "Bonjour {name},":
@@ -476,12 +474,12 @@ export const nl: Record<string, string> = {
     "Uw voorstel",
   "{from} vous envoie sa proposition pour {project}.":
     "{from} stuurt u een voorstel voor {project}.",
-  "{from} vous envoie sa proposition. Vous la consultez en ligne, sans compte, et vous pouvez l'accepter ou poser une question depuis la page.":
-    "{from} stuurt u een voorstel. U bekijkt het online, zonder account, en u kunt het op de pagina aanvaarden of een vraag stellen.",
+  "{from} vous envoie sa proposition, à consulter en ligne sans compte.":
+    "{from} stuurt u een voorstel, online te bekijken zonder account.",
   "Voir la proposition":
     "Voorstel bekijken",
-  "Pour toute question, répondez simplement à cet e-mail : il arrive chez {from}.":
-    "Hebt u een vraag, antwoord dan gewoon op deze e-mail: hij komt bij {from} terecht.",
+  "Une question ? Répondez à cet e-mail, il arrive chez {from}.":
+    "Een vraag? Antwoord op deze e-mail, hij komt bij {from}.",
   "Les alternatives non retenues sont exclues du total. Les options sont présentées séparément.":
     "Niet gekozen alternatieven zijn niet in het totaal opgenomen. Opties worden apart vermeld.",
   "Date souhaitée, sans engagement sur les délais des fabricants.":
@@ -492,18 +490,18 @@ export const nl: Record<string, string> = {
     "Deze offerte valt onder de algemene verkoopvoorwaarden van Mikado Deco. De bijzondere voorwaarden in deze offerte hebben voorrang op onverenigbare algemene bepalingen.",
   "Exemple : nom@cabinet.be":
     "Voorbeeld: naam@bureau.be",
-  "Saisissez une adresse e-mail complète, comme nom@cabinet.be.":
-    "Vul een volledig e-mailadres in, bv. naam@bureau.be.",
-  "Exemple : 0470 12 34 56 ou +32 2 345 67 89":
-    "Voorbeeld: 0470 12 34 56 of +32 2 345 67 89",
+  "Adresse e-mail incomplète, ex. nom@cabinet.be.":
+    "Onvolledig e-mailadres, bv. naam@bureau.be.",
+  "Ex. 0470 12 34 56":
+    "Bv. 0470 12 34 56",
   "Saisissez un numéro de téléphone d'au moins 8 chiffres, comme 0470 12 34 56.":
     "Vul een telefoonnummer van minstens 8 cijfers in, bv. 0470 12 34 56.",
   "Exemple : BE0123456749":
     "Voorbeeld: BE0123456749",
-  "Saisissez le numéro de TVA : BE suivi de 10 chiffres, comme BE0123456749.":
-    "Vul het btw-nummer in: BE gevolgd door 10 cijfers, bv. BE0123456749.",
-  "Saisissez le code postal, comme 1180.":
-    "Vul de postcode in, bv. 1180.",
+  "TVA : BE et 10 chiffres, ex. BE0123456749.":
+    "Btw: BE en 10 cijfers, bv. BE0123456749.",
+  "Code postal, ex. 1180.":
+    "Postcode, bv. 1180.",
   "Livraison + installation":
     "Levering + plaatsing",
   "Livraison porte à porte":
@@ -542,38 +540,38 @@ export const nl: Record<string, string> = {
     "de gewenste leverdatum",
   "Ce lien de confirmation n'est pas valable.":
     "Deze bevestigingslink is niet geldig.",
-  "Cette proposition n'est plus ouverte : le lien a été remplacé, retiré ou a expiré.":
-    "Dit voorstel is niet meer open: de link werd vervangen, ingetrokken of is verlopen.",
+  "Proposition fermée : lien remplacé, retiré ou expiré.":
+    "Voorstel gesloten: link vervangen, ingetrokken of verlopen.",
   "Ce lien de confirmation a déjà servi.":
     "Deze bevestigingslink werd al gebruikt.",
-  "Ce lien de confirmation a expiré. Recommencez depuis la proposition : un nouveau lien vous sera envoyé.":
-    "Deze bevestigingslink is verlopen. Begin opnieuw vanuit het voorstel: u krijgt een nieuwe link.",
-  "La proposition a changé ou a déjà reçu une réponse depuis votre demande.":
-    "Het voorstel is sinds uw aanvraag gewijzigd of er werd al op geantwoord.",
-  "Cochez la case des conditions générales de vente pour accepter.":
-    "Vink het vakje van de algemene verkoopvoorwaarden aan om te aanvaarden.",
-  "Cochez la case de commande ferme pour accepter.":
-    "Vink het vakje van de definitieve bestelling aan om te aanvaarden.",
+  "Lien expiré. Recommencez depuis la proposition.":
+    "Link verlopen. Begin opnieuw vanaf het voorstel.",
+  "La proposition a changé ou a déjà reçu une réponse.":
+    "Het voorstel is gewijzigd of al beantwoord.",
+  "Cochez les conditions générales de vente.":
+    "Vink de algemene verkoopvoorwaarden aan.",
+  "Cochez la commande ferme.":
+    "Vink de vaste bestelling aan.",
   "Choix illisibles.":
     "Keuzes onleesbaar.",
-  "Ce lien n'est plus valable : la proposition ne peut plus être acceptée.":
-    "Deze link is niet meer geldig: het voorstel kan niet meer aanvaard worden.",
+  "Lien périmé : acceptation impossible.":
+    "Link verlopen: aanvaarden kan niet meer.",
   "Cette proposition ne peut pas être acceptée en ligne.":
     "Dit voorstel kan niet online aanvaard worden.",
-  "Ce lien n'est plus valable : demandez une nouvelle proposition.":
-    "Deze link is niet meer geldig: vraag een nieuw voorstel aan.",
+  "Lien périmé : demandez une nouvelle proposition.":
+    "Link verlopen: vraag een nieuw voorstel.",
   "Cette proposition a déjà été acceptée.":
     "Dit voorstel werd al aanvaard.",
-  "Vos messages sont bien arrivés. Attendez la nouvelle proposition.":
-    "Uw berichten zijn goed aangekomen. Wacht op het nieuwe voorstel.",
-  "Changez un choix ci-dessus ou écrivez un mot à votre architecte.":
-    "Wijzig een keuze hierboven of schrijf een bericht aan uw architect.",
-  "Ce lien de confirmation n'est pas valable. Recommencez depuis la proposition.":
-    "Deze bevestigingslink is niet geldig. Begin opnieuw vanuit het voorstel.",
-  "La proposition a changé depuis votre demande. Recommencez depuis le lien de la proposition.":
-    "Het voorstel is gewijzigd sinds uw aanvraag. Begin opnieuw vanuit de link van het voorstel.",
-  "Saisissez un code postal belge de 4 chiffres, comme 1180.":
-    "Vul een Belgische postcode van 4 cijfers in, bv. 1180.",
+  "Messages reçus. La nouvelle proposition suit.":
+    "Berichten ontvangen. Het nieuwe voorstel volgt.",
+  "Changez un choix ou écrivez un mot.":
+    "Wijzig een keuze of schrijf een bericht.",
+  "Lien non valable. Recommencez depuis la proposition.":
+    "Ongeldige link. Begin opnieuw vanaf het voorstel.",
+  "La proposition a changé. Recommencez depuis son lien.":
+    "Het voorstel is gewijzigd. Begin opnieuw via de link.",
+  "Code postal belge à 4 chiffres, ex. 1180.":
+    "Belgische postcode van 4 cijfers, bv. 1180.",
   "Vérifiez le code postal.":
     "Controleer de postcode.",
   "Vérifiez le formulaire.":
@@ -598,10 +596,10 @@ export const nl: Record<string, string> = {
     "Wat deze link inhoudt",
   "{host} reçoit de Mikado Pro {REFERRAL_RATE} % de la marchandise HTVA que Mikado Deco vous facture au prix pro, hors livraison et prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de votre accès. Cette commission ne change pas vos prix.":
     "{host} ontvangt van Mikado Pro {REFERRAL_RATE} % van de goederen excl. btw die Mikado Deco u aan pro-prijs factureert, zonder levering en diensten, gedurende {REFERRAL_MONTHS} maanden vanaf het aanmaken van uw toegang. Deze commissie verandert niets aan uw prijzen.",
-  "{host} voit votre nom, celui de votre bureau, l'étape de votre accès, les dates de la période et le montant de sa commission, à venir ou acquise. Ni vos devis, ni vos clients, ni vos prix.":
-    "{host} ziet uw naam, die van uw bureau, de stand van uw toegang, de data van de periode en het bedrag van zijn of haar commissie, toekomstig of verworven. Niet uw offertes, uw klanten of uw prijzen.",
-  "Vous préférez un accès sans parrain ? {lien}. Une question ou une contestation : écrivez à {lien1}.":
-    "Liever een toegang zonder peter of meter? {lien}. Een vraag of betwisting: schrijf naar {lien1}.",
+  "{host} voit votre nom, votre bureau, l’étape de votre accès et sa commission. Pas vos devis, vos clients ni vos prix.":
+    "{host} ziet uw naam, uw bureau, de stand van uw toegang en zijn commissie. Niet uw offertes, klanten of prijzen.",
+  "Sans parrain : {lien}. Une question : {lien1}.":
+    "Zonder peter: {lien}. Een vraag: {lien1}.",
   "Inscrivez-vous ici":
     "Schrijf u hier in",
   "{el}{host} vous invite{v1}":
@@ -612,60 +610,60 @@ export const nl: Record<string, string> = {
     "{APP_NAME}, de tool voor architecten",
   "Demande reçue":
     "Aanvraag ontvangen",
-  "La suite arrive par e-mail à l'adresse indiquée : le lien pour choisir votre mot de passe, ou la réponse de Mikado Pro si votre bureau a déjà un accès. Pensez aux indésirables.":
-    "Het vervolg komt per e-mail op het opgegeven adres: de link om uw wachtwoord te kiezen, of het antwoord van Mikado Pro als uw bureau al een toegang heeft. Kijk ook bij de ongewenste e-mail.",
-  "Vous avez déjà un accès, ou rien n'arrive dans quelques minutes ? {lien}, avec la même adresse.":
-    "Hebt u al een toegang, of komt er na enkele minuten niets aan? {lien}, met hetzelfde adres.",
+  "La suite arrive par e-mail. Voyez aussi les indésirables.":
+    "Het vervolg komt per e-mail. Kijk ook bij ongewenste mail.",
+  "Déjà un accès, ou rien reçu ? {lien}":
+    "Al toegang, of niets ontvangen? {lien}",
   "Mot de passe oublié":
     "Wachtwoord vergeten",
   "Créer mon accès":
     "Mijn toegang aanmaken",
-  "Gratuit, sans engagement. Avec votre numéro d'entreprise, deux issues possibles.":
-    "Gratis, vrijblijvend. Met uw ondernemingsnummer zijn er twee mogelijkheden.",
-  "Tous les champs sont obligatoires, sauf le site web. Votre adresse de livraison n'est pas demandée ici : elle se donne au moment d'une commande.":
-    "Alle velden zijn verplicht, behalve de website. Uw leveringsadres wordt hier niet gevraagd: dat geeft u op bij een bestelling.",
+  "Gratuit, sans engagement.":
+    "Gratis, vrijblijvend.",
+  "Tout est obligatoire, sauf le site web.":
+    "Alles is verplicht, behalve de website.",
   "Bureau":
     "Bureau",
-  "Le nom qui figure sur vos devis. Indépendant sans nom de bureau ? Indiquez votre prénom et votre nom.":
-    "De naam die op uw offertes staat. Zelfstandige zonder bureaunaam? Vul uw voornaam en naam in.",
-  "Indiquez le nom de votre bureau, ou votre prénom et votre nom.":
-    "Vul de naam van uw bureau in, of uw voornaam en naam.",
-  "Indiquez le nom de votre bureau en deux lettres au moins.":
-    "Vul de naam van uw bureau in, minstens twee letters.",
+  "Le nom de vos devis. Sans bureau : votre prénom et votre nom.":
+    "De naam op uw offertes. Zonder bureau: uw voor- en achternaam.",
+  "Nom du bureau, ou prénom et nom.":
+    "Naam van het bureau, of voor- en achternaam.",
+  "Deux lettres au moins.":
+    "Minstens twee letters.",
   "Numéro de TVA":
     "Btw-nummer",
-  "{VAT_EXAMPLE}. Il sert à vérifier votre bureau et à vous facturer au prix pro.":
-    "{VAT_EXAMPLE}. Het dient om uw bureau te controleren en u aan pro-prijs te factureren.",
-  "Numéro nouveau chez nous, avec ou sans TVA active : accès ouvert tout de suite, lien par e-mail. Mikado Pro confirme ensuite le bureau ; d'ici là, vous préparez vos devis sans les envoyer.":
-    "Nummer nieuw bij ons, met of zonder actieve btw: toegang meteen geopend, link per e-mail. Mikado Pro bevestigt daarna het bureau; tot dan maakt u uw offertes op zonder ze te versturen.",
-  "Votre bureau a déjà un accès : demandez à la personne qui l'a créé de vous inviter depuis « Mon bureau ».":
-    "Uw bureau heeft al een toegang: vraag de persoon die hem aanmaakte om u uit te nodigen via ‘Mijn bureau’.",
+  "{VAT_EXAMPLE}.":
+    "{VAT_EXAMPLE}.",
+  "Numéro nouveau : accès ouvert tout de suite. Vous pourrez envoyer vos devis après la confirmation de Mikado Pro.":
+    "Nieuw nummer: toegang meteen open. U kunt offertes verzenden na bevestiging door Mikado Pro.",
+  "Bureau déjà inscrit : demandez une invitation depuis « Mon bureau ».":
+    "Bureau al ingeschreven: vraag een uitnodiging via ‘Mijn bureau’.",
   "Adresse e-mail professionnelle":
     "Professioneel e-mailadres",
-  "{EMAIL_EXAMPLE}. Le lien pour choisir votre mot de passe arrive à cette adresse.":
-    "{EMAIL_EXAMPLE}. De link om uw wachtwoord te kiezen komt op dit adres aan.",
-  "Indiquez votre adresse e-mail professionnelle, comme nom@cabinet.be.":
-    "Vul uw professioneel e-mailadres in, bv. naam@bureau.be.",
+  "{EMAIL_EXAMPLE}.":
+    "{EMAIL_EXAMPLE}.",
+  "Adresse e-mail, ex. nom@cabinet.be.":
+    "E-mailadres, bv. naam@bureau.be.",
   "Téléphone":
     "Telefoon",
-  "{PHONE_EXAMPLE}. Pour vous joindre au sujet de votre accès et de vos commandes.":
-    "{PHONE_EXAMPLE}. Om u te bereiken over uw toegang en uw bestellingen.",
-  "Indiquez votre numéro de téléphone, comme 0470 12 34 56.":
-    "Vul uw telefoonnummer in, bv. 0470 12 34 56.",
+  "{PHONE_EXAMPLE}.":
+    "{PHONE_EXAMPLE}.",
+  "Téléphone, ex. 0470 12 34 56.":
+    "Telefoon, bv. 0470 12 34 56.",
   "Site web ou Instagram":
     "Website of Instagram",
-  "Exemple : www.votrebureau.be ou @votrebureau. Pour découvrir votre travail.":
-    "Voorbeeld: www.uwbureau.be of @uwbureau. Om uw werk te leren kennen.",
+  "Exemple : www.votrebureau.be ou @votrebureau":
+    "Voorbeeld: www.uwbureau.be of @uwbureau",
   "Site web":
     "Website",
-  "Cochez cette case pour accepter les conditions d'utilisation.":
-    "Vink dit vakje aan om de gebruiksvoorwaarden te aanvaarden.",
+  "Cochez les conditions d’utilisation.":
+    "Vink de gebruiksvoorwaarden aan.",
   "J'ai lu et j'accepte les {lien} de Mikado Pro, y compris le suivi de l'utilisation.":
     "Ik heb de {lien} van Mikado Pro gelezen en aanvaard ze, met inbegrip van de opvolging van het gebruik.",
   "conditions d'utilisation":
     "gebruiksvoorwaarden",
-  "{length} champs à corriger, signalés en rouge. Vos autres réponses sont gardées.":
-    "{length} velden te verbeteren, in het rood aangeduid. Uw andere antwoorden blijven bewaard.",
+  "{length} champs à corriger, en rouge.":
+    "{length} velden te verbeteren, in het rood.",
   "Vérification…":
     "Controleren…",
   "Déjà un accès ? {lien}":
@@ -678,8 +676,8 @@ export const nl: Record<string, string> = {
     "Wettelijke vermeldingen",
   "Mode présentation":
     "Presentatiemodus",
-  "Prix publics seulement · ni prix d'achat, ni remise, ni autres clients":
-    "Alleen publieksprijzen · geen aankoopprijzen, kortingen of andere klanten",
+  "Prix publics seulement":
+    "Alleen publieksprijzen",
   "Pages ouvertes":
     "Open pagina's",
   "Catalogue":
@@ -756,10 +754,8 @@ export const nl: Record<string, string> = {
     "Menu",
   "Accès réservé":
     "Toegang voorbehouden",
-  "Il a peut-être été supprimé, ou le lien est incomplet.":
-    "Misschien werd het verwijderd, of is de link onvolledig.",
-  "Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet.":
-    "Dit adres leidt naar geen enkele pagina van de tool. Misschien is de link onvolledig.",
+  "Supprimé, ou lien incomplet.":
+    "Verwijderd, of link onvolledig.",
   "Voir les devis":
     "Offertes bekijken",
   "Ouvrir le catalogue":
@@ -776,28 +772,28 @@ export const nl: Record<string, string> = {
     "Aanmelden…",
   "Pas encore d'accès ?":
     "Nog geen toegang?",
-  "Mikado Deco suit l'utilisation de l'outil pour l'améliorer.":
-    "Mikado Deco volgt het gebruik van de tool op om hem te verbeteren.",
+  "Mikado Deco suit l'utilisation de l'outil.":
+    "Mikado Deco volgt het gebruik van de tool op.",
   "Invitation":
     "Uitnodiging",
   "Bienvenue {name}":
     "Welkom {name}",
-  "Choisissez votre mot de passe pour {email}. Les deux champs sont obligatoires.":
-    "Kies uw wachtwoord voor {email}. Beide velden zijn verplicht.",
-  "10 caractères au moins. Une phrase courte se retient mieux, par exemple « Salon bleu 2027 ».":
-    "Minstens 10 tekens. Een korte zin onthoudt u makkelijker, bijvoorbeeld ‘Blauwe salon 2027’.",
-  "Choisissez un mot de passe de 10 caractères au moins.":
-    "Kies een wachtwoord van minstens 10 tekens.",
+  "Mot de passe pour {email}.":
+    "Wachtwoord voor {email}.",
+  "10 caractères au moins, ex. « Salon bleu 2027 ».":
+    "Minstens 10 tekens, bv. ‘Blauwe salon 2027’.",
+  "10 caractères au moins.":
+    "Minstens 10 tekens.",
   "Ajoutez des caractères : 10 au moins.":
     "Voeg tekens toe: minstens 10.",
   "Confirmer le mot de passe":
     "Wachtwoord bevestigen",
-  "Le même mot de passe, une seconde fois.":
-    "Hetzelfde wachtwoord, een tweede keer.",
-  "Retapez votre mot de passe pour le confirmer.":
-    "Typ uw wachtwoord opnieuw om het te bevestigen.",
-  "Retapez le même mot de passe que dans le premier champ.":
-    "Typ hetzelfde wachtwoord als in het eerste veld.",
+  "Le même, une seconde fois.":
+    "Hetzelfde, een tweede keer.",
+  "Retapez votre mot de passe.":
+    "Typ uw wachtwoord opnieuw.",
+  "Les deux mots de passe diffèrent.":
+    "De wachtwoorden verschillen.",
   "Ouverture…":
     "Openen…",
   "Ouvrir mon accès":
@@ -808,32 +804,30 @@ export const nl: Record<string, string> = {
     "Link verlopen",
   "Ce lien a déjà servi ou n'est plus valable.":
     "Deze link werd al gebruikt of is niet meer geldig.",
-  "Demande transmise. Si cette adresse attend une invitation, la personne qui gère votre bureau, ou Mikado Deco, est prévenue et pourra vous en renvoyer une. Vous pouvez aussi écrire à {lien}.":
-    "Aanvraag doorgestuurd. Als dit adres op een uitnodiging wacht, is de persoon die uw bureau beheert, of Mikado Deco, verwittigd en kan u een nieuwe sturen. U kunt ook schrijven naar {lien}.",
+  "Demande transmise. Si une invitation attend cette adresse, elle vous sera renvoyée. Ou écrivez à {lien}.":
+    "Aanvraag doorgestuurd. Wacht er een uitnodiging op dit adres, dan krijgt u ze opnieuw. Of schrijf naar {lien}.",
   "Votre adresse e-mail professionnelle":
     "Uw professioneel e-mailadres",
-  "L'adresse à laquelle l'invitation vous était destinée, par exemple nom@cabinet.be.":
-    "Het adres waarvoor de uitnodiging bestemd was, bijvoorbeeld naam@bureau.be.",
-  "Indiquez votre adresse e-mail, comme nom@cabinet.be.":
-    "Vul uw e-mailadres in, bv. naam@bureau.be.",
+  "L’adresse de l’invitation, ex. nom@cabinet.be.":
+    "Het adres van de uitnodiging, bv. naam@bureau.be.",
   "Demander une nouvelle invitation":
     "Een nieuwe uitnodiging vragen",
-  "Vous avez déjà choisi votre mot de passe ? {lien} ou utilisez {lien1}.":
-    "Hebt u al een wachtwoord gekozen? {lien} of gebruik {lien1}.",
+  "Mot de passe déjà choisi ? {lien} ou {lien1}.":
+    "Wachtwoord al gekozen? {lien} of {lien1}.",
   "Connectez-vous":
     "Meld u aan",
   "Vérifiez vos e-mails":
     "Kijk in uw mailbox",
-  "Si un accès pro existe pour {gras}, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe. Le lien vaut une heure.":
-    "Als er een pro-toegang bestaat voor {gras}, is er net een e-mail vertrokken met een link om een nieuw wachtwoord te kiezen. De link is een uur geldig.",
-  "Rien reçu après quelques minutes ? Regardez dans les indésirables, ou vérifiez l'adresse et recommencez.":
-    "Na enkele minuten niets ontvangen? Kijk bij de ongewenste e-mail, of controleer het adres en probeer opnieuw.",
+  "Si {gras} a un accès, un lien valable une heure vient de partir.":
+    "Als {gras} toegang heeft, is er een link verzonden, één uur geldig.",
+  "Rien reçu ? Voyez les indésirables ou vérifiez l’adresse.":
+    "Niets ontvangen? Kijk bij ongewenste mail of controleer het adres.",
   "Retour à la connexion":
     "Terug naar aanmelden",
   "Essayer une autre adresse":
     "Een ander adres proberen",
-  "Indiquez l'e-mail de votre accès. Nous vous envoyons un lien pour choisir un nouveau mot de passe.":
-    "Vul het e-mailadres van uw toegang in. We sturen u een link om een nieuw wachtwoord te kiezen.",
+  "L’e-mail de votre accès.":
+    "Het e-mailadres van uw toegang.",
   "Envoi…":
     "Versturen…",
   "Recevoir le lien":
@@ -842,26 +836,26 @@ export const nl: Record<string, string> = {
     "Nieuw wachtwoord",
   "Pour l'accès {email}.":
     "Voor de toegang {email}.",
-  "Nouveau mot de passe (10 caractères au moins)":
-    "Nieuw wachtwoord (minstens 10 tekens)",
+  "Nouveau mot de passe (10 caractères min.)":
+    "Nieuw wachtwoord (min. 10 tekens)",
   "Enregistrer et me connecter":
     "Opslaan en aanmelden",
-  "Ce lien a déjà servi ou a dépassé une heure. Demandez-en un nouveau, il arrive en quelques secondes.":
-    "Deze link werd al gebruikt of is ouder dan een uur. Vraag een nieuwe aan, die komt binnen enkele seconden.",
+  "Lien utilisé ou expiré. Demandez-en un nouveau.":
+    "Link gebruikt of verlopen. Vraag een nieuwe.",
   "Recevoir un nouveau lien":
     "Een nieuwe link ontvangen",
   "Lien de parrainage inconnu":
     "Onbekende referentielink",
-  "Ce lien ne correspond à aucun parrain actif. Vérifiez-le auprès de la personne qui vous l'a envoyé, ou {lien}.":
-    "Deze link hoort bij geen enkele actieve peter of meter. Controleer hem bij de persoon die hem u stuurde, of {lien}.",
+  "Lien de parrainage inconnu. Vérifiez-le, ou {lien}.":
+    "Onbekende peterlink. Controleer hem, of {lien}.",
   "créez votre accès sans parrain":
     "maak uw toegang aan zonder peter of meter",
-  "Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la commande et la livraison.":
-    "Kies, bereken aan pro-prijs, verstuur uw offertes. Wij regelen de bestelling en de levering.",
+  "Vos devis au prix pro. Nous livrons.":
+    "Uw offertes aan pro-prijs. Wij leveren.",
   "Cette proposition a été remplacée":
     "Dit voorstel werd vervangen",
-  "Une version plus récente (R{current}) a été préparée à la place de la R{shown} que montrait ce lien.":
-    "Er werd een recentere versie (R{current}) opgemaakt ter vervanging van de R{shown} die deze link toonde.",
+  "Une version plus récente (R{current}) remplace la R{shown}.":
+    "Een nieuwere versie (R{current}) vervangt R{shown}.",
   "Une version plus récente (R{current}) a été préparée.":
     "Er werd een recentere versie (R{current}) opgemaakt.",
   "Un nouveau lien a été créé pour cette proposition.":
@@ -900,12 +894,12 @@ export const nl: Record<string, string> = {
     "Laatste pdf · R{publishedNumber}",
   "Livraison estimée : {gras}{v1}{v2}":
     "Geschatte levering: {gras}{v1}{v2}",
-  "Il manque {v1} : avec ce PDF, votre client ne pourra donner qu'un accord de principe.":
-    "Er ontbreekt {v1}: met deze pdf kan uw klant enkel een principieel akkoord geven.",
+  "Il manque {v1} : accord de principe seulement.":
+    "{v1} ontbreekt: alleen principieel akkoord mogelijk.",
   "Avant : {v1} TVAC · Après : {v2} TVAC":
     "Voor: {v1} incl. btw · Na: {v2} incl. btw",
-  "{client} · {v1} TVAC. Seuls les produits et options retenus seront transférés. Aucun paiement ne sera déclenché.":
-    "{client} · {v1} incl. btw. Enkel de gekozen producten en opties worden overgezet. Er wordt geen betaling gestart.",
+  "{client} · {v1} TVAC. Produits et options retenus seulement, sans paiement.":
+    "{client} · {v1} incl. btw. Alleen gekozen producten en opties, zonder betaling.",
   "Pas de produit du catalogue":
     "Geen product uit de catalogus",
   "Délai non renseigné":
@@ -932,26 +926,24 @@ export const nl: Record<string, string> = {
     " · nieuwe versie in voorbereiding",
   "Votre remise de {v1} est garantie jusqu'au {v2}. {v3}":
     "Uw korting van {v1} is gegarandeerd tot {v2}. {v3}",
-  "Encore {v1} de marchandise au prix pro HTVA d'ici là pour la garder.":
-    "Nog {v1} aan goederen tegen pro-prijs excl. btw tegen dan om ze te behouden.",
+  "Encore {v1} HTVA d’ici là pour la garder.":
+    "Nog {v1} excl. btw tegen dan om ze te behouden.",
   "Un statut atteint reste acquis 12 mois.":
     "Een behaalde status blijft 12 maanden geldig.",
-  "Un statut atteint reste acquis 12 mois, même si votre chiffre baisse ensuite.":
-    "Een behaalde status blijft 12 maanden geldig, ook als uw omzet daarna daalt.",
-  "Votre premier devis accepté a compté double. Bienvenue chez Mikado Pro.":
-    "Uw eerste aanvaarde offerte telde dubbel. Welkom bij Mikado Pro.",
-  "Bonus de bienvenue : votre premier devis accepté compte double":
-    "Welkomstbonus: uw eerste aanvaarde offerte telt dubbel",
-  "S'il est accepté au plus tard le {v1}, son montant compte deux fois pour atteindre le palier suivant. Il compte à la commande confirmée, ou à la facture de Mikado Deco pour une commande sans boutique.":
-    "Als ze uiterlijk op {v1} aanvaard wordt, telt het bedrag dubbel om de volgende status te bereiken. Het telt bij de bevestigde bestelling, of bij de factuur van Mikado Deco voor een bestelling zonder winkel.",
-  "S'il est accepté dans les 60 jours suivant votre inscription, son montant compte deux fois pour atteindre le palier suivant.":
-    "Als ze binnen 60 dagen na uw inschrijving aanvaard wordt, telt het bedrag dubbel om de volgende status te bereiken.",
-  "Simuler une commande au prix pro HTVA (€)":
-    "Een bestelling simuleren tegen pro-prijs excl. btw (€)",
+  "Votre premier devis accepté a compté double.":
+    "Uw eerste aanvaarde offerte telde dubbel.",
+  "Bonus : votre premier devis accepté compte double":
+    "Bonus: uw eerste aanvaarde offerte telt dubbel",
+  "S’il est accepté au plus tard le {v1}. Il compte à la commande confirmée.":
+    "Als ze uiterlijk op {v1} aanvaard wordt. Ze telt bij de bevestigde bestelling.",
+  "S’il est accepté dans les 60 jours suivant votre inscription.":
+    "Als ze binnen 60 dagen na uw inschrijving aanvaard wordt.",
+  "Simuler une commande HTVA (€)":
+    "Bestelling simuleren excl. btw (€)",
   "Ex. 5000":
     "Bv. 5000",
-  "Elle compterait pour {v1}{v2} : cumul de {v3} sur 12 mois. {v4} Exemple, pas un engagement.":
-    "Ze zou tellen voor {v1}{v2}: totaal van {v3} over 12 maanden. {v4} Voorbeeld, geen verbintenis.",
+  "Elle compterait pour {v1}{v2}, soit {v3} sur 12 mois. {v4}":
+    "Ze zou meetellen voor {v1}{v2}, samen {v3} over 12 maanden. {v4}",
   " (bonus de bienvenue)":
     " (welkomstbonus)",
   "Statut {name} atteint, {v2} de remise.":
@@ -970,18 +962,18 @@ export const nl: Record<string, string> = {
     "Volgende status: {gras}, {v1} korting",
   "Avancement vers le statut {name}":
     "Voortgang naar de status {name}",
-  "Encore {v1} de marchandise au prix pro HTVA. Vous en êtes à {v2} sur les 12 derniers mois.":
-    "Nog {v1} aan goederen tegen pro-prijs excl. btw. U zit op {v2} over de laatste 12 maanden.",
+  "Encore {v1} HTVA. Vous êtes à {v2} sur 12 mois.":
+    "Nog {v1} excl. btw. U zit op {v2} over 12 maanden.",
   "Vous êtes à la remise la plus haute.":
     "U hebt de hoogste korting.",
-  "{v1} de marchandise au prix pro HTVA sur les 15 derniers mois. Merci pour votre confiance.":
-    "{v1} aan goederen tegen pro-prijs excl. btw over de laatste 15 maanden. Bedankt voor uw vertrouwen.",
+  "{v1} HTVA sur les 15 derniers mois.":
+    "{v1} excl. btw over de laatste 15 maanden.",
   "Bonjour{v1}{v2}":
     "Hallo{v1}{v2}",
-  "Vos PDF portent le nom de votre bureau. Il manque {v1}. {lien}":
-    "Uw pdf's dragen de naam van uw bureau. Er ontbreekt {v1}. {lien}",
-  "Parlez-nous de votre pratique en deux minutes : vos projets, vos styles, vos marques. {lien}":
-    "Vertel ons in twee minuten over uw praktijk: uw projecten, uw stijlen, uw merken. {lien}",
+  "Il manque {v1} pour vos PDF. {lien}":
+    "Voor uw pdf's ontbreekt {v1}. {lien}",
+  "Deux minutes sur votre pratique : {lien}":
+    "Twee minuten over uw praktijk: {lien}",
   "{REFERRAL_RATE} % de ses commandes pendant {REFERRAL_MONTHS} mois":
     "{REFERRAL_RATE} % van zijn of haar bestellingen gedurende {REFERRAL_MONTHS} maanden",
   "{FOLLOW_UP_DAYS} jours sans réponse":
@@ -1000,14 +992,14 @@ export const nl: Record<string, string> = {
     " · aankomst verwacht op {v1}",
   "Commandes fournisseurs":
     "Bestellingen bij leveranciers",
-  "L'outil n'a pas encore le droit de lire les bons de commande. Dans l'admin Shopify, acceptez la mise à jour de l'app (lecture des bons de commande et des transferts), puis rechargez cette page.":
-    "De tool mag de inkooporders nog niet lezen. Aanvaard in de Shopify-admin de update van de app (inkooporders en overdrachten lezen) en laad deze pagina daarna opnieuw.",
-  "Shopify n'a pas répondu : les bons de commande s'afficheront au prochain chargement.":
-    "Shopify antwoordde niet: de inkooporders verschijnen bij de volgende keer laden.",
-  "Aucun bon de commande dans Shopify. Créez le bon le jour de la commande chez la marque (Produits › Bons de commande), il apparaîtra ici.":
-    "Geen inkooporders in Shopify. Maak de inkooporder aan op de dag dat u bij het merk bestelt (Producten › Inkooporders), dan verschijnt hij hier.",
-  "{v1} : sur le bon, cliquez « Créer un transfert », sinon la marchandise ne pourra pas être reçue.":
-    "{v1}: klik op de inkooporder op ‘Overdracht maken’, anders kunnen de goederen niet ontvangen worden.",
+  "Accès aux bons de commande refusé. Acceptez la mise à jour de l’app dans l’admin Shopify, puis rechargez.":
+    "Geen toegang tot inkooporders. Aanvaard de app-update in de Shopify-admin en herlaad.",
+  "Shopify n’a pas répondu. Rechargez la page.":
+    "Shopify antwoordde niet. Herlaad de pagina.",
+  "Aucun bon de commande. Créez-le dans Shopify (Produits › Bons de commande) le jour de la commande.":
+    "Geen inkooporders. Maak ze in Shopify (Producten › Inkooporders) op de dag van bestelling.",
+  "{v1} : sur le bon, « Créer un transfert », sinon pas de réception.":
+    "{v1}: op de order ‘Overdracht maken’, anders geen ontvangst.",
   "{missingTransfer} bons commandés n'ont pas de transfert":
     "{missingTransfer} bestelde inkooporders hebben geen overdracht",
   "Un bon commandé n'a pas de transfert":
@@ -1020,8 +1012,8 @@ export const nl: Record<string, string> = {
     "Te ontvangen",
   "Derniers bons reçus ({length})":
     "Laatst ontvangen orders ({length})",
-  "Lu dans les bons de commande Shopify, sans rien y changer. La réception se fait dans Shopify, sur le transfert du bon (Produits › Transferts › Recevoir des articles) : le stock monte à ce moment-là.{v1}":
-    "Gelezen uit de inkooporders in Shopify, zonder er iets aan te wijzigen. De ontvangst gebeurt in Shopify, op de overdracht van de order (Producten › Overdrachten › Artikelen ontvangen): op dat moment stijgt de voorraad.{v1}",
+  "Lecture seule. Recevez dans Shopify (Produits › Transferts › Recevoir des articles).{v1}":
+    "Alleen-lezen. Ontvang in Shopify (Producten › Overdrachten › Artikelen ontvangen).{v1}",
   " Seuls les 100 bons les plus récents sont lus.":
     " Enkel de 100 recentste orders worden gelezen.",
   "Ajouter dans {gras}":
@@ -1032,8 +1024,8 @@ export const nl: Record<string, string> = {
     "Zelfde categorie: {family}",
   "Entreprise":
     "Bedrijf",
-  "Si la livraison se fait au nom d'une société.":
-    "Als de levering op naam van een bedrijf gebeurt.",
+  "Pour une société.":
+    "Voor een bedrijf.",
   "Rue et numéro":
     "Straat en nummer",
   "Exemple : Avenue Brugmann 12":
@@ -1056,8 +1048,8 @@ export const nl: Record<string, string> = {
     "Voor de bestelling",
   "Adresse de livraison et facturation.":
     "Leverings- en factuuradres.",
-  "Facultatif pour le devis. L'adresse de livraison est demandée au moment de la commande : votre client la donne en acceptant en ligne, ou vous la saisissez en commandant. Vous pouvez aussi l'ajouter dès maintenant.":
-    "Optioneel voor de offerte. Het leveringsadres wordt bij de bestelling gevraagd: uw klant geeft het op bij de online aanvaarding, of u vult het in bij het bestellen. U kunt het ook nu al toevoegen.",
+  "Facultatif. Sinon demandée à la commande.":
+    "Optioneel. Anders gevraagd bij bestelling.",
   "Client":
     "Klant",
   "Modifier":
@@ -1072,10 +1064,10 @@ export const nl: Record<string, string> = {
     "Facturatie",
   "Identique à la livraison":
     "Zelfde als levering",
-  "Avec l'adresse de livraison, à la commande":
-    "Samen met het leveringsadres, bij de bestelling",
-  "Choisissez un client Shopify ou saisissez ses coordonnées directement pour ce devis.":
-    "Kies een Shopify-klant of vul de gegevens rechtstreeks in voor deze offerte.",
+  "Avec l'adresse de livraison":
+    "Met het leveringsadres",
+  "Client Shopify ou saisie directe.":
+    "Shopify-klant of rechtstreeks invullen.",
   "Ajouter un nouveau client":
     "Een nieuwe klant toevoegen",
   "Recherche dans Shopify…":
@@ -1092,8 +1084,8 @@ export const nl: Record<string, string> = {
     "Besteld door {clientName}{v2}",
   "Accepté par {clientName} · {v2} TVAC":
     "Aanvaard door {clientName} · {v2} incl. btw",
-  "Commande directe, sans signature du client, le ":
-    "Rechtstreekse bestelling, zonder handtekening van de klant, op ",
+  "Commande directe, sans signature client, le":
+    "Rechtstreekse bestelling, zonder handtekening van de klant, op",
   "Le ":
     "Op ",
   "Sélection commandée":
@@ -1102,8 +1094,8 @@ export const nl: Record<string, string> = {
     "Definitieve verkoop aanvaard door de klant",
   " · {v1} HTVA":
     " · {v1} excl. btw",
-  "Ce sont les lignes retenues par le client. L’offre initiale du devis, plus bas, reste celle envoyée avant son choix.":
-    "Dit zijn de regels die de klant koos. Het oorspronkelijke aanbod van de offerte, hieronder, blijft het aanbod dat vóór zijn of haar keuze werd verstuurd.",
+  "Les lignes retenues par le client. Plus bas, l’offre envoyée avant son choix.":
+    "De regels die de klant koos. Verderop het aanbod van vóór zijn keuze.",
   "Achat chez Mikado Deco au prix pro":
     "Aankoop bij Mikado Deco tegen pro-prijs",
   "Fournisseur : {v1}":
@@ -1116,12 +1108,12 @@ export const nl: Record<string, string> = {
     " · levering {v1}",
   " · acompte de {percent} % : {v2} HTVA, soit {v3} TVAC à virer":
     " · voorschot van {percent} %: {v2} excl. btw, of {v3} incl. btw over te schrijven",
-  "Montant facturé à votre bureau si vous contresignez maintenant. S’il change avant votre clic, la contresignature est refusée.":
-    "Bedrag dat aan uw bureau gefactureerd wordt als u nu medeondertekent. Wijzigt het vóór uw klik, dan wordt de medeondertekening geweigerd.",
-  "L’objectif de réponse de 48 h est dépassé depuis le {v1}. La contresignature reste possible ; rien n’est facturé avant.":
-    "De antwoordtermijn van 48 uur is overschreden sinds {v1}. Medeondertekenen blijft mogelijk; vooraf wordt niets gefactureerd.",
-  "Objectif : contresigner avant le {v1} (48 h, rappel interne, sans lien avec la validité du devis). Si une révision est nécessaire, rouvrez le devis : le client recevra une nouvelle proposition.":
-    "Doel: medeondertekenen vóór {v1} (48 uur, interne herinnering, los van de geldigheid van de offerte). Is een revisie nodig, heropen dan de offerte: de klant krijgt een nieuw voorstel.",
+  "Montant facturé à votre bureau à la contresignature.":
+    "Bedrag gefactureerd aan uw bureau bij medeondertekening.",
+  "Objectif de 48 h dépassé depuis le {v1}. Rien n’est facturé avant la contresignature.":
+    "Doel van 48 u overschreden sinds {v1}. Niets wordt gefactureerd vóór de medeondertekening.",
+  "Objectif : contresigner avant le {v1}. Pour réviser, rouvrez le devis.":
+    "Doel: medeondertekenen vóór {v1}. Om te herzien, heropent u de offerte.",
   "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.":
     "Ik bevestig de bestelling zoals mijn klant ze aanvaardde en bezorg ze aan Mikado Deco voor facturatie.",
   "Contresignature en cours…":
@@ -1132,12 +1124,12 @@ export const nl: Record<string, string> = {
     "Offerte wordt heropend…",
   "Rouvrir pour réviser":
     "Heropenen om te herzien",
-  "En attente de la contresignature de l’architecte.":
-    "Wacht op de medeondertekening van de architect.",
+  "Contresignature de l’architecte attendue.":
+    "Wacht op medeondertekening van de architect.",
   "Transmis à Mikado Deco pour facturation.":
     "Bezorgd aan Mikado Deco voor facturatie.",
-  "Contresigné par {architectName} le {v1}. Transmis à Mikado Deco pour facturation.":
-    "Medeondertekend door {architectName} op {v1}. Bezorgd aan Mikado Deco voor facturatie.",
+  "Contresigné par {architectName} le {v1}, transmis pour facturation.":
+    "Medeondertekend door {architectName} op {v1}, doorgestuurd voor facturatie.",
   "{v1} Facture {v2} émise par Mikado Deco le {v3}{v4}.":
     "{v1} Factuur {v2} uitgegeven door Mikado Deco op {v3}{v4}.",
   "Payé le {v1}.":
@@ -1164,24 +1156,24 @@ export const nl: Record<string, string> = {
     "schatting",
   "Commander directement":
     "Rechtstreeks bestellen",
-  "Vous commandez sans faire signer le client · {v1} HTVA au prix pro{v2}":
-    "U bestelt zonder handtekening van de klant · {v1} excl. btw tegen pro-prijs{v2}",
+  "Commande sans signature client · {v1} HTVA au prix pro{v2}":
+    "Bestelling zonder handtekening van de klant · {v1} excl. btw tegen pro-prijs{v2}",
   ", livraison comprise":
     ", levering inbegrepen",
   "Commander":
     "Bestellen",
-  "Mikado Pro reçoit la commande de la révision R{publishedNumber} telle qu’elle est composée et vous la facture au prix pro. Le lien client est retiré.":
-    "Mikado Pro ontvangt de bestelling van revisie R{publishedNumber} zoals ze is samengesteld en factureert ze u tegen pro-prijs. De klantenlink wordt ingetrokken.",
+  "Mikado Pro reçoit la R{publishedNumber} et vous la facture au prix pro. Le lien client est retiré.":
+    "Mikado Pro ontvangt R{publishedNumber} en factureert ze u tegen pro-prijs. De klantlink wordt ingetrokken.",
   "Livraison : {deliveryTo}":
     "Levering: {deliveryTo}",
-  "Livraison : adresse à indiquer ci-dessous.":
-    "Levering: adres hieronder in te vullen.",
+  "Livraison : adresse ci-dessous.":
+    "Levering: adres hieronder.",
   "Livraison : rien à livrer.":
     "Levering: niets te leveren.",
   " · Délai estimé : {leadText}":
     " · Geschatte termijn: {leadText}",
-  "Le devis a été préparé sans adresse. Indiquez où livrer cette commande ; le devis lui-même ne change pas.":
-    "De offerte werd zonder adres opgemaakt. Geef aan waar deze bestelling geleverd moet worden; de offerte zelf verandert niet.",
+  "Où livrer cette commande ?":
+    "Waar wordt deze bestelling geleverd?",
   "Marchandise au prix pro{v1}":
     "Goederen tegen pro-prijs{v1}",
   " · statut {className}, −{discount} %":
@@ -1210,14 +1202,14 @@ export const nl: Record<string, string> = {
     "Bestelling bevestigen",
   "Annuler":
     "Annuleren",
-  "Pas enregistré : dernière version enregistrée le {v1}":
-    "Niet opgeslagen: laatst opgeslagen versie van {v1}",
+  "Non enregistré. Dernier enregistrement : {v1}":
+    "Niet opgeslagen. Laatst opgeslagen: {v1}",
   "Dernier enregistrement : {v1}":
     "Laatst opgeslagen: {v1}",
   "Enregistré le {v1}":
     "Opgeslagen op {v1}",
-  "Une saisie non enregistrée du {v1} est restée sur cet appareil, mais le devis a été modifié depuis ailleurs. Elle n'a pas été appliquée.":
-    "Er bleef een niet-opgeslagen invoer van {v1} op dit toestel staan, maar de offerte werd intussen elders gewijzigd. Ze werd niet toegepast.",
+  "Saisie non enregistrée du {v1} ignorée : le devis a changé ailleurs.":
+    "Niet-opgeslagen invoer van {v1} genegeerd: de offerte is elders gewijzigd.",
   "Masquer les différences":
     "Verschillen verbergen",
   "Voir les différences ({length})":
@@ -1246,8 +1238,8 @@ export const nl: Record<string, string> = {
     "De keuzes in de offerte overnemen",
   "Retours du client":
     "Reacties van de klant",
-  "Ajustez le devis, préparez le PDF puis créez un nouveau lien : le client reçoit la nouvelle version, l’ancien lien est retiré.":
-    "Pas de offerte aan, maak de pdf op en maak dan een nieuwe link: de klant krijgt de nieuwe versie, de oude link wordt ingetrokken.",
+  "Ajustez le devis, préparez le PDF, puis créez un nouveau lien.":
+    "Pas de offerte aan, maak de pdf, daarna een nieuwe link.",
   "{length} retours précédents":
     "{length} eerdere reacties",
   "{length} retour précédent":
@@ -1266,8 +1258,8 @@ export const nl: Record<string, string> = {
     "{qty} sets · {v3} excl. btw",
   "{qty} lot · {v3} HTVA":
     "{qty} set · {v3} excl. btw",
-  "{v1}{v2} HTVA par rapport au premier choix":
-    "{v1}{v2} excl. btw ten opzichte van de eerste keuze",
+  "{v1}{v2} HTVA vs premier choix":
+    "{v1}{v2} excl. btw t.o.v. eerste keuze",
   "Retenu dans le devis":
     "Gekozen in de offerte",
   "Alternative non retenue":
@@ -1306,10 +1298,10 @@ export const nl: Record<string, string> = {
     "Een product aan de set toevoegen",
   "Votre marge sur le catalogue":
     "Uw marge op de catalogus",
-  "Hors calcul : {outside} lignes sans prix catalogue ({v2}), dont le coût n'est pas connu.":
-    "Niet meegerekend: {outside} regels zonder catalogusprijs ({v2}), waarvan de kostprijs niet gekend is.",
-  "Hors calcul : {outside} ligne sans prix catalogue ({v2}), dont le coût n'est pas connu.":
-    "Niet meegerekend: {outside} regel zonder catalogusprijs ({v2}), waarvan de kostprijs niet gekend is.",
+  "Hors calcul : {outside} lignes sans prix catalogue ({v2}).":
+    "Niet meegerekend: {outside} regels zonder catalogusprijs ({v2}).",
+  "Hors calcul : {outside} ligne sans prix catalogue ({v2}).":
+    "Niet meegerekend: {outside} regel zonder catalogusprijs ({v2}).",
   "Privé : jamais dans le PDF ni chez le client.":
     "Privé: nooit in de pdf of bij de klant.",
   "Modalités de paiement":
@@ -1334,16 +1326,16 @@ export const nl: Record<string, string> = {
     "Voorschot %",
   "Conditions du devis":
     "Voorwaarden van de offerte",
-  "Pour afficher un acompte chiffré, choisissez une modalité d’acompte. Les conditions libres n’ajoutent pas d’échéance automatique.":
-    "Kies een voorschotregeling om een berekend voorschot te tonen. Vrije voorwaarden voegen geen automatische vervaldag toe.",
-  "Pourcentage du montant des produits retenus après remise, hors TVA. Il se recalcule lorsque les produits changent.":
-    "Percentage van het bedrag van de gekozen producten na korting, excl. btw. Het wordt herberekend wanneer de producten wijzigen.",
+  "Choisissez une modalité d’acompte pour afficher son montant.":
+    "Kies een voorschotregeling om het bedrag te tonen.",
+  "Sur les produits retenus après remise, HTVA.":
+    "Op de gekozen producten na korting, excl. btw.",
   "{name} : {v1} HTVA":
     "{name}: {v1} excl. btw",
   "Valable jusqu’au":
     "Geldig tot",
-  "Un mois, recompté à chaque version PDF : les prix des marques peuvent changer.":
-    "Eén maand, opnieuw geteld bij elke pdf-versie: de prijzen van de merken kunnen wijzigen.",
+  "Un mois, recompté à chaque PDF.":
+    "Eén maand, herteld bij elke pdf.",
   "Accès au lieu de livraison":
     "Toegang tot de leveringsplaats",
   "À préciser : {v1}":
@@ -1366,14 +1358,14 @@ export const nl: Record<string, string> = {
     "Andere beperkingen",
   "Cage d'escalier étroite, porte de 80 cm…":
     "Smalle traphal, deur van 80 cm…",
-  "À préciser : {v1}. Mikado Pro confirme la faisabilité avant de fixer la date.":
-    "Te verduidelijken: {v1}. Mikado Pro bevestigt de haalbaarheid voor de datum wordt vastgelegd.",
-  "Mikado Pro relit ces informations avant de fixer la date.":
-    "Mikado Pro leest deze gegevens na voor de datum wordt vastgelegd.",
+  "À préciser : {v1}.":
+    "Aan te vullen: {v1}.",
+  "Mikado Pro vérifie avant de fixer la date.":
+    "Mikado Pro controleert dit vóór de datum.",
   "Présentations PDF":
     "Pdf-presentaties",
-  "Trois documents depuis le même devis, d’après la {v1}. Choisissez un modèle, réglez-le, puis ouvrez l’aperçu.":
-    "Drie documenten uit dezelfde offerte, op basis van de {v1}. Kies een model, stel het in en open dan het voorbeeld.",
+  "Trois documents d’après la {v1}.":
+    "Drie documenten volgens {v1}.",
   "Modèle":
     "Model",
   "A4 paysage":
@@ -1382,20 +1374,20 @@ export const nl: Record<string, string> = {
     "A4 staand",
   "Réglages · {title}":
     "Instellingen · {title}",
-  "Ces réglages s’appliqueront à la révision figée par « Préparer le PDF ».":
-    "Deze instellingen gelden voor de revisie die ‘Pdf opmaken’ vastlegt.",
-  "Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée.":
-    "Aangepaste versie van de offerte, op vraag opgemaakt. De bedragen en voorwaarden zijn die van de vastgelegde revisie.",
-  "Réglages d’origine : c’est le PDF figé de la révision, celui de la page client.":
-    "Oorspronkelijke instellingen: dit is de vastgelegde pdf van de revisie, die van de klantenpagina.",
-  "Aucun prix sur ce document. Les lots sont dépliés en articles, les prestations et la livraison n’y figurent pas.":
-    "Geen prijzen op dit document. Sets worden opgesplitst in artikelen; diensten en levering staan er niet op.",
-  "Seuls les produits retenus y figurent, sans alternatives. Les planches viennent du mood board enregistré.":
-    "Enkel de gekozen producten staan erop, zonder alternatieven. De platen komen uit het opgeslagen moodboard.",
+  "S’applique à la révision figée par « Préparer le PDF ».":
+    "Geldt voor de versie vastgelegd met ‘Pdf opmaken’.",
+  "Montants et conditions de la révision figée.":
+    "Bedragen en voorwaarden van de vastgelegde versie.",
+  "Réglages d’origine : le PDF de la page client.":
+    "Oorspronkelijke instellingen: de pdf van de klantpagina.",
+  "Sans prix, lots dépliés, sans prestations ni livraison.":
+    "Zonder prijzen, sets uitgesplitst, zonder diensten of levering.",
+  "Produits retenus seulement, planches du mood board.":
+    "Alleen gekozen producten, platen uit het moodboard.",
   "Le devis commercial part d’une révision figée.":
     "De commerciële offerte vertrekt van een vastgelegde revisie.",
-  "Modifications non enregistrées : le PDF reprend la dernière version enregistrée.":
-    "Niet-opgeslagen wijzigingen: de pdf neemt de laatst opgeslagen versie.",
+  "Non enregistré : le PDF reprend la dernière version enregistrée.":
+    "Niet opgeslagen: de pdf neemt de laatst opgeslagen versie.",
   "Réglages d’origine":
     "Oorspronkelijke instellingen",
   "Aperçu":
@@ -1416,10 +1408,10 @@ export const nl: Record<string, string> = {
     "Termijn",
   "Chargement de la fiche…":
     "Fiche wordt geladen…",
-  "La fiche n’a pas pu être chargée. Réessayez dans un instant.":
-    "De fiche kon niet geladen worden. Probeer het zo meteen opnieuw.",
-  "Ligne saisie à la main : pas de fiche au catalogue.":
-    "Handmatig ingevoerde regel: geen fiche in de catalogus.",
+  "Fiche non chargée. Réessayez.":
+    "Fiche niet geladen. Probeer opnieuw.",
+  "Ligne manuelle, sans fiche.":
+    "Handmatige regel, zonder fiche.",
   "Ce produit n’est plus au catalogue.":
     "Dit product staat niet meer in de catalogus.",
   "Ouvrir dans Shopify":
@@ -1510,8 +1502,8 @@ export const nl: Record<string, string> = {
     "Geen",
   "{v1} → {v2} HTVA":
     "{v1} → {v2} excl. btw",
-  "Tous les articles du devis sont au prix du catalogue.":
-    "Alle artikelen van de offerte staan tegen catalogusprijs.",
+  "Prix à jour.":
+    "Prijzen up-to-date.",
   "Prix modifiés":
     "Gewijzigde prijzen",
   "HTVA l’unité":
@@ -1522,16 +1514,16 @@ export const nl: Record<string, string> = {
     "Niet in het totaal",
   "Plus au catalogue":
     "Niet meer in de catalogus",
-  "Cette finition ou ce produit a été retiré du catalogue. Le PDF ne pourra pas être préparé tant que l’article reste dans le devis.":
-    "Deze afwerking of dit product werd uit de catalogus gehaald. De pdf kan niet opgemaakt worden zolang het artikel in de offerte staat.",
+  "Retiré du catalogue. Retirez-le du devis pour préparer le PDF.":
+    "Uit de catalogus gehaald. Verwijder het uit de offerte om de pdf te maken.",
   "Indisponible":
     "Niet beschikbaar",
   "Proposer un remplaçant":
     "Een vervanger voorstellen",
-  "Appliquer prépare une nouvelle version ; la révision envoyée ne change pas.":
-    "Toepassen maakt een nieuwe versie; de verstuurde revisie verandert niet.",
-  "Appliquer met le brouillon à jour ; « Annuler » le rétablit.":
-    "Toepassen werkt het concept bij; ‘Annuleren’ zet het terug.",
+  "Crée une nouvelle version, l’envoyée ne change pas.":
+    "Maakt een nieuwe versie, de verzonden blijft.",
+  "« Annuler » rétablit le brouillon.":
+    "‘Annuleren’ zet het ontwerp terug.",
   "Lecture…":
     "Lezen…",
   "Relire le catalogue":
@@ -1560,26 +1552,26 @@ export const nl: Record<string, string> = {
     "gekopieerd op {v1}",
   "pas encore copié":
     "nog niet gekopieerd",
-  "lien ouvert {views} fois, la dernière le {v2} (lecteur non vérifié)":
-    "link {views} keer geopend, laatst op {v2} (lezer niet geverifieerd)",
+  "ouvert {views} fois, dernière le {v2}":
+    "{views} keer geopend, laatst op {v2}",
   "pas encore ouvert":
     "nog niet geopend",
-  "Le lien de R{publishedNumber} est fermé : votre client y lit que la proposition a été remplacée.":
-    "De link van R{publishedNumber} is gesloten: uw klant leest er dat het voorstel vervangen werd.",
+  "Lien de R{publishedNumber} fermé : le client y voit « proposition remplacée ».":
+    "Link van R{publishedNumber} gesloten: de klant ziet ‘voorstel vervangen’.",
   "Le dernier lien a expiré.":
     "De laatste link is verlopen.",
-  "Un lien privé pour votre client, sans compte.":
-    "Een privélink voor uw klant, zonder account.",
-  "Votre client ne pourra donner qu'un accord de principe : précisez {v1} pour qu'il puisse accepter ferme. {v2}":
-    "Uw klant kan enkel een principieel akkoord geven: vul {v1} aan zodat hij of zij vast kan aanvaarden. {v2}",
+  "Lien privé, sans compte.":
+    "Privélink, zonder account.",
+  "Accord de principe seulement : précisez {v1}. {v2}":
+    "Alleen principieel akkoord: vul {v1} in. {v2}",
   "Compléter":
     "Aanvullen",
-  "Le lien montre encore R{publishedNumber}. Créez un nouveau lien pour partager R{publishedNumber1} ; l’ancien cessera de fonctionner.":
-    "De link toont nog R{publishedNumber}. Maak een nieuwe link om R{publishedNumber1} te delen; de oude werkt dan niet meer.",
-  "Créez le lien de R{publishedNumber} et envoyez-le à votre client : il ne peut plus accepter R{publishedNumber1}.":
-    "Maak de link van R{publishedNumber} en stuur hem naar uw klant: R{publishedNumber1} kan niet meer aanvaard worden.",
-  "Ce lien n’a été ni copié ni ouvert. Il ne peut plus être affiché : si vous ne l’avez pas envoyé, remplacez-le, votre client n’a rien reçu.":
-    "Deze link werd niet gekopieerd en niet geopend. Hij kan niet meer getoond worden: als u hem niet verstuurd hebt, vervang hem dan, want uw klant heeft niets ontvangen.",
+  "Le lien montre encore R{publishedNumber}. Un nouveau lien partage R{publishedNumber1} et ferme l’ancien.":
+    "De link toont nog R{publishedNumber}. Een nieuwe link deelt R{publishedNumber1} en sluit de oude.",
+  "Envoyez le lien de R{publishedNumber} : R{publishedNumber1} ne peut plus être acceptée.":
+    "Stuur de link van R{publishedNumber}: R{publishedNumber1} kan niet meer aanvaard worden.",
+  "Lien jamais copié ni ouvert. Pas envoyé ? Remplacez-le.":
+    "Link nooit gekopieerd of geopend. Niet verzonden? Vervang hem.",
   "Lien de la proposition":
     "Link naar het voorstel",
   "Copié":
@@ -1592,18 +1584,18 @@ export const nl: Record<string, string> = {
     "Versturen naar {clientEmail}",
   "Envoyer à mon client":
     "Naar mijn klant versturen",
-  "Ajoutez l'e-mail du client dans « Client et conditions » pour l'envoyer d'ici, ou copiez le lien.":
-    "Voeg het e-mailadres van de klant toe onder ‘Klant en voorwaarden’ om het van hieruit te versturen, of kopieer de link.",
-  "L'e-mail part au nom de votre bureau ; sa réponse arrive chez vous.":
-    "De e-mail vertrekt op naam van uw bureau; het antwoord komt bij u terecht.",
+  "Sans e-mail client, copiez le lien.":
+    "Zonder e-mail van de klant: kopieer de link.",
+  "Envoyé au nom de votre bureau, réponse chez vous.":
+    "Verzonden namens uw bureau, antwoord komt bij u.",
   "Remplacer le lien":
     "Link vervangen",
-  "{v1}Le remplacer l’arrête aussitôt : il faudra envoyer le nouveau lien à votre client.":
-    "{v1}Bij vervanging werkt hij meteen niet meer: u moet de nieuwe link naar uw klant sturen.",
+  "{v1}Le remplacer le ferme : envoyez ensuite le nouveau.":
+    "{v1}Vervangen sluit hem: stuur daarna de nieuwe.",
   "Votre client a déjà ouvert ce lien {views} fois. ":
     "Uw klant heeft deze link al {views} keer geopend. ",
-  "Ce lien a été copié, il a peut-être été envoyé. ":
-    "Deze link werd gekopieerd, misschien werd hij verstuurd. ",
+  "Ce lien a été copié.":
+    "Deze link is gekopieerd.",
   "Remplacement du lien…":
     "Link wordt vervangen…",
   "Confirmer le remplacement":
@@ -1618,8 +1610,8 @@ export const nl: Record<string, string> = {
     "Link wordt ingetrokken…",
   "Retirer le lien":
     "Link intrekken",
-  "Vos projets, de la première proposition à la commande.":
-    "Uw projecten, van het eerste voorstel tot de bestelling.",
+  "Vos projets.":
+    "Uw projecten.",
   "Démonstration · données fictives":
     "Demonstratie · fictieve gegevens",
   "Restauration…":
@@ -1632,8 +1624,8 @@ export const nl: Record<string, string> = {
     "Offerte ‘{v1}’ naar de prullenbak verplaatst.",
   "Rechercher un devis":
     "Een offerte zoeken",
-  "Projet, client, n° de devis, référence ou marque":
-    "Project, klant, offertenr., referentie of merk",
+  "Projet, client, n°, référence, marque":
+    "Project, klant, nr., referentie, merk",
   "Statut du devis":
     "Status van de offerte",
   "Tous les devis actifs":
@@ -1692,20 +1684,20 @@ export const nl: Record<string, string> = {
     "Volgende",
   "Aucun devis pour « {search} »":
     "Geen offertes voor ‘{search}’",
-  "Vérifiez l’orthographe, ou cherchez un client ou une référence.":
-    "Controleer de spelling, of zoek op een klant of referentie.",
+  "Essayez un client ou une référence.":
+    "Probeer een klant of referentie.",
   "Effacer la recherche":
     "Zoekopdracht wissen",
   "Voir tous les devis":
     "Alle offertes bekijken",
   "Aucun devis pour l'instant":
     "Nog geen offertes",
-  "Les devis des architectes apparaîtront ici dès leur création.":
-    "De offertes van de architecten verschijnen hier zodra ze aangemaakt worden.",
+  "Les devis des architectes s’afficheront ici.":
+    "Offertes van architecten verschijnen hier.",
   "Votre premier projet commence ici":
     "Uw eerste project begint hier",
-  "Choisissez un client, composez votre proposition et préparez son PDF.":
-    "Kies een klant, stel uw voorstel samen en maak de pdf op.",
+  "Votre premier devis s’affichera ici.":
+    "Uw eerste offerte verschijnt hier.",
   "Créer un devis":
     "Een offerte maken",
   "Cochez cette case pour accepter les conditions générales de vente.":
@@ -1716,8 +1708,8 @@ export const nl: Record<string, string> = {
     "Lift",
   "Monte-meubles nécessaire":
     "Verhuislift nodig",
-  "Glisser {name} vers une pièce ou sur un autre produit":
-    "{name} naar een ruimte of op een ander product slepen",
+  "Glisser {name}":
+    "{name} verslepen",
   "Prix unitaires HTVA":
     "Eenheidsprijzen excl. btw",
   "Ajouter une pièce":
@@ -1726,18 +1718,18 @@ export const nl: Record<string, string> = {
     "Producten toevoegen",
   "Composez votre proposition":
     "Stel uw voorstel samen",
-  "Créez une pièce par espace du projet, ajoutez-y vos produits, puis proposez des alternatives si nécessaire.":
-    "Maak een ruimte per zone van het project, voeg er uw producten aan toe en stel zo nodig alternatieven voor.",
+  "Une pièce par espace, puis ses produits.":
+    "Eén ruimte per zone, daarna de producten.",
   "Nom de la pièce {title}":
     "Naam van de ruimte {title}",
   "Monter la pièce {title}":
     "Ruimte {title} omhoog",
-  "Monter la pièce, avec ses produits":
-    "Ruimte omhoog, met de producten",
+  "Monter la pièce":
+    "Ruimte omhoog",
   "Descendre la pièce {title}":
     "Ruimte {title} omlaag",
-  "Descendre la pièce, avec ses produits":
-    "Ruimte omlaag, met de producten",
+  "Descendre la pièce":
+    "Ruimte omlaag",
   "Retirer la pièce":
     "Ruimte verwijderen",
   "Produit":
@@ -1756,8 +1748,8 @@ export const nl: Record<string, string> = {
     "Een optie toevoegen",
   "Faire un lot":
     "Een set maken",
-  "Vendre ce produit avec d’autres, comme un seul choix":
-    "Dit product samen met andere verkopen, als één keuze",
+  "Vendre en lot":
+    "Als set verkopen",
   "Organiser":
     "Ordenen",
   "Utiliser des quantités différentes":
@@ -1772,8 +1764,8 @@ export const nl: Record<string, string> = {
     "Een product toevoegen",
   "Ajouter une ligne personnalisée":
     "Een eigen regel toevoegen",
-  "Vos prestations, à vos prix : pose, menuiserie, peinture… Seules les prestations cochées entrent dans le total.":
-    "Uw diensten, tegen uw prijzen: plaatsing, schrijnwerk, schilderwerk… Enkel de aangevinkte diensten tellen mee in het totaal.",
+  "Pose, menuiserie, peinture… Seules les lignes cochées comptent dans le total.":
+    "Plaatsing, schrijnwerk, schilderwerk… Alleen aangevinkte regels tellen mee.",
   "Ajouter une prestation":
     "Een dienst toevoegen",
   "Inclure {name}":
@@ -1794,8 +1786,8 @@ export const nl: Record<string, string> = {
     "Geen beschrijving in Shopify.",
   "Paiement et livraison":
     "Betaling en levering",
-  "Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez.":
-    "Mikado Deco factureert u altijd 40 % bij bestelling en 60 % vóór levering. De voorwaarden hieronder gelden tussen u en uw klant: hetzelfde voorschot van 40 % wordt standaard voorgesteld, u kunt het wijzigen.",
+  "Mikado Deco vous facture 40 % à la commande et 60 % avant livraison. Ci-dessous, vos conditions pour le client, 40 % d’acompte par défaut.":
+    "Mikado Deco factureert u 40 % bij bestelling en 60 % vóór levering. Hieronder uw voorwaarden voor de klant, standaard 40 % voorschot.",
   "Note visible sur le devis":
     "Opmerking zichtbaar op de offerte",
   "Historique":
@@ -1822,20 +1814,20 @@ export const nl: Record<string, string> = {
     "Overzicht",
   "Version conservée dans l’historique.":
     "Versie bewaard in de geschiedenis.",
-  "Vérifiez l’aperçu avant de créer la version à transmettre.":
-    "Controleer het voorbeeld voor u de te versturen versie maakt.",
+  "Vérifiez l’aperçu avant d’envoyer.":
+    "Controleer de preview vóór verzending.",
   "Shopify":
     "Shopify",
-  "Vérification requise avant toute nouvelle action.":
-    "Controle vereist voor elke nieuwe actie.",
-  "Quand votre client a choisi, créez la commande provisoire avec les produits retenus.":
-    "Wanneer uw klant gekozen heeft, maak dan de voorlopige bestelling met de gekozen producten.",
+  "À vérifier d’abord.":
+    "Eerst controleren.",
+  "Client décidé ? Créez la commande provisoire.":
+    "Klant beslist? Maak de voorlopige bestelling.",
   "Vérifier dans Shopify":
     "Controleren in Shopify",
   "Créer la commande provisoire":
     "Voorlopige bestelling maken",
-  "Disponible après connexion à la boutique.":
-    "Beschikbaar na koppeling met de winkel.",
+  "Boutique non connectée.":
+    "Winkel niet gekoppeld.",
   "← Devis":
     "← Offertes",
   "Nom du projet":
@@ -1874,24 +1866,24 @@ export const nl: Record<string, string> = {
     "Voorbereiden…",
   "Envoi déclaré le {v1}.":
     "Verzending gemeld op {v1}.",
-  "Démonstration · catalogue fictif · aucune commande réelle":
-    "Demonstratie · fictieve catalogus · geen echte bestelling",
-  "Une saisie non enregistrée est disponible.":
-    "Er is een niet-opgeslagen invoer beschikbaar.",
+  "Démonstration · catalogue fictif":
+    "Demonstratie · fictieve catalogus",
+  "Saisie non enregistrée trouvée.":
+    "Niet-opgeslagen invoer gevonden.",
   "Restaurer la saisie":
     "Invoer terugzetten",
   "Ignorer la saisie":
     "Invoer negeren",
-  "Cet appareil refuse la copie de secours (stockage plein ou navigation privée). Rien n'est perdu tant que l'enregistrement en ligne réussit.":
-    "Dit toestel weigert de reservekopie (opslag vol of privénavigatie). Er gaat niets verloren zolang het online opslaan lukt.",
+  "Pas de copie de secours sur cet appareil (stockage plein ou navigation privée). L’enregistrement en ligne continue.":
+    "Geen reservekopie op dit toestel (opslag vol of privénavigatie). Online opslaan werkt nog.",
   "Modification appliquée.":
     "Wijziging toegepast.",
-  "Ce devis est dans la corbeille, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».":
-    "Deze offerte staat in de prullenbak, alleen-lezen. Zet ze terug via ‘Andere acties’ om ze te wijzigen.",
-  "Devis archivé, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».":
-    "Gearchiveerde offerte, alleen-lezen. Zet ze terug via ‘Andere acties’ om ze te wijzigen.",
-  "Ancien devis conservé en lecture seule. Créez une copie B2B pour le modifier.":
-    "Oude offerte bewaard als alleen-lezen. Maak een B2B-kopie om ze te wijzigen.",
+  "Dans la corbeille, en lecture seule. Restaurez-le depuis « Autres actions ».":
+    "In de prullenbak, alleen-lezen. Herstel via ‘Andere acties’.",
+  "Archivé, en lecture seule. Restaurez-le depuis « Autres actions ».":
+    "Gearchiveerd, alleen-lezen. Herstel via ‘Andere acties’.",
+  "Ancien devis, en lecture seule. Copiez-le pour le modifier.":
+    "Oude offerte, alleen-lezen. Kopieer ze om te wijzigen.",
   "Ce devis utilise l’ancien réglage fiscal.":
     "Deze offerte gebruikt de oude btw-instelling.",
   "Vérifier les prix à 21 %":
@@ -1926,36 +1918,34 @@ export const nl: Record<string, string> = {
     "Klant en adressen",
   "Ajouter un client au devis":
     "Een klant aan de offerte toevoegen",
-  "Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement.":
-    "Deze gegevens worden in de offerte bewaard. Er wordt niet automatisch een Shopify-klantenfiche aangemaakt.",
-  "Ces coordonnées restent dans votre devis. Mikado Pro ne les utilise que pour livrer.":
-    "Deze gegevens blijven in uw offerte. Mikado Pro gebruikt ze enkel om te leveren.",
+  "Enregistré dans le devis seulement, pas dans Shopify.":
+    "Alleen in de offerte bewaard, niet in Shopify.",
+  "Mikado Pro ne s’en sert que pour livrer.":
+    "Mikado Pro gebruikt ze alleen voor de levering.",
   "Rechercher un client Shopify":
     "Een Shopify-klant zoeken",
   "Pour le devis":
     "Voor de offerte",
-  "Seul le nom est obligatoire. Il figure sur le devis et le PDF.":
-    "Enkel de naam is verplicht. Die staat op de offerte en de pdf.",
-  "Indiquez le nom du client : il figure sur le devis.":
-    "Vul de naam van de klant in: die staat op de offerte.",
+  "Seul le nom est obligatoire.":
+    "Alleen de naam is verplicht.",
+  "Indiquez le nom du client.":
+    "Vul de naam van de klant in.",
   "Société":
     "Bedrijf",
-  "Si votre client commande au nom d'une société.":
-    "Als uw klant op naam van een bedrijf bestelt.",
-  "Exemple : nom@domaine.be. Pour envoyer le lien du devis à votre client.":
-    "Voorbeeld: naam@domein.be. Om de link van de offerte naar uw klant te sturen.",
+  "Exemple : nom@domaine.be":
+    "Voorbeeld: naam@domein.be",
   "Numéro de TVA client":
     "Btw-nummer van de klant",
-  "Si votre client est une entreprise. {VAT_EXAMPLE}.":
-    "Als uw klant een bedrijf is. {VAT_EXAMPLE}.",
+  "Pour une entreprise. {VAT_EXAMPLE}.":
+    "Voor een bedrijf. {VAT_EXAMPLE}.",
   "Langue du client":
     "Taal van de klant",
-  "Sa proposition en ligne, le PDF et les e-mails qu'il reçoit sont dans cette langue.":
-    "Het online voorstel, de pdf en de e-mails die de klant ontvangt, zijn in deze taal.",
+  "Langue de la proposition, du PDF et des e-mails.":
+    "Taal van het voorstel, de pdf en de e-mails.",
   "Téléphone pour la livraison":
     "Telefoon voor de levering",
-  "Le client ou la personne sur le chantier, prévenue avant la livraison. {PHONE_EXAMPLE}.":
-    "De klant of de persoon op de werf, die vóór de levering verwittigd wordt. {PHONE_EXAMPLE}.",
+  "Appelé avant la livraison. {PHONE_EXAMPLE}.":
+    "Wordt vóór de levering gebeld. {PHONE_EXAMPLE}.",
   "Adresse de facturation":
     "Factuuradres",
   "Facturation identique à la livraison":
@@ -1972,20 +1962,20 @@ export const nl: Record<string, string> = {
     "Dienst toevoegen",
   "Ajouter la ligne":
     "Regel toevoegen",
-  "Nommez la pièce (salon, cuisine, chambre…). Vous y ajouterez des produits quand vous voudrez.":
-    "Geef de ruimte een naam (woonkamer, keuken, slaapkamer…). U voegt er producten aan toe wanneer u wilt.",
+  "Salon, cuisine, chambre…":
+    "Woonkamer, keuken, slaapkamer…",
   "Nom de la pièce":
     "Naam van de ruimte",
   "Ex. Terrasse":
     "Bv. Terras",
   "Créer la pièce":
     "Ruimte maken",
-  "Vérifiez le client, les produits retenus et les conditions. Une nouvelle version sera conservée après validation des montants.":
-    "Controleer de klant, de gekozen producten en de voorwaarden. Na bevestiging van de bedragen wordt een nieuwe versie bewaard.",
-  "Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu revient ensuite.":
-    "De pdf draagt de naam van de klant: voeg die eerst toe, daarna komt het voorbeeld terug.",
-  "Pas encore d'adresse de livraison : votre client l'indiquera en acceptant en ligne, ou vous la saisirez en commandant.":
-    "Nog geen leveringsadres: uw klant geeft het op bij de online aanvaarding, of u vult het in bij het bestellen.",
+  "Vérifiez le client, les produits et les conditions. Valider fige une nouvelle version.":
+    "Controleer klant, producten en voorwaarden. Bevestigen legt een nieuwe versie vast.",
+  "Ajoutez le nom du client pour voir l’aperçu.":
+    "Voeg de naam van de klant toe om de preview te zien.",
+  "Adresse de livraison : à donner par le client en acceptant, ou par vous en commandant.":
+    "Leveringsadres: door de klant bij aanvaarding, of door u bij bestelling.",
   "Compléter d'abord":
     "Eerst aanvullen",
   "Vérifier cette version":
@@ -1994,26 +1984,26 @@ export const nl: Record<string, string> = {
     "Pdf-versie maken",
   "Vérifier le passage à 21 %":
     "De overgang naar 21 % controleren",
-  "Les prix déjà HTVA sont conservés. Les prix source TVAC non confirmés sont divisés par 1,21. Les versions PDF précédentes restent inchangées.":
-    "Prijzen die al excl. btw zijn, blijven behouden. Niet-bevestigde bronprijzen incl. btw worden gedeeld door 1,21. Eerdere pdf-versies blijven ongewijzigd.",
+  "Les prix HTVA restent. Les prix TVAC non confirmés sont divisés par 1,21. Les anciens PDF ne changent pas.":
+    "Prijzen excl. btw blijven. Niet-bevestigde prijzen incl. btw worden gedeeld door 1,21. Oude pdf's veranderen niet.",
   "Appliquer au brouillon":
     "Toepassen op het concept",
   "Quitter sans enregistrer ?":
     "Afsluiten zonder opslaan?",
-  "Les modifications en cours ne seront pas enregistrées sur le serveur.":
-    "De huidige wijzigingen worden niet op de server opgeslagen.",
+  "Les modifications en cours seront perdues.":
+    "Lopende wijzigingen gaan verloren.",
   "Continuer le devis":
     "Verder met de offerte",
   "Quitter":
     "Afsluiten",
   "Mettre ce devis à la corbeille ?":
     "Deze offerte naar de prullenbak verplaatsen?",
-  "Le devis disparaîtra de la liste active. Vous pourrez le restaurer depuis la corbeille, avec ses PDF et son historique.":
-    "De offerte verdwijnt uit de actieve lijst. U kunt ze terugzetten uit de prullenbak, met de pdf's en de geschiedenis.",
+  "Restaurable depuis la corbeille, avec ses PDF et son historique.":
+    "Herstelbaar uit de prullenbak, met pdf's en historiek.",
   "Archiver ce devis ?":
     "Deze offerte archiveren?",
-  "Vous pourrez le retrouver et le restaurer depuis les archives.":
-    "U kunt ze terugvinden en terugzetten vanuit het archief.",
+  "Restaurable depuis les archives.":
+    "Herstelbaar uit het archief.",
   "Créer la commande provisoire Shopify":
     "Voorlopige Shopify-bestelling maken",
   "Couleur":
@@ -2082,8 +2072,8 @@ export const nl: Record<string, string> = {
     "Tekst",
   "Écrire…":
     "Schrijven…",
-  "Aucun devis n'attend de réponse pour le moment.":
-    "Er wacht momenteel geen offerte op antwoord.",
+  "Aucun devis en attente de réponse.":
+    "Geen offerte wacht op antwoord.",
   "Bienvenue dans Mikado Pro.":
     "Welkom bij Mikado Pro.",
   "Parcourir le catalogue":
@@ -2094,16 +2084,14 @@ export const nl: Record<string, string> = {
     "Demonstratie · fictieve gegevens en termijnen",
   "Compléter Mon bureau":
     "Mijn bureau aanvullen",
-  "Merci pour vos réponses. Vous les retrouvez dans Mon compte, onglet Ma pratique.":
-    "Bedankt voor uw antwoorden. U vindt ze terug in Mijn account, tabblad Mijn praktijk.",
+  "Merci. Vos réponses sont dans Mon compte, Ma pratique.":
+    "Bedankt. Uw antwoorden staan in Mijn account, Mijn praktijk.",
   "Répondre":
     "Antwoorden",
   "Parrainez un confrère":
     "Breng een collega aan",
-  "Les délais et l'état des commandes n'ont pas pu être lus dans Shopify. Rechargez la page dans un instant.":
-    "De termijnen en de stand van de bestellingen konden niet uit Shopify gelezen worden. Laad de pagina zo meteen opnieuw.",
-  "Choisissez des produits dans le catalogue, composez votre proposition par pièce et préparez son PDF. Vos devis et leurs statuts s'afficheront sur cette page.":
-    "Kies producten in de catalogus, stel uw voorstel per ruimte samen en maak de pdf op. Uw offertes en hun status verschijnen op deze pagina.",
+  "Vos devis s’afficheront ici.":
+    "Uw offertes verschijnen hier.",
   "Vos devis par statut":
     "Uw offertes per status",
   "Devis ouverts":
@@ -2142,8 +2130,8 @@ export const nl: Record<string, string> = {
     "Langste termijn",
   "dépassée":
     "verstreken",
-  "Aucun devis envoyé en attente. Dans un devis, « Marquer comme envoyé » le fait apparaître ici, avec la date d'envoi.":
-    "Geen verstuurde offertes in afwachting. In een offerte laat ‘Als verstuurd markeren’ ze hier verschijnen, met de verzenddatum.",
+  "Aucun devis envoyé en attente.":
+    "Geen verzonden offerte in afwachting.",
   "Devis acceptés et commandes":
     "Aanvaarde offertes en bestellingen",
   "Voir les devis acceptés":
@@ -2182,16 +2170,16 @@ export const nl: Record<string, string> = {
     "Op aanvraag",
   "Dès la confirmation":
     "Vanaf de bevestiging",
-  "Délai annoncé par la marque jusqu'à la boutique, pour le produit le plus long à arriver, compté en jours ouvrés depuis la commande. Une estimation, pas un engagement : Mikado Pro confirme la date de livraison.":
-    "Termijn die het merk aankondigt tot de winkel, voor het product dat het langst onderweg is, in werkdagen vanaf de bestelling. Een schatting, geen verbintenis: Mikado Pro bevestigt de leveringsdatum.",
-  "Aucune commande pour le moment. Quand un client accepte, Mikado Pro crée la commande et elle apparaît ici avec son délai.":
-    "Nog geen bestellingen. Wanneer een klant aanvaardt, maakt Mikado Pro de bestelling aan en verschijnt ze hier met haar termijn.",
+  "Estimation de la marque pour le produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
+    "Schatting van het merk voor het traagste product, in werkdagen. Mikado Pro bevestigt de datum.",
+  "Aucune commande pour le moment.":
+    "Nog geen bestellingen.",
   "Tous les devis":
     "Alle offertes",
   " · une révision est déjà chez le client":
     " · er is al een revisie bij de klant",
-  "Le tableau de bord compte les 300 devis les plus récents.":
-    "Het dashboard telt de 300 recentste offertes.",
+  "Calculé sur les 300 derniers devis.":
+    "Berekend op de laatste 300 offertes.",
   "Texte de la planche":
     "Tekst van de plaat",
   "Disposition":
@@ -2218,10 +2206,8 @@ export const nl: Record<string, string> = {
     "Exporteren",
   "Tout le projet":
     "Het hele project",
-  "Une diapositive par page, s'ouvre dans Canva et Keynote":
-    "Eén dia per pagina, opent in Canva en Keynote",
-  "Une page par planche, avec le nom de la pièce":
-    "Eén pagina per plaat, met de naam van de ruimte",
+  "Pour Canva et Keynote":
+    "Voor Canva en Keynote",
   "Une page par planche":
     "Eén pagina per plaat",
   "Page ouverte":
@@ -2240,8 +2226,8 @@ export const nl: Record<string, string> = {
     "Platen",
   "Aucun produit dans ce devis":
     "Geen producten in deze offerte",
-  "Ajoutez des produits au devis : chaque pièce aura sa planche, avec les photos déjà posées.":
-    "Voeg producten toe aan de offerte: elke ruimte krijgt een plaat, met de foto's er al op.",
+  "Ajoutez des produits au devis : chaque pièce aura sa planche.":
+    "Voeg producten toe aan de offerte: elke ruimte krijgt een plaat.",
   "Planche {v1}":
     "Plaat {v1}",
   "Mise en forme":
@@ -2252,8 +2238,8 @@ export const nl: Record<string, string> = {
     "Achtergrond {label}",
   "Planche":
     "Plaat",
-  "Replace les photos des produits en grille":
-    "Zet de productfoto's opnieuw in een raster",
+  "Photos en grille":
+    "Foto’s in raster",
   "Remplacer":
     "Vervangen",
   "Légende":
@@ -2282,16 +2268,16 @@ export const nl: Record<string, string> = {
     "Naam (bv. gerookte eik)",
   "Retirer de la planche (Suppr)":
     "Van de plaat halen (Del)",
-  "Choisissez dans la bibliothèque la photo qui prendra ce cadre, ou":
-    "Kies in de bibliotheek de foto voor dit kader, of",
+  "Choisissez une photo de la bibliothèque, ou":
+    "Kies een foto uit de bibliotheek, of",
   "importez-en une":
     "importeer er een",
   "Réessayer":
     "Opnieuw proberen",
   "Mise en page de la planche…":
     "Plaat wordt opgemaakt…",
-  "Planche vide. Ajoutez une photo de la bibliothèque, une matière ou un texte.":
-    "Lege plaat. Voeg een foto uit de bibliotheek, een materiaal of een tekst toe.",
+  "Planche vide.":
+    "Lege plaat.",
   "Pages de {v1}":
     "Pagina's van {v1}",
   "Ajouter une page à cette pièce":
@@ -2306,10 +2292,10 @@ export const nl: Record<string, string> = {
     "Nieuwe lege pagina",
   "Une pièce garde au moins une page":
     "Een ruimte houdt minstens één pagina",
-  "Glissez pour déplacer, tirez le rond du coin pour la taille, double-cliquez sur un texte pour l'écrire.":
-    "Sleep om te verplaatsen, trek aan het bolletje in de hoek voor de grootte, dubbelklik op een tekst om te schrijven.",
-  "Touchez pour choisir, glissez pour déplacer, touchez à nouveau un texte pour l'écrire.":
-    "Tik om te kiezen, sleep om te verplaatsen, tik nogmaals op een tekst om te schrijven.",
+  "Glissez pour déplacer, tirez le coin pour la taille, double-cliquez un texte pour l’écrire.":
+    "Sleep om te verplaatsen, trek aan de hoek voor de grootte, dubbelklik op tekst om te typen.",
+  "Touchez pour choisir, glissez pour déplacer, retouchez un texte pour l’écrire.":
+    "Tik om te kiezen, sleep om te verplaatsen, tik opnieuw op tekst om te typen.",
   "Bibliothèque":
     "Bibliotheek",
   "Contenu de la bibliothèque":
@@ -2336,8 +2322,8 @@ export const nl: Record<string, string> = {
     "Foto {name} verwijderen",
   "Supprimer cette photo":
     "Deze foto verwijderen",
-  "Aucune photo pour cette pièce. Importez les vôtres : JPEG, PNG ou WebP.":
-    "Geen foto's voor deze ruimte. Importeer uw eigen: JPEG, PNG of WebP.",
+  "Aucune photo. Importez les vôtres : JPEG, PNG ou WebP.":
+    "Geen foto’s. Importeer uw eigen: JPEG, PNG of WebP.",
   "Photographier un échantillon":
     "Een staal fotograferen",
   "Photos d'échantillons à ajouter":
@@ -2346,16 +2332,16 @@ export const nl: Record<string, string> = {
     "Afwerkingen van de producten",
   "Mes photos":
     "Mijn foto's",
-  "Textures génériques Poly Haven, libres de droits (CC0).":
-    "Generieke texturen van Poly Haven, rechtenvrij (CC0).",
+  "Textures Poly Haven, CC0.":
+    "Texturen van Poly Haven, CC0.",
   "Ouvrir la bibliothèque":
     "Bibliotheek openen",
   "Voir":
     "Bekijken",
   "Recomposer depuis le devis":
     "Opnieuw samenstellen vanuit de offerte",
-  "Vos textes, matières, couleurs et photos importées restent sur la planche, rangés autour. Leur place actuelle est perdue, mais « Annuler » remet la planche telle qu'elle est maintenant.":
-    "Uw teksten, materialen, kleuren en geïmporteerde foto's blijven op de plaat, rondom geschikt. Hun huidige plaats gaat verloren, maar ‘Ongedaan maken’ zet de plaat terug zoals ze nu is.",
+  "Vos textes, matières et photos importées restent, rangés autour. « Annuler » remet la planche actuelle.":
+    "Uw teksten, materialen en geïmporteerde foto’s blijven, rondom geplaatst. ‘Annuleren’ zet de huidige plaat terug.",
   "Garder ma planche":
     "Mijn plaat behouden",
   "Recomposer":
@@ -2366,12 +2352,12 @@ export const nl: Record<string, string> = {
     "Vorige ruimte",
   "Pièce suivante":
     "Volgende ruimte",
-  "Glissez un produit dans une pièce, ou utilisez +":
-    "Sleep een product naar een ruimte, of gebruik +",
+  "Glissez ou utilisez +":
+    "Sleep of gebruik +",
   "Ajouter dans":
     "Toevoegen aan",
-  "Ajoutez avec +, ou glissez dans la pièce.":
-    "Voeg toe met +, of sleep naar de ruimte.",
+  "+ ou glisser":
+    "+ of slepen",
   "Terminé":
     "Klaar",
   "Ajoutez les produits du lot avec +.":
@@ -2386,10 +2372,10 @@ export const nl: Record<string, string> = {
     "Andere afwerking",
   "Tout le catalogue":
     "De hele catalogus",
-  "Ajoutez avec + : hors total tant que non coché.":
-    "Voeg toe met +: niet in het totaal zolang niet aangevinkt.",
-  "Ajoutez avec +, ou glissez sur la ligne.":
-    "Voeg toe met +, of sleep op de regel.",
+  "Ajoutez avec + ; hors total si non coché.":
+    "Toevoegen met +; buiten totaal tot aangevinkt.",
+  "+ ou glisser sur la ligne":
+    "+ of slepen naar de regel",
   "Produit, designer, référence…":
     "Product, ontwerper, referentie…",
   "Tout effacer":
@@ -2424,10 +2410,10 @@ export const nl: Record<string, string> = {
     "{variants} afwerkingen",
   "Aucun produit trouvé":
     "Geen producten gevonden",
-  "Retirez un filtre ou cherchez un autre mot.":
-    "Verwijder een filter of zoek op een ander woord.",
-  "Le catalogue est vide pour le moment.":
-    "De catalogus is momenteel leeg.",
+  "Retirez un filtre ou changez de mot.":
+    "Verwijder een filter of zoek anders.",
+  "Catalogue vide.":
+    "Catalogus leeg.",
   "Chargement…":
     "Laden…",
   "Afficher plus de produits":
@@ -2440,14 +2426,12 @@ export const nl: Record<string, string> = {
     "Voorbeeld: Ukkel",
   "Téléphone sur place":
     "Telefoon ter plaatse",
-  "Démonstration · catalogue fictif":
-    "Demonstratie · fictieve catalogus",
   "Agrandir la photo de {title}":
     "Foto van {title} vergroten",
-  "{hiddenVariants} finitions masquées : données incomplètes dans le catalogue. ":
-    "{hiddenVariants} afwerkingen verborgen: onvolledige gegevens in de catalogus. ",
-  "{hiddenVariants} finition masquée : données incomplètes dans le catalogue. ":
-    "{hiddenVariants} afwerking verborgen: onvolledige gegevens in de catalogus. ",
+  "{hiddenVariants} finitions masquées, données incomplètes.":
+    "{hiddenVariants} afwerkingen verborgen, gegevens onvolledig.",
+  "{hiddenVariants} finition masquée, données incomplètes.":
+    "{hiddenVariants} afwerking verborgen, gegevens onvolledig.",
   "Voir la liste":
     "Lijst bekijken",
   "Ajouter à":
@@ -2496,22 +2480,22 @@ export const nl: Record<string, string> = {
     "Op voorraad",
   "Versions du modèle":
     "Versies van het model",
-  "{v1} produits du catalogue correspondent aussi à « {q} ».":
-    "{v1} producten uit de catalogus komen ook overeen met ‘{q}’.",
-  "{v1} produit du catalogue correspond aussi à « {q} ».":
-    "{v1} product uit de catalogus komt ook overeen met ‘{q}’.",
-  "{v1} pièces détachées correspondent aussi à « {q} ».":
-    "{v1} onderdelen komen ook overeen met ‘{q}’.",
-  "{v1} pièce détachée correspond aussi à « {q} ».":
-    "{v1} onderdeel komt ook overeen met ‘{q}’.",
+  "{v1} autres produits pour « {q} ».":
+    "{v1} andere producten voor ‘{q}’.",
+  "{v1} autre produit pour « {q} ».":
+    "{v1} ander product voor ‘{q}’.",
+  "{v1} pièces détachées pour « {q} ».":
+    "{v1} onderdelen voor ‘{q}’.",
+  "{v1} pièce détachée pour « {q} ».":
+    "{v1} onderdeel voor ‘{q}’.",
   "Plus de 1 000":
     "Meer dan 1.000",
   "Voir dans le catalogue":
     "Bekijken in de catalogus",
   "Voir les pièces détachées":
     "Onderdelen bekijken",
-  "Pièces disponibles en ce moment au magasin d'Uccle. Pour un projet, la quantité se confirme au moment du devis.":
-    "Onderdelen die nu beschikbaar zijn in de winkel in Ukkel. Voor een project wordt het aantal bij de offerte bevestigd.",
+  "En stock au magasin d’Uccle. Quantité confirmée au devis.":
+    "In voorraad in de winkel in Ukkel. Aantal bevestigd bij de offerte.",
   "Ajouter {title} au devis {title_}":
     "{title} aan offerte {title_} toevoegen",
   "Ajouter dans {lastRoom}":
@@ -2552,8 +2536,8 @@ export const nl: Record<string, string> = {
     "Leeg",
   "{title} ajouté{v2}":
     "{title} toegevoegd{v2}",
-  "Choisissez le devis sur lequel vous travaillez pour y ajouter des produits en un geste.":
-    "Kies de offerte waaraan u werkt om er met één gebaar producten aan toe te voegen.",
+  "Choisissez le devis en cours pour y ajouter des produits.":
+    "Kies de lopende offerte om producten toe te voegen.",
   "le devis":
     "de offerte",
   "Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE} % de leurs commandes pendant {REFERRAL_MONTHS} mois.":
@@ -2578,8 +2562,8 @@ export const nl: Record<string, string> = {
     "Logboek filteren",
   "Tout":
     "Alles",
-  "{windowDays} derniers jours, {v1}. Les événements plus anciens restent dans chaque devis.":
-    "Laatste {windowDays} dagen, {v1}. Oudere gebeurtenissen blijven in elke offerte.",
+  "{windowDays} derniers jours, {v1}.":
+    "Laatste {windowDays} dagen, {v1}.",
   "1 événement":
     "1 gebeurtenis",
   "{total} événements":
@@ -2592,8 +2576,8 @@ export const nl: Record<string, string> = {
     "Recentere",
   "Plus anciens":
     "Oudere",
-  "Rien depuis {windowDays} jours. Les envois, ouvertures et acceptations de vos devis s'afficheront ici.":
-    "Niets sinds {windowDays} dagen. Het versturen, openen en aanvaarden van uw offertes verschijnt hier.",
+  "Rien depuis {windowDays} jours.":
+    "Niets sinds {windowDays} dagen.",
   "Avenue Brugmann 12":
     "Brugmannlaan 12",
   "Boîte":
@@ -2604,10 +2588,10 @@ export const nl: Record<string, string> = {
     "De postcode {postalCode} bestaat niet in België.",
   "Équipe":
     "Team",
-  "Compte Mikado Studio : toute l'équipe de la boutique voit, modifie et signe déjà les devis des autres. Il n'y a personne à inviter.":
-    "Mikado Studio-account: het hele winkelteam ziet, wijzigt en ondertekent de offertes van de anderen al. Er is niemand uit te nodigen.",
-  "Vos collègues signent leurs devis au nom du bureau, sauf ceux que vous limitez à la préparation. Leurs commandes comptent pour votre statut commun. Pendant un congé ou après un départ, transférez leurs devis à un autre membre. Une autre structure, à un autre numéro, passe par le parrainage.":
-    "Uw collega's ondertekenen hun offertes op naam van het bureau, behalve wie u beperkt tot voorbereiden. Hun bestellingen tellen voor uw gezamenlijke status. Tijdens verlof of na een vertrek draagt u hun offertes over aan een ander lid. Een andere structuur, met een ander nummer, verloopt via het peterschap.",
+  "Compte Mikado Studio : toute l’équipe partage déjà les devis.":
+    "Mikado Studio-account: het hele team deelt de offertes al.",
+  "Vos collègues signent au nom du bureau, sauf ceux limités à la préparation. Leurs commandes comptent pour votre statut. Un autre numéro d’entreprise passe par le parrainage.":
+    "Uw collega’s tekenen namens het bureau, behalve wie beperkt is tot voorbereiden. Hun bestellingen tellen mee voor uw status. Een ander ondernemingsnummer gaat via peterschap.",
   "· vous":
     "· u",
   "a créé le bureau":
@@ -2636,20 +2620,16 @@ export const nl: Record<string, string> = {
     "Overdragen",
   "Inviter un collègue":
     "Een collega uitnodigen",
-  "Les trois champs sont obligatoires. Votre collègue complète le reste en ouvrant l'invitation.":
-    "De drie velden zijn verplicht. Uw collega vult de rest aan bij het openen van de uitnodiging.",
-  "Indiquez le prénom de votre collègue.":
-    "Vul de voornaam van uw collega in.",
-  "Indiquez le nom de votre collègue.":
-    "Vul de naam van uw collega in.",
-  "Exemple : nom@cabinet.be. L'invitation part à cette adresse.":
-    "Voorbeeld: naam@bureau.be. De uitnodiging wordt naar dit adres gestuurd.",
-  "Indiquez l'adresse e-mail de votre collègue, comme nom@cabinet.be.":
-    "Vul het e-mailadres van uw collega in, zoals naam@bureau.be.",
+  "Les trois champs sont obligatoires.":
+    "De drie velden zijn verplicht.",
+  "Indiquez le prénom.":
+    "Vul de voornaam in.",
+  "Indiquez le nom.":
+    "Vul de achternaam in.",
   "Envoyer l’invitation":
     "Uitnodiging versturen",
-  "Un lien pour choisir son mot de passe, valable 7 jours.":
-    "Een link om een wachtwoord te kiezen, 7 dagen geldig.",
+  "Lien valable 7 jours.":
+    "Link 7 dagen geldig.",
   "Documents joints{v1}":
     "Bijlagen{v1}",
   "Confirmer : supprimer « {shownTitle} »":
@@ -2658,8 +2638,8 @@ export const nl: Record<string, string> = {
     "Pagina {v1} / {length}",
   "Rattacher à un projet":
     "Aan een project koppelen",
-  "Le carnet suit alors le projet : on le retrouve depuis le devis. Rien n'en paraît dans le devis ni chez le client.":
-    "Het notitieboek volgt dan het project: u vindt het terug vanuit de offerte. Er verschijnt niets van in de offerte of bij de klant.",
+  "Visible depuis le devis, jamais chez le client.":
+    "Zichtbaar vanuit de offerte, nooit bij de klant.",
   "Numéro, projet ou client":
     "Nummer, project of klant",
   "Chercher un projet":
@@ -2702,8 +2682,8 @@ export const nl: Record<string, string> = {
     "3D-model downloaden",
   "Sur le site de la marque, page de {title}.":
     "Op de website van het merk, pagina van {title}.",
-  "{vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous le modèle de {title} : nous vous l'envoyons.":
-    "{vendor} stelt zijn 3D-bestanden enkel ter beschikking van verdelers. Vraag ons het model van {title}: wij sturen het u.",
+  "{vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous {title}.":
+    "{vendor} geeft 3D-bestanden alleen aan verdelers. Vraag ons {title}.",
   "Bibliothèque 3D {vendor}":
     "3D-bibliotheek {vendor}",
   "{v1}Cherchez « {title} ». {v2}":
@@ -2732,8 +2712,8 @@ export const nl: Record<string, string> = {
     "Kenmerken",
   "Recadrer":
     "Bijsnijden",
-  "L'échantillon garde son cadre : choisissez la partie de la photo à montrer.":
-    "Het staal behoudt zijn kader: kies welk deel van de foto u toont.",
+  "Choisissez la partie de la photo à montrer.":
+    "Kies welk deel van de foto te zien is.",
   "Proportions":
     "Verhoudingen",
   "Photo entière":
@@ -2756,8 +2736,8 @@ export const nl: Record<string, string> = {
     "Pagina {v1}",
   "Supprimer la page{v1}":
     "Pagina verwijderen{v1}",
-  "La planche « {title} » est refaite à partir du devis : les photos des produits retenus sont replacées en grille et le titre en haut à gauche.":
-    "De plaat ‘{title}’ wordt opnieuw opgebouwd vanuit de offerte: de foto's van de gekozen producten komen in een raster en de titel linksboven.",
+  "La planche « {title} » est refaite d’après le devis : photos en grille, titre en haut à gauche.":
+    "De plaat ‘{title}’ wordt opnieuw opgebouwd volgens de offerte: foto’s in raster, titel linksboven.",
   "{length} pages":
     "{length} pagina's",
   "{length} page":
@@ -2772,26 +2752,24 @@ export const nl: Record<string, string> = {
     "Bv. Hallingdal 130",
   "Aucune matière ne correspond.":
     "Geen overeenkomend materiaal.",
-  "{v1} autres : précisez la recherche.":
-    "{v1} andere: verfijn de zoekopdracht.",
+  "{v1} autres : affinez.":
+    "{v1} andere: verfijn.",
   "Ajouter la matière {alt}":
     "Materiaal {alt} toevoegen",
   "Vous êtes{v1}":
     "U bent{v1}",
   "Précisez votre profession":
     "Vermeld uw beroep",
-  "Exemple : paysagiste, home stager, scénographe":
-    "Voorbeeld: tuinarchitect, homestager, scenograaf",
-  "Précisez votre profession, par exemple paysagiste.":
-    "Vermeld uw beroep, bijvoorbeeld tuinarchitect.",
-  "Précisez votre profession en deux lettres au moins.":
-    "Vermeld uw beroep in minstens twee letters.",
+  "Ex. paysagiste, home stager":
+    "Bv. tuinarchitect, home stager",
+  "Précisez votre profession.":
+    "Vermeld uw beroep.",
   "Votre lien et vos commissions":
     "Uw link en uw commissies",
   "Votre lien personnel":
     "Uw persoonlijke link",
-  "Le bureau qui l'ouvre demande son accès. Dès que Mikado Pro l'accepte, il devient votre filleul.":
-    "Het bureau dat de link opent, vraagt toegang aan. Zodra Mikado Pro het aanvaardt, wordt het uw petekind.",
+  "Le bureau demande son accès. Accepté, il devient votre filleul.":
+    "Het bureau vraagt toegang. Eenmaal aanvaard, wordt het uw petekind.",
   "Crédit disponible":
     "Beschikbaar krediet",
   "À venir":
@@ -2808,16 +2786,16 @@ export const nl: Record<string, string> = {
     "Hoe het werkt",
   "Partagez votre lien":
     "Deel uw link",
-  "Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.":
-    "Per e-mail, WhatsApp of mondeling, met een collega.",
+  "Par e-mail, WhatsApp ou de vive voix.":
+    "Per e-mail, WhatsApp of mondeling.",
   "Le bureau rejoint l'outil":
     "Het bureau komt bij de tool",
-  "Il demande son accès, Mikado Pro l'ouvre. Il a ses prix pro dès le premier jour.":
-    "Het vraagt toegang aan, Mikado Pro opent die. Het heeft vanaf de eerste dag pro-prijzen.",
+  "Mikado Pro ouvre son accès, avec ses prix pro.":
+    "Mikado Pro opent zijn toegang, met pro-prijzen.",
   "Vous touchez {REFERRAL_RATE} %":
     "U ontvangt {REFERRAL_RATE} %",
-  "Sur la marchandise HTVA de chaque devis qu'il signe pendant {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a payé sa facture.":
-    "Op de goederen excl. btw van elke offerte die het ondertekent gedurende {REFERRAL_MONTHS} maanden. Te verwachten bij ondertekening, verworven wanneer de factuur betaald is.",
+  "Sur la marchandise HTVA de ses devis signés pendant {REFERRAL_MONTHS} mois, acquise à sa facture payée.":
+    "Op de goederen excl. btw van zijn ondertekende offertes gedurende {REFERRAL_MONTHS} maanden, verworven bij betaalde factuur.",
   "Vos filleuls":
     "Uw petekinderen",
   "bureaux":
@@ -2826,20 +2804,20 @@ export const nl: Record<string, string> = {
     "bureau",
   "Pas encore de filleul.":
     "Nog geen petekinderen.",
-  "Pensez aux bureaux avec qui vous partagez des chantiers : votre lien leur ouvre le catalogue et vos prix pro en deux minutes.":
-    "Denk aan de bureaus waarmee u werven deelt: uw link opent hun de catalogus en de pro-prijzen in twee minuten.",
+  "Pensez aux bureaux avec qui vous partagez des chantiers.":
+    "Denk aan bureaus waarmee u werven deelt.",
   "Votre crédit":
     "Uw krediet",
-  "Vos commissions acquises sont déduites automatiquement de votre prochaine facture Mikado Deco, une seule fois. Le crédit encore inutilisé en fin d'année vous est versé.":
-    "Uw verworven commissies worden automatisch afgetrokken van uw volgende factuur van Mikado Deco, één keer. Krediet dat op het einde van het jaar niet gebruikt is, wordt u uitbetaald.",
+  "Vos commissions acquises sont déduites de votre prochaine facture Mikado Deco. Le reste vous est versé en fin d’année.":
+    "Uw verworven commissies gaan af van uw volgende Mikado Deco-factuur. Het saldo wordt op jaareinde uitbetaald.",
   "Acquis":
     "Verworven",
   "à relever":
     "op te nemen",
   "Relevé à la prochaine facture":
     "Opgenomen bij de volgende factuur",
-  " · annulé par un avoir, revenu au crédit":
-    " · geannuleerd door een creditnota, terug naar het krediet",
+  "· annulé par un avoir":
+    "· geannuleerd door creditnota",
   "Virement du … ou référence":
     "Overschrijving van … of referentie",
   "Référence du versement":
@@ -2888,26 +2866,26 @@ export const nl: Record<string, string> = {
     "Bestellingen per bureau per jaar, excl. btw",
   "Exemple : {v1}":
     "Voorbeeld: {v1}",
-  "de commission sur un an, sans rien changer à votre façon de travailler. Exemple indicatif : {REFERRAL_RATE} % de {v1} de commandes HTVA.":
-    "commissie op een jaar, zonder iets aan uw manier van werken te veranderen. Indicatief voorbeeld: {REFERRAL_RATE} % van {v1} aan bestellingen excl. btw.",
+  "de commission sur un an. Exemple : {REFERRAL_RATE} % de {v1} HTVA.":
+    "commissie op een jaar. Voorbeeld: {REFERRAL_RATE} % van {v1} excl. btw.",
   "← Retour aux accès":
     "← Terug naar de toegangen",
-  "Ces informations figurent sur les propositions envoyées aux clients du bureau. Mikado Deco n'y apparaît pas.":
-    "Deze gegevens staan op de voorstellen die naar de klanten van het bureau gaan. Mikado Deco staat er niet op.",
+  "Imprimé sur vos propositions. Mikado Deco n'y apparaît pas.":
+    "Staat op uw voorstellen. Mikado Deco staat er niet op.",
   "Bureau de {name}":
     "Bureau van {name}",
   "Le PDF de « {title} » attend votre fiche.":
     "De pdf van ‘{title}’ wacht op uw fiche.",
-  "Il manque {v1}. Demandez à {name} de compléter la fiche du bureau.":
-    "Er ontbreekt {v1}. Vraag {name} de fiche van het bureau aan te vullen.",
-  "Il manque {v1}.{v2} Enregistrez, et vous revenez au devis pour préparer le PDF.":
-    "Er ontbreekt {v1}.{v2} Sla op, dan keert u terug naar de offerte om de pdf op te maken.",
+  "Il manque {v1}. Demandez à {name} de compléter.":
+    "{v1} ontbreekt. Vraag {name} om aan te vullen.",
+  "Il manque {v1}.{v2} Enregistrez pour revenir au devis.":
+    "{v1} ontbreekt.{v2} Sla op om terug te gaan naar de offerte.",
   "Revenir au devis":
     "Terug naar de offerte",
   "À compléter pour partager une proposition : {v1}.":
     "Aan te vullen om een voorstel te delen: {v1}.",
-  "Fiche tenue par {name}. Une modification ? Demandez-lui.":
-    "Fiche beheerd door {name}. Een wijziging? Vraag het aan die persoon.",
+  "Modifiable par {name}.":
+    "Te wijzigen door {name}.",
   "Identité":
     "Identiteit",
   "Forme juridique":
@@ -2924,14 +2902,14 @@ export const nl: Record<string, string> = {
     "Ondernemingsnummer",
   "BE0123456789":
     "BE0123456789",
-  "TVA active. Décoché pour un indépendant en franchise : le PDF dit « N° d'entreprise ».":
-    "Btw actief. Uitgevinkt voor een zelfstandige onder de vrijstellingsregeling: de pdf vermeldt ‘Ondernemingsnr.’.",
-  "Fixé à l'inscription pour que vos devis restent à votre nom. Une correction ? Écrivez à {lien}.":
-    "Vastgelegd bij de inschrijving zodat uw offertes op uw naam blijven. Een correctie? Schrijf naar {lien}.",
+  "TVA active. Décochez en franchise : le PDF dira « N° d’entreprise ».":
+    "Btw actief. Vink uit bij vrijstelling: de pdf vermeldt dan ‘Ondernemingsnr.’.",
+  "Fixé à l’inscription. Une correction ? {lien}":
+    "Vastgelegd bij inschrijving. Een correctie? {lien}",
   "shop@mikadodeco.be":
     "shop@mikadodeco.be",
-  "{v1} et le numéro d'entreprise ne se modifient plus une fois enregistrés.":
-    "{v1} en het ondernemingsnummer kunnen na opslaan niet meer gewijzigd worden.",
+  "{v1} et numéro d'entreprise : définitifs une fois enregistrés.":
+    "{v1} en ondernemingsnummer: definitief na opslaan.",
   "Le nom commercial":
     "De handelsnaam",
   "Le nom du bureau":
@@ -2940,16 +2918,16 @@ export const nl: Record<string, string> = {
     "Nr. bij de Orde van Architecten",
   "Adresse du siège":
     "Adres van de zetel",
-  "Adresse enregistrée : « {v1} ». Reprenez-la dans les champs ci-dessus puis enregistrez.":
-    "Opgeslagen adres: ‘{v1}’. Neem het over in de velden hierboven en sla daarna op.",
+  "Ancienne adresse : « {v1} ». Reportez-la ci-dessus.":
+    "Oud adres: ‘{v1}’. Neem het hierboven over.",
   "Coordonnées":
     "Contactgegevens",
   "Lien vers vos conditions de vente":
     "Link naar uw verkoopvoorwaarden",
   "https://":
     "https://",
-  "Votre client les accepte en donnant son accord. Sans lien, il accepte les conditions indiquées dans votre proposition.":
-    "Uw klant aanvaardt ze bij het akkoord. Zonder link aanvaardt hij of zij de voorwaarden in uw voorstel.",
+  "Acceptées par votre client avec son accord. Sans lien, ce sont celles de la proposition.":
+    "Uw klant aanvaardt ze met zijn akkoord. Zonder link gelden die in het voorstel.",
   "Compte bancaire":
     "Bankrekening",
   "IBAN":
@@ -2958,8 +2936,8 @@ export const nl: Record<string, string> = {
     "BE00 0000 0000 0000",
   "BIC":
     "BIC",
-  "Imprimé en bas de vos propositions, pour que le client sache où payer.":
-    "Onderaan uw voorstellen gedrukt, zodat de klant weet waar te betalen.",
+  "Imprimé en bas de vos propositions.":
+    "Onderaan uw voorstellen gedrukt.",
   "Enregistrer":
     "Opslaan",
   "Logo":
@@ -2978,8 +2956,8 @@ export const nl: Record<string, string> = {
     "PNG, JPEG of WebP, maximaal 1 MB.",
   "Alerte de marge":
     "Margewaarschuwing",
-  "Privé : visible dans vos devis seulement, jamais dans le PDF, chez le client ni en mode présentation. La marge compare votre prix au client et votre prix pro Mikado Pro, livraison comprise.":
-    "Privé: enkel zichtbaar in uw offertes, nooit in de pdf, bij de klant of in presentatiemodus. De marge vergelijkt uw prijs aan de klant met uw Mikado Pro-prijs, levering inbegrepen.",
+  "Privé : jamais dans le PDF, chez le client ni en présentation. Marge entre votre prix client et votre prix pro, livraison comprise.":
+    "Privé: nooit in de pdf, bij de klant of in presentatie. Marge tussen uw klantprijs en uw pro-prijs, levering inbegrepen.",
   "Aucun seuil.":
     "Geen drempel.",
   "Alerte sous {marginAlert} %.":
@@ -2988,22 +2966,22 @@ export const nl: Record<string, string> = {
     "Waarschuwen onder deze marge (%)",
   "Ex. 15":
     "Bv. 15",
-  "Écrivez, dessinez au doigt ou au stylet, posez vos photos. Un carnet se rattache à un projet quand vous voulez, ou jamais.":
-    "Schrijf, teken met de vinger of de stylus, plaats uw foto's. Een notitieboek koppelt u aan een project wanneer u wilt, of nooit.",
+  "Notes, croquis et photos.":
+    "Notities, schetsen en foto’s.",
   "Nouveau carnet":
     "Nieuw notitieboek",
   "Carnets affichés":
     "Getoonde notitieboeken",
-  "Chercher un carnet, un projet, un client":
-    "Een notitieboek, project of klant zoeken",
+  "Carnet, projet, client":
+    "Notitieboekje, project, klant",
   "Chercher un carnet":
     "Een notitieboek zoeken",
   "Aucun carnet ici.":
     "Hier geen notitieboeken.",
   "Aucun carnet pour l'instant":
     "Nog geen notitieboeken",
-  "Sur place ou en rendez-vous, ouvrez un carnet : des pages blanches pour noter, croquer, prendre des photos et les annoter. Rattachez-le au projet le jour où il se concrétise.":
-    "Ter plaatse of op afspraak opent u een notitieboek: blanco pagina's om te noteren, te schetsen, foto's te nemen en te annoteren. Koppel het aan het project zodra dat concreet wordt.",
+  "Des pages pour noter, croquer et annoter vos photos.":
+    "Pagina’s om te noteren, te schetsen en foto’s te annoteren.",
   "Échantillon au magasin d'Uccle. {lien}":
     "Staal in de winkel in Ukkel. {lien}",
   "Référence {sku}":
@@ -3020,12 +2998,12 @@ export const nl: Record<string, string> = {
     "Mijn selectie bekijken",
   "Ajouter à ma sélection":
     "Aan mijn selectie toevoegen",
-  "Pour la comparer à d'autres finitions ou en demander un échantillon.":
-    "Om ze met andere afwerkingen te vergelijken of er een staal van te vragen.",
+  "Pour comparer ou demander un échantillon.":
+    "Om te vergelijken of een staal te vragen.",
   "Délai habituel {vendor} : {text}{el}":
     "Gebruikelijke termijn {vendor}: {text}{el}",
-  "· estimation de la marque{v1}, pas un engagement pour le chantier. {lien}":
-    "· schatting van het merk{v1}, geen verbintenis voor de werf. {lien}",
+  "· estimation de la marque{v1}. {lien}":
+    "· schatting van het merk{v1}. {lien}",
   ", notée le {v1}":
     ", genoteerd op {v1}",
   ", valeur par défaut de l'outil":
@@ -3042,8 +3020,8 @@ export const nl: Record<string, string> = {
     "Product niet gevonden",
   "Cette fiche ne s'ouvre pas":
     "Deze fiche gaat niet open",
-  "Ce produit n'est plus au catalogue, ou le lien est incomplet.":
-    "Dit product staat niet meer in de catalogus, of de link is onvolledig.",
+  "Produit retiré, ou lien incomplet.":
+    "Product verwijderd, of link onvolledig.",
   "{detail} Les autres fiches restent accessibles.":
     "{detail} De andere fiches blijven toegankelijk.",
   "Revenir à la recherche":
@@ -3068,20 +3046,20 @@ export const nl: Record<string, string> = {
     "{count} versies",
   "Déposer dans {title}":
     "Neerzetten in {title}",
-  "Déposez {gras} dans une pièce, en alternative ou en option, dans le panneau à droite.":
-    "Zet {gras} in een ruimte, als alternatief of als optie, in het paneel rechts.",
+  "Déposez {gras} dans une pièce, à droite.":
+    "Sleep {gras} naar een ruimte, rechts.",
   "Ajout de {title}…":
     "{title} wordt toegevoegd…",
   "Ouvrir{el}":
     "Openen{el}",
-  "Mot de passe changé. Vos autres appareils sont déconnectés.":
-    "Wachtwoord gewijzigd. Uw andere toestellen zijn afgemeld.",
+  "Mot de passe changé. Autres appareils déconnectés.":
+    "Wachtwoord gewijzigd. Andere toestellen afgemeld.",
   "Mot de passe actuel":
     "Huidig wachtwoord",
   "Confirmer le nouveau mot de passe":
     "Nieuw wachtwoord bevestigen",
-  "Vos autres appareils seront déconnectés. Celui-ci reste connecté.":
-    "Uw andere toestellen worden afgemeld. Dit toestel blijft aangemeld.",
+  "Vos autres appareils seront déconnectés.":
+    "Uw andere toestellen worden afgemeld.",
   "Enregistrer le mot de passe":
     "Wachtwoord opslaan",
   "Changer le mot de passe":
@@ -3094,8 +3072,8 @@ export const nl: Record<string, string> = {
     "Uw status",
   "{v1} de remise":
     "{v1} korting",
-  "Statut {name} ({v1}) dans {v2} de marchandise au prix pro HTVA.":
-    "Status {name} ({v1}) binnen {v2} aan goederen tegen pro-prijs excl. btw.",
+  "Statut {name} ({v1}) dans {v2} HTVA.":
+    "Status {name} ({v1}) binnen {v2} excl. btw.",
   "Mikado Deco":
     "Mikado Deco",
   "Rue du Doyenné 75, 1180 Uccle":
@@ -3110,20 +3088,20 @@ export const nl: Record<string, string> = {
     "{toPrepare} aanvraag klaar te maken.",
   "Aucune demande à préparer.":
     "Geen aanvragen klaar te maken.",
-  "Vos demandes d'échantillons, de la demande au retour.":
-    "Uw staalaanvragen, van aanvraag tot terugbezorging.",
+  "Vos demandes d’échantillons.":
+    "Uw staalaanvragen.",
   "Échantillons en main":
     "Stalen in bezit",
   "Au magasin":
     "In de winkel",
   "Demander depuis ma sélection":
     "Aanvragen vanuit mijn selectie",
-  "Demande {created} envoyée à Mikado Pro. Vous recevrez un e-mail quand les échantillons seront prêts ou envoyés.":
-    "Aanvraag {created} verstuurd naar Mikado Pro. U krijgt een e-mail wanneer de stalen klaar zijn of verstuurd werden.",
+  "Demande {created} envoyée. Un e-mail suit quand c’est prêt.":
+    "Aanvraag {created} verzonden. U krijgt een e-mail zodra ze klaar zijn.",
   "Aucune demande pour l'instant.":
     "Nog geen aanvragen.",
-  "Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Dans {lien1}, cochez « Je veux un échantillon » et envoyez la demande.":
-    "Kies op een fiche in de {lien} een afwerking en daarna ‘Aan mijn selectie toevoegen’. Vink in {lien1} ‘Ik wil een staal’ aan en verstuur de aanvraag.",
+  "Ajoutez une finition à votre sélection depuis le {lien}, puis demandez l’échantillon dans {lien1}.":
+    "Voeg een afwerking toe aan uw selectie vanuit de {lien}, vraag dan het staal in {lien1}.",
   "catalogue":
     "catalogus",
   "Ma sélection":
@@ -3174,8 +3152,8 @@ export const nl: Record<string, string> = {
     "Nog geen peter of meter.",
   "{lien} · page de {name}":
     "{lien} · pagina van {name}",
-  "Envoyez-lui ce lien vous-même. Il sert une seule fois, pendant 7 jours, pour choisir son mot de passe :":
-    "Stuur deze link zelf door. Hij werkt één keer, 7 dagen lang, om een wachtwoord te kiezen:",
+  "Envoyez-lui ce lien, valable une fois pendant 7 jours :":
+    "Stuur deze link zelf, eenmalig en 7 dagen geldig:",
   "Lien d'invitation":
     "Uitnodigingslink",
   "Demandes à traiter":
@@ -3186,8 +3164,8 @@ export const nl: Record<string, string> = {
     "Verworven commissies",
   "Demandes en attente":
     "Aanvragen in afwachting",
-  "Un numéro encore inconnu ouvre l'accès tout seul, même sans TVA active ou registre muet, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.":
-    "Een nog onbekend nummer opent de toegang vanzelf, ook zonder actieve btw of als het register niets meldt, en u krijgt een e-mail. Hier enkel de nummers die al een bureau hebben.",
+  "Seulement les numéros déjà liés à un bureau. Les autres ouvrent l’accès seuls.":
+    "Alleen nummers met al een bureau. Andere openen zelf de toegang.",
   "{lien}{v1} · le {v2}":
     "{lien}{v1} · op {v2}",
   "Parrain : {name}":
@@ -3210,8 +3188,8 @@ export const nl: Record<string, string> = {
     "Overzichten",
   "{v1} acquis, pas encore relevés":
     "{v1} verworven, nog niet opgenomen",
-  "Un relevé reprend, pour chaque parrain, les commissions des factures payées jusqu'à la date choisie, et les ajoute à son crédit. Il est figé : une commission n'entre jamais sur deux relevés, et un avoir noté après coup revient en négatif sur le relevé suivant. À la facturation d'un devis du parrain, l'outil établit son relevé et déduit le crédit lui-même ; il n'y a rien à faire ici en cours d'année.":
-    "Een overzicht neemt voor elke peter of meter de commissies op van de facturen die tot de gekozen datum betaald zijn, en voegt ze toe aan het krediet. Het ligt vast: een commissie komt nooit op twee overzichten, en een creditnota die later genoteerd wordt, komt negatief op het volgende overzicht. Bij de facturatie van een offerte van de peter of meter maakt de tool zelf het overzicht op en trekt het krediet af; in de loop van het jaar hoeft u hier niets te doen.",
+  "Un relevé ajoute au crédit de chaque parrain les commissions des factures payées jusqu’à la date choisie. Une commission n’entre que sur un relevé ; un avoir ultérieur passe en négatif sur le suivant. En cours d’année, l’outil déduit le crédit seul.":
+    "Een overzicht voegt per peter de commissies van betaalde facturen tot de gekozen datum toe aan zijn tegoed. Een commissie staat op één overzicht; een latere creditnota komt negatief op het volgende. Tijdens het jaar trekt de tool het tegoed zelf af.",
   "Payé jusqu'au":
     "Betaald tot",
   "Établir les relevés":
@@ -3230,16 +3208,16 @@ export const nl: Record<string, string> = {
     "Nog geen peterschap. Elke architect vindt de eigen link onder ‘Peterschap’.",
   "Relier un compte existant":
     "Een bestaand account koppelen",
-  "Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.":
-    "Voor een bureau dat via een architect kwam zonder diens link te gebruiken. De periode van {REFERRAL_MONTHS} maanden loopt vanaf de opening van het account.",
+  "Pour un bureau venu sans le lien. Les {REFERRAL_MONTHS} mois partent de l’ouverture du compte.":
+    "Voor een bureau dat zonder de link kwam. De {REFERRAL_MONTHS} maanden lopen vanaf de opening van het account.",
   "· plusieurs choix":
     "· meerdere keuzes",
   "Précisez":
     "Verduidelijk",
   "Pratique de {name}":
     "Praktijk van {name}",
-  "Questionnaire rempli, dernière mise à jour le {v1}.":
-    "Vragenlijst ingevuld, laatst bijgewerkt op {v1}.",
+  "Rempli, mis à jour le {v1}.":
+    "Ingevuld, bijgewerkt op {v1}.",
   "Questionnaire pas encore rempli.":
     "Vragenlijst nog niet ingevuld.",
   "Aucune réponse pour l'instant.":
@@ -3248,14 +3226,14 @@ export const nl: Record<string, string> = {
     "Welkom bij Mikado Pro",
   "Parlez-nous de votre pratique":
     "Vertel ons over uw praktijk",
-  "Deux minutes, surtout des cases à cocher. Vos réponses nous aident à vous proposer les bonnes marques, les bons échantillons et le bon interlocuteur. Seule l'équipe Mikado Pro les lit ; vos clients ne les voient jamais.":
-    "Twee minuten, vooral vakjes aanvinken. Uw antwoorden helpen ons u de juiste merken, stalen en contactpersoon voor te stellen. Enkel het Mikado Pro-team leest ze; uw klanten zien ze nooit.",
-  "Ce que vous faites et comment vous travaillez. Seule l'équipe Mikado Pro lit ces réponses ; vos clients ne les voient jamais.{v1}":
-    "Wat u doet en hoe u werkt. Enkel het Mikado Pro-team leest deze antwoorden; uw klanten zien ze nooit.{v1}",
+  "Deux minutes, surtout des cases à cocher. Seule l’équipe Mikado Pro lit vos réponses.":
+    "Twee minuten, vooral vinkjes. Alleen het team van Mikado Pro leest uw antwoorden.",
+  "Seule l’équipe Mikado Pro lit ces réponses.{v1}":
+    "Alleen het team van Mikado Pro leest deze antwoorden.{v1}",
   " {answered} réponses sur {total}.":
     " {answered} antwoorden van {total}.",
-  "Les marques que vous prescrivez souvent":
-    "De merken die u vaak voorschrijft",
+  "Vos marques favorites":
+    "Uw favoriete merken",
   "Ex. Kvadrat, Vitra, Flos":
     "Bv. Kvadrat, Vitra, Flos",
   "Instagram du bureau":
@@ -3272,26 +3250,26 @@ export const nl: Record<string, string> = {
     "Later",
   "Carnets du projet":
     "Notitieboeken van het project",
-  "Notes, croquis et photos de ce projet. Rien n'en paraît dans le devis ni chez le client.":
-    "Notities, schetsen en foto's van dit project. Er verschijnt niets van in de offerte of bij de klant.",
+  "Notes, croquis et photos, jamais chez le client.":
+    "Notities, schetsen en foto’s, nooit bij de klant.",
   "Rattacher un carnet":
     "Een notitieboek koppelen",
   "Carnets sans projet":
     "Notitieboeken zonder project",
   "Aucun carnet rattaché":
     "Geen gekoppelde notitieboeken",
-  "Ouvrez un carnet pour ce projet, ou rattachez une note prise avant, quand le projet n'existait pas encore. Tous vos carnets sont dans {lien}.":
-    "Open een notitieboek voor dit project, of koppel een notitie van eerder, toen het project nog niet bestond. Al uw notitieboeken staan in {lien}.",
-  "Les finitions que vous avez mises de côté depuis le catalogue, côte à côte pour les comparer, et d'où demander des échantillons. Gardée sur cet appareil.":
-    "De afwerkingen die u uit de catalogus opzij hebt gezet, naast elkaar om te vergelijken, en van waaruit u stalen aanvraagt. Bewaard op dit toestel.",
+  "Ouvrez un carnet ou rattachez-en un. Tous vos carnets : {lien}.":
+    "Open of koppel een notitieboekje. Al uw notitieboekjes: {lien}.",
+  "Vos finitions mises de côté, côte à côte. Gardée sur cet appareil.":
+    "Uw bewaarde afwerkingen, naast elkaar. Op dit toestel bewaard.",
   "Imprimer":
     "Afdrukken",
   "Tout retirer":
     "Alles verwijderen",
   "Votre sélection est vide.":
     "Uw selectie is leeg.",
-  "Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Vos finitions s'affichent ensuite ici, côte à côte, et vous pouvez en demander des échantillons.":
-    "Kies op een fiche in de {lien} een afwerking en daarna ‘Aan mijn selectie toevoegen’. Uw afwerkingen verschijnen dan hier, naast elkaar, en u kunt er stalen van vragen.",
+  "Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ».":
+    "Kies op een fiche van de {lien} een afwerking en dan ‘Aan mijn selectie toevoegen’.",
   "non renseignées":
     "niet ingevuld",
   "Ajouté le {v1}":
@@ -3300,8 +3278,8 @@ export const nl: Record<string, string> = {
     "Ik wil een staal",
   "Demander des échantillons":
     "Stalen aanvragen",
-  "Cochez « Je veux un échantillon » sur les finitions voulues, puis envoyez la demande. Vous la suivez dans {lien}, et un e-mail vous prévient quand ils sont prêts ou envoyés.":
-    "Vink ‘Ik wil een staal’ aan bij de gewenste afwerkingen en verstuur de aanvraag. U volgt ze op in {lien}, en een e-mail verwittigt u wanneer ze klaar zijn of verstuurd werden.",
+  "Cochez « Je veux un échantillon », puis envoyez. Suivi dans {lien}.":
+    "Vink ‘Ik wil een staal’ aan en verzend. Opvolging in {lien}.",
   "Remise":
     "Afhaling of verzending",
   "Je passe au magasin d'Uccle":
@@ -3322,8 +3300,8 @@ export const nl: Record<string, string> = {
     "{length} staal aanvragen",
   "Aucune finition cochée.":
     "Geen afwerking aangevinkt.",
-  "La date n'est utile que si vous avez une échéance, par exemple un rendez-vous client.":
-    "De datum is enkel nuttig als u een deadline hebt, bijvoorbeeld een klantenafspraak.",
+  "Seulement si vous avez une échéance.":
+    "Alleen bij een deadline.",
   "Visite au showroom":
     "Bezoek aan de showroom",
   "{toConfirm} visites à confirmer.":
@@ -3332,18 +3310,18 @@ export const nl: Record<string, string> = {
     "{toConfirm} bezoek te bevestigen.",
   "Aucune visite à confirmer.":
     "Geen bezoeken te bevestigen.",
-  "Venez avec votre client à Uccle : les produits de votre devis sont sortis avant votre arrivée.":
-    "Kom met uw klant naar Ukkel: de producten van uw offerte staan klaar voor u aankomt.",
-  "Visite {created} demandée. Mikado Pro vous confirme l'heure par e-mail.":
-    "Bezoek {created} aangevraagd. Mikado Pro bevestigt het uur per e-mail.",
+  "Venez avec votre client à Uccle : vos produits seront sortis.":
+    "Kom met uw klant naar Ukkel: uw producten staan klaar.",
+  "Visite {created} demandée. Confirmation par e-mail.":
+    "Bezoek {created} aangevraagd. Bevestiging per e-mail.",
   "Proposer une visite":
     "Een bezoek voorstellen",
   "Devis à préparer":
     "Offerte om klaar te zetten",
   "Sans devis, une simple visite":
     "Zonder offerte, gewoon een bezoek",
-  "Ce devis n'a pas encore de produit retenu : enregistrez-le d'abord.":
-    "Deze offerte heeft nog geen gekozen product: sla ze eerst op.",
+  "Aucun produit retenu : enregistrez d’abord le devis.":
+    "Geen gekozen product: sla de offerte eerst op.",
   "Jour souhaité":
     "Gewenste dag",
   "Moment":
@@ -3354,12 +3332,12 @@ export const nl: Record<string, string> = {
     "Namiddag",
   "Personnes":
     "Personen",
-  "Ex. le client veut s'asseoir dans les deux canapés":
-    "Bv. de klant wil in de twee zetels zitten",
+  "Ex. essayer les deux canapés":
+    "Bv. beide zetels uitproberen",
   "Demander la visite":
     "Bezoek aanvragen",
-  "Mikado Pro confirme l'heure, ou propose un autre jour, par e-mail.":
-    "Mikado Pro bevestigt het uur, of stelt een andere dag voor, per e-mail.",
+  "Confirmation ou autre jour par e-mail.":
+    "Bevestiging of andere dag per e-mail.",
   "Prévues":
     "Gepland",
   "Passées et annulées":
@@ -3370,8 +3348,8 @@ export const nl: Record<string, string> = {
     "Offerte openen",
   "Heure":
     "Uur",
-  "Message à l'architecte (requis pour un autre jour)":
-    "Bericht aan de architect (vereist voor een andere dag)",
+  "Message (requis pour un autre jour)":
+    "Bericht (verplicht voor een andere dag)",
   "Ex. jeudi 17 à 10 h vous conviendrait ?":
     "Bv. past donderdag 17 om 10 uur?",
   "Confirmer à cette heure":
@@ -3392,22 +3370,22 @@ export const nl: Record<string, string> = {
     "Deze offerte archiveren?",
   "{title} ajouté{v1}":
     "{title} toegevoegd{v1}",
-  "Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE} % de leurs commandes pendant {REFERRAL_MONTHS} mois.":
-    "Laat de bureaus waarmee u samenwerkt Mikado Pro ontdekken. U ontvangt {REFERRAL_RATE} % van hun bestellingen gedurende {REFERRAL_MONTHS} maanden.",
-  "Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).":
-    "De toegangsaanvragen via de links van de architecten, en de commissies van {REFERRAL_RATE} % op de bestellingen van hun petekinderen ({REFERRAL_MONTHS} maanden).",
-  "Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».":
-    "Nog geen peterschap. Elke architect vindt de eigen link onder ‘Peterschap’.",
+  "Vous touchez {REFERRAL_RATE} % des commandes des bureaux que vous parrainez, pendant {REFERRAL_MONTHS} mois.":
+    "U krijgt {REFERRAL_RATE} % van de bestellingen van bureaus die u aanbrengt, {REFERRAL_MONTHS} maanden lang.",
+  "Demandes d’accès par parrainage et commissions de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).":
+    "Toegangsaanvragen via peterschap en commissies van {REFERRAL_RATE} % ({REFERRAL_MONTHS} maanden).",
+  "Pas encore de parrainage.":
+    "Nog geen peterschap.",
   "Choisir un nouveau mot de passe":
     "Een nieuw wachtwoord kiezen",
-  "Vous avez demandé à changer le mot de passe de votre accès pro Mikado Pro.":
-    "U hebt gevraagd het wachtwoord van uw Mikado Pro-toegang te wijzigen.",
+  "Changement de mot de passe demandé pour Mikado Pro.":
+    "Wachtwoordwijziging aangevraagd voor Mikado Pro.",
   "Ouvrez ce lien pour en choisir un nouveau :":
     "Open deze link om een nieuw wachtwoord te kiezen:",
   "Le lien vaut une heure et ne sert qu'une fois.":
     "De link is één uur geldig en werkt maar één keer.",
-  "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.":
-    "Hebt u niets gevraagd, negeer dan dit bericht: uw wachtwoord verandert niet.",
+  "Pas vous ? Ignorez ce message.":
+    "Niet u? Negeer dit bericht.",
   "devis n° {id}":
     "offerte nr. {id}",
   "À contresigner avant":
@@ -3416,54 +3394,54 @@ export const nl: Record<string, string> = {
     "{montant} incl. btw",
   "Acceptation à contresigner · {ref}":
     "Aanvaarding mede te ondertekenen · {ref}",
-  "Il ne manque que votre contresignature, avant le {date}.":
-    "Alleen uw medeondertekening ontbreekt nog, vóór {date}.",
+  "Contresignez avant le {date}.":
+    "Medeonderteken vóór {date}.",
   "Votre proposition est acceptée.":
     "Uw voorstel is aanvaard.",
-  "{who} a dit oui à « {title} ». Il ne manque que votre contresignature.":
-    "{who} zei ja tegen ‘{title}’. Alleen uw medeondertekening ontbreekt nog.",
+  "{who} a accepté « {title} ». Il manque votre contresignature.":
+    "{who} aanvaardde ‘{title}’. Uw medeondertekening ontbreekt.",
   "Contresigner le devis":
     "Offerte medeondertekenen",
-  "Une révision ? Rouvrez le devis depuis Mikado Pro. Sans contresignature, rien n'est facturé.":
-    "Een revisie nodig? Heropen de offerte in Mikado Pro. Zonder medeondertekening wordt niets gefactureerd.",
+  "Rien n’est facturé sans contresignature.":
+    "Niets wordt gefactureerd zonder medeondertekening.",
   "Contresignature attendue sous 24 h · {ref}":
     "Medeondertekening verwacht binnen 24 uur · {ref}",
   "Objectif de contresignature : {date}.":
     "Doel voor medeondertekening: {date}.",
   "La contresignature est attendue demain.":
     "De medeondertekening wordt morgen verwacht.",
-  "L’objectif de 48 h pour contresigner « {title} » arrive à échéance le {date}. C’est un rappel interne, sans lien avec la validité du devis.":
-    "De termijn van 48 uur om ‘{title}’ mede te ondertekenen verstrijkt op {date}. Dit is een interne herinnering, los van de geldigheid van de offerte.",
+  "À contresigner avant le {date} : « {title} ».":
+    "Mede te ondertekenen vóór {date}: ‘{title}’.",
   "Contresignature en attente · {ref}":
     "Medeondertekening in afwachting · {ref}",
-  "{who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.":
-    "{who} aanvaardde meer dan 48 uur geleden. Zonder medeondertekening wordt niets gefactureerd.",
+  "{who} a accepté il y a plus de 48 heures.":
+    "{who} aanvaardde meer dan 48 uur geleden.",
   "La contresignature attend depuis 48 heures.":
     "De medeondertekening wacht al 48 uur.",
-  "{who} a accepté « {title} » il y a plus de 48 heures. Elle n'est pas encore contresignée : rien n'est facturé.":
-    "{who} aanvaardde ‘{title}’ meer dan 48 uur geleden. Ze is nog niet medeondertekend: er wordt niets gefactureerd.",
-  "La contresignature reste possible ; la facturation l'attend.":
-    "Medeondertekenen blijft mogelijk; de facturatie wacht erop.",
-  "{name} propose {n} changements et vous laisse un message.":
-    "{name} stelt {n} wijzigingen voor en laat u een bericht na.",
-  "{name} propose 1 changement et vous laisse un message.":
-    "{name} stelt 1 wijziging voor en laat u een bericht na.",
+  "{who} a accepté « {title} » il y a plus de 48 heures. Rien n’est facturé sans contresignature.":
+    "{who} aanvaardde ‘{title}’ meer dan 48 uur geleden. Niets wordt gefactureerd zonder medeondertekening.",
+  "La contresignature reste possible.":
+    "Medeondertekenen kan nog.",
+  "{name} propose {n} changements, avec un message.":
+    "{name} stelt {n} wijzigingen voor, met een bericht.",
+  "{name} propose 1 changement, avec un message.":
+    "{name} stelt 1 wijziging voor, met een bericht.",
   "{name} vous laisse un message sur « {title} ».":
     "{name} laat u een bericht na over ‘{title}’.",
   "{name} demande une révision.":
     "{name} vraagt een revisie.",
-  "Pas encore d'acceptation pour « {title} » : votre client vous laisse ce message.":
-    "Nog geen aanvaarding voor ‘{title}’: uw klant laat u dit bericht na.",
-  "Pas encore d'acceptation pour « {title} » : votre client propose ces changements.":
-    "Nog geen aanvaarding voor ‘{title}’: uw klant stelt deze wijzigingen voor.",
+  "« {title} » : message de votre client, pas encore d'acceptation.":
+    "‘{title}’: bericht van uw klant, nog niet aanvaard.",
+  "« {title} » : changements proposés par votre client, pas encore d'acceptation.":
+    "‘{title}’: wijzigingen voorgesteld door uw klant, nog niet aanvaard.",
   "Il garde la composition proposée.":
     "De voorgestelde samenstelling blijft behouden.",
   "Total selon ses choix":
     "Totaal volgens de keuzes",
   "Préparer la nouvelle version":
     "De nieuwe versie opmaken",
-  "Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé.":
-    "Open de offerte om de keuzes over te nemen en deel daarna de nieuwe versie. Er is niets aanvaard of gefactureerd.",
+  "Rien n’est accepté ni facturé. Reprenez ses choix dans le devis.":
+    "Niets aanvaard of gefactureerd. Neem zijn keuzes over in de offerte.",
   "Révision demandée · {ref}":
     "Revisie gevraagd · {ref}",
   "Vos échantillons sont prêts au magasin":
@@ -3482,14 +3460,14 @@ export const nl: Record<string, string> = {
     "1 staal is onderweg.",
   "Mikado Pro a annulé cette demande.":
     "Mikado Pro heeft deze aanvraag geannuleerd.",
-  "Merci de les rapporter dans les 30 jours, ou de nous dire si vous les gardez pour le projet.":
-    "Breng ze binnen 30 dagen terug, of laat ons weten als u ze voor het project houdt.",
+  "À rapporter sous 30 jours, sauf si vous les gardez pour le projet.":
+    "Terug te brengen binnen 30 dagen, tenzij u ze houdt voor het project.",
   "Voir mes échantillons":
     "Mijn stalen bekijken",
   "Visite confirmée le {day} à {time}":
     "Bezoek bevestigd op {day} om {time}",
-  "Votre visite au showroom : un autre jour à prévoir":
-    "Uw bezoek aan de showroom: een andere dag te plannen",
+  "Visite au showroom : autre jour à prévoir":
+    "Showroombezoek: andere dag nodig",
   "Votre visite au showroom est annulée":
     "Uw bezoek aan de showroom is geannuleerd",
   "Nous vous attendons rue du Doyenné 75, 1180 Uccle.":
@@ -3500,8 +3478,8 @@ export const nl: Record<string, string> = {
     "Het product van uw offerte staat klaar.",
   "Voir mes visites":
     "Mijn bezoeken bekijken",
-  "Aucune adresse trouvée. Vous pouvez la saisir à la main.":
-    "Geen adres gevonden. U kunt het met de hand invullen.",
+  "Aucune adresse trouvée. Saisissez-la.":
+    "Geen adres gevonden. Typ het zelf.",
   "Suggestions Google":
     "Suggesties van Google",
   "Fil d'Ariane":
@@ -3528,16 +3506,16 @@ export const nl: Record<string, string> = {
     "Terug naar de offertes",
   "{v1} : données illisibles":
     "{v1}: onleesbare gegevens",
-  "L'état enregistré de « {v1} » ne se lit plus. Les autres devis ne sont pas touchés. Rien n'est effacé : l'état illisible reste dans l'historique.":
-    "De opgeslagen toestand van ‘{v1}’ is niet meer leesbaar. De andere offertes zijn niet getroffen. Er wordt niets gewist: de onleesbare toestand blijft in de geschiedenis.",
+  "« {v1} » ne se lit plus. Rien n’est effacé, les autres devis vont bien.":
+    "‘{v1}’ is onleesbaar. Niets gewist, andere offertes zijn in orde.",
   "ce devis":
     "deze offerte",
   "Dernière version lisible : sauvegarde du {when}{v1}.":
     "Laatste leesbare versie: back-up van {when}{v1}.",
   ", révision R{publishedNumber}":
     ", revisie R{publishedNumber}",
-  "Aucune version lisible. Écrivez à Mikado Pro, qui reprend ce devis avec vous.":
-    "Geen leesbare versie. Schrijf naar Mikado Pro, dat deze offerte samen met u herneemt.",
+  "Aucune version lisible. Écrivez à Mikado Pro.":
+    "Geen leesbare versie. Schrijf naar Mikado Pro.",
   "Supprimé":
     "Verwijderd",
   "corbeille":
@@ -3600,14 +3578,14 @@ export const nl: Record<string, string> = {
     "Eén product heeft nog geen gekende termijn.",
   "{n} produits n'ont pas encore de délai connu.":
     "{n} producten hebben nog geen gekende termijn.",
-  "{vendor} donne son délai sur demande : demandez-le avant de commander.":
-    "{vendor} geeft de termijn op aanvraag: vraag hem op voor u bestelt.",
-  "délai habituel de la marque, estimation":
-    "gebruikelijke termijn van het merk, schatting",
+  "{vendor} : délai sur demande.":
+    "{vendor}: levertijd op aanvraag.",
+  "estimation de la marque":
+    "schatting van het merk",
   "délai publié par la marque":
     "termijn gepubliceerd door het merk",
-  "Commande passée aujourd'hui, produit le plus long : {vendor}, {text} ({source}), plus l'acompte et la livraison chez le client ; jours fériés et fermeture de fin d'année comptés. Votre client voit un délai en semaines, pas cette date.":
-    "Bestelling vandaag geplaatst, traagste product: {vendor}, {text} ({source}), plus het voorschot en de levering bij de klant; feestdagen en de eindejaarssluiting meegerekend. Uw klant ziet een termijn in weken, niet deze datum.",
+  "Commande aujourd’hui, produit le plus lent : {vendor}, {text} ({source}), plus acompte et livraison. Le client voit un délai en semaines.":
+    "Bestelling vandaag, traagste product: {vendor}, {text} ({source}), plus voorschot en levering. De klant ziet een termijn in weken.",
   "le {date}":
     "op {date}",
   "entre le {start} et le {end}":
@@ -3640,8 +3618,8 @@ export const nl: Record<string, string> = {
     "Aantal {n}",
   "Budget du projet":
     "Projectbudget",
-  "Budget établi d’après le devis {number} ({version}). Seul le devis commercial signé fait foi pour les montants, les finitions et les conditions.":
-    "Budget opgesteld op basis van offerte {number} ({version}). Alleen de ondertekende offerte is bindend voor de bedragen, de afwerkingen en de voorwaarden.",
+  "Budget d’après le devis {number} ({version}). Seul le devis signé fait foi.":
+    "Budget volgens offerte {number} ({version}). Alleen de ondertekende offerte is bindend.",
   "Tél. {phone}":
     "Tel. {phone}",
   "Fiche de commande fournisseur":
@@ -3698,72 +3676,66 @@ export const nl: Record<string, string> = {
     "{owner} nodigt u uit om {firm} te vervoegen op {app}.",
   "Choisissez votre mot de passe avec ce lien, valable 7 jours :":
     "Kies uw wachtwoord via deze link, 7 dagen geldig:",
-  "Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut.":
-    "Uw offertes dragen de naam van het bureau, en uw bestellingen tellen mee voor zijn status.",
+  "Vos devis seront au nom du bureau.":
+    "Uw offertes staan op naam van het bureau.",
   "Demande d’accès reçue · n° {id}":
     "Toegangsaanvraag ontvangen · nr. {id}",
-  "Mikado Pro a bien reçu votre demande d'accès à {app} (référence n° {id}).":
-    "Mikado Pro heeft uw aanvraag voor toegang tot {app} goed ontvangen (referentie nr. {id}).",
-  "Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse.":
-    "Ze wordt manueel nagekeken. U krijgt het antwoord per e-mail, op dit adres.",
-  "Une question ? Répondez simplement à cet e-mail.":
-    "Een vraag? Beantwoord gewoon deze e-mail.",
+  "Demande d’accès à {app} reçue (n° {id}).":
+    "Toegangsaanvraag voor {app} ontvangen (nr. {id}).",
+  "Nous la vérifions et répondons par e-mail.":
+    "We controleren ze en antwoorden per e-mail.",
+  "Une question ? Répondez à cet e-mail.":
+    "Een vraag? Antwoord op deze e-mail.",
   "Votre accès à {app} est ouvert":
     "Uw toegang tot {app} is geopend",
   "Votre accès à {app} est prêt.":
     "Uw toegang tot {app} is klaar.",
   "Votre accès à {app} est ouvert · demande n° {id}":
     "Uw toegang tot {app} is geopend · aanvraag nr. {id}",
-  "Votre demande d'accès à {app} (référence n° {id}) est acceptée.":
-    "Uw aanvraag voor toegang tot {app} (referentie nr. {id}) is aanvaard.",
+  "Demande d’accès à {app} acceptée (n° {id}).":
+    "Toegangsaanvraag voor {app} aanvaard (nr. {id}).",
   "Votre demande d’accès · n° {id}":
     "Uw toegangsaanvraag · nr. {id}",
-  "Mikado Pro n'ouvre pas d'accès à {app} pour votre demande (référence n° {id}).":
-    "Mikado Pro opent geen toegang tot {app} voor uw aanvraag (referentie nr. {id}).",
-  "Pour en parler, répondez simplement à cet e-mail.":
-    "Wilt u erover praten? Beantwoord gewoon deze e-mail.",
-  "Votre statut de départ : {name}, {rate} de remise sur le prix public HTVA.":
-    "Uw startstatus: {name}, {rate} korting op de publieksprijs excl. btw.",
-  "Votre statut pro sera confirmé par Mikado Pro ; d'ici là, les prix affichés sont les prix publics.":
-    "Mikado Pro bevestigt uw pro-status; tot dan ziet u de publieksprijzen.",
-  "À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :":
-    "Bij de eerste aanmelding toont de tool de publieksprijs excl. btw. Zo ziet u uw pro-prijs:",
-  "- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;":
-    "- op computer en tablet: klik rechtsboven op ‘Publieksprijs excl. btw’ en kies ‘Uw pro-prijs excl. btw’;",
-  "- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix.":
-    "- op een smartphone: open het menu (☰) en kies ‘Uw pro-prijs excl. btw’ in de prijslijst.",
+  "Mikado Pro n’ouvre pas d’accès à {app} pour cette demande (n° {id}).":
+    "Mikado Pro opent geen toegang tot {app} voor deze aanvraag (nr. {id}).",
+  "Pour en parler, répondez à cet e-mail.":
+    "Om erover te praten, antwoord op deze e-mail.",
+  "Statut de départ : {name}, {rate} de remise.":
+    "Startstatus: {name}, {rate} korting.",
+  "Prix publics affichés jusqu’à la confirmation de votre statut.":
+    "Publieksprijzen tot uw status bevestigd is.",
+  "Pour voir votre prix pro :":
+    "Om uw pro-prijs te zien:",
+  "- ordinateur et tablette : « Prix public HTVA » en haut à droite, puis « Votre prix pro HTVA » ;":
+    "- computer en tablet: ‘Publieksprijs excl. btw’ rechtsboven, dan ‘Uw pro-prijs excl. btw’;",
+  "- téléphone : menu (☰), puis « Votre prix pro HTVA ».":
+    "- telefoon: menu (☰), dan ‘Uw pro-prijs excl. btw’.",
   "Ce choix est gardé sur l'appareil.":
     "Die keuze wordt op het toestel bewaard.",
   "Votre accès à {app}":
     "Uw toegang tot {app}",
-  "Une demande d'accès à {app} vient d'être faite avec votre adresse. Vous avez déjà un accès.":
-    "Er werd net toegang tot {app} aangevraagd met uw adres. U hebt al toegang.",
+  "Une demande d’accès à {app} a été faite avec votre adresse, qui a déjà un accès.":
+    "Er werd toegang tot {app} gevraagd met uw adres, dat al toegang heeft.",
   "Connectez-vous : {link}":
     "Meld u aan: {link}",
   "Mot de passe oublié : {link}":
     "Wachtwoord vergeten: {link}",
-  "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.":
-    "Hebt u deze aanvraag niet gedaan? Negeer dan dit bericht.",
   "Ce lien n'est plus valable.":
     "Deze link is niet meer geldig.",
-  "Cochez la case des conditions d'utilisation pour créer votre accès.":
-    "Vink het vakje van de gebruiksvoorwaarden aan om uw toegang aan te maken.",
-  "Trop de demandes depuis cette connexion. Réessayez dans une heure.":
-    "Te veel aanvragen vanaf deze verbinding. Probeer het over een uur opnieuw.",
-  "Dites-nous quelle est votre profession.":
-    "Laat ons weten wat uw beroep is.",
+  "Trop de demandes. Réessayez dans une heure.":
+    "Te veel aanvragen. Probeer over een uur opnieuw.",
+  "Votre profession ?":
+    "Uw beroep?",
   "Choisissez une profession dans la liste.":
     "Kies een beroep uit de lijst.",
-  "Précisez votre profession.":
-    "Vermeld uw beroep.",
-  "Vérifiez le compte Instagram : par exemple @votrebureau.":
-    "Controleer de Instagram-account: bijvoorbeeld @uwbureau.",
+  "Compte Instagram, ex. @votrebureau.":
+    "Instagramaccount, bv. @uwbureau.",
   "Indiquez le nom de votre bureau.":
     "Vul de naam van uw bureau in.",
-  "Langue de l'outil et des e-mails que vous recevez de Mikado Pro.":
-    "Taal van de tool en van de e-mails die u van Mikado Pro ontvangt.",
-  "Vos devis et leur page client se règlent à part, dans la langue de chaque client.":
-    "Uw offertes en hun klantpagina stelt u apart in, in de taal van elke klant.",
+  "Langue de l’outil et de vos e-mails.":
+    "Taal van de tool en uw e-mails.",
+  "Chaque devis a la langue de son client.":
+    "Elke offerte heeft de taal van haar klant.",
   "Architecte d'intérieur":
     "Interieurarchitect",
   "Décorateur":
@@ -3798,8 +3770,8 @@ export const nl: Record<string, string> = {
     "Winkels",
   "Lieux publics":
     "Openbare ruimten",
-  "Projets par an avec du mobilier ou de la décoration":
-    "Projecten per jaar met meubilair of decoratie",
+  "Projets avec mobilier par an":
+    "Projecten met meubilair per jaar",
   "Projets par an":
     "Projecten per jaar",
   "1 à 5":
@@ -3810,8 +3782,8 @@ export const nl: Record<string, string> = {
     "16 tot 30",
   "Plus de 30":
     "Meer dan 30",
-  "Budget mobilier et décoration moyen par projet, HTVA":
-    "Gemiddeld budget voor meubilair en decoratie per project, excl. btw",
+  "Budget mobilier moyen par projet, HTVA":
+    "Gemiddeld meubelbudget per project, excl. btw",
   "Budget moyen par projet, HTVA":
     "Gemiddeld budget per project, excl. btw",
   "Moins de 10 000 €":
@@ -3892,38 +3864,36 @@ export const nl: Record<string, string> = {
     "Zijn of haar woord",
   "Autre profession":
     "Ander beroep",
-  "Plus de 50 marques de design, avec photos, finitions et 3D":
-    "Meer dan 50 designmerken, met foto’s, afwerkingen en 3D",
+  "Plus de 50 marques de design":
+    "Meer dan 50 designmerken",
   "{rate} de remise dès l'inscription":
     "{rate} korting vanaf uw inschrijving",
-  "Vos prix pro partout dans l'outil":
-    "Uw pro-prijzen overal in de tool",
-  "Des devis à votre nom, acceptés en ligne par votre client":
-    "Offertes op uw naam, online aanvaard door uw klant",
+  "Vos prix pro":
+    "Uw pro-prijzen",
+  "Des devis à votre nom, acceptés en ligne":
+    "Offertes op uw naam, online aanvaard",
   "Vous":
     "U",
-  "Demande envoyée. Nous vous envoyons les fichiers par e-mail.":
-    "Aanvraag verzonden. We mailen u de bestanden.",
-  "{vendor} ne publie pas de lien direct vers ses fichiers 3D. Demandez-nous ceux de {title} : nous vous les envoyons.":
-    "{vendor} publiceert geen rechtstreekse link naar zijn 3D-bestanden. Vraag ons die van {title}: wij sturen ze u.",
+  "Demande envoyée. Fichiers par e-mail.":
+    "Aanvraag verzonden. Bestanden per e-mail.",
+  "Fichiers 3D de {title} chez {vendor} : sur demande.":
+    "3D-bestanden van {title} bij {vendor}: op aanvraag.",
   "Formats souhaités":
     "Gewenste formaten",
   "Cochez au moins un format.":
     "Vink minstens één formaat aan.",
-  "Vous avez déjà envoyé vingt demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.":
-    "U hebt vandaag al twintig aanvragen verzonden. Schrijf naar shop@mikadodeco.be als het dringend is.",
-  "La demande n'est pas partie. Réessayez dans un instant.":
-    "De aanvraag is niet verzonden. Probeer het zo meteen opnieuw.",
+  "Vingt demandes aujourd’hui. Urgent ? shop@mikadodeco.be":
+    "Twintig aanvragen vandaag. Dringend? shop@mikadodeco.be",
+  "Échec de l’envoi. Réessayez.":
+    "Verzenden mislukt. Probeer opnieuw.",
   "Demander les fichiers 3D":
     "3D-bestanden aanvragen",
   "Ouvrir dans pCon":
     "Openen in pCon",
-  "Catalogue {vendor} dans pCon.catalog : modèles configurables, téléchargeables avec un compte pCon gratuit. Cherchez « {title} ».":
-    "Catalogus van {vendor} in pCon.catalog: configureerbare modellen, te downloaden met een gratis pCon-account. Zoek op ‘{title}’.",
+  "Dans pCon.catalog, compte gratuit : cherchez « {title} » chez {vendor}.":
+    "In pCon.catalog, gratis account: zoek ‘{title}’ bij {vendor}.",
   "Lire la suite":
     "Lees meer",
-  "En option, à ajouter si vous le souhaitez":
-    "Optioneel, voeg toe als u wilt",
   "Ajoutée à votre total":
     "Toegevoegd aan uw totaal",
   "Pas comprise dans le total":
@@ -3932,10 +3902,10 @@ export const nl: Record<string, string> = {
     "Het voorstel ondertekenen",
   "Code reçu par e-mail":
     "Code ontvangen per e-mail",
-  "Envoyé à {to}, valable jusqu'à {time}. Regardez aussi dans les indésirables.":
-    "Verzonden naar {to}, geldig tot {time}. Kijk ook bij ongewenste e-mail.",
-  "Tapez les 6 chiffres du code reçu par e-mail.":
-    "Typ de 6 cijfers van de code die u per e-mail ontving.",
+  "Envoyé à {to}, valable jusqu’à {time}. Voyez aussi les indésirables.":
+    "Verzonden naar {to}, geldig tot {time}. Kijk ook bij ongewenste mail.",
+  "Code à 6 chiffres reçu par e-mail.":
+    "Code van 6 cijfers uit de e-mail.",
   "Signature…":
     "Ondertekenen…",
   "Signer":
@@ -3944,8 +3914,8 @@ export const nl: Record<string, string> = {
     "Nieuwe code sturen",
   "Modifier mes informations":
     "Mijn gegevens wijzigen",
-  "Complétez vos informations ci-dessous, puis signez : un code vous est envoyé par e-mail à {to} pour confirmer que c'est bien vous.":
-    "Vul hieronder uw gegevens in en onderteken: er wordt een code naar {to} gemaild om te bevestigen dat u het bent.",
+  "Complétez, puis signez : un code de confirmation part à {to}.":
+    "Vul aan en teken: er gaat een bevestigingscode naar {to}.",
   "Envoi du code…":
     "Code wordt verzonden…",
   "Signer pour {total}":
@@ -3974,65 +3944,65 @@ export const nl: Record<string, string> = {
     "Typ deze code op het voorstel van {from} om het te ondertekenen.",
   "Votre code de signature":
     "Uw ondertekeningscode",
-  "Tapez ce code sur la page de la proposition de {from}, au nom de {who}, pour la signer.":
-    "Typ deze code op de pagina van het voorstel van {from}, op naam van {who}, om het te ondertekenen.",
-  "Valable {minutes} minutes, jusqu'à {date} (heure de Bruxelles). Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message : rien n'est signé sans ce code.":
-    "Geldig {minutes} minuten, tot {date} (Brusselse tijd). Heeft u dit niet aangevraagd? Negeer dit bericht: zonder deze code wordt niets ondertekend.",
+  "Tapez ce code sur la proposition de {from} au nom de {who}.":
+    "Typ deze code op het voorstel van {from} op naam van {who}.",
+  "Valable {minutes} minutes, jusqu’à {date} (heure de Bruxelles). Pas vous ? Ignorez ce message : rien n’est signé sans ce code.":
+    "{minutes} minuten geldig, tot {date} (Brusselse tijd). Niet u? Negeer dit bericht: zonder deze code wordt niets ondertekend.",
   "Ce code a expiré. Demandez-en un nouveau avec « Signer ».":
     "Deze code is verlopen. Vraag een nieuwe aan met „Ondertekenen”.",
-  "Trop d'essais : ce code ne vaut plus. Demandez-en un nouveau avec « Signer ».":
-    "Te veel pogingen: deze code is niet meer geldig. Vraag een nieuwe aan met „Ondertekenen”.",
+  "Trop d’essais. Demandez un nouveau code avec « Signer ».":
+    "Te veel pogingen. Vraag een nieuwe code met ‘Ondertekenen’.",
   "Ce code ne correspond pas. Il vous reste 1 essai.":
     "Deze code klopt niet. U heeft nog 1 poging.",
   "Ce code ne correspond pas. Il vous reste {n} essais.":
     "Deze code klopt niet. U heeft nog {n} pogingen.",
-  "Saisissez un numéro de téléphone complet, comme 0470 12 34 56 ou +32 470 12 34 56.":
-    "Vul een volledig telefoonnummer in, zoals 0470 12 34 56 of +32 470 12 34 56.",
-  "Saisissez les coordonnées de votre client pour ce devis.":
-    "Vul de gegevens van uw klant in voor deze offerte.",
+  "Numéro incomplet, ex. 0470 12 34 56.":
+    "Onvolledig nummer, bv. 0470 12 34 56.",
+  "Coordonnées du client.":
+    "Gegevens van de klant.",
   "envoyé par e-mail le {v1}":
     "gemaild op {v1}",
   "pas encore envoyé ni copié":
     "nog niet verzonden of gekopieerd",
   "Ce lien a été envoyé par e-mail à votre client. ":
     "Deze link werd naar uw klant gemaild. ",
-  "C'est noté : {from} est prévenu et vous envoie le nouveau lien.":
-    "Genoteerd: {from} is verwittigd en stuurt u de nieuwe link.",
+  "C’est noté : {from} vous envoie le nouveau lien.":
+    "Genoteerd: {from} stuurt u de nieuwe link.",
   "C'est noté : le nouveau lien vous sera envoyé.":
     "Genoteerd: de nieuwe link wordt u bezorgd.",
-  "Le nouveau lien ne vous est pas parvenu ? Pensez aux indésirables, ou demandez-le ici.":
-    "Nieuwe link niet ontvangen? Kijk bij ongewenste e-mail, of vraag hem hier aan.",
+  "Pas reçu le nouveau lien ? Voyez les indésirables, ou demandez-le ici.":
+    "Nieuwe link niet ontvangen? Kijk bij ongewenste mail, of vraag hem hier.",
   "Demander le nouveau lien à {from}":
     "De nieuwe link vragen aan {from}",
   "Demander le nouveau lien":
     "De nieuwe link vragen",
-  "Consultez la proposition en ligne, sans compte : vous pouvez la signer ou poser une question depuis la page.":
-    "Bekijk het voorstel online, zonder account: u kunt het ondertekenen of een vraag stellen vanaf de pagina.",
+  "Signez ou posez une question depuis la page.":
+    "Teken of stel een vraag vanaf de pagina.",
   "Votre client":
     "Uw klant",
   "{client} demande le nouveau lien":
     "{client} vraagt de nieuwe link",
   "{client} a ouvert un ancien lien de {project}.":
     "{client} opende een oude link van {project}.",
-  "{client} a ouvert l'ancien lien de « {project} », remplacé depuis, et demande le nouveau. Envoyez-le depuis « Proposition en ligne » sur le devis.":
-    "{client} opende de oude link van „{project}”, intussen vervangen, en vraagt de nieuwe. Stuur hem via „Online voorstel” in de offerte.",
+  "{client} demande le nouveau lien de « {project} ». Envoyez-le depuis « Proposition en ligne ».":
+    "{client} vraagt de nieuwe link voor ‘{project}’. Stuur hem via ‘Online voorstel’.",
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Offerte verloren: {reason}",
   "Marque (facultatif)":
     "Merk (optioneel)",
-  "Un produit hors catalogue ? Sa marque nous dit ce qui vous manque.":
-    "Een product buiten de catalogus? Het merk vertelt ons wat u mist.",
-  "Le projet s'arrête ? Dites-nous pourquoi":
-    "Stopt het project? Zeg ons waarom",
-  "Facultatif. Mikado Pro compte ces raisons pour améliorer l'outil et le catalogue.":
-    "Optioneel. Mikado Pro telt deze redenen om de tool en de catalogus te verbeteren.",
-  "Simple rangement, le devis n'est pas perdu":
-    "Gewoon opbergen, de offerte is niet verloren",
+  "Un produit hors catalogue ? Dites-le-nous.":
+    "Een product buiten de catalogus? Laat het ons weten.",
+  "Pourquoi le projet s'arrête ?":
+    "Waarom stopt het project?",
+  "Facultatif.":
+    "Optioneel.",
+  "Rangement seulement":
+    "Alleen opbergen",
   "Précision (facultatif)":
     "Toelichting (optioneel)",
-  "Par exemple : chaises trouvées 8 % moins cher sur un site allemand":
-    "Bijvoorbeeld: stoelen 8 % goedkoper gevonden op een Duitse site",
+  "Ex. chaises 8 % moins cher ailleurs":
+    "Bv. stoelen 8 % goedkoper elders",
   "Archiver comme perdu":
     "Archiveren als verloren",
   "Une marque vous manque ? {lien}":
@@ -4041,34 +4011,34 @@ export const nl: Record<string, string> = {
     "Laat het ons weten",
   "Le client a trouvé moins cher ailleurs":
     "De klant vond het elders goedkoper",
-  "Le client a acheté lui-même, en magasin ou en ligne":
-    "De klant kocht zelf, in de winkel of online",
-  "Facturer moi-même ne convenait pas (TVA, acompte, garantie)":
-    "Zelf factureren paste niet (btw, voorschot, garantie)",
-  "Délai trop long ou pas de date de livraison":
-    "Levertijd te lang of geen leverdatum",
+  "Le client a acheté lui-même":
+    "De klant kocht zelf",
+  "Facturer moi-même ne convenait pas":
+    "Zelf factureren paste niet",
+  "Délai trop long":
+    "Levertijd te lang",
   "Marque ou produit absent du catalogue":
     "Merk of product niet in de catalogus",
   "Projet abandonné ou reporté":
     "Project stopgezet of uitgesteld",
   "Autre raison":
     "Andere reden",
-  "Votre client a accepté la R{n}, pas vos modifications":
-    "Uw klant heeft R{n} aanvaard, niet uw wijzigingen",
-  "Les changements faits après l’envoi (finition, quantité, prix) ne lui sont pas parvenus. La commande et la facture suivent la R{n}. Pour les lui proposer, rouvrez le devis et envoyez une nouvelle version.":
-    "De wijzigingen na het versturen (afwerking, aantal, prijs) heeft hij niet ontvangen. Bestelling en factuur volgen R{n}. Om ze voor te stellen, heropent u de offerte en verstuurt u een nieuwe versie.",
-  "Votre client a encore le lien de la R{n}":
-    "Uw klant heeft nog de link naar R{n}",
-  "Il peut toujours l’accepter telle qu’envoyée : vos modifications ne lui sont pas parvenues. Préparez le PDF pour fermer ce lien et lui envoyer la nouvelle version, ou retirez le lien maintenant.":
-    "Hij kan ze nog aanvaarden zoals verstuurd: uw wijzigingen heeft hij niet ontvangen. Maak de pdf klaar om deze link te sluiten en de nieuwe versie te sturen, of trek de link nu in.",
-  "Ce sont les lignes retenues par le client. Plus bas, le devis montre vos modifications faites après l’envoi : le client ne les a pas reçues.":
-    "Dit zijn de regels die de klant koos. Verderop toont de offerte uw wijzigingen van na het versturen: de klant heeft ze niet ontvangen.",
+  "Le client a accepté la R{n}, sans vos modifications":
+    "De klant aanvaardde R{n}, zonder uw wijzigingen",
+  "Vos changements après l’envoi ne lui sont pas parvenus. Commande et facture suivent la R{n}. Pour les proposer, rouvrez le devis.":
+    "Uw wijzigingen na verzending heeft de klant niet ontvangen. Bestelling en factuur volgen R{n}. Om ze voor te stellen, heropent u de offerte.",
+  "Le client a encore le lien de la R{n}":
+    "De klant heeft nog de link van R{n}",
+  "Il peut encore l’accepter sans vos modifications. Préparez le PDF pour remplacer ce lien, ou retirez-le.":
+    "De klant kan ze nog aanvaarden zonder uw wijzigingen. Maak de pdf om deze link te vervangen, of trek hem in.",
+  "Les lignes retenues par le client. Vos modifications après l’envoi, plus bas, ne lui sont pas parvenues.":
+    "De regels die de klant koos. Uw wijzigingen na verzending, verderop, heeft hij niet ontvangen.",
   "Masquer le détail":
     "Details verbergen",
   "Voir le détail de la proposition":
     "Details van het voorstel bekijken",
-  "Signé par vous. {from} contresigne pour lancer la commande ; vous recevrez un e-mail à ce moment-là.":
-    "Door u ondertekend. {from} tekent mee om de bestelling te plaatsen; u krijgt dan een e-mail.",
+  "Signé par vous. {from} doit contresigner ; un e-mail suivra.":
+    "Door u getekend. {from} moet medeondertekenen; u krijgt een e-mail.",
   "Indiquez un numéro de téléphone.":
     "Vul een telefoonnummer in.",
   "Signature du client":
@@ -4085,14 +4055,14 @@ export const nl: Record<string, string> = {
     "Begunstigde",
   "Communication":
     "Mededeling",
-  "Scannez le QR code avec votre application bancaire : le virement se remplit tout seul.":
-    "Scan de QR-code met uw bankapp: de overschrijving vult zichzelf in.",
-  "Requis : votre client y verse l'acompte. À la contresignature, il reçoit l'IBAN, une communication structurée et un QR code de virement.":
-    "Verplicht: uw klant stort het voorschot op deze rekening. Bij de medeondertekening ontvangt de klant het IBAN, een gestructureerde mededeling en een QR-code voor de overschrijving.",
+  "Scannez le QR code avec votre application bancaire.":
+    "Scan de QR-code met uw bankapp.",
+  "Requis pour l’acompte. Le client reçoit IBAN, communication et QR code à la contresignature.":
+    "Vereist voor het voorschot. De klant krijgt IBAN, mededeling en QR-code bij de medeondertekening.",
   "Conditions générales de vente":
     "Algemene verkoopvoorwaarden",
-  "Votre PDF est joint à la fin de chaque proposition signée par vos clients.":
-    "Uw pdf wordt achteraan elk voorstel gevoegd dat uw klanten ondertekenen.",
+  "Joint à chaque proposition signée.":
+    "Bij elk ondertekend voorstel gevoegd.",
   "Aucun PDF.":
     "Geen pdf.",
   "Remplacer le PDF":
@@ -4107,8 +4077,8 @@ export const nl: Record<string, string> = {
     "Over te maken bedrag",
   "Pour lancer la commande, virez l'acompte sur le compte de {from} :":
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
-  "Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande.":
-    "De bijgevoegde QR-code vult de overschrijving vooraf in: scan hem met uw bankapp. Behoud de mededeling, ze koppelt uw betaling aan de bestelling.",
+  "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
+    "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
   // « Voir plus » sous les listes paginées (14/12/2026).
   "Voir plus":
     "Meer tonen",

@@ -110,7 +110,7 @@ export default function Connexion() {
         <p className="auth-terms">
           <a href="/conditions">{t("Conditions d'utilisation")}</a> ·{" "}
           <a href="/mentions-legales">{t("Mentions légales")}</a> ·{" "}
-          {t("Mikado Deco suit l'utilisation de l'outil pour l'améliorer.")}
+          {t("Mikado Deco suit l'utilisation de l'outil.")}
         </p>
       </Form>
     </main>

@@ -169,7 +169,7 @@ export async function moveVisit(
       to === "confirmed"
         ? t("Visite confirmée le {day} à {time}", { day: longDay(v.day, t.lang), time: time ?? "" })
         : to === "declined"
-          ? t("Votre visite au showroom : un autre jour à prévoir")
+          ? t("Visite au showroom : autre jour à prévoir")
           : t("Votre visite au showroom est annulée");
     const items = readVisitItems(v.items);
     const mail = renderMail({

@@ -411,7 +411,7 @@ export function ClientProposal({
                       <dt>{t("Communication")}</dt>
                       <dd>{transfer.reference}</dd>
                     </dl>
-                    <p className="sign-pay-note">{t("Scannez le QR code avec votre application bancaire : le virement se remplit tout seul.")}</p>
+                    <p className="sign-pay-note">{t("Scannez le QR code avec votre application bancaire.")}</p>
                   </div>
                 </div>
               ) : firstPayment && (
@@ -474,7 +474,7 @@ export function ClientProposal({
                       <legend>
                         {locked
                           ? t("Votre choix parmi {n} propositions", { n: g.items.length })
-                          : t("{n} propositions, choisissez celle qui vous convient", { n: g.items.length })}
+                          : t("{n} propositions, à vous de choisir", { n: g.items.length })}
                       </legend>
                       {g.items.map((item) => {
                         // Effet du choix sur le total TVAC, livraison au pourcentage
@@ -540,7 +540,7 @@ export function ClientProposal({
                       photo (test complet du 14/12/2026). */}
                   {opts.length > 0 && (
                     <p className="cp-options-head">
-                      {locked ? t("En option") : t("En option, à ajouter si vous le souhaitez")}
+                      {locked ? t("En option") : t("En option")}
                     </p>
                   )}
                   {opts.map((o) => (
@@ -743,16 +743,16 @@ export function ClientProposal({
             <h2>{t("Pas encore prêt à valider ?")}</h2>
             <span className="cp-feedback-hint">
               {feedback
-                ? t("Envoyé le {date}. Vous pouvez en envoyer un autre.", { date: stamp(feedback.at) })
-                : t("Envoyez vos choix ou une question, sans engagement.")}
+                ? t("Envoyé le {date}.", { date: stamp(feedback.at) })
+                : t("Vos choix ou une question, sans engagement.")}
             </span>
           </summary>
           <p className="cp-note">
-            {t("Vos choix ci-dessus partent vers {from}, avec un mot si vous le souhaitez. Une proposition ajustée vous revient.", { from })}
+            {t("Vos choix partent vers {from}, qui vous renvoie une proposition ajustée.", { from })}
           </p>
           {feedback && (
             <p className="cp-sent" role="status">
-              {t("Message envoyé le {date}. Vous pouvez en envoyer un autre.", { date: stamp(feedback.at) })}
+              {t("Message envoyé le {date}.", { date: stamp(feedback.at) })}
             </p>
           )}
           <Form method="post" className="cp-form" key={feedback?.at ?? "new"}>
@@ -824,8 +824,8 @@ export function ClientProposal({
                 ),
               };
               return missing.length > 1
-                ? tx("Cette proposition n'est pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra ensuite la version complète, que vous pourrez accepter.", vars)
-                : tx("Cette proposition n'est pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra ensuite la version complète, que vous pourrez accepter.", vars);
+                ? tx("Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.", vars)
+                : tx("Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.", vars);
             })()}
           </p>
         </section>
@@ -836,7 +836,7 @@ export function ClientProposal({
           <h2>{t("Accepter la proposition")}</h2>
           <p className="cp-note">
             {tx(
-              "L'accord ferme en ligne se confirme par un lien envoyé à votre adresse e-mail, qui ne figure pas sur cette proposition. Demandez à {from} de l'ajouter, ou dites que la proposition vous convient avec {link}.",
+              "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à {from} de l’ajouter, ou dites que la proposition vous convient avec {link}.",
               {
                 from,
                 link: (
@@ -866,7 +866,7 @@ export function ClientProposal({
                   label={t("Code reçu par e-mail")}
                   requis
                   erreur={codeCheck.erreurs.code}
-                  aide={t("Envoyé à {to}, valable jusqu'à {time}. Regardez aussi dans les indésirables.", {
+                  aide={t("Envoyé à {to}, valable jusqu’à {time}. Voyez aussi les indésirables.", {
                     to: pending.sentTo,
                     time: new Date(pending.expiresAt).toLocaleTimeString(s.language === "fr" ? "fr-BE" : s.language === "nl" ? "nl-BE" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" }),
                   })}
@@ -880,8 +880,8 @@ export function ClientProposal({
                     maxLength={7}
                     required
                     placeholder="123 456"
-                    data-requis={t("Tapez les 6 chiffres du code reçu par e-mail.")}
-                    data-format={t("Tapez les 6 chiffres du code reçu par e-mail.")}
+                    data-requis={t("Code à 6 chiffres reçu par e-mail.")}
+                    data-format={t("Code à 6 chiffres reçu par e-mail.")}
                   />
                 </Champ>
                 <div className="sign-row">
@@ -911,7 +911,7 @@ export function ClientProposal({
               </Form>
             ) : (
               <p className="sign-hint">
-                {t("Complétez vos informations ci-dessous, puis signez : un code vous est envoyé par e-mail à {to} pour confirmer que c'est bien vous.", { to: confirmTo })}
+                {t("Complétez, puis signez : un code de confirmation part à {to}.", { to: confirmTo })}
               </p>
             )}
           </SignCard>
@@ -945,7 +945,7 @@ export function ClientProposal({
             {needsAddress && (
               <OrderAddressFields
                 errors={acceptCheck.erreurs}
-                intro={t("Où livrer votre commande ? {from} vous contactera pour fixer le jour.", { from })}
+                intro={t("Où livrer ? {from} vous appelle pour fixer le jour.", { from })}
                 endpoint={addressEndpoint}
                 defaults={s.shipping}
               />

@@ -164,13 +164,13 @@ export default function Showroom() {
               ? toConfirm
                 ? (toConfirm > 1 ? t("{toConfirm} visites à confirmer.", { toConfirm }) : t("{toConfirm} visite à confirmer.", { toConfirm }))
                 : t("Aucune visite à confirmer.")
-              : t("Venez avec votre client à Uccle : les produits de votre devis sont sortis avant votre arrivée.")}
+              : t("Venez avec votre client à Uccle : vos produits seront sortis.")}
           </p>
         </div>
       </header>
       {created && (
         <p className="samples-flash" role="status">
-          {tx("Visite {created} demandée. Mikado Pro vous confirme l'heure par e-mail.", { created })}
+          {tx("Visite {created} demandée. Confirmation par e-mail.", { created })}
         </p>
       )}
       {result?.error && (
@@ -204,7 +204,7 @@ export default function Showroom() {
           {chosen && (
             <Items
               items={chosen.items}
-              empty={t("Ce devis n'a pas encore de produit retenu : enregistrez-le d'abord.")}
+              empty={t("Aucun produit retenu : enregistrez d’abord le devis.")}
             />
           )}
           <Form method="post" className="showroom-form">
@@ -231,14 +231,14 @@ export default function Showroom() {
             </label>
             <label className="showroom-note">
               {t("Message (facultatif)")}
-              <input name="note" maxLength={1000} placeholder={t("Ex. le client veut s'asseoir dans les deux canapés")} />
+              <input name="note" maxLength={1000} placeholder={t("Ex. essayer les deux canapés")} />
             </label>
             <button type="submit" className="button" disabled={busy}>
               {t("Demander la visite")}
             </button>
           </Form>
           <p className="muted field-hint">
-            {t("Mikado Pro confirme l'heure, ou propose un autre jour, par e-mail.")}
+            {t("Confirmation ou autre jour par e-mail.")}
           </p>
         </section>
       )}
@@ -355,7 +355,7 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
               <input type="time" name="time" step={900} />
             </label>
             <label>
-              {t("Message à l'architecte (requis pour un autre jour)")}
+              {t("Message (requis pour un autre jour)")}
               <input name="answer" maxLength={1000} placeholder={t("Ex. jeudi 17 à 10 h vous conviendrait ?")} />
             </label>
           </div>

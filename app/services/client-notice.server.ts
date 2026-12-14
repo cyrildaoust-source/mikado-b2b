@@ -86,21 +86,21 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
       ...renderMail({
         ...sender,
         lang,
-        preheader: t("Accord enregistré le {date}. {from} doit encore confirmer la commande.", {
+        preheader: t("Accord du {date}. {from} doit encore confirmer la commande.", {
           date: when(d.acceptedAt),
           from,
         }),
         meta: [d.quote.number],
         title: t("Votre accord est enregistré."),
         lead: pdf
-          ? `${t("Voici le reçu de votre accord.")} ${t("L’exemplaire signé est joint en PDF : gardez-le.")}`
+          ? `${t("Voici le reçu de votre accord.")} ${t("L’exemplaire signé est joint en PDF.")}`
           : t("Voici le reçu de votre accord."),
         blocks: [
           { kind: "rows", rows },
           {
             kind: "note",
             text: t(
-              "Prochaine étape : {from} confirme la commande. Vous recevrez un message à ce moment-là. Pour toute question, répondez à cet e-mail.",
+              "{from} doit encore confirmer la commande. Une question ? Répondez à cet e-mail.",
               { from },
             ),
           },
@@ -137,7 +137,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
         preheader: t("{from} a confirmé votre commande le {date}.", { from, date: when(d.architectSignedAt) }),
         meta: [d.quote.number],
         title: t("Votre commande est confirmée."),
-        lead: t("{from} a confirmé le {date} la commande que vous avez acceptée.", {
+        lead: t("{from} a confirmé votre commande le {date}.", {
           from,
           date: when(d.architectSignedAt),
         }),
@@ -149,7 +149,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
                 { kind: "rows" as const, rows: payRows },
                 {
                   kind: "note" as const,
-                  text: t("Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande."),
+                  text: t("Scannez le QR code joint avec votre application bancaire. Gardez la communication."),
                 },
               ]
             : []),
@@ -168,7 +168,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
       meta: [d.quote.number],
       title: t("La proposition est rouverte."),
       lead: t(
-        "{from} a rouvert le {date} la proposition que vous aviez acceptée, pour la réviser. Une nouvelle version vous sera proposée ; l’ancien lien ne permet plus d’accepter.",
+        "Le {date}, {from} a rouvert la proposition acceptée pour la réviser. Une nouvelle version suit ; l’ancien lien est fermé.",
         { from, date: when(d.reopenedAt) },
       ),
       blocks: [{ kind: "rows", rows }],

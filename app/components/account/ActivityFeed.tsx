@@ -101,7 +101,7 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
       </nav>
       {feed.total > 0 && (
         <p className="muted feed-scope">
-          {tx("{windowDays} derniers jours, {v1}. Les événements plus anciens restent dans chaque devis.", { windowDays: feed.windowDays, v1: feed.total === 1 ? t("1 événement") : t("{total} événements", { total: feed.total }) })}
+          {tx("{windowDays} derniers jours, {v1}.", { windowDays: feed.windowDays, v1: feed.total === 1 ? t("1 événement") : t("{total} événements", { total: feed.total }) })}
         </p>
       )}
       {days.map((g) => (
@@ -122,7 +122,7 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
       )}
       {!days.length && (
         <p className="account-empty">
-          {tx("Rien depuis {windowDays} jours. Les envois, ouvertures et acceptations de vos devis s'afficheront ici.", { windowDays: feed.windowDays })}
+          {tx("Rien depuis {windowDays} jours.", { windowDays: feed.windowDays })}
         </p>
       )}
     </section>
