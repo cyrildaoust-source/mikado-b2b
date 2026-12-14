@@ -152,7 +152,7 @@ export default function Echantillons() {
               ? toPrepare
                 ? (toPrepare > 1 ? t("{toPrepare} demandes à préparer.", { toPrepare }) : t("{toPrepare} demande à préparer.", { toPrepare }))
                 : t("Aucune demande à préparer.")
-              : t("Vos demandes d'échantillons, de la demande au retour.")}
+              : t("Vos demandes d’échantillons.")}
           </p>
         </div>
         <div className="samples-header-actions">
@@ -168,7 +168,7 @@ export default function Echantillons() {
       </header>
       {created && (
         <p className="samples-flash" role="status">
-          {tx("Demande {created} envoyée à Mikado Pro. Vous recevrez un e-mail quand les échantillons seront prêts ou envoyés.", { created })}
+          {tx("Demande {created} envoyée. Un e-mail suit quand c’est prêt.", { created })}
         </p>
       )}
       {result?.error && (
@@ -183,7 +183,7 @@ export default function Echantillons() {
           </p>
           {!admin && (
             <p className="muted">
-              {tx("Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ». Dans {lien1}, cochez « Je veux un échantillon » et envoyez la demande.", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link>, lien1: <Link to="/app/selection">{t("Ma sélection")}</Link> })}
+              {tx("Ajoutez une finition à votre sélection depuis le {lien}, puis demandez l’échantillon dans {lien1}.", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link>, lien1: <Link to="/app/selection">{t("Ma sélection")}</Link> })}
             </p>
           )}
         </section>

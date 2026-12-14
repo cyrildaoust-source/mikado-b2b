@@ -70,7 +70,7 @@ export const meta = ({
   const from = d?.seller?.name || "Mikado Deco";
   const description =
     d?.status === "open"
-      ? translate(lang, "Proposition de {from}, à consulter et accepter en ligne.", { from })
+      ? translate(lang, "Proposition de {from}, à accepter en ligne.", { from })
       : translate(lang, "Cette proposition n'est plus disponible.");
   return [
     { title },
@@ -261,7 +261,7 @@ export default function SharedQuote() {
           <p>
             {d.replaced.current
               ? d.replaced.shown
-                ? t("Une version plus récente (R{current}) a été préparée à la place de la R{shown} que montrait ce lien.", { current: d.replaced.current, shown: d.replaced.shown })
+                ? t("Une version plus récente (R{current}) remplace la R{shown}.", { current: d.replaced.current, shown: d.replaced.shown })
                 : t("Une version plus récente (R{current}) a été préparée.", { current: d.replaced.current })
               : t("Un nouveau lien a été créé pour cette proposition.")}{" "}
             {t("Ce lien ne permet plus de l'accepter.")}
@@ -270,7 +270,7 @@ export default function SharedQuote() {
             result.ok ? (
               <p role="status" className="success">
                 {d.from
-                  ? t("C'est noté : {from} est prévenu et vous envoie le nouveau lien.", { from: d.from })
+                  ? t("C’est noté : {from} vous envoie le nouveau lien.", { from: d.from })
                   : t("C'est noté : le nouveau lien vous sera envoyé.")}
               </p>
             ) : (
@@ -280,7 +280,7 @@ export default function SharedQuote() {
             )
           ) : (
             <Form method="post" className="relink">
-              <p>{t("Le nouveau lien ne vous est pas parvenu ? Pensez aux indésirables, ou demandez-le ici.")}</p>
+              <p>{t("Pas reçu le nouveau lien ? Voyez les indésirables, ou demandez-le ici.")}</p>
               <button className="primary" name="intent" value="relink" disabled={busy}>
                 {busy ? t("Envoi…") : d.from ? t("Demander le nouveau lien à {from}", { from: d.from }) : t("Demander le nouveau lien")}
               </button>
@@ -313,13 +313,13 @@ export default function SharedQuote() {
         <h1>{t("Proposition indisponible")}</h1>
         <p>
           {d.status === "expired"
-            ? t("Ce lien a dépassé sa date de validité.")
+            ? t("Ce lien a expiré.")
             : d.status === "closed"
               ? t("Ce lien a été remplacé ou retiré.")
               : t("Ce lien n'existe pas ou n'est plus valable.")}{" "}
           {d.from
             ? t("Demandez un nouveau lien à {from}.", { from: d.from })
-            : t("Demandez un nouveau lien à la personne qui vous l'a envoyé.")}
+            : t("Demandez un nouveau lien à son expéditeur.")}
         </p>
         </div>
       </main>

@@ -55,7 +55,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (problem) return { error: problem, field: "password" };
   if (password !== confirm)
     return {
-      error: "Retapez le même mot de passe que dans le premier champ.",
+      error: "Les deux mots de passe diffèrent.",
       field: "confirm",
     };
   try {
@@ -96,20 +96,20 @@ export default function Invitation() {
           <Form method="post" {...check.props}>
             <h1>{tx("Bienvenue {name}", { name: data.name })}</h1>
             <p className="muted">
-              {tx("Choisissez votre mot de passe pour {email}. Les deux champs sont obligatoires.", { email: data.email })}
+              {tx("Mot de passe pour {email}.", { email: data.email })}
             </p>
             <Champ
               label={t("Mot de passe")}
               requis
               erreur={check.erreurs.password}
-              aide={t("10 caractères au moins. Une phrase courte se retient mieux, par exemple « Salon bleu 2027 ».")}
+              aide={t("10 caractères au moins, ex. « Salon bleu 2027 ».")}
             >
               <PasswordField
                 name="password"
                 autoComplete="new-password"
                 minLength={10}
                 required
-                data-requis={t("Choisissez un mot de passe de 10 caractères au moins.")}
+                data-requis={t("10 caractères au moins.")}
                 data-format={t("Ajoutez des caractères : 10 au moins.")}
               />
             </Champ>
@@ -117,15 +117,15 @@ export default function Invitation() {
               label={t("Confirmer le mot de passe")}
               requis
               erreur={check.erreurs.confirm}
-              aide={t("Le même mot de passe, une seconde fois.")}
+              aide={t("Le même, une seconde fois.")}
             >
               <PasswordField
                 name="confirm"
                 autoComplete="new-password"
                 minLength={10}
                 required
-                data-requis={t("Retapez votre mot de passe pour le confirmer.")}
-                data-format={t("Retapez le même mot de passe que dans le premier champ.")}
+                data-requis={t("Retapez votre mot de passe.")}
+                data-format={t("Les deux mots de passe diffèrent.")}
               />
             </Champ>
             {refused && !fieldError && (
@@ -150,7 +150,7 @@ export default function Invitation() {
             </p>
             {result && "asked" in result ? (
               <p role="status" className="success">
-                {tx("Demande transmise. Si cette adresse attend une invitation, la personne qui gère votre bureau, ou Mikado Deco, est prévenue et pourra vous en renvoyer une. Vous pouvez aussi écrire à {lien}.", { lien: <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a> })}
+                {tx("Demande transmise. Si une invitation attend cette adresse, elle vous sera renvoyée. Ou écrivez à {lien}.", { lien: <a href={`mailto:${MIKADO_CONTACT.email}`}>{MIKADO_CONTACT.email}</a> })}
               </p>
             ) : (
               <Form method="post" {...reask.props}>
@@ -159,7 +159,7 @@ export default function Invitation() {
                   label={t("Votre adresse e-mail professionnelle")}
                   requis
                   erreur={reask.erreurs.email}
-                  aide={t("L'adresse à laquelle l'invitation vous était destinée, par exemple nom@cabinet.be.")}
+                  aide={t("L’adresse de l’invitation, ex. nom@cabinet.be.")}
                 >
                   <input
                     name="email"
@@ -170,7 +170,7 @@ export default function Invitation() {
                     spellCheck={false}
                     required
                     pattern={EMAIL_PATTERN}
-                    data-requis={t("Indiquez votre adresse e-mail, comme nom@cabinet.be.")}
+                    data-requis={t("Adresse e-mail, ex. nom@cabinet.be.")}
                     data-format={EMAIL_MESSAGE}
                   />
                 </Champ>
@@ -180,7 +180,7 @@ export default function Invitation() {
               </Form>
             )}
             <p className="muted">
-              {tx("Vous avez déjà choisi votre mot de passe ? {lien} ou utilisez {lien1}.", { lien: <a href="/connexion">{t("Connectez-vous")}</a>, lien1: <a href="/mot-de-passe-oublie">{t("Mot de passe oublié")}</a> })}
+              {tx("Mot de passe déjà choisi ? {lien} ou {lien1}.", { lien: <a href="/connexion">{t("Connectez-vous")}</a>, lien1: <a href="/mot-de-passe-oublie">{t("Mot de passe oublié")}</a> })}
             </p>
           </>
         )}
