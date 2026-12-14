@@ -502,7 +502,7 @@ export default function Catalogue() {
           aria-label={pieces ? tt("Rechercher une pièce détachée") : tt("Rechercher")}
           placeholder={pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…")}
           defaultValue={filters.q}
-          onChange={(e) => apply(e.currentTarget.form!, 400)}
+          onChange={(e) => apply(e.currentTarget.form!, 250)}
         />
         <Picker
           name="marque"

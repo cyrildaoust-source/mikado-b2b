@@ -397,7 +397,7 @@ export function CatalogueBrowser({
             name="q"
             type="search"
             placeholder={tt("Produit, designer, référence…")}
-            onChange={(e) => apply(e.currentTarget.form!, 350)}
+            onChange={(e) => apply(e.currentTarget.form!, 250)}
           />
         </label>
         <Picker

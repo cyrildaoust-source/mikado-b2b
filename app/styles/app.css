@@ -5,7 +5,9 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  font-size: 13px;
+  /* 13 px au réglage par défaut du navigateur (16 px), et plus grand si la
+     personne a agrandi la taille du texte : on suit son réglage. */
+  font-size: 81.25%;
   color: #303030;
   background: #f1f1f1;
 }
