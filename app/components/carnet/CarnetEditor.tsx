@@ -48,9 +48,9 @@ type Step = { page: string; before: PageContent; after: PageContent };
 const STASH = (page: string) => `mikado-carnet-page:${page}`;
 const FINGER = "mikado-carnet-doigt";
 
-function errorText(e: unknown, fallback: string) {
-  if (e instanceof TypeError) return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
-  return e instanceof Error && e.message ? e.message : fallback;
+function errorText(cause: unknown, fallback: string) {
+  if (cause instanceof TypeError) return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
+  return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 
 /** Refus de l'API des carnets, avec son statut HTTP. */

@@ -42,13 +42,13 @@ export async function claimRender(revisionId: number, now = new Date()) {
   return r.count === 1;
 }
 
-export async function releaseRender(revisionId: number, e: unknown) {
+export async function releaseRender(revisionId: number, cause: unknown) {
   // L'architecte lit ce texte : une panne du moteur PDF ou de la base n'y
   // montre que le message neutre (le détail part au journal par son nom).
   const error =
-    e === null
+    cause === null
       ? null
-      : publicMessage(e, "pdf", "Le PDF n'a pas pu être produit. Réessayez.").slice(0, 300);
+      : publicMessage(cause, "pdf", "Le PDF n'a pas pu être produit. Réessayez.").slice(0, 300);
   await db.revision
     .updateMany({
       where: { id: revisionId, pdf: null },

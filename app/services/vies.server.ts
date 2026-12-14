@@ -5,8 +5,8 @@ import { z } from "zod";
 const viesSchema = z.object({
   isValid: z.boolean().optional().catch(undefined),
   userError: z.string().optional().catch(undefined),
-  name: z.unknown(),
-  address: z.unknown(),
+  name: z.string().optional().catch(undefined),
+  address: z.string().optional().catch(undefined),
 });
 
 /**
@@ -27,8 +27,8 @@ export function setViesLookup(l: Lookup | null) {
   override = l;
 }
 
-const clean = (s: unknown) => {
-  const t = typeof s === "string" ? s.replace(/\s*\n\s*/g, ", ").trim() : "";
+const clean = (s: string | undefined) => {
+  const t = (s ?? "").replace(/\s*\n\s*/g, ", ").trim();
   return t === "---" ? "" : t;
 };
 

@@ -5,11 +5,11 @@ export const CONNECTION_LOST =
   "La connexion a été interrompue. Votre saisie est conservée : réessayez.";
 
 /** Erreur du navigateur quand la requête ne part pas ou ne revient pas. */
-export function isNetworkError(e: unknown) {
+export function isNetworkError(cause: unknown) {
   return (
-    e instanceof TypeError ||
-    (e instanceof Error &&
-      /failed to fetch|network|load failed|fetch failed/i.test(e.message))
+    cause instanceof TypeError ||
+    (cause instanceof Error &&
+      /failed to fetch|network|load failed|fetch failed/i.test(cause.message))
   );
 }
 

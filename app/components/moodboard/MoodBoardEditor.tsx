@@ -184,10 +184,10 @@ function TrashIcon() {
 const MAX_SIDE = 2000;
 
 /** Message d'erreur lisible : une coupure réseau ne s'affiche pas en anglais. */
-function errorText(e: unknown, fallback: string) {
-  if (e instanceof TypeError)
+function errorText(cause: unknown, fallback: string) {
+  if (cause instanceof TypeError)
     return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
-  return e instanceof Error && e.message ? e.message : fallback;
+  return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 
 /** Nouveau fond : les textes aux couleurs par défaut restent lisibles. */

@@ -67,28 +67,47 @@ async function bounded<T>(work: Promise<T>, write: boolean): Promise<T> {
     clearTimeout(timer);
   }
 }
-export function definiteRejection(error: unknown) {
-  if (error instanceof ShopifyRejected) return true;
-  if (error instanceof Response)
-    return [400, 401, 403, 429].includes(error.status);
-  // SAFETY: erreur du client Shopify : seuls ces champs, optionnels, sont lus.
-  const e = error as {
-    response?: { code?: number; status?: number };
-    body?: {
-      data?: unknown;
-      errors?: {
-        graphQLErrors?: { extensions?: { code?: string }; path?: unknown }[];
-      };
-    };
-  };
-  if (
-    [400, 401, 403, 429].includes(e?.response?.code || e?.response?.status || 0)
-  )
+/** Erreur du client Shopify : seuls ces champs, tous facultatifs, sont lus. */
+const clientError = z
+  .object({
+    response: z
+      .object({ code: z.number().optional().catch(undefined), status: z.number().optional().catch(undefined) })
+      .optional()
+      .catch(undefined),
+    body: z
+      .object({
+        data: z.unknown().optional(),
+        errors: z
+          .object({
+            graphQLErrors: z
+              .array(
+                z.object({
+                  extensions: z.object({ code: z.string().optional().catch(undefined) }).optional().catch(undefined),
+                  path: z.unknown().optional(),
+                }),
+              )
+              .optional()
+              .catch(undefined),
+          })
+          .optional()
+          .catch(undefined),
+      })
+      .optional()
+      .catch(undefined),
+  })
+  .catch({});
+
+export function definiteRejection(cause: unknown) {
+  if (cause instanceof ShopifyRejected) return true;
+  if (cause instanceof Response)
+    return [400, 401, 403, 429].includes(cause.status);
+  const e = clientError.parse(cause);
+  if ([400, 401, 403, 429].includes(e.response?.code || e.response?.status || 0))
     return true;
-  const errors = e?.body?.errors?.graphQLErrors;
+  const errors = e.body?.errors?.graphQLErrors;
   return (
-    !e?.body?.data &&
-    Array.isArray(errors) &&
+    !e.body?.data &&
+    !!errors &&
     errors.length > 0 &&
     errors.every(
       (x) =>

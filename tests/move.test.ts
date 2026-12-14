@@ -1,17 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dropOnQuote } from "../app/domain/move";
-import type { QuoteState } from "../app/domain/quote";
+import { emptyQuote, lineSchema, type QuoteState } from "../app/domain/quote";
 
-const line = (id: string, qty = 1) =>
-  // SAFETY: fixture partielle : le test n'exerce que ces champs.
-  ({
-    id,
-    name: id,
-    qty,
-    price: 100,
-    discount: 0,
-  }) as QuoteState["groups"][number]["items"][number];
+const line = (id: string, qty = 1) => lineSchema.parse({ id, name: id, qty, price: 100, discount: 0 });
 const group = (id: string, sectionId: string, ids: string[], qty = 1) => ({
   id,
   sectionId,
@@ -20,16 +12,15 @@ const group = (id: string, sectionId: string, ids: string[], qty = 1) => ({
   syncQty: true,
   items: ids.map((i) => line(i, qty)),
 });
-const state = () =>
-  // SAFETY: fixture partielle : le test n'exerce que ces champs.
-  ({
-    groups: [
-      group("g1", "salon", ["a", "a2"], 2),
-      group("g2", "salon", ["b"]),
-      group("g3", "cuisine", ["c"]),
-    ],
-    extras: [],
-  }) as unknown as QuoteState;
+const state = (): QuoteState => ({
+  ...emptyQuote(),
+  groups: [
+    group("g1", "salon", ["a", "a2"], 2),
+    group("g2", "salon", ["b"]),
+    group("g3", "cuisine", ["c"]),
+  ],
+  extras: [],
+});
 
 test("un produit glissé sur une autre pièce y passe, en fin de pièce", () => {
   const s = dropOnQuote(

@@ -53,12 +53,12 @@ test("routes internes : jeton exact exigé, jeton court refusé", async () => {
     await requireInternal(req(`Bearer ${secret}`));
     await assert.rejects(
       () => requireInternal(req()),
-      (e: unknown) => e instanceof Response && e.status === 404,
+      (cause: unknown) => cause instanceof Response && cause.status === 404,
     );
     delete process.env.INTERNAL_TOKEN;
     await assert.rejects(
       () => requireInternal(req(`Bearer ${secret}`)),
-      (e: unknown) => e instanceof Response && e.status === 404,
+      (cause: unknown) => cause instanceof Response && cause.status === 404,
     );
   } finally {
     if (before.token === undefined) delete process.env.INTERNAL_TOKEN;
