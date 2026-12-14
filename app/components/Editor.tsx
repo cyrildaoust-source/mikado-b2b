@@ -76,6 +76,8 @@ import {
 } from "./quote/CatalogueBrowser";
 import { chooseFinish } from "./catalog/FinishChooser";
 import { Modal } from "./quote/Modal";
+import { ArchiveDialog } from "./quote/ArchiveDialog";
+import { canDeclareLoss, lossLabel } from "../domain/loss";
 import { PresentationsModal } from "./quote/PresentationsModal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
@@ -2029,6 +2031,12 @@ export default function Editor({
           {q.status === "deleted"
             ? tt("Ce devis est dans la corbeille, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».")
             : tt("Devis archivé, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».")}
+          {q.status === "archived" && q.lostReason && (
+            <p className="loss-notice">
+              {tt("Devis perdu : {reason}", { reason: tt(lossLabel(q.lostReason)) })}
+              {q.lostNote ? ` (« ${q.lostNote} »)` : ""}
+            </p>
+          )}
         </div>
       )}
       {legacy && (
@@ -2765,19 +2773,12 @@ export default function Editor({
         />
       )}
       {modal === "archive" && (
-        <Modal title={tt("Archiver ce devis ?")} onClose={() => setModal(null)}>
-          <p>{tt("Vous pourrez le retrouver et le restaurer depuis les archives.")}</p>
-          <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>{tt("Annuler")}</button>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => send("archive")}
-            >
-              {tt("Archiver")}
-            </button>
-          </footer>
-        </Modal>
+        <ArchiveDialog
+          askReason={canDeclareLoss(q.status)}
+          busy={busy}
+          onClose={() => setModal(null)}
+          onArchive={(extra) => send("archive", extra)}
+        />
       )}
       {modal === "convert" && (
         <Modal

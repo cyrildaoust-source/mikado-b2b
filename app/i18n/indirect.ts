@@ -17,6 +17,7 @@ import {
 import { COUNTRIES } from "../domain/postal-address";
 import { SIGNUP_LEAD } from "../domain/link-preview";
 import { PRACTICE_QUESTIONS, PROFESSIONS } from "../domain/practice";
+import { LOSS_REASONS } from "../domain/loss";
 
 export const INDIRECT_KEYS: string[] = [
   DEFAULT_NOTE,
@@ -151,6 +152,8 @@ export const INDIRECT_KEYS: string[] = [
   "Indiquez le nom de votre bureau.",
   // Questionnaire « Ma pratique » et professions (domain/practice.ts).
   ...PROFESSIONS.map(([, label]) => label),
+  // Motifs d'un devis perdu (ArchiveDialog.tsx).
+  ...LOSS_REASONS.map((r) => r.label),
   ...Object.values(PRACTICE_QUESTIONS).flatMap((q) => [q.label, q.short, ...q.choices.map(([, l]) => l)]),
   "Profession",
   "Marques prescrites",

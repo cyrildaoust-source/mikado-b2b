@@ -1,4 +1,5 @@
 import { documentSeller } from "../services/seller.server";
+import { readLoss } from "../domain/loss";
 import { OrderAddressError } from "../domain/order-address";
 import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
 import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
@@ -480,7 +481,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       return { ok: "Ancienne sauvegarde reprise dans un nouveau brouillon." };
     }
     if (intent === "archive") {
-      await archiveQuote(c.shop, id, version);
+      await archiveQuote(c.shop, id, version, readLoss(form));
       return redirect("/app/devis");
     }
     if (intent === "preview") {
