@@ -33,7 +33,7 @@ export function AccountHero({
       <div>
         <h1>{name}</h1>
         <p>
-          {admin ? t("Équipe Mikado Deco") : t("Compte architecte")}
+          {admin ? t("Administrateur") : t("Compte architecte")}
           {since && t(" · depuis {v1}", { v1: monthYear.format(new Date(since)) })}
         </p>
       </div>

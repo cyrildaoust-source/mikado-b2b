@@ -2566,8 +2566,8 @@ export const nl: Record<string, string> = {
     "{number} · {people} personen{v2}{v3}",
   "{number} · {people} personne{v2}{v3}":
     "{number} · {people} persoon{v2}{v3}",
-  "Équipe Mikado Deco":
-    "Mikado Deco-team",
+  "Administrateur":
+    "Beheerder",
   "Compte architecte":
     "Architectenaccount",
   " · depuis {v1}":
