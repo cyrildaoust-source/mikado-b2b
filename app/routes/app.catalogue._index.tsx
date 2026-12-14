@@ -347,6 +347,8 @@ export default function Catalogue() {
     added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
     () => setAdded(null),
   );
+  // Carte dont le produit vient d'entrer au devis : son « + » montre une coche.
+  const addedHere = added && adder.state === "idle" && adder.data?.ok ? added.product : "";
   // Chaque filtre s'applique tout de suite : pas de bouton « Afficher ».
   const submit = useSubmit(),
     timer = useRef<ReturnType<typeof setTimeout>>();
@@ -636,13 +638,20 @@ export default function Catalogue() {
               {openQuote && !p.group && (
                 <button
                   type="button"
-                  className="catalogue-add"
+                  // Le « + » devient une coche le temps du bandeau « Ajouté »
+                  // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
+                  className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
                   aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
                   title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
                   disabled={adder.state !== "idle"}
                   onClick={() => void quickAdd(p)}
                 >
-                  <span aria-hidden="true">+</span>
+                  <span aria-hidden="true" className="catalogue-add-signe">
+                    +
+                  </span>
+                  <svg aria-hidden="true" className="catalogue-add-coche" viewBox="0 0 20 20">
+                    <path d="M5.5 10.5l3 3 6-7" />
+                  </svg>
                 </button>
               )}
               <Link
