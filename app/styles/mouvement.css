@@ -10,6 +10,12 @@
  * - acceptation par le client : la coche se dessine ;
  * - total du devis dans la barre du catalogue : il réagit à chaque ajout.
  *
+ * Deuxième passe (Cyril, 14/12/2026, d'après un article sur le mouvement des
+ * interfaces) : des ressorts au lieu de courbes symétriques, un retour au
+ * toucher, des changements d'état en fondu croisé plutôt qu'un échange sec,
+ * des chiffres à chasse fixe. Une seule action visible à la fois.
+ * Rien sur la page client du devis (`.shared-quote`).
+ *
  * Le réglage « réduire les animations » du système les coupe toutes (fin de
  * fichier). Le contrôle visuel les coupe aussi avant de mesurer.
  */
@@ -18,6 +24,31 @@
   --mvt-entree: 200ms;
   --mvt-sortie: 120ms;
   --mvt-courbe: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Ressort amorti : un seul léger dépassement (5 %) avant de se poser.
+     Un navigateur sans linear() retombe sur la courbe par défaut. */
+  --mvt-ressort: linear(
+    0,
+    0.088,
+    0.279,
+    0.495,
+    0.69,
+    0.842,
+    0.948,
+    1.012,
+    1.044,
+    1.054,
+    1.051,
+    1.041,
+    1.029,
+    1.018,
+    1.01,
+    1.004,
+    1,
+    0.998,
+    0.997,
+    0.997,
+    1
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -303,6 +334,200 @@ button.product-photo-open:has(> img[data-charge]) {
   transform: translateX(3px);
 }
 
+/* ================================================================== */
+/* Deuxième passe (14/12/2026)                                          */
+/* ================================================================== */
+
+/* Menus et bandeaux se posent sur un ressort plutôt qu'une courbe. */
+.action-menu[open] > div,
+.brand-picker[open] > .brand-picker-list {
+  animation-duration: 260ms;
+  animation-timing-function: var(--mvt-ressort);
+}
+.list-undo,
+.undo-notice,
+.mood-toast,
+.dock-status > .dock-added,
+.dock-status > .dock-added + .text-button {
+  animation-duration: 320ms;
+  animation-timing-function: var(--mvt-ressort);
+}
+
+/* ------------------------------------------------------------------ */
+/* Toucher : le bouton s'enfonce un peu sous le doigt et revient        */
+/* sur un ressort. `scale` seul, sans toucher aux transformations.      */
+/* ------------------------------------------------------------------ */
+button,
+.button {
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    box-shadow 0.12s,
+    color 0.12s,
+    scale 380ms var(--mvt-ressort);
+}
+:is(button, .button):active:not(
+    :disabled,
+    .drag-handle,
+    .product-photo-open,
+    [draggable="true"],
+    .shared-quote *
+  ) {
+  scale: 0.96;
+  transition-duration: 0.12s, 0.12s, 0.12s, 0.12s, 80ms;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cartes du catalogue : la photo avance un peu au survol (souris)      */
+/* et la carte cède sous le doigt.                                      */
+/* ------------------------------------------------------------------ */
+.catalogue-photo > img {
+  transition: scale 520ms var(--mvt-ressort);
+}
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-card:hover .catalogue-photo > img {
+    scale: 1.035;
+  }
+}
+.catalogue-card {
+  transition: scale 380ms var(--mvt-ressort);
+}
+.catalogue-card:active {
+  scale: 0.985;
+  transition-duration: 80ms;
+}
+
+/* ------------------------------------------------------------------ */
+/* « + » de la carte : il devient une coche quand le produit est ajouté */
+/* (fondu croisé, les deux signes empilés, jamais d'échange sec).       */
+/* ------------------------------------------------------------------ */
+button.catalogue-add {
+  display: grid;
+  place-items: center;
+}
+button.catalogue-add > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 160ms ease-out,
+    scale 420ms var(--mvt-ressort),
+    rotate 420ms var(--mvt-ressort);
+}
+.catalogue-add-coche {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  scale: 0.5;
+}
+.catalogue-add-coche path {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+}
+button.catalogue-add.is-ajoute,
+button.catalogue-add.is-ajoute:hover:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.catalogue-add.is-ajoute > .catalogue-add-signe {
+  opacity: 0;
+  scale: 0.5;
+  rotate: 90deg;
+}
+.catalogue-add.is-ajoute > .catalogue-add-coche {
+  opacity: 1;
+  scale: 1;
+}
+@keyframes mvt-coche-carte {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.catalogue-add.is-ajoute > .catalogue-add-coche path {
+  animation: mvt-coche-carte 240ms 60ms ease-out forwards;
+}
+
+/* ------------------------------------------------------------------ */
+/* Fenêtres : elles se posent sur un ressort, le fond s'assombrit       */
+/* en fondu. La visionneuse plein écran apparaît en fondu seul.         */
+/* ------------------------------------------------------------------ */
+@keyframes mvt-fenetre {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes mvt-fondu {
+  from {
+    opacity: 0;
+  }
+}
+dialog[open]:not(.photo-viewer):not(.cp-zoom) {
+  animation:
+    mvt-fondu 140ms ease-out,
+    mvt-fenetre 340ms var(--mvt-ressort);
+}
+dialog[open]:not(.photo-viewer):not(.cp-zoom)::backdrop,
+dialog.photo-viewer[open] {
+  animation: mvt-fondu 180ms ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Interrupteur (Marques) : la pastille glisse sur un ressort et        */
+/* s'étire sous le doigt, comme un interrupteur physique.               */
+/* ------------------------------------------------------------------ */
+.switch input[type="checkbox"]::after {
+  transition:
+    translate 360ms var(--mvt-ressort),
+    width 200ms var(--mvt-courbe);
+}
+.switch input[type="checkbox"]:checked::after {
+  transform: none;
+  translate: 16px 0;
+}
+.switch input[type="checkbox"]:active::after {
+  width: 20px;
+}
+.switch input[type="checkbox"]:checked:active::after {
+  translate: 12px 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Volets dépliants (« Détails », notes, réceptions) : ils s'ouvrent    */
+/* en glissant au lieu d'apparaître d'un coup. Navigateurs récents      */
+/* seulement ; les autres ouvrent comme avant.                          */
+/* ------------------------------------------------------------------ */
+@supports (interpolate-size: allow-keywords) {
+  details:not(.action-menu, .brand-picker, .cp-detail) {
+    interpolate-size: allow-keywords;
+  }
+  details:not(.action-menu, .brand-picker, .cp-detail)::details-content {
+    block-size: 0;
+    overflow: clip;
+    overflow-clip-margin: 6px;
+    transition:
+      block-size 280ms var(--mvt-courbe),
+      content-visibility 280ms allow-discrete;
+  }
+  details[open]:not(.action-menu, .brand-picker, .cp-detail)::details-content {
+    block-size: auto;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Chiffres à chasse fixe : un montant qui change ne fait pas bouger    */
+/* ce qui l'entoure.                                                    */
+/* ------------------------------------------------------------------ */
+.chiffres-roulants,
+.dock-total,
+.catalogue-price {
+  font-variant-numeric: tabular-nums;
+}
+
 /* ------------------------------------------------------------------ */
 /* « Réduire les animations » : tout s'affiche sans mouvement           */
 /* ------------------------------------------------------------------ */
@@ -320,8 +545,28 @@ button.product-photo-open:has(> img[data-charge]) {
   .cp-accepted-coche *,
   .dock-total strong,
   .chiffres-roulants > *,
-  .status-line .etat-change {
+  .status-line .etat-change,
+  .catalogue-add-coche path,
+  dialog[open],
+  dialog[open]::backdrop,
+  dialog.photo-viewer {
     animation: none !important;
+  }
+  /* Deuxième passe : ni enfoncement, ni avancée, ni glissement. */
+  button,
+  .button,
+  .catalogue-card,
+  .catalogue-photo > img,
+  button.catalogue-add > *,
+  .switch input[type="checkbox"]::after {
+    transition-property:
+      background-color, border-color, box-shadow, color, opacity;
+  }
+  :is(button, .button, .catalogue-card, .catalogue-photo > img) {
+    scale: none !important;
+  }
+  details::details-content {
+    transition: none !important;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),

@@ -2819,3 +2819,29 @@ label > .field-hint,
     width: 100%;
   }
 }
+
+/* Barre du catalogue, iPad et ordinateur : « … ajouté · Annuler » n'avait
+   plus de place entre les menus et le total ; « Annuler » passait sur le
+   montant (constaté le 14/12/2026 avec des noms longs). Le message s'affiche
+   en bulle au-dessus de la barre, comme sur téléphone, et le total reste. */
+@media (min-width: 701px) {
+  .catalogue-dock .dock-status:has(> .dock-added) {
+    position: absolute;
+    left: 12px;
+    bottom: calc(100% + 8px);
+    max-width: min(560px, calc(100% - 24px));
+    gap: 8px;
+    padding: 8px 8px 8px 14px;
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+  .catalogue-dock:has(.dock-added) .dock-total {
+    display: flex;
+  }
+}
+/* « Ouvrir le devis » : le bouton est en flex, l'espace avant « le devis »
+   disparaissait (« Ouvrirle devis »). */
+.catalogue-dock .dock-open .dock-suffix {
+  margin-left: 0.3em;
+}
