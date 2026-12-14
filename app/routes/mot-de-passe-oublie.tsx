@@ -49,10 +49,10 @@ export default function MotDePasseOublie() {
           <>
             <h1>{t("Vérifiez vos e-mails")}</h1>
             <p className="muted" role="status">
-              {tx("Si un accès pro existe pour {gras}, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe. Le lien vaut une heure.", { gras: <strong>{result.email}</strong> })}
+              {tx("Si {gras} a un accès, un lien valable une heure vient de partir.", { gras: <strong>{result.email}</strong> })}
             </p>
             <p className="muted">
-              {t("Rien reçu après quelques minutes ? Regardez dans les indésirables, ou vérifiez l'adresse et recommencez.")}
+              {t("Rien reçu ? Voyez les indésirables ou vérifiez l’adresse.")}
             </p>
             <a className="button primary" href="/connexion">
               {t("Retour à la connexion")}
@@ -65,7 +65,7 @@ export default function MotDePasseOublie() {
           <Form method="post">
             <h1>{t("Mot de passe oublié")}</h1>
             <p className="muted">
-              {t("Indiquez l'e-mail de votre accès. Nous vous envoyons un lien pour choisir un nouveau mot de passe.")}
+              {t("L’e-mail de votre accès.")}
             </p>
             <label>
               {t("E-mail")}

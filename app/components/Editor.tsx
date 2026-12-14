@@ -782,7 +782,7 @@ export default function Editor({
       <span
         className="drag-handle"
         draggable
-        title={tt("Glisser {name} vers une pièce ou sur un autre produit", { name })}
+        title={tt("Glisser {name}", { name })}
         aria-hidden="true"
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";
@@ -856,7 +856,7 @@ export default function Editor({
           <span className="empty-symbol">◇</span>
           <h3>{tt("Composez votre proposition")}</h3>
           <p>
-            {tt("Créez une pièce par espace du projet, ajoutez-y vos produits, puis proposez des alternatives si nécessaire.")}
+            {tt("Une pièce par espace, puis ses produits.")}
           </p>
           <button
             className="primary"
@@ -922,7 +922,7 @@ export default function Editor({
                   className="text-button"
                   disabled={sectionIndex === 0}
                   aria-label={tt("Monter la pièce {title}", { title: section.title })}
-                  title={tt("Monter la pièce, avec ses produits")}
+                  title={tt("Monter la pièce")}
                   onClick={() => change(moveRoom(s, section.id, -1), true)}
                 >
                   ↑
@@ -932,7 +932,7 @@ export default function Editor({
                   className="text-button"
                   disabled={sectionIndex === sections.length - 1}
                   aria-label={tt("Descendre la pièce {title}", { title: section.title })}
-                  title={tt("Descendre la pièce, avec ses produits")}
+                  title={tt("Descendre la pièce")}
                   onClick={() => change(moveRoom(s, section.id, 1), true)}
                 >
                   ↓
@@ -1139,7 +1139,7 @@ export default function Editor({
                         type="button"
                         className="add-action"
                         aria-label={tt("Faire un lot")}
-                        title={tt("Vendre ce produit avec d’autres, comme un seul choix")}
+                        title={tt("Vendre en lot")}
                         onClick={() => startLot(g.items[0])}
                       >
                         <span>
@@ -1253,7 +1253,7 @@ export default function Editor({
     <s-section heading={tt("Prestations")}>
       <div className="section-toolbar">
         <p className="muted">
-          {tt("Vos prestations, à vos prix : pose, menuiserie, peinture… Seules les prestations cochées entrent dans le total.")}
+          {tt("Pose, menuiserie, peinture… Seules les lignes cochées comptent dans le total.")}
         </p>
         {/* Prestations saisies librement, à vos prix : plus de
                     catalogue ici (Cyril, 03/12/2026). */}
@@ -1412,7 +1412,7 @@ export default function Editor({
         hint={
           admin
             ? undefined
-            : tt("Mikado Deco vous facture toujours 40 % à la commande et 60 % avant livraison. Les conditions ci-dessous valent entre vous et votre client : le même acompte de 40 % est proposé d’office, à changer si vous le souhaitez.")
+            : tt("Mikado Deco vous facture 40 % à la commande et 60 % avant livraison. Ci-dessous, vos conditions pour le client, 40 % d’acompte par défaut.")
         }
       />
       <details className="notes-details">
@@ -1533,7 +1533,7 @@ export default function Editor({
       <p className="muted summary-footnote">
         {ready && !dirty
           ? tt("Version conservée dans l’historique.")
-          : tt("Vérifiez l’aperçu avant de créer la version à transmettre.")}
+          : tt("Vérifiez l’aperçu avant d’envoyer.")}
       </p>
     </s-section>
   );
@@ -1542,7 +1542,7 @@ export default function Editor({
       {q.conversion?.status === "uncertain" && (
         <p role="alert" className="error">
           {q.conversion.error ||
-            tt("Vérification requise avant toute nouvelle action.")}
+            tt("À vérifier d’abord.")}
         </p>
       )}
       {q.conversion?.draftId ? (
@@ -1558,7 +1558,7 @@ export default function Editor({
         </>
       ) : (
         <p className="muted">
-          {tt("Quand votre client a choisi, créez la commande provisoire avec les produits retenus.")}
+          {tt("Client décidé ? Créez la commande provisoire.")}
         </p>
       )}
       {["creating", "uncertain"].includes(q.conversion?.status || "") ? (
@@ -1577,7 +1577,7 @@ export default function Editor({
       )}
       {demo && (
         <small className="muted">
-          {tt("Disponible après connexion à la boutique.")}
+          {tt("Boutique non connectée.")}
         </small>
       )}
     </s-section>
@@ -1897,10 +1897,10 @@ export default function Editor({
       {decision && drift && (
         <div className="notice offer-drift" role="status">
           <strong>
-            {tt("Votre client a accepté la R{n}, pas vos modifications", { n: decision.publishedNumber ?? 1 })}
+            {tt("Le client a accepté la R{n}, sans vos modifications", { n: decision.publishedNumber ?? 1 })}
           </strong>
           <p>
-            {tt("Les changements faits après l’envoi (finition, quantité, prix) ne lui sont pas parvenus. La commande et la facture suivent la R{n}. Pour les lui proposer, rouvrez le devis et envoyez une nouvelle version.", { n: decision.publishedNumber ?? 1 })}
+            {tt("Vos changements après l’envoi ne lui sont pas parvenus. Commande et facture suivent la R{n}. Pour les proposer, rouvrez le devis.", { n: decision.publishedNumber ?? 1 })}
           </p>
         </div>
       )}
@@ -1939,10 +1939,10 @@ export default function Editor({
       {olderLink && share && (
         <div className="notice offer-drift" role="status">
           <strong>
-            {tt("Votre client a encore le lien de la R{n}", { n: share.publishedNumber ?? 1 })}
+            {tt("Le client a encore le lien de la R{n}", { n: share.publishedNumber ?? 1 })}
           </strong>
           <p>
-            {tt("Il peut toujours l’accepter telle qu’envoyée : vos modifications ne lui sont pas parvenues. Préparez le PDF pour fermer ce lien et lui envoyer la nouvelle version, ou retirez le lien maintenant.")}
+            {tt("Il peut encore l’accepter sans vos modifications. Préparez le PDF pour remplacer ce lien, ou retirez-le.")}
           </p>
           <button type="button" disabled={busy || dirty} onClick={() => send("unshare")}>
             {tt("Retirer le lien")}
@@ -1986,12 +1986,12 @@ export default function Editor({
         )}
       {demo && (
         <div className="demo-ribbon">
-          {tt("Démonstration · catalogue fictif · aucune commande réelle")}
+          {tt("Démonstration · catalogue fictif")}
         </div>
       )}
       {draft.recovery && (
         <div className="notice">
-          {tt("Une saisie non enregistrée est disponible.")}
+          {tt("Saisie non enregistrée trouvée.")}
           <button onClick={draft.restore}>{tt("Restaurer la saisie")}</button>
           <button onClick={draft.ignore}>{tt("Ignorer la saisie")}</button>
         </div>
@@ -2013,7 +2013,7 @@ export default function Editor({
       )}
       {draft.storageError && (
         <p className="notice" role="alert">
-          {tt("Cet appareil refuse la copie de secours (stockage plein ou navigation privée). Rien n'est perdu tant que l'enregistrement en ligne réussit.")}
+          {tt("Pas de copie de secours sur cet appareil (stockage plein ou navigation privée). L’enregistrement en ligne continue.")}
         </p>
       )}
       {draft.undo && (
@@ -2027,8 +2027,8 @@ export default function Editor({
       {(q.status === "deleted" || q.status === "archived") && (
         <div className="notice">
           {q.status === "deleted"
-            ? tt("Ce devis est dans la corbeille, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».")
-            : tt("Devis archivé, en lecture seule. Pour le modifier, restaurez-le depuis « Autres actions ».")}
+            ? tt("Dans la corbeille, en lecture seule. Restaurez-le depuis « Autres actions ».")
+            : tt("Archivé, en lecture seule. Restaurez-le depuis « Autres actions ».")}
           {q.status === "archived" && q.lostReason && (
             <p className="loss-notice">
               {tt("Devis perdu : {reason}", { reason: tt(lossLabel(q.lostReason)) })}
@@ -2039,7 +2039,7 @@ export default function Editor({
       )}
       {legacy && (
         <div className="notice">
-          {tt("Ancien devis conservé en lecture seule. Créez une copie B2B pour le modifier.")}
+          {tt("Ancien devis, en lecture seule. Copiez-le pour le modifier.")}
         </div>
       )}
       {!legacy && s.taxPolicy !== "BE21" && !locked && (
@@ -2211,8 +2211,8 @@ export default function Editor({
         >
           <p className="muted">
             {admin
-              ? tt("Ces coordonnées sont enregistrées dans le devis. Aucune fiche client Shopify n’est créée automatiquement.")
-              : tt("Ces coordonnées restent dans votre devis. Mikado Pro ne les utilise que pour livrer.")}
+              ? tt("Enregistré dans le devis seulement, pas dans Shopify.")
+              : tt("Mikado Pro ne s’en sert que pour livrer.")}
           </p>
           {admin && (
             <button
@@ -2267,7 +2267,7 @@ export default function Editor({
                   livraison se donne à la commande. */}
               <div className="client-etape">
                 <h3>{tt("Pour le devis")}</h3>
-                <p>{tt("Seul le nom est obligatoire. Il figure sur le devis et le PDF.")}</p>
+                <p>{tt("Seul le nom est obligatoire.")}</p>
               </div>
               <div className="fields">
                 <Champ label={tt("Prénom")} facultatif erreur={clientCheck.erreurs.firstName}>
@@ -2287,7 +2287,7 @@ export default function Editor({
                     autoComplete="family-name"
                     required
                     maxLength={150}
-                    data-requis={tt("Indiquez le nom du client : il figure sur le devis.")}
+                    data-requis={tt("Indiquez le nom du client.")}
                     value={clientDraft.lastName}
                     onChange={(e) => setClientDraft({ ...clientDraft, lastName: e.target.value })}
                   />
@@ -2295,7 +2295,7 @@ export default function Editor({
                 <Champ
                   label={tt("Société")}
                   facultatif
-                  aide={tt("Si votre client commande au nom d'une société.")}
+                  aide={tt("Pour une société.")}
                 >
                   <input
                     type="text"
@@ -2310,7 +2310,7 @@ export default function Editor({
                   value={clientDraft.email}
                   disabled={locked}
                   error={clientCheck.erreurs.email}
-                  hint={tt("Exemple : nom@domaine.be. Pour envoyer le lien du devis à votre client.")}
+                  hint={tt("Exemple : nom@domaine.be")}
                   onChange={(email) =>
                     setClientDraft({
                       ...clientDraft,
@@ -2328,7 +2328,7 @@ export default function Editor({
                 <Champ
                   label={tt("Numéro de TVA client")}
                   facultatif
-                  aide={tt("Si votre client est une entreprise. {VAT_EXAMPLE}.", { VAT_EXAMPLE })}
+                  aide={tt("Pour une entreprise. {VAT_EXAMPLE}.", { VAT_EXAMPLE })}
                 >
                   <input
                     type="text"
@@ -2347,7 +2347,7 @@ export default function Editor({
                 {/* Langue du client (13/12/2026) : sa page, son PDF et ses e-mails. */}
                 <Champ
                   label={tt("Langue du client")}
-                  aide={tt("Sa proposition en ligne, le PDF et les e-mails qu'il reçoit sont dans cette langue.")}
+                  aide={tt("Langue de la proposition, du PDF et des e-mails.")}
                 >
                   <select
                     name="language"
@@ -2379,7 +2379,7 @@ export default function Editor({
                   label={tt("Téléphone pour la livraison")}
                   facultatif
                   erreur={clientCheck.erreurs.phone}
-                  aide={tt("Le client ou la personne sur le chantier, prévenue avant la livraison. {PHONE_EXAMPLE}.", { PHONE_EXAMPLE })}
+                  aide={tt("Appelé avant la livraison. {PHONE_EXAMPLE}.", { PHONE_EXAMPLE })}
                 >
                   <input
                     type="tel"
@@ -2480,7 +2480,7 @@ export default function Editor({
                 {tt("Marque (facultatif)")}
                 <input name="vendor" maxLength={120} autoComplete="off" />
                 <small className="muted">
-                  {tt("Un produit hors catalogue ? Sa marque nous dit ce qui vous manque.")}
+                  {tt("Un produit hors catalogue ? Dites-le-nous.")}
                 </small>
               </label>
             )}
@@ -2545,7 +2545,7 @@ export default function Editor({
             }}
           >
             <p className="muted">
-              {tt("Nommez la pièce (salon, cuisine, chambre…). Vous y ajouterez des produits quand vous voudrez.")}
+              {tt("Salon, cuisine, chambre…")}
             </p>
             <label>
               {tt("Nom de la pièce")}
@@ -2586,7 +2586,7 @@ export default function Editor({
       {modal === "pdf" && (
         <Modal title={tt("Préparer le PDF")} wide onClose={() => setModal(null)}>
           <p>
-            {tt("Vérifiez le client, les produits retenus et les conditions. Une nouvelle version sera conservée après validation des montants.")}
+            {tt("Vérifiez le client, les produits et les conditions. Valider fige une nouvelle version.")}
           </p>
           {(error || result?.error) && (
             <p role="alert" className="error">
@@ -2595,19 +2595,19 @@ export default function Editor({
           )}
           {!s.client.trim() && (
             <p className="notice">
-              {tt("Le PDF porte le nom du client : ajoutez-le d'abord, l'aperçu revient ensuite.")}
+              {tt("Ajoutez le nom du client pour voir l’aperçu.")}
             </p>
           )}
           {/* L'adresse se donne à la commande (Cyril, 13/12/2026). */}
           {s.client.trim() && needsDeliveryAddress(s) && (
             <p className="muted">
-              {tt("Pas encore d'adresse de livraison : votre client l'indiquera en acceptant en ligne, ou vous la saisirez en commandant.")}
+              {tt("Adresse de livraison : à donner par le client en acceptant, ou par vous en commandant.")}
             </p>
           )}
           {/* Audit architecte du 12/12/2026 : dit avant de figer, pas après. */}
           {s.client.trim() && missingEssentials(s).length > 0 && (
             <p className="notice">
-              {tx("Il manque {v1} : avec ce PDF, votre client ne pourra donner qu'un accord de principe.", { v1: liste(missingEssentials(s)) })}{" "}
+              {tx("Il manque {v1} : accord de principe seulement.", { v1: liste(missingEssentials(s)) })}{" "}
               <button
                 type="button"
                 className="text-button"
@@ -2667,7 +2667,7 @@ export default function Editor({
           onClose={() => setModal(null)}
         >
           <p>
-            {tt("Les prix déjà HTVA sont conservés. Les prix source TVAC non confirmés sont divisés par 1,21. Les versions PDF précédentes restent inchangées.")}
+            {tt("Les prix HTVA restent. Les prix TVAC non confirmés sont divisés par 1,21. Les anciens PDF ne changent pas.")}
           </p>
           <p>
             {tx("Avant : {v1} TVAC · Après : {v2} TVAC", { v1: money(fiscalTotals(s).gross), v2: money(fiscalTotals(policy).gross) })}
@@ -2692,7 +2692,7 @@ export default function Editor({
           onClose={() => setModal(null)}
         >
           <p>
-            {tt("Les modifications en cours ne seront pas enregistrées sur le serveur.")}
+            {tt("Les modifications en cours seront perdues.")}
           </p>
           <footer className="modal-actions">
             <button onClick={() => setModal(null)}>{tt("Continuer le devis")}</button>
@@ -2714,7 +2714,7 @@ export default function Editor({
           onClose={() => setModal(null)}
         >
           <p>
-            {tt("Le devis disparaîtra de la liste active. Vous pourrez le restaurer depuis la corbeille, avec ses PDF et son historique.")}
+            {tt("Restaurable depuis la corbeille, avec ses PDF et son historique.")}
           </p>
           <footer className="modal-actions">
             <button onClick={() => setModal(null)}>{tt("Annuler")}</button>
@@ -2767,7 +2767,7 @@ export default function Editor({
           onClose={() => setModal(null)}
         >
           <p>
-            {tx("{client} · {v1} TVAC. Seuls les produits et options retenus seront transférés. Aucun paiement ne sera déclenché.", { client: s.client, v1: money(fiscal.gross) })}
+            {tx("{client} · {v1} TVAC. Produits et options retenus seulement, sans paiement.", { client: s.client, v1: money(fiscal.gross) })}
           </p>
           <footer className="modal-actions">
             <button onClick={() => setModal(null)}>{tt("Annuler")}</button>

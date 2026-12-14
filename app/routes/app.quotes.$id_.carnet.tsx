@@ -81,7 +81,7 @@ export default function QuoteCarnets() {
         <div>
           <h1>{t("Carnets du projet")}</h1>
           <p className="cn-lede">
-            {t("Notes, croquis et photos de ce projet. Rien n'en paraît dans le devis ni chez le client.")}
+            {t("Notes, croquis et photos, jamais chez le client.")}
           </p>
         </div>
         <div className="cn-head-actions">
@@ -115,7 +115,7 @@ export default function QuoteCarnets() {
         <div className="cn-empty">
           <h2>{t("Aucun carnet rattaché")}</h2>
           <p>
-            {tx("Ouvrez un carnet pour ce projet, ou rattachez une note prise avant, quand le projet n'existait pas encore. Tous vos carnets sont dans {lien}.", { lien: <Link to="/app/carnets">{t("Carnets")}</Link> })}
+            {tx("Ouvrez un carnet ou rattachez-en un. Tous vos carnets : {lien}.", { lien: <Link to="/app/carnets">{t("Carnets")}</Link> })}
           </p>
         </div>
       )}

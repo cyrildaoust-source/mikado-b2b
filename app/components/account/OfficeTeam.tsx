@@ -40,7 +40,7 @@ export function OfficeTeamCard({
         <div className="office-team-head">
           <h2 id="office-team-title">{t("Équipe")}</h2>
           <p className="muted">
-            {t("Compte Mikado Studio : toute l'équipe de la boutique voit, modifie et signe déjà les devis des autres. Il n'y a personne à inviter.")}
+            {t("Compte Mikado Studio : toute l’équipe partage déjà les devis.")}
           </p>
         </div>
       </section>
@@ -50,7 +50,7 @@ export function OfficeTeamCard({
       <div className="office-team-head">
         <h2 id="office-team-title">{t("Équipe")}</h2>
         <p className="muted">
-          {t("Vos collègues signent leurs devis au nom du bureau, sauf ceux que vous limitez à la préparation. Leurs commandes comptent pour votre statut commun. Pendant un congé ou après un départ, transférez leurs devis à un autre membre. Une autre structure, à un autre numéro, passe par le parrainage.")}
+          {t("Vos collègues signent au nom du bureau, sauf ceux limités à la préparation. Leurs commandes comptent pour votre statut. Un autre numéro d’entreprise passe par le parrainage.")}
         </p>
       </div>
       <ul className="office-members">
@@ -141,7 +141,7 @@ export function OfficeTeamCard({
         <Form method="post" className="office-invite" {...check.props}>
           <h3>{t("Inviter un collègue")}</h3>
           <p className="muted form-consigne">
-            {t("Les trois champs sont obligatoires. Votre collègue complète le reste en ouvrant l'invitation.")}
+            {t("Les trois champs sont obligatoires.")}
           </p>
           <div className="office-invite-fields">
             <Champ label={t("Prénom")} requis erreur={check.erreurs.firstName}>
@@ -150,7 +150,7 @@ export function OfficeTeamCard({
                 autoComplete="off"
                 required
                 maxLength={80}
-                data-requis={t("Indiquez le prénom de votre collègue.")}
+                data-requis={t("Indiquez le prénom.")}
               />
             </Champ>
             <Champ label={t("Nom")} requis erreur={check.erreurs.lastName}>
@@ -159,7 +159,7 @@ export function OfficeTeamCard({
                 autoComplete="off"
                 required
                 maxLength={80}
-                data-requis={t("Indiquez le nom de votre collègue.")}
+                data-requis={t("Indiquez le nom.")}
               />
             </Champ>
             <Champ
@@ -167,7 +167,7 @@ export function OfficeTeamCard({
               requis
               className="office-invite-email"
               erreur={check.erreurs.email}
-              aide={t("Exemple : nom@cabinet.be. L'invitation part à cette adresse.")}
+              aide={t("Exemple : nom@cabinet.be")}
             >
               <input
                 name="email"
@@ -179,7 +179,7 @@ export function OfficeTeamCard({
                 required
                 maxLength={250}
                 pattern={EMAIL_PATTERN}
-                data-requis={t("Indiquez l'adresse e-mail de votre collègue, comme nom@cabinet.be.")}
+                data-requis={t("Adresse e-mail, ex. nom@cabinet.be.")}
                 data-format={EMAIL_MESSAGE}
               />
             </Champ>
@@ -189,7 +189,7 @@ export function OfficeTeamCard({
               {t("Envoyer l’invitation")}
             </button>
             <span className="muted">
-              {t("Un lien pour choisir son mot de passe, valable 7 jours.")}
+              {t("Lien valable 7 jours.")}
             </span>
           </div>
         </Form>
