@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useT } from "../../i18n/react";
 import { asLang, translate } from "../../i18n/core";
 import { phoneValid } from "../../domain/form-messages";
@@ -12,6 +13,21 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+
+/**
+ * Champ de formulaire (Cyril, 13/12/2026, d'après le Reel sur les
+ * formulaires) : le nom du champ reste au-dessus pendant la saisie, la mention
+ * « obligatoire » ou « facultatif » est lisible avant de taper, l'aide (à quoi
+ * sert le champ, un exemple du format attendu) reste sous le champ, et
+ * l'erreur s'affiche juste en dessous, avec ce qu'il faut faire.
+ *
+ * Le libellé et l'aide sont hors du <label> : le lecteur d'écran annonce le
+ * nom du champ, puis l'aide et l'erreur comme description.
+ */
+/** Props que Champ lit et pose sur le contrôle qu'il entoure. */
+export type ControleProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
+
+const texte = z.string();
 
 export function Champ({
   label,
@@ -28,14 +44,15 @@ export function Champ({
   aide?: ReactNode;
   erreur?: string;
   className?: string;
-  children: ReactElement<Record<string, unknown>>;
+  children: ReactElement<ControleProps>;
 }) {
   const auto = useId();
   const { t } = useT();
-  const tr = (v: ReactNode) => (typeof v === "string" ? t(v) : v);
-  const id =
-    (children.props.id as string | undefined) ??
-    `champ${auto.replace(/:/g, "")}`;
+  const tr = (v: ReactNode) => {
+    const text = texte.safeParse(v);
+    return text.success ? t(text.data) : v;
+  };
+  const id = children.props.id ?? `champ${auto.replace(/:/g, "")}`;
   const aideId = `${id}-aide`;
   const erreurId = `${id}-erreur`;
   const decrit = [erreur ? erreurId : "", aide ? aideId : ""]
@@ -48,8 +65,10 @@ export function Champ({
     >
       <label htmlFor={id} className="champ-nom">
         {tr(label)}
-        {requis && <span className="field-required">{t("obligatoire")}</span>}
-        {facultatif && <span className="field-optional">{t("facultatif")}</span>}
+        {/* L'espace sépare les mots dans le nom lu par un lecteur d'écran
+            (« Prénom obligatoire », pas « Prénomobligatoire »). */}
+        {requis && <> <span className="field-required">{t("obligatoire")}</span></>}
+        {facultatif && <> <span className="field-optional">{t("facultatif")}</span></>}
       </label>
       {cloneElement(children, {
         id,
@@ -72,7 +91,7 @@ export function Champ({
 
 type Controle = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-const estControle = (e: unknown): e is Controle =>
+const estControle = (e: EventTarget): e is Controle =>
   e instanceof HTMLInputElement ||
   e instanceof HTMLSelectElement ||
   e instanceof HTMLTextAreaElement;
@@ -107,7 +126,8 @@ function messageFr(e: Controle): string {
   return "";
 }
 
-export function erreursDe(form: HTMLFormElement): Record<string, string> {
+/** Tous les champs refusés d'un formulaire, dans l'ordre de la page. */
+export function erreursDe(form: HTMLFormElement) {
   const out: Record<string, string> = {};
   for (const e of Array.from(form.elements)) {
     if (!estControle(e) || out[e.name]) continue;
@@ -166,8 +186,15 @@ export function useVerification(
     });
   }, []);
 
+  const setForm = useCallback((el: HTMLFormElement | null) => {
+    form.current = el;
+  }, []);
+
   return {
     erreurs,
+    /** Pour un formulaire qui garde aussi sa propre référence. */
+    setForm,
+    /** Efface l'erreur d'un champ (contrôle piloté par l'état, par exemple). */
     effacer: (name: string) =>
       setErreurs((cur) => {
         if (!(name in cur)) return cur;

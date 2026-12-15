@@ -1,11 +1,16 @@
 import type { Lang } from "../i18n/core";
 import { createHash, randomBytes } from "node:crypto";
 import db, { lockQuote } from "../db.server";
-import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
-import { endOfBrusselsDay, quoteSchema, reference, validityFrom } from "../domain/quote";
+import { readChoices } from "../domain/proposal";
+import { acceptedLines, withAcceptance, type AcceptanceRecord, type AcceptedLine } from "../domain/acceptance-pdf";
+import { endOfBrusselsDay, quoteSchema, reference, validityFrom, type QuoteState } from "../domain/quote";
+import { withOrderAddress } from "../domain/order-address";
+import { formatIban } from "../domain/firm-legal";
+import { transferFor } from "./payment-transfer.server";
 import type { Seller } from "../domain/seller";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { officeOwnerId } from "./office.server";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 export const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -20,7 +25,7 @@ export function shareExpiry(validity: string, issuedAt: Date, now = new Date()) 
   const end = endOfBrusselsDay(day);
   if (!Number.isFinite(end.getTime()) || end <= now)
     throw Error(
-      "La validité de ce devis est passée. Préparez une nouvelle version PDF : elle vaut un mois.",
+      "La validité de ce devis est passée. Figez une nouvelle version : elle vaut un mois.",
     );
   return end;
 }
@@ -36,6 +41,7 @@ export async function createShare(
   await requireCommitRight(userId);
   const token = randomBytes(32).toString("base64url");
   const share = await db.$transaction(async (tx) => {
+    await lockQuote(tx, quoteId);
     const q = await tx.quote.findFirst({
       where: { id: quoteId, shop, version, status: "draft" },
       select: { id: true },
@@ -52,7 +58,7 @@ export async function createShare(
       },
     });
     if (!r?.publishedNumber || !r.pdfGeneratedAt)
-      throw Error("Préparez le PDF de cette version avant de la partager.");
+      throw Error("Figez une version avant de la partager.");
     if (replace === false) {
       const live = await tx.quoteShare.findFirst({
         where: { quoteId, revokedAt: null, expiresAt: { gt: new Date() } },
@@ -95,13 +101,29 @@ export async function revokeShares(shop: string, quoteId: number) {
   });
 }
 
+/**
+ * Note le premier « Copier le lien » du lien actif (constat 21). Copier vaut
+ * envoi (constat 2, 15/12/2026) : la version du lien passe « envoyée », pour
+ * qu'un lien collé dans une messagerie compte dans « En attente du client ».
+ */
 export async function markShareCopied(shop: string, quoteId: number) {
   const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
   if (!q) throw Error("Devis introuvable.");
+  const now = new Date();
   await db.quoteShare.updateMany({
     where: { quoteId, revokedAt: null, copiedAt: null },
-    data: { copiedAt: new Date() },
+    data: { copiedAt: now },
   });
+  const live = await db.quoteShare.findFirst({
+    where: { quoteId, revokedAt: null },
+    orderBy: { createdAt: "desc" },
+    select: { revisionId: true },
+  });
+  if (live)
+    await db.revision.updateMany({
+      where: { id: live.revisionId, sentAt: null },
+      data: { sentAt: now },
+    });
 }
 
 export async function activeShare(quoteId: number) {
@@ -248,9 +270,40 @@ export async function clientSignedPdf(
   };
 }
 
+/**
+ * PDF d'une version téléchargé par l'architecte : une révision acceptée par le
+ * client garde sa page d'acceptation. `accepted` dit s'il y en a une, et si
+ * c'est une commande directe, pour le nom du fichier.
+ */
+export async function withAcceptanceFor(
+  quoteId: number,
+  version: number,
+  bytes: Uint8Array,
+  number: string,
+) {
+  const revision = await db.revision.findUnique({
+    where: { quoteId_version: { quoteId, version } },
+    select: { id: true, publishedNumber: true },
+  });
+  const accepted = revision && (await acceptanceForRevision(quoteId, revision.id));
+  if (!accepted) return { bytes, accepted: null };
+  return {
+    bytes: await withAcceptance(bytes, {
+      ...accepted,
+      number,
+      version: revision.publishedNumber || version,
+    }),
+    accepted: { direct: accepted.direct },
+  };
+}
+
+/**
+ * Conditions générales de vente du bureau, figées à la signature, ajoutées à
+ * la fin de l'exemplaire signé. Un PDF illisible n'empêche pas la remise.
+ */
 async function withTerms(signed: Uint8Array, quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, revisionId, status: { notIn: ["reopened", "cancelled"] } },
+    where: { quoteId, revisionId, status: LIVE_DECISION_STATUS },
     orderBy: { acceptedAt: "desc" },
     select: { termsPdf: true },
   });
@@ -269,7 +322,11 @@ async function withTerms(signed: Uint8Array, quoteId: number, revisionId: number
 }
 
 const acceptanceSelect = {
+  id: true,
   direct: true,
+  deliveryAddress: true,
+  requestedAt: true,
+  confirmedEmail: true,
   billing: true,
   clientFirstName: true,
   clientLastName: true,
@@ -289,30 +346,55 @@ const acceptanceSelect = {
 
 export async function acceptanceForRevision(quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, revisionId, status: { notIn: ["reopened", "cancelled"] } },
+    where: { quoteId, revisionId, status: LIVE_DECISION_STATUS },
     orderBy: { acceptedAt: "desc" },
     select: acceptanceSelect,
   });
   if (!d) return null;
-  const { choices, revision, ...rest } = d;
-  let lines: AcceptedLine[] = [];
-  let consumer = false;
-  let lang: Lang = "fr";
-  try {
-    const state = quoteSchema.parse(JSON.parse(revision.state));
-    lines = acceptedLines(state, JSON.parse(choices));
-    consumer = !state.customerVat.trim();
-    lang = state.language;
-  } catch {
-    lines = [];
-  }
+  const { choices, revision, id, deliveryAddress, ...rest } = d;
   let seller: Seller | null = null;
   try {
     seller = revision.documentMeta ? JSON.parse(revision.documentMeta) : null;
   } catch {
     seller = null;
   }
-  return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer, lang };
+  // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
+  let lines: AcceptedLine[] = [];
+  let consumer = false;
+  let lang: Lang = "fr";
+  let delivery: string[] = [];
+  let payment: AcceptanceRecord["payment"] = null;
+  try {
+    const state = quoteSchema.parse(JSON.parse(revision.state));
+    lines = acceptedLines(state, readChoices(choices));
+    consumer = !state.customerVat.trim();
+    lang = state.language;
+    delivery = addressLines(withOrderAddress(state, deliveryAddress).shipping, lang);
+    const t = d.direct ? null : transferFor({ id, gross: d.gross }, state, seller);
+    payment = t
+      ? { label: t.label, amount: t.amount, name: t.name, iban: formatIban(t.iban), reference: t.reference }
+      : null;
+  } catch {
+    lines = [];
+  }
+  return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer, lang, delivery, payment };
+}
+
+/** Adresse de livraison en lignes, pays en toutes lettres ; vide si inconnue. */
+function addressLines(a: QuoteState["shipping"], lang: Lang) {
+  if (!a.address1.trim()) return [];
+  let country = a.countryCode;
+  try {
+    country = new Intl.DisplayNames([lang], { type: "region" }).of(a.countryCode) || a.countryCode;
+  } catch {}
+  return [
+    a.company,
+    [a.firstName, a.lastName].filter(Boolean).join(" "),
+    a.address1,
+    a.address2,
+    [a.zip, a.city].filter(Boolean).join(" "),
+    country,
+  ].flatMap((l) => (l || "").trim() || []);
 }
 
 export async function shareTerms(quoteId: number, revisionId: number) {
@@ -347,7 +429,7 @@ export async function hasShareTerms(quoteId: number, revisionId: number) {
 const current = (quoteId: number, revisionId: number) => ({
   quoteId,
   revisionId,
-  status: { notIn: ["reopened", "cancelled"] },
+  status: LIVE_DECISION_STATUS,
 });
 
 async function quoteOffice(quoteId: number) {

@@ -1,3 +1,11 @@
+import type { FormValue } from "./form-value";
+/**
+ * Problème à la livraison (Cyril, 14/12/2026, d'après l'étude de marché
+ * prescripteurs : « qui gère la casse ? ») : l'architecte, vendeur auprès de
+ * son client, signale une pièce abîmée, manquante ou erronée depuis le devis.
+ * Mikado Deco le suit et répond ; l'architecte voit où il en est.
+ */
+
 export const ISSUE_KINDS = [
   { key: "broken", label: "Pièce abîmée ou cassée" },
   { key: "missing", label: "Pièce manquante" },
@@ -9,7 +17,7 @@ export type IssueKind = (typeof ISSUE_KINDS)[number]["key"];
 
 export const ISSUE_STATUSES = [
   { key: "open", label: "Signalé" },
-  { key: "progress", label: "Pris en charge par Mikado Pro" },
+  { key: "progress", label: "Pris en charge" },
   { key: "resolved", label: "Réglé" },
 ] as const;
 
@@ -25,36 +33,36 @@ export const issueKindLabel = (k: string) =>
 export const issueStatusLabel = (k: string) =>
   ISSUE_STATUSES.find((x) => x.key === k)?.label ?? "Signalé";
 
-const clean = (v: unknown, max: number) =>
+const clean = (v: FormValue, max: number) =>
   String(v ?? "")
     .replace(/\r\n/g, "\n")
     .trim()
     .slice(0, max);
 
-export function readIssue(form: { get(name: string): unknown }):
+/** Signalement lu dans le formulaire ; une erreur lisible sinon. */
+export function readIssue(form: { get(name: string): FormValue }):
   | { kind: IssueKind; product: string; description: string }
   | { error: string } {
-  const kind = String(form.get("kind") ?? "");
-  if (!ISSUE_KINDS.some((k) => k.key === kind))
-    return { error: "Choisissez le type de problème." };
+  const kind = ISSUE_KINDS.find((k) => k.key === String(form.get("kind") ?? ""))?.key;
+  if (!kind) return { error: "Choisissez le type de problème." };
   const description = clean(form.get("description"), ISSUE_TEXT_MAX);
   if (description.length < 5)
     return { error: "Décrivez le problème en quelques mots." };
   return {
-    kind: kind as IssueKind,
+    kind,
     product: clean(form.get("product"), ISSUE_PRODUCT_MAX).replace(/\s+/g, " "),
     description,
   };
 }
 
-export function readIssueUpdate(form: { get(name: string): unknown }):
+/** Suivi posé par Mikado Deco : statut et réponse à l'architecte. */
+export function readIssueUpdate(form: { get(name: string): FormValue }):
   | { status: IssueStatus; response: string }
   | { error: string } {
-  const status = String(form.get("status") ?? "");
-  if (!ISSUE_STATUSES.some((s) => s.key === status))
-    return { error: "Statut inconnu." };
+  const status = ISSUE_STATUSES.find((s) => s.key === String(form.get("status") ?? ""))?.key;
+  if (!status) return { error: "Statut inconnu." };
   return {
-    status: status as IssueStatus,
+    status,
     response: clean(form.get("response"), ISSUE_TEXT_MAX),
   };
 }

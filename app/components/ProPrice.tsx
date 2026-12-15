@@ -8,15 +8,15 @@ import {
 } from "../domain/pro";
 import { useT } from "../i18n/react";
 
-type AppData = { pro?: ProPricing | null; view?: PriceView } | undefined;
+type AppLoader = typeof import("../routes/app").loader;
 
 export function useProPricing(): ProPricing | null {
-  const data = useRouteLoaderData("routes/app") as AppData;
+  const data = useRouteLoaderData<AppLoader>("routes/app");
   return data?.pro ?? null;
 }
 
 export function usePriceView(): PriceView {
-  const data = useRouteLoaderData("routes/app") as AppData;
+  const data = useRouteLoaderData<AppLoader>("routes/app");
   return data?.view ?? "htva";
 }
 
@@ -33,7 +33,7 @@ export function CataloguePrice({
   const shown = viewPrice(cents, usePriceView(), useProPricing());
   return (
     <span className={`shown-price ${className}`}>
-      <span className="shown-price-amount">
+      <span>
         {from ? t("dès ") : ""}
         {money(shown.cents)}
       </span>

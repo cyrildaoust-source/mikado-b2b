@@ -115,8 +115,9 @@ test("bureau néerlandophone : l'invitation et le compte du collègue en néerla
     const email = mail();
     await inviteColleague(owner.id, { firstName: "Joris", lastName: "Claes", email });
     const invite = sent.find((m) => m.to.includes(email))!;
-    assert.match(invite.subject, /^Uitnodiging voor /);
-    assert.match(invite.text, /^Beste Joris,\n\nRita Fondatrice nodigt u uit om Atelier Rita te vervoegen/);
+    assert.equal(invite.subject, "Rita Fondatrice nodigt u uit op Mikado Pro");
+    assert.match(invite.text, /^Rita Fondatrice nodigt u uit op Mikado Pro\n\nBeste Joris, u sluit aan bij het bureau Atelier Rita\./);
+    assert.match(invite.text, /Mijn wachtwoord kiezen/);
     assert.equal((await db.user.findUniqueOrThrow({ where: { email } })).locale, "nl");
   } finally {
     setMailTransport(null);

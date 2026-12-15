@@ -13,14 +13,17 @@ export function deviceOf(userAgent: string): Device {
   return "desktop";
 }
 
-export const DEVICE_LABEL: Record<string, string> = {
+export const DEVICE_LABEL: ReadonlyMap<string, string> = new Map(Object.entries({
   phone: "Téléphone",
   tablet: "Tablette",
   desktop: "Ordinateur",
-};
+}));
 
-export function cleanPath(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
+/**
+ * Chemin gardé : une page de l'outil, sans paramètres (une recherche saisie
+ * n'est pas conservée). Toute autre valeur est refusée.
+ */
+export function cleanPath(raw: string): string | null {
   const path = raw.split(/[?#]/)[0];
   if (!/^\/app(\/[\w\-./%]*)?$/.test(path) || path.length > 200) return null;
   return path.replace(/\/+$/, "") || "/app";

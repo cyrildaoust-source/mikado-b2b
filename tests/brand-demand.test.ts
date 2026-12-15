@@ -17,6 +17,7 @@ const line = (id: string, vendor: string, variant = true) =>
 
 function quote(lines: ReturnType<typeof line>[]): QuoteState {
   const s = emptyQuote();
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   s.groups = lines.map((l, i) => ({
     id: `g${i}`,
     section: "Salon",

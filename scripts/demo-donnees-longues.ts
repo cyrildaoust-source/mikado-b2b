@@ -16,7 +16,7 @@ if (!/@(127\.0\.0\.1|localhost|postgres)(:\d+)?\//.test(url)) {
 
 export const LONG = {
   user: "Marie-Christine Vandenbroucke-de Wouters d'Oplinter",
-  firm: "Atelier d'architecture d'intérieur Vandenbroucke, de Wouters & Associés SRL",
+  firm: "Atelier d'architecture d'intérieur Vandenbroucke, de Wouters & Associés",
   projects: [
     "Rénovation complète de la maison de maître de l'avenue Montjoie, rez-de-chaussée et premier étage",
     "Appartement Chaussée de Waterloo, salon, salle à manger et bureau",
@@ -30,7 +30,7 @@ export const LONG = {
     "Salle à manger",
     "Chambre des parents, dressing et salle de bain attenante",
   ],
-  street: "Avenue du Général de Gaulle, Résidence Les Jardins de la Cambre",
+  street: "Avenue du Général de Gaulle 39, Résidence Les Jardins de la Cambre",
 };
 
 const shop = "demo.local";
@@ -50,6 +50,11 @@ const firm = {
   phone: "+32 2 123 45 67",
   email: "secretariat.direction@atelier-vandenbroucke-dewouters.be",
   website: "https://www.atelier-vandenbroucke-dewouters.be",
+  // Fiche complète : sans forme juridique, IBAN ni numéro de rue, « Préparer le
+  // PDF » renvoie à la fiche du bureau et le contrôle visuel ne voit jamais un
+  // devis prêt à envoyer (constat de la skill verify-mikado-pro, 14/12/2026).
+  legalForm: "SRL",
+  iban: "BE68539007547034",
 };
 await db.firmProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...firm }, update: firm });
 

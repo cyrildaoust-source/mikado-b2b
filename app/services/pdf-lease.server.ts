@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { publicMessage } from "./errors.server";
+import { KeyedError } from "../lib/keyed-error";
 
 export const RENDER_LEASE = 75_000;
 export const MAX_WAIT = 8_000;
@@ -11,11 +12,16 @@ export type PdfStatus = {
   attempts: number;
 };
 
-export class PdfPending extends Error {
+const PDF_FAILED = "Le PDF n'a pas pu être produit. Réessayez.";
+
+/** PDF pas encore prêt : le navigateur redemande (202, Retry-After). */
+export class PdfPending extends KeyedError {
   constructor(public status: PdfStatus) {
+    // releaseRender garde déjà une phrase complète (clé traduite) : on la
+    // renvoie seule, sans l'insérer dans une seconde phrase.
     super(
       status.state === "failed"
-        ? `Le PDF n'a pas pu être produit : ${status.error}. Réessayez.`
+        ? status.error || PDF_FAILED
         : "Le PDF de cette version est en préparation.",
     );
   }
@@ -36,11 +42,13 @@ export async function claimRender(revisionId: number, now = new Date()) {
   return r.count === 1;
 }
 
-export async function releaseRender(revisionId: number, e: unknown) {
+export async function releaseRender(revisionId: number, cause: unknown) {
+  // L'architecte lit ce texte : une panne du moteur PDF ou de la base n'y
+  // montre que le message neutre (le détail part au journal par son nom).
   const error =
-    e === null
+    cause === null
       ? null
-      : publicMessage(e, "pdf", "Le PDF n'a pas pu être produit. Réessayez.").slice(0, 300);
+      : publicMessage(cause, "pdf", PDF_FAILED).slice(0, 300);
   await db.revision
     .updateMany({
       where: { id: revisionId, pdf: null },
@@ -62,3 +70,12 @@ export async function pdfStatus(revisionId: number, now = new Date()): Promise<P
   return { state: "idle", startedAt: null, error: null, attempts };
 }
 
+
+/** État du PDF d'une version du devis ; null si la version n'existe pas. */
+export async function versionPdfStatus(quoteId: number, version: number) {
+  const r = await db.revision.findUnique({
+    where: { quoteId_version: { quoteId, version } },
+    select: { id: true },
+  });
+  return r ? pdfStatus(r.id) : null;
+}

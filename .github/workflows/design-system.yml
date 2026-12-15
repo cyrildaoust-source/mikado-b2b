@@ -1,0 +1,36 @@
+# Design system sur chaque PR (Cyril, 14/12/2026 : « dès que je push un nouveau
+# PR, ça me dit : alerte rouge, ce composant est hardcodé ou il ne fait pas
+# partie de ton branding », sans exception).
+#
+# Refuse la PR si une valeur de design est écrite en dur (couleur, espacement,
+# taille, rayon, ombre, police, graisse, durée, z-index…) au lieu d'un jeton de
+# app/design/jetons.json, si une classe posée par un composant n'existe dans
+# aucune feuille, si une police mono, un surtitre ou un titre en deux couleurs
+# revient, ou si oxlint trouve un défaut. Rapide : pas de base ni de navigateur.
+name: Design system
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: design-system-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  design-system:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Le contrôle n'a besoin que de Node : il tourne avant même l'installation.
+      - name: Valeurs en dur et composants hors design system
+        run: node scripts/design-system/controle.mjs
+      - name: Jetons générés à jour de jetons.json
+        run: node scripts/design-system/jetons.mjs --verifier
+      - name: oxlint
+        run: npx --yes oxlint@1.98.0 --deny-warnings app scripts tests

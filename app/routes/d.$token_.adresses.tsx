@@ -17,9 +17,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const session = (url.searchParams.get("session") || "").slice(0, 64);
   const id = url.searchParams.get("id");
   const region = (url.searchParams.get("pays") || "").toLowerCase();
+  // Langue du client, celle de la proposition (constat 35).
+  const lang = share.state.language;
   try {
-    if (id) return Response.json({ enabled: true, address: await placeAddress(id, session) }, { headers: NO_STORE });
-    const suggestions = await suggestAddresses(url.searchParams.get("q") || "", session, region);
+    if (id) return Response.json({ enabled: true, address: await placeAddress(id, session, lang) }, { headers: NO_STORE });
+    const suggestions = await suggestAddresses(url.searchParams.get("q") || "", session, region, lang);
     return Response.json({ enabled: true, suggestions }, { headers: NO_STORE });
   } catch (e) {
     return Response.json(

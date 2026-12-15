@@ -1,8 +1,9 @@
 import db from "../db.server";
 import { officeMemberIds } from "./office.server";
 import { quoteSchema } from "../domain/quote";
-import { applyChoices } from "../domain/proposal";
+import { applyChoices, readChoices } from "../domain/proposal";
 import { proBilling } from "../domain/pro";
+import { readBillingFields } from "../domain/billing";
 import {
   GUARANTEE_DAYS,
   WINDOW_DAYS,
@@ -30,18 +31,15 @@ export function billedMerchandise(
   state: string,
 ) {
   if (decision?.billing) {
-    const b = JSON.parse(decision.billing) as {
-      kind?: string;
-      merchandisePro?: unknown;
-    };
-    if (b.kind === "architect" && typeof b.merchandisePro === "number")
+    const b = readBillingFields(decision.billing);
+    if (b?.kind === "architect" && b.merchandisePro !== undefined)
       return b.merchandisePro;
   }
   const base = quoteSchema.parse(
     JSON.parse(decision ? decision.revision.state : state),
   );
   const chosen = decision
-    ? applyChoices(base, JSON.parse(decision.choices))
+    ? applyChoices(base, readChoices(decision.choices))
     : base;
   return proBilling(chosen, 0).merchandisePro;
 }
@@ -56,16 +54,13 @@ export async function acceptedHistory(
   const rows = await db.quote.findMany({
     where: {
       shop,
-      ...(unowned
-        ? {}
-        : {
-            ownerId:
-              owner === null
-                ? { not: null }
-                : Array.isArray(owner)
-                  ? { in: owner }
-                  : owner,
-          }),
+      ownerId: unowned
+        ? undefined
+        : owner === null
+          ? { not: null }
+          : Array.isArray(owner)
+            ? { in: owner }
+            : owner,
       OR: [
         {
           conversion: {

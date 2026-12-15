@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import {
+  chosen,
   quoteSections,
   clientView,
   extraKind,
@@ -15,6 +16,7 @@ import {
   accessLines,
 } from "../domain/quote";
 import { billingMilestones } from "../domain/billing";
+import { distinctNames } from "../domain/person";
 import { LegacyQuoteDocument } from "./LegacyQuoteDocument";
 import type { Calculation } from "../services/shopify-api.server";
 export { safeImage } from "./LegacyQuoteDocument";
@@ -113,6 +115,10 @@ export function QuoteDocument({
       .join("\n");
   const sections = quoteSections(s),
     prestations = s.extras.filter((e) => extraKind(s, e) !== "option");
+  const note = (i: Line) =>
+    !i.variantId ? i.detail || "" : layout.descriptions ? plainText(i.detail) : "";
+  // Un produit sans alternative n'a rien à choisir : ni « Retenu » ni
+  // « Proposition de base » sous chaque ligne (parcours réel, 07/12/2026).
   const row = (
     i: Line,
     rep: string,
@@ -139,14 +145,6 @@ export function QuoteDocument({
                     : t("Lot de {n} produit", { n: i.parts.length })
                   : i.sku}
               </small>
-            )}
-            {!i.variantId && i.detail && (
-              <p className="preline line-detail">{i.detail}</p>
-            )}
-            {layout.descriptions && i.variantId && plainText(i.detail) && (
-              <p className="preline line-detail line-description">
-                {plainText(i.detail)}
-              </p>
             )}
             {!alone && showAll && (
               <>
@@ -184,6 +182,17 @@ export function QuoteDocument({
       </>
       )}
     </tr>
+    {/* Note de ligne sous la ligne, sur toute la largeur (audit du 15/12/2026) :
+        dans la colonne produit, une longue note étirait la ligne sur des pages. */}
+    {note(i) && (
+      <tr className={`doc-line-note ${selected ? "retained" : "excluded"}`}>
+        <td />
+        <td colSpan={cols - 1}>
+          <p className={`preline line-detail${i.variantId ? " line-description" : ""}`}>{note(i)}</p>
+        </td>
+      </tr>
+    )}
+    {/* Lot : ses produits en sous-lignes grises, sans prix propre. */}
     {i.parts?.map((p) => (!selected && !showAll ? null :
       <tr key={p.id} className={`lot-part-row ${selected ? "retained" : "excluded"}`}>
         <td />
@@ -214,7 +223,7 @@ export function QuoteDocument({
         <div>
           <strong style={{ whiteSpace: "nowrap" }}>{number}</strong>
           <br />
-          {issuedAt ? t("Révision {n}", { n: version }) : t("BROUILLON")}
+          {issuedAt ? t("R{n}", { n: version }) : t("Brouillon")}
           <br />
           {issuedAt && t("Émis le {date}", { date: shortDate(issuedAt) })}
         </div>
@@ -223,10 +232,9 @@ export function QuoteDocument({
         <div>
           <h3>{t("CLIENT")}</h3>
           {s.client || s.contact || s.email ? (
-            [s.client, s.contact, s.email]
-              .map((v) => (v || "").trim())
-              .filter((v, i, all) => v && all.indexOf(v) === i)
-              .map((v, i) => (
+            // Le nom n'apparaît qu'une fois quand le client est un
+            // particulier (société = nom du contact).
+            distinctNames([s.client, s.contact, s.email]).map((v, i) => (
                 <span key={v}>
                   {i > 0 && <br />}
                   {v}
@@ -241,7 +249,7 @@ export function QuoteDocument({
           <div className="preline">
             {(s.billingSame ? s.shipping : s.billing).address1.trim()
               ? addr(s.billingSame ? s.shipping : s.billing)
-              : t("Adresse à confirmer")}
+              : t("À indiquer à la commande")}
           </div>
           {s.phone && <p>{t("Tél.")} {s.phone}</p>}
           {s.customerVat && <p>{t("N° TVA client : {vat}", { vat: s.customerVat })}</p>}
@@ -251,7 +259,7 @@ export function QuoteDocument({
           <div className="preline">
             {s.shipping.address1.trim()
               ? addr(s.shipping)
-              : t("Adresse à confirmer")}
+              : t("À indiquer à la commande")}
           </div>
         </div>
       </div>
@@ -282,7 +290,7 @@ export function QuoteDocument({
                     (sum, group) =>
                       sum +
                       lineTotal(
-                        group.items.find((item) => item.id === group.selected)!,
+                        chosen(group),
                       ),
                     0,
                   ),
@@ -348,7 +356,7 @@ export function QuoteDocument({
                     section.groups.reduce(
                       (sum, g) =>
                         sum +
-                        lineTotal(g.items.find((i) => i.id === g.selected)!),
+                        lineTotal(chosen(g)),
                       0,
                     ),
                   )}
@@ -422,7 +430,7 @@ export function QuoteDocument({
                   section.groups.reduce(
                     (sum, g) =>
                       sum +
-                      lineTotal(g.items.find((i) => i.id === g.selected)!),
+                      lineTotal(chosen(g)),
                     0,
                   ),
                 )}

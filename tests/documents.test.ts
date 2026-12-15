@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { emptyQuote, lineSchema, setDeliveryFee, type QuoteState } from "../app/domain/quote";
+import { emptyQuote, lineSchema, setDeliveryFee, type Line, type QuoteState } from "../app/domain/quote";
 import {
   DOCUMENT_MODELS,
   coverPhotos,
@@ -21,7 +21,7 @@ import { SupplierDocument } from "../app/components/documents/SupplierDocument";
 import { InspirationDocument } from "../app/components/documents/InspirationDocument";
 
 const img = (n: string) => `https://cdn.shopify.com/s/files/${n}.jpg`;
-const l = (id: string, name: string, extra: Record<string, unknown> = {}) =>
+const l = (id: string, name: string, extra: Partial<Line> = {}) =>
   lineSchema.parse({
     id, name, qty: 2, price: 100000, discount: 10, vatRate: 21, sku: `SKU-${id}`, vendor: "Artek",
     image: img(id), detail: "<p>Bouleau <strong>massif</strong>&nbsp;cintré.</p>", variantId: "gid://shopify/ProductVariant/1",
@@ -40,6 +40,7 @@ function quote(): QuoteState {
         { ...l("p1", "Chevet - Chêne - 45 x 40 cm"), qty: 1, price: 20000 },
       ] })] },
   ];
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   s.extras = [
     { ...l("o1", "Coussin - Rouille", { qty: 3, price: 5000 }), selected: true, parent: "g1" },
     { ...l("o2", "Plaid", { qty: 1, price: 9000 }), selected: false, parent: "g1" },
@@ -131,7 +132,7 @@ test("fiche fournisseur : lots dépliés, options du catalogue, sans prestation 
   ]);
   assert.deepEqual(supplierGroups(s, "brand").map((g) => [g.title, g.units]), [["Artek", 5], ["Vitra", 1]]);
   assert.deepEqual(supplierGroups(s, "room").map((g) => g.title), ["Séjour", "Chambre"]);
-  const html = renderToStaticMarkup(createElement(SupplierDocument, { state: s, options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Révision 1" }));
+  const html = renderToStaticMarkup(createElement(SupplierDocument, { state: s, options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Version R1" }));
   assert.doesNotMatch(html, /€/, "aucun prix");
   assert.doesNotMatch(html, /Pose/);
   assert.match(html, /Élément du lot « Lot chevets »/);
@@ -140,7 +141,7 @@ test("fiche fournisseur : lots dépliés, options du catalogue, sans prestation 
 test("présentation inspiration : produits retenus, budget selon le réglage", () => {
   const s = quote();
   const render = (q: string) =>
-    renderToStaticMarkup(createElement(InspirationDocument, { state: s, options: readOptions("inspiration", new URLSearchParams(q)), boards: [{ room: "s1", src: "data:image/jpeg;base64,AA==" }], number: "D1", versionLabel: "Révision 1" }));
+    renderToStaticMarkup(createElement(InspirationDocument, { state: s, options: readOptions("inspiration", new URLSearchParams(q)), boards: [{ room: "s1", src: "data:image/jpeg;base64,AA==" }], number: "D1", versionLabel: "Version R1" }));
   const html = render("");
   assert.doesNotMatch(html, /Lin/, "pas d'alternative non retenue");
   assert.match(html, /Budget de la pièce/);
@@ -175,7 +176,7 @@ test("présentations : inspiration et couverture dans la langue du client, fiche
   assert.match(sheet, /Item and configuration/);
   assert.doesNotMatch(sheet, /Fiche de commande|Référence/);
   const fr = renderToStaticMarkup(
-    createElement(SupplierDocument, { state: quote(), options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Révision 1" }),
+    createElement(SupplierDocument, { state: quote(), options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Version R1" }),
   );
   assert.match(fr, /Fiche de commande fournisseur/);
   assert.match(fr, /articles · \d+ pièces à commander/);

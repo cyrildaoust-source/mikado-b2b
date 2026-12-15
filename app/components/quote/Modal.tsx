@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 export function Modal({
   title,
   children,
@@ -17,6 +18,8 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
+    // Élément qui a ouvert la fenêtre : il reprend le focus à la fermeture.
+    // SAFETY: l'élément actif d'une page est un élément HTML ou null.
     const opener = document.activeElement as HTMLElement | null;
     dialog?.showModal();
     // Sur écran tactile on le laisse : le clavier masquerait la fenêtre.
@@ -47,8 +50,8 @@ export function Modal({
     >
       <header className="modal-head">
         <h2>{title}</h2>
-        <button type="button" onClick={onClose} aria-label={t("Fermer")}>
-          {t("Fermer")}
+        <button type="button" onClick={onClose} aria-label={t(LIBELLES.fermer)}>
+          {t(LIBELLES.fermer)}
         </button>
       </header>
       {children}

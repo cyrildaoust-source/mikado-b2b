@@ -27,9 +27,10 @@ import {
   type DeliveryEstimate,
   type ProductLead,
 } from "../domain/lead-time";
-import { loadUsualLeadTimes } from "./lead-times.server";
+import { loadLeadRules } from "./lead-times.server";
 import { demoProducts } from "./catalog.server";
 import { loadOrders, type ProjectOrders } from "./orders.server";
+import { lastReleased, LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 const LIMIT = 300;
 
@@ -127,11 +128,11 @@ async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
     if (demo) ids.forEach((id) => map.set(id, demoLead(id)));
     return map;
   }
-  const [usual, nodes] = await Promise.all([loadUsualLeadTimes(), leadNodes(admin, ids)]);
+  const [{ usual, sourced }, nodes] = await Promise.all([loadLeadRules(), leadNodes(admin, ids)]);
   for (const n of nodes)
     if (n?.id) {
       const v = n.product?.vendor ?? "";
-      map.set(n.id, productLead(n.product?.leadTime?.value, v, usual[v])?.time.text ?? null);
+      map.set(n.id, productLead(n.product?.leadTime?.value, v, usual[v], sourced)?.time.text ?? null);
     }
   return map;
 }
@@ -160,11 +161,13 @@ export async function quoteLeadTimes(
     ...state.extras,
   ];
   const ids = admin
-    ? lines.map((l) => l.variantId).filter((v): v is string => !!v)
+    ? lines.flatMap((l) => l.variantId || [])
     : [];
-  const [usual, nodes] = await Promise.all([
-    loadUsualLeadTimes(),
-    admin ? leadNodes(admin, ids).catch(() => null) : ([] as LeadNode[]),
+  // Délais habituels (base) et délais publiés (Shopify) : lus ensemble.
+  const noNodes: LeadNode[] = [];
+  const [{ usual, sourced }, nodes] = await Promise.all([
+    loadLeadRules(),
+    admin ? leadNodes(admin, ids).catch(() => null) : noNodes,
   ]);
   if (!nodes) return none;
   const leads = new Map<string, ProductLead | null>();
@@ -183,7 +186,7 @@ export async function quoteLeadTimes(
     for (const n of nodes) {
       if (!n?.id || !n.product) continue;
       const v = n.product.vendor;
-      leads.set(n.id, productLead(n.product.leadTime?.value, v, usual[v]));
+      leads.set(n.id, productLead(n.product.leadTime?.value, v, usual[v], sourced));
     }
   }
   const labels: Record<string, string> = {};
@@ -245,7 +248,8 @@ export async function loadDashboard(
         take: 1,
         select: { createdAt: true, revisionId: true },
       },
-      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
+      // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
+      decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -317,9 +321,7 @@ export async function loadDashboard(
   const quotes = parsed.map(({ q, st, state, variants, skus }): DashboardQuote => {
     counts[st]++;
     const total = totals(state).total;
-    const released = q.revisions.find(
-      (r) => r.publishedNumber && r.pdfGeneratedAt,
-    );
+    const released = lastReleased(q.revisions);
     const sentAt =
       st === "sent" && released?.sentAt ? new Date(released.sentAt) : null;
     const sentDays = sentAt ? daysBetween(sentAt, now) : null;

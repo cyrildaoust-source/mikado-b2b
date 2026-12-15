@@ -9,12 +9,8 @@ import {
 
 const never: Admin = { graphql: () => new Promise<Response>(() => {}) };
 const slowBody: Admin = {
-  graphql: async () =>
-    ({
-      ok: true,
-      status: 200,
-      json: () => new Promise(() => {}),
-    }) as unknown as Response,
+  // Réponse 200 dont le corps n'arrive jamais.
+  graphql: async () => new Response(new ReadableStream({ start() {} }), { status: 200 }),
 };
 
 test("lecture lente : abandon au délai, message de lecture", async () => {
@@ -22,9 +18,9 @@ test("lecture lente : abandon au délai, message de lecture", async () => {
   const t = Date.now();
   await assert.rejects(
     () => gql(never, "query { shop { name } }"),
-    (e: unknown) => {
-      assert.ok(e instanceof ShopifyTimeout);
-      assert.equal((e as ShopifyTimeout).write, false);
+    (cause: unknown) => {
+      assert.ok(cause instanceof ShopifyTimeout);
+      assert.equal(cause.write, false);
       return true;
     },
   );

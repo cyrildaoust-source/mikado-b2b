@@ -49,7 +49,7 @@ export function PageArt({
   const texts = content.items.filter((i): i is TextItem => i.t === "text");
   const inks = content.items.filter((i): i is InkItem => i.t === "ink");
   return (
-    <div ref={sheetRef} className={`cn-sheet paper-${content.paper} ${className}`}>
+    <div ref={sheetRef} className={`cn-sheet paper-${content.paper} ${className}`} data-apercu="">
       {photos.map((p) => (
         <img
           key={p.id}

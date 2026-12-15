@@ -1,3 +1,4 @@
+import type { JsonInputObject } from "../domain/json-tree";
 import { shopifyTimeout, type Admin } from "./shopify-api.server";
 import type { PurchaseOrder } from "../domain/supplier-orders";
 
@@ -93,7 +94,7 @@ class AccessDenied extends Error {}
 
 async function page(
   admin: Admin,
-  variables: Record<string, unknown>,
+  variables: JsonInputObject,
 ): Promise<Page> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const res = await Promise.race([
@@ -104,6 +105,7 @@ async function page(
   ]).finally(() => clearTimeout(timer));
   if (res.status === 401 || res.status === 403) throw new AccessDenied();
   if (!res.ok) throw Error(`Shopify ${res.status}`);
+  // SAFETY: réponse de l'API des commandes fournisseur, champs lus ensuite.
   const body = (await res.json()) as {
     data?: Page | null;
     errors?: { message?: string; extensions?: { code?: string } }[];

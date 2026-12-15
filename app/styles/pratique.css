@@ -7,20 +7,20 @@
 }
 .pq-profession > legend,
 .pq-question > legend {
-  margin: 0 0 8px;
+  margin: 0 0 var(--espace-8);
   padding: 0;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-600);
 }
 .pq-hint {
   color: var(--ink-3);
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
 .pq-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .pq-chips > label.pq-chip {
   position: relative;
@@ -41,43 +41,45 @@
   align-items: center;
   min-height: var(--control);
   padding: 0 var(--control-pad);
-  border: 1px solid var(--line-strong, #d5d9df);
+  border: var(--trait-1) solid var(--line-strong, var(--couleur-d5d9df));
   border-radius: var(--pill);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--control-font);
-  line-height: 1.2;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  line-height: var(--interligne-1-2);
+  transition: background-color var(--duree-120ms) ease, border-color var(--duree-120ms) ease, color var(--duree-120ms) ease;
 }
-.pq-chip:hover > span {
-  border-color: var(--mikado);
+@media (hover: hover) and (pointer: fine) {
+  .pq-chip:hover > span {
+    border-color: var(--mikado);
+  }
 }
 .pq-chip > input:checked + span {
   border-color: var(--mikado);
   background: var(--mikado);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 .pq-chip > input:focus-visible + span {
-  outline: 2px solid var(--mikado);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--focus);
+  outline-offset: var(--espace-2);
 }
 .pq-profession > label.pq-other,
 .pq-question > label.pq-other {
-  margin: 12px 0 0;
+  margin: var(--espace-12) 0 0;
 }
 
 .pq-page > * {
-  max-width: 760px;
+  max-width: var(--taille-760);
 }
 .pq-page > .account-tabs {
-  margin: -12px 0 28px;
+  margin: var(--espace-moins-12) 0 var(--espace-28);
 }
 .pq-page > .pq-lead {
-  margin: 0 0 20px;
+  margin: 0 0 var(--espace-20);
 }
 .pq-form {
   display: grid;
-  gap: 28px;
+  gap: var(--espace-28);
 }
 .pq-form > label.pq-text {
   margin: 0;
@@ -86,7 +88,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: var(--espace-16);
 }
 @media (max-width: 600px) {
   .pq-actions > button.primary {
@@ -95,32 +97,26 @@
 }
 
 .pq-welcome-head {
-  margin: 8px 0 24px;
-}
-.pq-welcome-head > .pq-kicker {
-  margin: 0 0 6px;
-  color: var(--mikado);
-  font-size: 13px;
-  font-weight: 600;
+  margin: var(--espace-8) 0 var(--espace-24);
 }
 .pq-welcome-head > h1 {
-  margin: 0 0 10px;
+  margin: 0 0 var(--espace-10);
 }
 .pq-welcome-head > p:last-child {
   margin: 0;
   color: var(--ink-2);
-  max-width: 60ch;
+  max-width: var(--taille-60ch);
 }
 
 .pq-summary {
   display: grid;
-  gap: 14px;
+  gap: var(--espace-14);
   margin: 0;
 }
 .pq-summary > div {
   display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, var(--taille-220)) minmax(0, 1fr);
+  gap: var(--espace-16);
 }
 .pq-summary dt {
   color: var(--ink-3);
@@ -132,23 +128,169 @@
 @media (max-width: 600px) {
   .pq-summary > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: var(--espace-2);
   }
 }
 .pq-page > p.pq-lead {
-  max-width: 62ch;
+  max-width: var(--mesure);
   color: var(--ink-2);
 }
 .pq-page > .list-card {
-  padding: 28px;
+  padding: var(--espace-28);
 }
 @media (max-width: 600px) {
   .pq-page > .list-card {
-    padding: 20px 16px;
+    padding: var(--espace-20) var(--espace-16);
   }
 }
 .ref-form .pq-profession > legend {
   color: inherit;
   font-size: inherit;
   font-weight: inherit;
+}
+
+/* ------------------------------------------------------------------ */
+/* Lot D (audit du 15/12/2026) : Mon compte et Mon bureau.             */
+/* ------------------------------------------------------------------ */
+/* Titre de page seul, sans pastille ni nom de la personne. */
+.account-hero > h1 {
+  overflow-wrap: anywhere;
+}
+/* Onglets : les libellés gardent leur largeur, la rangée défile. */
+.account-tabs > a {
+  flex: none;
+}
+
+/* Onglets de Mon bureau : Identité, Paiement, Documents, Équipe. */
+.cabinet-tabs {
+  display: flex;
+  gap: var(--espace-4);
+  max-width: min(100%, var(--taille-760));
+  margin: 0 0 var(--espace-20);
+  overflow-x: auto;
+  border-bottom: var(--trait-1) solid var(--line);
+  scrollbar-width: none;
+}
+.cabinet-tabs > button {
+  flex: none;
+  min-height: var(--touch);
+  margin: 0 0 var(--espace-moins-1);
+  padding: 0 var(--espace-14);
+  border: 0;
+  border-bottom: var(--trait-2) solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  white-space: nowrap;
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cabinet-tabs > button:hover {
+    color: var(--ink);
+  }
+}
+.cabinet-tabs > button[aria-selected="true"] {
+  border-bottom-color: var(--mikado);
+  color: var(--ink);
+  font-weight: var(--graisse-600);
+}
+.cabinet-page .cabinet-form {
+  display: block;
+  padding: 0;
+  max-width: var(--taille-760);
+}
+.cabinet-page .cabinet-panel {
+  display: grid;
+  gap: var(--espace-16);
+  margin: 0;
+  padding: var(--espace-20);
+}
+.cabinet-page .cabinet-panel[hidden],
+.cabinet-page .cabinet-docs[hidden] {
+  display: none;
+}
+.cabinet-panel > h2 {
+  margin: 0;
+}
+.cabinet-panel > h2.cabinet-sub {
+  margin-top: var(--espace-8);
+  padding-top: var(--espace-20);
+  border-top: var(--trait-1) solid var(--line);
+}
+.cabinet-panel > .cabinet-panel-lead {
+  margin: 0;
+}
+.cabinet-docs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--taille-280)), 1fr));
+  gap: var(--espace-20);
+  align-items: start;
+  max-width: var(--taille-760);
+}
+.cabinet-docs > .list-card {
+  margin: 0;
+}
+#cabinet-equipe {
+  max-width: var(--taille-760);
+}
+
+/* Une seule façon d'enregistrer : la barre paraît au premier changement et
+   reste en bas de l'écran tant que le formulaire est visible. */
+.cabinet-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--plan-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-12);
+  margin: var(--espace-16) 0 0;
+  padding: var(--espace-12) var(--espace-16) max(var(--espace-12), env(safe-area-inset-bottom));
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.cabinet-savebar > span {
+  color: var(--ink-2);
+  font-size: var(--t-body);
+}
+@media (max-width: 700px) {
+  .cabinet-page .cabinet-panel {
+    padding: var(--espace-16);
+  }
+  .cabinet-savebar > button.primary {
+    flex: 1 1 100%;
+  }
+}
+
+/* Mon compte : langue en liste, alerte de marge enregistrée seule. */
+.account-lang-form > label,
+.account-margin-form > label {
+  display: grid;
+  gap: var(--espace-6);
+  max-width: var(--taille-280);
+}
+.account-margin-form input {
+  max-width: var(--taille-120);
+}
+.account-margin > p.muted {
+  margin: 0 0 var(--espace-12);
+}
+
+/* Équipe : les gestes passent à la ligne au lieu de sortir de la carte. */
+.office-team .office-actions {
+  flex-wrap: wrap;
+  align-items: end;
+  min-width: 0;
+}
+.office-team .office-transfer > label {
+  display: grid;
+  gap: var(--espace-4);
+  min-width: 0;
+}
+.office-team .office-transfer select {
+  max-width: 100%;
 }

@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyQuote, lineSchema, setDeliveryFee, type QuoteState } from "../app/domain/quote";
+import { emptyQuote, lineSchema, setDeliveryFee, type Line, type QuoteState } from "../app/domain/quote";
 import { lineMargin, marginWarning, projectMargin } from "../app/domain/margin";
 
-const sofa = (extra: Record<string, unknown> = {}) =>
+// 1 000 € HTVA au catalogue (1 210 € TVAC).
+const sofa = (extra: Partial<Line> = {}) =>
   lineSchema.parse({
     id: "a", name: "Canapé", qty: 1, price: 100000, discount: 0, vatRate: 21,
     sourcePrice: 121000, sourceIncludesTax: true, sourceVatRate: 21, ...extra,
@@ -52,6 +53,7 @@ test("marge du projet : ligne saisie à la main et prestation hors calcul, nomm�
   const manual = lineSchema.parse({ id: "m", name: "Table sur mesure", qty: 1, price: 50000, discount: 0, vatRate: 21, sourcePrice: null });
   const s = quote([sofa(), manual]);
   s.extras = [
+    // SAFETY: une ligne du devis à laquelle on ajoute selected est une extra.
     { ...lineSchema.parse({ id: "pose", name: "Pose", qty: 1, price: 30000, discount: 0, vatRate: 21 }), selected: true } as QuoteState["extras"][number],
   ];
   const m = projectMargin(s, 10);

@@ -12,7 +12,11 @@ export function TitreChamp({
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const e = ref.current;
-    if (!e) return;
+    // Outil pro : le navigateur ajuste lui-même la hauteur (field-sizing,
+    // sans-sauts.css), le titre arrive à sa taille dès l'affichage, sans
+    // grandir après le chargement et pousser la page. Sur un navigateur
+    // sans field-sizing, le script mesure.
+    if (!e || getComputedStyle(e).getPropertyValue("field-sizing") === "content") return;
     const fit = () => {
       e.style.height = "auto";
       const cs = getComputedStyle(e);

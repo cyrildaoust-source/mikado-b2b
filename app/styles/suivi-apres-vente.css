@@ -1,9 +1,9 @@
 .issues-panel {
   display: grid;
-  gap: 10px;
-  margin: 0 0 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
+  gap: var(--espace-10);
+  margin: 0 0 var(--espace-16);
+  padding: var(--espace-14) var(--espace-16);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -11,32 +11,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .issues-panel h2 {
   margin: 0;
-  font-size: 16px;
-}
-.issues-lead {
-  margin: 0;
-  max-width: 70ch;
+  font-size: var(--texte-16);
 }
 .issues-panel > button {
   justify-self: start;
 }
 .issues-list {
   display: grid;
-  gap: 10px;
+  gap: var(--espace-10);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .issues-item {
   display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--warn);
+  gap: var(--espace-6);
+  padding: var(--espace-12) var(--espace-14);
+  border: var(--trait-1) solid var(--line);
+  border-left: var(--trait-3) solid var(--warn);
   border-radius: var(--radius);
 }
 .issues-item.is-progress {
@@ -50,7 +46,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: var(--espace-4) var(--espace-12);
 }
 .issues-meta,
 .issues-text {
@@ -61,34 +57,35 @@
 }
 .issues-photo img {
   display: block;
-  max-width: min(260px, 100%);
-  max-height: 200px;
+  max-width: min(var(--taille-260), 100%);
+  max-height: var(--taille-200);
   border-radius: var(--radius);
   object-fit: cover;
 }
 .issues-response {
   margin: 0;
-  padding: 8px 12px;
+  padding: var(--espace-8) var(--espace-12);
   border-radius: var(--radius);
   background: var(--ground);
   white-space: pre-line;
 }
 .issues-response span {
   display: block;
-  font-size: 12px;
+  font-size: var(--texte-12);
   color: var(--ink-2);
 }
 .issues-update,
 .issues-form {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(220px, 2fr);
-  gap: 10px 12px;
+  grid-template-columns: minmax(var(--taille-180), 1fr) minmax(var(--taille-220), 2fr);
+  gap: var(--espace-10) var(--espace-12);
   align-items: end;
 }
 .issues-update label,
 .issues-form label {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
+  min-width: 0;
 }
 .issues-update button {
   justify-self: start;
@@ -97,47 +94,59 @@
 .issues-form-actions,
 .issues-update > .error,
 .issues-update > .success,
-.issues-form > .error {
+.issues-form > .error,
+.issues-form > p {
   grid-column: 1 / -1;
 }
 .issues-form-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--espace-8);
+}
+.issues-form > p {
+  margin: 0;
+}
+/* Constat 33 : à 300 px, les deux boutons débordaient ; ils s'empilent. */
+@media (max-width: 359px) {
+  .issues-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
 }
 @media (max-width: 720px) {
   .issues-update,
   .issues-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .loss-reasons {
   display: grid;
-  gap: 6px;
-  margin: 12px 0 0;
+  gap: var(--espace-6);
+  margin: var(--espace-12) 0 0;
   padding: 0;
   border: 0;
 }
 .loss-reasons legend {
-  margin-bottom: 4px;
-  font-weight: 500;
+  margin-bottom: var(--espace-4);
+  font-weight: var(--graisse-500);
 }
 .loss-reasons > p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--espace-6);
 }
 .loss-note {
   display: grid;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--espace-6);
+  margin-top: var(--espace-6);
 }
 .loss-notice {
-  margin: 6px 0 0;
+  margin: var(--espace-6) 0 0;
 }
 
 .notice.offer-drift {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
   justify-items: start;
   border-color: var(--warn);
   background: var(--warn-bg);

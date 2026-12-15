@@ -7,7 +7,8 @@ export const MAX_FILES_PER_NOTE = 20;
 
 export type FileKind = "photo" | "file";
 
-const TYPES: Record<string, string> = {
+/** Formats acceptés, par extension. Les photos sont ramenées en JPEG ou PNG. */
+const TYPES: ReadonlyMap<string, string> = new Map(Object.entries({
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   png: "image/png",
@@ -28,9 +29,10 @@ const TYPES: Record<string, string> = {
   dxf: "application/dxf",
   skp: "application/vnd.sketchup.skp",
   zip: "application/zip",
-};
+}));
 
-export const FILE_ACCEPT = Object.keys(TYPES)
+/** Valeur de l'attribut accept du sélecteur de documents. */
+export const FILE_ACCEPT = [...TYPES.keys()]
   .map((e) => `.${e}`)
   .join(",");
 
@@ -42,7 +44,7 @@ export function extension(name: string) {
 }
 
 export function acceptedType(name: string): string | null {
-  return TYPES[extension(name)] ?? null;
+  return TYPES.get(extension(name)) ?? null;
 }
 
 export function fileKind(mime: string): FileKind {
@@ -118,7 +120,7 @@ export function dayLabel(date: Date, now: Date) {
     weekday: "long",
     day: "numeric",
     month: "long",
-    ...(sameYear ? {} : { year: "numeric" }),
+    year: sameYear ? undefined : "numeric",
   }).format(date);
   return label.charAt(0).toUpperCase() + label.slice(1);
 }

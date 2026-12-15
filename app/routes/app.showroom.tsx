@@ -1,3 +1,6 @@
+// Visites au showroom masquées sur décision de Cyril du 11/12/2026 (trop peu
+// de pièces exposées) ; code gardé pour rouvrir : SHOWROOM_ENABLED, domain/showroom.ts.
+import { isOneOf } from "../domain/one-of";
 import { tidy } from "../domain/typography";
 import {
   Form,
@@ -13,7 +16,13 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import db from "../db.server";
-import { canCreateQuotes, context, ownerScope, ownerWhere } from "../services/context.server";
+import {
+  canCreateQuotes,
+  context,
+  isMikadoDesk,
+  ownerScope,
+  ownerWhere,
+} from "../services/context.server";
 import { pageTitle } from "../domain/brand";
 import { sized } from "../components/catalog/image";
 import {
@@ -28,7 +37,7 @@ import {
   VISIT_LABELS,
   visitNumber,
   type VisitItem,
-  type VisitStatus,
+  OPEN_VISIT_STATUSES,
 } from "../domain/showroom";
 import {
   cancelOwnVisit,
@@ -39,24 +48,26 @@ import {
 } from "../services/showroom.server";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
+import { BrandLink } from "../components/catalog/BrandLink";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Visite au showroom")) },
 ];
 
-const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
-  c.user?.role === "admin" && !canCreateQuotes(c);
-
 export async function loader({ request }: LoaderFunctionArgs) {
   if (!SHOWROOM_ENABLED) throw redirect("/app");
   const c = await context(request);
   if (!c.user) throw redirect("/app");
-  const admin = isAdmin(c);
+  const admin = isMikadoDesk(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   const u = new URL(request.url);
   const quoteId = Number(u.searchParams.get("devis"));
-  const [rows, quotes, chosen] = await Promise.all([
-    listVisits({ id: c.user.id, admin }),
+  // Passées et annulées : 25 par tranche, « Voir plus » (14/12/2026).
+  const done = voirPlus(u, "passees");
+  const [lists, quotes, chosen] = await Promise.all([
+    listVisits({ id: c.user.id, admin }, done.take),
     admin
       ? []
       : db.quote.findMany({
@@ -70,8 +81,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
       : null,
   ]);
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const { items: closed, ...closedPage } = done.cut(lists.closed);
+  const rows = [...lists.open, ...closed];
   return {
     admin,
+    closedPage,
     tomorrow,
     created: u.searchParams.get("demandee"),
     quotes,
@@ -122,7 +136,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return r.ok ? { ok: true } : data({ error: r.error }, { status: 409 });
   }
   if (intent === "move") {
-    if (!isAdmin(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
+    if (!isMikadoDesk(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
     const to = form.get("to");
     if (!isVisitStatus(to)) return data({ error: "État inconnu." }, { status: 400 });
     const r = await moveVisit(id, to, { time: form.get("time"), answer: form.get("answer") });
@@ -131,17 +145,17 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const OPEN: VisitStatus[] = ["requested", "confirmed"];
+const OPEN = OPEN_VISIT_STATUSES;
 
 export default function Showroom() {
   const { t, tx } = useT();
-  const { admin, tomorrow, created, quotes, chosen, visits } = useLoaderData<typeof loader>();
+  const { admin, tomorrow, created, quotes, chosen, visits, closedPage } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
   const [params] = useSearchParams();
   const submit = useSubmit();
-  const open = visits.filter((v) => OPEN.includes(v.status as VisitStatus));
-  const closed = visits.filter((v) => !OPEN.includes(v.status as VisitStatus));
+  const open = visits.filter((v) => isOneOf(OPEN, v.status));
+  const closed = visits.filter((v) => !isOneOf(OPEN, v.status));
   const toConfirm = visits.filter((v) => v.status === "requested").length;
   return (
     <main className="workspace samples-page showroom-page">
@@ -216,7 +230,7 @@ export default function Showroom() {
             </fieldset>
             <label>
               {t("Personnes")}
-              <input type="number" name="people" min={1} max={10} defaultValue={2} />
+              <input type="number" name="people" inputMode="numeric" min={1} max={10} defaultValue={2} />
             </label>
             <label className="showroom-note">
               {t("Message (facultatif)")}
@@ -253,6 +267,7 @@ export default function Showroom() {
               <Visit key={v.id} v={v} admin={admin} busy={busy} />
             ))}
           </div>
+          <VoirPlus page={{ ...closedPage, items: closed }} />
         </section>
       )}
       {admin && !visits.length && (
@@ -276,7 +291,7 @@ function Items({ items, empty }: { items: VisitItem[]; empty: string }) {
           {i.image ? <img src={sized(i.image, 120)} alt="" loading="lazy" /> : <span className="thumb" />}
           <span>
             <small className="muted">
-              {i.vendor}
+              <BrandLink vendor={i.vendor} />
               {i.room ? ` · ${i.room}` : ""}
             </small>
             <strong>{tidy(i.title)}</strong>
@@ -298,7 +313,7 @@ type Row = ReturnType<typeof useLoaderData<typeof loader>>["visits"][number];
 
 function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
   const { t, tx } = useT();
-  const status = v.status as VisitStatus;
+  const status = v.status;
   return (
     <article className="list-card samples-card" id={v.number}>
       <header className="samples-head">
@@ -312,7 +327,7 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
           </span>
         </div>
         <span className={`samples-status is-${status === "confirmed" ? "ready" : status}`}>
-          {VISIT_LABELS[status] ?? status}
+          {isVisitStatus(status) ? VISIT_LABELS[status] : status}
         </span>
       </header>
       {v.items.length > 0 && <Items items={v.items} empty="" />}

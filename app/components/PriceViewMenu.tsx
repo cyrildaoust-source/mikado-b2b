@@ -1,23 +1,61 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
-import type { PriceView, ProPricing } from "../domain/pro";
+import type { PriceView } from "../domain/pro";
 import { useT } from "../i18n/react";
 
-type AppData =
-  | {
-      pro?: ProPricing | null;
-      view?: PriceView;
-      canQuote?: boolean;
-    }
-  | undefined;
+type AppLoader = typeof import("../routes/app").loader;
 
-export function PriceViewMenu({ className = "" }: { className?: string }) {
+/**
+ * Prix affichés : HTVA, pro (statut de l'architecte) ou TVAC. Un réglage de
+ * l'appareil, sans effet sur les devis ni les PDF. Un menu déroulant posé là
+ * où les prix se lisent (catalogue, fiche, sélection, catalogue du devis) :
+ * il quitte le menu du compte, où il n'avait pas sa place (Cyril, 07/12/2026).
+ * Pas de formulaire : le menu se pose aussi à l'intérieur d'un formulaire
+ * (fiche produit), et un formulaire dans un autre n'est pas permis.
+ */
+export function PriceViewMenu({
+  className = "",
+  inQuote = false,
+}: {
+  className?: string;
+  /** Catalogue du devis : les lignes restent en prix public HTVA (constat 17). */
+  inQuote?: boolean;
+}) {
   const { t } = useT();
-  const data = useRouteLoaderData("routes/app") as AppData;
+  const data = useRouteLoaderData<AppLoader>("routes/app");
   const { pathname, search } = useLocation();
   const submit = useSubmit();
   const menu = useRef<HTMLDetailsElement>(null);
-  if (!data || !data.canQuote) return null;
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const trigger = menu.current;
+    const page = trigger?.closest("main");
+    const panel = trigger?.querySelector(".price-view-list");
+    if (!open || !panel || !page) return;
+    // Seules les commandes sous la liste perdent leur cible tactile.
+    const controls = page.querySelectorAll<HTMLElement>(
+      ".catalogue-filters > :not([inert]), .product-values > :not([inert])",
+    );
+    const cover = () => {
+      const box = panel.getBoundingClientRect();
+      for (const control of controls) {
+        const target = control.querySelector(':scope > input[type="checkbox"]') ?? control;
+        const rect = target.getBoundingClientRect();
+        // Une bande de 24 px suffit pour atteindre une cible (WCAG 2.5.8).
+        const visible = Math.max(box.left - rect.left, rect.right - box.right,
+          box.top - rect.top, rect.bottom - box.bottom);
+        control.inert = visible < 24 && rect.left < box.right && rect.right > box.left &&
+          rect.top < box.bottom && rect.bottom > box.top;
+      }
+    };
+    cover();
+    window.addEventListener("resize", cover);
+    return () => {
+      window.removeEventListener("resize", cover);
+      controls.forEach((element) => { element.inert = false; });
+    };
+  }, [open]);
+  if (!data?.canQuote) return null;
   const pro = data.pro ?? null;
   const view = data.view ?? "htva";
   const current = !pro && view === "pro" ? "htva" : view;
@@ -47,10 +85,21 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
   };
   return (
     <div className={`price-view ${className}`.trim()}>
-      <details ref={menu} className="action-menu price-view-menu">
+      <details
+        ref={menu}
+        className="action-menu price-view-menu"
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
         <summary>
-          <span className="price-view-kicker">{t("Prix affichés")}</span>
-          <span className="price-view-current">{chosen.label}</span>
+          <span className="price-view-label">{t("Prix affichés")}</span>
+          <span className="price-view-current">
+            <span>{chosen.label}</span>
+            {choices.map((c) => (
+              <span key={c.value} aria-hidden="true">
+                {c.label}
+              </span>
+            ))}
+          </span>
         </summary>
         <div className="price-view-list" role="group" aria-label={t("Prix affichés")}>
           {choices.map((c) => (
@@ -66,6 +115,9 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
           ))}
         </div>
       </details>
+      {inQuote && (
+        <small className="price-view-note" aria-hidden={current === "htva"}>{t("Le devis reste en prix public HTVA.")}</small>
+      )}
     </div>
   );
 }

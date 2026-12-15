@@ -1,3 +1,5 @@
+import { decodeEntities } from "./html-text";
+
 /*
  * Tissus Rubelli (rubelli.com) : la liste « textiles » donne les fiches, et
  * chaque fiche montre ses coloris en vignettes cdn.rubelli.com dont le dossier
@@ -10,15 +12,7 @@ export const RUBELLI_IMAGE = /^https:\/\/cdn\.rubelli\.com\/A\d{2,6}_\d{3}\/\d{2
 
 export type RubelliColour = { collection: string; colour: string; image: string };
 
-const decode = (s: string) =>
-  s
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-    .replace(/&amp;/g, "&")
-    .replace(/&#39;|&apos;|&#x27;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ")
-    .trim();
+const decode = decodeEntities;
 
 export function rubelliListing(html: string): string[] {
   const out = new Set<string>();

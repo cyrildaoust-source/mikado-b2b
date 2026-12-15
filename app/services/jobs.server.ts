@@ -1,5 +1,7 @@
+import { z } from "zod";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
+import { keysOf } from "../domain/one-of";
 import { mikadoAlertEmail, sendMail } from "./mail.server";
 
 export const JOBS = {
@@ -12,15 +14,18 @@ export type JobName = keyof typeof JOBS;
 
 export const JOB_LATE_MS = 26 * 3600_000;
 
+/** Durée d'une tâche réussie, et le nombre qu'elle rend quand c'en est un. */
+type JobDetail = { ms: number; count?: number };
+const countSchema = z.number();
+
 export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
   const started = Date.now();
   try {
     const result = await fn();
-    await audit({
-      kind: "job.ok",
-      ref: name,
-      detail: { ms: Date.now() - started, ...(typeof result === "number" ? { count: result } : {}) },
-    });
+    const detail: JobDetail = { ms: Date.now() - started };
+    const count = countSchema.safeParse(result);
+    if (count.success) detail.count = count.data;
+    await audit({ kind: "job.ok", ref: name, detail });
     return { ok: true as const, result };
   } catch (e) {
     const error = e instanceof Error ? e.name : "Erreur";
@@ -37,7 +42,7 @@ export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
 
 export async function jobsHealth(now = new Date()) {
   const rows = await Promise.all(
-    (Object.keys(JOBS) as JobName[]).map(async (name) => {
+    keysOf(JOBS).map(async (name) => {
       const [ok, failed] = await Promise.all(
         ["job.ok", "job.failed"].map((kind) =>
           db.auditLog.findFirst({ where: { kind, ref: name }, orderBy: { at: "desc" }, select: { at: true } }),

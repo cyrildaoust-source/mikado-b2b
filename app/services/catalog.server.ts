@@ -1,8 +1,9 @@
 import { rankBySearch } from "../domain/search-rank";
 import { createHash } from "node:crypto";
 import { DEMO_REEL } from "./demo-catalogue-reel";
-import { dashed } from "../domain/quote";
+import { dashed, cents } from "../domain/quote";
 import { memo } from "./memo.server";
+import { z } from "zod";
 import { cached } from "./read-cache.server";
 import {
   CATEGORY_NAMES,
@@ -17,14 +18,16 @@ import {
   type Universe,
 } from "../domain/categories";
 import db from "../db.server";
-import { cents } from "../domain/quote";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
 import { productSpecs, type RawMetafield, type SpecGroup } from "../domain/specs";
 import { splitPriceCategories, type PriceCategories } from "../domain/price-categories";
 import { productModels3d, type Models3d } from "../domain/models3d";
 import { brandLibraries, type BrandRow } from "../domain/brand-page";
 import { leadTimeLabel } from "../domain/lead-time";
+import { sourcedBrands } from "./lead-times.server";
 import { isSparePart, shelfOf, shelfQuery, type Shelf } from "../domain/spare-parts";
+import { KeyedError } from "../lib/keyed-error";
+import { jeton } from "../design/jetons";
 
 export type BrandRule = BrandRow;
 export type CatalogCard = {
@@ -72,7 +75,7 @@ export type CatalogProduct = CatalogCard & {
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
 
 export function visibilityQuery(rules: BrandRule[], status = "status") {
-  const hidden = rules.filter((r) => !r.visible).map((r) => r.vendor);
+  const hidden = rules.flatMap((r) => (r.visible ? [] : [r.vendor]));
   return `((${[`(${status}:active OR ${status}:draft)`, ...hidden.map((v) => `-vendor:${quoted(v)}`)].join(" AND ")}))`;
 }
 
@@ -181,7 +184,8 @@ export type RawCard = {
   leadTime?: { value: string } | null;
 };
 
-export function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
+/** `sourced` : marques dont le délai de la fiche s'affiche « Délai marque » (lead-times.server). */
+export function card(p: RawCard, taxesIncluded: boolean, sourced: ReadonlySet<string>): CatalogCard {
   return {
     id: p.id,
     numericId: p.id.split("/").pop() || "",
@@ -194,9 +198,9 @@ export function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
     minPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.minVariantPrice.amount, taxesIncluded) : NaN,
     maxPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.maxVariantPrice.amount, taxesIncluded) : NaN,
     variants: p.variantsCount?.count ?? 1,
-    leadTime: leadTimeLabel(p.leadTime?.value, p.vendor),
+    leadTime: leadTimeLabel(p.leadTime?.value, p.vendor, sourced),
     sparePart: isSparePart(p),
-    stock: typeof p.totalInventory === "number" ? p.totalInventory : null,
+    stock: p.totalInventory ?? null,
   };
 }
 
@@ -215,10 +219,14 @@ export function stockedFirst<V extends { inventoryQuantity?: number | null }>(va
   return i > 0 ? [variants[i], ...variants.slice(0, i), ...variants.slice(i + 1)] : variants;
 }
 
+export type SearchedVariant<V> = { variant: V; exact: boolean };
+
+/** Variante dont la référence est exactement celle cherchée : la carte la
+ * présélectionne (audit du 07/12/2026). Sinon la première. */
 export function searchedVariant<V extends { sku?: string | null }>(
   variants: V[],
   q?: string,
-): { variant: V; exact: boolean } {
+): SearchedVariant<V> {
   const ref = (q || "").trim().toLowerCase();
   const hit = ref
     ? variants.find((v) => (v.sku || "").trim().toLowerCase() === ref)
@@ -234,7 +242,7 @@ export async function listCatalog(
   if (!admin) return demoList(filters, rules);
   const pieces = shelfOf(filters.rayon) === "pieces";
   filters = await withUniverse(admin, await withCategoryTypes(admin, filters));
-  const info = await shopInfo(admin);
+  const [info, sourced] = await Promise.all([shopInfo(admin), sourcedBrands()]);
   const query = (f: typeof filters) => gql<{
     products: {
       nodes: RawListed[];
@@ -288,7 +296,7 @@ export async function listCatalog(
         const stocked = filters.enStock
           ? nodes.filter((v) => (v.inventoryQuantity ?? 0) > 0).length
           : 0;
-        return listedCard(card(p, info.taxesIncluded), variant, exact || stocked === 1);
+        return listedCard(card(p, info.taxesIncluded, sourced), variant, exact || stocked === 1);
       }),
     next: data.products.pageInfo.hasNextPage
       ? data.products.pageInfo.endCursor
@@ -363,7 +371,7 @@ export async function catalogFacets(admin: Admin | null) {
       keywords: categoryKeywords(demoProducts.map((p) => p.productType)),
     };
   const [data, types] = await Promise.all([shopVendors(admin), allProductTypes(admin)]);
-  const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
+  const hidden = new Set(rules.flatMap((r) => (r.visible ? [] : [r.vendor])));
   return {
     vendors: data.productVendors.nodes.filter((v) => v && !hidden.has(v)),
     types: await presentCategories(admin, types),
@@ -383,13 +391,13 @@ function shopVendors(admin: Admin) {
 export async function visibleVendors(admin: Admin | null): Promise<string[]> {
   if (!admin) return (await catalogFacets(admin)).vendors;
   const [rules, data] = await Promise.all([brandRules(), shopVendors(admin)]);
-  const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
+  const hidden = new Set(rules.flatMap((r) => (r.visible ? [] : [r.vendor])));
   return data.productVendors.nodes.filter((v) => v && !hidden.has(v));
 }
 
 async function presentCategories(admin: Admin, types: string[]) {
   const names = new Set(
-    categoryCounts(types.filter((t) => !isVagueType(t)).map((type) => ({ type, count: 0 }))).map(
+    categoryCounts(types.flatMap((type) => (isVagueType(type) ? [] : [{ type, count: 0 }]))).map(
       (c) => c.type,
     ),
   );
@@ -546,11 +554,6 @@ export async function brandFamilies(
   }
   return ordered();
 }
-function sortedCounts(counts: Map<string, number>) {
-  return [...counts]
-    .map(([type, count]) => ({ type, count }))
-    .sort((a, b) => a.type.localeCompare(b.type, "fr"));
-}
 
 export async function allVendors(admin: Admin | null) {
   if (!admin) return [...new Set(demoProducts.map((p) => p.vendor))].sort(byName);
@@ -648,10 +651,11 @@ export async function getCatalogProduct(
   if (!productVariants.length) throw new CatalogDataError(numericId);
   const prices = productVariants.map((v) => v.price);
   let base: CatalogCard;
+  const sourced = await sourcedBrands();
   try {
-    base = card(p, info.taxesIncluded);
+    base = card(p, info.taxesIncluded, sourced);
   } catch {
-    base = card({ ...p, priceRangeV2: null }, info.taxesIncluded);
+    base = card({ ...p, priceRangeV2: null }, info.taxesIncluded, sourced);
   }
   return {
     ...base,
@@ -682,7 +686,8 @@ function specsAndCategories(fields: RawMetafield[]) {
   return { specs: productSpecs(kept), priceCategories };
 }
 
-export class CatalogDataError extends Error {
+/** Fiche dont aucune variante n'est lisible : erreur fournisseur explicite. */
+export class CatalogDataError extends KeyedError {
   constructor(readonly numericId: string) {
     super("Les données de cette fiche sont incomplètes dans Shopify.");
     this.name = "CatalogDataError";
@@ -692,15 +697,17 @@ export class CatalogDataError extends Error {
 const swatch = (color: string, label: string) =>
   "data:image/svg+xml;charset=utf-8," +
   encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><rect width="800" height="800" fill="${color}"/><text x="400" y="420" font-family="Inter,Arial" font-size="44" fill="#fff" text-anchor="middle">${label}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${jeton("--taille-800")}" height="${jeton("--taille-800")}" viewBox="0 0 800 800"><rect width="800" height="800" fill="${color}"/><text x="400" y="420" font-family="Inter,Arial" font-size="44" fill="${jeton("--couleur-ffffff")}" text-anchor="middle">${label}</text></svg>`,
   );
 
 
 const DEMO_LEAD = ["3-4 semaines", "7-10 jours ouvrés", null];
-const DEMO_STOCK: Record<number, number> = {
-  101: 4, 103: 1, 107: 12, 108: 2, 110: 6,
-  204: 1, 206: 3, 211: 8, 214: 6, 226: 2, 234: 1,
-};
+/** Stocks fictifs : quelques fiches au magasin, comme dans la boutique. */
+const DEMO_STOCK: ReadonlyMap<number, number> = new Map([
+  [101, 4], [103, 1], [107, 12], [108, 2], [110, 6],
+  // Catalogue réaliste (APP_DEMO_CATALOGUE=reel).
+  [204, 1], [206, 3], [211, 8], [214, 6], [226, 2], [234, 1],
+]);
 const DEMO_SOURCED = new Set(["Maison Exemple", "Lumière Douce", "Objets Calmes"]);
 
 function demo(
@@ -736,13 +743,13 @@ function demo(
     variants: productVariants.length,
     leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
     sparePart: isSparePart({ title, vendor, productType, tags }),
-    stock: DEMO_STOCK[n] ?? 0,
+    stock: DEMO_STOCK.get(n) ?? 0,
     description: `${title} de ${vendor}. Fiche fictive pour la démonstration : dimensions, matières et finitions viennent de Shopify en réel.`,
     ...specsAndCategories(demoSpecs(n)),
     models3d: productModels3d(demoSpecs(n), vendor),
     images: [
       { url: swatch(color, title), alt: title },
-      { url: swatch("#8a8577", "Détail"), alt: `${title}, détail` },
+      { url: swatch(jeton("--couleur-8a8577"), "Détail"), alt: `${title}, détail` },
     ],
     options: [{ name: "Finition", values: variants.map(([t]) => t) }],
     productVariants,
@@ -793,7 +800,7 @@ function demoSpecs(n: number): RawMetafield[] {
   ];
 }
 
-const DEMO_COLORS = ["#6b5b4b", "#4b5b6b", "#b08a3e", "#2f2f2f", "#7d6e5a", "#5a6e7d", "#9aa39a", "#3e4a3e"];
+const DEMO_COLORS = [jeton("--couleur-6b5b4b"), jeton("--couleur-4b5b6b"), jeton("--couleur-b08a3e"), jeton("--couleur-2f2f2f"), jeton("--couleur-7d6e5a"), jeton("--couleur-5a6e7d"), jeton("--couleur-9aa39a"), jeton("--couleur-3e4a3e")];
 
 const realDemo = (): CatalogProduct[] =>
   DEMO_REEL.map(([n, title, vendor, type, variants]) =>
@@ -801,18 +808,19 @@ const realDemo = (): CatalogProduct[] =>
   );
 
 export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE === "reel" ? realDemo() : [
-  demo(101, "Chaise Noma", "Maison Exemple", "Chaises", "ACTIVE", "#6b5b4b", [["Chêne naturel", 24000], ["Noyer", 27500]]),
-  demo(102, "Table Épure", "Maison Exemple", "Tables", "ACTIVE", "#4b5b6b", [["Ø 80 cm", 89000], ["Ø 120 cm", 129000]]),
-  demo(103, "Suspension Halo", "Lumière Douce", "Luminaires", "ACTIVE", "#b08a3e", [["Laiton", 42000]]),
-  demo(104, "Lampadaire Arc", "Lumière Douce", "Luminaires", "ACTIVE", "#2f2f2f", [["Noir mat", 61000], ["Blanc", 61000]]),
-  demo(105, "Fauteuil Dune", "Atelier Nord", "Fauteuils", "DRAFT", "#7d6e5a", [["Bouclé écru", 185000], ["Cuir cognac", 239000]]),
-  demo(106, "Canapé Basse", "Atelier Nord", "Canapés", "DRAFT", "#5a6e7d", [["3 places", 420000]]),
-  demo(107, "Vase Galet", "Objets Calmes", "Décoration", "ACTIVE", "#9aa39a", [["Grès", 6500]]),
-  demo(108, "Étagère Ligne", "Maison Exemple", "Rangement", "ACTIVE", "#3e4a3e", [["Frêne", 74000]]),
-  demo(109, "Élément de canapé Modulo 119 × 97 cm", "Atelier Nord", "Canapés", "ACTIVE", "#8a7f70", [["Moss 0014", 312000], ...[1, 2, 3, 4, 5, 6].map((c): [string, number] => [`Tissu catégorie ${c}`, 290000 + c * 11000])]),
-  demo(110, "Patins de chaise Noma (Lot de 4)", "Maison Exemple", "Patin de meuble", "ACTIVE", "#a89f91", [["Feutre", 1800], ["Plastique", 1200]], ["piece-de-rechange"]),
-  demo(111, "Pièce de rechange Abat-jour verre pour Suspension Halo", "Lumière Douce", "Pièce de rechange", "ACTIVE", "#c9b27a", [["Opale", 9500]], ["piece-de-rechange"]),
-  demo(112, "Visserie de table Épure", "Maison Exemple", "Vis de table", "DRAFT", "#55606b", [["Inox", 2400]], ["piece-de-rechange"]),
+  demo(101, "Chaise Noma", "Maison Exemple", "Chaises", "ACTIVE", jeton("--couleur-6b5b4b"), [["Chêne naturel", 24000], ["Noyer", 27500]]),
+  demo(102, "Table Épure", "Maison Exemple", "Tables", "ACTIVE", jeton("--couleur-4b5b6b"), [["Ø 80 cm", 89000], ["Ø 120 cm", 129000]]),
+  demo(103, "Suspension Halo", "Lumière Douce", "Luminaires", "ACTIVE", jeton("--couleur-b08a3e"), [["Laiton", 42000]]),
+  demo(104, "Lampadaire Arc", "Lumière Douce", "Luminaires", "ACTIVE", jeton("--couleur-2f2f2f"), [["Noir mat", 61000], ["Blanc", 61000]]),
+  demo(105, "Fauteuil Dune", "Atelier Nord", "Fauteuils", "DRAFT", jeton("--couleur-7d6e5a"), [["Bouclé écru", 185000], ["Cuir cognac", 239000]]),
+  demo(106, "Canapé Basse", "Atelier Nord", "Canapés", "DRAFT", jeton("--couleur-5a6e7d"), [["3 places", 420000]]),
+  demo(107, "Vase Galet", "Objets Calmes", "Décoration", "ACTIVE", jeton("--couleur-9aa39a"), [["Grès", 6500]]),
+  demo(108, "Étagère Ligne", "Maison Exemple", "Rangement", "ACTIVE", jeton("--couleur-3e4a3e"), [["Frêne", 74000]]),
+  demo(109, "Élément de canapé Modulo 119 × 97 cm", "Atelier Nord", "Canapés", "ACTIVE", jeton("--couleur-8a7f70"), [["Moss 0014", 312000], ...[1, 2, 3, 4, 5, 6].map((c): [string, number] => [`Tissu catégorie ${c}`, 290000 + c * 11000])]),
+  // Pièces détachées : rangées dans le catalogue à part.
+  demo(110, "Patins de chaise Noma (Lot de 4)", "Maison Exemple", "Patin de meuble", "ACTIVE", jeton("--couleur-a89f91"), [["Feutre", 1800], ["Plastique", 1200]], ["piece-de-rechange"]),
+  demo(111, "Pièce de rechange Abat-jour verre pour Suspension Halo", "Lumière Douce", "Pièce de rechange", "ACTIVE", jeton("--couleur-c9b27a"), [["Opale", 9500]], ["piece-de-rechange"]),
+  demo(112, "Visserie de table Épure", "Maison Exemple", "Vis de table", "DRAFT", jeton("--couleur-55606b"), [["Inox", 2400]], ["piece-de-rechange"]),
 ];
 
 function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
@@ -849,11 +857,19 @@ function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule
     end = start + CATALOG_PAGE;
   return {
     items: all.slice(start, end),
+    // SAFETY: le curseur suivant est une chaîne, ou null en fin de liste.
     next: end < all.length ? String(end) : (null as string | null),
   };
 }
 
 export type BrandCover = { image: string; imageAlt: string; count: number };
+const brandCoversSchema = z.record(
+  z.string(),
+  z.object({ image: z.string(), imageAlt: z.string(), count: z.number() }),
+) satisfies z.ZodType<Record<string, BrandCover>>;
+
+/** Liste des marques gardée en base par `cached`. */
+export const vendorListSchema = z.array(z.string());
 
 export async function brandCovers(
   admin: Admin | null,
@@ -888,18 +904,20 @@ export async function brandCovers(
     string,
     { nodes: { title: string; featuredMedia: RawCard["featuredMedia"] }[] } | { count: number }
   >;
-  return cached(key, 3600000, async () => {
+  return cached(key, 3600000, brandCoversSchema, async () => {
     const out: Record<string, BrandCover> = {};
     const results = await Promise.all(chunks.map((c) => gql<Res>(admin, c.query)));
     chunks.forEach(({ vendors: chunk }, k) => {
       const data = results[k];
       chunk.forEach((v, j) => {
+        // SAFETY: alias p<j> de la requête GraphQL construite juste au-dessus.
         const first = (data[`p${j}`] as { nodes?: { title: string; featuredMedia: RawCard["featuredMedia"] }[] })
           ?.nodes?.[0];
         const image = first?.featuredMedia?.preview?.image;
         out[v] = {
           image: image?.url || "",
           imageAlt: image?.altText || first?.title || v,
+          // SAFETY: alias c<j> de la requête GraphQL construite juste au-dessus.
           count: (data[`c${j}`] as { count?: number })?.count ?? 0,
         };
       });

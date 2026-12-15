@@ -1,6 +1,6 @@
 import { ownerWhere, type OwnerScope } from "./context.server";
-import { createCookie } from "react-router";
 import db from "../db.server";
+import { NO_QUOTE, QUOTE_PARAM } from "../domain/add-target";
 import {
   readState,
   extraKind,
@@ -9,34 +9,29 @@ import {
   upgradeQuote,
 } from "../domain/quote";
 
-const cookie = createCookie("mikado_devis", {
-  httpOnly: true,
-  sameSite: "lax",
-  path: "/",
-  secure: process.env.NODE_ENV === "production",
-  maxAge: 60 * 60 * 24 * 30,
-});
+// Devis cible du catalogue et de la fiche (audit architecte, constat 10,
+// 15/12/2026) : lu dans l'adresse (?devis=…), plus dans un cookie. Deux
+// onglets ouverts sur deux devis ne se mélangent plus.
 
-const CLOSED = "ferme";
-
-export async function rememberQuote(id: number | null) {
-  return cookie.serialize(id ?? CLOSED);
-}
-
-export async function currentQuoteId(request: Request) {
-  const value = await cookie.parse(request.headers.get("Cookie"));
+export function quoteParam(request: Request): number | typeof NO_QUOTE | null {
+  const value = new URL(request.url).searchParams.get(QUOTE_PARAM);
+  if (value === NO_QUOTE) return NO_QUOTE;
   const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
+  return value && Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+/**
+ * Devis cible : celui de l'adresse, sinon le brouillon modifié en dernier.
+ * Le bouton + et le glisser-déposer restent ainsi toujours disponibles.
+ */
 export async function currentQuotePanel(
   request: Request,
   shop: string,
   owner: OwnerScope,
 ) {
-  const value = await cookie.parse(request.headers.get("Cookie"));
-  if (value === CLOSED) return null;
-  const panel = await quotePanel(shop, await currentQuoteId(request), owner);
+  const wanted = quoteParam(request);
+  if (wanted === NO_QUOTE) return null;
+  const panel = await quotePanel(shop, wanted, owner);
   if (panel) return panel;
   const recent = await db.quote.findFirst({
     where: {

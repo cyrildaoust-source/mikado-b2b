@@ -52,8 +52,8 @@ export function AddressFields({
                 countryCode: a.countryCode || latest.current.countryCode,
               })
             }
+            placeholder={t("Exemple : Avenue Brugmann 12")}
           />
-          <span className="champ-aide">{t("Exemple : Avenue Brugmann 12")}</span>
         </label>
         <label className="postal-box">
           {t("Boîte, étage")}

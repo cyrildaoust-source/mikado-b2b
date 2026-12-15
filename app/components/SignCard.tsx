@@ -1,85 +1,33 @@
 import type { ReactNode } from "react";
 import { useT } from "../i18n/react";
 
+/**
+ * Proposition signée : titre, référence, où en est la commande, puis la
+ * prochaine étape. Audit du 15/12/2026 (constat 8) : plus de fausse vignette
+ * ni d'avancement « 1 sur 2 », qui redisaient ce que la page montre.
+ */
 export function SignCard({
   title,
   subtitle,
-  from,
-  signer,
-  clientSigned,
   sellerSigned,
-  fresh = false,
   children,
 }: {
   title: string;
   subtitle: string;
-  from: string;
-  signer?: string | null;
-  clientSigned: boolean;
   sellerSigned: boolean;
-  fresh?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useT();
-  const done = Number(clientSigned) + Number(sellerSigned);
-  const initials =
-    from
-      .split(/[\s&,-]+/)
-      .filter((w) => /^[A-Za-zÀ-ÿ]/.test(w))
-      .slice(0, 2)
-      .map((w) => w[0]!.toUpperCase())
-      .join("") || "M";
   return (
-    <div
-      className={`sign-card${clientSigned ? " is-signed" : ""}${fresh ? " is-fresh" : ""}`}
-    >
-      <div className="sign-doc" aria-hidden="true">
-        <span className="sign-doc-title">{t("Proposition")}</span>
-        <span className="sign-doc-line" />
-        <span className="sign-doc-line" />
-        <span className="sign-doc-line is-short" />
-        <span className="sign-doc-line" />
-        <span className="sign-doc-sign">
-          {clientSigned && signer ? (
-            <svg viewBox="0 0 160 40" className="sign-doc-ink">
-              <text
-                x="4"
-                y="29"
-                {...(signer.length > 18 ? { textLength: 152, lengthAdjust: "spacingAndGlyphs" } : {})}
-              >
-                {signer}
-              </text>
-            </svg>
-          ) : (
-            <span className="sign-doc-cross">×</span>
-          )}
-        </span>
-      </div>
-      <div className="sign-info">
-        <div className="sign-people">
-          <span className={`sign-avatar is-you${clientSigned ? " is-done" : ""}`}>
-            {t("Vous")}
-          </span>
-          <span className={`sign-avatar${sellerSigned ? " is-done" : ""}`} title={from}>
-            {initials}
-          </span>
-        </div>
-        <strong className="sign-title">{title}</strong>
-        <span className="sign-sub">{subtitle}</span>
-        <div className="sign-progress" aria-label={t("{n} signature(s) sur 2", { n: done })}>
-          <span className={`sign-bar${clientSigned ? " is-done" : " is-next"}`} />
-          <span className={`sign-bar${sellerSigned ? " is-done" : clientSigned ? " is-next" : ""}`} />
-          <small>{t("{n} sur 2", { n: done })}</small>
-        </div>
-        <p className="sign-who">
-          {!clientSigned
-            ? t("Votre signature, puis celle de {from}.", { from })
-            : !sellerSigned
-              ? t("Signé par vous. {from} doit contresigner ; un e-mail suivra.", { from })
-              : t("Signé par vous et par {from}. La commande est confirmée.", { from })}
-        </p>
-        {children && <div className="sign-action">{children}</div>}
-      </div>
+    <div className="sign-card">
+      <strong className="sign-title">{title}</strong>
+      <span className="sign-sub">{subtitle}</span>
+      <p className="sign-who">
+        {sellerSigned
+          ? t("Signé par vous et par votre architecte. La commande est confirmée.")
+          : t("Signé par vous. Votre architecte contresigne ensuite ; vous recevrez un e-mail.")}
+      </p>
+      {children && <div className="sign-action">{children}</div>}
     </div>
   );
 }

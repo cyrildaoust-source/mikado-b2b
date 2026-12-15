@@ -1,20 +1,46 @@
-import type { SpecGroup } from "../../domain/specs";
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import type { Spec, SpecGroup } from "../../domain/specs";
+import {
+  COLLECTION_KEYS,
+  DESIGNER_KEYS,
+  collectionHref,
+  designerHref,
+} from "../../domain/relations";
 import { useT } from "../../i18n/react";
 
-export function SpecsBlock({ groups }: { groups: SpecGroup[] }) {
+/**
+ * Détails d'une fiche en volets (Cyril, 14/12/2026 : « la description doit
+ * être dans des dropdowns, organisée : un pour les dimensions, un pour une
+ * petite histoire du produit, un autre truc »). Ordre des pages produit des
+ * marques (Nike, Gentle Monster…) : un volet par sujet, un filet entre eux,
+ * le titre à gauche et le chevron à droite. Les dimensions sont ouvertes :
+ * c'est ce que l'architecte vient chercher. La photo reste à côté pendant
+ * qu'on les lit (colonne collante, fiche.css).
+ */
+export function ProductDetails({
+  groups,
+  description,
+  vendor,
+}: {
+  groups: SpecGroup[];
+  description: string;
+  vendor: string;
+}) {
   const { t } = useT();
   const dims = groups.find((g) => /^dimension/i.test(g.title));
   const docs = groups.find(
     (g) => g.specs.length > 0 && g.specs.every((s) => s.url),
   );
-  const rest = groups.filter((g) => g !== dims && g !== docs);
+  const about = groups.find((g) => g.title === "Informations");
+  const rest = groups.filter((g) => g !== dims && g !== docs && g !== about);
+  const paragraphs = description.split(/\n+/).filter((p) => p.trim());
+  if (!dims && !docs && !about && !rest.length && !paragraphs.length) return null;
   return (
-    <section className="product-specs" aria-label={t("Caractéristiques")}>
-      <h2>{t("Caractéristiques")}</h2>
+    <div className="fiche-volets">
       {dims && (
-        <div className="spec-dims">
-          <h3>{dims.title}</h3>
-          <dl>
+        <Volet title={t("Dimensions")} open>
+          <dl className="fiche-dims">
             {dims.specs.map((s) => (
               <div key={`${s.label}-${s.value}`}>
                 <dt>{s.label}</dt>
@@ -22,37 +48,26 @@ export function SpecsBlock({ groups }: { groups: SpecGroup[] }) {
               </div>
             ))}
           </dl>
-        </div>
+        </Volet>
       )}
-      {rest.length > 0 && (
-        <div className="spec-cards">
-          {rest.map((g) => (
-            <div key={g.title} className="spec-group">
-              <h3>{g.title}</h3>
-              <dl>
-                {g.specs.map((s) => (
-                  <div key={`${s.label}-${s.value}`}>
-                    <dt>{s.label}</dt>
-                    <dd>
-                      {s.url ? (
-                        <a href={s.url} target="_blank" rel="noreferrer noopener">
-                          {s.value}
-                        </a>
-                      ) : (
-                        s.value
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
+      {rest.map((g) => (
+        <Volet key={g.title} title={g.title}>
+          <SpecList specs={g.specs} vendor={vendor} />
+        </Volet>
+      ))}
+      {(paragraphs.length > 0 || about) && (
+        <Volet title={t("À propos du produit")}>
+          {paragraphs.map((para, i) => (
+            <p key={i} className="fiche-texte">
+              {para}
+            </p>
           ))}
-        </div>
+          {about && <SpecList specs={about.specs} vendor={vendor} />}
+        </Volet>
       )}
       {docs && (
-        <div className="spec-docs">
-          <h3>{docs.title}</h3>
-          <div>
+        <Volet title={docs.title}>
+          <div className="fiche-docs">
             {docs.specs.map((s) => (
               <a
                 key={`${s.label}-${s.url}`}
@@ -66,8 +81,67 @@ export function SpecsBlock({ groups }: { groups: SpecGroup[] }) {
               </a>
             ))}
           </div>
-        </div>
+        </Volet>
       )}
-    </section>
+    </div>
   );
+}
+
+function Volet({
+  title,
+  open,
+  children,
+}: {
+  title: string;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className="fiche-volet" open={open}>
+      <summary>
+        <span>{title}</span>
+        <svg className="fiche-volet-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </summary>
+      <div className="fiche-volet-corps">{children}</div>
+    </details>
+  );
+}
+
+/** Une liste libellé / valeur ; un designer ou une collection mène à sa page. */
+function SpecList({ specs, vendor }: { specs: Spec[]; vendor: string }) {
+  return (
+    <dl className="fiche-liste">
+      {specs.map((s) => (
+        <div key={`${s.label}-${s.value}`}>
+          <dt>{s.label}</dt>
+          <dd>
+            <SpecValue spec={s} vendor={vendor} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function SpecValue({ spec, vendor }: { spec: Spec; vendor: string }) {
+  if (spec.url)
+    return (
+      <a href={spec.url} target="_blank" rel="noreferrer noopener">
+        {spec.value}
+      </a>
+    );
+  if (spec.key && DESIGNER_KEYS.includes(spec.key))
+    return <Link to={designerHref(spec.value)}>{spec.value}</Link>;
+  if (spec.key && COLLECTION_KEYS.includes(spec.key))
+    return <Link to={collectionHref(vendor, spec.value)}>{spec.value}</Link>;
+  return <>{spec.value}</>;
+}
+
+/** Designer d'une fiche, lu dans ses caractéristiques (métachamp custom.designer). */
+export function designerOf(groups: SpecGroup[]): string {
+  for (const g of groups)
+    for (const s of g.specs) if (s.key && DESIGNER_KEYS.includes(s.key)) return s.value;
+  return "";
 }

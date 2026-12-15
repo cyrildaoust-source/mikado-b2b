@@ -61,6 +61,7 @@ export function DateField({
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
+      // SAFETY: un mousedown du document a toujours un Node pour cible.
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
@@ -101,7 +102,7 @@ export function DateField({
         <span id={`${id}-value`}>
           {selected ? formatLongDay(selected) : t("Choisir une date")}
         </span>
-        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+        <svg className="icone-16" aria-hidden="true" viewBox="0 0 16 16">
           <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" />
           <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" />
         </svg>

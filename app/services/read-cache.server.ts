@@ -1,7 +1,21 @@
+import type { z } from "zod";
 import db from "../db.server";
 import { memo } from "./memo.server";
 
-export function cached<T>(key: string, freshMs: number, load: () => Promise<T>): Promise<T> {
+/**
+ * Lecture gardée en base (13/12/2026, Cyril : la page Échantillons « met 45 ans
+ * à s'afficher »). Le cache en mémoire meurt avec chaque instance serveur ;
+ * celui-ci vaut pour toutes. Une valeur périmée est servie tout de suite et
+ * relue en arrière-plan ; seule une clé jamais lue attend Shopify. Une erreur
+ * de la base retombe sur la lecture directe. Une valeur gardée qui ne suit
+ * plus `schema` est relue comme une valeur illisible.
+ */
+export function cached<T>(
+  key: string,
+  freshMs: number,
+  schema: z.ZodType<T>,
+  load: () => Promise<T>,
+): Promise<T> {
   return memo(`db:${key}`, Math.min(freshMs, 600000), async () => {
     const t = Date.now();
     const row = await db.readCache.findUnique({ where: { key } }).catch((e) => {
@@ -12,7 +26,8 @@ export function cached<T>(key: string, freshMs: number, load: () => Promise<T>):
     if (row) {
       if (Date.now() - row.at.getTime() > freshMs) void refresh(key, load).catch(() => {});
       try {
-        return JSON.parse(row.value) as T;
+        const kept = schema.safeParse(JSON.parse(row.value));
+        if (kept.success) return kept.data;
       } catch {
       }
     }
@@ -28,7 +43,7 @@ export function recache<T>(key: string, load: () => Promise<T>): Promise<T> {
 
 function refresh<T>(key: string, load: () => Promise<T>): Promise<T> {
   const busy = running.get(key);
-  if (busy) return busy as Promise<T>;
+  if (busy) /* SAFETY: la lecture en cours sous cette clé est celle de load, de type T. */ return busy as Promise<T>;
   const p = (async () => {
     const value = await load();
     const json = JSON.stringify(value);

@@ -1,9 +1,20 @@
-import { cents, type QuoteState } from "../domain/quote";
+import { cents, type LotParts, type QuoteState } from "../domain/quote";
 import { demoProducts } from "./catalog.server";
 import { gql, shopInfo, type Admin } from "./shopify-api.server";
 import { catalogueKeys, type Snapshot } from "../domain/quote-check";
+import { KeyedError } from "../lib/keyed-error";
 
-export class PriceUnverified extends Error {}
+/**
+ * Source tarifaire de confiance (audit, constat 66). Le prix d'une ligne du
+ * catalogue n'est jamais repris tel que le navigateur l'envoie : au moment de
+ * figer une version, le serveur relit chaque variante et réécrit son prix
+ * source (prix public de Shopify, TVA comprise ou non). Une variante
+ * introuvable, ou un prix illisible, bloque la publication avec un message ;
+ * le brouillon reste enregistrable. Une ligne saisie à la main (sans
+ * référence au catalogue) garde son prix : elle n'est pas facturée par
+ * Mikado Deco.
+ */
+export class PriceUnverified extends KeyedError {}
 
 type Trusted = { sourcePrice: number; sourceIncludesTax: boolean; sourceVatRate: number | null };
 type AnyLine = {
@@ -59,8 +70,9 @@ async function lookup(admin: Admin | null, keys: string[]): Promise<Map<string, 
 export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin | null, state: S): Promise<S> {
   const demo = !admin;
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
+  // SAFETY: les lignes du devis ont les champs de AnyLine.
   const lines = [...state.groups.flatMap((g) => g.items), ...state.extras].flatMap((l) => all(l as AnyLine));
-  const keys = [...new Set(lines.map((l) => catalogueKey(l, demo)).filter((k): k is string => !!k))];
+  const keys = [...new Set(lines.flatMap((l) => catalogueKey(l, demo) || []))];
   let trusted: Map<string, Trusted>;
   try {
     trusted = await lookup(admin, keys);
@@ -75,18 +87,24 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
   });
   if (missing.length)
     throw new PriceUnverified(
-      `Prix introuvable au catalogue pour ${missing
-        .slice(0, 3)
-        .map((l) => `« ${l.name} »`)
-        .join(", ")}${missing.length > 3 ? "…" : ""}. Retirez la ligne ou demandez à Mikado Pro de vérifier la fiche avant d'envoyer ce devis.`,
+      "Prix introuvable au catalogue pour {names}. Retirez la ligne ou demandez à Mikado Pro de vérifier la fiche avant d'envoyer ce devis.",
+      {
+        names:
+          missing
+            .slice(0, 3)
+            .map((l) => `« ${l.name} »`)
+            .join(", ") + (missing.length > 3 ? "…" : ""),
+      },
     );
   const fix = <L extends AnyLine>(l: L): L => {
     const k = catalogueKey(l, demo);
     const t = k ? trusted.get(k) : undefined;
+    const lot: LotParts<AnyLine> = {};
+    if (l.parts?.length) lot.parts = l.parts.map(fix);
     return {
       ...l,
-      ...(t ?? {}),
-      ...(l.parts?.length ? { parts: l.parts.map(fix) } : {}),
+      ...t,
+      ...lot,
     };
   };
   return {
@@ -100,7 +118,7 @@ export function sourceFingerprint(state: QuoteState) {
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
   return JSON.stringify(
     [...state.groups.flatMap((g) => g.items), ...state.extras]
-      .flatMap((l) => all(l as AnyLine))
+      .flatMap((l) => all(/* SAFETY: les lignes du devis ont les champs de AnyLine. */ l as AnyLine))
       .map((l) => [l.variantId, l.sku ?? "", l.sourcePrice, l.sourceIncludesTax, l.sourceVatRate]),
   );
 }
@@ -109,7 +127,7 @@ export async function assertFrozenPricesTrusted(admin: Admin | null, state: Quot
   const verified = await verifyCataloguePrices(admin, state);
   if (sourceFingerprint(verified) !== sourceFingerprint(state))
     throw new PriceUnverified(
-      "Les prix de cette version ne correspondent plus au catalogue. Préparez une nouvelle version avant de vous engager.",
+      "Les prix de cette version ne correspondent plus au catalogue. Figez une nouvelle version avant de vous engager.",
     );
 }
 

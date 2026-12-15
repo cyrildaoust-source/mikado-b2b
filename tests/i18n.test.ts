@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codeKeys } from "../app/i18n/keys";
+import { codeKeys, unusedKeys } from "../app/i18n/keys";
 import { nl } from "../app/i18n/nl";
 import { en } from "../app/i18n/en";
 import {
@@ -30,6 +30,17 @@ test("traduction : chaque texte du code a sa version néerlandaise et anglaise",
   );
 });
 
+test("traduction : chaque clé des dictionnaires sert encore dans le code", () => {
+  for (const [name, dict] of [["nl", nl], ["en", en]] as const)
+    assert.deepEqual(unusedKeys(dict), [], `${name} : clés que plus rien n'utilise, à retirer.`);
+});
+
+test("traduction : une clé posée dans une constante compte comme utilisée", () => {
+  assert.deepEqual(unusedKeys({ "Proposer une alternative": "x", "Clé jamais écrite nulle part": "y" }), [
+    "Clé jamais écrite nulle part",
+  ]);
+});
+
 test("traduction : les variables entre accolades sont les mêmes dans les trois langues", () => {
   for (const [name, dict] of [["nl", nl], ["en", en]] as const)
     for (const [k, v] of Object.entries(dict))
@@ -56,8 +67,8 @@ test("traduction : langue du navigateur", () => {
 });
 
 test("devis : la langue du client vaut le français sur un ancien devis", () => {
-  const old = { ...emptyQuote() } as Record<string, unknown>;
-  delete old.language;
+  // Un ancien enregistrement : le devis sans son champ de langue.
+  const { language: _language, ...old } = emptyQuote();
   assert.equal(quoteSchema.parse(old).language, "fr");
 });
 
@@ -74,6 +85,7 @@ test("devis : conditions, échéances, accès et délai dans la langue du client
     ["Floor: 2", "Lift: yes"],
   );
   assert.match(
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     clientLeadText({ kind: "known", min: 20, max: 30, missing: 0 } as never, "nl"),
     /^Ongeveer 4 tot 6 weken na het voorschot/,
   );

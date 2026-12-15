@@ -1,11 +1,26 @@
-import { useEffect, useRef, useState, type FocusEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type PointerEvent,
+} from "react";
 
 export const UNDO_MS = 10000;
 
 export const SORTIE_MS = 120;
 
-export function useAutoDismiss(
-  token: unknown,
+/**
+ * Ferme un bandeau passager après `ms`, compté depuis le dernier `token`.
+ * Le compte s'arrête tant que la souris est dessus ou que le clavier y est,
+ * et repart de zéro quand on le quitte. Un doigt ne compte pas comme une
+ * souris : sur écran tactile, le navigateur simule un survol au toucher et ne
+ * le lève qu'au toucher suivant ailleurs, le bandeau ne partait plus.
+ * Les gestionnaires se posent sur le bandeau : `<div {...pause}>`. Avant de
+ * le retirer, ils y posent `data-sortie` le temps de son fondu de sortie.
+ */
+export function useAutoDismiss<T>(
+  token: T,
   onDismiss: () => void,
   ms = UNDO_MS,
 ) {
@@ -35,10 +50,13 @@ export function useAutoDismiss(
   }, [active]);
   return {
     "data-sortie": leaving ? "" : undefined,
-    onMouseEnter: () => setHover(true),
-    onMouseLeave: () => setHover(false),
+    onPointerEnter: (e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType === "mouse") setHover(true);
+    },
+    onPointerLeave: () => setHover(false),
     onFocus: () => setFocus(true),
     onBlur: (e: FocusEvent<HTMLElement>) => {
+      // SAFETY: relatedTarget d'un focusout est un Node du document ou null.
       if (!e.currentTarget.contains(e.relatedTarget as Node | null))
         setFocus(false);
     },

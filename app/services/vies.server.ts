@@ -1,4 +1,13 @@
 import type { VatNumber } from "../domain/vat";
+import { z } from "zod";
+
+/** Réponse VIES : un champ d'une autre forme compte comme absent. */
+const viesSchema = z.object({
+  isValid: z.boolean().optional().catch(undefined),
+  userError: z.string().optional().catch(undefined),
+  name: z.string().optional().catch(undefined),
+  address: z.string().optional().catch(undefined),
+});
 
 export type ViesResult =
   | { status: "valid"; name: string; address: string }
@@ -11,8 +20,8 @@ export function setViesLookupForTests(l: Lookup | null) {
   lookupForTests = l;
 }
 
-const clean = (s: unknown) => {
-  const t = typeof s === "string" ? s.replace(/\s*\n\s*/g, ", ").trim() : "";
+const clean = (s: string | undefined) => {
+  const t = (s ?? "").replace(/\s*\n\s*/g, ", ").trim();
   return t === "---" ? "" : t;
 };
 
@@ -25,12 +34,7 @@ export async function checkVies(vat: VatNumber): Promise<ViesResult> {
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) return { status: "unavailable", reason: `VIES ${r.status}` };
-    const body = (await r.json()) as {
-      isValid?: boolean;
-      userError?: string;
-      name?: string;
-      address?: string;
-    };
+    const body = viesSchema.parse(await r.json());
     if (body.isValid)
       return { status: "valid", name: clean(body.name), address: clean(body.address) };
     if (body.userError && !["VALID", "INVALID", "INVALID_INPUT"].includes(body.userError))

@@ -1,5 +1,16 @@
-import { csvCell } from "./site-sheet";
-import { haySwatch } from "./hay-samples";
+import { csvCell } from "./csv";
+import { isOneOf } from "./one-of";
+import { lineText, rawText, type FormFields, type FormValue } from "./form-value";
+import { decodeJson, listOf, objectOf, type Json } from "./json-tree";
+import { HAY } from "./hay-samples";
+/**
+ * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
+ * marque par marque. La liste se remplit depuis le catalogue : pour un tapis
+ * ou un tissu, un modèle et une couleur (« Lucens · Acier ») ; pour le reste
+ * (Vitra), une finition valable pour toute la marque (« Placage bois · Noyer
+ * naturel »). Les architectes voient la liste, et la fiche du catalogue dit
+ * quand la finition choisie est au magasin. Fonctions pures, sans base ni réseau.
+ */
 
 export const STOCK_KINDS = ["morceau", "carte", "nuancier", "finition", "autre"] as const;
 export type StockKind = (typeof STOCK_KINDS)[number];
@@ -12,8 +23,8 @@ export const KIND_LABELS: Record<StockKind, string> = {
   autre: "Autre",
 };
 
-export const parseKind = (v: unknown): StockKind =>
-  typeof v === "string" && (STOCK_KINDS as readonly string[]).includes(v) ? (v as StockKind) : "autre";
+export const parseKind = (v: FormValue | Json): StockKind =>
+  isOneOf(STOCK_KINDS, v) ? v : "autre";
 
 export const PRIORITY_VENDORS = ["Linie Design", "Vitra", "Kvadrat", "HAY", "Fermob"];
 
@@ -26,8 +37,7 @@ export const norm = (s: string) =>
     .trim()
     .toLowerCase();
 
-const clean = (v: unknown, max: number) =>
-  typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+const clean = lineText;
 
 export const isModelType = (productType: string) =>
   /tapis|tissu|textile|rideau|moquette|revetement mural|papier peint/.test(norm(productType));
@@ -69,19 +79,24 @@ function splitOption(o: { name: string; values: string[] }) {
   }));
 }
 
-export const FABRICS: Record<string, string[]> = {
+/**
+ * Tissus d'éditeur vendus en fiches séparées (« Fauteuil Amoebe Volo ») : la
+ * couleur de la fiche est celle du tissu, l'échantillon est une carte de ce
+ * tissu. Noms relevés sur les fiches Vitra du 12/12/2026, les plus longs d'abord.
+ */
+export const FABRICS: ReadonlyMap<string, string[]> = new Map(Object.entries({
   vitra: [
     "Laser RE", "Cosy 2", "Iroko 2", "Fiord 2", "Volo", "Tonus", "Hola", "Cento", "Laser",
     "Hopsak", "Twill", "Plano", "Track", "Flocca", "Checker", "Dumet", "Credo", "Mello",
     "Dinamica", "Corsaro", "Nubia", "Rivo", "Aura", "Cura",
   ],
-};
+}));
 
 const wordIn = (hay: string, word: string) =>
   ` ${norm(hay).replace(/[^a-z0-9]+/g, " ")} `.includes(` ${norm(word).replace(/[^a-z0-9]+/g, " ")} `);
 
 export function fabricOf(vendor: string, title: string) {
-  const list = [...(FABRICS[norm(vendor)] ?? [])].sort((a, b) => b.length - a.length);
+  const list = [...(FABRICS.get(norm(vendor)) ?? [])].sort((a, b) => b.length - a.length);
   return list.find((f) => wordIn(title, f)) ?? "";
 }
 
@@ -175,9 +190,10 @@ export function stockFor<R extends StockRow>(
   const kvadrat = new Set(
     variantOptions
       .flatMap((o) => o.value.split(/\s+-\s+/))
-      .map(kvadratOf)
-      .filter((f): f is { model: string; finish: string } => !!f)
-      .map((f) => stockKey(f.model, f.finish)),
+      .flatMap((value) => {
+        const f = kvadratOf(value);
+        return f ? [stockKey(f.model, f.finish)] : [];
+      }),
   );
   return rows.filter(
     (r) =>
@@ -200,7 +216,8 @@ export type StockInput = {
   note: string;
 };
 
-export function parseStockInput(form: Record<string, unknown>): StockInput | null {
+/** Ligne saisie à la main, relue champ par champ ; null sans marque ni finition. */
+export function parseStockInput(form: FormFields): StockInput | null {
   const vendor = clean(form.vendor, 150);
   const finish = clean(form.finish, 200);
   if (!vendor || !finish) return null;
@@ -215,19 +232,16 @@ export function parseStockInput(form: Record<string, unknown>): StockInput | nul
   };
 }
 
-export function parseChecked(raw: unknown): Proposal[] {
-  let list: unknown;
-  try {
-    list = typeof raw === "string" ? JSON.parse(raw) : raw;
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(list)) return [];
+/** Lignes cochées dans la liste d'une marque (JSON « modèle|finition|groupe|type »). */
+export function parseChecked(raw: FormValue): Proposal[] {
+  const json = rawText(raw);
+  const list = json === null ? null : listOf(decodeJson(json));
+  if (!list) return [];
   const seen = new Set<string>();
   const out: Proposal[] = [];
   for (const x of list.slice(0, 3000)) {
-    if (!x || typeof x !== "object") continue;
-    const o = x as Record<string, unknown>;
+    const o = objectOf(x);
+    if (!o) continue;
     const finish = clean(o.finish, 200);
     const model = clean(o.model, 150);
     const k = stockKey(model, finish);
@@ -308,18 +322,26 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
   return out;
 }
 
+/**
+ * Lien de la vignette d'un échantillon, ou "" sans photo possible. Vitra a sa
+ * bibliothèque couleurs et matières : tissus, cuirs et finitions y ont leur
+ * photo d'échantillon ; Fermob, son nuancier ; HAY, les pastilles de sa
+ * Sample Box. Ailleurs, seuls les tissus et tapis ont une vignette. Le lien
+ * passe par /app/echantillons/vignette, qui lit les données de marque.
+ */
 export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
   if (norm(r.vendor) === norm(KVADRAT)) {
     if (!r.model) return "";
     const q = new URLSearchParams({ marque: KVADRAT, modele: r.model, finition: r.finish });
     return `/app/echantillons/vignette?${q}`;
   }
-  if (norm(r.vendor) === "hay") return r.model ? haySwatch(r.model, r.finish) : "";
-  const vitra = norm(r.vendor) === "vitra";
-  if (norm(r.vendor) === "fermob") {
+  const brand = norm(r.vendor);
+  const vitra = brand === "vitra";
+  if (brand === "fermob" || (brand === "hay" && r.model)) {
     const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
     return `/app/echantillons/vignette?${q}`;
   }
+  if (brand === "hay") return "";
   if (!vitra && (!r.model || (r.kind !== "carte" && r.kind !== "morceau"))) return "";
   const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
   if (vitra && !r.model && r.group) q.set("groupe", r.group);
@@ -372,8 +394,69 @@ export function byFamily<R extends { group: string; model: string; kind: string 
     groups.set(g, [...(groups.get(g) ?? []), r]);
     out.set(f, groups);
   }
-  return MATERIAL_FAMILIES.filter((f) => out.has(f)).map((f) => {
-    const groups = [...out.get(f)!];
-    return { family: f, count: groups.reduce((n, [, rs]) => n + rs.length, 0), groups };
+  return MATERIAL_FAMILIES.flatMap((f) => {
+    const family = out.get(f);
+    if (!family) return [];
+    const groups = [...family];
+    return [{ family: f, count: groups.reduce((n, [, rs]) => n + rs.length, 0), groups }];
   });
+}
+
+/**
+ * Marques de la page « Au magasin » : celles du catalogue, plus Kvadrat (ses
+ * tissus sont sur les fiches des autres marques) et HAY (sa liste
+ * d'échantillons existe sans fiche en ligne). Marques prioritaires d'abord
+ * (Linie Design, Vitra, Kvadrat), puis l'ordre alphabétique.
+ */
+export function stockVendors(catalogue: string[]) {
+  const vendors = [
+    ...catalogue,
+    ...[KVADRAT, HAY].filter((x) => !catalogue.some((v) => norm(v) === norm(x))),
+  ];
+  const rank = (v: string) => {
+    const i = PRIORITY_VENDORS.findIndex((p) => norm(p) === norm(v));
+    return i < 0 ? PRIORITY_VENDORS.length : i;
+  };
+  return vendors.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "fr"));
+}
+
+/**
+ * Propositions d'une marque croisées avec ce que le magasin a : chaque
+ * proposition dit si elle est au magasin (`held`), et les échantillons
+ * ajoutés à la main, hors propositions, forment `manual`.
+ */
+export function mergeStock<
+  P extends { model: string; finish: string },
+  S extends {
+    id: number;
+    key: string;
+    model: string;
+    finish: string;
+    kind: string;
+    reference: string;
+    note: string;
+  },
+>(proposals: P[], stock: S[]) {
+  const held = new Map(stock.map((r) => [r.key, r]));
+  const shown = new Set(proposals.map((p) => stockKey(p.model, p.finish)));
+  return {
+    list: proposals.map((p) => {
+      const h = held.get(stockKey(p.model, p.finish));
+      return { ...p, held: !!h, reference: h?.reference ?? "", note: h?.note ?? "" };
+    }),
+    manual: stock.flatMap((r) =>
+      shown.has(r.key)
+        ? []
+        : [
+            {
+              id: r.id,
+              model: r.model,
+              finish: r.finish,
+              kind: parseKind(r.kind),
+              reference: r.reference,
+              note: r.note,
+            },
+          ],
+    ),
+  };
 }

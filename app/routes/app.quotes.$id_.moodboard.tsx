@@ -11,6 +11,7 @@ import {
 import { libraryShelf } from "../services/library.server";
 import { MoodBoardEditor } from "../components/moodboard/MoodBoardEditor";
 import { pageTitle } from "../domain/brand";
+import { libraryId } from "../domain/moodboard";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
   { title: pageTitle(`Mood board ${data?.number || ""}`) },
@@ -25,8 +26,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     assertQuoteAccess(c.shop, id, ownerScope(c)),
     getQuote(c.shop, id),
   ]);
-  if (q.status === "deleted")
-    throw new Response("Ce devis est à la corbeille.", { status: 404 });
   const state = await quoteState(q.state);
   const [sections, saved, uploads, shelf] = await Promise.all([
     boardSections(state, c.admin),
@@ -41,8 +40,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         (i) =>
           !(
             i.kind === "material" &&
-            i.src.startsWith("library:") &&
-            !shelf.byId.has(i.src.slice(8))
+            libraryId(i.src) !== null &&
+            !shelf.byId.has(libraryId(i.src)!)
           ),
       ),
     })),
@@ -52,7 +51,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     ...new Set(
       mood.boards.flatMap((b) =>
         b.items.flatMap((i) =>
-          i.kind === "material" && i.src.startsWith("library:") ? [i.src.slice(8)] : [],
+          i.kind === "material" && libraryId(i.src) !== null ? [libraryId(i.src)!] : [],
         ),
       ),
     ),

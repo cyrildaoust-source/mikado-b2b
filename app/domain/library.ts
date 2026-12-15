@@ -1,3 +1,11 @@
+/*
+ * Bibliothèque de matières de Mikado Deco : les tissus que Cyril a en magasin
+ * (Kvadrat d'abord), avec leurs photos d'échantillon fournies par l'éditeur.
+ * Une matière de la bibliothèque s'écrit « library:<id> » sur la planche.
+ */
+
+import { z } from "zod";
+
 export const LIBRARY_SOURCE = /^library:[a-z0-9]{10,40}$/;
 
 export const LIBRARY_MAX_SIDE = 1200;
@@ -39,6 +47,10 @@ export function libraryHead<T extends LibraryEntry>(items: T[], shown = LIBRARY_
 export const LIBRARY_PAGE = 120;
 
 export type LibraryRow = [string, string, string, string, number, number];
+/** Liste renvoyée par /app/matieres/liste, relue côté navigateur. */
+export const libraryRowsSchema = z.array(
+  z.tuple([z.string(), z.string(), z.string(), z.string(), z.number(), z.number()]),
+) satisfies z.ZodType<LibraryRow[]>;
 export const toLibraryRow = (m: LibraryEntry): LibraryRow => [m.id, m.maker, m.collection, m.colour, m.width, m.height];
 export const fromLibraryRow = (r: LibraryRow): LibraryEntry => ({
   id: r[0],

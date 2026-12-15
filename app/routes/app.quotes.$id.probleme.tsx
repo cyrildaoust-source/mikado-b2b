@@ -8,6 +8,7 @@ import {
   updateIssue,
 } from "../services/delivery-issues.server";
 import { readIssue, readIssueUpdate } from "../domain/delivery-issue";
+import { publicError } from "../services/errors.server";
 
 /** Photo réduite dans le navigateur ; la requête reste sous la limite de Vercel. */
 const MAX_REQUEST = 4_400_000;
@@ -37,7 +38,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const form = await request.formData();
   try {
     if (form.get("intent") === "update") {
-      if (isExternal(c)) throw new Response("Réservé à Mikado Pro", { status: 403 });
+      // Le suivi est posé par Mikado Deco seul.
+      if (isExternal(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
       const read = readIssueUpdate(form);
       if ("error" in read) return { error: read.error };
       await updateIssue(c.shop, id, Number(form.get("issue")), read, c.actor);
@@ -46,9 +48,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const read = readIssue(form);
     if ("error" in read) return { error: read.error };
     await reportIssue(c.shop, id, c.user?.id ?? null, read, form.get("photo"), c.actor);
-    return { ok: "Problème signalé. Mikado Pro est prévenu et vous répond ici.", reported: true };
+    return { ok: "Signalement envoyé à Mikado Pro.", reported: true };
   } catch (e) {
-    if (e instanceof IssueRefused) return { error: e.message };
+    if (e instanceof IssueRefused) return publicError(e, "signalement");
     throw e;
   }
 }

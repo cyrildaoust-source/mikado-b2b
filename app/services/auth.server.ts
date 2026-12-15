@@ -1,13 +1,16 @@
 import { createCookieSessionStorage, redirect } from "react-router";
+import { renderMail } from "./mail-layout.server";
 import { isLang, translator, type Lang } from "../i18n/core";
 import { langCookie, requestLang } from "../i18n/lang.server";
 import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
+import { isKeyOf } from "../domain/one-of";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Coût scrypt : « scrypt » = réglage par défaut de Node (N = 2^14), gardé pour
@@ -84,13 +87,13 @@ export async function hashPassword(password: string) {
 export async function verifyPassword(password: string, stored: string | null) {
   if (!stored) return false;
   const [kind, salt, key] = stored.split("$");
-  if (!Object.hasOwn(COST, kind) || !salt || !key) return false;
+  if (!isKeyOf(COST, kind) || !salt || !key) return false;
   const expected = Buffer.from(key, "base64"),
     actual = await scryptAsync(
       password,
       Buffer.from(salt, "base64"),
       expected.length,
-      kind as Kind,
+      kind,
     );
   return timingSafeEqual(expected, actual);
 }
@@ -135,7 +138,7 @@ export async function currentUser(
 ): Promise<SessionUser | null> {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const id = session.get("userId");
-  if (typeof id !== "number") return null;
+  if (id === undefined) return null;
   const user = await db.user.findUnique({ where: { id } });
   if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
     return null;
@@ -144,14 +147,15 @@ export async function currentUser(
   if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), user)))
     return null;
   const team = await houseTeam(user);
-  return {
+  const found: SessionUser = {
     id: user.id,
     email: user.email,
     name: user.name,
     role: user.role === "admin" ? "admin" : "architect",
-    ...(team ? { team } : {}),
-    ...(adminId !== undefined ? { fromAdmin: true as const } : {}),
   };
+  if (team) found.team = team;
+  if (adminId !== undefined) found.fromAdmin = true;
+  return found;
 }
 
 export function architectEmailOf(adminEmail: string) {
@@ -160,11 +164,11 @@ export function architectEmailOf(adminEmail: string) {
 }
 
 async function adminBehind(
-  adminId: unknown,
-  version: unknown,
+  adminId: number | undefined,
+  version: number | undefined,
   architect: { email: string },
 ) {
-  if (typeof adminId !== "number") return false;
+  if (adminId === undefined) return false;
   const a = await db.user.findUnique({ where: { id: adminId } });
   return (
     !!a &&
@@ -203,9 +207,9 @@ export async function switchToArchitect(request: Request, adminId: number) {
       where: { id: user.id },
       data: {
         active: true,
-        ...(user.passwordHash
-          ? {}
-          : { passwordHash: await hashPassword(randomBytes(32).toString("base64url")) }),
+        passwordHash: user.passwordHash
+          ? undefined
+          : await hashPassword(randomBytes(32).toString("base64url")),
       },
     });
   }
@@ -223,7 +227,7 @@ export async function switchToAdmin(request: Request) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const adminId = session.get("admin");
   const user = await currentUser(request);
-  if (!user?.fromAdmin || typeof adminId !== "number")
+  if (!user?.fromAdmin || adminId === undefined)
     throw new Response("Aucune administration à retrouver", { status: 403 });
   session.set("userId", adminId);
   session.set("v", session.get("av") ?? 0);
@@ -334,7 +338,7 @@ async function refundAttempt(request: Request, email: string) {
       WHERE "key" = ${ip.key}`;
 }
 
-export class TooManyAttempts extends Error {}
+export class TooManyAttempts extends KeyedError {}
 
 export async function login(
   request: Request,
@@ -360,7 +364,7 @@ export async function login(
     where: { id: user.id },
     data: {
       lastLoginAt: new Date(),
-      ...(weakHash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {}),
+      passwordHash: weakHash(user.passwordHash) ? await hashPassword(password) : undefined,
     },
   });
   await recordAccount(user.id, "login").catch(() => null);
@@ -563,21 +567,18 @@ async function resetLimited(request: Request, email: string) {
 
 export function resetMail(name: string, link: string, lang: Lang = "fr") {
   const t = translator(lang);
+  const first = name.trim().split(/\s+/)[0] || name;
   return {
     subject: t("Choisir un nouveau mot de passe"),
-    text: [
-      t("Bonjour {name},", { name }),
-      "",
-      t("Changement de mot de passe demandé pour Mikado Pro."),
-      t("Ouvrez ce lien pour en choisir un nouveau :"),
-      "",
-      link,
-      "",
-      t("Le lien vaut une heure et ne sert qu'une fois."),
-      t("Pas vous ? Ignorez ce message."),
-      "",
-      "Mikado Pro",
-    ].join("\n"),
+    ...renderMail({
+      lang,
+      preheader: t("Valable une heure, une seule fois."),
+      title: t("Bonjour {name}, choisissez un nouveau mot de passe.", { name: first }),
+      blocks: [
+        { kind: "button", label: t("Choisir un nouveau mot de passe"), href: link },
+        { kind: "note", text: `${t("Valable une heure, une seule fois.")} ${t("Pas vous ? Ignorez ce message.")}` },
+      ],
+    }),
   };
 }
 
@@ -617,26 +618,29 @@ export async function requestNewInvite(request: Request, email: string) {
     const owner = user.officeId
       ? await db.user.findFirst({
           where: { id: user.officeId, active: true },
-          select: { id: true, email: true, name: true },
+          select: { id: true, email: true, name: true, locale: true },
         })
       : null;
     const where = owner
       ? `${appUrl()}/app/cabinet`
-      : `${appUrl()}/app/utilisateurs#compte-${user.id}`;
+      : `${appUrl()}/app/utilisateurs?compte=${user.id}#compte-${user.id}`;
+    // Le bureau lit sa langue ; Mikado Deco garde le français.
+    const t = translator(owner && isLang(owner.locale) ? owner.locale : "fr");
+    const title = t("{name} demande une nouvelle invitation", { name: user.name });
     await sendMail({
       to: [owner?.email ?? mikadoAlertEmail()],
-      subject: `${user.name} demande une nouvelle invitation`,
-      text: [
-        owner ? `Bonjour ${owner.name},` : "Bonjour,",
-        "",
-        `${user.name} (${user.email}) n'a pas pu ouvrir son accès : son invitation n'est plus valable.`,
-        owner
-          ? "Pour lui en envoyer une nouvelle, ouvrez « Mon bureau » puis « Renvoyer l'invitation » :"
-          : "Pour lui en envoyer une nouvelle, ouvrez sa fiche dans « Accès » :",
-        where,
-        "",
-        "Si vous n'attendez pas cette personne, ignorez ce message.",
-      ].join("\n"),
+      subject: title,
+      replyTo: user.email,
+      ...renderMail({
+        lang: t.lang,
+        preheader: t("Son invitation n'est plus valable."),
+        title,
+        lead: t("{email} n'a pas pu ouvrir son accès : son invitation n'est plus valable.", { email: user.email }),
+        blocks: [
+          { kind: "button", label: owner ? t("Renvoyer depuis Mon bureau") : t("Ouvrir sa fiche"), href: where },
+          { kind: "note", text: t("Vous n'attendez pas cette personne ? Ignorez ce message.") },
+        ],
+      }),
       idempotencyKey: `reinvite-ask-${user.id}-${new Date().toISOString().slice(0, 10)}`,
     });
     await audit({ kind: "invite.reask", ref: user.id, detail: { office: owner ? owner.id : null } });

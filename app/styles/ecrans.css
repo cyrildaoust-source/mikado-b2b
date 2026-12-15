@@ -2,14 +2,12 @@
   grid-column: 1 / -1;
 }
 
-.quote-lot .product-row > .line-amount > .line-margin {
-  align-self: flex-end;
-}
-
+/* Récapitulatif : acompte et solde décalés de 12 px des lignes au-dessus, sans
+   cadre visible pour expliquer ce retrait. Ils s'alignent sur les autres. */
 .quote-summary .payment-summary {
-  margin-top: 12px;
-  padding: 8px 0 0;
-  border-top: 1px solid var(--line);
+  margin-top: var(--espace-12);
+  padding: var(--espace-8) 0 0;
+  border-top: var(--trait-1) solid var(--line);
   border-radius: 0;
   background: none;
 }
@@ -18,28 +16,24 @@
 }
 
 .quote-lot .lot-footer {
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 .quote-lot + .add-action,
 .quote-lot ~ button.add-action {
-  margin-top: 24px;
+  margin-top: var(--espace-24);
 }
 
 @container devis (max-width: 520px) {
   .quote-lot .product-row > .line-amount {
     flex-wrap: wrap;
-    column-gap: 6px;
+    column-gap: var(--espace-6);
     white-space: normal;
-  }
-  .quote-lot .product-row > .line-amount > .line-margin {
-    flex-basis: 100%;
-    text-align: left;
   }
 }
 
 @container devis (min-width: 521px) {
   .quote-lot .product-row:has(.product-heading .product-thumb-button) > .product-details {
-    padding-left: 56px;
+    padding-left: var(--espace-56);
   }
 }
 
@@ -47,30 +41,14 @@
   margin-left: 0;
 }
 
-.cabinet-page > .cabinet-margin {
-  display: grid;
-  gap: 8px;
-  margin-top: 20px;
-  padding: 24px;
-}
-.cabinet-page > .cabinet-margin > h2,
-.cabinet-page > .cabinet-margin > p {
-  margin: 0;
-}
-.cabinet-page .cabinet-margin-form {
-  align-items: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-}
-.cabinet-page .cabinet-margin-form label {
-  margin: 0;
-}
-
+/* Accès, téléphone : « Nouveau lien », « Passer en compte Mikado Studio » et
+   « Retirer l'accès » avaient chacun un tiers de la largeur ; les libellés se
+   chevauchaient. Chaque bouton prend la largeur de son libellé. */
 @media (max-width: 700px) {
   .user-table td.row-actions form {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--espace-8);
   }
   .user-table td.row-actions form > button {
     flex: 0 1 auto;
@@ -89,7 +67,7 @@
   .activity-page .dash-section-head {
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: var(--espace-4);
   }
   .activity-page .dash-section-head > * {
     max-width: none;
@@ -97,25 +75,22 @@
 }
 
 .ref-hero .ref-hero-share > h2 {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--couleur-ffffff-a72);
 }
 .ref-hero-stats > .ref-stat:last-child:nth-child(even) {
   grid-column: 1 / -1;
 }
 
-@media (max-width: 600px) {
-  .spec-dims dl > div:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
+/* Fiche produit, téléphone : trois dimensions sur deux colonnes laissaient
+   « Hauteur totale » seule ; la dernière prend la rangée entière. */
 
 .workspace.brands-page {
-  max-width: 1280px;
+  max-width: var(--taille-1280);
 }
 
 @media (max-width: 700px) {
   body:has(.product-sticky) {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--espace-72) + env(safe-area-inset-bottom));
   }
 }
 
@@ -133,14 +108,13 @@
   .quote-lot .product-name > .muted,
   .quote-lot .lot-part-name > .muted,
   .quote-lot .product-heading:has(> input[type="radio"]) .product-name > small,
-  .quote-lot .product-row > .product-details,
-  .quote-lot .product-row > .line-amount > .line-margin {
+  .quote-lot .product-row > .product-details {
     display: none;
   }
   .quote-lot .lot-part {
-    grid-template-columns: 64px minmax(0, 1fr) 36px;
-    row-gap: 4px;
-    padding: 6px 0;
+    grid-template-columns: var(--taille-64) minmax(0, 1fr) var(--taille-36);
+    row-gap: var(--espace-4);
+    padding: var(--espace-6) 0;
   }
   .quote-lot .lot-part > .lot-part-name {
     grid-column: 1 / -1;
@@ -148,31 +122,17 @@
 }
 
 .delivery-access-band {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
+  border-top: var(--trait-1) solid var(--line);
+  padding-top: var(--espace-10);
 }
-.delivery-access-band > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  min-height: 40px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.delivery-access-band > summary > small {
-  font-weight: 400;
-}
-.delivery-access-band[open] > summary {
-  margin-bottom: 12px;
-}
+/* L'en-tête est le bloc repliable commun (disclosure.css). */
 
 @container devis (max-width: 520px) {
   .quote-lot .group-footer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 12px;
+    column-gap: var(--espace-12);
     row-gap: 0;
   }
   .quote-lot .group-footer > button.add-action {
@@ -188,13 +148,10 @@
   }
 }
 
-@media (max-width: 700px) {
-  .lot-summary > strong,
-  .lot-summary > div > a:not(.lot-total) {
-    display: none;
-  }
-}
-
+/* Catalogue : un nom de fiche coupé perdait ce qui distingue les modèles
+   (« Develius Mellow EV8H méridienne gauche… »). Quatre lignes ne suffisaient
+   pas dans le catalogue à côté du devis : le nom s'affiche en entier
+   (Cyril, 10/12/2026), la carte grandit. */
 .catalogue-meta strong {
   display: block;
   -webkit-line-clamp: none;
@@ -209,7 +166,7 @@
 
 @media (max-width: 700px) {
   .editor-main :is(.quote-lot, #recapitulatif, .coords-band, button, input, select, textarea) {
-    scroll-margin-top: 72px;
+    scroll-margin-top: var(--espace-72);
   }
 }
 
@@ -217,16 +174,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--espace-4) var(--espace-8);
   margin: 0;
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
 .room-banner .room-switch > select {
   width: auto;
   min-width: 0;
   max-width: 100%;
-  min-height: 36px;
-  font-weight: 600;
+  min-height: var(--taille-36);
+  font-weight: var(--graisse-600);
 }
 
 .password-field {
@@ -235,39 +192,44 @@
 }
 .password-field > input {
   width: 100%;
-  padding-right: 84px;
+  padding-right: var(--espace-84);
 }
 .password-field > .password-toggle {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: var(--espace-6);
   transform: translateY(-50%);
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: var(--taille-32);
+  padding: 0 var(--espace-10);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--rayon-8);
   background: none;
   color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-500);
   cursor: pointer;
 }
-.password-field > .password-toggle:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .password-field > .password-toggle:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 
 .pro-nav .nav-sub {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin: 1px 0 4px;
+  /* Même pas que les rubriques, à toutes les largeurs : la marge de 4 px
+     sous les sous-pages écartait « Parrainage » plus que les autres entrées
+     (Cyril, 14/12/2026). */
+  gap: var(--espace-2);
+  margin: 0;
 }
 .pro-nav .pro-nav-links .nav-sub a {
-  min-height: 28px;
-  padding-left: 34px;
-  font-size: 13px;
-  font-weight: 450;
+  min-height: var(--taille-28);
+  padding-left: var(--espace-34);
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-450);
   color: var(--ink-3);
 }
 .account-menu {
@@ -283,12 +245,12 @@
 }
 .account-menu > .account-menu-panel {
   top: auto;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--espace-6));
   left: 0;
   right: auto;
   width: 100%;
-  min-width: 180px;
-  padding: 6px;
+  min-width: var(--taille-180);
+  padding: var(--espace-6);
 }
 .account-menu-links {
   display: grid;
@@ -298,20 +260,22 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 34px;
-  padding: 0 10px;
+  min-height: var(--taille-34);
+  padding: 0 var(--espace-10);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--rayon-8);
   background: none;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--texte-14);
+  font-weight: var(--graisse-400);
   text-align: left;
   text-decoration: none;
 }
-.account-menu-links a:hover,
-.account-menu-links button:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .account-menu-links a:hover,
+  .account-menu-links button:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 @media (max-width: 1180px) {
   .pro-nav .pro-nav-end .account-menu {
@@ -321,10 +285,10 @@
 @media (min-width: 1181px) {
   :root,
   .pro-app:has(.quote-workspace) {
-    --side: 220px;
+    --side: var(--taille-220);
   }
   .pro-app:has(.pro-nav.is-collapsed) {
-    --side: 60px;
+    --side: var(--taille-60);
   }
   html,
   body {
@@ -334,29 +298,29 @@
   .pro-app::after {
     content: "";
     position: fixed;
-    inset: 8px 8px 8px var(--side);
-    border-radius: 12px;
+    inset: var(--espace-8) var(--espace-8) var(--espace-8) var(--side);
+    border-radius: var(--rayon-12);
     pointer-events: none;
   }
   .pro-app::before {
-    z-index: -1;
+    z-index: var(--plan-moins-1);
     background: var(--surface);
   }
   .pro-app::after {
-    z-index: 50;
+    z-index: var(--plan-50);
     box-shadow:
-      inset 0 0 0 1px var(--line),
-      0 0 0 40px var(--ground);
+      inset 0 0 0 var(--espace-1) var(--line),
+      0 0 0 var(--espace-40) var(--ground);
   }
   .pro-app {
     isolation: isolate;
-    padding-right: 8px;
+    padding-right: var(--espace-8);
   }
   .pro-app .pro-nav.pro-nav {
-    z-index: 60;
+    z-index: var(--plan-60);
     width: var(--side);
     align-items: stretch;
-    padding: 14px 14px 12px;
+    padding: var(--espace-14) var(--espace-14) var(--espace-12);
     overflow-x: hidden;
     overflow-y: auto;
     border-right: 0;
@@ -373,87 +337,68 @@
   .pro-app .pro-nav.pro-nav .pro-brand {
     justify-content: flex-start;
     width: auto;
-    height: 28px;
-    min-height: 28px;
-    margin: 0 32px 16px 0;
-    padding: 0 8px;
+    height: var(--taille-28);
+    min-height: var(--taille-28);
+    margin: 0 var(--espace-32) var(--espace-16) 0;
+    padding: 0 var(--espace-8);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
     background: none;
     color: var(--ink);
     cursor: pointer;
   }
-  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    letter-spacing: 0.16em;
-  }
-  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark::before {
-    content: "M";
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 6px;
-    background: var(--ink);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0;
-  }
   .pro-app .pro-nav.pro-nav .nav-collapse {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    top: var(--espace-14);
+    right: var(--espace-14);
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: var(--taille-28);
+    height: var(--taille-28);
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
     background: none;
     color: var(--ink-2);
     cursor: pointer;
   }
   .pro-app .pro-nav.pro-nav .nav-collapse svg {
-    width: 16px;
-    height: 16px;
+    width: var(--taille-16);
+    height: var(--taille-16);
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.3;
+    stroke-width: var(--nombre-1-3);
   }
-  .pro-app .pro-nav.pro-nav .nav-collapse:hover,
-  .pro-app .pro-nav.pro-nav .pro-brand:hover {
-    background: var(--ground);
-    color: var(--ink);
+  @media (hover: hover) and (pointer: fine) {
+    .pro-app .pro-nav.pro-nav .nav-collapse:hover,
+    .pro-app .pro-nav.pro-nav .pro-brand:hover {
+      background: var(--ground);
+      color: var(--ink);
+    }
   }
 
   .pro-app .pro-nav.pro-nav .pro-new-quote {
     order: 1;
-    margin: 0 0 16px;
+    margin: 0 0 var(--espace-16);
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button {
     justify-content: flex-start;
     width: 100%;
-    height: 30px;
-    min-height: 30px;
-    padding: 0 8px;
-    gap: 4px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
+    height: var(--taille-30);
+    min-height: var(--taille-30);
+    padding: 0 var(--espace-8);
+    gap: var(--espace-4);
+    border-radius: var(--pill);
+    font-size: var(--control-font);
+    font-weight: var(--graisse-500);
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button::before {
     content: "+";
     flex: none;
-    width: 20px;
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 1;
+    width: var(--taille-20);
+    font-size: var(--texte-16);
+    font-weight: var(--graisse-400);
+    line-height: var(--interligne-1);
     text-align: center;
   }
 
@@ -462,74 +407,80 @@
     flex: 1 0 auto;
     flex-direction: column;
     align-items: stretch;
-    gap: 2px;
+    gap: var(--espace-2);
   }
   .pro-app .pro-nav.pro-nav .nav-icon {
     display: block;
     flex: none;
     box-sizing: content-box;
-    width: 16px;
-    height: 16px;
-    padding: 2px;
+    width: var(--taille-16);
+    height: var(--taille-16);
+    padding: var(--espace-2);
     color: var(--ink-2);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a {
     justify-content: flex-start;
     width: auto;
-    height: 28px;
-    min-height: 28px;
+    height: var(--taille-28);
+    min-height: var(--taille-28);
     margin: 0;
-    padding: 0 8px;
-    gap: 4px;
-    border-radius: 8px;
-    background: none;
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 20px;
-    box-shadow: none;
+    padding: 0 var(--espace-8);
+    gap: var(--espace-4);
+    border-radius: var(--rayon-8);
+    border-color: var(--bouton-navigation-filet);
+    background: var(--bouton-navigation-fond);
+    color: var(--bouton-navigation-texte);
+    font-size: var(--texte-13);
+    font-weight: var(--graisse-500);
+    line-height: var(--interligne-20);
+    /* Bordure de /mark en trait intérieur : la rubrique garde sa taille. */
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-filet);
   }
   .pro-app .pro-nav.pro-nav .nav-sub {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--espace-2);
     margin: 0;
     padding: 0;
   }
   .pro-app .pro-nav.pro-nav .nav-sub a {
     display: flex;
     align-items: center;
-    height: 28px;
-    min-height: 28px;
+    justify-content: flex-start;
+    width: auto;
+    height: var(--taille-28);
+    min-height: var(--taille-28);
     margin: 0;
-    padding: 0 8px 0 32px;
-    border-radius: 8px;
-    background: none;
+    padding: 0 var(--espace-8) 0 var(--espace-32);
+    border-radius: var(--rayon-8);
+    background: var(--bouton-navigation-fond);
     color: var(--ink-2);
-    font-size: 13px;
-    font-weight: 450;
-    line-height: 20px;
-    box-shadow: none;
+    font-size: var(--texte-13);
+    font-weight: var(--graisse-450);
+    line-height: var(--interligne-20);
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-filet);
   }
   .pro-app .pro-nav.pro-nav .nav-section {
     display: block;
-    margin: 16px 0 4px;
-    padding: 0 8px;
+    margin: var(--espace-16) 0 var(--espace-4);
+    padding: 0 var(--espace-8);
     color: var(--ink-3);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: var(--texte-12);
+    font-weight: var(--graisse-500);
   }
-  .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
-  .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover {
-    background: var(--ground);
-    color: var(--ink);
+  @media (hover: hover) and (pointer: fine) {
+    .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
+    .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover {
+      background: var(--ground);
+      color: var(--ink);
+    }
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
   .pro-app .pro-nav.pro-nav .nav-sub a.active {
     background: var(--surface);
     color: var(--ink);
-    font-weight: 600;
-    box-shadow: var(--shadow-control), 0 0 0 1px var(--line);
+    font-weight: var(--graisse-600);
+    box-shadow: var(--shadow-control), 0 0 0 var(--espace-1) var(--line);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active .nav-icon {
     color: var(--ink);
@@ -548,61 +499,57 @@
   }
   .pro-app .pro-nav.pro-nav .pro-nav-end .account-menu {
     order: 3;
-    margin-top: 2px;
+    margin-top: var(--espace-2);
   }
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 4px;
-    height: 28px;
-    min-height: 28px;
-    padding: 0 8px;
+    gap: var(--espace-4);
+    height: var(--taille-28);
+    min-height: var(--taille-28);
+    padding: 0 var(--espace-8);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
     background: none;
   }
-  .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
   .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
     background: var(--ground);
   }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover {
+      background: var(--ground);
+    }
+  }
   .pro-app .pro-nav.pro-nav .account-initials {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: var(--taille-20);
+    height: var(--taille-20);
     margin-right: 0;
-    border-radius: 6px;
-    font-size: 9px;
+    border-radius: var(--rayon-6);
+    font-size: var(--texte-9);
   }
   .pro-app .pro-nav.pro-nav .account-name {
     display: inline;
     overflow: hidden;
     color: var(--ink);
-    font-size: 13px;
-    font-weight: 500;
+    font-size: var(--texte-13);
+    font-weight: var(--graisse-500);
     text-overflow: ellipsis;
   }
 
   .pro-app .pro-nav.pro-nav.is-collapsed {
-    padding-inline: 14px;
+    padding-inline: var(--espace-14);
   }
   .pro-app .pro-nav.is-collapsed .pro-brand {
     justify-content: center;
-    width: 32px;
-    margin: 0 0 16px;
+    width: var(--taille-32);
+    margin: 0 0 var(--espace-16);
     padding: 0;
-  }
-  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark {
-    gap: 0;
-    font-size: 0;
-    letter-spacing: 0;
-  }
-  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark::before {
-    font-size: 12px;
   }
   .pro-app .pro-nav.is-collapsed .pro-new-quote button {
     justify-content: center;
-    width: 32px;
+    width: var(--taille-32);
     padding: 0;
     gap: 0;
     font-size: 0;
@@ -611,11 +558,11 @@
     display: none;
   }
   .pro-app .pro-nav.is-collapsed .pro-new-quote button::before {
-    font-size: 16px;
+    font-size: var(--texte-16);
   }
   .pro-app .pro-nav.is-collapsed .pro-nav-links > a {
     justify-content: center;
-    width: 32px;
+    width: var(--taille-32);
     padding: 0;
     gap: 0;
   }
@@ -625,8 +572,8 @@
     display: none;
   }
   .pro-app .pro-nav.is-collapsed .nav-section {
-    height: 1px;
-    margin: 8px 6px;
+    height: var(--taille-1);
+    margin: var(--espace-8) var(--espace-6);
     padding: 0;
     overflow: hidden;
     background: var(--line-strong);
@@ -634,22 +581,25 @@
   }
   .pro-app .pro-nav.is-collapsed .account-menu > summary.account-link {
     justify-content: center;
-    width: 32px;
+    width: var(--taille-32);
     padding: 0;
   }
 }
 
 .pro-nav a,
-.pro-nav a:hover,
-.pro-nav a:focus-visible,
-.pro-nav summary:hover {
+.pro-nav a:focus-visible {
   text-decoration: none;
 }
-
-:root {
-  --pill: 8px;
-  --radius-pill: 8px;
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav a:hover,
+  .pro-nav summary:hover {
+    text-decoration: none;
+  }
 }
+
+/* Boutons et champs : des rectangles aux coins de 8 px, comme la page active du
+   menu, plus des pilules (Cyril, 07/12/2026). Les ronds (+, ×, pastilles)
+   gardent leur forme : ils ne passent pas par ces variables. */
 
 .product-info .product-add-row {
   min-width: 0;
@@ -657,7 +607,7 @@
 .product-info .product-add-row button.primary {
   min-width: 0;
   white-space: normal;
-  line-height: 1.2;
+  line-height: var(--interligne-1-2);
 }
 .product-info .product-add select {
   min-width: 0;
@@ -666,97 +616,37 @@
 
 .lot-heading > .room-move {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--espace-2);
   margin-left: auto;
-  margin-right: -8px;
+  margin-right: var(--espace-moins-8);
 }
 .room-move button {
-  min-width: 32px;
-  min-height: 32px;
+  min-width: var(--taille-32);
+  min-height: var(--taille-32);
   padding: 0;
-  font-size: 15px;
+  font-size: var(--texte-15);
   color: var(--ink-2);
-  border-radius: var(--radius-pill, 8px);
+  border-radius: var(--radius-pill, var(--rayon-8));
 }
-.room-move button:hover:not(:disabled) {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .room-move button:hover:not(:disabled) {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .room-move button:disabled {
-  opacity: 0.3;
+  opacity: var(--opacite-0-3);
 }
 
 .catalogue-sheet {
   color: inherit;
   text-decoration: none;
 }
-.catalogue-sheet:hover strong,
 .catalogue-sheet:focus-visible strong {
   text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.catalogue-sheet-link {
-  justify-self: start;
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-2, #555);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.catalogue-sheet-link:hover {
-  color: var(--ink, #202020);
+  text-underline-offset: var(--espace-2);
 }
 
-@media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
-    gap: 0;
-    padding-top: 10px;
-    background: var(--ground);
-    border-bottom: 0;
-  }
-  .pro-nav.menu-open .pro-nav-links > a,
-  .pro-nav.menu-open .nav-sub a {
-    gap: 8px;
-    border-radius: 8px;
-    background: none;
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .pro-nav.menu-open .nav-sub a {
-    padding-left: 38px;
-    color: var(--ink-2);
-    font-weight: 500;
-  }
-  .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-  .pro-nav.menu-open .nav-sub a:not(.active):hover {
-    background: var(--ground);
-  }
-  .pro-nav.menu-open .pro-nav-links > a.active,
-  .pro-nav.menu-open .nav-sub a.active {
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: 650;
-  }
-  .pro-nav.menu-open .nav-icon {
-    color: var(--ink-2);
-  }
-  .pro-nav.menu-open .pro-nav-account {
-    border-top-color: var(--line-strong);
-  }
-}
-@media (min-width: 701px) and (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
-    left: 0;
-    right: auto;
-    width: 300px;
-    height: calc(100svh - 64px);
-    align-content: start;
-    border-left: 0;
-    border-right: 1px solid var(--line-strong);
-  }
-}
 
 .pro-app .pro-nav.pro-nav .account-menu > :not(summary),
 .pro-app .pro-nav.pro-nav .account-menu > :not(summary) * {
@@ -775,14 +665,14 @@
   max-width: 100%;
 }
 .price-view-menu > summary {
-  gap: 6px;
+  gap: var(--espace-6);
   max-width: 100%;
 }
-.price-view-kicker {
+.price-view-label {
   color: var(--ink-3);
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
-.price-view-kicker::after {
+.price-view-label::after {
   content: " :";
 }
 .price-view-current {
@@ -790,34 +680,36 @@
   text-overflow: ellipsis;
 }
 .price-view-menu > .price-view-list {
-  width: 280px;
-  max-width: calc(100vw - 32px);
+  width: var(--taille-280);
+  max-width: calc(var(--taille-100vw) - var(--taille-32));
   min-width: 0;
-  padding: 6px;
+  padding: var(--espace-6);
 }
 .action-menu > .price-view-list button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 16px;
-  column-gap: 12px;
-  row-gap: 2px;
+  grid-template-columns: minmax(0, 1fr) var(--taille-16);
+  column-gap: var(--espace-12);
+  row-gap: var(--espace-2);
   align-items: center;
   width: 100%;
   height: auto;
-  min-height: 48px;
-  padding: 7px 12px;
+  min-height: var(--taille-48);
+  padding: var(--espace-7) var(--espace-12);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pill);
   background: none;
   box-shadow: none;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.3;
+  font-size: var(--control-font);
+  font-weight: var(--graisse-500);
+  line-height: var(--interligne-1-3);
   text-align: left;
   white-space: normal;
 }
-.action-menu > .price-view-list button:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .action-menu > .price-view-list button:hover {
+    background: var(--ground);
+  }
 }
 .price-view-list button > span,
 .price-view-list button > small {
@@ -825,20 +717,20 @@
 }
 .price-view-list button > small {
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--texte-12);
+  font-weight: var(--graisse-400);
 }
 .price-view-list button::after {
   content: "";
   grid-column: 2;
   grid-row: 1 / span 2;
   justify-self: center;
-  width: 5px;
-  height: 10px;
-  margin-top: -3px;
-  border-right: 2px solid transparent;
-  border-bottom: 2px solid transparent;
-  transform: rotate(45deg);
+  width: var(--taille-5);
+  height: var(--taille-10);
+  margin-top: var(--espace-moins-3);
+  border-right: var(--trait-2) solid transparent;
+  border-bottom: var(--trait-2) solid transparent;
+  transform: rotate(var(--angle-45deg));
 }
 .price-view-list button[aria-pressed="true"]::after {
   border-color: var(--mikado);
@@ -846,18 +738,7 @@
 .price-view-list button[aria-pressed="true"] > span {
   color: var(--mikado);
 }
-.action-menu > .price-view-list .price-view-presentation {
-  margin-top: 7px;
-  position: relative;
-}
-.price-view-list .price-view-presentation::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -4px;
-  border-top: 1px solid var(--line);
-}
+/* Catalogue et sélection : le titre à gauche, le menu à droite, sur une ligne */
 .catalogue-head,
 .selection-page > .list-header {
   align-items: center;
@@ -870,7 +751,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--espace-8) var(--espace-16);
 }
 .product-price-row > .product-price {
   margin: 0;
@@ -878,7 +759,7 @@
 .pane-head > .pane-price-view {
   order: 4;
   flex-basis: 100%;
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 .account-static > .account-link {
   cursor: default;
@@ -888,20 +769,10 @@
     margin-left: 0;
   }
 }
-@media (min-width: 701px) {
-  .pro-footer {
-    align-items: center;
-  }
-  .pro-footer span {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-  }
-}
 
 @media (max-width: 1180px) {
   :root {
-    --nav-h: 64px;
+    --nav-h: var(--taille-64);
   }
   .pro-app .pro-nav.pro-nav {
     flex-wrap: nowrap;
@@ -910,7 +781,7 @@
     min-height: var(--nav-h);
     padding-top: 0;
     padding-bottom: 0;
-    gap: 8px;
+    gap: var(--espace-8);
   }
   .pro-app .pro-nav.pro-nav .pro-brand {
     flex: 0 1 auto;
@@ -921,29 +792,25 @@
     flex: none;
     margin-left: auto;
   }
-  .pro-app .pro-nav.pro-nav .pro-nav-end button {
-    min-height: 44px;
+  .pro-app .pro-nav.pro-nav .pro-nav-end :is(button, :where(summary.pro-nav-toggle)) {
+    min-height: var(--taille-44);
   }
 }
 @media (max-width: 359px) {
   .pro-app .pro-nav.pro-nav {
-    padding-left: 16px;
-    padding-right: 16px;
-    gap: 6px;
+    padding-left: var(--espace-16);
+    padding-right: var(--espace-16);
+    gap: var(--espace-6);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-end {
-    gap: 6px;
+    gap: var(--espace-6);
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
-    font-size: 13px;
-    letter-spacing: 0.1em;
+    padding-left: var(--espace-12);
+    padding-right: var(--espace-12);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-toggle {
-    min-width: 68px;
+    min-width: var(--taille-68);
   }
 }
 @media (max-width: 1000px) {
@@ -954,11 +821,8 @@
     top: var(--nav-h);
   }
 }
-@media (max-width: 700px) {
-  .pro-app .room-index {
-    top: var(--nav-h);
-  }
-}
+/* Ligne de produit sur téléphone : chaque champ tient dans sa colonne
+   (« Remise client % » sortait de la carte de 13 px à 320 px). */
 @container devis (max-width: 520px) {
   .product-row > label {
     min-width: 0;
@@ -983,12 +847,12 @@
 .product-row > .line-fixed-price > .field-label,
 .quote-lot .product-row > .line-amount > span:first-child,
 .product-row > .line-amount > span:first-child {
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 @media (hover: none), (max-width: 1000px) {
   .coords-band > summary {
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: var(--espace-6);
+    padding-bottom: var(--espace-6);
   }
 }
 s-section .card-title > button.text-button,
@@ -999,7 +863,7 @@ select {
   text-overflow: ellipsis;
 }
 .product-summary dl > div {
-  grid-template-columns: minmax(96px, 0.8fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(var(--taille-96), 0.8fr) minmax(0, 1.6fr);
 }
 .product-summary dd {
   overflow-wrap: break-word;
@@ -1015,6 +879,12 @@ select {
 .price-view-menu > .price-view-list.flip {
   left: auto;
   right: 0;
+}
+@media (max-width: 900px) {
+  .catalogue-head > .price-view {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
 }
 @media (min-width: 701px) {
   .selection-page > .list-header {
@@ -1052,26 +922,18 @@ dialog.photo-viewer[open] {
 }
 @media (max-width: 700px) {
   .photo-viewer-stage {
-    padding-left: 12px;
-    padding-right: 12px;
+    padding-left: var(--espace-12);
+    padding-right: var(--espace-12);
   }
 }
-html:has(dialog.photo-viewer[open]) {
-  overflow: hidden;
-  scrollbar-gutter: auto;
-}
-.product-layout.with-quote > .quote-panel {
-  top: 24px;
-  max-height: calc(100svh - 200px);
-}
-.pro-app .pro-nav.menu-open {
-  z-index: 70;
-}
-.pro-app a.button.primary:hover:not(.active, .is-active, [aria-current="page"]),
-.pro-app button.primary:hover:not(:disabled, .active, .is-active) {
-  border-color: var(--mikado-hover);
-  background: var(--mikado-hover);
-  color: #fff;
+/* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
+   les autres boutons bleus, au lieu de passer en blanc. */
+@media (hover: hover) and (pointer: fine) {
+  .pro-app a.button.primary:hover:not(:active, .active, .is-active, [aria-current="page"]), .pro-app button.primary:hover:not(:active, :disabled, .active, .is-active) {
+    border-color: var(--bouton-principal-survol-filet);
+    background: var(--bouton-principal-survol-fond);
+    color: var(--bouton-principal-survol-texte);
+  }
 }
 .dash-stat small {
   overflow: visible;
@@ -1080,77 +942,69 @@ html:has(dialog.photo-viewer[open]) {
 }
 @media (max-width: 700px) {
   .brand-picker-list {
-    max-height: min(52svh, 360px);
+    max-height: min(var(--taille-52svh), var(--taille-360));
   }
 }
+/* La page remplit au moins la hauteur de l'écran. */
 .pro-app {
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
+  min-height: var(--taille-100svh);
 }
 .pro-app > main {
   flex: 1 0 auto;
   width: 100%;
-}
-.pro-app > .pro-footer {
-  width: 100%;
-  margin-top: auto;
 }
 .dash-stat > span {
   flex: 1 0 auto;
 }
 @media (max-width: 700px) {
   .dash-stat small {
-    line-height: 1.4;
-    min-height: 2.8em;
+    line-height: var(--interligne-1-4);
+    min-height: var(--taille-2-8em);
   }
 }
-@media (min-width: 701px) {
+/* Catalogue : le titre à la même hauteur que sur les autres pages (le menu
+   des prix, plus haut que le titre, le faisait descendre de 5 px). Jusqu'à
+   900 px, le menu passe sous le titre. */
+@media (min-width: 901px) {
   .catalogue-head {
-    margin-top: calc((26.4px - var(--control)) / 2);
+    margin-top: calc((var(--espace-26-4) - var(--control)) / 2);
   }
 }
 @media (max-width: 700px) {
   .catalogue-filters .brand-picker > summary {
-    padding: 0 12px;
-    gap: 4px;
-    font-size: 13px;
+    padding: 0 var(--espace-12);
+    gap: var(--espace-4);
+    font-size: var(--texte-13);
   }
 }
 .product-sticky-what,
 .product-sticky-what > span {
-  font-size: 13px;
-}
-@media (max-width: 700px) {
-  .product-sticky-where {
-    display: none;
-  }
+  font-size: var(--texte-13);
 }
 @media (min-width: 701px) {
   .product-add select {
-    min-height: 44px;
-    border-radius: 8px;
+    min-height: var(--taille-44);
+    border-radius: var(--radius-field);
   }
   .product-add .qty,
   .product-add .stepper {
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
   }
 }
 @media (min-width: 1181px) {
   .pro-app .pro-nav.pro-nav .nav-collapse {
     align-self: flex-start;
-    height: 28px;
-    min-height: 28px;
+    height: var(--taille-28);
+    min-height: var(--taille-28);
   }
 }
-.quote-panel footer a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+/* Barre du bas du catalogue : calée sur le contenu de la page. */
 @media (max-width: 1180px) {
   .pro-app .catalogue-dock {
-    left: var(--gutter, 16px);
-    right: var(--gutter, 16px);
+    left: var(--gutter, var(--espace-16));
+    right: var(--gutter, var(--espace-16));
     width: auto;
     max-width: none;
     transform: none;
@@ -1158,7 +1012,7 @@ html:has(dialog.photo-viewer[open]) {
 }
 @media (min-width: 1181px) {
   .pro-app .catalogue-dock {
-    left: calc(var(--side) + (100% - var(--side) - 8px) / 2);
+    left: calc(var(--side) + (100% - var(--side) - var(--espace-8)) / 2);
   }
 }
 @media (max-width: 700px) {
@@ -1171,16 +1025,13 @@ html:has(dialog.photo-viewer[open]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.class-table .row-actions button.danger:not(.text-button):not(.primary) {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-.pro-app > .pro-footer {
-  max-width: 1280px;
-}
-@media (min-width: 701px) and (max-width: 1000px) {
-  .pro-footer span {
-    flex-basis: 100%;
+/* Accès, statuts : « Supprimer » en rouge comme les autres actions qui
+   suppriment. */
+@media (hover: hover) and (pointer: fine) {
+  .class-table .row-actions button.danger:not(.text-button, .primary, :hover, :active) {
+    border-color: var(--bouton-danger-filet);
+    background: var(--bouton-danger-fond);
+    color: var(--bouton-danger-texte);
   }
 }
 .activity-page .journal {
@@ -1197,15 +1048,15 @@ html:has(dialog.photo-viewer[open]) {
 }
 @media (max-width: 700px) {
   .ref-page .ref-req-lead {
-    margin-left: 16px;
-    margin-right: 16px;
+    margin-left: var(--espace-16);
+    margin-right: var(--espace-16);
   }
   .ref-page .ref-empty,
   .ref-page .ref-link-row {
     margin-left: 0;
     margin-right: 0;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--espace-16);
+    padding-right: var(--espace-16);
   }
 }
 .ref-share-buttons .button,
@@ -1213,10 +1064,10 @@ html:has(dialog.photo-viewer[open]) {
   min-height: var(--control);
 }
 .invoice-tools {
-  padding: 20px;
+  padding: var(--espace-20);
 }
 .invoice-tools form > label:has(input[type="search"]) {
-  flex: 0 1 360px;
+  flex: 0 1 var(--taille-360);
 }
 .invoice-tools form > label input[type="search"] {
   width: 100%;
@@ -1233,19 +1084,11 @@ html:has(dialog.photo-viewer[open]) {
 }
 .auth-card label {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 @media (max-width: 700px) {
   .brand-cover {
-    padding: 4px;
-  }
-  .brand-cover .brand-wordmark,
-  .brand-wordmark {
-    font-size: 11px;
-    letter-spacing: 0.03em;
-    overflow-wrap: break-word;
-    word-break: normal;
-    hyphens: none;
+    padding: var(--espace-4);
   }
 }
 @media (max-width: 900px) {
@@ -1259,22 +1102,15 @@ html:has(dialog.photo-viewer[open]) {
     border: 0;
     box-shadow: none;
   }
-  .pro-app .quote-table.user-table td a {
-    min-height: 24px;
-  }
 }
 .sync-line,
-.ref-req-lead,
-.signup-login {
-  font-size: 13px;
+.ref-req-lead {
+  font-size: var(--texte-13);
 }
 .ref-form .field-hint,
 .cabinet-form .field-hint,
 .field-hint {
-  font-size: 12px;
-}
-.account-hero-mark {
-  font-size: 16px;
+  font-size: var(--texte-12);
 }
 select:disabled,
 input:disabled,
@@ -1285,100 +1121,45 @@ button.product-thumb-button:not(:disabled),
 button.mood-photo:not(:disabled) {
   cursor: pointer;
 }
-.pro-app .line-margin,
-.quote-lot .product-row > .line-amount > .line-margin {
-  font-size: 12px;
-}
-.room-index > a,
-.room-index > button {
-  font-size: 14px;
-}
 .activity-page strong > em,
 .dash-stat strong > em {
-  font-size: 16px;
+  font-size: var(--texte-16);
 }
 .terms-card p a,
 .terms-card li a {
   display: inline-block;
-  min-height: 24px;
-  line-height: 24px;
+  min-height: var(--taille-24);
+  line-height: var(--interligne-24);
 }
 .ref-hero .ref-stat dt,
 .ref-hero-stats .ref-stat dt {
-  color: #dbe2f1;
+  color: var(--mikado-soft);
 }
 .ref-section-head:has(#ref-link-title) + p.muted {
-  margin-left: 16px;
-  margin-right: 16px;
+  margin-left: var(--espace-16);
+  margin-right: var(--espace-16);
 }
 @media (min-width: 701px) {
   .ref-section-head:has(#ref-link-title) + p.muted {
-    margin-left: 20px;
-    margin-right: 20px;
-  }
-}
-@container devis (max-width: 520px) {
-  .product-row .field-label > .remise-detail {
-    display: none;
+    margin-left: var(--espace-20);
+    margin-right: var(--espace-20);
   }
 }
 .ref-sim #ref-sim-title {
-  color: #d9d9d6;
+  color: var(--couleur-d9d9d6);
 }
 
-@media (max-width: 1679px) {
-  .mood-btn-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .mood-toolbar button.mood-history {
-    width: var(--compact);
-    padding: 0;
-  }
-}
-.mood-toolbar,
-.mood-page .mood-toolbar {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-.mood-toolbar > .mood-tools {
-  flex: 1 1 0;
-  min-width: 0;
-}
-@media (max-width: 700px) {
-  .mood-tools > .mood-sep {
-    display: none;
-  }
-}
-.mood-tools,
-.mood-tools.has-more {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.mood-tools > * {
-  flex: none;
-}
+/* ------------------------------------------------------------------ */
+/* Audit du 07/12/2026, lot 2                                          */
+/* ------------------------------------------------------------------ */
+/* Rayon de photos : le nom en entier, pour distinguer deux produits qui
+   commencent pareil (deux lignes coupaient la finition, 10/12/2026). */
 .mood-photo-name {
   display: block;
   white-space: normal;
   overflow: visible;
   overflow-wrap: break-word;
-  min-height: 2.6em;
-}
-@media (max-width: 700px) {
-  .mood-toolbar,
-  .mood-page .mood-toolbar {
-    flex-wrap: wrap;
-    row-gap: 8px;
-  }
-  .mood-toolbar > .mood-tools {
-    flex: 1 1 100%;
-  }
+  min-height: var(--taille-2-6em);
 }
 .pane-scrim {
   display: none;
@@ -1387,9 +1168,9 @@ button.mood-photo:not(:disabled) {
   .pane-scrim {
     display: block;
     position: fixed;
-    z-index: 44;
+    z-index: var(--plan-44);
     inset: var(--nav-h) 0 0 0;
-    background: rgba(17, 17, 17, 0.32);
+    background: var(--couleur-111111-a32);
   }
 }
 .quote-lot:has(+ button.add-action) {
@@ -1397,12 +1178,12 @@ button.mood-photo:not(:disabled) {
 }
 @media (hover: none) {
   .quote-editor button.add-action {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
 }
 @container devis (min-width: 521px) {
   .alternative-group > .group-footer {
-    padding-left: 10px;
+    padding-left: var(--espace-10);
   }
 }
 .activity-page .dash-section-head h2 {
@@ -1411,12 +1192,12 @@ button.mood-photo:not(:disabled) {
 
 @media (max-width: 1000px) {
   .brand-picker-list {
-    max-height: min(52svh, 360px);
+    max-height: min(var(--taille-52svh), var(--taille-360));
   }
 }
 @container devis (min-width: 521px) {
   .quote-lot .group-footer {
-    column-gap: 4px;
+    column-gap: var(--espace-4);
   }
 }
 .section-toolbar > span.muted {
@@ -1427,37 +1208,7 @@ button.mood-photo:not(:disabled) {
     display: none;
   }
 }
-.mood-toolbar select {
-  margin-top: 0;
-}
-.mood-tools > .mood-sep {
-  display: none;
-}
-.mood-toolbar > .mood-toolbar-end {
-  padding: 4px 0;
-  margin: -4px 0;
-}
-.mood-stage > .mood-toolbar {
-  min-height: 38px;
-}
-@media (min-width: 1001px) {
-  .mood-toolbar > .mood-tools {
-    margin-left: 0;
-    padding-left: 0;
-  }
-}
-.quote-panel footer {
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-.quote-panel footer a,
-.quote-panel footer button {
-  white-space: nowrap;
-}
-.quote-panel footer form,
-.quote-panel footer button.text-button {
-  margin-left: 0;
-}
+/* Cartes du catalogue sur téléphone étroit : le titre garde ses dimensions. */
 @media (max-width: 359px) {
   .catalogue-card strong {
     -webkit-line-clamp: 6;
@@ -1481,28 +1232,15 @@ button.mood-photo:not(:disabled) {
 .catalogue-grid .catalogue-meta > .catalogue-row {
   margin-top: auto;
 }
-.selection-card {
-  display: flex;
-  flex-direction: column;
-}
-.selection-card > .selection-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-.selection-body > .selection-row-actions {
-  margin-top: auto;
-}
-.product-specs > * {
-  min-width: 0;
-}
+/* Fiche à 320 px : le bloc « Caractéristiques » reste dans la colonne. */
+/* Fiche, bloc « Ajouter à » au doigt : mêmes hauteur et rayon partout. */
 @media (max-width: 1000px), (hover: none) {
   .product-add select,
   .product-add .qty,
   .product-add .stepper,
   .product-add button.primary {
-    min-height: 44px;
-    border-radius: 8px;
+    min-height: var(--taille-44);
+    border-radius: var(--rayon-8);
   }
 }
 @media (max-width: 359px) {
@@ -1511,8 +1249,8 @@ button.mood-photo:not(:disabled) {
   }
 }
 .product-sticky {
-  padding-left: var(--gutter, 16px);
-  padding-right: var(--gutter, 16px);
+  padding-left: var(--gutter, var(--espace-16));
+  padding-right: var(--gutter, var(--espace-16));
 }
 .activity-page .activity-funnel,
 .activity-page .activity-pages {
@@ -1535,26 +1273,26 @@ button.mood-photo:not(:disabled) {
 .ref-hero .button:focus-visible,
 .ref-hero button:focus-visible,
 .ref-hero a:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--couleur-ffffff);
+  outline-offset: var(--espace-2);
 }
 @media (max-width: 1180px) {
   .pro-app .pro-nav.pro-nav .pro-nav-toggle {
-    width: 84px;
-    min-width: 84px;
+    width: var(--taille-84);
+    min-width: var(--taille-84);
     padding-left: 0;
     padding-right: 0;
   }
 }
 @media (max-width: 359px) {
   .pro-app .pro-nav.pro-nav .pro-nav-toggle {
-    width: 72px;
-    min-width: 72px;
+    width: var(--taille-72);
+    min-width: var(--taille-72);
   }
 }
 .ref-landing-card input:not([type="checkbox"]):not([type="radio"]),
 .ref-landing-card select {
-  min-height: 44px;
+  min-height: var(--taille-44);
 }
 @media (max-width: 700px) {
   .quote-table td:last-child,
@@ -1564,14 +1302,9 @@ button.mood-photo:not(:disabled) {
   }
 }
 
-.quote-panel ul > li {
-  margin-inline: -6px;
-}
-.quote-panel footer .text-button {
-  padding-inline: 0;
-  margin-inline: 0;
-}
-
+/* Ligne produit d'un devis : quantité, prix, remise et total posés sur la même
+   ligne (ils étaient décalés de 2 px chacun), et le champ remise reste dans sa
+   colonne au lieu de mordre sur l'écart avec le total. */
 .product-row > label {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1580,48 +1313,24 @@ button.mood-photo:not(:disabled) {
   width: 100%;
 }
 .product-row .line-fixed-price {
-  row-gap: 6px;
+  row-gap: var(--espace-6);
 }
 @media (hover: none), (max-width: 1000px) {
   .product-row > .line-fixed-price > :nth-child(2) {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
 }
 .product-row.product-row > .line-amount > span:first-child {
-  margin-bottom: 8px;
+  margin-bottom: var(--espace-8);
 }
 
 .lot-heading.lot-heading :is(input, textarea):not([type="checkbox"]) {
-  margin-left: -7px;
-}
-
-.quote-panel.quote-panel {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.quote-panel > header,
-.quote-panel > footer {
-  flex: none;
-}
-.quote-panel > .quote-panel-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  margin-inline: -6px;
-  padding-inline: 6px;
-}
-.quote-panel.quote-panel > footer {
-  position: static;
-  margin-top: 0;
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-top: 1px solid var(--line, #eee);
+  margin-left: var(--espace-moins-7);
 }
 
 @media (min-width: 1181px) {
   .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active {
-    background: #fff;
+    background: var(--couleur-ffffff);
     color: var(--ink);
   }
 }
@@ -1630,11 +1339,8 @@ button.mood-photo:not(:disabled) {
   .selection-page > .list-header > .price-view,
   .brands-head > .brands-search {
     align-self: flex-start;
-    margin-top: -5px;
+    margin-top: var(--espace-moins-5);
   }
-}
-.quote-panel.quote-panel {
-  border-radius: 14px;
 }
 
 @media (min-width: 1181px) {
@@ -1649,39 +1355,39 @@ button.mood-photo:not(:disabled) {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
-    height: 28px;
-    min-height: 28px;
-    padding: 0 8px;
+    gap: var(--espace-8);
+    height: var(--taille-28);
+    min-height: var(--taille-28);
+    padding: 0 var(--espace-8);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
     background: none;
     text-decoration: none;
   }
   .pro-app .pro-nav.pro-nav .account-menu > a.account-link {
     cursor: pointer;
   }
-  .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
   .pro-app .pro-nav.pro-nav .account-menu > .account-link.active {
-    background: #fff;
+    background: var(--couleur-ffffff);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover {
+      background: var(--couleur-ffffff);
+    }
   }
   .pro-app .pro-nav.is-collapsed .pro-brand,
   .pro-app .pro-nav.is-collapsed .pro-new-quote,
   .pro-app .pro-nav.is-collapsed .pro-nav-links,
   .pro-app .pro-nav.is-collapsed .account-menu {
-    width: 32px;
+    width: var(--taille-32);
     margin-inline: 0;
     padding-inline: 0;
   }
-  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark::before {
-    margin: 0;
-  }
   .pro-app .pro-nav.is-collapsed .pro-brand,
-  .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark,
   .pro-app .pro-nav.is-collapsed .account-menu > .account-link {
     display: flex;
     justify-content: center;
-    width: 32px;
+    width: var(--taille-32);
     padding: 0;
     gap: 0;
   }
@@ -1690,10 +1396,10 @@ button.mood-photo:not(:disabled) {
 .brand-fact {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
+  gap: var(--espace-6);
+  min-height: var(--taille-30);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 
 @media (max-width: 1000px), (hover: none) {
@@ -1701,30 +1407,22 @@ button.mood-photo:not(:disabled) {
   .product-add .qty,
   .product-add-row button.primary,
   .product-add button.primary {
-    height: 44px;
-    min-height: 44px;
+    height: var(--taille-44);
+    min-height: var(--taille-44);
   }
 }
 @media (max-width: 359px) {
   .product-add-row button.primary {
-    padding-inline: 8px;
+    padding-inline: var(--espace-8);
     white-space: nowrap;
-    font-size: 13px;
+    font-size: var(--control-font);
   }
 }
-.spec-cards .spec-group {
-  padding-inline: 15px;
-}
-.spec-cards {
-  align-items: stretch;
-}
-.quote-panel-room .text-button {
-  padding-right: 0;
-}
+/* Sélection : « Prix affichés » et « Imprimer » sur la même ligne. */
 @media (min-width: 1001px) {
   .selection-page > .list-header > .selection-actions {
     align-self: flex-start;
-    margin-top: -5px;
+    margin-top: var(--espace-moins-5);
   }
 }
 .ref-sim-controls {
@@ -1732,31 +1430,24 @@ button.mood-photo:not(:disabled) {
 }
 @media (max-width: 359px) {
   .ref-sim-controls .price-switch button {
-    padding-inline: 6px;
+    padding-inline: var(--espace-6);
   }
 }
 @media (hover: none), (max-width: 1000px) {
   .invoice-tools form > label input[type="file"] {
-    height: 44px;
-    min-height: 44px;
-  }
-}
-@media (max-width: 1180px) {
-  .pro-nav.menu-open .nav-sub a {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
+    height: var(--taille-44);
+    min-height: var(--taille-44);
   }
 }
 ul.signup-outcomes {
-  padding-left: 20px;
+  padding-left: var(--espace-20);
 }
 .dash-stats + .dash-section,
 .dash-stats {
   margin-bottom: 0;
 }
 .dash-stats + .dash-section {
-  margin-top: 40px;
+  margin-top: var(--espace-40);
 }
 @media (max-width: 700px) {
   .quote-header .quote-title,
@@ -1768,39 +1459,33 @@ ul.signup-outcomes {
 .group-footer > details > summary {
   display: inline-flex;
   align-items: center;
-  min-height: 30px;
+  min-height: var(--taille-30);
 }
 @media (min-width: 1001px) and (hover: hover) {
   .coords-band > summary .button,
   .coords-band > summary button {
-    min-height: 36px;
+    min-height: var(--taille-36);
   }
 }
 @media (hover: none), (max-width: 1000px) {
   .group-footer > details > summary {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
 }
 button.add-action {
-  font-size: 13px;
-}
-.summary-pro {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  font-size: var(--control-font);
 }
 .brand-edit-pair {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--espace-20);
 }
 @media (pointer: coarse) {
   .brand-link,
   .brand-fact {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
-  .account-tabs a,
-  .selection-card .text-button,
-  .selection-actions .text-button {
-    min-height: 44px;
+  .account-tabs a {
+    min-height: var(--taille-44);
     display: inline-flex;
     align-items: center;
   }
@@ -1825,12 +1510,12 @@ button.add-action {
 }
 @media (min-width: 1001px) and (hover: hover) {
   .coords-band > summary > .coords-action.coords-action {
-    min-height: 36px;
+    min-height: var(--taille-36);
   }
 }
 .product-row > .line-fixed-price > span:nth-child(2) {
   justify-content: flex-end;
-  padding-right: 10px;
+  padding-right: var(--espace-10);
 }
 
 button.catalogue-sheet {
@@ -1850,16 +1535,25 @@ button.catalogue-sheet {
 .quote-pane .catalogue-photo {
   cursor: pointer;
 }
+/* L’aperçu s’allonge vers le bas quand la fiche arrive. La photo, le prix
+   et l’action restent à la même place, même si une barre de défilement apparaît. */
+dialog.product-summary-dialog {
+  margin-block-start: max(var(--espace-16), (var(--taille-100svh) - var(--taille-760)) / 2);
+  max-height: min(var(--taille-760), var(--taille-100svh) - var(--taille-32));
+  scrollbar-gutter: stable;
+}
+.product-summary-body {
+  align-self: start;
+}
 .product-summary .product-summary-add {
   align-self: flex-start;
-  margin-top: auto;
 }
 .product-summary a.product-summary-more {
   align-self: flex-start;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--texte-13);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--espace-3);
 }
 @media (max-width: 700px) {
   .product-summary .product-summary-add {
@@ -1885,16 +1579,11 @@ button.catalogue-sheet {
   }
 }
 .pro-app main select {
-  border-radius: 10px;
+  border-radius: var(--rayon-10);
 }
 .brands-search input {
-  border-radius: 10px;
-  background: #f4f4f3;
-}
-@media (min-width: 701px) {
-  .selection-card .selection-body > a {
-    min-height: 60px;
-  }
+  border-radius: var(--rayon-10);
+  background: var(--couleur-f4f4f3);
 }
 @media (max-width: 700px) {
   .quote-table tbody td:nth-child(3) {
@@ -1902,39 +1591,38 @@ button.catalogue-sheet {
   }
 }
 
-.workspace .dash-tier.dash-tier,
+/* ---- Lot 6 (07/12/2026) : une seule marge intérieure pour les cartes de
+   page, 20 px sur ordinateur et tablette, 16 px sur téléphone. Elle variait
+   de 16 à 24 px d'un écran à l'autre. */
 .workspace .list-card.cabinet-form,
 .workspace .list-card.cabinet-logo,
-.workspace .list-card.cabinet-margin,
 .workspace .list-card.office-team,
 .workspace .list-card > .user-form {
-  padding: 20px;
+  padding: var(--espace-20);
 }
 @media (max-width: 700px) {
-  .workspace .dash-tier.dash-tier,
   .workspace .list-card.cabinet-form,
   .workspace .list-card.cabinet-logo,
-  .workspace .list-card.cabinet-margin,
   .workspace .list-card.office-team,
   .workspace .list-card > .user-form,
   .workspace .list-card.invoice-tools,
   .workspace .list-card.danger-card {
-    padding: 16px;
+    padding: var(--espace-16);
   }
 }
 .ref-admin-stats {
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .ref-admin-stats > .ref-stat {
   flex-direction: column;
   justify-content: flex-start;
-  padding: 16px 20px;
-  border-radius: 12px;
+  padding: var(--espace-16) var(--espace-20);
+  border-radius: var(--rayon-12);
 }
 .ref-admin-stats > .ref-stat dd {
-  font-size: 28px;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-size: var(--texte-28);
+  line-height: var(--interligne-1-15);
+  letter-spacing: var(--approche-moins-0-03em);
 }
 @media (max-width: 480px) {
   .ref-admin-stats > .ref-stat:last-child:nth-child(odd) {
@@ -1943,30 +1631,20 @@ button.catalogue-sheet {
 }
 @media (max-width: 700px) {
   .ref-admin-stats > .ref-stat {
-    padding: 16px;
+    padding: var(--espace-16);
   }
 }
 
-:root,
-body,
-.pro-app {
-  --ground: #ecece8;
-  --line: #dcdcd7;
-  --line-strong: #c6c6c0;
-  --line-hover: #a3a39c;
-  --ink: #0d0d0d;
-  --ink-2: #3f3f3b;
-  --ink-3: #55554f;
-  --mikado: #1640a6;
-  --mikado-hover: #10327f;
-  --mikado-soft: #e6ecfa;
-}
+/* ---- Contraste (Cyril, 07/12/2026 : « pas assez de contraste ») ----
+   Même direction artistique, valeurs plus franches : textes secondaires plus
+   foncés, filets et cadres visibles, fond du menu plus soutenu, bleu plus net. */
+/* Champs : un cadre visible autour du fond gris. */
 .pro-app main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 .pro-app main select,
 .pro-app main textarea,
 .pro-app .quote-pane input[type="search"],
 .pro-app .quote-pane select {
-  border: 1px solid var(--line-strong);
+  border: var(--trait-1) solid var(--bouton-champ-filet);
 }
 .pro-app main .quote-title :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:hover):not(:focus),
 .pro-app main .lot-heading :is(input, textarea):not([type="checkbox"]):not(:hover):not(:focus) {
@@ -1974,8 +1652,8 @@ body,
 }
 @media (min-width: 1181px) {
   .pro-app::after {
-    outline: 1px solid var(--line-strong);
-    outline-offset: -1px;
+    outline: var(--trait-1) solid var(--line-strong);
+    outline-offset: var(--espace-moins-1);
   }
 }
 
@@ -1991,10 +1669,8 @@ label > .field-hint,
 .cabinet-form .field-hint,
 .address-search .field-hint,
 .ref-step-n,
-.ref-sim-tag,
 .ref-sim-dots,
 .cabinet-logo-actions,
-.cabinet-page .cabinet-margin-form,
 .library-import > p.muted,
 .activity-page .dash-section-head p,
 .dash-section-head > p.muted,
@@ -2009,60 +1685,53 @@ label > .field-hint,
 }
 .pro-app .pro-nav.pro-nav .nav-section {
   margin: 0;
-  padding: 16px 0 4px;
+  padding: var(--espace-16) 0 var(--espace-4);
 }
 .pro-app .pro-nav.is-collapsed .nav-section {
-  margin: 0 6px;
-  padding: 8px 0;
+  margin: 0 var(--espace-6);
+  padding: var(--espace-8) 0;
 }
 .pane-head > .pane-price-view {
   margin-top: 0;
-  padding-top: 8px;
+  padding-top: var(--espace-8);
 }
 .ref-landing-intro > ul.signup-perks {
   margin: 0;
-  padding-top: 16px;
+  padding-top: var(--espace-16);
 }
 .cabinet-page > .account-tabs {
-  margin-bottom: 24px;
+  margin-bottom: var(--espace-24);
 }
-.dash-tier .dash-welcome,
+/* Pas de cadre dans un cadre : le bloc intérieur se distingue par son fond. */
 .cabinet-logo .cabinet-logo-preview {
   border-color: transparent;
 }
-.dash-head .dash-summary {
-  margin-top: 4px;
-}
+/* Un titre est plus près de ce qui le suit que de ce qui le précède. */
 .ref-sim-controls > h2 {
   margin-bottom: 0;
 }
 .terms-card > h1 + * {
   margin-top: 0;
 }
-.dash-tier .dash-welcome {
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  padding-inline: 0;
-}
+/* Le bonus de bienvenue se sépare du statut par un filet, sans cadre. */
 .pro-app .product-row > label > .field-label,
 .pro-app .product-row > .line-fixed-price > .field-label,
 .pro-app .quote-lot .product-row .field-label,
 .pro-app .user-form > h2,
 .terms-card > h2,
 .cabinet-form fieldset.unframed > p.muted,
-.cabinet-logo > p.cabinet-logo-hint,
-.product-info > .product-selection {
+.cabinet-logo > p.cabinet-logo-hint {
   margin-top: 0;
   margin-bottom: 0;
 }
 .terms-card > h2 {
-  margin-top: 16px;
+  margin-top: var(--espace-16);
 }
 .pro-app .workspace > .account-tabs {
-  margin-bottom: 24px;
+  margin-bottom: var(--espace-24);
 }
 .terms-card > h1 {
-  margin-top: 16px;
+  margin-top: var(--espace-16);
 }
 .terms-card > ul,
 .cabinet-form fieldset.unframed > button.primary {
@@ -2076,8 +1745,8 @@ label > .field-hint,
 
 .ref-hero.ref-hero,
 .ref-sim.ref-sim {
-  border: 1px solid var(--line);
-  background: var(--surface, #fff);
+  border: var(--trait-1) solid var(--line);
+  background: var(--surface, var(--couleur-ffffff));
   color: var(--ink);
 }
 .ref-hero.ref-hero h2,
@@ -2096,34 +1765,41 @@ label > .field-hint,
 .ref-sim.ref-sim .muted {
   color: var(--ink-2);
 }
-.ref-hero.ref-hero .ref-link button,
-.ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
-  border-color: var(--mikado);
-  background: var(--mikado);
-  color: #fff;
+.ref-hero.ref-hero .ref-link button {
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
 }
-.ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
-  border-color: var(--mikado-hover);
-  background: var(--mikado-hover);
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
+    border-color: var(--bouton-principal-filet);
+    background: var(--bouton-principal-fond);
+    color: var(--bouton-principal-texte);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
+    border-color: var(--bouton-principal-survol-filet);
+    background: var(--bouton-principal-survol-fond);
+    color: var(--bouton-principal-survol-texte);
+  }
 }
 .ref-hero.ref-hero .ref-share-buttons .button,
 .ref-hero.ref-hero .ref-share-buttons button {
   border-color: var(--line-strong);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--couleur-ffffff));
   color: var(--ink);
 }
-.ref-hero.ref-hero .ref-share-buttons .button:hover,
-.ref-hero.ref-hero .ref-share-buttons button:hover:not(:disabled) {
-  border-color: var(--line-hover);
-  background: var(--surface, #fff);
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero.ref-hero .ref-share-buttons .button:hover,
+  .ref-hero.ref-hero .ref-share-buttons button:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    background: var(--surface, var(--couleur-ffffff));
+  }
 }
 .ref-hero.ref-hero .ref-stat {
   border-color: transparent;
   background: var(--ground);
-}
-.ref-sim.ref-sim .ref-sim-tag {
-  background: var(--ground);
-  color: var(--ink-2);
 }
 .ref-sim.ref-sim .ref-sim-range input[type="range"] {
   accent-color: var(--mikado);
@@ -2134,14 +1810,21 @@ label > .field-hint,
 .ref-sim.ref-sim .price-switch button {
   color: var(--ink-2);
 }
-.ref-sim.ref-sim .price-switch button:hover:not(:disabled) {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim.ref-sim .price-switch button:hover:not(:disabled) {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
-.ref-sim.ref-sim .price-switch button[aria-pressed="true"],
-.ref-sim.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+.ref-sim.ref-sim .price-switch button[aria-pressed="true"] {
   background: var(--ink);
-  color: #fff;
+  color: var(--couleur-ffffff);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--couleur-ffffff);
+  }
 }
 .ref-sim.ref-sim .ref-sim-dots span {
   border-color: var(--line-strong);
@@ -2152,21 +1835,21 @@ label > .field-hint,
 }
 
 .quote-lot {
-  border-radius: 10px;
+  border-radius: var(--rayon-10);
 }
 .is-dragging-card .quote-lot,
 .quote-lot.drop-over {
-  outline-offset: 6px;
+  outline-offset: var(--espace-6);
 }
 .empty-state.drop-over {
-  border-radius: 16px;
+  border-radius: var(--rayon-16);
 }
 
 .product-row.selected-row,
 .selected-row {
   box-shadow: none;
   background: var(--mikado-soft);
-  border-radius: 9px;
+  border-radius: var(--rayon-9);
 }
 .selected-row:has(+ .product-row) {
   border-bottom-left-radius: 0;
@@ -2181,7 +1864,7 @@ label > .field-hint,
 .quote-lot .alternative-group.is-target {
   border-color: var(--brass);
   box-shadow: none;
-  outline: 1px solid var(--brass);
+  outline: var(--trait-1) solid var(--brass);
   outline-offset: 0;
 }
 .quote-lot .lot-footer > button.add-action,
@@ -2189,8 +1872,14 @@ label > .field-hint,
   border-color: var(--line);
 }
 
-.quote-lot .alternative-group:hover:not(.is-target):not(.drop-over) {
-  border-color: var(--line);
+/* Carte de produit du devis au survol : le trait reste celui des autres
+   cartes et de « Ajouter un produit ». Un trait plus foncé au survol rendait
+   le bas de la carte plus gras que la carte voisine (Cyril, 08/12/2026). Le
+   survol se lit déjà aux actions qui apparaissent en bas de la carte. */
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .alternative-group:hover:not(.is-target):not(.drop-over) {
+    border-color: var(--line);
+  }
 }
 .quote-lot .alternative-group.is-target .selection-label,
 .quote-lot .alternative-group.is-target .alternative-hint {
@@ -2198,32 +1887,43 @@ label > .field-hint,
 }
 
 .coords-band > summary {
-  border-radius: calc(var(--radius-card) - 1px);
+  border-radius: calc(var(--radius-card) - var(--rayon-1));
 }
 .coords-band[open] > summary {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
 
-.pro-app .pro-nav.pro-nav .nav-collapse:hover,
-.pro-app .pro-nav.pro-nav .pro-brand:hover,
-.pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
-.pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover,
-.pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
-.pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
-.pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link,
-.pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-.pro-nav.menu-open .nav-sub a:not(.active):hover {
-  background: rgba(24, 24, 20, 0.05);
+/* Menu de gauche : la rubrique choisie et le survol foncent le fond, ils ne
+   l'éclaircissent plus (Cyril, 09/12/2026). Le survol est un ton plus foncé
+   que la colonne, la rubrique choisie deux tons, sans cadre blanc. */
+.pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
+  border-color: var(--bouton-navigation-survol-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-survol-filet);
+  background: var(--bouton-navigation-survol-fond);
+  color: var(--bouton-navigation-survol-texte);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-app .pro-nav.pro-nav .nav-collapse:hover,
+  .pro-app .pro-nav.pro-nav .pro-brand:hover,
+  .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
+  .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover,
+  .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
+  .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover {
+    border-color: var(--bouton-navigation-survol-filet);
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-survol-filet);
+    background: var(--bouton-navigation-survol-fond);
+    color: var(--bouton-navigation-survol-texte);
+  }
 }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
 .pro-app .pro-nav.pro-nav .nav-sub a.active,
 .pro-app .pro-nav.pro-nav .account-menu > .account-link.active,
-.pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active,
-.pro-nav.menu-open .pro-nav-links > a.active,
-.pro-nav.menu-open .nav-sub a.active {
-  background: rgba(24, 24, 20, 0.09);
-  box-shadow: none;
+.pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active {
+  border-color: var(--bouton-navigation-actif-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-actif-filet);
+  background: var(--bouton-navigation-actif-fond);
+  color: var(--bouton-navigation-actif-texte);
 }
 
 @keyframes nav-sub-unfold {
@@ -2232,65 +1932,56 @@ label > .field-hint,
     opacity: 0;
   }
   to {
-    max-height: 240px;
-    opacity: 1;
+    max-height: var(--taille-240);
+    opacity: var(--opacite-1);
   }
 }
-@keyframes nav-sub-slide {
-  from {
-    transform: translateY(-6px);
-  }
-  to {
-    transform: none;
-  }
-}
+/* Une seule entrée : le sous-menu se déplie, ses liens viennent avec lui.
+   Ils glissaient aussi chacun de 6 px, deux entrées l'une dans l'autre sur
+   un menu ouvert vingt fois par jour (skill choreograph, 14/12/2026). */
 .pro-nav .nav-sub.nav-sub-opening {
   overflow: hidden;
-  animation: nav-sub-unfold 0.24s cubic-bezier(0.2, 0, 0, 1) both;
-}
-.pro-nav .nav-sub.nav-sub-opening > * {
-  animation: nav-sub-slide 0.24s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: nav-sub-unfold var(--duree-200ms) var(--mvt-courbe) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pro-nav .nav-sub.nav-sub-opening,
-  .pro-nav .nav-sub.nav-sub-opening > * {
+  .pro-nav .nav-sub.nav-sub-opening {
     animation: none;
   }
 }
 
 .catalogue-pane .pair-banner > p {
   display: grid;
-  gap: 2px;
+  gap: var(--espace-2);
 }
 .catalogue-pane .pair-banner .pair-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  height: 20px;
-  margin-bottom: 2px;
+  gap: var(--espace-8);
+  height: var(--taille-20);
+  margin-bottom: var(--espace-2);
   color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--texte-12);
+  font-weight: var(--graisse-400);
 }
 .catalogue-pane .pair-banner .pair-head > .text-button,
 .catalogue-pane .pair-banner .pair-links > .text-button {
   min-height: 0;
   height: auto;
   padding: 0;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--texte-12);
+  line-height: var(--interligne-18);
 }
 .catalogue-pane .pair-banner .pair-target {
   display: block;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--field, #f4f4f3);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 34px;
+  height: var(--taille-36);
+  padding: 0 var(--espace-12);
+  border: var(--trait-1) solid transparent;
+  border-radius: var(--rayon-10);
+  background: var(--field, var(--couleur-f4f4f3));
+  font-size: var(--texte-14);
+  font-weight: var(--graisse-600);
+  line-height: var(--interligne-34);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2299,8 +1990,8 @@ label > .field-hint,
 .catalogue-pane .pair-banner .pair-links {
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 18px;
+  gap: var(--espace-16);
+  height: var(--taille-18);
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -2310,13 +2001,13 @@ label > .field-hint,
 }
 .catalogue-pane .room-banner:has(.room-switch) > .text-button {
   position: absolute;
-  top: 10px;
-  right: 8px;
+  top: var(--espace-10);
+  right: var(--espace-8);
   min-height: 0;
   height: auto;
   padding: 0;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--texte-12);
+  line-height: var(--interligne-18);
 }
 .catalogue-pane .pair-banner .pair-links > .text-button {
   min-width: 0;
@@ -2325,7 +2016,7 @@ label > .field-hint,
 }
 
 .brand-picker-list .picker-find {
-  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  border-radius: calc(var(--radius-card) - var(--rayon-1)) calc(var(--radius-card) - var(--rayon-1)) 0 0;
 }
 .brand-picker-list .picker-find:focus-within {
   border-bottom-color: var(--primary);
@@ -2333,32 +2024,36 @@ label > .field-hint,
 .brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
 .brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
   border: 0;
-  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  border-radius: calc(var(--radius-card) - var(--rayon-1)) calc(var(--radius-card) - var(--rayon-1)) 0 0;
   box-shadow: none;
   outline: none;
 }
 
 .brand-picker-list .picker-group {
-  margin: 10px 8px 2px;
+  margin: var(--espace-10) var(--espace-8) var(--espace-2);
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--t-small);
+  font-weight: var(--graisse-600);
 }
 .brand-picker-list .picker-find + .picker-group {
-  margin-top: 4px;
+  margin-top: var(--espace-4);
 }
 .brand-picker-list .picker-hint {
   display: block;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--texte-12);
   font-style: normal;
 }
 
-:root {
-  --radius-field: 8px;
-}
+/* ------------------------------------------------------------------ */
+/* Audit UI du 12/12/2026 (Cyril : « l'UI est dégueulasse… les bords   */
+/* en ronds, c'est mal cadré »). Relevé à 1440, 820 et 390 px.          */
+/* ------------------------------------------------------------------ */
+
+/* Champs : 8 px de coin, comme les boutons (décision du 07/12/2026 :
+   « Boutons et champs : des rectangles aux coins de 8 px »). Les champs
+   gardaient 10 px : un champ et le bouton posé à côté n'avaient pas le même
+   coin (« Rechercher », « Comparer », « Enregistrer » sous la marge). */
 
 .dash-stat {
   border-radius: var(--radius-card);
@@ -2370,14 +2065,14 @@ label > .field-hint,
 @media (min-width: 1101px) {
   .pro-app .pro-nav.pro-nav .account-menu > .account-link {
     height: auto;
-    padding-block: 4px;
-    line-height: 1.3;
+    padding-block: var(--espace-4);
+    line-height: var(--interligne-1-3);
   }
 }
 
 .stock-page > .list-header {
   align-items: flex-start;
-  gap: 24px;
+  gap: var(--espace-24);
 }
 .stock-page > .list-header > div {
   flex: 1 1 0;
@@ -2389,15 +2084,14 @@ label > .field-hint,
 @media (max-width: 700px) {
   .stock-page > .list-header {
     flex-direction: column;
-    gap: 12px;
+    gap: var(--espace-12);
   }
 }
 
-.quote-panel .quote-panel-scroll {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-  padding-bottom: 20px;
-}
-
+/* Accès, sur téléphone : « Nouveau lien », « Passer en compte Mikado Studio »
+   et « Retirer l'accès » passaient chacun sur sa ligne à sa propre largeur, en
+   escalier (règle du 06/12, faite contre trois colonnes trop étroites). Une
+   colonne, toute la largeur : les bords s'alignent, rien ne se chevauche. */
 @media (max-width: 700px) {
   .user-table td.row-actions form {
     display: grid;
@@ -2408,24 +2102,8 @@ label > .field-hint,
   }
 }
 
-@media (min-width: 701px) {
-  .catalogue-dock .dock-status:has(> .dock-added) {
-    position: absolute;
-    left: 12px;
-    bottom: calc(100% + 8px);
-    max-width: min(560px, calc(100% - 24px));
-    gap: 8px;
-    padding: 8px 8px 8px 14px;
-    border-radius: var(--radius-field);
-    background: var(--surface);
-    box-shadow: var(--shadow-float);
-  }
-  .catalogue-dock:has(.dock-added) .dock-total {
-    display: flex;
-  }
-}
 /* « Ouvrir le devis » : le bouton est en flex, l'espace avant « le devis »
    disparaissait (« Ouvrirle devis »). */
 .catalogue-dock .dock-open .dock-suffix {
-  margin-left: 0.3em;
+  margin-left: var(--espace-0-3em);
 }

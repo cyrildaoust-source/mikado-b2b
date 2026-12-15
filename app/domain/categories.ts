@@ -183,6 +183,7 @@ const REGLES: [RegExp, string][] = [
 
 const EXACT = new Map<string, string>(
   CATEGORY_GROUPS.flatMap((g) =>
+    // SAFETY: chaque paire est construite ici avec deux chaînes.
     g.categories.flatMap((c) => c.types.map((t) => [foldType(t), c.name] as [string, string])),
   ),
 );
@@ -268,17 +269,20 @@ export function categoryCounts(typeCounts: { type: string; count: number }[]) {
     const name = categoryOf(type);
     if (name) counts.set(name, (counts.get(name) || 0) + count);
   }
-  return CATEGORY_NAMES.filter((n) => counts.has(n)).map((n) => ({
-    type: n,
-    count: counts.get(n)!,
-  }));
+  return CATEGORY_NAMES.flatMap((n) => {
+    const count = counts.get(n);
+    return count === undefined ? [] : [{ type: n, count }];
+  });
 }
 
 export function groupOf(name: string) {
   return CATEGORY_GROUPS.find((g) => g.categories.some((c) => c.name === name))?.group ?? "";
 }
 
-const SYNONYMES: Record<string, string[]> = {
+/** Mots de la vie courante qui mènent à une catégorie dans la recherche du
+ * menu (Cyril, 10/12/2026 : « précis mais aussi facilement trouvable »). Les
+ * types de produit de la catégorie s'y ajoutent d'office. */
+const SYNONYMES: ReadonlyMap<string, string[]> = new Map(Object.entries({
   Chaises: ["chaise", "chaise de bar", "chaise haute"],
   Canapés: ["sofa", "méridienne", "divan", "lit de jour"],
   "Sièges de bureau": ["chaise de bureau", "fauteuil de bureau", "siège de travail"],
@@ -316,7 +320,7 @@ const SYNONYMES: Record<string, string[]> = {
   "Enfants & jeux": ["enfant", "bébé", "jouet", "jeu", "billard", "baby-foot", "ping-pong"],
   "Pièces & accessoires de mobilier": ["pièce détachée", "rechange", "piètement", "pied", "patin", "plateau", "kit de montage", "housse"],
   "Échantillons & nuanciers": ["échantillon", "nuancier", "tissu", "finition", "couleur"],
-};
+}));
 
 export function categoryKeywords(allTypes: string[]): Record<string, string[]> {
   const out: Record<string, Set<string>> = {};
@@ -324,7 +328,7 @@ export function categoryKeywords(allTypes: string[]): Record<string, string[]> {
   for (const g of CATEGORY_GROUPS)
     for (const c of g.categories) {
       c.types.forEach((t) => add(c.name, t));
-      (SYNONYMES[c.name] || []).forEach((w) => add(c.name, w));
+      (SYNONYMES.get(c.name) || []).forEach((w) => add(c.name, w));
     }
   for (const t of allTypes) {
     const name = categoryOf(t);

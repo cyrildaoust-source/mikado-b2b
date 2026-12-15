@@ -50,8 +50,9 @@ export function useDraft(
     [recovery, setRecovery] = useState<Found | null>(null),
     [conflict, setConflict] = useState<Found | null>(null),
     [storageError, setStorageError] = useState(false),
-    [lastSync, setLastSync] = useState<string | null>(savedAt),
-    [undo, setUndo] = useState<QuoteState | null>(null);
+    [lastSync, setLastSync] = useState<string | null>(savedAt);
+  // Compte des modifications : « Annuler » sait si le devis a bougé depuis un geste.
+  const revision = useRef(0);
   const own = useRef<string | null>(null);
   const editedFromVersion = useRef<number | null>(null);
   const baseVersion = editedFromVersion.current ?? version;
@@ -86,16 +87,10 @@ export function useDraft(
       e.returnValue = "";
     }
   });
-  function change(
-    next: QuoteState | ((s: QuoteState) => QuoteState),
-    reversible = false,
-  ) {
+  function change(next: QuoteState | ((s: QuoteState) => QuoteState)) {
     if (editedFromVersion.current === null) editedFromVersion.current = version;
-    if (!reversible) setUndo(null);
-    setState((s) => {
-      if (reversible) setUndo(s);
-      return repriceExtras(typeof next === "function" ? next(s) : next);
-    });
+    revision.current += 1;
+    setState((s) => repriceExtras(next instanceof Function ? next(s) : next));
     setDirty(true);
   }
   const dropOwn = () => own.current && removeEntry(storage(), own.current);
@@ -132,18 +127,12 @@ export function useDraft(
     },
     discard: () => {
       editedFromVersion.current = null;
+      revision.current += 1;
       setState(quoteSchema.parse(JSON.parse(initial)));
       setDirty(false);
-      setUndo(null);
       dropOwn();
     },
-    undo: undo
-      ? () => {
-          change(undo);
-          setUndo(null);
-        }
-      : null,
-    undoToken: undo,
-    dismissUndo: () => setUndo(null),
+    /** Nombre de modifications depuis l'ouverture. */
+    revision: () => revision.current,
   };
 }

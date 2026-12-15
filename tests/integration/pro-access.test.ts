@@ -33,7 +33,7 @@ test("chaque architecte ne voit que ses devis ; Mikado Deco voit tout", async ()
   await assertQuoteAccess(shop, qb.id, null);
   await assert.rejects(
     () => assertQuoteAccess(shop, qb.id, a.id),
-    (e: unknown) => e instanceof Response && e.status === 404,
+    (cause: unknown) => cause instanceof Response && cause.status === 404,
   );
   assert.deepEqual(
     (await openQuotes(shop, a.id)).map((q) => q.id),

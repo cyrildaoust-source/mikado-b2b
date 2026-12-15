@@ -1,3 +1,11 @@
+/*
+ * Outil pro : toutes ses feuilles de style, dans l'ordre où elles se
+ * chargeaient une à une (la dernière a le dernier mot). Le navigateur reçoit
+ * un seul fichier au lieu de 22 : la page s'affiche après une seule réponse.
+ * Pour ajouter une feuille, ajouter sa ligne ici, à sa place dans l'ordre.
+ */
+/* Jetons du design system (générés depuis app/design/jetons.json), en premier. */
+@import "./jetons.css";
 @import "./document.css";
 @import "./outil.css";
 @import "./finition-pages.css";
@@ -24,4 +32,28 @@
 @import "./formulaires.css";
 @import "./langue.css";
 @import "./suivi-apres-vente.css";
+/* Lot F : en-tête du devis et envoi (15/12/2026). */
+@import "./devis-entete.css";
+/* Catalogue et devis redimensionnables, recherche ⌘K (14/12/2026). */
+@import "./volets.css";
+/* Bloc repliable unique : en-tête en texte, sans fond au survol (14/12/2026). */
+@import "./disclosure.css";
+/* « Voir plus » sous les listes paginées (14/12/2026). */
+@import "./voir-plus.css";
+/* Mobile natif : toucher, survol, encoche et champs sur téléphone et tablette (14/12/2026). */
+@import "./mobile-natif.css";
+/* Mesure du texte : 60 signes par ligne au plus (14/12/2026). */
+@import "./mesure.css";
+/* Logo « Mikado. Pro » (14/12/2026). */
+@import "./logo.css";
+/* Fiche produit : liens vers les pages liées, volets, photo collante (14/12/2026). */
+@import "./fiche.css";
+/* Tiroir « Menu » et réglages sans pied de page (14/12/2026), avant les mouvements. */
+@import "./navigation.css";
+/* Règles des boutons, générées depuis /mark (14/12/2026). */
+@import "./regles.css";
+@import "./sans-sauts.css";
+/* Principes d'interface d'Apple : appui, fenêtres, matières (14/12/2026). */
+@import "./apple-design.css";
+/* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

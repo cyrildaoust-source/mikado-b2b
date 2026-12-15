@@ -1,12 +1,15 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
+import { useSwipePager } from "../gestures";
 
 type Photo = { url: string; alt?: string | null };
 
 export function PhotoViewer({
   images,
   index,
+  preview,
   onIndex,
   onClose,
   title,
@@ -14,6 +17,7 @@ export function PhotoViewer({
 }: {
   images: Photo[];
   index: number;
+  preview?: string;
   onIndex: (i: number) => void;
   onClose: () => void;
   title: string;
@@ -21,9 +25,17 @@ export function PhotoViewer({
 }) {
   const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
-  const start = useRef<number | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const count = images.length;
   const go = (d: number) => onIndex((index + d + count) % count);
+  // La photo suit le doigt ; la suivante arrive du côté où on la tire.
+  const swipe = useSwipePager({
+    index,
+    count,
+    wrap: true,
+    target: () => stage.current?.querySelector<HTMLElement>(":scope > img") ?? null,
+    onStep: go,
+  });
 
   useEffect(() => {
     const d = ref.current;
@@ -46,19 +58,22 @@ export function PhotoViewer({
   });
 
   const photo = images[index];
+
   if (!photo) return null;
+
+  // La photo visible sur la fiche, puis la miniature de chaque autre photo,
+  // suivent le même geste que la grande image pendant son chargement.
+  const fallback = preview || sized(photo.url, 160);
+  const full = sized(photo.url, 2000);
+
   return (
     <dialog
       ref={ref}
       className="photo-viewer"
       aria-label={t("Photos de {title}", { title })}
       onClose={onClose}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) ref.current?.close();
       }}
     >
       <header>
@@ -68,29 +83,41 @@ export function PhotoViewer({
             {index + 1} / {count}
           </span>
         )}
-        {actions && <div className="photo-viewer-actions">{actions}</div>}
-        <button type="button" onClick={onClose}>
-          {t("Fermer")}
+        {actions && <div>{actions}</div>}
+        <button type="button" onClick={() => ref.current?.close()}>
+          {t(LIBELLES.fermer)}
         </button>
       </header>
       <div
+        ref={stage}
         className="photo-viewer-stage"
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
+          if (e.target === e.currentTarget) ref.current?.close();
         }}
-        onPointerDown={(e) => {
-          start.current = e.clientX;
-        }}
-        onPointerUp={(e) => {
-          if (start.current === null || count < 2) return;
-          const dx = e.clientX - start.current;
-          start.current = null;
-          if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-        }}
+        {...swipe}
       >
         <img
           key={photo.url}
-          src={sized(photo.url, 2000)}
+          src={full}
+          style={fallback !== full ? { backgroundImage: `url("${fallback}")` } : undefined}
+          onClick={(e) => {
+            // Le cadre occupe toute la scène. Les marges de object-fit: contain
+            // restent cliquables pour fermer la visionneuse.
+            const img = e.currentTarget;
+            if (!img.naturalWidth || !img.naturalHeight) return;
+            const r = img.getBoundingClientRect();
+            const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+            const x = Math.abs(e.clientX - r.left - r.width / 2);
+            const y = Math.abs(e.clientY - r.top - r.height / 2);
+            if (x > img.naturalWidth * scale / 2 || y > img.naturalHeight * scale / 2)
+              ref.current?.close();
+          }}
+          onLoad={(e) => e.currentTarget.style.removeProperty("background-image")}
+          onError={(e) => {
+            const image = e.currentTarget;
+
+            if (image.getAttribute("src") !== fallback) image.src = fallback;
+          }}
           alt={photo.alt || title}
           draggable={false}
         />

@@ -1,5 +1,8 @@
+import type { FormFields } from "../domain/form-value";
+import { decodeJson, objectOf, type Json, type JsonObject } from "../domain/json-tree";
 import type { ActionFunctionArgs } from "react-router";
 import { context } from "../services/context.server";
+import { publicError } from "../services/errors.server";
 import { FILE_MAX_BYTES } from "../domain/notebook";
 import { PAPERS, type Paper } from "../domain/carnet";
 import {
@@ -12,9 +15,18 @@ import {
   deletePage,
   photoToMoodBoard,
   renameNotebook,
+  restorePage,
   savePage,
   whoOf,
 } from "../services/carnets.server";
+
+/** Carnet : pages, photos, titre et projet (réponses JSON). */
+/** Corps JSON de l'éditeur : un objet, sinon la requête est refusée. */
+function jsonBody(parsed: Json | null): JsonObject {
+  const body = objectOf(parsed);
+  if (!body) throw Error("Action impossible.");
+  return body;
+}
 
 export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
@@ -25,18 +37,20 @@ export async function action({ request, params }: ActionFunctionArgs) {
   try {
     const json = (request.headers.get("content-type") || "").includes("application/json");
     const form = json ? null : await request.formData();
-    const body: Record<string, unknown> = json ? await request.json() : Object.fromEntries(form!.entries());
+    const body: FormFields = json ? jsonBody(decodeJson(await request.text())) : Object.fromEntries(form!.entries());
     const str = (k: string) => String(body[k] ?? "");
     switch (str("intent")) {
       case "save-page":
         return Response.json(await savePage(who, id, str("page"), Number(body.version), body.content));
       case "add-page": {
-        const paper = (PAPERS.some((p) => p.value === body.paper) ? body.paper : "blank") as Paper;
+        const paper: Paper = PAPERS.find((p) => p.value === body.paper)?.value ?? "blank";
         return Response.json({ page: await addPage(who, id, str("after") || null, paper) });
       }
       case "delete-page":
         await deletePage(who, id, str("page"));
         return Response.json({ ok: true });
+      case "restore-page":
+        return Response.json({ page: await restorePage(who, id, str("page"), Number(body.index), body.content) });
       case "rename":
         await renameNotebook(who, id, body.title);
         return Response.json({ ok: true });
@@ -62,9 +76,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
     }
   } catch (e) {
     if (e instanceof Response) throw e;
-    return Response.json(
-      { error: e instanceof Error ? e.message : "Action impossible." },
-      { status: e instanceof Conflict ? 409 : 400 },
-    );
+    return Response.json(publicError(e, "carnet", "Action impossible."), {
+      status: e instanceof Conflict ? 409 : 400,
+    });
   }
 }

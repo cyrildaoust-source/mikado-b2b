@@ -7,6 +7,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import {
   assertSameOrigin,
   currentUser,
@@ -21,6 +22,7 @@ import { useEffect, useRef } from "react";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { publicError } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Connexion")) },
@@ -42,7 +44,7 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     response = await login(request, email, password, next);
   } catch (e) {
-    if (e instanceof TooManyAttempts) return { error: e.message };
+    if (e instanceof TooManyAttempts) return publicError(e, "connexion");
     throw e;
   }
   if (response) return response;
@@ -64,8 +66,11 @@ export default function Connexion() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <Form method="post" className="auth-card">
-        <p className="auth-brand">{APP_NAME}</p>
-        <h1>{t("Connexion")}</h1>
+        <p className="auth-brand">
+          <Logo />
+        </p>
+        {/* Constat 27 : le nom de l'outil dans le titre, pas en surtitre. */}
+        <h1>{t("Connexion à {app}", { app: APP_NAME })}</h1>
         <input type="hidden" name="next" value={next} />
         <div className="auth-fields" ref={fields}>
           <label>
@@ -82,6 +87,7 @@ export default function Connexion() {
             {t("Mot de passe")}
             <PasswordField
               name="password"
+              aria-label={t("Mot de passe")}
               autoComplete="current-password"
               required
               aria-invalid={invalid}
