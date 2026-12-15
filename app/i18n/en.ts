@@ -20,8 +20,6 @@ export const en: Record<string, string> = {
     "{from} logo",
   "Proposition pour {who}":
     "Proposal for {who}",
-  "révision {n}":
-    "revision {n}",
   "Votre choix parmi {n} propositions":
     "Your choice among {n} options",
   "{n} propositions, à vous de choisir":
@@ -116,8 +114,6 @@ export const en: Record<string, string> = {
     "for reference / excluded",
   "Offre d’aménagement professionnel":
     "Professional interior proposal",
-  "Révision {n}":
-    "Revision {n}",
   "Émis le {date}":
     "Issued on {date}",
   "CLIENT":
@@ -228,8 +224,6 @@ export const en: Record<string, string> = {
     "Appendix: the original proposal R{v} follows for reference. Only the selection above is accepted.",
   "Acceptation du devis":
     "Quote acceptance",
-  "révision R{v}":
-    "revision R{v}",
   "Accepté en ligne par {name} le {date}.":
     "Accepted online by {name} on {date}.",
   "Cases cochées par le client avant d'accepter":
@@ -1008,8 +1002,6 @@ export const en: Record<string, string> = {
     "No content differences.",
   "{name} a envoyé ses choix et remarques{v1}":
     "{name} sent their choices and comments{v1}",
-  " sur la révision R{revision}":
-    " on revision R{revision}",
   "Le {v1}{v2}":
     "On {v1}{v2}",
   " · {v1} TVAC selon ses choix":
@@ -2818,16 +2810,12 @@ export const en: Record<string, string> = {
     "{who} accepted “{title}” over 48 hours ago. Nothing is invoiced without countersignature.",
   "La contresignature reste possible.":
     "You can still countersign.",
-  "{name} demande une révision.":
-    "{name} is asking for a revision.",
   "Il garde la composition proposée.":
     "They keep the proposed selection.",
   "Total selon ses choix":
     "Total based on their choices",
   "Préparer la nouvelle version":
     "Prepare the new version",
-  "Révision demandée · {ref}":
-    "Revision requested · {ref}",
   "Vos échantillons sont partis":
     "Your samples have been sent",
   "Demande d'échantillons annulée":
@@ -2886,10 +2874,6 @@ export const en: Record<string, string> = {
     "this quote",
   "Dernière version lisible : sauvegarde du {when}{v1}.":
     "Last readable version: backup from {when}{v1}.",
-  ", révision R{publishedNumber}":
-    ", revision R{publishedNumber}",
-  "Aucune version lisible. Écrivez à Mikado Pro.":
-    "No readable version. Write to Mikado Pro.",
   "Supprimé":
     "Deleted",
   "corbeille":
@@ -3014,8 +2998,6 @@ export const en: Record<string, string> = {
     "Supplier notes and confirmation",
   "Document sans prix, établi d’après le devis {number} ({version}). Merci de confirmer les références, les finitions et le délai de livraison avant de lancer la commande.":
     "Document without prices, based on quote {number} ({version}). Please confirm the references, finishes and delivery time before placing the order.",
-  "Version de travail":
-    "Working version",
   "Fiche fournisseur":
     "Supplier sheet",
   "{n} produit":
@@ -3405,8 +3387,6 @@ export const en: Record<string, string> = {
     "Open their record",
   "Vous n'attendez pas cette personne ? Ignorez ce message.":
     "Not expecting this person? Ignore this message.",
-  "Révision":
-    "Revision",
   "Prochaine étape : la confirmation de la commande.":
     "Next step: confirmation of the order.",
   "Acompte à virer dès que la commande est confirmée :":
@@ -3746,8 +3726,6 @@ export const en: Record<string, string> = {
     "Validity ends tomorrow",
   "Envoyé il y a {n} jours, sans réponse":
     "Sent {n} days ago, no reply",
-  "PDF prêt : envoyez la révision R{n}":
-    "PDF ready: send revision R{n}",
   "PDF prêt : à envoyer au client":
     "PDF ready: to send to the client",
   "Brouillon à compléter":
@@ -4283,8 +4261,6 @@ export const en: Record<string, string> = {
     "Quote reopened. The link has been withdrawn; prepare a new version.",
   "Lien retiré. Le client ne peut plus ouvrir la proposition.":
     "Link withdrawn. The client can no longer open the proposal.",
-  "Révision figée. Son PDF est disponible.":
-    "Revision locked. Its PDF is available.",
   "Version marquée comme envoyée.":
     "Version marked as sent.",
   "Version de nouveau à envoyer.":
@@ -4386,4 +4362,25 @@ export const en: Record<string, string> = {
     "the BIC",
   "À corriger aussi : {v1}, voir sous le champ.":
     "Also to correct: {v1}, see below the field.",
+  // Tour 3 R5
+  "version R{n}":
+    "version R{n}",
+  "Version R{n}":
+    "Version R{n}",
+  "version R{v}":
+    "version R{v}",
+  " sur la version R{revision}":
+    " on version R{revision}",
+  "{name} demande des changements.":
+    "{name} is asking for changes.",
+  "Changements demandés · {ref}":
+    "Changes requested · {ref}",
+  ", version R{publishedNumber}":
+    ", version R{publishedNumber}",
+  "Aucune version lisible. Écrivez à Mikado Deco.":
+    "No readable version. Write to Mikado Deco.",
+  "PDF prêt : envoyez la version R{n}":
+    "PDF ready: send version R{n}",
+  "Version figée. Son PDF est disponible.":
+    "Version locked. Its PDF is available.",
 };

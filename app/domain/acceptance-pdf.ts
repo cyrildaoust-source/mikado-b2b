@@ -267,7 +267,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
 
   if (r.direct) {
     text("Commande directe", { font: bold, size: 18, gap: 4 });
-    text(`${r.number} · révision R${r.version}`, { color: muted, gap: 18 });
+    text(`${r.number} · version R${r.version}`, { color: muted, gap: 18 });
     const by = `${r.clientFirstName} ${r.clientLastName}`.trim();
     text(
       `Commandé par ${by}, architecte, le ${when(r.acceptedAt)}, sans signature du client.`,
@@ -301,7 +301,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   }
 
   text(tr("Acceptation du devis"), { font: bold, size: 18, gap: 4 });
-  text(`${r.number} · ${tr("révision R{v}", { v: r.version })}`, { color: muted, gap: 18 });
+  text(`${r.number} · ${tr("version R{v}", { v: r.version })}`, { color: muted, gap: 18 });
 
   const name = `${r.clientFirstName} ${r.clientLastName}`.trim();
   text(tr("Accepté en ligne par {name} le {date}.", { name, date: when(r.acceptedAt) }), { gap: 14 });
@@ -362,7 +362,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   page = pdf.addPage([595.28, 841.89]);
   y = page.getHeight() - 70;
   text(tr("Signatures"), { font: bold, size: 18, gap: 4 });
-  text(`${r.number} · ${tr("révision R{v}", { v: r.version })}`, { color: muted, gap: 18 });
+  text(`${r.number} · ${tr("version R{v}", { v: r.version })}`, { color: muted, gap: 18 });
   const from = r.seller?.name || "Mikado Deco";
   const signed = Boolean(r.architectName && r.architectSignedAt);
   const col = (width - 20) / 2;

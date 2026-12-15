@@ -450,7 +450,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     }
     if (intent === "publish") {
       await publishQuote(c.shop, id, version, c.admin);
-      return { ok: "Révision figée. Son PDF est disponible." };
+      return { ok: "Version figée. Son PDF est disponible." };
     }
     if (intent === "sent") {
       await markSent(c.shop, id, version);

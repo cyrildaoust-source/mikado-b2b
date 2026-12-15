@@ -69,7 +69,7 @@ function TodoText({ todo }: { todo: Todo }) {
       return <>{t("Envoyé il y a {n} jours, sans réponse", { n: days })}</>;
     case "send":
       return q.revision ? (
-        <>{t("PDF prêt : envoyez la révision R{n}", { n: q.revision })}</>
+        <>{t("PDF prêt : envoyez la version R{n}", { n: q.revision })}</>
       ) : (
         <>{t("PDF prêt : à envoyer au client")}</>
       );

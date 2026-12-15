@@ -471,7 +471,7 @@ export function ClientProposal({
           <h1>{s.project}</h1>
           <p className="cp-meta">
             {who && <>{t("Proposition pour {who}", { who })} · </>}
-            {number} · {t("révision {n}", { n: publishedNumber })}
+            {number} · {t("version R{n}", { n: publishedNumber })}
             {issuedAt && <> · {longDate(issuedAt)}</>}
           </p>
         </header>

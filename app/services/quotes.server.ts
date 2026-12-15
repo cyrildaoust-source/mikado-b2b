@@ -324,7 +324,7 @@ export async function markSent(shop: string, id: number, version: number) {
     data: { sentAt: new Date() },
   });
   if (!result.count)
-    throw Error("Cette révision est déjà transmise ou n’est pas figée.");
+    throw Error("Cette version est déjà transmise ou n’est pas figée.");
 }
 /** « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer. */
 export async function unmarkSent(shop: string, id: number, version: number) {

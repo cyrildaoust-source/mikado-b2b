@@ -1220,7 +1220,7 @@ registerMail("direct-mikado", async (decisionId) => {
     ? ((await invoiceQueue(d.quote.shop)).find((r) => r.id === d.id)
         ?.referralCredit ?? 0)
     : 0;
-  const ref = `${subjectRef(q)}${d.revision.publishedNumber ? ` · révision R${d.revision.publishedNumber}` : ""}`;
+  const ref = `${subjectRef(q)}${d.revision.publishedNumber ? ` · version R${d.revision.publishedNumber}` : ""}`;
   return {
     to: [mikadoAlertEmail()],
     subject: `[Mikado Pro] Commande directe à facturer · ${subjectRef(q)}`,

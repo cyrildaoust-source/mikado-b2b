@@ -20,8 +20,6 @@ export const nl: Record<string, string> = {
     "Logo van {from}",
   "Proposition pour {who}":
     "Voorstel voor {who}",
-  "révision {n}":
-    "versie {n}",
   "Votre choix parmi {n} propositions":
     "Uw keuze uit {n} voorstellen",
   "{n} propositions, à vous de choisir":
@@ -116,8 +114,6 @@ export const nl: Record<string, string> = {
     "indicatief / niet inbegrepen",
   "Offre d’aménagement professionnel":
     "Professioneel inrichtingsvoorstel",
-  "Révision {n}":
-    "Versie {n}",
   "Émis le {date}":
     "Uitgegeven op {date}",
   "CLIENT":
@@ -228,8 +224,6 @@ export const nl: Record<string, string> = {
     "Bijlage: het oorspronkelijke voorstel R{v} volgt ter informatie. Alleen de selectie hierboven is aanvaard.",
   "Acceptation du devis":
     "Aanvaarding van de offerte",
-  "révision R{v}":
-    "versie R{v}",
   "Accepté en ligne par {name} le {date}.":
     "Online aanvaard door {name} op {date}.",
   "Cases cochées par le client avant d'accepter":
@@ -1008,8 +1002,6 @@ export const nl: Record<string, string> = {
     "Geen inhoudelijke verschillen.",
   "{name} a envoyé ses choix et remarques{v1}":
     "{name} stuurde keuzes en opmerkingen{v1}",
-  " sur la révision R{revision}":
-    " over revisie R{revision}",
   "Le {v1}{v2}":
     "Op {v1}{v2}",
   " · {v1} TVAC selon ses choix":
@@ -2818,16 +2810,12 @@ export const nl: Record<string, string> = {
     "{who} aanvaardde ‘{title}’ meer dan 48 uur geleden. Niets wordt gefactureerd zonder medeondertekening.",
   "La contresignature reste possible.":
     "Medeondertekenen kan nog.",
-  "{name} demande une révision.":
-    "{name} vraagt een revisie.",
   "Il garde la composition proposée.":
     "De voorgestelde samenstelling blijft behouden.",
   "Total selon ses choix":
     "Totaal volgens de keuzes",
   "Préparer la nouvelle version":
     "De nieuwe versie opmaken",
-  "Révision demandée · {ref}":
-    "Revisie gevraagd · {ref}",
   "Vos échantillons sont partis":
     "Uw stalen zijn verstuurd",
   "Demande d'échantillons annulée":
@@ -2886,10 +2874,6 @@ export const nl: Record<string, string> = {
     "deze offerte",
   "Dernière version lisible : sauvegarde du {when}{v1}.":
     "Laatste leesbare versie: back-up van {when}{v1}.",
-  ", révision R{publishedNumber}":
-    ", revisie R{publishedNumber}",
-  "Aucune version lisible. Écrivez à Mikado Pro.":
-    "Geen leesbare versie. Schrijf naar Mikado Pro.",
   "Supprimé":
     "Verwijderd",
   "corbeille":
@@ -3014,8 +2998,6 @@ export const nl: Record<string, string> = {
     "Opmerkingen en bevestiging van de leverancier",
   "Document sans prix, établi d’après le devis {number} ({version}). Merci de confirmer les références, les finitions et le délai de livraison avant de lancer la commande.":
     "Document zonder prijzen, opgesteld op basis van offerte {number} ({version}). Gelieve de referenties, de afwerkingen en de levertermijn te bevestigen voordat u de bestelling plaatst.",
-  "Version de travail":
-    "Werkversie",
   "Fiche fournisseur":
     "Leveranciersfiche",
   "{n} produit":
@@ -3405,8 +3387,6 @@ export const nl: Record<string, string> = {
     "Fiche openen",
   "Vous n'attendez pas cette personne ? Ignorez ce message.":
     "Verwacht u deze persoon niet? Negeer dit bericht.",
-  "Révision":
-    "Revisie",
   "Prochaine étape : la confirmation de la commande.":
     "Volgende stap: de bevestiging van de bestelling.",
   "Acompte à virer dès que la commande est confirmée :":
@@ -3746,8 +3726,6 @@ export const nl: Record<string, string> = {
     "Geldig tot morgen",
   "Envoyé il y a {n} jours, sans réponse":
     "{n} dagen geleden verstuurd, geen antwoord",
-  "PDF prêt : envoyez la révision R{n}":
-    "Pdf klaar: verstuur revisie R{n}",
   "PDF prêt : à envoyer au client":
     "Pdf klaar: te versturen naar de klant",
   "Brouillon à compléter":
@@ -4283,8 +4261,6 @@ export const nl: Record<string, string> = {
     "Offerte heropend. De link is ingetrokken; maak een nieuwe versie.",
   "Lien retiré. Le client ne peut plus ouvrir la proposition.":
     "Link ingetrokken. De klant kan het voorstel niet meer openen.",
-  "Révision figée. Son PDF est disponible.":
-    "Versie vastgelegd. De pdf is beschikbaar.",
   "Version marquée comme envoyée.":
     "Versie gemarkeerd als verstuurd.",
   "Version de nouveau à envoyer.":
@@ -4386,4 +4362,25 @@ export const nl: Record<string, string> = {
     "de BIC",
   "À corriger aussi : {v1}, voir sous le champ.":
     "Ook te verbeteren: {v1}, zie onder het veld.",
+  // Tour 3 R5
+  "version R{n}":
+    "versie R{n}",
+  "Version R{n}":
+    "Versie R{n}",
+  "version R{v}":
+    "versie R{v}",
+  " sur la version R{revision}":
+    " over versie R{revision}",
+  "{name} demande des changements.":
+    "{name} vraagt wijzigingen.",
+  "Changements demandés · {ref}":
+    "Wijzigingen gevraagd · {ref}",
+  ", version R{publishedNumber}":
+    ", versie R{publishedNumber}",
+  "Aucune version lisible. Écrivez à Mikado Deco.":
+    "Geen leesbare versie. Schrijf naar Mikado Deco.",
+  "PDF prêt : envoyez la version R{n}":
+    "Pdf klaar: verstuur versie R{n}",
+  "Version figée. Son PDF est disponible.":
+    "Versie vastgelegd. De pdf is beschikbaar.",
 };

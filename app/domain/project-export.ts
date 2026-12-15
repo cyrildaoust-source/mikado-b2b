@@ -32,7 +32,7 @@ const STATUS: Record<string, string> = {
   accepted: "Accepté, contresignature attendue",
   signed: "Contresigné",
   invoiced: "Facturé",
-  reopened: "Rouvert pour révision",
+  reopened: "Rouvert pour une nouvelle version",
   cancelled: "Annulé",
 };
 

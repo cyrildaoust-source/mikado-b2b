@@ -67,14 +67,14 @@ export default function Repair() {
           <Form method="post">
             <input type="hidden" name="version" value={broken.version} />
             <p>
-              {tx("Dernière version lisible : sauvegarde du {when}{v1}.", { when, v1: broken.source.publishedNumber ? t(", révision R{publishedNumber}", { publishedNumber: broken.source.publishedNumber }) : "" })}
+              {tx("Dernière version lisible : sauvegarde du {when}{v1}.", { when, v1: broken.source.publishedNumber ? t(", version R{publishedNumber}", { publishedNumber: broken.source.publishedNumber }) : "" })}
             </p>
             <button className="primary" disabled={busy}>
               {t("Reprendre cette version")}
             </button>
           </Form>
         ) : (
-          <p>{t("Aucune version lisible. Écrivez à Mikado Pro.")}</p>
+          <p>{t("Aucune version lisible. Écrivez à Mikado Deco.")}</p>
         )}
       </div>
     </main>

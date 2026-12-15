@@ -45,9 +45,9 @@ export type DocumentSource = {
   number: string;
   /** « R2 » ou « v7 », pour le nom de fichier. */
   fileVersion: string;
-  /** « Révision 2 » ou « Version de travail ». */
+  /** « Version R2 » ou « Brouillon ». */
   versionLabel: string;
-  /** Numéro de révision publiée, sinon null (version de travail). */
+  /** Numéro de révision publiée, sinon null (brouillon). */
   revision: number | null;
   issuedAt: Date | null;
   published: boolean;
@@ -76,7 +76,7 @@ export async function documentSource(shop: string, id: number, version: number):
     seller,
     number: q.number || reference(id, q.createdAt),
     fileVersion: r.publishedNumber ? `R${r.publishedNumber}` : `v${version}`,
-    versionLabel: r.publishedNumber ? `Révision ${r.publishedNumber}` : "Version de travail",
+    versionLabel: r.publishedNumber ? `Version R${r.publishedNumber}` : "Brouillon",
     revision: r.publishedNumber || null,
     issuedAt: r.issuedAt,
     published: !!r.publishedNumber,
@@ -100,9 +100,9 @@ async function boardImages(quoteId: number, state: QuoteState): Promise<BoardIma
   );
 }
 
-/** « Révision 2 » ou « Version de travail », dans la langue du document. */
+/** « Version R2 » ou « Brouillon », dans la langue du document. */
 const versionIn = (src: DocumentSource, lang: Lang) =>
-  src.revision ? translate(lang, "Révision {n}", { n: src.revision }) : translate(lang, "Version de travail");
+  src.revision ? translate(lang, "Version R{n}", { n: src.revision }) : translate(lang, "Brouillon");
 
 const html = (css: string, body: ReactElement, page: string, lang: Lang = "fr") =>
   `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>${css}@page{${page}}</style></head><body>${renderToStaticMarkup(body)}</body></html>`;
