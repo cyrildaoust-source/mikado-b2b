@@ -7,9 +7,10 @@
   }
 }
 
-/* Si la recherche termine pendant un long défilement, garder la première
-   ligne à portée dans la hauteur réservée, même avec zéro résultat. */
-.workspace.catalogue > :is(.empty-state, .catalogue-grid) {
+/* Garder les résultats courts à portée dans la hauteur réservée. Quand
+   d'autres cartes arrivent, laisser le bouton de chargement sous la grille
+   pour que sa disparition ne décale pas les produits déjà visibles. */
+.workspace.catalogue:not(:has(> .catalogue-more)) > :is(.empty-state, .catalogue-grid) {
   position: sticky;
   top: var(--espace-80);
 }

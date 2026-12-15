@@ -1371,6 +1371,45 @@ await parcours(1440, 800, "/app/catalogue", "catalogue · reprendre la lecture a
 });
 // La même démo avec des pages de huit cartes force le défilement infini.
 if (args.pagination) {
+  await parcours(390, 700, "/app/catalogue", "catalogue · arrivée de la dernière page", async (page, row) => {
+    const cards = page.locator(".catalogue-card");
+    const more = page.locator(".catalogue-more");
+    // 34 produits en démo. Garder les deux derniers en attente pendant
+    // que l'architecte lit une carte de la quatrième page.
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    const last = (url) => url.searchParams.get("apres") === "32";
+    await page.route(last, async (route) => {
+      await gate;
+      await route.continue().catch(() => null);
+    });
+    const card = cards.nth(24);
+    let before, y;
+    try {
+      for (let count = await cards.count(); count < 32; count = await cards.count()) {
+        await cards.last().scrollIntoViewIfNeeded();
+        await page.waitForFunction((n) => document.querySelectorAll(".catalogue-card").length > n, count);
+      }
+      await card.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+      await more.locator("button:disabled").waitFor();
+      await page.waitForTimeout(300);
+      before = await card.boundingBox();
+      y = await scrollY(page);
+      await take(page);
+    } finally {
+      release();
+    }
+    await more.waitFor({ state: "detached" });
+    await settle(page, 200);
+    const after = await card.boundingBox();
+    if (!before || !after || before.y < 0 || before.y > 700 || await cards.count() <= 32)
+      throw new Error("dernière page ou carte visible introuvable");
+    row.scroll = (await scrollY(page)) - y;
+    row.moved = Math.abs(after.y - before.y);
+    const shifts = await take(page);
+    row.cls = sum(shifts, true);
+    row.top = top(shifts);
+  }, args.pagination);
   for (const w of [390, 1440]) {
     await parcours(w, 720, "/app/catalogue", "catalogue · trois retours entre deux listes paginées", async (page, row) => {
       const cards = page.locator(".catalogue-card");
