@@ -7,20 +7,6 @@
 .pro-nav-scrim {
   display: none;
 }
-.pro-nav .pro-user {
-  max-width: 220px;
-}
-/* Écran moyen (portable 13 pouces, iPad Pro paysage) : la barre complète
-   d'un compte Mikado Deco ne tient pas. Le nom du compte reste dans le menu
-   et en infobulle, le libellé « Prix » s'efface, les trois choix restent. */
-@media (max-width: 1440px) {
-  .pro-nav-end .pro-user {
-    display: none;
-  }
-  .pro-nav-end .price-switch-label {
-    display: none;
-  }
-}
 /* iPad (portrait et paysage) : la barre passe au menu, comme sur téléphone.
    Sinon le sélecteur des prix sortait de l'écran à 1024 px (audit 27/11). */
 @media (min-width: 701px) and (max-width: 1180px) {
@@ -37,10 +23,7 @@
     display: inline-flex;
     align-items: center;
   }
-  .pro-nav-links,
-  .pro-nav-end .pro-user,
-  .pro-nav-end .pro-logout-form,
-  .pro-nav-end .pro-price-toggle {
+  .pro-nav-links {
     display: none;
   }
   .pro-nav-end {
@@ -351,10 +334,6 @@
 
 /* ------------------------------------------------------------------ */
 /* Marques                                                             */
-/* ------------------------------------------------------------------ */
-.brand-table td:first-child {
-  font-weight: 500;
-}
 
 /* ------------------------------------------------------------------ */
 /* Connexion et invitation                                             */
@@ -836,76 +815,6 @@
   display: grid;
   gap: 6px;
 }
-/* Constat 44 : le simulateur est un exemple, distinct du relevé. */
-.ref-sim-tag {
-  display: inline-block;
-  margin: 0 0 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  justify-self: start;
-  width: max-content;
-  background: rgba(255, 255, 255, 0.14);
-  font-size: 12px;
-  color: inherit;
-}
-/* Constat 49 : sélection à comparer. */
-.selection-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.selection-card {
-  border: 1px solid var(--line, #ddd);
-  border-radius: 12px;
-  overflow: hidden;
-  background: #fff;
-}
-.selection-card img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  background: var(--paper-2, #f4f4f2);
-}
-.selection-body {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  font-size: 14px;
-}
-.selection-body dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 8px;
-  margin: 6px 0;
-  font-size: 13px;
-}
-.selection-body dt {
-  color: var(--ink-3, #6b6e74);
-}
-.selection-body dd {
-  margin: 0;
-}
-.selection-row-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.selection-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.selection-samples {
-  padding: 16px;
-}
-@media print {
-  .selection-actions,
-  .selection-row-actions,
-  .selection-samples {
-    display: none;
-  }
-}
 /* Constat 13 : mode présentation, visible tant qu'il est actif. */
 .presentation-bar {
   display: flex;
@@ -948,11 +857,6 @@
 }
 .presentation-exit label {
   color: rgba(255, 255, 255, 0.85);
-}
-
-/* Fiche : à quoi sert « Ajouter à ma sélection ». */
-.product-selection .selection-hint {
-  display: block;
 }
 
 /* Échantillons suivis (11/12/2026) : une carte par demande, ses étapes, ses finitions. */
@@ -1093,19 +997,6 @@
   gap: 8px;
   align-items: center;
 }
-.selection-samples .samples-delivery {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.selection-samples .samples-delivery legend {
-  width: 100%;
-  margin-bottom: 4px;
-  font-size: 13px;
-}
 @media (max-width: 600px) {
   .samples-page .samples-steps li {
     font-size: 12px;
@@ -1218,61 +1109,6 @@
   flex: 1 1 260px;
   min-width: 0;
 }
-.stock-page .stock-count {
-  margin: 0 0 12px;
-  font-size: 13px;
-}
-.stock-page .stock-groups {
-  display: grid;
-  gap: 10px;
-}
-.stock-page .stock-group {
-  padding: 12px 18px;
-}
-.stock-page .stock-group + .stock-group {
-  border-top: 1px solid var(--line, #e3e3e3);
-}
-.stock-page .stock-group summary {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  cursor: pointer;
-}
-.stock-page .stock-group[open] summary {
-  margin-bottom: 6px;
-}
-.stock-page .stock-group ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 6px 16px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.stock-page .stock-group .check {
-  min-height: 32px;
-  font-size: 14px;
-}
-.stock-page .stock-save {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-  padding: 12px 0;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-}
-.stock-page .stock-manual {
-  display: grid;
-  gap: 10px;
-  margin-top: 24px;
-  padding: 16px;
-}
-.stock-page .stock-manual h2,
-.stock-page .stock-manual p {
-  margin: 0;
-}
 .stock-page .stock-add {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -1284,50 +1120,8 @@
   gap: 4px;
   min-width: 0;
 }
-.stock-page .stock-manual-list {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stock-page .stock-manual-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
 /* Liste de l'architecte (audit UI du 12/12/2026) : une seule carte, une marque
    par ligne séparée par un filet, comme le résumé « Échantillons en main ». */
-.stock-page .stock-vendors {
-  margin-top: 16px;
-  padding: 0;
-  overflow: hidden;
-}
-.stock-page .stock-vendor {
-  display: grid;
-  gap: 8px;
-  padding: 14px 18px;
-}
-.stock-page .stock-vendor + .stock-vendor {
-  border-top: 1px solid var(--line, #e3e3e3);
-}
-.stock-page .stock-vendor h2 {
-  margin: 0;
-  font-size: 16px;
-}
-.stock-page .stock-line {
-  display: grid;
-  grid-template-columns: minmax(120px, 220px) 1fr;
-  gap: 12px;
-  font-size: 14px;
-}
-@media (max-width: 600px) {
-  .stock-page .stock-line {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-}
 .stock-badge {
   margin: 8px 0 0;
   padding: 8px 12px;
@@ -1348,21 +1142,6 @@
 .stock-page .stock-section-title {
   margin: 4px 0 0;
   font-size: 16px;
-}
-.stock-page .stock-group summary {
-  list-style: none;
-}
-.stock-page .stock-group summary::-webkit-details-marker {
-  display: none;
-}
-.stock-page .stock-group summary strong::before {
-  content: "▸";
-  display: inline-block;
-  width: 1.1em;
-  transition: transform 0.15s;
-}
-.stock-page .stock-group[open] summary strong::before {
-  transform: rotate(90deg);
 }
 /* Échantillons en main (12/12/2026, Cyril : « mal cadré ») : une seule carte
    par liste, des lignes séparées par un filet, comme les autres listes de
@@ -1485,31 +1264,6 @@
   background: var(--ground, #f1efea);
   border: 1px solid var(--line, #e3e3e3);
 }
-.stock-page .stock-group .check .stock-thumb {
-  width: 36px;
-  height: 36px;
-}
-.stock-page .stock-group ul:has(.stock-thumb) .check {
-  min-height: 44px;
-}
-.stock-page .stock-chips {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stock-page .stock-chips li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.stock-page .stock-chips li > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 /* Refonte des échantillons au magasin (13/12/2026, Cyril : « moche », « je ne
    comprends rien à comment ajouter ») : onglets Au magasin / Ajouter, une
    carte par échantillon avec sa grande vignette et son bouton. */
@@ -1613,10 +1367,6 @@
 .stock-page .stock-collection:not([open]) summary {
   margin-bottom: 0;
 }
-.stock-page .stock-bulk {
-  margin: -4px 0 12px;
-  font-size: 13px;
-}
 .stock-page .stock-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
@@ -1685,25 +1435,6 @@
 }
 .stock-page .stock-card.is-off .stock-thumb.is-large {
   opacity: 0.8;
-}
-.stock-page .stock-card-status {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--danger, #b42318);
-}
-.stock-page .stock-card-status.is-held {
-  color: var(--ok, #2f6b4a);
-}
-.stock-page .stock-toast-undo {
-  margin-left: 12px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #9db8ff;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
 }
 .stock-page .stock-toast:empty {
   display: none;

@@ -52,19 +52,6 @@
 /* ---------- Barre du devis en cours ---------- */
 
 /* « Ouvrir le devis » : une espace normale entre les deux mots. */
-.dock-actions .button.primary {
-  gap: 0.28em;
-}
-.dock-actions .action-menu > summary,
-.dock-actions .button.primary {
-  min-height: var(--control);
-}
-@media (pointer: coarse) {
-  .dock-actions .action-menu > summary,
-  .dock-actions .button.primary {
-    min-height: var(--touch);
-  }
-}
 .dock-hint b {
   color: var(--ink);
   font-weight: 500;
@@ -86,13 +73,6 @@
   white-space: normal;
 }
 
-.dock-quote .dock-quote-total {
-  display: none;
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Téléphone : une seule rangée, sans le texte d'aide (le glisser n'existe pas au doigt). */
 @media (max-width: 700px) {
   .catalogue:has(.catalogue-dock) {
@@ -103,18 +83,11 @@
     gap: 6px 8px;
     padding: 8px 8px 8px 14px;
   }
-  .dock-quote {
-    flex: 1 1 0;
-    min-width: 0;
-  }
   .dock-status:has(.dock-hint) {
     display: none;
   }
   .dock-total {
     display: none;
-  }
-  .dock-quote .dock-quote-total {
-    display: block;
   }
 }
 
@@ -258,12 +231,6 @@
 }
 .dock-status .text-button {
   flex: none;
-}
-/* iPad : le nom du devis cède de la place au message. */
-@media (min-width: 701px) and (max-width: 1100px) {
-  .dock-quote {
-    max-width: 180px;
-  }
 }
 
 /* Téléphone : la finition sur sa ligne, le prix dessous, sur toutes les cartes. */

@@ -482,26 +482,6 @@
   font-size: var(--t-name);
   line-height: 1.6;
 }
-.ref-perks {
-  display: grid;
-  gap: 12px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ref-perks li {
-  display: grid;
-  gap: 2px;
-  padding: 0 0 0 16px;
-  border-left: 2px solid var(--brass);
-}
-.ref-perks strong {
-  font-weight: 500;
-}
-.ref-perks span {
-  color: var(--ink-2);
-  line-height: 1.5;
-}
 .ref-landing-card {
   padding: 28px;
   background: var(--surface);
