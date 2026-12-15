@@ -634,9 +634,8 @@ html, body { font-variant-numeric: tabular-nums; }
 .pro-app .pro-nav.pro-nav .nav-collapse:hover, .pro-app .pro-nav.pro-nav .pro-brand:hover, .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover, .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover, .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover, .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover, .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a:not(.active):hover, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a:not(.active):hover { background: rgba(24, 24, 20, 0.05); }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active, .pro-app .pro-nav.pro-nav .nav-sub a.active, .pro-app .pro-nav.pro-nav .account-menu > .account-link.active, .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a.active, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a.active { background: rgba(24, 24, 20, 0.09); box-shadow: none; }
 .pro-nav .nav-sub.nav-sub-opening { overflow: hidden; animation: 0.2s var(--mvt-courbe) 0s 1 normal both running nav-sub-unfold; }
-.pro-nav .nav-sub.nav-sub-opening > * { animation: 0.2s var(--mvt-courbe) 0s 1 normal both running nav-sub-slide; }
 @media (prefers-reduced-motion: reduce) {
-.pro-nav .nav-sub.nav-sub-opening, .pro-nav .nav-sub.nav-sub-opening > * { animation: auto ease 0s 1 normal none running none; }
+.pro-nav .nav-sub.nav-sub-opening { animation: auto ease 0s 1 normal none running none; }
 }
 :root { --radius-field: 8px; }
 .dash-stat, .ref-admin-stats .ref-stat { border-radius: var(--radius-card); }

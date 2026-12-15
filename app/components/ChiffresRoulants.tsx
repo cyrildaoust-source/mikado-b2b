@@ -7,6 +7,17 @@ import { useEffect, useMemo, useRef, type CSSProperties } from "react";
  * ne fait bouger que « 39 ». Le premier affichage ne bouge pas, et un
  * nouveau rendu au même montant n'interrompt pas le mouvement.
  */
+/**
+ * Décalage du chiffre de rang `rang` (0 pour le premier qui change, à
+ * gauche) : des écarts qui se resserrent, 25, 15, 10, 5 ms, puis plus rien
+ * au-delà de 60 ms. Un décalage constant faisait défiler les chiffres comme
+ * un métronome (skill choreograph, règle 3).
+ */
+const DELAIS = [0, 25, 40, 50, 55, 60];
+export function delaiChiffre(rang: number) {
+  return DELAIS[Math.min(Math.max(rang, 0), DELAIS.length - 1)]!;
+}
+
 export function ChiffresRoulants({ texte }: { texte: string }) {
   const avant = useRef<string | null>(null);
   const rangs = useMemo(() => {
@@ -33,9 +44,7 @@ export function ChiffresRoulants({ texte }: { texte: string }) {
               // La clé change avec le chiffre : le nouveau entre, l'ancien part.
               key={`${chars.length - i}-${c}`}
               className={rang >= 0 ? "is-change" : undefined}
-              style={
-                rang >= 0 ? ({ "--rang": rang } as CSSProperties) : undefined
-              }
+              style={rang >= 0 ? ({ "--delai": `${delaiChiffre(rang)}ms` } as CSSProperties) : undefined}
             >
               {c}
             </span>

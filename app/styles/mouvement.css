@@ -88,6 +88,45 @@
   translate: 0 4px;
   transition-duration: var(--mvt-sortie);
 }
+/* Barre du catalogue, iPad et ordinateur : la bulle « … ajouté · Annuler »
+   naît au-dessus de la barre et entre d'un bloc. La barre existe déjà,
+   @starting-style ne verrait rien : une image-clé, en `translate` pour ne
+   pas toucher au `transform` des éléments. */
+@keyframes mvt-bandeau-entree {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes mvt-bandeau-sortie {
+  to {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@media (min-width: 701px) {
+  .catalogue-dock .dock-status:has(> .dock-added) {
+    animation: mvt-bandeau-entree var(--mvt-entree) var(--mvt-courbe);
+  }
+}
+/* Téléphone : la bulle est déjà là (« Ajout de… ») ; seul son texte change,
+   en fondu, sans glisser dans un cadre immobile. */
+@starting-style {
+  .dock-status > .dock-added,
+  .dock-status > .dock-added + .text-button {
+    opacity: 0;
+  }
+}
+@media (max-width: 700px) {
+  .dock-status > .dock-added,
+  .dock-status > .dock-added + .text-button {
+    transition: opacity 160ms var(--mvt-courbe);
+  }
+}
+/* La sortie emporte la bulle entière, d'un coup, plus vite que l'entrée. */
+.catalogue-dock .dock-status[data-sortie]:has(> .dock-added) {
+  animation: mvt-bandeau-sortie var(--mvt-sortie) var(--mvt-courbe) forwards;
+}
 
 /* ------------------------------------------------------------------ */
 /* Menus : ils se déploient depuis le bouton qui les ouvre              */
@@ -185,7 +224,7 @@
 /* ------------------------------------------------------------------ */
 @keyframes mvt-tour {
   to {
-    transform: rotate(360deg);
+    rotate: 360deg;
   }
 }
 button[aria-busy="true"]:not(.text-button)::before {
@@ -269,7 +308,7 @@ button.product-photo-open:has(> img[data-charge]) {
 @keyframes mvt-chiffre {
   from {
     opacity: 0;
-    transform: translateY(0.45em);
+    translate: 0 0.45em;
   }
 }
 /* Pas de flex : le montant se copie et se lit d'un seul tenant. */
@@ -283,8 +322,10 @@ button.product-photo-open:has(> img[data-charge]) {
   white-space: pre;
 }
 .chiffres-roulants > .is-change {
-  animation: mvt-chiffre 260ms var(--mvt-courbe) both;
-  animation-delay: calc(var(--rang, 0) * 30ms);
+  /* Décalages qui se resserrent (0, 25, 40, 50… ms, 60 au plus), posés par
+     ChiffresRoulants : une vague, pas un métronome ; fini en 300 ms. */
+  animation: mvt-chiffre 240ms var(--mvt-courbe) both;
+  animation-delay: var(--delai, 0ms);
 }
 
 /* ------------------------------------------------------------------ */
@@ -330,6 +371,13 @@ button.product-photo-open:has(> img[data-charge]) {
 /* ================================================================== */
 /* Deuxième passe (14/12/2026)                                          */
 /* ================================================================== */
+
+/* Chevron des menus : il tourne avec le menu qu'il ouvre, même durée, même
+   courbe (skill choreograph) ; il revient vite à la fermeture. */
+.action-menu[open] > summary::after,
+.brand-picker[open] > summary::after {
+  transition-duration: 200ms;
+}
 
 /* ------------------------------------------------------------------ */
 /* Toucher : le bouton s'enfonce un peu sous le doigt et revient,       */
@@ -533,6 +581,10 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
   .action-menu[open] > div,
   .brand-picker[open] > .brand-picker-list {
     transition-property: opacity, background-color, color;
+  }
+  /* Bulle du catalogue : elle s'affiche et s'efface sans glisser. */
+  .catalogue-dock .dock-status {
+    animation: none !important;
   }
   dialog:not(.cp-zoom),
   dialog:not(.photo-viewer, .cp-zoom)::backdrop {

@@ -2323,24 +2323,15 @@ label > .field-hint,
     opacity: 1;
   }
 }
-@keyframes nav-sub-slide {
-  from {
-    transform: translateY(-6px);
-  }
-  to {
-    transform: none;
-  }
-}
+/* Une seule entrée : le sous-menu se déplie, ses liens viennent avec lui.
+   Ils glissaient aussi chacun de 6 px, deux entrées l'une dans l'autre sur
+   un menu ouvert vingt fois par jour (skill choreograph, 14/12/2026). */
 .pro-nav .nav-sub.nav-sub-opening {
   overflow: hidden;
   animation: nav-sub-unfold 200ms var(--mvt-courbe) both;
 }
-.pro-nav .nav-sub.nav-sub-opening > * {
-  animation: nav-sub-slide 200ms var(--mvt-courbe) both;
-}
 @media (prefers-reduced-motion: reduce) {
-  .pro-nav .nav-sub.nav-sub-opening,
-  .pro-nav .nav-sub.nav-sub-opening > * {
+  .pro-nav .nav-sub.nav-sub-opening {
     animation: none;
   }
 }
