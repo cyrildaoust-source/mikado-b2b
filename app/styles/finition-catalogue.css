@@ -366,7 +366,7 @@
   position: relative;
   bottom: var(--espace-6);
 }
-.catalogue > .catalogue-stock-note + .catalogue-grid {
+.catalogue > .catalogue-stock-note + .catalogue-results > .catalogue-grid {
   padding-top: 0;
 }
 .catalogue-lead.catalogue-instock {

@@ -1396,6 +1396,42 @@ if (args.pagination) {
     if (!await empty.isVisible() || await pane.locator(".catalogue-item").count())
       throw new Error("des produits de la recherche précédente réapparaissent dans le devis");
   }, args.pagination);
+  await parcours(390, 700, "/app/catalogue", "catalogue · recherche paginée en plein défilement", async (page, row) => {
+    const cards = page.locator(".catalogue-card");
+    while (await cards.count() < 30) {
+      const n = await cards.count();
+      await cards.last().scrollIntoViewIfNeeded();
+      await page.waitForFunction((count) => document.querySelectorAll(".catalogue-card").length > count, n);
+    }
+    await page.evaluate(() => scrollTo(0, 0));
+    const search = page.locator('.catalogue-filters input[name="q"]');
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    const first = (url) => url.searchParams.get("q") === "Suspension" && !url.searchParams.has("apres");
+    await page.route(first, async (route) => {
+      await gate;
+      await route.continue().catch(() => null);
+    });
+    let y;
+    try {
+      await search.fill("Suspension");
+      await search.press("Enter");
+      await page.mouse.move(260, 440);
+      await page.mouse.wheel(0, 3500);
+      await page.waitForFunction(() => window.scrollY > 3000);
+      y = await scrollY(page);
+    } finally {
+      release();
+    }
+    await page.waitForURL((u) => u.searchParams.get("q") === "Suspension");
+    await settle(page, 400);
+    row.scroll = await scrollY(page) - y;
+    const visible = await cards.evaluateAll((els) => els.some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.bottom > 64 && r.top < innerHeight - 80;
+    }));
+    if (!visible || await cards.count() <= 8) throw new Error("écran vide ou pagination bloquée après filtrage");
+  }, args.pagination);
   await parcours(390, 700, "/app/catalogue", "catalogue · arrivée de la dernière page", async (page, row) => {
     const cards = page.locator(".catalogue-card");
     const more = page.locator(".catalogue-more");

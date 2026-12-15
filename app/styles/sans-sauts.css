@@ -7,10 +7,9 @@
   }
 }
 
-/* Garder les résultats courts à portée dans la hauteur réservée. Quand
-   d'autres cartes arrivent, laisser le bouton de chargement sous la grille
-   pour que sa disparition ne décale pas les produits déjà visibles. */
-.workspace.catalogue:not(:has(> .catalogue-more)) > :is(.empty-state, .catalogue-grid) {
+/* Garder la grille et sa pagination ensemble. Quand la recherche réduit
+   la liste, les cartes restent visibles et la suite peut se charger. */
+.workspace.catalogue > :is(.empty-state, .catalogue-results) {
   position: sticky;
   top: var(--espace-80);
 }

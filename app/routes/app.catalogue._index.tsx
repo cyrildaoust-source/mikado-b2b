@@ -1,7 +1,7 @@
 import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
 import { useToast } from "../components/ui/Toast";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -627,14 +627,14 @@ export default function Catalogue() {
           {tt(error)}
         </p>
       )}
+      {items.length > 0 && stocked && !pieces && (
+        <p className="catalogue-stock-note">
+          <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
+          <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
+        </p>
+      )}
       {items.length ? (
-        <Fragment key={shelf}>
-          {stocked && !pieces && (
-            <p className="catalogue-stock-note">
-              <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
-              <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
-            </p>
-          )}
+        <div key={shelf} className="catalogue-results">
           <ul
             className={`catalogue-grid${openQuote ? " can-drag" : ""}`}
             aria-busy={busy}
@@ -748,7 +748,14 @@ export default function Catalogue() {
               </li>
             ))}
           </ul>
-        </Fragment>
+          {cursor && (
+            <div className="catalogue-more" ref={sentinel}>
+              <button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
+                {more.state !== "idle" ? tt("Chargement…") : tt("Afficher plus de produits")}
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         !error && (
           <div className="empty-state">
@@ -957,13 +964,6 @@ export default function Catalogue() {
               {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
             </Link>
           )}
-        </div>
-      )}
-      {cursor && (
-        <div className="catalogue-more" ref={sentinel}>
-          <button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
-            {more.state !== "idle" ? tt("Chargement…") : tt("Afficher plus de produits")}
-          </button>
         </div>
       )}
     </main>

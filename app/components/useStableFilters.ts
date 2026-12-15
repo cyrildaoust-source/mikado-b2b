@@ -115,7 +115,7 @@ export function useStableFilters(shelf = "") {
       // Mesurer sa place sans ancrage et retirer seulement le vide qui
       // la précède, en conservant la distance du premier geste.
       const list = main.querySelector<HTMLElement>(
-        ":scope > :is(.catalogue-grid, .empty-state, .list-card)",
+        ":scope > :is(.catalogue-results, .empty-state, .list-card)",
       );
       if (!list) return;
       const rect = list.getBoundingClientRect();
