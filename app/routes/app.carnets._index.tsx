@@ -72,19 +72,14 @@ export default function Carnets() {
     });
   }, [notebooks, filter, query]);
   const tabs: [Filter, string][] = [
-    ["all", "Tous"],
-    ["free", "Sans projet"],
-    ["linked", "Rattachés à un projet"],
+    ["all", t("Tous")],
+    ["free", t("Sans projet")],
+    ["linked", t("Rattachés à un projet")],
   ];
   return (
     <main className="workspace cn-list-page">
       <header className="cn-head">
-        <div>
-          <h1>{t("Carnets")}</h1>
-          <p className="cn-lede">
-            {t("Écrivez, dessinez au doigt ou au stylet, posez vos photos. Un carnet se rattache à un projet quand vous voulez, ou jamais.")}
-          </p>
-        </div>
+        <h1>{t("Carnets")}</h1>
         <Form method="post" className="cn-head-actions">
           <button className="button primary" name="intent" value="create" disabled={creating}>
             {creating ? t("Ouverture…") : t("Nouveau carnet")}
@@ -113,7 +108,7 @@ export default function Carnets() {
             <input
               type="search"
               className="cn-search"
-              placeholder={t("Chercher un carnet, un projet, un client")}
+              placeholder={t("Carnet, projet, client")}
               aria-label={t("Chercher un carnet")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -126,17 +121,7 @@ export default function Carnets() {
           )}
         </>
       ) : (
-        <div className="cn-empty">
-          <h2>{t("Aucun carnet pour l'instant")}</h2>
-          <p>
-            {t("Sur place ou en rendez-vous, ouvrez un carnet : des pages blanches pour noter, croquer, prendre des photos et les annoter. Rattachez-le au projet le jour où il se concrétise.")}
-          </p>
-          <Form method="post">
-            <button className="button primary" name="intent" value="create" disabled={creating}>
-              {t("Nouveau carnet")}
-            </button>
-          </Form>
-        </div>
+        <p className="cn-none">{t("Aucun carnet.")}</p>
       )}
     </main>
   );

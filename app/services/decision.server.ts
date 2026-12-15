@@ -11,6 +11,7 @@ import { proDepositFor } from "./pro-deposit.server";
 import type { ProDeposit } from "../domain/pro-deposit";
 import { audit } from "./audit-log.server";
 import db from "../db.server";
+import { KeyedError } from "../lib/keyed-error";
 import {
   fiscalTotals,
   missingEssentials,
@@ -79,10 +80,10 @@ export const acceptSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
   lastName: z.string().trim().min(1, "Indiquez votre nom.").max(80),
   terms: z.literal("on", {
-    error: "Cochez la case des conditions générales de vente pour accepter.",
+    error: "Cochez les conditions générales de vente.",
   }),
   firm: z.literal("on", {
-    error: "Cochez la case de commande ferme pour accepter.",
+    error: "Cochez la commande ferme.",
   }),
   remark: z.string().trim().max(2000).default(""),
   choices: z
@@ -112,15 +113,21 @@ export async function checkAcceptance(token: string, raw: Record<string, unknown
   const share = await resolveShare(token, false);
   if (share.status !== "open")
     throw Error(
-      "Ce lien n'est plus valable : la proposition ne peut plus être acceptée.",
+      "Lien périmé : acceptation impossible.",
     );
   // Constat 29 : sans conditions essentielles, pas d'accord ferme, même par
   // requête directe. Le client peut répondre par une remarque (accord de principe).
   const missing = missingEssentials(share.state);
   if (missing.length)
-    throw Error(
-      `Cette proposition ne peut pas encore être acceptée ferme : ${missing.join(", ")} reste${missing.length > 1 ? "nt" : ""} à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.`,
-    );
+    throw missing.length > 1
+      ? new KeyedError(
+          "Cette proposition ne peut pas encore être acceptée ferme : {a} et {b} restent à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.",
+          { a: missing[0], b: missing[1] },
+        )
+      : new KeyedError(
+          "Cette proposition ne peut pas encore être acceptée ferme : {a} reste à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.",
+          { a: missing[0] },
+        );
   // Adresse de livraison absente du devis : le client la donne ici
   // (Cyril, 13/12/2026). OrderAddressError nomme le champ à corriger.
   const deliveryAddress = needsDeliveryAddress(share.state)
@@ -181,7 +188,7 @@ export async function recordAcceptance(
     });
     if (s.revokedAt || s.expiresAt <= new Date())
       throw Error(
-        "Ce lien n'est plus valable : la proposition ne peut plus être acceptée.",
+        "Lien périmé : acceptation impossible.",
       );
     const confirmed = confirm ? await confirm.claim(tx) : null;
     const moved = await tx.quote.updateMany({
@@ -291,10 +298,10 @@ async function directOrderBasis(
     },
   });
   if (!r?.publishedNumber || !r.pdfGeneratedAt)
-    throw Error("Préparez le PDF de cette version avant de commander.");
+    throw Error("Figez cette version avant de commander.");
   if (r.debtor === "direct")
     throw Error(
-      "Cette version a été émise pour être facturée au client : préparez une nouvelle version.",
+      "Cette version a été émise pour être facturée au client : figez une nouvelle version.",
     );
   const state = quoteSchema.parse(JSON.parse(r.state));
   // Constat 67 : même échéance que le lien client. Une offre expirée ne se
@@ -303,7 +310,7 @@ async function directOrderBasis(
     shareExpiry(state.validity, r.issuedAt ?? new Date(0));
   } catch {
     throw Error(
-      "Cette version n'est plus valable : préparez une nouvelle version (prix recalculés) avant de commander.",
+      "Cette version n'est plus valable : figez une nouvelle version (prix recalculés) avant de commander.",
     );
   }
   // Constat 66 : version figée avant la vérification des prix, relue ici.
@@ -415,8 +422,9 @@ export async function orderDirect(
   // Constat 75 : l'engagement porte sur le montant affiché, rien d'autre.
   const shown = { ...b.billing, deposit: proDepositFor(b.billing.net) };
   if (String(raw.seal ?? "") !== offerSeal(shown))
-    throw Error(
-      `Le montant a changé depuis l'affichage : ${money(b.billing.net)} HTVA au prix pro, acompte ${money(shown.deposit.amount)}. Rechargez la page, vérifiez le récapitulatif et confirmez à nouveau.`,
+    throw new KeyedError(
+      "Le montant a changé depuis l'affichage : {net} HTVA au prix pro, acompte {deposit}. Rechargez la page, vérifiez le récapitulatif et confirmez à nouveau.",
+      { net: money(b.billing.net), deposit: money(shown.deposit.amount) },
     );
   const now = new Date();
   const name = `${input.firstName} ${input.lastName}`;
@@ -699,11 +707,12 @@ export async function signDecision(
   // Constat 33 : l'architecte s'engage sur le coût qu'il a vu, rien d'autre.
   const computed = await signingBilling(shop, d, ownedByArchitect, house);
   if (String(raw.seal ?? "") !== offerSeal(computed))
-    throw Error(
-      computed.kind === "architect"
-        ? `Le montant a changé depuis l'affichage : ${money(computed.net)} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.`
-        : "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.",
-    );
+    throw computed.kind === "architect"
+      ? new KeyedError(
+          "Le montant a changé depuis l'affichage : {net} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.",
+          { net: money(computed.net) },
+        )
+      : new KeyedError("Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.");
   // L'acompte est figé avec le montant (audit du 12/12) : un changement du
   // seuil « petit projet » ne modifie plus une commande déjà contresignée.
   const billing = computed;
@@ -1184,10 +1193,10 @@ registerMail("accepted-architect", async (decisionId) => {
     subject: t("Acceptation à contresigner · {ref}", { ref: subjectRef(q, lang) }),
     ...renderMail({
       lang,
-      preheader: t("Il ne manque que votre contresignature, avant le {date}.", { date: until }),
+      preheader: t("Contresignez avant le {date}.", { date: until }),
       meta: [q.number],
       title: t("Votre proposition est acceptée."),
-      lead: t("{who} a dit oui à « {title} ». Il ne manque que votre contresignature.", { who, title: q.title }),
+      lead: t("Il ne manque que votre contresignature."),
       blocks: [
         ...(d.remark
           ? [{ kind: "quote" as const, text: d.remark, by: who }]
@@ -1196,7 +1205,7 @@ registerMail("accepted-architect", async (decisionId) => {
         { kind: "button", label: t("Contresigner le devis"), href: link },
         {
           kind: "note",
-          text: t("Une révision ? Rouvrez le devis depuis Mikado Pro. Sans contresignature, rien n'est facturé."),
+          text: t("Sans contresignature, rien n’est facturé."),
         },
       ],
     }),
@@ -1220,7 +1229,7 @@ registerMail("direct-mikado", async (decisionId) => {
     ? ((await invoiceQueue(d.quote.shop)).find((r) => r.id === d.id)
         ?.referralCredit ?? 0)
     : 0;
-  const ref = `${subjectRef(q)}${d.revision.publishedNumber ? ` · révision R${d.revision.publishedNumber}` : ""}`;
+  const ref = `${subjectRef(q)}${d.revision.publishedNumber ? ` · version R${d.revision.publishedNumber}` : ""}`;
   return {
     to: [mikadoAlertEmail()],
     subject: `[Mikado Pro] Commande directe à facturer · ${subjectRef(q)}`,
@@ -1354,13 +1363,14 @@ async function warnBeforeDeadline(now: Date) {
       reminders: { none: { kind: "soon", sentAt: { not: null } } },
     },
     orderBy: [{ deadline: "asc" }, { id: "asc" }],
-    select: { id: true, quoteId: true, deadline: true },
+    select: { id: true, quoteId: true, deadline: true, clientFirstName: true, clientLastName: true, gross: true },
   });
   let sent = 0;
   for (const d of soon) {
     const { q, architect, link, lang } = await contacts(d.quoteId);
     const t = translator(lang);
     const until = fullStamp(lang, d.deadline);
+    const who = `${d.clientFirstName} ${d.clientLastName}`.trim();
     const res = await deliverOnce(
       d.id,
       "soon",
@@ -1369,11 +1379,20 @@ async function warnBeforeDeadline(now: Date) {
         subject: t("Contresignature attendue sous 24 h · {ref}", { ref: subjectRef(q, lang) }),
         ...renderMail({
           lang,
-          preheader: t("Objectif de contresignature : {date}.", { date: until }),
+          preheader: t("À contresigner avant le {date}.", { date: until }),
           meta: [q.number],
-          title: t("La contresignature est attendue demain."),
-          lead: t("L’objectif de 48 h pour contresigner « {title} » arrive à échéance le {date}. C’est un rappel interne, sans lien avec la validité du devis.", { title: q.title, date: until }),
+          // L'échéance exacte, le client et le total (audit du 15/12/2026) :
+          // « demain » était faux quand elle tombait dans quelques heures.
+          title: t("{who} attend votre contresignature.", { who }),
+          lead: `${t("À contresigner avant le {date}.", { date: until })} ${t("La validité du devis ne change pas.")}`,
           blocks: [
+            {
+              kind: "rows",
+              rows: [
+                { label: t("Projet"), value: q.title },
+                { label: t("Total"), value: t("{montant} TVAC", { montant: formatMoney(lang, d.gross) }), strong: true },
+              ],
+            },
             { kind: "button", label: t("Contresigner le devis"), href: link },
           ],
         }),
@@ -1406,10 +1425,10 @@ async function remindBatch(
       const t = translator(forMikado ? "fr" : lang);
       return renderMail({
         lang: t.lang,
-        preheader: t("{who} a accepté il y a plus de 48 heures. Rien n'est facturé sans contresignature.", { who }),
+        preheader: t("{who} a accepté il y a plus de 48 heures.", { who }),
         meta: [q.number],
         title: t("La contresignature attend depuis 48 heures."),
-        lead: t("{who} a accepté « {title} » il y a plus de 48 heures. Elle n'est pas encore contresignée : rien n'est facturé.", { who, title: q.title }),
+        lead: t("{who} a accepté « {title} » il y a plus de 48 heures. Rien n’est facturé sans contresignature.", { who, title: q.title }),
         blocks: [
           {
             kind: "rows",
@@ -1436,7 +1455,7 @@ async function remindBatch(
             : [
                 {
                   kind: "note" as const,
-                  text: t("La contresignature reste possible ; la facturation l'attend."),
+                  text: t("La contresignature reste possible."),
                 },
               ]),
         ],

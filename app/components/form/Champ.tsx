@@ -201,8 +201,14 @@ export function useVerification(serveur?: ErreurChamp | null) {
     });
   }, []);
 
+  const setForm = useCallback((el: HTMLFormElement | null) => {
+    form.current = el;
+  }, []);
+
   return {
     erreurs,
+    /** Pour un formulaire qui garde aussi sa propre référence. */
+    setForm,
     /** Efface l'erreur d'un champ (contrôle piloté par l'état, par exemple). */
     effacer: (name: string) =>
       setErreurs((cur) => {
