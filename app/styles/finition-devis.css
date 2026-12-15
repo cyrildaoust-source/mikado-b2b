@@ -1,31 +1,23 @@
-/* Finition devis : passe de finition du 26/11 sur cette zone, chargée après outil.css. */
-
-/* ------------------------------------------------------------------ */
-/* Fenêtres : l'action destructive se lit comme telle                 */
-/* ------------------------------------------------------------------ */
 .modal-actions > button.danger {
-  background: var(--error);
-  border-color: var(--error);
-  color: #fff;
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
-.modal-actions > button.danger:hover:not(:disabled) {
-  background: var(--error);
-  border-color: var(--error);
-  filter: brightness(0.92);
+@media (hover: hover) and (pointer: fine) {
+  .modal-actions > button.danger:hover:not(:disabled, :active) {
+    border-color: var(--bouton-danger-survol-filet);
+    background: var(--bouton-danger-survol-fond);
+    color: var(--bouton-danger-survol-texte);
+  }
 }
-/* Les fenêtres courtes (archiver, corbeille, nouvelle pièce) n'ont pas
-   besoin d'un pied collant ni d'un grand vide au-dessus. */
 dialog:not(.wide-dialog) > p + .modal-actions {
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 dialog .modal-head h2 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-/* ------------------------------------------------------------------ */
-/* Client et conditions : les deux cartes gardent leur hauteur        */
-/* ------------------------------------------------------------------ */
 .coords-body {
   align-items: start;
 }
@@ -33,46 +25,21 @@ dialog .modal-head h2 {
   min-height: var(--touch);
 }
 
-/* ------------------------------------------------------------------ */
-/* Historique : arrivée par « Autres actions », sous l'en-tête collant */
-/* ------------------------------------------------------------------ */
 #historique {
-  scroll-margin-top: 80px;
-}
-.timeline-row > button {
-  min-height: var(--control);
+  scroll-margin-top: var(--espace-80);
 }
 
 /* ------------------------------------------------------------------ */
 /* Total en bas : une seule bande avec le bouton Catalogue, dès que le */
 /* catalogue passe en volet (iPad vertical et téléphone).             */
-/* ------------------------------------------------------------------ */
-@media (max-width: 1000px) {
-  .quote-pane .total-bar {
-    justify-self: stretch;
-    justify-content: flex-end;
-    margin-left: 112px;
-    bottom: max(16px, env(safe-area-inset-bottom));
-  }
-  .quote-pane .total-bar > span:first-child {
-    margin-right: auto;
-  }
-}
 
 /* ------------------------------------------------------------------ */
-/* Hors téléphone, les entrées doublées du menu restent cachées. */
-.quote-header .action-menu .menu-phone-only {
-  display: none;
-}
 
-/* Téléphone : boutons de même taille, côte à côte ou en pleine largeur */
-/* ------------------------------------------------------------------ */
 @media (max-width: 700px) {
-  /* En-tête : Mood board et Autres actions à parts égales, puis le PDF */
   .quote-header .header-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--espace-8);
   }
   .quote-header .header-actions > * {
     width: 100%;
@@ -91,20 +58,10 @@ dialog .modal-head h2 {
   /* Audit du 11/12/2026 : Mood board, Carnet, Présentations et « Marquer
      comme envoyé » passent dans « Autres actions » ; reste une rangée,
      Autres actions et le PDF côte à côte. */
-  .quote-header .header-actions > .header-project-link {
-    display: none;
-  }
-  .quote-header .header-actions > button.pdf-action {
-    grid-column: auto;
-  }
-  .quote-header .action-menu .menu-phone-only {
-    display: contents;
-  }
   .quote-header .action-menu > div button {
     min-height: var(--touch);
   }
 
-  /* Barres d'ajout : deux boutons égaux */
   .section-toolbar > div {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -112,9 +69,9 @@ dialog .modal-head h2 {
   }
   .section-toolbar > div > button {
     min-width: 0;
-    padding-inline: 8px;
+    padding-inline: var(--espace-8);
     white-space: normal;
-    line-height: 1.2;
+    line-height: var(--interligne-1-2);
   }
 }
 @media (max-width: 380px) {
@@ -123,8 +80,6 @@ dialog .modal-head h2 {
   }
 }
 
-/* Pied de produit quand le devis est étroit : alternative et option en
-   pleine largeur, l'une sous l'autre, Organiser en dessous. */
 @container devis (max-width: 520px) {
   .group-footer {
     display: grid;
@@ -134,9 +89,9 @@ dialog .modal-head h2 {
     justify-content: center;
     min-width: 0;
     min-height: var(--touch);
-    padding-inline: 6px;
+    padding-inline: var(--espace-6);
     white-space: normal;
-    line-height: 1.2;
+    line-height: var(--interligne-1-2);
   }
   .group-footer > details,
   .group-footer > .alternative-hint {
@@ -146,13 +101,6 @@ dialog .modal-head h2 {
   .group-footer > details > summary {
     min-height: var(--touch);
   }
-  .group-settings {
-    max-width: none;
-  }
-  .group-settings .button-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .lot-footer > button.add-action,
   s-section > button.add-action {
     width: 100%;
@@ -161,49 +109,42 @@ dialog .modal-head h2 {
   }
 }
 
-/* Lignes de produit sur téléphone : les trois champs se partagent toute
-   la largeur, le prix ne se coupe plus (« 1290 » restait tronqué à
-   320 px). La croix garde sa colonne sur le premier rang. */
 @container devis (max-width: 520px) {
   .product-row {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    column-gap: 8px;
+    column-gap: var(--espace-8);
   }
   .product-row > .product-heading {
     grid-column: 1 / 6;
   }
-  .product-row > button.icon-button {
+  .product-row > .row-menu {
     grid-column: 6;
   }
   .product-row > label {
     grid-column: span 2;
   }
   .product-row > label input:not([type="checkbox"]):not([type="radio"]) {
-    padding: 0 8px;
+    padding: 0 var(--espace-8);
   }
 }
 
-/* En-tête du devis : quand la place manque (iPad avec le catalogue
-   ouvert), les boutons passent sous le titre au lieu de l'écraser. */
 @media (min-width: 701px) {
   .quote-header {
     flex-wrap: wrap;
-    row-gap: 16px;
+    row-gap: var(--espace-16);
   }
   .quote-header > div:first-child {
-    flex: 1 1 300px;
+    flex: 1 1 var(--taille-300);
   }
 }
 .status-line > button.text-button {
   min-height: var(--compact);
 }
 
-/* Aperçu du PDF sur téléphone : adresses l'une sous l'autre, numéro du
-   devis sur une ligne, e-mail sans coupure au milieu d'un mot. */
 @media (max-width: 600px) {
   .preview-scroll .paperheader {
     flex-wrap: wrap;
-    gap: 8px 16px;
+    gap: var(--espace-8) var(--espace-16);
   }
   .preview-scroll .paperheader > div:last-child {
     white-space: nowrap;
@@ -211,15 +152,14 @@ dialog .modal-head h2 {
   }
   .preview-scroll .doc-addresses {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--espace-12);
     overflow-wrap: break-word;
   }
 }
 
-/* Suggestions d'e-mail client : messages et choix à la bonne taille */
 p.email-suggestions {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--espace-8) var(--espace-10);
   font-size: var(--t-small);
 }
 @media (pointer: coarse) {
@@ -228,8 +168,6 @@ p.email-suggestions {
   }
 }
 
-/* Produit visé par une alternative ou une option (fond laiton clair) :
-   libellés assez contrastés. */
 .alternative-group.is-target .selection-label,
 .alternative-group.is-target .alternative-hint {
   color: var(--warn);
@@ -244,43 +182,28 @@ p.email-suggestions {
   color: var(--ink-2);
 }
 
-/* Le total collant en bas ne masque pas le champ qui reçoit le focus. */
 .quote-pane {
-  scroll-padding-bottom: 88px;
+  scroll-padding-bottom: var(--espace-88);
 }
 @media (max-width: 1000px) {
   html:has(.quote-workspace) {
-    scroll-padding-bottom: 88px;
+    scroll-padding-bottom: var(--espace-88);
   }
 }
 
-/* Historique sur téléphone : boutons en pleine largeur, de même taille */
-@media (max-width: 700px) {
-  .timeline-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .timeline-row > button,
-  .timeline > details button {
-    width: 100%;
-    white-space: normal;
-  }
-}
-
-/* Prestations : « Depuis le catalogue » a la même forme que son voisin
-   « Ajouter une prestation ». */
 .section-toolbar > div > button.text-button {
   min-height: var(--control);
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
+  padding: 0 var(--espace-14);
+  border: var(--trait-1) solid var(--line-strong);
   background: var(--surface);
   box-shadow: var(--shadow-control);
 }
-.section-toolbar > div > button.text-button:hover:not(:disabled) {
-  background: var(--paper);
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .section-toolbar > div > button.text-button:hover:not(:disabled) {
+    background: var(--paper);
+    border-color: var(--line-hover);
+  }
 }
-/* Champs d'une prestation sur téléphone : deux par rang */
 @container devis (max-width: 520px) {
   .option-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -293,33 +216,20 @@ p.email-suggestions {
   }
 }
 
-/* Recherche de produit ou de client : la fenêtre reste en haut pendant que
-   les résultats arrivent, au lieu de sauter verticalement à chaque frappe. */
 dialog:has(> .picker-search) {
-  margin-top: max(16px, 8vh);
+  margin-top: max(var(--espace-16), var(--espace-8svh));
 }
 
-/* Livraison : deux formules à taux fixe (26/11/2026). */
 .delivery-choice{border:0;margin:0;padding:0;display:grid;gap:0;min-width:0}
-.delivery-choice legend{font-weight:600;padding:0;margin-bottom:.25rem}
-.delivery-choice .check{min-height:44px;align-items:center}
+.delivery-choice legend{font-weight:var(--graisse-600);padding:0;margin-bottom:var(--espace-0-25rem)}
+.delivery-choice .check{min-height:var(--taille-44);align-items:center}
 
-/* ================================================================== */
-/* Passe du 27/11                                                      */
-/* ================================================================== */
-
-/* Récapitulatif et bloc Shopify : même écart qu'entre les autres cartes */
 .recap {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-.summary-footnote {
-  text-align: left;
+  gap: var(--espace-16);
 }
 
-/* Lignes en deux rangs (iPad, catalogue ouvert) : libellés et montants
-   partent du même haut, même quand le prix pro ajoute une ligne. */
 @container devis (max-width: 760px) {
   .product-row > label,
   .product-row > .line-fixed-price,
@@ -333,13 +243,10 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Détails ouverts : la description ne touche plus les boutons du dessous */
 .product-details > details[open] {
-  padding-bottom: 8px;
+  padding-bottom: var(--espace-8);
 }
 
-/* Pied de produit : « Choisissez l'alternative… » et « Organiser » sur
-   la même ligne de base. */
 .group-footer {
   align-items: center;
 }
@@ -347,14 +254,12 @@ dialog:has(> .picker-search) {
   align-self: stretch;
 }
 
-/* Nom du projet : il prend la largeur de son texte, et les boutons passent
-   dessous plutôt que de le couper (iPad vertical, titres longs). */
 @supports (field-sizing: content) {
   @media (min-width: 701px) {
     .quote-title :is(input, textarea):not([type="checkbox"]) {
       field-sizing: content;
       width: auto;
-      min-width: min(300px, 100%);
+      min-width: min(var(--taille-300), 100%);
       max-width: 100%;
     }
     .quote-header > div:first-child {
@@ -363,30 +268,25 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Catalogue à côté du devis sur iPad horizontal : les deux filtres l'un
-   sous l'autre, leurs libellés ne sont plus coupés (« Toutes les ma… »). */
 @media (min-width: 1001px) and (max-width: 1180px) {
   .catalogue-pane .brand-picker {
     flex: 1 1 100%;
   }
 }
 
-/* Liste des devis : l'en-tête « Dernière activité » tient sur une ligne */
 .quote-table th {
   white-space: nowrap;
 }
-/* Pagination : le bouton sans destination reste en place, grisé */
 .pagination .button[aria-disabled="true"] {
   display: inline-flex;
   align-items: center;
   min-height: var(--control);
-  opacity: 0.45;
+  opacity: var(--opacite-0-45);
   box-shadow: none;
   cursor: default;
   pointer-events: none;
 }
 
-/* À facturer : le lien du devis est une vraie cible tactile */
 @media (pointer: coarse) {
   .invoice-what > a {
     display: inline-flex;
@@ -396,11 +296,9 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Aperçu du PDF sur téléphone : le tableau rend sa largeur à la colonne
-   « Produit », et le bas du document passe en une colonne. */
 @media (max-width: 600px) {
   .preview-scroll {
-    padding: 8px;
+    padding: var(--espace-8);
   }
   .preview-scroll .b2b-paper table td:nth-child(2) {
     width: auto;
@@ -414,24 +312,21 @@ dialog:has(> .picker-search) {
 }
 @media (max-width: 380px) {
   .preview-scroll {
-    margin-inline: -12px;
-    padding: 4px;
+    margin-inline: var(--espace-moins-12);
+    padding: var(--espace-4);
   }
   .preview-scroll .paper {
-    padding: 16px 8px;
+    padding: var(--espace-16) var(--espace-8);
   }
   .preview-scroll .paper th,
   .preview-scroll .paper td {
-    padding: 8px 2px;
+    padding: var(--espace-8) var(--espace-2);
   }
   .preview-scroll .b2b-paper table td:first-child {
     width: auto;
   }
 }
 
-/* Nom du projet et nom de pièce : un titre long passe à la ligne au lieu de
-   finir en « … » (Cyril, 10/12/2026). Le champ grandit avec son texte
-   (TitreChamp) ; il garde l'aspect du champ d'une ligne qu'il remplace. */
 .quote-title textarea.titre-champ,
 .lot-heading textarea.titre-champ {
   display: block;
@@ -446,18 +341,17 @@ dialog:has(> .picker-search) {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  line-height: 1.2;
-  padding-top: 5px;
-  padding-bottom: 5px;
+  line-height: var(--interligne-1-2);
+  padding-top: var(--espace-5);
+  padding-bottom: var(--espace-5);
 }
 .lot-heading textarea.titre-champ {
   flex: 1 1 auto;
-  line-height: 1.3;
-  padding-top: 7px;
-  padding-bottom: 7px;
+  line-height: var(--interligne-1-3);
+  padding-top: var(--espace-7);
+  padding-bottom: var(--espace-7);
 }
 
-/* Fil d'Ariane du devis : une seule ligne, le nom du projet se raccourcit */
 .quote-editor .breadcrumb ol {
   flex-wrap: nowrap;
 }
@@ -468,41 +362,29 @@ dialog:has(> .picker-search) {
   flex: none;
 }
 
-/* Sommaire des pièces : le montant reste sous le nom, même quand une
-   pièce voisine a un nom sur trois lignes. */
-.lot-summary a {
-  align-content: start;
-}
-
 /* Fin de page, catalogue en volet : le total s'aligne sur le bouton
    Catalogue au lieu de rester 80 px plus haut. */
 @media (max-width: 1000px) {
   .quote-pane .quote-editor {
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    padding-bottom: max(var(--espace-16), env(safe-area-inset-bottom));
   }
 }
 
-/* Téléphone très étroit : un prix à six chiffres tient dans son champ */
 @container devis (max-width: 300px) {
   .product-row > label input:not([type="checkbox"]):not([type="radio"]) {
-    padding: 0 4px;
+    padding: 0 var(--espace-4);
   }
 }
 
-/* Catalogue en volet : les messages flottants passent au-dessus de la
-   bande « Catalogue / Total », sur une seule ligne. */
 @media (max-width: 1000px) {
-  .quote-pane .quote-editor > .undo-notice {
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
-    width: max-content;
+  body:has(.quote-pane) .app-toast {
+    bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-56));
   }
   .quote-pane .quote-editor > .error[role="alert"] {
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 132px);
+    bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-132));
   }
 }
 
-/* Devis verrouillé (accepté, archivé, converti) : les champs des lignes
-   se lisent comme non modifiables, comme les autres champs désactivés. */
 .quote-editor .product-row > label input:not([type="checkbox"]):not([type="radio"]):disabled,
 .quote-editor .fields input:not([type="checkbox"]):not([type="radio"]):disabled,
 .quote-editor fieldset:disabled textarea,
@@ -513,18 +395,8 @@ dialog:has(> .picker-search) {
   box-shadow: none;
 }
 .quote-editor fieldset:disabled button.icon-button {
-  opacity: 0.4;
+  opacity: var(--opacite-0-4);
 }
-/* Sans bouton Catalogue (devis verrouillé), le total reprend toute la bande */
-@media (max-width: 700px) {
-  .quote-editor .total-bar {
-    margin-left: 0;
-  }
-  .quote-pane .quote-editor .total-bar {
-    margin-left: 112px;
-  }
-}
-/* « 27 devis · page 1 sur 2 » ne se coupe plus : les boutons passent dessous */
 .pagination {
   flex-wrap: wrap;
 }
@@ -532,8 +404,6 @@ dialog:has(> .picker-search) {
   white-space: nowrap;
 }
 
-/* À facturer sur iPad vertical : le devis sur un rang, le montant et
-   l'échéance dessous (trois colonnes écrasaient le détail du montant). */
 @media (min-width: 761px) and (max-width: 900px) {
   .invoice-list li {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -549,14 +419,11 @@ dialog:has(> .picker-search) {
   flex-wrap: wrap;
 }
 
-/* Téléphone : le nom du projet garde la taille d'un titre (il retombait à
-   16 px, comme un champ ordinaire). */
 @media (max-width: 700px) {
   .pro-app .quote-title :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
-    font-size: 20px;
+    font-size: var(--texte-20);
   }
 }
-/* Prestation : la croix a la même cible tactile que celle des lignes */
 @media (pointer: coarse) {
   .optional-row .card-title > button.icon-button {
     flex: none;
@@ -564,14 +431,12 @@ dialog:has(> .picker-search) {
   }
 }
 /* Constat 37 : accès au lieu de livraison. */
-.delivery-access{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;min-width:0}
-.delivery-access legend{font-weight:600;padding:0;margin-bottom:.25rem}
+.delivery-access{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--taille-180),1fr));gap:var(--espace-12);min-width:0}
+.delivery-access legend{font-weight:var(--graisse-600);padding:0;margin-bottom:var(--espace-0-25rem)}
 .delivery-access .full-width{grid-column:1/-1}
-/* Rapprochement comptable (12/12/2026) : titre, bouton du design system,
-   aide en dessous ; plus de champ fichier natif. */
 .invoice-reconcile {
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--espace-8) var(--espace-12);
 }
 .invoice-reconcile-title {
   flex-basis: 100%;
@@ -580,4 +445,154 @@ dialog:has(> .picker-search) {
 .invoice-reconcile small,
 .invoice-reconcile .success {
   flex-basis: 100%;
+}
+
+/* ================================================================== */
+/* Lot G (15/12/2026) : lignes, sommaire des pièces, volet Financier.   */
+/* ================================================================== */
+
+/* Constat 5 : menu ⋯ de la ligne, à la place de la croix */
+.product-row > .row-menu {
+  justify-self: end;
+}
+/* Le chevron des volets repliables du devis ne va pas sur le menu */
+.product-row > .row-menu > summary {
+  margin: 0;
+}
+.product-row > .row-menu > summary::before,
+.product-row > .row-menu > summary::after {
+  content: none;
+}
+.row-menu .row-menu-danger {
+  color: var(--danger);
+}
+@container devis (max-width: 760px) {
+  .product-row > .row-menu {
+    grid-row: 1;
+    grid-column: 5;
+    align-self: start;
+  }
+}
+@container devis (max-width: 520px) {
+  .product-row > .row-menu {
+    grid-column: 6;
+  }
+}
+.product-row > .product-row-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--t-small);
+}
+.lot-heading > .room-fold {
+  flex: none;
+  min-width: var(--compact);
+  min-height: var(--compact);
+  padding: 0;
+  color: var(--ink-3);
+}
+/* Téléphone : le nom de la pièce garde la ligne, flèches et total passent dessous */
+@container devis (max-width: 520px) {
+  .lot-heading:has(> .room-fold) {
+    flex-wrap: wrap;
+    row-gap: var(--espace-4);
+  }
+  .lot-heading:has(> .room-fold) > :is(input, textarea) {
+    flex: 1 1 calc(100% - var(--compact) - var(--taille-16));
+    max-width: none;
+  }
+}
+.move-dialog-body {
+  display: grid;
+  gap: var(--espace-16);
+}
+.move-dialog-body select {
+  width: 100%;
+}
+
+/* Constat 17 : un seul sommaire des pièces, collant, liens d'ancre */
+.devis-sommaire {
+  position: sticky;
+  top: 0;
+  z-index: var(--plan-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-4) var(--espace-16);
+  margin-bottom: var(--espace-16);
+  padding: var(--espace-8) 0;
+  border-bottom: var(--trait-1) solid var(--line);
+  background: var(--ground);
+  font-size: var(--t-small);
+}
+/* Nom de pièce en entier, sur deux lignes au besoin (téléphone), pas de « … ». */
+.devis-sommaire > a {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .devis-sommaire > a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}
+.devis-sommaire > .devis-sommaire-total {
+  margin-left: auto;
+  color: var(--ink);
+}
+.financier {
+  display: grid;
+  gap: var(--espace-8);
+  margin-top: var(--espace-24);
+  padding-top: var(--espace-16);
+  border-top: var(--trait-1) solid var(--line);
+}
+.financier-title {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  margin: 0;
+  font-size: var(--t-body);
+}
+.financier-lock {
+  display: inline-flex;
+  color: var(--ink-3);
+}
+.financier-lock svg {
+  width: var(--taille-14);
+  height: var(--taille-14);
+}
+.price-view-note {
+  display: block;
+  margin-top: var(--espace-4);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+/* Constat 32 : ce que la reprise des choix change */
+.feedback-preview {
+  display: grid;
+  gap: var(--espace-4);
+  margin: 0 0 var(--espace-16);
+  padding-left: var(--espace-20);
+}
+
+/* Constat 15 : le calcul de la livraison, replié sous la date */
+.delivery-estimate-detail > summary {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+
+/* 300 px : un prix à sept chiffres passe à la ligne au lieu d'être coupé */
+@container devis (max-width: 360px) {
+  .product-row > .line-fixed-price > span:nth-child(2) {
+    padding-right: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
 }

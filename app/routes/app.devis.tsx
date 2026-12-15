@@ -1,7 +1,8 @@
 import { tidy } from "../domain/typography";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useStableFilters } from "../components/useStableFilters";
 import { useAideCourte } from "../components/useAideCourte";
-import { useAutoDismiss } from "../components/useAutoDismiss";
+import { useToast } from "../components/ui/Toast";
 import {
   Form,
   Link,
@@ -9,7 +10,6 @@ import {
   useLoaderData,
   useActionData,
   useNavigation,
-  useSubmit,
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
   useLocation,
@@ -33,6 +33,9 @@ import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { VoirPlus } from "../components/VoirPlus";
+import { pagesOf } from "../lib/voir-plus";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
@@ -41,19 +44,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request),
     u = new URL(request.url),
     search = (u.searchParams.get("q") || "").slice(0, 150),
-    filter = u.searchParams.get("status") || "all",
-    page = Math.max(1, parseInt(u.searchParams.get("page") || "1") || 1);
+    // Ancien filtre « Corbeille » : ses devis sont dans « Archivés » (15/12/2026).
+    filter = (u.searchParams.get("status") || "all").replace(/^deleted$/, "archived"),
+    page = pagesOf(u.searchParams, "page");
   const admin = c.user?.role === "admin";
-  // Mikado Deco filtre par architecte ; un architecte ne voit que les siens.
   const picked = Number(u.searchParams.get("archi")) || null;
   const scope = ownerScope(c) ?? (admin ? picked : null);
-  // Après « Supprimer », retour sur la liste (Cyril, 12/12/2026 : la corbeille
-  // s'ouvrait à la place) avec un bandeau « Annuler ».
-  const trashedId = Number(u.searchParams.get("supprime")) || 0;
+  // Après « Archiver », retour sur la liste avec « Annuler » (constat 23,
+  // 15/12/2026 ; la corbeille a disparu).
+  const archivedId = Number(u.searchParams.get("archive")) || 0;
   const result = await listQuotes(c.shop, search, filter, page, scope);
-  // Lectures indépendantes une fois la page de devis connue : ensemble.
   const ids = result.quotes.map((q) => q.id);
-  const [architects, decided, sent, trashed] = await Promise.all([
+  const [architects, decided, sent, archived] = await Promise.all([
     admin
       ? db.user.findMany({
           where: { role: "architect", quotes: { some: { shop: c.shop } } },
@@ -61,14 +63,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
           select: { id: true, name: true },
         })
       : [],
-    // Constat 32 : un devis accepté affiche la vente finale du client, pas
-    // l'offre initiale ni le coût pro.
     db.quoteDecision.findMany({
-      where: { quoteId: { in: ids }, status: { notIn: ["reopened", "cancelled"] } },
+      where: { quoteId: { in: ids }, status: LIVE_DECISION_STATUS },
       select: { quoteId: true, net: true },
     }),
-    // Constat 58 : pièce et version où la référence cherchée apparaît. Seuls
-    // les devis déjà autorisés de la page sont lus.
     search.trim().length >= 2
       ? db.revision.findMany({
           where: { quoteId: { in: ids }, publishedNumber: { not: null } },
@@ -76,9 +74,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
           select: { quoteId: true, publishedNumber: true, state: true },
         })
       : [],
-    Number.isSafeInteger(trashedId) && trashedId > 0
+    Number.isSafeInteger(archivedId) && archivedId > 0
       ? db.quote.findFirst({
-          where: { id: trashedId, shop: c.shop, status: "deleted", ...ownerWhere(ownerScope(c)) },
+          where: { id: archivedId, shop: c.shop, status: "archived", ...ownerWhere(ownerScope(c)) },
           select: { id: true, title: true, version: true },
         })
       : null,
@@ -101,8 +99,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
   return {
     ...result,
-    // Constat 70 : un devis illisible reste dans la liste, marqué, sans
-    // montant inventé ; les autres s'affichent normalement.
     quotes: result.quotes.map((q) => {
       const state = finals.has(q.id) ? null : readState(q.state);
       const unreadable = !finals.has(q.id) && !state;
@@ -120,11 +116,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
     search,
     filter,
-    trashed,
+    archived,
     archi: admin ? picked : null,
     architects,
     demo: c.demo,
-    // Compte Mikado Deco : l'architecte sous le client, pas de création.
     showOwner: c.user?.role === "admin",
     canQuote: canCreateQuotes(c),
   };
@@ -155,97 +150,50 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 export default function Quotes() {
   const { t, tx, parts } = useT();
-  const { quotes, total, page, pages, search, filter, trashed, archi, architects, demo, showOwner, canQuote } =
+  const { quotes, total, pages, more, search, filter, archived, archi, architects, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
-  // Devis qui vient d'être supprimé : bandeau « Annuler » 10 s, puis
-  // l'adresse perd ?supprime pour qu'un rechargement ne le rouvre pas.
-  const restorer = useFetcher<{ ok?: string; error?: string }>();
-  const [gone, setGone] = useState(trashed);
+  // Devis qui vient d'être archivé : message « Annuler » 10 s, puis
+  // l'adresse perd ?archive pour qu'un rechargement ne le répète pas.
+  const restorer = useFetcher<{ ok?: string; error?: string; vars?: Record<string, string> }>();
+  const toast = useToast();
   useEffect(() => {
-    if (trashed) setGone(trashed);
-  }, [trashed?.id]);
-  useEffect(() => {
-    if (!trashed) return;
+    if (!archived) return;
     const url = new URL(window.location.href);
-    url.searchParams.delete("supprime");
+    url.searchParams.delete("archive");
     window.history.replaceState(window.history.state, "", url);
-  }, [trashed?.id]);
-  const restored = restorer.state === "idle" && restorer.data?.ok;
-  const trashPause = useAutoDismiss(
-    gone && restorer.state === "idle" ? (restorer.data ?? gone) : null,
-    () => setGone(null),
-  );
+    toast(t("Devis « {v1} » archivé.", { v1: archived.title || t("Sans titre") }), () =>
+      restorer.submit(
+        { intent: "unarchive", undo: "1", version: String(archived.version) },
+        { method: "post", action: `/app/quotes/${archived.id}` },
+      ),
+    );
+  }, [archived?.id]);
+  useEffect(() => {
+    if (restorer.state !== "idle" || !restorer.data) return;
+    toast(restorer.data.error ? t(restorer.data.error, restorer.data.vars) : t("Devis restauré."));
+  }, [restorer.state, restorer.data]);
   // Recherche et filtre s'appliquent seuls, sans bouton Rechercher.
-  const submit = useSubmit();
+  const { page, apply } = useStableFilters();
   const navigation = useNavigation();
-  // /app/devis dans l'outil pro ; /app dans l'admin Shopify, où l'accueil reste la liste.
   const base = useLocation().pathname;
-  const timer = useRef<ReturnType<typeof setTimeout>>();
   // Petit téléphone : texte d'aide raccourci plutôt que coupé.
   const champ = useRef<HTMLInputElement>(null);
   useAideCourte(champ, [t("Projet, client, n°, référence, marque"), t("Projet, client…"), t("Rechercher…")]);
   const busy =
     navigation.state === "loading" && navigation.location?.pathname === base;
-  function apply(form: HTMLFormElement | null, delay = 0) {
-    if (!form) return;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(
-      () => submit(form, { replace: true, preventScrollReset: true }),
-      delay,
-    );
-  }
-  function href(p: number) {
-    return (
-      "?" +
-      new URLSearchParams({
-        q: search,
-        status: filter,
-        ...(archi ? { archi: String(archi) } : {}),
-        page: String(p),
-      })
-    );
-  }
   return (
-    <main className="workspace">
+    <main ref={page} className="workspace">
       <header className="list-header">
         <div>
           <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>
-          <p>{t("Vos projets.")}</p>
         </div>
       </header>
       {demo && <p className="demo-ribbon">{t("Démonstration · données fictives")}</p>}
       {result?.error && (
         <p role="alert" className="error">
-          {result.error}
+          {t(result.error)}
         </p>
-      )}
-      {gone && (
-        <div role="status" className="success list-undo" {...trashPause}>
-          {restorer.state !== "idle" ? (
-            <>{t("Restauration…")}</>
-          ) : restorer.data?.error ? (
-            <span>{restorer.data.error}</span>
-          ) : restored ? (
-            <>{tx("Devis « {v1} » restauré.", { v1: gone.title || t("Sans titre") })}</>
-          ) : (
-            <>
-              {tx("Devis « {v1} » mis à la corbeille.", { v1: gone.title || t("Sans titre") })}
-              <button
-                type="button"
-                className="text-button"
-                onClick={() =>
-                  restorer.submit(
-                    { intent: "restore-trash", version: String(gone.version) },
-                    { method: "post", action: `/app/quotes/${gone.id}` },
-                  )
-                }
-              >
-                {t("Annuler")}
-              </button>
-            </>
-          )}
-        </div>
       )}
       <div className="list-card">
         <Form
@@ -282,8 +230,7 @@ export default function Quotes() {
             <option value="relance">{tx("À relancer · {FOLLOW_UP_DAYS} jours sans réponse", { FOLLOW_UP_DAYS: FOLLOW_UP_DAYS })}</option>
             <option value="accepted">{t("Acceptés ou commandés")}</option>
             <option value="ordered">{t("Commandes créées")}</option>
-            <option value="archived">{t("Archives")}</option>
-            <option value="deleted">{t("Corbeille")}</option>
+            <option value="archived">{t("Archivés")}</option>
           </select>
           {showOwner && architects.length > 0 && (
             <select
@@ -305,7 +252,7 @@ export default function Quotes() {
           </noscript>
         </Form>
         {quotes.length ? (
-          <table className="quote-table" aria-busy={busy}>
+          <table className="quote-table devis-list" aria-busy={busy}>
             <thead>
               <tr>
                 <th>{t("Projet")}</th>
@@ -319,7 +266,9 @@ export default function Quotes() {
               {quotes.map((q) => (
                 <tr key={q.id}>
                   <td>
-                    <Link to={`/app/quotes/${q.id}`}>{tidy(q.title)}</Link>
+                    <Link to={`/app/quotes/${q.id}`} title={tidy(q.title)} data-coupe-admise="nom entier dans le devis">
+                      {tidy(q.title)}
+                    </Link>
                     <small>{q.number}</small>
                     {q.hits && (
                       <ul className="line-hits">
@@ -347,7 +296,6 @@ export default function Quotes() {
                     >
                       {parts(commercialStatus(q))}
                     </s-badge>
-                    {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
                     {showOwner && <LinkLine link={q.link} />}
                   </td>
                   <td>
@@ -367,60 +315,27 @@ export default function Quotes() {
           <EmptyList search={search} filter={filter} canQuote={canQuote} />
         )}
         {total > 0 && (
-          <footer className="pagination">
-            <span>
-              {tx("{total} devis{v1}", { total, v1: pages > 1 && t(" · page {page} sur {pages}", { page, pages }) })}
-            </span>
-            {pages > 1 && (
-              <div>
-                {/* Les deux boutons restent en place ; celui qui ne mène
-                    nulle part est grisé, pour ne pas déplacer l’autre. */}
-                {page > 1 ? (
-                  <Link className="button" to={href(page - 1)}>
-                    {t("Précédent")}
-                  </Link>
-                ) : (
-                  <span className="button" aria-disabled="true">
-                    {t("Précédent")}
-                  </span>
-                )}
-                {page < pages ? (
-                  <Link className="button" to={href(page + 1)}>
-                    {t("Suivant")}
-                  </Link>
-                ) : (
-                  <span className="button" aria-disabled="true">
-                    {t("Suivant")}
-                  </span>
-                )}
-              </div>
-            )}
-          </footer>
+          <VoirPlus page={{ items: quotes, key: "page", pages, more, total }} />
         )}
       </div>
     </main>
   );
 }
 
-const EMPTY: Record<string, [string, string]> = {
-  open: ["Aucun devis ouvert", "Les devis pas encore envoyés au client apparaîtront ici."],
-  relance: [
-    "Aucun devis à relancer",
-    `Un devis envoyé depuis ${FOLLOW_UP_DAYS} jours sans réponse apparaîtra ici.`,
-  ],
-  accepted: ["Aucun devis accepté", "Les propositions acceptées en ligne par le client apparaîtront ici."],
-  draft: ["Aucun brouillon", "Les devis en cours de rédaction apparaîtront ici."],
-  ready: ["Aucun devis prêt à envoyer", "Un devis complet, pas encore envoyé, apparaîtra ici."],
-  sent: ["Aucun devis envoyé", "Les devis envoyés au client apparaîtront ici."],
-  unopened: ["Aucun lien en attente", "Un lien client que le client n'a pas encore ouvert apparaîtra ici."],
-  viewed: ["Aucun lien ouvert en attente", "Un lien ouvert par le client, pas encore accepté, apparaîtra ici."],
-  ordered: ["Aucune commande", "Les devis transformés en commande apparaîtront ici."],
-  archived: ["Aucun devis archivé", "Les devis que vous archivez sont rangés ici."],
-  deleted: ["La corbeille est vide", "Les devis supprimés restent ici, prêts à être restaurés."],
-};
+// Constat 15 : un état vide tient en une phrase et un bouton.
+const EMPTY: ReadonlyMap<string, string> = new Map(Object.entries({
+  open: "Aucun devis ouvert.",
+  relance: "Aucun devis à relancer.",
+  accepted: "Aucun devis accepté.",
+  draft: "Aucun brouillon.",
+  ready: "Aucun devis prêt à envoyer.",
+  sent: "Aucun devis envoyé.",
+  unopened: "Aucun lien en attente.",
+  viewed: "Aucun lien ouvert en attente.",
+  ordered: "Aucune commande.",
+  archived: "Aucun devis archivé.",
+}));
 
-/** État vide : un premier devis à créer, ou une recherche sans résultat
- * qu'on efface d'un clic. */
 function EmptyList({
   search,
   filter,
@@ -446,11 +361,9 @@ function EmptyList({
       </div>
     );
   if (filter !== "all") {
-    const [title, text] = EMPTY[filter] || ["Aucun devis", ""];
     return (
       <div className="empty-state">
-        <h2>{title}</h2>
-        {text && <p>{text}</p>}
+        <p>{t(EMPTY.get(filter) || "Aucun devis.")}</p>
         <Link className="button" to={base}>
           {t("Voir tous les devis")}
         </Link>
@@ -460,18 +373,14 @@ function EmptyList({
   if (!canQuote)
     return (
       <div className="empty-state">
-        <h2>{t("Aucun devis pour l'instant")}</h2>
-        <p>{t("Les devis des architectes s’afficheront ici.")}</p>
+        <p>{t("Aucun devis pour l’instant.")}</p>
       </div>
     );
   return (
     <div className="empty-state">
-      <h2>{t("Votre premier projet commence ici")}</h2>
-      <p>
-        {t("Votre premier devis s’affichera ici.")}
-      </p>
+      <p>{t("Aucun devis pour l’instant.")}</p>
       <Form method="post">
-        <button className="primary">{t("Créer un devis")}</button>
+        <button className="primary">{t("Nouveau devis")}</button>
       </Form>
     </div>
   );

@@ -3,24 +3,16 @@ import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess } from "../services/quotes.server";
 import { documentSource, presentationPdf } from "../services/documents.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
-import { acceptanceForRevision } from "../services/share.server";
+import { withAcceptanceFor } from "../services/share.server";
 import { audit } from "../services/audit-log.server";
-import { withAcceptance } from "../domain/acceptance-pdf";
 import {
   documentFileName,
   isDocumentKind,
   isFrozenLayout,
   readOptions,
 } from "../domain/documents";
-import db from "../db.server";
 import { requestLang } from "../i18n/lang.server";
 
-/**
- * Présentations PDF d'une version du devis (Cyril, 10/12/2026) :
- * `?modele=inspiration|commercial|fournisseur&version=<v>` et les réglages du
- * modèle. `apercu=1` ouvre le PDF dans l'onglet au lieu de le télécharger.
- * Le devis commercial aux réglages d'origine est le PDF figé de la révision.
- */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
@@ -34,7 +26,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const options = readOptions(kind, url.searchParams);
   const src = await documentSource(c.shop, id, version);
   if (kind === "commercial" && !src.published)
-    throw new Response("Figez le devis (« Préparer le PDF ») avant de télécharger le devis commercial.", { status: 409 });
+    throw new Response("Figez une version du devis (« Projet › Documents ») avant de télécharger le devis commercial.", { status: 409 });
   let bytes: Uint8Array;
   if (isFrozenLayout(kind, options)) {
     try {
@@ -48,22 +40,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       throw e;
     }
   } else bytes = await presentationPdf(src, kind, options, await requestLang(request));
-  // Le devis commercial d'une révision acceptée garde sa page d'acceptation.
   let suffix = "";
   if (kind === "commercial") {
-    const revision = await db.revision.findUnique({
-      where: { quoteId_version: { quoteId: id, version } },
-      select: { id: true, publishedNumber: true },
-    });
-    const accepted = revision && (await acceptanceForRevision(id, revision.id));
-    if (accepted) {
-      bytes = await withAcceptance(bytes, {
-        ...accepted,
-        number: src.number,
-        version: revision.publishedNumber || version,
-      });
-      suffix = accepted.direct ? " commande" : " signe";
-    }
+    const stamped = await withAcceptanceFor(id, version, bytes, src.number);
+    bytes = stamped.bytes;
+    if (stamped.accepted) suffix = stamped.accepted.direct ? " commande" : " signe";
   }
   await audit({
     kind: "project.document",

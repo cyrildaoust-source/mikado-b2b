@@ -1,15 +1,3 @@
-// Base de démo aux noms longs, pour le contrôle visuel (Cyril, 10/12/2026 : « des
-// micro-erreurs comme ça, j'en vois beaucoup »). Les défauts de mise en page ne se
-// voient qu'avec des noms longs : nom de devis coupé dans le sélecteur du
-// catalogue, nom de bureau qui pousse un bouton hors de l'écran, pièce dont le
-// titre passe sur le total. Les noms ci-dessous sont proches de la limite de
-// chaque champ, mais restent plausibles : ceux d'un vrai bureau bruxellois.
-//
-//   tsx scripts/demo-donnees-longues.ts [--email demo-long@local]
-//
-// Crée (ou remet à neuf) un compte architecte, son bureau et trois devis. Le
-// serveur de démo se lance ensuite avec APP_DEMO_AS=<cette adresse>.
-// Refusé hors d'une base locale ou de test : ne tourne jamais sur la production.
 import { parseArgs } from "node:util";
 import db from "../app/db.server";
 import { newQuote, type QuoteState } from "../app/domain/quote";
@@ -28,7 +16,7 @@ if (!/@(127\.0\.0\.1|localhost|postgres)(:\d+)?\//.test(url)) {
 
 export const LONG = {
   user: "Marie-Christine Vandenbroucke-de Wouters d'Oplinter",
-  firm: "Atelier d'architecture d'intérieur Vandenbroucke, de Wouters & Associés SRL",
+  firm: "Atelier d'architecture d'intérieur Vandenbroucke, de Wouters & Associés",
   projects: [
     "Rénovation complète de la maison de maître de l'avenue Montjoie, rez-de-chaussée et premier étage",
     "Appartement Chaussée de Waterloo, salon, salle à manger et bureau",
@@ -42,7 +30,7 @@ export const LONG = {
     "Salle à manger",
     "Chambre des parents, dressing et salle de bain attenante",
   ],
-  street: "Avenue du Général de Gaulle, Résidence Les Jardins de la Cambre",
+  street: "Avenue du Général de Gaulle 39, Résidence Les Jardins de la Cambre",
 };
 
 const shop = "demo.local";
@@ -62,16 +50,17 @@ const firm = {
   phone: "+32 2 123 45 67",
   email: "secretariat.direction@atelier-vandenbroucke-dewouters.be",
   website: "https://www.atelier-vandenbroucke-dewouters.be",
+  // Fiche complète : sans forme juridique, IBAN ni numéro de rue, « Préparer le
+  // PDF » renvoie à la fiche du bureau et le contrôle visuel ne voit jamais un
+  // devis prêt à envoyer (constat de la skill verify-mikado-pro, 14/12/2026).
+  legalForm: "SRL",
+  iban: "BE68539007547034",
 };
 await db.firmProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...firm }, update: firm });
 
-// Les devis précédents de ce compte partent à la corbeille : la base reste stable
-// d'une exécution à l'autre (trois devis, toujours les mêmes).
 await db.quote.updateMany({ where: { ownerId: user.id, status: "draft" }, data: { status: "deleted" } });
 
 const longest = [...demoProducts].sort((a, b) => b.title.length - a.title.length);
-// Le devis le plus chargé est créé en dernier : il est en tête de liste, c'est
-// celui que le contrôle visuel ouvre.
 for (const [i, project] of [...LONG.projects.entries()].reverse()) {
   let s: QuoteState = {
     ...newQuote(),
@@ -83,8 +72,6 @@ for (const [i, project] of [...LONG.projects.entries()].reverse()) {
     contact: `${LONG.firstName} ${LONG.lastName}`,
     email: "anne-sophie.vandeneynde-schellekens@domaine-heronniere.be",
   };
-  // Le premier devis est le plus chargé : trois pièces, sept produits, les titres
-  // les plus longs du catalogue et la finition la plus longue de chacun.
   const products = i === 0 ? longest.slice(0, 7) : longest.slice(7 + i, 9 + i);
   for (const [k, p] of products.entries()) {
     const variant = [...p.productVariants].sort((a, b) => b.title.length - a.title.length)[0];

@@ -1,20 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
 
-/** Menu déroulant à choix multiples, avec recherche au-delà de huit choix.
- * Chaque case s'applique tout de suite ; le menu se ferme au clic dehors
- * ou avec Échap (voir useMenus dans app.tsx).
- *
- * Recherche (Cyril, 08/12/2026) : à l'ouverture, le curseur est dans le
- * champ sur ordinateur ; sur écran tactile, pas de clavier imposé. Le champ
- * porte à droite une croix qui efface le texte tapé, puis, champ vide,
- * « Effacer (n) » qui décoche tout. Ce bouton remplace l'ancien pied
- * « Tout désélectionner ».
- *
- * Catégories (10/12/2026) : la recherche ignore accents et majuscules et
- * passe aussi par les mots de chaque catégorie (`keywords`) : « abat-jour »
- * trouve « Accessoires de luminaires », avec le mot trouvé sous le nom. */
 export function Picker({
   className,
   name,
@@ -26,25 +13,14 @@ export function Picker({
   disabled = false,
   hint,
 }: {
-  /** Classe en plus de `brand-picker`. */
   className?: string;
   name: string;
   all: string;
   plural: string;
-  /** `group` : intertitre posé avant le premier choix de chaque groupe
-   * (« Sièges », « Luminaires »…), masqué pendant une recherche. */
-  options: {
-    value: string;
-    count: number;
-    group?: string;
-    keywords?: string[];
-  }[];
+  options: { value: string; count: number; group?: string; keywords?: string[] }[];
   selected: string[];
   onChange: (form: HTMLFormElement) => void;
-  /** Liste montrée grisée, qui ne s'ouvre pas : elle garde sa place tant
-   * qu'elle n'a rien à proposer. */
   disabled?: boolean;
-  /** Pourquoi la liste est grisée, lu par les lecteurs d'écran. */
   hint?: string;
 }) {
   const { t, tx } = useT();
@@ -57,7 +33,13 @@ export function Picker({
       : `${selected.length} ${t(plural)}`
     : t(all);
   const f = find.trim().toLowerCase();
-  const searchable = options.length > 8;
+  // Une réponse tardive peut réduire les choix pendant la saisie.
+  // Garder le champ et sa commande d'effacement jusqu'à la fermeture.
+  const [keepSearch, setKeepSearch] = useState(false);
+  const searchable = options.length > 8 || keepSearch;
+  useEffect(() => {
+    if (disabled && ref.current?.open) ref.current.open = false;
+  }, [disabled]);
   const clearAll = (from: Element) => {
     const form = from.closest("form")!;
     ref.current
@@ -72,16 +54,12 @@ export function Picker({
         .join(" ")}
       ref={ref}
       onToggle={(e) => {
-        // Refermée (Échap, clic à côté) : la recherche se vide, la liste
-        // rouverte montre tout, dans tous les navigateurs.
-        if (!e.currentTarget.open) setFind("");
-        // Saisie directe à l'ouverture, sauf au doigt : le clavier du
-        // téléphone cacherait la liste avant qu'on la voie.
-        if (
-          e.currentTarget.open &&
-          window.matchMedia("(hover: hover) and (pointer: fine)").matches
-        )
+        setKeepSearch(e.currentTarget.open && !!search.current);
+        if (!e.currentTarget.open) {
+          setFind("");
+        } else if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
           search.current?.focus({ preventScroll: true });
+        }
       }}
     >
       <summary
@@ -89,22 +67,13 @@ export function Picker({
         aria-disabled={disabled || undefined}
         onClick={disabled ? (e) => e.preventDefault() : undefined}
       >
-        {/* Le libellé « Toutes les marques », invisible sous le choix, garde
-            la largeur de la liste : choisir une marque ne déplace pas les
-            filtres voisins (14/12/2026). */}
         <span className="picker-label">
           <span>{label}</span>
-          <span
-            className="picker-label-ghost"
-            aria-hidden="true"
-            style={{ visibility: "hidden" }}
-          >
+          <span className="picker-label-ghost" aria-hidden="true">
             {t(all)}
           </span>
         </span>
       </summary>
-      {/* Grisée, la liste n'a pas de contenu : même ouverte sans script, elle
-          ne montre rien. */}
       {!disabled && (
         <div className="brand-picker-list">
           {searchable && (
@@ -188,7 +157,6 @@ export function Picker({
               />
               <span>
                 {o.value}
-                {/* Trouvée par un autre mot (« abat-jour ») : il s'affiche dessous. */}
                 {f && keywordMatch(o.value, o.keywords, find) ? (
                   <em className="picker-hint">
                     {keywordMatch(o.value, o.keywords, find)}
@@ -198,6 +166,9 @@ export function Picker({
               {o.count > 0 && <small>{o.count}</small>}
             </label>,
           ])}
+          {f && !options.some((o) => keywordMatch(o.value, o.keywords, find) !== null) && (
+            <p className="picker-group" role="status">{t("Aucun résultat pour « {q} »", { q: find })}</p>
+          )}
           {!searchable && selected.length > 0 && (
             <div className="picker-foot">
               <button

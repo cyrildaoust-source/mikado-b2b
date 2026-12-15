@@ -27,12 +27,8 @@ test("lien client : liste blanche, sans identifiants Shopify ni données interne
   s.phone = "0470 99 88 77";
   const sent = JSON.stringify(clientQuote(s));
   assert.ok(sent.includes("Rue secrète 1"));
-  // 1 210,00 € TVAC est le prix public du site : il peut partir (règle TVAC du 27/11).
-  // L'adresse de livraison part (14/12/2026) : elle est déjà sur le PDF du même
-  // lien, et le client la confirme en acceptant. Le téléphone reste interne.
   for (const secret of ["gid://", "INT-SKU-9", "anne@example.be", "BE0123456789", "0470 99 88 77", "Canapés", "sourcePrice", "variantId", "customerId"])
     assert.ok(!sent.includes(secret), `fuite : ${secret}`);
-  // Les montants du client restent exacts.
   const back = fromClientQuote(JSON.parse(sent));
   assert.deepEqual(
     fiscalTotals(applyChoices(back, {})),
@@ -58,20 +54,18 @@ test("lien client : même total TVAC que le devis pour une ligne au prix de la b
   assert.equal(fiscalTotals(applyChoices(s, {})).gross, 10000);
 });
 
-// Constat 37 : accès au lieu de livraison.
 test("accès : lignes lisibles, manque signalé seulement avec une livraison", async () => {
   const { accessLines, accessMissing, emptyQuote, quoteSchema } = await import("../app/domain/quote");
   const { clientQuote, fromClientQuote } = await import("../app/domain/client-quote");
   const s = emptyQuote();
   assert.deepEqual(accessLines(s.access), []);
   assert.deepEqual(accessMissing(s), []);
-  s.extras = [{ ...(s.extras[0] ?? {}), id: "liv", name: "Livraison", qty: 1, price: 0, discount: 0, deliveryFee: true, chargePercent: 5, selected: true } as never];
+  s.extras = [{ ...s.extras[0], id: "liv", name: "Livraison", qty: 1, price: 0, discount: 0, deliveryFee: true, chargePercent: 5, selected: true }];
   assert.deepEqual(accessMissing(s), ["l'étage", "l'ascenseur"]);
   s.access = { floor: "2e", lift: "yes", hoist: "unknown", parking: "", hours: "matin", notes: "Porte de 80 cm" };
   assert.deepEqual(accessMissing(s), []);
   assert.deepEqual(accessLines(s.access), ["Étage : 2e", "Ascenseur : oui", "Horaires : matin", "Porte de 80 cm"]);
   assert.deepEqual(fromClientQuote(clientQuote(s)).access, s.access);
-  // Ancienne révision sans le champ : accès vide.
   const old = JSON.parse(JSON.stringify(emptyQuote()));
   delete old.access;
   old.project = "P";

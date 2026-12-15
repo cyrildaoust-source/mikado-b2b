@@ -13,13 +13,8 @@ import {
   type MaterialItem,
   type PhotoItem,
 } from "../../domain/moodboard";
+import { jeton } from "../../design/jetons";
 
-/*
- * Rendu d'une planche, le même à l'écran, dans le PDF et dans l'image HD.
- * Styles en ligne : l'export n'a pas la feuille de l'outil. Les tailles de
- * texte sont en cqw (pour cent de la largeur de la planche), la planche peut
- * donc s'afficher à toute largeur.
- */
 export function BoardView({
   board,
   resolve,
@@ -28,20 +23,24 @@ export function BoardView({
   style,
   children,
   font = "Inter, -apple-system, 'Segoe UI', Arial, sans-serif",
+  decorative = false,
 }: {
   board: Board;
-  /** Adresse affichable d'une photo (upload:… vers l'adresse du serveur). */
   resolve: (src: string, item: BoardItem) => string;
-  /** Écran : enveloppe chaque élément (sélection, glisser). */
   renderItem?: (item: BoardItem, content: ReactNode, style: CSSProperties) => ReactNode;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
   font?: string;
+  /** Vignette dans un bouton déjà nommé (« Page 2 ») : ses textes sont
+   * cachés aux lecteurs d'écran, le nom du bouton reste son texte visible. */
+  decorative?: boolean;
 }) {
   return (
     <div
       className={className}
+      data-apercu=""
+      aria-hidden={decorative || undefined}
       style={{
         position: "relative",
         width: "100%",
@@ -104,7 +103,7 @@ function ItemContent({
               objectFit: "cover",
               userSelect: "none",
               pointerEvents: "none",
-              boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)",
+              boxShadow: `inset 0 0 0 ${jeton("--trait-1")} ${jeton("--couleur-16181a-a8")}`,
             }}
           />
         )}
@@ -117,12 +116,12 @@ function ItemContent({
               width: "max(100%, 14cqw)",
               paddingTop: "0.4cqw",
               fontSize: `${TEXT_STYLES.small.size}cqw`,
-              lineHeight: 1.3,
-              color: dark ? "#d6d3cc" : "#5f5d58",
+              lineHeight: jeton("--interligne-1-3"),
+              color: dark ? jeton("--couleur-d6d3cc") : jeton("--couleur-5f5d58"),
             }}
           >
             {item.name && (
-              <div style={{ color: dark ? "#ffffff" : "#16181a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ color: dark ? jeton("--couleur-ffffff") : jeton("--couleur-16181a"), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {item.name}
               </div>
             )}
@@ -160,7 +159,7 @@ function ItemContent({
             width: "100%",
             height: "100%",
             background: item.color,
-            boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)",
+            boxShadow: `inset 0 0 0 ${jeton("--trait-1")} ${jeton("--couleur-16181a-a8")}`,
           }}
         />
         {item.label && (
@@ -172,8 +171,8 @@ function ItemContent({
               right: 0,
               paddingTop: "0.4cqw",
               fontSize: `${TEXT_STYLES.small.size}cqw`,
-              lineHeight: 1.25,
-              color: "#5f5d58",
+              lineHeight: jeton("--interligne-1-25"),
+              color: jeton("--couleur-5f5d58"),
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -192,8 +191,8 @@ function ItemContent({
         height: "100%",
         fontSize: `${t.size}cqw`,
         fontWeight: t.weight,
-        lineHeight: 1.25,
-        letterSpacing: item.style === "title" ? "-0.01em" : undefined,
+        lineHeight: jeton("--interligne-1-25"),
+        letterSpacing: item.style === "title" ? jeton("--approche-moins-0-01em") : undefined,
         color: item.color,
         textAlign: item.align,
         whiteSpace: "pre-wrap",
@@ -205,10 +204,6 @@ function ItemContent({
   );
 }
 
-/**
- * Photo recadrée : l'image entière, posée plus grande que le cadre qui n'en
- * montre que la partie gardée. La photo d'origine n'est pas modifiée.
- */
 function CroppedImage({ item, src, alt }: { item: PhotoItem | MaterialItem; src: string; alt: string }) {
   const c = visibleCrop(item.crop, frameRatio(item), sourceRatio(item));
   const b = cropBox(c);
@@ -230,7 +225,7 @@ function CroppedImage({ item, src, alt }: { item: PhotoItem | MaterialItem; src:
         }}
       />
       {item.kind === "material" && (
-        <div style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)" }} />
+        <div style={{ position: "absolute", inset: 0, boxShadow: `inset 0 0 0 ${jeton("--trait-1")} ${jeton("--couleur-16181a-a8")}` }} />
       )}
     </div>
   );

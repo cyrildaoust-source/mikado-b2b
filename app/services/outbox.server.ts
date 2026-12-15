@@ -2,17 +2,6 @@ import type { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { mikadoAlertEmail, sendMail, type Mail } from "./mail.server";
 
-/**
- * File d'envoi des avis liés à un événement (constat 90). L'événement
- * (acceptation, commande directe, retour du client…) écrit dans sa
- * transaction une ligne par message et par destinataire ; le message part
- * juste après, puis la tâche quotidienne reprend ceux qui ont échoué. Une ligne
- * envoyée ne repart jamais (réservation et clé d'idempotence Resend). Après
- * MAX_ATTEMPTS échecs, Mikado Deco est prévenu une fois, sans donnée client.
- *
- * Le contenu est recalculé à l'envoi par un « rédacteur » enregistré par genre :
- * destinataire relu (constat 87), aucun texte de client copié dans la file.
- */
 export type Builder = (refId: number) => Promise<Mail | null>;
 const builders = new Map<string, Builder>();
 
@@ -26,7 +15,6 @@ const RETRY_DAYS = 7;
 
 type Tx = Prisma.TransactionClient | typeof db;
 
-/** Inscrit un message dans la transaction de l'événement. Sans effet s'il existe déjà. */
 export async function enqueueMail(tx: Tx, kind: string, refId: number) {
   const key = `${kind}-${refId}`;
   await tx.mailOutbox.upsert({ where: { key }, create: { key, kind, refId }, update: {} });
@@ -35,7 +23,6 @@ export async function enqueueMail(tx: Tx, kind: string, refId: number) {
 
 export type Delivery = "sent" | "done" | "busy" | "failed" | "none";
 
-/** Envoie un message de la file s'il n'est pas déjà parti. N'échoue jamais. */
 export async function deliver(key: string, now = new Date()): Promise<Delivery> {
   const row = await db.mailOutbox.findUnique({ where: { key } });
   if (!row) return "none";
@@ -52,7 +39,6 @@ export async function deliver(key: string, now = new Date()): Promise<Delivery> 
     const mail = build ? await build(row.refId) : null;
     if (!build) reason = "no-builder";
     else if (!mail) {
-      // Plus rien à dire (destinataire absent, événement annulé) : la ligne se ferme.
       await db.mailOutbox.update({
         where: { id: row.id },
         data: { sentAt: now, providerId: null, lastError: "nothing-to-send" },
@@ -78,7 +64,6 @@ export async function deliver(key: string, now = new Date()): Promise<Delivery> 
   return "failed";
 }
 
-/** Prévient Mikado Deco une seule fois pour une ligne : genre et numéro, rien d'autre. */
 export async function alertOnce(id: number, key: string, why: string) {
   const first = await db.mailOutbox.updateMany({
     where: { id, alertedAt: null },
@@ -93,11 +78,9 @@ export async function alertOnce(id: number, key: string, why: string) {
   }).catch(() => null);
 }
 
-/** Tâche quotidienne : reprend les messages récents en échec, les plus anciens d'abord. */
 export async function retryOutbox(now = new Date()) {
   let sent = 0;
   let after = 0;
-  // Par lots ordonnés, un seul essai par ligne et par passage.
   for (;;) {
     const rows = await db.mailOutbox.findMany({
       where: {
@@ -117,12 +100,6 @@ export async function retryOutbox(now = new Date()) {
   return sent;
 }
 
-/**
- * Rappels de contresignature (table DecisionReminder) : envoi unique d'un
- * message lié à une décision : réservation, envoi, marque.
- * Rend sent (parti maintenant), done (déjà parti), busy (réservé par un autre
- * passage) ou failed (échec noté, à retenter).
- */
 export async function deliverOnce(
   decisionId: number,
   kind: string,

@@ -3,6 +3,7 @@ import type { DeliveryEstimate } from "../../domain/lead-time";
 import { DeliveryEstimateNote } from "./DeliveryEstimate";
 import {
   type QuoteState,
+  PAYMENT_MODES,
   paymentText,
   setDeliveryFee,
   DELIVERY_OPTIONS,
@@ -13,7 +14,9 @@ import {
   accessSchema,
   type DeliveryAccess,
 } from "../../domain/quote";
+import { isOneOf } from "../../domain/one-of";
 import { useT } from "../../i18n/react";
+import { Disclosure } from "../Disclosure";
 const longDay = (iso: string) => {
   const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     weekday: "long",
@@ -30,25 +33,21 @@ export function PaymentTerms({
   hint,
   delivery = null,
 }: {
-  /** Livraison estimée, recalculée sur les produits retenus. */
   delivery?: DeliveryEstimate | null;
   state: QuoteState;
   onChange: (s: QuoteState) => void;
-  /** Pour un architecte : ces modalités valent entre lui et son client. */
   hint?: string;
 }) {
   const { t, tx } = useT();
   const fee = s.extras.find((e) => e.deliveryFee && e.selected);
-  // Un ancien devis à un autre taux (4 %) ne coche aucune formule tant qu'on n'en choisit pas une.
   const deliveryChoice = fee ? String(fee.chargePercent) : "none";
   const value =
     s.payment === "deposit" && [30, 40, 50].includes(s.depositPercent || 0)
       ? `deposit${s.depositPercent}`
       : s.payment;
   function choose(value: string) {
-    const payment = value.startsWith("deposit")
-      ? "deposit"
-      : (value as QuoteState["payment"]);
+    const payment = value.startsWith("deposit") ? "deposit" : value;
+    if (!isOneOf(PAYMENT_MODES, payment)) return;
     const depositPercent =
       value === "deposit30"
         ? 30
@@ -107,6 +106,7 @@ export function PaymentTerms({
           {t("Acompte %")}
           <input
             type="number"
+            inputMode="numeric"
             min="0"
             max="100"
             step=".01"
@@ -195,12 +195,11 @@ export function PaymentTerms({
         />
         <small className="muted">{t(DELIVERY_WISH_NOTE)}</small>
       </label>
-      {/* Un mois, fixe : les prix peuvent changer (Cyril, 05/12/2026). */}
       <div className="validity-fixed">
         <span className="field-label">{t("Valable jusqu’au")}</span>
         <span className="validity-date">{longDay(s.validity)}</span>
         <small className="muted">
-          {t("Un mois, recompté à chaque PDF.")}
+          {t("1 mois par version")}
         </small>
       </div>
     </div>
@@ -213,11 +212,6 @@ const KNOWS = [
   { value: "no", label: "Non" },
 ] as const;
 
-/**
- * Constat 37 : accès au lieu de livraison. L'étage, l'ascenseur, le
- * monte-meubles et le stationnement changent la faisabilité ; Mikado Deco les
- * lit avant de fixer une date.
- */
 function AccessFields({
   state: s,
   onChange,
@@ -233,13 +227,11 @@ function AccessFields({
   return (
     // Replié par défaut : ces détails se précisent plus tard, ils ne doivent
     // pas allonger le devis sur téléphone (Cyril, 06/12/2026).
-    <details className="full-width delivery-access-band">
-      <summary>
-        <span>{t("Accès au lieu de livraison")}</span>
-        <small className="muted">
-          {missing.length ? t("À préciser : {v1}", { v1: missing.join(" et ") }) : t("Renseigné")}
-        </small>
-      </summary>
+    <Disclosure
+      className="full-width delivery-access-band"
+      title={t("Accès au lieu de livraison")}
+      aside={missing.length ? t("À préciser : {v1}", { v1: missing.join(" et ") }) : t("Renseigné")}
+    >
     <fieldset className="delivery-access">
       <label>
         {t("Étage")}
@@ -255,7 +247,7 @@ function AccessFields({
         <select
           value={a.lift}
           onChange={(e) =>
-            set({ lift: e.target.value as DeliveryAccess["lift"] })
+            set({ lift: KNOWS.find((o) => o.value === e.target.value)?.value ?? a.lift })
           }
         >
           {KNOWS.map((o) => (
@@ -270,7 +262,7 @@ function AccessFields({
         <select
           value={a.hoist}
           onChange={(e) =>
-            set({ hoist: e.target.value as DeliveryAccess["hoist"] })
+            set({ hoist: KNOWS.find((o) => o.value === e.target.value)?.value ?? a.hoist })
           }
         >
           {KNOWS.map((o) => (
@@ -307,12 +299,11 @@ function AccessFields({
           onChange={(e) => set({ notes: e.target.value })}
         />
       </label>
+      {/* Ce qui manque est déjà dans l'en-tête : la phrase ne le répète pas. */}
       <p className="muted full-width">
-        {missing.length
-          ? t("À préciser : {v1}.", { v1: missing.join(" et ") })
-          : t("Mikado Pro vérifie avant de fixer la date.")}
+        {t("Mikado Pro vérifie avant de fixer la date.")}
       </p>
     </fieldset>
-    </details>
+    </Disclosure>
   );
 }

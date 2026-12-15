@@ -2,13 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { BoardView } from "./BoardView";
 import type { Board, BoardItem } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { useSwipePager } from "../gestures";
 
-/*
- * Mode Présenter (audit du 09/12/2026) : les planches en diaporama, en plein
- * écran, sans aucune commande d'édition ni information commerciale. Flèches,
- * glisser du doigt ou boutons pour passer d'une pièce à l'autre ; Échap ou
- * « Quitter » pour revenir à l'éditeur. Rien ne peut bouger sur la planche.
- */
 export function Presenter({
   slides,
   start,
@@ -18,23 +13,29 @@ export function Presenter({
   slides: { key: string; title: string; board: Board }[];
   start: number;
   resolve: (src: string, item: BoardItem) => string;
-  /** Pièce montrée en dernier : l'éditeur la rouvre. */
   onClose: (lastKey?: string) => void;
 }) {
   const { t: tt } = useT();
   const [index, setIndex] = useState(Math.min(start, slides.length - 1));
   const [idle, setIdle] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const tap = useRef<{ x: number; y: number } | null>(null);
   const current = slides[index];
   const close = () => onClose(current?.key);
   const go = (step: number) => setIndex((i) => Math.min(slides.length - 1, Math.max(0, i + step)));
+  // La planche suit le doigt et résiste à la première et à la dernière pièce.
+  const swipe = useSwipePager({
+    index,
+    count: slides.length,
+    wrap: false,
+    target: () => root.current?.querySelector<HTMLElement>(".mbe-present-board") ?? null,
+    onStep: go,
+  });
 
-  // Plein écran du navigateur quand il est permis (iPad Safari : la vue
-  // remplit déjà la fenêtre). Quitter le plein écran referme la présentation.
   useEffect(() => {
     const el = root.current;
     el?.focus();
+    // SAFETY: l'élément actif d'une page est un élément HTML ou null.
     const opener = document.activeElement as HTMLElement | null;
     const wasFull = !!document.fullscreenElement;
     if (!wasFull && el?.requestFullscreen) el.requestFullscreen().catch(() => {});
@@ -53,7 +54,6 @@ export function Presenter({
   const closeRef = useRef(close);
   closeRef.current = close;
 
-  // Commandes discrètes : elles s'effacent après trois secondes sans geste.
   useEffect(() => {
     if (idle) return;
     const t = setTimeout(() => setIdle(true), 3000);
@@ -82,18 +82,26 @@ export function Presenter({
         }
         setIdle(false);
       }}
-      onPointerMove={(e) => e.pointerType === "mouse" && setIdle(false)}
       onPointerDown={(e) => {
-        swipe.current = { x: e.clientX, y: e.clientY };
+        tap.current = { x: e.clientX, y: e.clientY };
+        swipe.onPointerDown(e);
       }}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse") setIdle(false);
+        swipe.onPointerMove(e);
+      }}
+      onPointerCancel={swipe.onPointerCancel}
+      onClickCapture={swipe.onClickCapture}
       onPointerUp={(e) => {
-        const s = swipe.current;
-        swipe.current = null;
-        if (!s) return;
-        const dx = e.clientX - s.x,
-          dy = e.clientY - s.y;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
-        else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && !(e.target as HTMLElement).closest("button"))
+        const s = tap.current;
+        tap.current = null;
+        if (swipe.onPointerUp(e) || !s) return;
+        // Un toucher sur la planche montre ou cache les commandes.
+        if (
+          Math.abs(e.clientX - s.x) < 10 &&
+          Math.abs(e.clientY - s.y) < 10 &&
+          !(e.target instanceof Element && e.target.closest("button"))
+        )
           setIdle((v) => !v);
       }}
     >

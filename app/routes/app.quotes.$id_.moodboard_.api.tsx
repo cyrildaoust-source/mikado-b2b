@@ -1,6 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
-import { assertQuoteAccess, getQuote } from "../services/quotes.server";
+import { assertQuoteAccess } from "../services/quotes.server";
+import { publicError } from "../services/errors.server";
 import {
   addUpload,
   deleteUpload,
@@ -8,14 +9,10 @@ import {
   saveMood,
 } from "../services/moodboard.server";
 
-/** Enregistrement du mood board et photos ajoutées (réponses JSON). */
 export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
-  const q = await getQuote(c.shop, id);
-  if (q.status === "deleted")
-    return Response.json({ error: "Ce devis est à la corbeille." }, { status: 409 });
   if (Number(request.headers.get("content-length")) > MAX_UPLOAD + 200_000)
     return Response.json({ error: "Envoi trop volumineux." }, { status: 413 });
   try {
@@ -38,14 +35,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
   } catch (e) {
     if (e instanceof Response) throw e;
     return Response.json(
-      {
-        error:
-          e instanceof Error
-            ? e.name === "ZodError"
-              ? "Planche illisible. Rechargez la page."
-              : e.message
-            : "Action impossible.",
-      },
+      e instanceof Error && e.name === "ZodError"
+        ? { error: "Planche illisible. Rechargez la page." }
+        : publicError(e, "moodboard", "Action impossible."),
       { status: 400 },
     );
   }

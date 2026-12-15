@@ -6,20 +6,14 @@ import {
 import { context, isExternal, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
 import { brandStep, type BrandOrderView } from "../domain/orders";
-import {
-  BrandControls,
-  BrandLines,
-  BrandSchedule,
-  DeliveredControl,
-  orderDay,
-} from "../components/orders/OrderControls";
+import { BrandLines, BrandSchedule, orderDay } from "../components/orders/OrderControls";
+import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderControls";
 import { pageTitle } from "../domain/brand";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
+import { BrandLink } from "../components/catalog/BrandLink";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];
-
-// Commandes par marque (Cyril, 02/12/2026) : ce qui reste à commander chez
-// chaque marque, ce qui est en route, ce qui est arrivé et reste à livrer.
-// Shopify garde la confirmation de commande et le stock.
 
 const VIEWS = [
   { key: "a-commander", label: "À commander" },
@@ -35,12 +29,25 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (isExternal(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
   const url = new URL(request.url);
   const project = Number(url.searchParams.get("projet")) || null;
-  const view = (VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ??
-    "a-commander") as View;
-  const { projects, shopifyError, deliveredTotal, deliveredShown } = await loadOrders(c.shop, c.admin, {
+  const view: View = VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ?? "a-commander";
+  // Projets livrés : 25 par tranche, « Voir plus » pour les suivants
+  // (14/12/2026). Les projets en cours sont tous là : c'est le travail du jour.
+  const delivered = voirPlus(url, "livres");
+  const { projects, shopifyError, deliveredTotal } = await loadOrders(c.shop, c.admin, {
     quoteId: project ?? undefined,
+    delivered: delivered.take,
   });
-  return { projects, shopifyError, view, project, deliveredTotal, deliveredShown };
+  return {
+    projects,
+    shopifyError,
+    view,
+    project,
+    deliveredTotal,
+    deliveredPage: delivered.cut(
+      projects.filter((p) => p.deliveredAt),
+      deliveredTotal,
+    ),
+  };
 }
 
 type Row = { p: ProjectOrders; b: BrandOrderView };
@@ -70,19 +77,18 @@ function ProjectName({ p }: { p: ProjectOrders }) {
           .filter(Boolean)
           .join(" · ")}
       </small>
-      {p.access.length > 0 && <small className="orders-access">Accès : {p.access.join(" · ")}</small>}
+      {p.access.length > 0 && <small>Accès : {p.access.join(" · ")}</small>}
     </div>
   );
 }
 
 export default function Orders() {
-  const { projects, shopifyError, view, project, deliveredTotal, deliveredShown } =
+  const { projects, shopifyError, view, project, deliveredTotal, deliveredPage } =
     useLoaderData<typeof loader>();
   const counts: Record<View, number> = {
     "a-commander": rowsFor(projects, "a-commander").length,
     "en-route": rowsFor(projects, "en-route").length,
     "a-livrer": projects.filter((p) => !p.deliveredAt && p.progress.step === "arrived").length,
-    // Constat 76 : compté sur l'ensemble, même si seuls les plus récents s'affichent.
     livres: deliveredTotal,
   };
   const base = project ? `?projet=${project}&` : "?";
@@ -91,10 +97,10 @@ export default function Orders() {
     view === "a-livrer"
       ? projects.filter((p) => !p.deliveredAt && p.progress.step === "arrived")
       : view === "livres"
-        ? projects.filter((p) => p.deliveredAt)
+        ? deliveredPage.items
         : [];
   return (
-    <main className="workspace orders-page">
+    <main className="workspace">
       <header className="list-header">
         <div>
           <h1>Commandes</h1>
@@ -132,7 +138,7 @@ export default function Orders() {
           brands.map(([vendor, rows]) => (
             <section key={vendor} className="list-card orders-group">
               <h2>
-                {vendor} <span className="muted">· {rows.length} projet{rows.length > 1 ? "s" : ""}</span>
+                <BrandLink vendor={vendor} /> <span className="muted">· {rows.length} projet{rows.length > 1 ? "s" : ""}</span>
               </h2>
               <ul className="orders-list">
                 {rows.map(({ p, b }) => (
@@ -155,12 +161,6 @@ export default function Orders() {
               : "Aucune commande en route."}
           </p>
         ))}
-      {view === "livres" && deliveredTotal > deliveredShown && (
-        <p className="notice">
-          Les {deliveredShown} livraisons les plus récentes sur {deliveredTotal}. Les
-          projets non livrés sont tous affichés dans les autres onglets.
-        </p>
-      )}
       {(view === "a-livrer" || view === "livres") &&
         (toDeliver.length ? (
           <section className="list-card orders-group">
@@ -183,6 +183,7 @@ export default function Orders() {
               : "Aucun projet livré pour le moment."}
           </p>
         ))}
+      {view === "livres" && <VoirPlus page={deliveredPage} />}
     </main>
   );
 }

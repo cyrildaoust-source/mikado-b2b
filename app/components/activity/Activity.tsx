@@ -4,7 +4,7 @@ const TZ = "Europe/Brussels";
 const DAY = 86_400_000;
 
 const dayKey = (d: Date) =>
-  d.toLocaleDateString("fr-CA", { timeZone: TZ }); // AAAA-MM-JJ
+  d.toLocaleDateString("fr-CA", { timeZone: TZ });
 
 export const hour = (d: Date | string) =>
   new Date(d).toLocaleTimeString("fr-BE", {
@@ -21,7 +21,6 @@ export const date = (d: Date | string) =>
     year: "numeric",
   });
 
-/** « aujourd'hui à 14:05 », « hier à 9:12 », « il y a 5 jours », « jamais ». */
 export function seen(d: Date | string | null | undefined, now = new Date()) {
   if (!d) return <span className="muted">jamais</span>;
   const at = new Date(d);
@@ -33,12 +32,11 @@ export function seen(d: Date | string | null | undefined, now = new Date()) {
   const days = Math.floor((now.getTime() - at.getTime()) / DAY);
   return (
     <span title={`${date(at)} à ${hour(at)}`}>
-      {days < 31 ? `il y a ${days} jours` : date(at)}
+      {days < 31 ? `il y a ${days} ${days < 2 ? "jour" : "jours"}` : date(at)}
     </span>
   );
 }
 
-/** Une pastille par étape du parcours : pleine si franchie. */
 export function Steps({
   steps,
   reached,
@@ -50,7 +48,7 @@ export function Steps({
     <span
       className="activity-steps"
       role="img"
-      aria-label={`${reached} étapes sur ${steps.length}`}
+      aria-label={`${reached} ${reached < 2 ? "étape" : "étapes"} sur ${steps.length}`}
     >
       {steps.map((s, i) => (
         <span
@@ -65,7 +63,6 @@ export function Steps({
   );
 }
 
-/** « Pas encore : PDF figé · 6 jours après Produit ajouté ». */
 export function StepHalt({ halt }: { halt: Halt }) {
   if (!halt.next)
     return <small className="activity-halt is-done">Parcours complet</small>;

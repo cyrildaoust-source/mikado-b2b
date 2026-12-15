@@ -3,6 +3,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import { findReferrer } from "../services/referral.server";
 import {
   handleSignup,
@@ -15,9 +16,6 @@ import { signupPreview } from "../domain/link-preview";
 import { SignupPage } from "../components/signup/SignupPage";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
-
-// Lien de parrainage : le même formulaire que /inscription, avec l'architecte
-// qui invite en tête ; le compte ouvert lui est relié.
 
 export const meta = ({
   data: d,
@@ -62,16 +60,17 @@ export default function ReferralLanding() {
       <main className="auth-page">
         <LangSwitch className="lang-corner" />
         <div className="auth-card">
-          <p className="auth-brand">{APP_NAME}</p>
+          <p className="auth-brand">
+          <Logo />
+        </p>
           {/* Un code inconnu ou retiré n'est pas une invitation expirée (audit du 11/12/2026). */}
           <h1>{t("Lien de parrainage inconnu")}</h1>
           <p className="muted">
-            {tx("Lien de parrainage inconnu. Vérifiez-le, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
+            {tx("Vérifiez-le, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
           </p>
         </div>
       </main>
     );
-  // « Atelier Lune » invite : pas de prénom à extraire d'un nom de cabinet.
   const ownFirm = !!data.firm && data.firm === data.name;
   return (
     <SignupPage

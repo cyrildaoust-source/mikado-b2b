@@ -2,6 +2,8 @@ import type { LoaderFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, getQuote } from "../services/quotes.server";
 import { reference } from "../domain/quote";
+import { isKeyOf } from "../domain/one-of";
+import { errorFields } from "../domain/fields";
 import { fileName, projectPages, roomOf } from "../domain/moodboard";
 import {
   boardSections,
@@ -20,20 +22,17 @@ const TYPES = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 } as const;
 
-/** Export du mood board enregistré : PowerPoint, PDF ou image HD d'une planche. */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
   const url = new URL(request.url);
-  const format = url.searchParams.get("format") as keyof typeof TYPES;
-  if (!(format in TYPES)) throw new Response("Format inconnu", { status: 400 });
+  const format = url.searchParams.get("format");
+  if (!isKeyOf(TYPES, format)) throw new Response("Format inconnu", { status: 400 });
   const q = await getQuote(c.shop, id);
   const state = await quoteState(q.state);
-  // Ordre des pièces du devis ; les titres viennent des pièces.
   const sections = await boardSections(state, null).catch(() => []);
   const mood = await getMood(id);
-  // Pages des pièces dans l'ordre du devis, puis des pages de chaque pièce.
   const pages = (
     sections.length ? projectPages(mood.boards, sections.map((s) => s.key)) : mood.boards
   ).filter((b) => b.items.length);
@@ -52,14 +51,23 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     "mood board",
     key && chosen.length === 1 ? chosen[0].title : state.project,
   );
-  const bytes =
+  const render = () =>
     format === "pdf"
-      ? await moodPdf(id, chosen.map((b) => b.board))
+      ? moodPdf(id, chosen.map((b) => b.board))
       : format === "png"
-        ? await moodPng(id, chosen[0].board)
+        ? moodPng(id, chosen[0].board)
         : format === "docx"
-          ? await moodDocx(id, chosen, state.project)
-          : await moodPptx(id, chosen, state.project);
+          ? moodDocx(id, chosen, state.project)
+          : moodPptx(id, chosen, state.project);
+  let bytes: Awaited<ReturnType<typeof render>>;
+  try {
+    bytes = await render();
+  } catch (e) {
+    // Le texte d'une panne du rendu (Chromium, PowerPoint) est anglais :
+    // l'écran reçoit une clé fixe, jamais la page d'erreur du serveur.
+    console.error("[moodboard.export]", errorFields(e).name || "valeur levée hors Error");
+    return Response.json({ error: "Export impossible." }, { status: 500 });
+  }
   return new Response(new Uint8Array(bytes), {
     headers: {
       "Content-Type": TYPES[format],

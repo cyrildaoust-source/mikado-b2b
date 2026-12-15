@@ -1,4 +1,5 @@
 import { translate, type Lang } from "../i18n/core";
+import { cssRegles } from "./regles.server";
 import { sellerLines, type Seller } from "../domain/seller";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
 import inter700 from "../../public/fonts/inter-700.woff2?inline";
@@ -6,12 +7,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import db from "../db.server";
 import { getQuote } from "./quotes.server";
+import { readCalculation } from "./shopify-api.server";
 import { quoteSchema, reference } from "../domain/quote";
 import { QuoteDocument } from "../components/QuoteDocument";
 import legacyCss from "../styles/legacy-document.css?raw";
 import css from "../styles/document.css?raw";
+// Jetons du design system : les feuilles lisent var(--…), le PDF les embarque.
+import jetonsCss from "../styles/jetons.css?raw";
 // Polices intégrées au build : aucun accès disque à l'exécution (Vercel).
-const embeddedCss = css
+const embeddedCss = (jetonsCss + css)
   .replaceAll("/fonts/inter-400.woff2", inter400)
   .replaceAll("/fonts/inter-700.woff2", inter700);
 
@@ -19,6 +23,7 @@ export { launchBrowser } from "./browser.server";
 import { MAX_WAIT, PdfPending, claimRender, pdfStatus, releaseRender } from "./pdf-lease.server";
 export { PdfPending, pdfStatus } from "./pdf-lease.server";
 import { launchBrowser } from "./browser.server";
+import { jeton } from "../design/jetons";
 const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -26,17 +31,20 @@ const escapeHtml = (value: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-/** En-tête (numéro du devis) et pied (émetteur, page) des PDF A4 portrait. */
+/**
+ * Pied des PDF A4 portrait : numéro du devis, émetteur, page. Pas d'en-tête :
+ * le numéro est déjà en haut de la page 1 (audit du 15/12/2026).
+ */
 export function documentChrome(head: string, seller?: Seller | null, lang: Lang = "fr") {
   return {
-    headerTemplate: `<div style="font-family:Arial,sans-serif;font-size:8px;width:100%;margin:0 55px;text-align:right">${escapeHtml(head)}</div>`,
-    footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;width:100%;margin:0 55px;display:flex;justify-content:space-between;gap:12px"><span>${[
+    headerTemplate: "<span></span>",
+    footerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-7")};width:100%;margin:0 ${jeton("--espace-55")};display:flex;justify-content:space-between;gap:${jeton("--espace-12")}"><span>${[
+      head,
       seller?.name || "Mikado Deco",
       sellerLines(seller).address.replace(/\s*\n\s*/g, ", "),
       ...sellerLines(seller).contact,
     ]
-      .filter(Boolean)
-      .map((value) => escapeHtml(String(value)))
+      .flatMap((value) => (value ? [escapeHtml(String(value))] : []))
       .join(" · ")}</span><span><span class="pageNumber"></span> ${escapeHtml(translate(lang, "sur"))} <span class="totalPages"></span></span></div>`,
   };
 }
@@ -68,14 +76,12 @@ async function generatePdf(
       state,
       seller,
       issuedAt: r.issuedAt,
-      calculation: r.calculation ? JSON.parse(r.calculation) : null,
+      calculation: r.calculation ? readCalculation(r.calculation) : null,
       number,
       version: r.publishedNumber || version,
       demo: shop === "demo.local",
     }),
   );
-  // Constat 80 : une seule instance rend une révision donnée. Les autres
-  // répondent « en préparation » et le navigateur redemande.
   if (!(await claimRender(r.id))) throw new PdfPending(await pdfStatus(r.id));
   if (opts.queuedAt && Date.now() - opts.queuedAt > MAX_WAIT) {
     await releaseRender(r.id, null);
@@ -103,8 +109,10 @@ async function generatePdf(
         return route.abort();
       }
     });
+    // Règles du design réglées sur /mark : le PDF suit les mêmes couleurs que l'écran.
+    const regles = await cssRegles();
     await page.setContent(
-      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? legacyCss : embeddedCss}</style></head><body>${markup}</body></html>`,
+      `<!doctype html><html lang="${state.language ?? "fr"}"><head><meta charset="utf-8"><style>${state.schemaVersion === 1 ? jetonsCss + legacyCss : embeddedCss}${regles}</style></head><body>${markup}</body></html>`,
       { waitUntil: "networkidle", timeout: 20000 },
     );
     await page.evaluate(() => document.fonts.ready);
@@ -113,7 +121,7 @@ async function generatePdf(
       printBackground: true,
       displayHeaderFooter: true,
       ...documentChrome(number, seller, state.language ?? "fr"),
-      margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+      margin: { top: jeton("--espace-15mm"), bottom: jeton("--espace-18mm"), left: jeton("--espace-15mm"), right: jeton("--espace-15mm") },
     });
     await db.revision.updateMany({
       where: { id: r.id, pdf: null },

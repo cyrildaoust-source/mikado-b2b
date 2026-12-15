@@ -1,8 +1,9 @@
+import { z } from "zod";
+import { decodeJson, listOf } from "../domain/json-tree";
 /**
- * Constat 49 : sélection de variantes pour un projet, gardée dans ce
- * navigateur. Chaque entrée fige ce qu'on a vu (photo, référence, dimensions,
- * prix, délai) au moment de l'ajout ; la page Sélection les compare et prépare
- * une demande d'échantillons.
+ * Ancienne sélection gardée dans le navigateur (constat 49). Depuis l'audit
+ * du 15/12/2026 (constat 11), le panier d'échantillons vit en base : ce qui
+ * reste ici est repris une fois, puis effacé (components/samples/SampleBasket).
  */
 export type Picked = {
   variantId: string;
@@ -11,48 +12,44 @@ export type Picked = {
   title: string;
   finish: string;
   sku: string;
-  price: number;
   image: string;
-  dimensions: string;
-  lead: string;
-  addedAt: string;
 };
 
+const kept = z.string().catch("");
+/** Entrée gardée : l'identifiant de variante est exigé, un autre champ illisible prend sa valeur vide. */
+const pickedSchema = z.object({
+  variantId: z.string(),
+  productId: kept,
+  vendor: kept,
+  title: kept,
+  finish: kept,
+  sku: kept,
+  price: z.number().catch(0),
+  image: kept,
+  dimensions: kept,
+  lead: kept,
+  addedAt: kept,
+});
+
 const KEY = "mikado-selection-v1";
-export const SELECTION_MAX = 30;
 
 export function readSelection(): Picked[] {
+  let raw: string | null;
   try {
-    const raw = JSON.parse(window.localStorage.getItem(KEY) || "[]");
-    return Array.isArray(raw)
-      ? (raw as Picked[]).filter((p) => p && typeof p.variantId === "string")
-      : [];
+    raw = window.localStorage.getItem(KEY);
   } catch {
     return [];
   }
-}
-
-/** Rend false si le navigateur refuse l'écriture : l'écran le dit. */
-function write(items: Picked[]) {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(items));
-    window.dispatchEvent(new Event("mikado-selection"));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function addPicked(p: Picked) {
-  const items = readSelection().filter((x) => x.variantId !== p.variantId);
-  if (items.length >= SELECTION_MAX) return false;
-  return write([...items, p]);
-}
-
-export function removePicked(variantId: string) {
-  return write(readSelection().filter((x) => x.variantId !== variantId));
+  return (listOf(decodeJson(raw || "[]")) ?? []).flatMap((x) => {
+    const p = pickedSchema.safeParse(x);
+    return p.success ? [p.data] : [];
+  });
 }
 
 export function clearSelection() {
-  return write([]);
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    // Navigation privée : rien à effacer.
+  }
 }

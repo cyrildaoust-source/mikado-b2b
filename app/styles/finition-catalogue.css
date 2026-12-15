@@ -1,12 +1,7 @@
-/* Finition catalogue : passe de finition du 26/11 sur cette zone, chargée après outil.css. */
-
-/* ---------- Grille : filtres ---------- */
-
-/* « Tout effacer » a la taille d'un bouton discret, à côté des listes. */
 .catalogue .catalogue-filters .catalogue-reset {
   min-height: var(--control);
   border-radius: var(--radius);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 @media (pointer: coarse) {
   .catalogue .catalogue-filters .catalogue-reset {
@@ -14,23 +9,20 @@
   }
 }
 
-/* Une liste de filtres ouverte passe devant la barre du devis. */
 .catalogue:has(.catalogue-filters .brand-picker[open]) .catalogue-dock {
   visibility: hidden;
 }
 
 @media (max-width: 700px) {
-  /* Marques et familles côte à côte, « Tout effacer » sur sa ligne. */
   .catalogue .catalogue-filters .brand-picker {
-    flex: 1 1 calc(50% - 4px);
+    flex: 1 1 calc(50% - var(--taille-4));
   }
   .catalogue .catalogue-filters .catalogue-reset {
     flex: 1 1 100%;
     justify-content: center;
-    border: 1px solid var(--line);
+    border: var(--trait-1) solid var(--line);
   }
 }
-/* Petit téléphone : un filtre par ligne, le libellé reste entier. */
 @media (max-width: 374px) {
   .catalogue .catalogue-filters .brand-picker {
     flex-basis: 100%;
@@ -44,41 +36,26 @@
   }
 }
 
-/* ---------- Grille : état vide ---------- */
 .catalogue .empty-state .button {
-  margin-top: 4px;
+  margin-top: var(--espace-4);
 }
 
 /* ---------- Barre du devis en cours ---------- */
 
 /* « Ouvrir le devis » : une espace normale entre les deux mots. */
-.dock-actions .button.primary {
-  gap: 0.28em;
-}
-.dock-actions .action-menu > summary,
-.dock-actions .button.primary {
-  min-height: var(--control);
-}
-@media (pointer: coarse) {
-  .dock-actions .action-menu > summary,
-  .dock-actions .button.primary {
-    min-height: var(--touch);
-  }
-}
 .dock-hint b {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
-/* Le menu « Changer » s'ouvre au-dessus de la barre, calé à droite. */
 .catalogue-dock .dock-menu {
   position: static;
 }
 .dock-menu > div,
 .dock-menu > div.flip {
-  right: 8px;
+  right: var(--espace-8);
   left: auto;
-  min-width: min(240px, calc(100vw - 32px));
-  max-width: calc(100vw - 32px);
+  min-width: min(var(--taille-240), calc(var(--taille-100vw) - var(--taille-32)));
+  max-width: calc(var(--taille-100vw) - var(--taille-32));
 }
 .dock-menu > div button {
   justify-content: flex-start;
@@ -86,26 +63,15 @@
   white-space: normal;
 }
 
-.dock-quote .dock-quote-total {
-  display: none;
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Téléphone : une seule rangée, sans le texte d'aide (le glisser n'existe pas au doigt). */
 @media (max-width: 700px) {
   .catalogue:has(.catalogue-dock) {
-    padding-bottom: 104px;
+    padding-bottom: var(--espace-104);
   }
   .catalogue-dock {
     flex-wrap: wrap;
-    gap: 6px 8px;
-    padding: 8px 8px 8px 14px;
-  }
-  .dock-quote {
-    flex: 1 1 0;
-    min-width: 0;
+    gap: var(--espace-6) var(--espace-8);
+    padding: var(--espace-8) var(--espace-8) var(--espace-8) var(--espace-14);
   }
   .dock-status:has(.dock-hint) {
     display: none;
@@ -113,72 +79,16 @@
   .dock-total {
     display: none;
   }
-  .dock-quote .dock-quote-total {
-    display: block;
-  }
 }
 
-/* Panneau de dépôt : l'option reste visible en bas, même avec une longue liste. */
 .drop-panel .drop-option {
   position: sticky;
-  bottom: -16px;
+  bottom: var(--espace-moins-16);
   background: var(--surface);
-  box-shadow: 0 -8px 12px var(--surface);
+  box-shadow: 0 var(--espace-moins-8) var(--espace-12) var(--surface);
 }
 .drop-panel .drop-option.over {
   background: var(--brass-bg);
-}
-
-/* ---------- Fiche produit : panneau du devis ouvert ---------- */
-
-/* Le pied (« Ouvrir le devis », « Fermer ») reste visible quand la liste défile. */
-.quote-panel footer {
-  position: sticky;
-  bottom: -18px;
-  margin: 14px -18px -18px;
-  padding: 8px 18px;
-  background: var(--surface);
-  border-radius: 0 0 var(--radius) var(--radius);
-}
-.quote-panel footer a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-@media (pointer: coarse) {
-  .quote-panel footer a,
-  .quote-panel footer button.text-button {
-    min-height: var(--touch);
-  }
-}
-@media (min-width: 701px) and (max-width: 1100px) {
-  .quote-panel footer {
-    bottom: -14px;
-    margin: 14px -14px -14px;
-    padding: 8px 14px;
-  }
-}
-.quote-panel header .quote-panel-total {
-  font-variant-numeric: tabular-nums;
-}
-/* Actions d'une ligne : même hauteur, alignées sous le nom. */
-.quote-panel-actions {
-  grid-column: 2;
-  gap: 0 12px;
-}
-/* Sous la fiche (iPad vertical, téléphone) : les lignes sur deux colonnes si la place le permet. */
-@media (min-width: 701px) and (max-width: 1100px) and (orientation: portrait),
-  (min-width: 701px) and (max-width: 899px) {
-  .product-layout.with-quote .quote-panel ul {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  }
-  .product-layout.with-quote .quote-panel footer {
-    position: static;
-  }
-}
-@media (max-width: 700px) {
-  .product-layout .quote-panel footer {
-    position: static;
-  }
 }
 
 /* ---------- Fiche produit : bloc d'ajout ---------- */
@@ -189,20 +99,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: var(--espace-4) var(--espace-12);
 }
 .product-add .success a {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--espace-3);
 }
 
-/* Modèles 3D : boutons et notes alignés, sur une ligne quand c'est possible. */
 .product-models ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espace-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -211,10 +120,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: var(--espace-6) var(--espace-12);
 }
 .product-models p .muted {
-  flex: 1 1 200px;
+  flex: 1 1 var(--taille-200);
   font-size: var(--t-small);
 }
 @media (pointer: coarse) {
@@ -223,11 +132,10 @@
   }
 }
 
-/* ---------- Fenêtre de choix de finition ---------- */
 .finish-dialog .finish-loading {
   display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, var(--taille-220)) minmax(0, 1fr);
+  gap: var(--espace-24);
 }
 .finish-dialog .finish-loading > span {
   aspect-ratio: 1 / 1;
@@ -243,16 +151,16 @@
 }
 .finish-dialog .modal-actions > span strong {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 @media (max-width: 700px) {
   .finish-dialog .finish-loading {
-    grid-template-columns: 140px minmax(0, 1fr);
-    gap: 16px;
+    grid-template-columns: var(--taille-140) minmax(0, 1fr);
+    gap: var(--espace-16);
   }
   .finish-photo {
     width: 100%;
-    max-width: 200px;
+    max-width: var(--taille-200);
   }
   .finish-dialog .modal-actions {
     flex-wrap: wrap;
@@ -262,34 +170,28 @@
   }
 }
 
-/* ================================================================== */
-/* Passe du 27/11                                                      */
-/* ================================================================== */
-
-/* Une finition au nom long reste dans la page : elle passe à la ligne. */
 .product-values button {
   max-width: 100%;
   height: auto;
-  padding-block: 8px;
-  line-height: 1.3;
+  padding-block: var(--espace-8);
+  line-height: var(--interligne-1-3);
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: left;
 }
 
-/* Menu des devis : largeur bornée, deux lignes lisibles par devis. */
 .dock-menu > div,
 .dock-menu > div.flip {
   width: max-content;
-  max-width: min(360px, calc(100vw - 32px));
+  max-width: min(var(--taille-360), calc(var(--taille-100vw) - var(--taille-32)));
 }
 .dock-menu > div button {
   height: auto;
-  padding-block: 7px;
-  line-height: 1.3;
+  padding-block: var(--espace-7);
+  line-height: var(--interligne-1-3);
 }
 .dock-menu > div button > span {
-  gap: 2px;
+  gap: var(--espace-2);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -297,7 +199,6 @@
   font-size: var(--t-small);
 }
 
-/* Message d'ajout : deux lignes au plus, « Annuler » reste à côté. */
 .dock-status:has(.dock-added) {
   flex-wrap: nowrap;
 }
@@ -311,30 +212,18 @@
 .dock-status .text-button {
   flex: none;
 }
-/* iPad : le nom du devis cède de la place au message. */
-@media (min-width: 701px) and (max-width: 1100px) {
-  .dock-quote {
-    max-width: 180px;
-  }
-}
 
-/* Téléphone : la finition sur sa ligne, le prix dessous, sur toutes les cartes. */
 @media (max-width: 700px) {
   .catalogue-row .catalogue-finish {
     flex-basis: 100%;
   }
 }
-/* iPad vertical : pendant le message d'ajout, le total s'efface pour lui laisser la place. */
 @media (min-width: 701px) and (max-width: 900px) {
   .catalogue-dock:has(.dock-added) .dock-total {
     display: none;
   }
 }
 
-/* ---------- Fiche : tissus par catégorie de prix ---------- */
-
-/* La colonne de la fiche ne s'élargit plus au contenu le plus large : le
- * tableau des tissus revient à la ligne au lieu de sortir de l'écran. */
 .product-info {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -343,31 +232,29 @@
   margin: 0;
 }
 .price-categories h2 {
-  margin: 0 0 6px;
-  font-size: 0.875rem;
-  font-weight: 500;
+  margin: 0 0 var(--espace-6);
+  font-size: var(--texte-0-875rem);
+  font-weight: var(--graisse-500);
   color: var(--ink-2);
 }
-/* Même langage que le menu : lignes sans trait, la catégorie choisie sur
- * le fond arrondi de l'entrée active du menu. */
 .price-categories table {
   width: 100%;
   border-collapse: separate;
-  border-spacing: 0 2px;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  border-spacing: 0 var(--espace-2);
+  font-size: var(--texte-0-875rem);
+  line-height: var(--interligne-1-4);
 }
 .price-categories th,
 .price-categories td {
-  padding: 6px 12px;
+  padding: var(--espace-6) var(--espace-12);
   text-align: left;
   vertical-align: top;
 }
 .price-categories th {
   width: 1%;
   white-space: nowrap;
-  padding-right: 4px;
-  font-weight: 500;
+  padding-right: var(--espace-4);
+  font-weight: var(--graisse-500);
   color: var(--ink-2);
 }
 .price-categories td {
@@ -377,7 +264,7 @@
 .price-categories tr[aria-current] td {
   background: var(--ground);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--graisse-600);
 }
 .price-categories tr[aria-current] th {
   border-radius: var(--radius) 0 0 var(--radius);
@@ -386,49 +273,50 @@
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-/* Rayons du catalogue : produits et pièces détachées (Cyril, 10/12/2026). Même
-   dessin que les onglets de Mon compte, entre le titre et les filtres. */
 .catalogue > .catalogue-shelves {
   display: flex;
-  gap: 4px;
-  margin: 0 0 16px;
-  padding: 4px;
+  gap: var(--espace-4);
+  margin: 0 0 var(--espace-16);
+  padding: var(--espace-4);
   width: max-content;
   max-width: 100%;
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-pill);
 }
 .catalogue > .catalogue-shelves a {
-  padding: 8px 16px;
+  padding: var(--espace-8) var(--espace-16);
   border-radius: var(--radius-pill);
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: var(--texte-14);
   text-decoration: none;
   white-space: nowrap;
 }
-.catalogue > .catalogue-shelves a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue > .catalogue-shelves a:hover {
+    color: var(--ink);
+  }
 }
 .catalogue > .catalogue-shelves a[aria-current="page"] {
-  background: var(--ink);
-  color: #fff;
+  border-color: var(--bouton-selection-choisi-filet);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
 }
 @media (pointer: coarse) {
   .catalogue > .catalogue-shelves a {
-    min-height: 44px;
+    min-height: var(--taille-44);
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
 }
 .catalogue > .catalogue-elsewhere {
-  margin: -4px 0 16px;
+  margin: var(--espace-moins-4) 0 var(--espace-16);
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: var(--texte-14);
 }
 .catalogue > .catalogue-elsewhere a {
   color: var(--primary);
-  font-weight: 600;
+  font-weight: var(--graisse-600);
   white-space: nowrap;
 }
 @media (max-width: 700px) {
@@ -441,25 +329,29 @@
   }
 }
 
-/* Onglet « En stock » (Cyril, 11/12/2026) : une ligne qui dit d'où vient le stock,
-   et la mention sous le prix de chaque carte. */
 .catalogue > .catalogue-stock-note {
-  margin: 8px 0 -4px;
+  margin: 0;
+  line-height: var(--taille-20);
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: var(--texte-14);
+}
+.catalogue > .catalogue-filters + .catalogue-stock-note {
+  position: relative;
+  bottom: var(--espace-6);
+}
+.catalogue > .catalogue-stock-note + .catalogue-grid {
+  padding-top: 0;
 }
 .catalogue-lead.catalogue-instock {
   color: var(--ok, var(--ink));
-  font-weight: 600;
+  font-weight: var(--graisse-600);
 }
-/* Trois onglets sur un téléphone étroit (320 px) : chaque libellé peut passer
-   sur deux lignes plutôt que sortir de l'écran. */
 @media (max-width: 420px) {
   .catalogue > .catalogue-shelves a {
     min-width: 0;
-    padding: 6px 8px;
-    font-size: 13px;
-    line-height: 1.2;
+    padding: var(--espace-6) var(--espace-8);
+    font-size: var(--texte-13);
+    line-height: var(--interligne-1-2);
     white-space: normal;
     display: inline-flex;
     align-items: center;
@@ -467,22 +359,22 @@
   }
 }
 
-/* Case « En stock » des filtres (Cyril, 11/12/2026) : une pilule de la hauteur
-   des menus Marques et Catégories. */
 .catalogue-filters .catalogue-instock-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--espace-8);
   min-height: var(--control);
   padding: 0 var(--control-pad);
-  border: 1px solid var(--line-strong);
+  border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
   background: var(--surface);
   white-space: nowrap;
   cursor: pointer;
 }
-.catalogue-filters .catalogue-instock-toggle:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-filters .catalogue-instock-toggle:hover {
+    border-color: var(--line-hover);
+  }
 }
 .catalogue-filters .catalogue-instock-toggle:has(input:checked) {
   border-color: var(--ink);
@@ -492,46 +384,42 @@
   accent-color: var(--ink);
 }
 
-/* ---------- Recherche tolérante et modèles groupés (PR 97, repris le 11/12) ---------- */
-
-/* Nombre de modèles, suggestion de correction, en-tête d'un modèle. */
 .catalogue .catalogue-count,
 .catalogue .catalogue-hint {
-  margin: 0 0 12px;
-  font-size: 13px;
+  margin: 0 0 var(--espace-12);
+  font-size: var(--texte-13);
   color: var(--ink-3);
 }
 .catalogue .catalogue-hint a {
   color: var(--mikado);
-  font-weight: 600;
+  font-weight: var(--graisse-600);
 }
 .catalogue .catalogue-model {
-  margin: 0 0 16px;
+  margin: 0 0 var(--espace-16);
 }
 .catalogue .catalogue-model h2 {
-  margin: 6px 0 2px;
+  margin: var(--espace-6) 0 var(--espace-2);
 }
 .catalogue .catalogue-model p {
   margin: 0;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 
-/* Carte d'un modèle à plusieurs versions : leur nombre posé sur la photo. */
 .catalogue .catalogue-photo {
   position: relative;
 }
 .catalogue .catalogue-versions {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 1;
-  padding: 3px 10px;
+  top: var(--espace-10);
+  left: var(--espace-10);
+  z-index: var(--plan-1);
+  padding: var(--espace-3) var(--espace-10);
   border-radius: var(--pill);
   background: var(--surface);
-  border: 1px solid var(--line-strong);
-  font-size: 12px;
-  font-weight: 500;
+  border: var(--trait-1) solid var(--line-strong);
+  font-size: var(--texte-12);
+  font-weight: var(--graisse-500);
   color: var(--ink);
 }
 .catalogue .catalogue-card.is-group .catalogue-finish {
@@ -540,38 +428,367 @@
   white-space: nowrap;
 }
 
-/* Modèles 3D sur demande (Vitra, revendeurs) : formats à cocher et mot facultatif. */
 .models-request {
   display: grid;
-  gap: 10px;
-  margin-top: 8px;
+  gap: var(--espace-10);
+  margin-top: var(--espace-8);
 }
 .models-request fieldset {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: var(--espace-6) var(--espace-16);
   margin: 0;
   padding: 0;
   border: 0;
 }
 .models-request legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--espace-6);
   padding: 0;
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .models-request label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 .models-request > label {
   display: grid;
-  gap: 4px;
+  gap: var(--espace-4);
 }
 .models-request textarea {
   width: 100%;
-  max-width: 520px;
+  max-width: var(--taille-520);
 }
 .models-request .button {
   justify-self: start;
+}
+
+/* ---------- Audit architecte du 15/12/2026, lot E ---------- */
+
+/* Bouton + du catalogue dans un formulaire serveur (constat 19). */
+.catalogue-add-form {
+  display: contents;
+}
+
+/* Fiche : « Ajouter au devis » et « Échantillon » côte à côte (constats 10 et 11). */
+.product-info > .product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espace-8);
+  padding: var(--espace-24) 0 0;
+  border-top: var(--trait-1) solid var(--line);
+}
+.product-actions > .product-add {
+  display: block;
+  flex: 1 1 var(--taille-260);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.product-add > summary {
+  list-style: none;
+  justify-content: center;
+  width: 100%;
+  cursor: pointer;
+}
+.product-add > summary::-webkit-details-marker {
+  display: none;
+}
+/* Panneau ouvert : le bouton plein est « Ajouter », le titre passe en contour. */
+.product-add[open] > summary.primary {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.product-add-form {
+  display: grid;
+  gap: var(--espace-10);
+  margin-top: var(--espace-8);
+  padding: var(--espace-12);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.product-add-form > label {
+  display: grid;
+  gap: var(--espace-4);
+  min-width: 0;
+}
+.product-add-form select,
+.product-add-form input:not([type="radio"]) {
+  min-width: 0;
+  max-width: 100%;
+}
+.product-add-as {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-14);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.product-add-as legend {
+  margin-bottom: var(--espace-4);
+}
+/* Sur une ligne : le bouton figé à sa largeur au clic (steady-buttons) ne
+   doit pas passer à la ligne entre l'appui et le relâchement. */
+.product-add-form .product-add-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--espace-8);
+}
+.product-add-form .product-add-row button.primary {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.product-actions > .product-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-8);
+  min-height: var(--control);
+}
+.product-sample[aria-pressed="true"] {
+  border-color: var(--mikado);
+}
+.product-sample-count {
+  min-width: var(--taille-20);
+  padding: 0 var(--espace-6);
+  border-radius: var(--pill);
+  background: var(--ground);
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .product-actions > .product-sample {
+    min-height: var(--touch);
+  }
+}
+@media (max-width: 420px) {
+  .product-actions > .product-sample {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* Panier d'échantillons : panneau latéral à droite, plein écran sur téléphone. */
+dialog.sample-basket-panel {
+  margin: 0 0 0 auto;
+  width: min(var(--taille-440), var(--taille-100vw));
+  max-width: var(--taille-100vw);
+  height: var(--taille-100dvh);
+  max-height: var(--taille-100dvh);
+  border-radius: 0;
+  overflow-y: auto;
+}
+.sample-basket {
+  display: grid;
+  gap: var(--espace-14);
+}
+/* Ma sélection : la carte a ses marges, rien ne touche son coin arrondi. */
+.selection-page > .list-card {
+  padding: var(--espace-24);
+}
+@media (max-width: 600px) {
+  .selection-page > .list-card {
+    padding: var(--espace-16);
+  }
+}
+.sample-basket-items {
+  display: grid;
+  gap: var(--espace-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sample-basket-items > li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-10);
+  min-width: 0;
+}
+.sample-basket-items img,
+.sample-basket-items .thumb {
+  flex: none;
+  width: var(--taille-48);
+  height: var(--taille-48);
+  border-radius: var(--radius-small);
+  object-fit: cover;
+  background: var(--ground);
+}
+.sample-basket-what {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sample-basket-form {
+  display: grid;
+  gap: var(--espace-10);
+}
+.sample-basket-form > label {
+  display: grid;
+  gap: var(--espace-4);
+}
+.sample-basket-form .samples-delivery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-14);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sample-basket-form > button.primary {
+  justify-self: start;
+}
+.sample-basket-recap {
+  margin: var(--espace-8) 0 0;
+  padding-left: var(--espace-18);
+  overflow-wrap: anywhere;
+}
+.sample-basket-foot {
+  margin: var(--espace-16) 0 0;
+}
+
+/* Échantillons : onglets En cours / Terminées ; rien ne déborde à 300 px. */
+.samples-tabs,
+.requests-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-16);
+  margin: 0 0 var(--espace-12);
+  border-bottom: var(--trait-1) solid var(--line);
+}
+.samples-tabs > a,
+.requests-tabs > a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+  min-height: var(--touch);
+  border-bottom: var(--trait-2) solid transparent;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.samples-tabs > a[aria-current="page"],
+.requests-tabs > a[aria-current="page"] {
+  border-bottom-color: var(--mikado);
+  color: var(--ink);
+  font-weight: var(--graisse-500);
+}
+main.samples-page .samples-items {
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--taille-240), 100%), 1fr));
+}
+main.samples-page .samples-items li > span,
+main.samples-page .samples-head > div {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  main.samples-page .samples-items {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Demandes à Mikado Deco (constat 18). */
+.request-form {
+  display: grid;
+  gap: var(--espace-10);
+}
+.request-form > label {
+  display: grid;
+  gap: var(--espace-4);
+}
+.request-form select,
+.request-form input,
+.request-form textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.request-product {
+  margin: 0;
+  font-weight: var(--graisse-500);
+  overflow-wrap: anywhere;
+}
+.request-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-14);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.request-to {
+  margin: 0;
+}
+.requests-list {
+  display: grid;
+  gap: var(--espace-10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.requests-item {
+  display: grid;
+  gap: var(--espace-6);
+  padding: var(--espace-12) var(--espace-14);
+  border: var(--trait-1) solid var(--line);
+  border-left: var(--trait-3) solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.requests-item.is-progress {
+  border-left-color: var(--info);
+}
+.requests-item.is-done {
+  border-left-color: var(--ok);
+}
+.requests-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-4) var(--espace-12);
+}
+.requests-meta,
+.requests-text,
+.requests-empty {
+  margin: 0;
+}
+.requests-text {
+  white-space: pre-line;
+}
+.requests-status {
+  font-size: var(--t-meta);
+  color: var(--ink-2);
+}
+.requests-answer {
+  margin: 0;
+  padding: var(--espace-8) var(--espace-12);
+  border-radius: var(--radius);
+  background: var(--ground);
+  white-space: pre-line;
+}
+.requests-answer span {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.requests-answer-form {
+  display: grid;
+  grid-template-columns: minmax(var(--taille-140), 1fr) minmax(var(--taille-180), 3fr) auto;
+  gap: var(--espace-8) var(--espace-12);
+  align-items: end;
+}
+.requests-answer-form label {
+  display: grid;
+  gap: var(--espace-4);
+  min-width: 0;
+}
+.requests-answer-form > .error {
+  grid-column: 1 / -1;
+}
+@media (max-width: 720px) {
+  .requests-answer-form {
+    grid-template-columns: 1fr;
+  }
 }

@@ -7,15 +7,8 @@ import {
   type FeedActor,
 } from "../domain/account";
 
-/** Fenêtre de « ce qu'il se passe » : 90 jours. */
 export const WINDOW_DAYS = 90;
 
-/**
- * Journal des devis d'un compte (tous pour Mikado Deco). Lecture seule.
- * Constat 60 : les dossiers retenus sont ceux qui ont un événement dans la
- * fenêtre, quelle que soit leur date de modification ; règlement, avoir et
- * crédit de parrainage en font partie. Le journal se pagine sur l'ensemble.
- */
 export async function loadFeed(
   shop: string,
   ownerId: OwnerScope,
@@ -25,12 +18,10 @@ export async function loadFeed(
 ) {
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
   const after = { gte: since };
-  // Crédit de parrainage imputé sur une facture : sans relation Prisma vers la
-  // décision, on le relit par identifiant, avant les dossiers qu'il fait entrer.
   const uses = await db.referralCreditUse.findMany({
     where: {
       decisionId: { not: null },
-      ...(ownerId === null ? {} : { referrerId: Array.isArray(ownerId) ? { in: ownerId } : ownerId }),
+      referrerId: ownerId === null ? undefined : Array.isArray(ownerId) ? { in: ownerId } : ownerId,
       OR: [{ createdAt: after }, { cancelledAt: after }],
     },
     select: {

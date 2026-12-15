@@ -1,100 +1,31 @@
-/*
- * Sans sauts (Cyril, 14/12/2026) : « à chaque fois que je bouge des pages, il
- * y a des trucs qui bougent ». Ce qui est à l'écran ne bouge plus tout seul :
- * ni au chargement, ni en changeant de page, ni en ouvrant puis refermant une
- * liste. Mesuré par scripts/mesure-cls.mjs, photo de la fiche comprise.
- * Chargée juste avant
- * mouvement.css, qui garde le dernier mot pour « réduire les animations ».
- */
-
-/* Marge du haut des pages : sur ordinateur, le titre est à la même distance
-   du haut du panneau blanc que de son bord gauche (32 px dans le panneau) ;
-   sur tablette et téléphone, 32 px d'air sous la barre du haut au lieu de 24. */
 .pro-app > main.workspace {
-  padding-top: 32px;
+  padding-top: var(--espace-32);
 }
 @media (min-width: 1181px) {
   .pro-app > main.workspace {
-    padding-top: 40px;
+    padding-top: var(--espace-40);
   }
 }
 
-/* Pied de page : la page occupe toujours au moins l'écran, le pied reste
-   dessous. Il ne saute plus du bas de l'écran au bas de la page quand on
-   passe d'une page courte à une page longue. Contrepartie voulue : sur une
-   page courte, le pied se trouve en descendant. Sous la barre du haut
-   (64 px, collée en haut jusqu'à 1180 px) ; la barre du mode présentation,
-   elle, défile avec la page. */
-.pro-app:not(.pro-app-editor) > main {
-  min-height: calc(100svh - 64px);
-}
-.pro-app:not(.pro-app-editor):has(> .presentation-bar) > main {
-  min-height: 100svh;
-}
-@media (min-width: 1181px) {
-  .pro-app:not(.pro-app-editor) > main {
-    min-height: 100svh;
-  }
-}
-
-/* Menus et listes : ouverts vers le haut quand la place manque en bas
-   (useMenus, app.tsx), ils défilent en eux-mêmes au lieu d'allonger la page.
-   Vers le haut, ils se déploient depuis le bas, comme ceux de la barre du
-   catalogue. */
 .action-menu > div,
-.brand-picker > .brand-picker-list,
-.organiser-menu > .group-settings {
+.brand-picker > .brand-picker-list {
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.brand-picker-list:has(> .picker-find) {
+  scroll-padding-top: var(--taille-48);
 }
 .action-menu[open] > div.menu-up,
 .brand-picker[open] > .brand-picker-list.menu-up {
   top: auto;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + var(--espace-4));
   transform-origin: bottom right;
-  animation-name: mvt-menu-haut;
 }
 .action-menu[open] > div.menu-up.flip,
 .brand-picker[open] > .brand-picker-list.menu-up.flip {
   transform-origin: bottom left;
 }
 
-/* « Organiser » d'une ligne du devis : le bouton reste à sa place, ouvert ou
-   fermé, et ses réglages s'ouvrent en panneau posé sur la page, à toutes les
-   largeurs. Avant, sur téléphone et tablette, ils s'ouvraient dans le flux et
-   poussaient toutes les lignes du dessous. */
-.quote-lot .group-footer > details.organiser-menu,
-.quote-lot .group-footer > details.organiser-menu[open] {
-  position: relative;
-  flex-basis: auto;
-  order: 0;
-  margin-left: auto;
-  align-self: center;
-}
-.quote-lot .group-footer > details.organiser-menu > .group-settings {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 20;
-  width: min(320px, calc(100vw - 32px));
-  max-width: none;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-float);
-}
-.quote-lot .group-footer > details.organiser-menu > .group-settings.flip {
-  right: auto;
-  left: 0;
-}
-.quote-lot .group-footer > details.organiser-menu > .group-settings.menu-up {
-  top: auto;
-  bottom: calc(100% + 6px);
-}
-
-/* Titres modifiables (nom du projet, nom de pièce) : le navigateur leur
-   donne leur hauteur dès l'affichage. Avant, ils passaient sur deux lignes
-   une fois la page chargée et poussaient tout le devis de 31 px. */
 @supports (field-sizing: content) {
   .quote-title textarea.titre-champ,
   .lot-heading textarea.titre-champ {
@@ -106,46 +37,12 @@
   }
 }
 
-/* Fiche produit : la petite photo de la carte, qui tient la place pendant
-   que la grande arrive, a exactement le même cadre que la grande. Avant, elle
-   remplissait tout le carré et la grande avait 6 % de marge : à l'arrivée de
-   la grande, le produit rétrécissait d'un coup (Cyril, 14/12/2026). La marge
-   passe du dessin au bouton, pour les deux. */
-button.product-photo-open,
-button.product-photo-open:hover:not(:disabled),
-button.product-photo-open:active:not(:disabled) {
-  padding: 6%;
-  /* Même fond que le cadre, et la petite photo fondue dedans comme la
-     grande (multiply) : un packshot sur blanc ne passe plus du blanc au
-     gris à l'arrivée de la grande. */
-  background-color: inherit;
-  background-blend-mode: multiply;
-  background-origin: content-box;
-  background-clip: content-box;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-}
-button.product-photo-open > img {
-  padding: 0;
-}
-
-/* Menus et listes : invisibles le temps d'être placés, une fois useMenus en
-   route (classe posée par lui ; sans script, ils s'affichent comme avant). */
 html.menus-places
-  :is(.action-menu, .brand-picker, .organiser-menu)[open]
+  :is(.action-menu, .brand-picker)[open]
   > div:first-of-type:not(.menu-placed) {
   visibility: hidden;
 }
 
-/* Filtres du catalogue : cocher un filtre ne déplace rien.
-   - « Tout effacer » garde sa place même sans filtre : dans l'en-tête, à
-     gauche des prix (invisible) sur grand écran, sur sa ligne sous les listes (grisé) sur
-     téléphone. Avant, il apparaissait dans la ligne des filtres et poussait
-     la liste ouverte et les produits.
-   - Une liste garde sa largeur quand son libellé change (« Toutes les
-     marques » → « &Tradition ») : le libellé par défaut, invisible, la
-     donne ; le choix s'abrège s'il est plus long. */
 .brand-picker > summary > .picker-label {
   display: inline-grid;
   flex: 1 1 auto;
@@ -158,18 +55,16 @@ html.menus-places
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Le choix ne donne pas sa largeur à la liste : il prend celle qu'elle a. */
 .brand-picker > summary > .picker-label > span:first-child {
   width: 0;
   min-width: 100%;
 }
+.price-view-current > [aria-hidden="true"],
+.price-view-note[aria-hidden="true"],
 .brand-picker > summary > .picker-label > .picker-label-ghost {
   visibility: hidden;
 }
-/* ---- Catalogue : filtres, « Tout effacer », ligne « En stock » ---------- */
 
-/* « Tout effacer » du formulaire ne sert que sur téléphone ; ailleurs, celui
-   de l'en-tête. Sans filtre, les deux restent à leur place, invisibles. */
 .catalogue-filters .catalogue-reset {
   display: none;
 }
@@ -178,17 +73,10 @@ html.menus-places
   visibility: hidden;
 }
 
-/* Ligne « En stock » (au-dessus de la grille, recréée avec elle) : version
-   courte sur téléphone. */
 .catalogue > .catalogue-stock-note > .stock-note-short {
   display: none;
 }
 
-/* Tablette et ordinateur : deux lignes fixes. La recherche et « En stock »
-   en haut ; marques, catégories et designers en bas, à parts égales. La
-   liste des designers est toujours là (grisée sans marque choisie) : en
-   apparaissant, elle ne fait plus passer la ligne à la ligne, et elle
-   n'écrase plus la recherche (15/12/2026). */
 @media (min-width: 701px) {
   .catalogue form.catalogue-filters {
     flex-wrap: wrap;
@@ -203,7 +91,6 @@ html.menus-places
     order: 2;
     flex: none;
   }
-  /* Pièces détachées, sans « En stock » : la recherche seule en haut. */
   .catalogue form.catalogue-filters:not(:has(> .catalogue-instock-toggle)) > input[type="search"] {
     flex-basis: 100%;
   }
@@ -215,21 +102,18 @@ html.menus-places
   .catalogue form.catalogue-filters > .brand-picker > summary {
     width: 100%;
   }
-  /* « Tout effacer » de l'en-tête : placé après le menu des prix (les règles
-     « titre + prix » restent vraies), affiché avant lui, à largeur fixe (lien
-     ou bouton grisé). */
   .catalogue-head > .catalogue-head-reset {
     order: 1;
-    margin: 0 8px 0 auto;
+    margin: 0 var(--espace-16) 0 auto;
     display: inline-flex;
     justify-content: flex-end;
     box-sizing: border-box;
-    width: 8.5em;
-    padding: 0 8px;
+    width: var(--taille-8-5em);
+    padding: 0;
     border: 0;
     background: none;
     font: inherit;
-    font-weight: 500;
+    font-weight: var(--graisse-500);
   }
   .catalogue-head > .price-view:has(+ .catalogue-head-reset) {
     order: 2;
@@ -237,15 +121,6 @@ html.menus-places
   }
 }
 
-/* Téléphone.
-   - En-tête : le titre sur sa ligne, le menu des prix sur la suivante, quel
-     que soit le rayon. Avant, le menu passait sous « Pièces détachées » mais
-     pas sous « Catalogue » : changer de rayon faisait descendre les onglets.
-   - Première ligne des filtres : recherche et « En stock », fermée par un saut
-     de ligne quelle que soit la largeur de la case (« Op voorraad ») ou son
-     absence (pièces) ; avant, changer de rayon décalait tout de 52 px.
-   - Dernière ligne : designers et « Tout effacer », toujours visible (grisé
-     sans filtre), à largeur fixe ; la liste prend le reste. */
 @media (max-width: 700px) {
   .catalogue-head {
     flex-wrap: wrap;
@@ -269,7 +144,7 @@ html.menus-places
     order: 2;
     flex-basis: 100%;
     height: 0;
-    margin-top: -8px;
+    margin-top: var(--espace-moins-8);
   }
   .catalogue .catalogue-filters > .picker-designer {
     order: 98;
@@ -282,13 +157,13 @@ html.menus-places
     flex: none;
     margin-left: auto;
     box-sizing: border-box;
-    width: 8.5em;
+    width: var(--taille-8-5em);
     padding: 0;
     justify-content: center;
   }
   .catalogue .catalogue-filters > .catalogue-reset.is-empty {
     visibility: visible;
-    opacity: 0.45;
+    opacity: var(--opacite-0-45);
     background: none;
     color: var(--ink-2);
     font: inherit;
@@ -306,24 +181,17 @@ html.menus-places
   }
 }
 
-/* ---- Listes grisées ------------------------------------------------------ */
-
-/* Designers sans marque choisie, catégories sans choix possible : à leur
-   place, sans s'ouvrir, sans réagir au survol. */
 .brand-picker.is-disabled > summary {
   cursor: default;
-  opacity: 0.45;
+  opacity: var(--opacite-0-45);
 }
-.brand-picker.is-disabled > summary:hover {
-  border-color: var(--line-strong);
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  .brand-picker.is-disabled > summary:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
 }
 
-/* ---- Menu des prix ------------------------------------------------------- */
-
-/* Le bouton a la largeur de son libellé le plus long : le choix ne change ni
-   sa largeur ni la ligne de l'en-tête. Le libellé s'abrège (« … ») quand la
-   place manque (néerlandais sur petit téléphone). */
 .price-view-menu > summary {
   min-width: 0;
 }
@@ -341,24 +209,17 @@ html.menus-places
   text-overflow: ellipsis;
 }
 
-/* ---- Devis et son catalogue ---------------------------------------------- */
-
-/* De l'air au-dessus du titre du devis et de celui du catalogue (à côté, ou
-   dans le volet du téléphone et de la tablette), comme sur les autres pages. */
 .pro-app .quote-pane .quote-editor,
 .pro-app .catalogue-pane > .pane-head {
-  padding-top: 32px;
+  padding-top: var(--espace-32);
 }
 @media (min-width: 1181px) {
   .pro-app .quote-pane .quote-editor,
   .pro-app .catalogue-pane > .pane-head {
-    padding-top: 40px;
+    padding-top: var(--espace-40);
   }
 }
 
-/* Recherche sur sa ligne, listes à parts égales dessous, à toutes les
-   largeurs. Sur tablette, la règle des filtres du catalogue s'appliquait
-   aussi ici : la recherche était écrasée et une marque choisie, coupée. */
 .catalogue-pane .catalogue-filters {
   position: relative;
 }
@@ -377,44 +238,23 @@ html.menus-places
     flex-basis: 100%;
   }
 }
-/* « Tout effacer » sur la ligne de la recherche, à droite, hors du flux :
-   toujours là (invisible sans filtre), il ne fait plus passer les listes à la
-   ligne en apparaissant. Cible de 29 px au doigt sans changer sa place. */
 .catalogue-pane .catalogue-filters > .pane-reset {
   position: absolute;
   top: 0;
-  right: 20px;
+  right: var(--espace-20);
   font-size: var(--t-small);
   line-height: inherit;
-  padding: 6px 0;
-  margin-top: -6px;
+  padding: var(--espace-6) 0;
+  margin-top: var(--espace-moins-6);
 }
 
-/* ---- Fiche produit et mood board ----------------------------------------- */
-
-/* « Ajouter dans <pièce> » sur une ligne, abrégé au besoin (le nom entier au
-   survol). Une pièce au nom long faisait passer le bouton sur deux ou trois
-   lignes en changeant d'emplacement, et la description descendait de 13 px. */
-.product-info .product-add-row button.product-add-go {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-align: center;
-}
-
-/* Mood board : la barre du haut grandit avec le nom du projet (écrit en
-   entier, sur deux lignes au besoin) au lieu de le coller au bord. */
 .pro-app .mbe .mbe-top {
   height: auto;
-  min-height: 64px;
-  padding-top: 14px;
-  padding-bottom: 14px;
+  min-height: var(--taille-64);
+  padding-top: var(--espace-14);
+  padding-bottom: var(--espace-14);
 }
 
-/* Marques : la recherche, calée sur la ligne du titre, remontait 5 px
-   au-dessus de lui et rognait l'air du haut (27 px au lieu de 32). Elle
-   commence maintenant à la hauteur du titre. */
 @media (min-width: 1001px) {
   .pro-app .brands-head > .brands-search {
     margin-top: 0;

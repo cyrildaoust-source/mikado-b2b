@@ -1,3 +1,4 @@
+import type { Received } from "../domain/form-value";
 import { sniffImage } from "./firm.server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -6,22 +7,24 @@ import db from "../db.server";
 import { quoteSchema, quoteSections, type QuoteState } from "../domain/quote";
 import {
   BOARD_RATIO,
-  TEXT_STYLES,
-  WHOLE_PROJECT,
-  moodSchema,
-  sized,
+  frameRatio,
   isDark,
   materialCaption,
-  frameRatio,
+  MAX_UPLOADS,
+  moodSchema,
+  sized,
   sourceRatio,
-  visibleCrop,
+  sourceRef,
+  TEXT_STYLES,
   type Board,
   type BoardSection,
   type MaterialItem,
-  type PhotoItem,
   type MoodState,
   type PaletteItem,
-  MAX_UPLOADS,
+  type PhotoItem,
+  uploadId,
+  visibleCrop,
+  WHOLE_PROJECT,
 } from "../domain/moodboard";
 import { BoardView } from "../components/moodboard/BoardView";
 import { TEXTURE_SOURCE } from "../domain/materials";
@@ -31,7 +34,12 @@ import { demoProducts } from "./catalog.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { launchBrowser } from "./pdf.server";
 import { imageSize } from "./image-size";
+import { KeyedError } from "../lib/keyed-error";
+import { jeton } from "../design/jetons";
 export { imageSize };
+
+/** Ligne du devis et le rôle de sa photo sur la planche. */
+type TaggedLine<L> = { line: L; tag: PaletteItem["tag"] };
 
 /** Taille maximale d'une photo ajoutée, après redimensionnement dans le navigateur. */
 export const MAX_UPLOAD = 3_000_000;
@@ -45,18 +53,18 @@ export async function getMood(quoteId: number): Promise<MoodState> {
   return parsed.success ? parsed.data : { boards: [] };
 }
 
-export async function saveMood(quoteId: number, raw: unknown) {
+export async function saveMood(quoteId: number, raw: Received) {
   const state = moodSchema.parse(raw);
-  // Une photo ajoutée doit appartenir à ce devis.
   const uploads = new Set(
     (
       await db.moodImage.findMany({ where: { quoteId }, select: { id: true } })
     ).map((i) => i.id),
   );
   for (const b of state.boards)
-    for (const i of b.items)
-      if ((i.kind === "photo" || i.kind === "material") && i.src.startsWith("upload:") && !uploads.has(i.src.slice(7)))
-        throw Error("Une photo ajoutée n'est plus disponible.");
+    for (const i of b.items) {
+      const upload = i.kind === "photo" || i.kind === "material" ? uploadId(i.src) : null;
+      if (upload !== null && !uploads.has(upload)) throw Error("Une photo ajoutée n'est plus disponible.");
+    }
   const json = JSON.stringify(state);
   await db.moodBoard.upsert({
     where: { quoteId },
@@ -77,9 +85,8 @@ export async function addUpload(quoteId: number, file: File) {
   if (!MIMES.includes(file.type)) throw Error("Format accepté : JPEG, PNG ou WebP.");
   if (file.size > MAX_UPLOAD) throw Error("Photo trop lourde (3 Mo au plus).");
   if ((await db.moodImage.count({ where: { quoteId } })) >= MAX_UPLOADS)
-    throw Error(`${MAX_UPLOADS} photos ajoutées au plus par devis.`);
+    throw new KeyedError("{n} photos ajoutées au plus par devis.", { n: MAX_UPLOADS });
   const bytes = new Uint8Array(await file.arrayBuffer());
-  // Le type vient des octets, pas de ce que le navigateur annonce.
   const mime = sniffImage(bytes);
   const size = mime && MIMES.includes(mime) ? imageSize(bytes, mime) : null;
   if (!mime || !size) throw Error("Photo illisible.");
@@ -98,7 +105,6 @@ export async function addUpload(quoteId: number, file: File) {
 
 export async function deleteUpload(quoteId: number, id: string) {
   await db.moodImage.deleteMany({ where: { quoteId, id } });
-  // Les planches ne gardent pas une photo supprimée.
   const mood = await getMood(quoteId);
   const src = `upload:${id}`;
   const uses = (i: (typeof mood.boards)[number]["items"][number]) =>
@@ -116,17 +122,14 @@ export async function getUpload(quoteId: number, id: string) {
   return db.moodImage.findFirst({ where: { quoteId, id } });
 }
 
-/** Dimensions lues dans l'en-tête du fichier (JPEG, PNG, WebP). */
-
 type Swatch = { name: string; image: string; color: string; maker: string };
 
-/** Photos d'ambiance et pastilles de finition (tissus, bois…) des produits du devis, par variante. */
 async function productPhotos(admin: Admin | null, variantIds: string[]) {
   const out = new Map<string, { photos: { url: string; alt: string }[]; swatches: Swatch[] }>();
   if (!variantIds.length) return out;
   if (!admin) {
     // Démonstration : les finitions deviennent des pastilles de couleur.
-    const tones = ["#b9a68a", "#6f7d72", "#3e4247", "#c8b9a6"];
+    const tones = [jeton("--couleur-b9a68a"), jeton("--couleur-6f7d72"), jeton("--couleur-3e4247"), jeton("--couleur-c8b9a6")];
     for (const p of demoProducts)
       for (const v of p.productVariants)
         if (variantIds.includes(v.id))
@@ -187,7 +190,6 @@ async function productPhotos(admin: Admin | null, variantIds: string[]) {
 
 const sameImage = (a: string, b: string) => a.split("?")[0] === b.split("?")[0];
 
-/** Pièces du devis et photos proposées pour chacune. */
 export async function boardSections(
   state: QuoteState,
   admin: Admin | null,
@@ -210,11 +212,10 @@ export async function boardSections(
     };
     const groupIds = new Set(section.groups.map((g) => g.id));
     const lines = section.groups.flatMap((g) =>
-      // Un lot montre les photos de ses produits.
       g.items.flatMap((i) =>
-        (i.parts?.length ? i.parts : [i]).map((line) => ({
+        (i.parts?.length ? i.parts : [i]).map((line): TaggedLine<typeof line> => ({
           line,
-          tag: (i.id === g.selected ? "produit" : "alternative") as PaletteItem["tag"],
+          tag: i.id === g.selected ? "produit" : "alternative",
         })),
       ),
     );
@@ -250,9 +251,6 @@ export async function quoteState(quoteState: string) {
   return quoteSchema.parse(JSON.parse(quoteState));
 }
 
-// ——— Exports ———
-
-/** Photo en données intégrées : Shopify, texture CC0, démo, photo ajoutée ou bibliothèque Mikado. */
 async function embed(quoteId: number, src: string, width: number) {
   if (src.startsWith("data:image/svg+xml")) {
     const svg = src.includes(";base64,")
@@ -260,15 +258,15 @@ async function embed(quoteId: number, src: string, width: number) {
       : Buffer.from(decodeURIComponent(src.slice(src.indexOf(",") + 1)));
     return { mime: "image/svg+xml", data: svg };
   }
-  if (src.startsWith("upload:")) {
-    const img = await getUpload(quoteId, src.slice(7));
+  const ref = sourceRef(src);
+  if (ref?.kind === "upload") {
+    const img = await getUpload(quoteId, ref.id);
     return img ? { mime: img.mime, data: Buffer.from(img.data) } : null;
   }
   if (LIBRARY_SOURCE.test(src)) {
-    const img = await getLibraryImageSized(src.slice(8), 1600);
+    const img = await getLibraryImageSized(ref!.id, 1600);
     return img ? { mime: img.mime, data: Buffer.from(img.data) } : null;
   }
-  // Hôtes admis : le CDN Shopify et les textures CC0 de Poly Haven.
   const u = new URL(TEXTURE_SOURCE.test(src) ? src : sized(src, width));
   if (u.protocol !== "https:" || !(u.hostname === "cdn.shopify.com" || TEXTURE_SOURCE.test(src))) return null;
   const controller = new AbortController();
@@ -291,7 +289,6 @@ async function embedAll(quoteId: number, boards: Board[], width: number) {
     ...new Set(boards.flatMap((b) => b.items.flatMap((i) => (i.kind === "photo" || i.kind === "material" ? [i.src] : [])))),
   ];
   const out = new Map<string, { mime: string; data: Buffer }>();
-  // Six téléchargements à la fois.
   for (let start = 0; start < srcs.length; start += 6)
     await Promise.all(
       srcs.slice(start, start + 6).map(async (src) => {
@@ -305,9 +302,8 @@ async function embedAll(quoteId: number, boards: Board[], width: number) {
 const dataUrl = (e: { mime: string; data: Buffer }) =>
   `data:${e.mime};base64,${e.data.toString("base64")}`;
 
-const FONT_CSS = `@font-face{font-family:"Inter";font-weight:400;src:url(${inter400}) format("woff2")}`;
+const FONT_CSS = `@font-face{font-family:"Inter";font-weight:${jeton("--graisse-400")};src:url(${inter400}) format("woff2")}`;
 
-/** Planches en HTML autonome, une par page de 1920 × 1080. */
 async function boardsHtml(quoteId: number, boards: Board[]) {
   const images = await embedAll(quoteId, boards, 2400);
   const markup = boards
@@ -329,9 +325,9 @@ async function boardsHtml(quoteId: number, boards: Board[]) {
     )
     .join("");
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${FONT_CSS}
-@page{size:1920px 1080px;margin:0}
+@page{size:${jeton("--taille-1920")} ${jeton("--taille-1080")};margin:0}
 *{box-sizing:border-box}html,body{margin:0;padding:0}
-.page{width:1920px;height:1080px;overflow:hidden;break-after:page}
+.page{width:${jeton("--taille-1920")};height:${jeton("--taille-1080")};overflow:hidden;break-after:page}
 .page:last-child{break-after:auto}
 </style></head><body>${markup}</body></html>`;
 }
@@ -344,7 +340,6 @@ async function withPage<T>(html: string, fn: (page: import("playwright").Page) =
       viewport: { width: 1920, height: 1080 },
       deviceScaleFactor: scale,
     });
-    // Tout est intégré : aucune requête vers l'extérieur.
     await page.route("**/*", (route) => route.abort());
     await page.setContent(html, { waitUntil: "load", timeout: 20000 });
     await page.evaluate(() => document.fonts.ready);
@@ -358,11 +353,10 @@ async function withPage<T>(html: string, fn: (page: import("playwright").Page) =
 export async function moodPdf(quoteId: number, boards: Board[]) {
   const html = await boardsHtml(quoteId, boards);
   return withPage(html, (page) =>
-    page.pdf({ width: "1920px", height: "1080px", printBackground: true, pageRanges: "" }),
+    page.pdf({ width: jeton("--taille-1920"), height: jeton("--taille-1080"), printBackground: true, pageRanges: "" }),
   );
 }
 
-/** Images des planches, une par page, dans un seul navigateur. */
 export async function moodImages(quoteId: number, boards: Board[], scale = 1) {
   const out: Buffer[] = [];
   const browser = await launchBrowser();
@@ -385,11 +379,6 @@ export async function moodImages(quoteId: number, boards: Board[], scale = 1) {
 const xml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/**
- * Word (Cyril, 09/12/2026) : un document A4 paysage, une page par planche,
- * avec le nom de la pièce au-dessus de l'image. S'ouvre dans Word, Pages et
- * Google Docs ; le texte autour se modifie librement.
- */
 export async function moodDocx(
   quoteId: number,
   boards: { board: Board; title: string }[],
@@ -397,7 +386,6 @@ export async function moodDocx(
 ) {
   const { default: JSZip } = await import("jszip");
   const images = await moodImages(quoteId, boards.map((b) => b.board));
-  // A4 paysage, marges de 1,27 cm ; l'image prend toute la largeur utile.
   const pageW = 16838,
     pageH = 11906,
     margin = 720;
@@ -443,7 +431,6 @@ export async function moodDocx(
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
-/** Image HD d'une planche : 3840 × 2160 pixels. */
 export async function moodPng(quoteId: number, board: Board) {
   const html = await boardsHtml(quoteId, [board]);
   return withPage(
@@ -455,11 +442,6 @@ export async function moodPng(quoteId: number, board: Board) {
 
 type Box = { x: number; y: number; w: number; h: number };
 
-/**
- * Photo recadrée dans PowerPoint : l'image entière à l'échelle du cadre, la
- * diapositive n'en montre que la partie gardée (recadrage modifiable dans
- * PowerPoint, Keynote et Canva).
- */
 function croppedImage(item: PhotoItem | MaterialItem, box: Box) {
   const c = visibleCrop(item.crop, frameRatio(item), sourceRatio(item));
   const w = box.w / c.w,
@@ -499,7 +481,6 @@ function addMaterialCaption(
     });
 }
 
-/** PowerPoint : une diapositive 16:9 par planche. Canva et Keynote l'ouvrent aussi. */
 export async function moodPptx(
   quoteId: number,
   boards: { board: Board; title: string }[],
@@ -507,7 +488,7 @@ export async function moodPptx(
 ) {
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pptx = new PptxGenJS();
-  pptx.layout = "LAYOUT_WIDE"; // 13,333 × 7,5 pouces
+  pptx.layout = "LAYOUT_WIDE";
   pptx.title = project;
   pptx.company = "Mikado Deco";
   const W = 13.333,
@@ -529,8 +510,6 @@ export async function moodPptx(
         addMaterialCaption(slide, item, box, board.background, pt);
       } else if (item.kind === "material") {
         const e = images.get(item.src);
-        // Recadré en carré comme à l'écran : l'image garde ses proportions, la
-        // diapositive n'en montre que le cadre.
         if (e)
           slide.addImage({
             x: box.x,
@@ -576,5 +555,6 @@ export async function moodPptx(
     }
   }
   const out = await pptx.write({ outputType: "nodebuffer" });
+  // SAFETY: sharp renvoie un Buffer pour une sortie en mémoire.
   return out as Buffer;
 }

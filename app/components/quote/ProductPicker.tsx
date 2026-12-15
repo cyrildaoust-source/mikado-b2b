@@ -9,6 +9,14 @@ export type Customer = {
   email: string;
   address: QuoteState["shipping"];
 };
+/** Choix rendu par la fenêtre : un client, ou des produits cochés. */
+export type PickerChoice = { kind: "customer"; customer: Customer } | { kind: "lines"; lines: Line[] };
+
+/**
+ * Fenêtre de recherche : clients Shopify du devis, et produits quand
+ * l'éditeur n'a pas le catalogue à côté (devis ouvert par l'équipe Mikado
+ * Deco, constat 10). L'architecte ajoute ses produits depuis le catalogue.
+ */
 export function ProductPicker({
   kind,
   onClose,
@@ -16,7 +24,7 @@ export function ProductPicker({
 }: {
   kind: "products" | "customers";
   onClose: () => void;
-  onSelect: (items: (Line | Customer)[]) => void;
+  onSelect: (choice: PickerChoice) => void;
 }) {
   const { t } = useT();
   const [search, setSearch] = useState(""),
@@ -54,7 +62,6 @@ export function ProductPicker({
       clearTimeout(timer.current);
     };
   }, []);
-  // La recherche part pendant la frappe : pas de bouton à viser.
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const type = (value: string) => {
     setSearch(value);
@@ -100,7 +107,7 @@ export function ProductPicker({
       </p>
       {error && (
         <p role="alert" className="error">
-          {error}
+          {t(error)}
         </p>
       )}
       {busy && !items.length && <SqueletteLignes />}
@@ -138,7 +145,7 @@ export function ProductPicker({
                 <button
                   type="button"
                   className="picker-item"
-                  onClick={() => onSelect([i])}
+                  onClick={() => onSelect({ kind: "customer", customer: i })}
                 >
                   <span className="picker-initials" aria-hidden="true">
                     {initials(i.address.company || i.name)}
@@ -184,7 +191,7 @@ export function ProductPicker({
           <button
             className="primary"
             disabled={!selected.length || busy}
-            onClick={() => onSelect(selected)}
+            onClick={() => onSelect({ kind: "lines", lines: selected })}
           >
             {t("Ajouter")}
           </button>

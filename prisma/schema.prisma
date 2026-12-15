@@ -1,13 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
-// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
-// enough when changing adapters.
-// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
@@ -137,13 +131,10 @@ model User {
   quotes             Quote[]
   invites            Invite[]
   passwordResets     PasswordReset[]
-  // Classe choisie par Mikado Deco : un minimum, le chiffre peut la dépasser.
   classId            Int?
   class              ArchitectClass?     @relation(fields: [classId], references: [id], onDelete: SetNull)
   firm               FirmProfile?
-  // Parrainage : code du lien personnel, créé à la première visite de la page.
   referralCode       String?             @unique
-  // Parrain qui a fait venir ce compte, et depuis quand.
   referredById       Int?
   referredBy         User?               @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
   referredAt         DateTime?
@@ -165,6 +156,8 @@ model User {
   sampleRequests     SampleRequest[]
   showroomVisits     ShowroomVisit[]
   practice           PracticeProfile?
+  sampleBasket       SampleBasketItem[]
+  mikadoRequests     MikadoRequest[]
 
   @@index([officeId])
 }
@@ -345,7 +338,6 @@ model PracticeProfile {
   updatedAt       DateTime  @updatedAt
 }
 
-// Fiche du cabinet de l'architecte : l'identité de ses propositions client.
 model FirmProfile {
   userId      Int      @id
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -388,13 +380,10 @@ model FirmProfile {
   updatedAt   DateTime @updatedAt
 }
 
-// Classe d'architecte : une remise et le chiffre annuel qui l'ouvre.
 model ArchitectClass {
   id        Int      @id @default(autoincrement())
   name      String
-  // Remise accordée, en pour cent (10 = 10 %).
   discount  Float
-  // Devis acceptés HTVA sur 12 mois glissants, en centimes, pour y entrer.
   threshold Int      @default(0)
   createdAt DateTime @default(now())
   users     User[]
@@ -430,10 +419,6 @@ model PasswordReset {
   @@index([userId])
 }
 
-// Réglage par marque du catalogue pro, tenu par Cyril.
-// Réglage d'une marque et sa fiche de la page « Marques » (Cyril, 03/12/2026).
-// Champ vide (null) : la valeur par défaut relevée par l'importateur
-// (app/domain/brand-page.ts) ; chaîne vide : Cyril a retiré la valeur.
 model BrandSetting {
   vendor           String   @id
   visible          Boolean  @default(true)
@@ -451,8 +436,6 @@ model BrandSetting {
   updatedAt        DateTime @updatedAt
 }
 
-// Mood board d'un devis : planches par pièce (JSON, voir app/domain/moodboard.ts).
-// À part du devis : le modifier ne crée ni version ni révision.
 model MoodBoard {
   quoteId   Int      @id
   quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
@@ -460,8 +443,6 @@ model MoodBoard {
   updatedAt DateTime @updatedAt
 }
 
-// Photo ajoutée par l'architecte (inspiration, matière, plan). Redimensionnée
-// dans le navigateur avant l'envoi.
 model MoodImage {
   id        String   @id @default(cuid())
   quoteId   Int
@@ -476,9 +457,6 @@ model MoodImage {
   @@index([quoteId])
 }
 
-// Carnet du projet (Cyril, 10/12/2026) : notes, photos prises sur place et
-// pièces jointes. À part du devis : rien n'entre dans le devis, le PDF ni la
-// page du client.
 model ProjectNote {
   id        String            @id @default(cuid())
   quoteId   Int
@@ -496,7 +474,6 @@ model ProjectNote {
   @@index([quoteId, createdAt])
 }
 
-// Photo (réduite dans le navigateur) ou document joint à une note du carnet.
 model ProjectNoteFile {
   id        String      @id @default(cuid())
   noteId    String
@@ -516,8 +493,6 @@ model ProjectNoteFile {
   @@index([quoteId])
 }
 
-// Bibliothèque de matières de Mikado Deco (tissus Kvadrat en magasin…),
-// tenue par Cyril, proposée à tous les architectes dans le mood board.
 model LibraryMaterial {
   id         String   @id @default(cuid())
   maker      String
@@ -761,6 +736,8 @@ model QuoteFeedback {
   choices    String
   gross      Int
   createdAt  DateTime @default(now())
+  /// Choix repris dans le devis par l'architecte (constat 32) : le bouton s'en va.
+  appliedAt  DateTime?
 
   @@index([quoteId, createdAt])
   @@index([shareId])
@@ -983,4 +960,62 @@ model BrandRequest {
 
   @@index([shop, createdAt])
   @@index([userId])
+}
+
+/// Panier d'échantillons (audit architecte, constat 11, 15/12/2026) : les
+/// finitions mises de côté depuis la fiche, gardées en base pour passer d'un
+/// appareil à l'autre. Envoyé, il devient une SampleRequest et se vide.
+model SampleBasketItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variantId String
+  productId String
+  vendor    String
+  title     String
+  finish    String   @default("")
+  sku       String   @default("")
+  image     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, variantId])
+}
+
+/// Demande écrite à Mikado Deco depuis l'outil (audit architecte, constat 18,
+/// 15/12/2026) : délai ferme, prix, fichiers 3D, marque manquante ou autre.
+/// Mikado Deco répond dans l'outil ; l'architecte relit tout dans Demandes.
+/// Statuts : open (envoyée), progress (en cours), answered (répondue).
+/// app/domain/requests.ts.
+model MikadoRequest {
+  id         Int       @id @default(autoincrement())
+  shop       String
+  userId     Int
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String
+  productId  String    @default("")
+  product    String    @default("")
+  /// Devis concerné, sans relation : la demande reste si le devis part.
+  quoteId    Int?
+  quoteTitle String    @default("")
+  /// Formats 3D cochés ou nom de la marque demandée.
+  detail     String    @default("")
+  message    String    @default("")
+  status     String    @default("open")
+  answer     String    @default("")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  answeredAt DateTime?
+
+  @@index([userId, createdAt])
+  @@index([shop, status])
+}
+
+/// Règle du design changée depuis /mark (Cyril, 14/12/2026). La clé suit
+/// app/domain/regles.ts : « jeton:mikado » ou « bouton:principal.survol.fond ».
+/// Une règle absente garde la valeur du code (app/design/*.json).
+model RegleDesign {
+  cle       String   @id
+  valeur    String
+  par       String?
+  updatedAt DateTime @updatedAt
 }

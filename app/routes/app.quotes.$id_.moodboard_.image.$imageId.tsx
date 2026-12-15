@@ -3,7 +3,6 @@ import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess } from "../services/quotes.server";
 import { getUpload } from "../services/moodboard.server";
 
-/** Photo ajoutée au mood board, visible des seules personnes qui voient le devis. */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);

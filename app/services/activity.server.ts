@@ -1,4 +1,6 @@
+import { z } from "zod";
 import db from "../db.server";
+import { decodeJson, listOf, objectOf, type Json } from "../domain/json-tree";
 import { lossCounts, lossLabel } from "../domain/loss";
 import type { SessionUser } from "./auth.server";
 import {
@@ -17,22 +19,25 @@ import {
   visitMs,
   type Journey,
 } from "../domain/activity";
+import { isLiveDecision } from "../domain/quote-status";
 
-/**
- * Suivi d'usage de l'outil pro. Seuls les comptes architecte sont suivis :
- * ni l'équipe Mikado Deco, ni la démonstration. Rien n'est enregistré du
- * contenu saisi, ni l'adresse IP.
- */
 export const tracked = (user: SessionUser | null) =>
   !!user && user.role !== "admin";
 
 export type Ping = { kind: "page" | "beat" | "error"; path: string; detail?: string };
 
+/** Signal de l'onglet : le code d'erreur peut venir en texte ou en nombre. */
+const pingSchema = z.object({
+  kind: z.enum(["page", "beat", "error"]),
+  path: z.string(),
+  detail: z.union([z.string(), z.number()]).optional().catch(undefined),
+});
+
 /** Lit le signal envoyé par l'onglet ; null s'il est mal formé. */
-export function readPing(body: unknown): Ping | null {
-  if (!body || typeof body !== "object") return null;
-  const b = body as Record<string, unknown>;
-  if (b.kind !== "page" && b.kind !== "beat" && b.kind !== "error") return null;
+export function readPing(body: Json | null): Ping | null {
+  const parsed = pingSchema.safeParse(body);
+  if (!parsed.success) return null;
+  const b = parsed.data;
   const path = cleanPath(b.path);
   if (!path) return null;
   const detail =
@@ -42,10 +47,6 @@ export function readPing(body: unknown): Ping | null {
   return { kind: b.kind, path, detail };
 }
 
-/**
- * Enregistre un signal : prolonge la visite en cours ou en ouvre une, et note
- * la page ou l'erreur. Le simple battement ne crée pas d'événement.
- */
 export async function recordPing(
   userId: number,
   ping: Ping,
@@ -58,14 +59,14 @@ export async function recordPing(
   });
   const page = ping.kind === "page";
   const live = current && continues(current.lastSeenAt, now) ? current : null;
-  // Un battement seul n'ouvre pas de visite.
   if (ping.kind === "beat" && !live) return null;
   const visit = live
     ? await db.proVisit.update({
         where: { id: live.id },
         data: {
           lastSeenAt: now,
-          ...(page ? { pages: { increment: 1 }, exitPath: ping.path } : {}),
+          pages: page ? { increment: 1 } : undefined,
+          exitPath: page ? ping.path : undefined,
         },
       })
     : await db.proVisit.create({
@@ -92,7 +93,6 @@ export async function recordPing(
   return visit;
 }
 
-/** Connexion, échec de connexion ou compte ouvert par l'invitation. */
 export async function recordAccount(
   userId: number,
   kind: "login" | "login_failed" | "invite",
@@ -106,7 +106,6 @@ export async function recordAccount(
   await db.proEvent.create({ data: { userId, kind, at: now } });
 }
 
-/** Efface le suivi de plus de 12 mois (tâche quotidienne). */
 export async function purgeActivity(now = new Date()) {
   const before = new Date(now);
   before.setMonth(before.getMonth() - RETENTION_MONTHS);
@@ -117,19 +116,6 @@ export async function purgeActivity(now = new Date()) {
   return events.count + visits.count;
 }
 
-/**
- * Traces anti-abus (audit, constat 65). Les compteurs de connexion et de
- * récupération ne servent que quelques heures : effacés après 7 jours sans
- * verrou en cours. L'empreinte d'IP d'une demande d'accès ne sert qu'au quota
- * d'une heure : vidée après 30 jours. Les demandes elles-mêmes restent (preuve
- * de l'ouverture d'un compte ou d'un refus) : leur durée est à fixer.
- *
- * Liens à usage unique (audit du 12/12/2026) : 30 jours après leur
- * expiration, les demandes de confirmation d'accord (e-mail, IP, saisie du
- * client final), les liens de mot de passe oublié et les invitations jamais
- * utilisées sont effacés. L'accord lui-même garde sa preuve dans la décision ;
- * une invitation utilisée reste (date d'activation du compte).
- */
 export const SECURITY_RETENTION = { throttleDays: 7, requestIpDays: 30, linkDays: 30 };
 export async function purgeSecurityTraces(now = new Date()) {
   const days = (n: number) => new Date(now.getTime() - n * 86400_000);
@@ -157,20 +143,13 @@ export async function purgeSecurityTraces(now = new Date()) {
   return throttles.count + ips.count + accepts.count + resets.count + invites.count;
 }
 
-// --------------------------------------------------------------------------
-// Lecture pour Mikado Deco
-// --------------------------------------------------------------------------
-
 const min = (a: Date | null, b: Date | null | undefined) =>
   !b ? a : !a || b < a ? b : a;
 
 function hasProducts(state: string) {
-  try {
-    const s = JSON.parse(state) as { groups?: unknown[]; extras?: unknown[] };
-    return (s.groups?.length || 0) + (s.extras?.length || 0) > 0;
-  } catch {
-    return false;
-  }
+  const s = objectOf(decodeJson(state));
+  const count = (k: string) => listOf(s?.[k])?.length ?? 0;
+  return count("groups") + count("extras") > 0;
 }
 
 type Architect = {
@@ -183,7 +162,6 @@ type Architect = {
   firm: { name: string } | null;
 };
 
-/** Parcours de chaque architecte, à partir du suivi et des devis eux-mêmes. */
 async function journeys(shop: string, users: Architect[]) {
   const ids = users.map((u) => u.id);
   const [invites, accountEvents, catalogue, quotes] = await Promise.all([
@@ -237,7 +215,6 @@ async function journeys(shop: string, users: Architect[]) {
     let opened: Date | null = null;
     for (const i of invites) if (i.userId === u.id) opened = min(opened, i.usedAt);
     opened = min(opened, accountEvents.find((e) => e.userId === u.id)?._min.at);
-    // Compte ouvert avant le suivi : la dernière connexion connue en tient lieu.
     opened ??= u.lastLoginAt;
     const j: Journey = {
       invited: u.createdAt,
@@ -265,7 +242,6 @@ async function journeys(shop: string, users: Architect[]) {
       let pdf: Date | null = null;
       for (const r of q.revisions) pdf = min(pdf, r.issuedAt ?? r.createdAt);
       j.pdf = min(j.pdf, pdf);
-      // Date des produits : au plus tard le premier PDF du devis.
       if (hasProducts(q.state)) j.product = min(j.product, pdf ?? q.updatedAt);
       else emptyQuotes++;
       for (const s of q.shares) {
@@ -275,12 +251,12 @@ async function journeys(shop: string, users: Architect[]) {
       for (const d of q.decisions) {
         j.accepted = min(j.accepted, d.acceptedAt);
         j.signed = min(j.signed, d.architectSignedAt);
-        // Une décision rouverte n'a plus de suite.
-        if (d.status === "reopened") continue;
+        // Une décision rouverte ou annulée n'a plus de suite.
+        if (!isLiveDecision(d)) continue;
         j.invoiced = min(j.invoiced, d.invoicedAt);
         j.paid = min(j.paid, d.paidAt);
       }
-      if (q.decisions.some((d) => d.status !== "reopened")) {
+      if (q.decisions.some(isLiveDecision)) {
         for (const o of q.brandOrders) j.ordered = min(j.ordered, o.orderedAt);
         j.delivered = min(j.delivered, q.deliveredAt);
       }
@@ -302,13 +278,11 @@ async function architects(where: { id?: number } = {}) {
       createdAt: true,
       lastLoginAt: true,
       firm: { select: { name: true } },
-      // Un collègue porte la fiche du bureau qu'il a rejoint.
       office: { select: { firm: { select: { name: true } } } },
     },
   });
 }
 
-/** Vue d'ensemble : une ligne par architecte et le parcours de toutes. */
 export async function activityOverview(shop: string, now = new Date()) {
   const users = await architects();
   const ids = users.map((u) => u.id);
@@ -384,10 +358,6 @@ export async function activityOverview(shop: string, now = new Date()) {
   };
 }
 
-/**
- * Devis perdus des architectes et leurs motifs (14/12/2026) : compte depuis le
- * début et sur la fenêtre, et les derniers avec leur précision.
- */
 async function lostQuotes(shop: string, ids: number[], since: Date) {
   const lost = await db.quote.findMany({
     where: { shop, ownerId: { in: ids }, lostReason: { not: null } },
@@ -418,39 +388,59 @@ async function lostQuotes(shop: string, ids: number[], since: Date) {
   };
 }
 
-/** Fiche d'une architecte : parcours daté, visites, pages, incidents. */
-export async function activityDetail(shop: string, userId: number, now = new Date()) {
+/**
+ * Fiche d'une architecte : parcours daté, visites, pages, incidents.
+ * Visites et incidents affichés : les `take` plus récents (« Voir plus »,
+ * 14/12/2026) ; les chiffres des 30 jours se lisent à part, sur toute la
+ * période, et ne dépendent pas de la tranche affichée.
+ */
+export async function activityDetail(
+  shop: string,
+  userId: number,
+  now = new Date(),
+  take: { visits?: number; incidents?: number } = {},
+) {
   const [user] = await architects({ id: userId });
   if (!user) return null;
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
-  const [paths, visits, pages, incidents, logins] = await Promise.all([
+  const [paths, visits, recent, last, pages, incidents, counts, logins] = await Promise.all([
     journeys(shop, [user]),
     db.proVisit.findMany({
       where: { userId },
-      orderBy: { startedAt: "desc" },
-      take: 40,
+      orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+      take: take.visits ?? 40,
       include: {
         events: { where: { kind: "page" }, orderBy: { at: "asc" }, select: { path: true } },
       },
     }),
+    db.proVisit.findMany({
+      where: { userId, lastSeenAt: { gte: since } },
+      select: { startedAt: true, lastSeenAt: true },
+    }),
+    db.proVisit.aggregate({ where: { userId }, _max: { lastSeenAt: true } }),
     db.proEvent.findMany({
       where: { userId, kind: "page", at: { gte: since } },
       select: { path: true },
     }),
     db.proEvent.findMany({
       where: { userId, kind: { in: ["error", "login_failed"] } },
-      orderBy: { at: "desc" },
-      take: 20,
+      orderBy: [{ at: "desc" }, { id: "desc" }],
+      take: take.incidents ?? 20,
       select: { kind: true, path: true, detail: true, at: true },
+    }),
+    db.proEvent.groupBy({
+      by: ["kind"],
+      where: { userId, kind: { in: ["error", "login_failed"] }, at: { gte: since } },
+      _count: { _all: true },
     }),
     db.proEvent.count({ where: { userId, kind: "login", at: { gte: since } } }),
   ]);
   const p = paths.get(userId)!;
-  const recent = visits.filter((v) => v.lastSeenAt >= since);
   const time = recent.reduce((n, v) => n + visitMs(v), 0);
-  const lastSeen = visits[0]?.lastSeenAt ?? user.lastLoginAt;
-  const errors = incidents.filter((i) => i.kind === "error" && i.at >= since).length;
-  const failed = incidents.filter((i) => i.kind === "login_failed" && i.at >= since).length;
+  const lastSeen = last._max.lastSeenAt ?? user.lastLoginAt;
+  const count = (kind: string) => counts.find((c) => c.kind === kind)?._count._all ?? 0;
+  const errors = count("error");
+  const failed = count("login_failed");
   return {
     user: {
       id: user.id,

@@ -1,7 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { sharePdf } from "../services/share.server";
 
-/** PDF de la proposition, servi par le même lien secret. */
 export async function loader({ params }: LoaderFunctionArgs) {
   const pdf = await sharePdf(String(params.token));
   if (!pdf)

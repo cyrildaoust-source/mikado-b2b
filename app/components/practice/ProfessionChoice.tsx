@@ -3,10 +3,6 @@ import { PROFESSIONS, type Choice } from "../../domain/practice";
 import { Champ } from "../form/Champ";
 import { useT } from "../../i18n/react";
 
-/**
- * Choix en pastilles (cases ou boutons radio cachés). Contrôlé avec
- * `selected`/`onPick` (un seul choix), libre avec `isChecked`.
- */
 export function ChoiceChips({
   name,
   choices,
@@ -18,7 +14,6 @@ export function ChoiceChips({
   requiredMessage,
   describedBy,
 }: {
-  /** Message montré près des pastilles si rien n'est choisi. */
   requiredMessage?: string;
   describedBy?: string;
   name: string;
@@ -52,24 +47,16 @@ export function ChoiceChips({
   );
 }
 
-/**
- * « Vous êtes » (Cyril, 13/12/2026) : quatre choix en pastilles, « Autre »
- * ouvre un champ pour préciser. Partagé avec « Ma pratique ».
- */
 export function ProfessionChoice({
   initial = "",
   initialOther = "",
   errors = {},
-  markRequired = false,
 }: {
   initial?: string;
   initialOther?: string;
-  /** Erreurs par champ (profession, professionOther), affichées sous le choix. */
   errors?: Record<string, string>;
-  /** Mention « obligatoire » à côté de « Vous êtes ». */
-  markRequired?: boolean;
 }) {
-  const { t, tx } = useT();
+  const { t } = useT();
   const [value, setValue] = useState(initial);
   const error = errors.profession;
   return (
@@ -79,7 +66,7 @@ export function ProfessionChoice({
       aria-describedby={error ? "profession-erreur" : undefined}
     >
       <legend>
-        {tx("Vous êtes{v1}", { v1: markRequired && <span className="field-required">{t("obligatoire")}</span> })}
+        {t("Vous êtes")}
       </legend>
       <ChoiceChips
         name="profession"
@@ -92,14 +79,13 @@ export function ProfessionChoice({
       />
       {error && (
         <p className="champ-erreur" id="profession-erreur">
-          {error}
+          {t(error)}
         </p>
       )}
       {value === "autre" && (
         <Champ
           label={t("Précisez votre profession")}
           className="pq-other"
-          requis={markRequired}
           aide={t("Ex. paysagiste, home stager")}
           erreur={errors.professionOther}
         >

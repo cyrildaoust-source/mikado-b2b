@@ -1,3 +1,4 @@
+import type { FormValue } from "../domain/form-value";
 import db from "../db.server";
 import {
   ISSUE_LIMIT,
@@ -12,13 +13,16 @@ import { audit } from "./audit-log.server";
 import { deliver, enqueueMail, registerMail } from "./outbox.server";
 import { appUrl, mikadoAlertEmail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
+import { translator } from "../i18n/core";
+import { APP_NAME } from "../domain/brand";
 import { quoteRecipient } from "./recipient.server";
+import { KeyedError } from "../lib/keyed-error";
 
 // Problème à la livraison (14/12/2026) : l'architecte signale, Mikado Deco
 // suit et répond. Une alerte part à Mikado Deco à chaque signalement, et un
 // e-mail à l'architecte à chaque réponse ou changement de statut.
 
-export class IssueRefused extends Error {}
+export class IssueRefused extends KeyedError {}
 
 export type IssueView = {
   id: number;
@@ -36,7 +40,6 @@ export type IssueView = {
   author: string;
 };
 
-/** Signalements d'un devis, du plus récent au plus ancien, sans les photos. */
 export async function quoteIssues(quoteId: number): Promise<IssueView[]> {
   const rows = await db.deliveryIssue.findMany({
     where: { quoteId },
@@ -76,7 +79,6 @@ export async function quoteIssues(quoteId: number): Promise<IssueView[]> {
   }));
 }
 
-/** Le projet est-il commandé (contresigné, facturé ou commande Shopify) ? */
 export async function isOrdered(quoteId: number) {
   const q = await db.quote.findUnique({
     where: { id: quoteId },
@@ -88,7 +90,7 @@ export async function isOrdered(quoteId: number) {
   return !!q && (q.status === "converted" || q.decisions.length > 0);
 }
 
-async function readPhoto(file: unknown) {
+async function readPhoto(file: FormValue) {
   if (!(file instanceof File) || !file.size) return null;
   if (file.size > ISSUE_PHOTO_MAX_BYTES)
     throw new IssueRefused("La photo dépasse 4 Mo.");
@@ -103,14 +105,14 @@ export async function reportIssue(
   quoteId: number,
   userId: number | null,
   input: { kind: IssueKind; product: string; description: string },
-  file: unknown,
+  file: FormValue,
   actor?: string | null,
 ) {
   if (!(await isOrdered(quoteId)))
     throw new IssueRefused("Un problème se signale une fois le projet commandé.");
   const count = await db.deliveryIssue.count({ where: { quoteId } });
   if (count >= ISSUE_LIMIT)
-    throw new IssueRefused("Trop de signalements sur ce projet. Appelez Mikado Pro.");
+    throw new IssueRefused("Trop de signalements sur ce projet. Appelez la boutique.");
   const photo = await readPhoto(file);
   let key = "";
   const issue = await db.$transaction(async (tx) => {
@@ -170,7 +172,6 @@ export async function issuePhoto(quoteId: number, issueId: number) {
   return i?.photo && i.photoMime ? { data: i.photo, mime: i.photoMime } : null;
 }
 
-/** Signalements ouverts ou en cours, pour l'accueil de Mikado Deco. */
 export async function openIssues(shop: string) {
   const rows = await db.deliveryIssue.findMany({
     where: { status: { not: "resolved" }, quote: { shop } },
@@ -202,7 +203,6 @@ export async function openIssues(shop: string) {
 
 const ref = (q: { id: number; number: string | null }) => q.number || `devis n° ${q.id}`;
 
-/** Alerte à Mikado Deco : un problème vient d'être signalé. */
 registerMail("issue-mikado", async (issueId) => {
   const i = await db.deliveryIssue.findUnique({
     where: { id: issueId },
@@ -241,7 +241,6 @@ registerMail("issue-mikado", async (issueId) => {
   };
 });
 
-/** À l'architecte : Mikado Deco a répondu ou changé le statut. */
 registerMail("issue-architect", async (logId) => {
   const log = await db.auditLog.findUnique({ where: { id: logId } });
   const i = log?.ref
@@ -259,19 +258,31 @@ registerMail("issue-architect", async (logId) => {
   if (!i) return null;
   const to = await quoteRecipient(i.quote.id);
   if (to.via === "mikado") return null;
+  // Dans la langue de l'architecte (audit du 15/12/2026).
+  const t = translator(to.lang);
+  const kinds = new Map([
+    ["broken", t("Pièce abîmée ou cassée")],
+    ["missing", t("Pièce manquante")],
+    ["wrong", t("Mauvaise pièce ou mauvaise finition")],
+  ]);
+  const kind = kinds.get(i.kind) ?? t("Autre problème");
+  const resolved = i.status === "resolved";
+  const status = resolved ? t("réglé") : i.status === "progress" ? t("pris en charge") : t("signalé");
+  const subject = `${kind} : ${status} · ${i.quote.number || t("devis n° {id}", { id: i.quote.id })}`;
   return {
     to: [to.email],
-    subject: `${issueStatusLabel(i.status)} · ${issueKindLabel(i.kind)} · ${ref(i.quote)}`,
+    // Une réponse va à Mikado Deco, qui suit le signalement.
+    replyTo: mikadoAlertEmail(),
+    subject,
     ...renderMail({
-      preheader: i.response || `Statut : ${issueStatusLabel(i.status)}.`,
+      lang: to.lang,
+      preheader: i.response || subject,
       meta: [i.quote.number],
-      title:
-        i.status === "resolved" ? "Problème réglé." : "Mikado Pro suit votre signalement.",
-      lead: `${issueKindLabel(i.kind)}${i.product ? ` : ${i.product}` : ""}, projet « ${i.quote.title} ».`,
+      title: resolved ? t("Problème réglé.") : t("Nous nous en occupons."),
+      lead: `${kind}${i.product ? ` : ${i.product}` : ""}, « ${i.quote.title} ».`,
       blocks: [
-        ...(i.response ? [{ kind: "quote" as const, text: i.response, by: "Mikado Pro" }] : []),
-        { kind: "rows", rows: [{ label: "Statut", value: issueStatusLabel(i.status), strong: true }] },
-        { kind: "button", label: "Voir le suivi", href: `${appUrl()}/app/quotes/${i.quote.id}` },
+        ...(i.response ? [{ kind: "quote" as const, text: i.response, by: APP_NAME }] : []),
+        { kind: "button", label: t("Voir le suivi"), href: `${appUrl()}/app/quotes/${i.quote.id}` },
       ],
     }),
   };

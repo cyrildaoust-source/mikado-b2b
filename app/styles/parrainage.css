@@ -1,23 +1,12 @@
-/*
- * Parrainage (/app/parrainage) et page publique du lien (/parrainage/:code).
- * Reprend les variables et composants d'outil.css (list-card, price-switch,
- * boutons, empty-state) ; n'ajoute que la mise en page propre à ces pages.
- */
-
 .ref-page {
   display: grid;
-  gap: 20px;
+  gap: var(--espace-20);
 }
 .ref-page > .list-header {
   margin-bottom: 0;
 }
 .ref-page > .list-header p {
-  max-width: 62ch;
-}
-.ref-eyebrow {
-  margin: 0 0 6px;
-  font-size: var(--t-small);
-  color: var(--ink-3);
+  max-width: var(--taille-62ch);
 }
 .ref-page h2 {
   margin: 0;
@@ -26,33 +15,31 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line);
+  gap: var(--espace-12);
+  padding: var(--espace-16) var(--espace-20);
+  border-bottom: var(--trait-1) solid var(--line);
 }
 
-/* ---------- Bandeau : lien et commissions ---------- */
 .ref-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 24px;
-  padding: 24px;
+  gap: var(--espace-24);
+  padding: var(--espace-24);
   background: var(--brass-bg);
-  border: 1px solid #ebe1d0;
+  border: var(--trait-1) solid var(--couleur-ebe1d0);
   border-radius: var(--radius);
 }
 .ref-hero-text {
-  margin: 6px 0 16px;
+  margin: var(--espace-6) 0 var(--espace-16);
   color: var(--ink-2);
-  max-width: 52ch;
+  max-width: var(--taille-52ch);
 }
 .ref-link {
   display: flex;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .ref-link input:not([type="checkbox"]):not([type="radio"]) {
   margin: 0;
-  font-family: var(--mono);
   font-size: var(--t-small);
   background: var(--surface);
 }
@@ -63,8 +50,8 @@
 .ref-share-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--espace-8);
+  margin-top: var(--espace-12);
 }
 .ref-share-buttons .button,
 .ref-share-buttons button {
@@ -76,18 +63,18 @@
 .ref-admin-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--espace-8);
   margin: 0;
 }
 .ref-stat {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--espace-4);
   min-width: 0;
-  padding: 14px 16px;
+  padding: var(--espace-14) var(--espace-16);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius);
 }
 .ref-stat dt {
@@ -96,59 +83,57 @@
 }
 .ref-stat dd {
   margin: 0;
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: var(--texte-22);
+  font-weight: var(--graisse-500);
+  letter-spacing: var(--approche-moins-0-01em);
   font-variant-numeric: tabular-nums;
 }
 .ref-stat-main {
   grid-column: 1 / -1;
 }
 .ref-stat-main dd {
-  font-size: 34px;
+  font-size: var(--texte-34);
   color: var(--brass);
 }
 .ref-admin-stats {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* ---------- Comment ça marche ---------- */
 .ref-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-12);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .ref-steps li {
   display: grid;
-  gap: 4px;
+  gap: var(--espace-4);
   align-content: start;
-  padding: 16px 18px;
+  padding: var(--espace-16) var(--espace-18);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius);
 }
 .ref-steps li > span:last-child {
   color: var(--ink-2);
   font-size: var(--t-small);
-  line-height: 1.5;
+  line-height: var(--interligne-1-5);
 }
 .ref-step-n {
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-bottom: 6px;
+  width: var(--taille-24);
+  height: var(--taille-24);
+  margin-bottom: var(--espace-6);
   border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--couleur-ffffff);
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 
-/* ---------- Filleuls ---------- */
 .ref-filleuls {
   margin: 0;
   padding: 0;
@@ -156,18 +141,18 @@
 }
 .ref-filleul {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) 150px;
+  grid-template-columns: minmax(var(--taille-180), 1fr) minmax(0, 2fr) var(--taille-150);
   align-items: center;
-  gap: 20px;
-  padding: 16px 20px;
+  gap: var(--espace-20);
+  padding: var(--espace-16) var(--espace-20);
 }
 .ref-filleul + .ref-filleul {
-  border-top: 1px solid var(--line);
+  border-top: var(--trait-1) solid var(--line);
 }
 .ref-filleul-who {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--espace-12);
   min-width: 0;
 }
 .ref-filleul-who > div {
@@ -175,7 +160,7 @@
   min-width: 0;
 }
 .ref-filleul-who strong {
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -184,12 +169,12 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--taille-36);
+  height: var(--taille-36);
   border-radius: var(--radius-pill);
   background: var(--ground);
   color: var(--ink-2);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .ref-filleul-gain {
   display: grid;
@@ -198,11 +183,10 @@
 }
 .ref-filleul-gain strong {
   font-size: var(--t-section);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   font-variant-numeric: tabular-nums;
 }
 
-/* Frise des étapes : un trait qui se remplit, une pastille par étape. */
 .ref-track {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -214,20 +198,20 @@
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding-top: 18px;
-  font-size: 11px;
-  line-height: 1.3;
+  gap: var(--espace-6);
+  padding-top: var(--espace-18);
+  font-size: var(--texte-11);
+  line-height: var(--interligne-1-3);
   text-align: center;
   color: var(--ink-3);
 }
 .ref-track li::before {
   content: "";
   position: absolute;
-  top: 5px;
+  top: var(--espace-5);
   left: -50%;
   right: 50%;
-  height: 2px;
+  height: var(--taille-2);
   background: var(--line);
 }
 .ref-track li:first-child::before {
@@ -236,13 +220,13 @@
 .ref-track li::after {
   content: "";
   position: absolute;
-  z-index: 1;
+  z-index: var(--plan-1);
   top: 0;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
+  left: calc(50% - var(--espace-6));
+  width: var(--taille-12);
+  height: var(--taille-12);
   box-sizing: border-box;
-  border: 2px solid var(--line-strong);
+  border: var(--trait-2) solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: var(--surface);
 }
@@ -256,7 +240,7 @@
 }
 .ref-track li.now::after {
   border-color: var(--ok);
-  box-shadow: 0 0 0 4px var(--ok-bg);
+  box-shadow: 0 0 0 var(--espace-4) var(--ok-bg);
 }
 .ref-track li.done,
 .ref-track li.now {
@@ -264,47 +248,46 @@
 }
 .ref-track li.now {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .ref-empty {
-  padding: 28px 20px;
+  padding: var(--espace-28) var(--espace-20);
   text-align: left;
 }
 .ref-empty p {
-  margin: 0 0 4px;
-  max-width: none;
+  margin: 0 0 var(--espace-4);
+  max-width: var(--mesure);
 }
 
-/* ---------- Simulateur ---------- */
 .ref-sim {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  padding: 24px;
+  gap: var(--espace-24);
+  padding: var(--espace-24);
   background: var(--ink);
   border-radius: var(--radius);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 .ref-sim h2 {
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 .ref-sim .muted {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--couleur-ffffff-a70);
 }
 .ref-sim-controls {
   display: grid;
-  gap: 16px;
+  gap: var(--espace-16);
   align-content: start;
 }
 .ref-sim-range {
   display: grid;
-  gap: 8px;
-  color: #fff;
+  gap: var(--espace-8);
+  color: var(--couleur-ffffff);
   font-size: var(--t-body);
 }
 .ref-sim-range strong {
-  font-size: 22px;
-  font-weight: 500;
+  font-size: var(--texte-22);
+  font-weight: var(--graisse-500);
 }
 .ref-sim-range input[type="range"] {
   width: 100%;
@@ -317,60 +300,67 @@
 }
 .ref-sim-volumes {
   display: grid;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .ref-sim .price-switch {
   justify-self: start;
   max-width: 100%;
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: var(--couleur-ffffff-a25);
   background: transparent;
 }
 .ref-sim .price-switch button {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--couleur-ffffff-a80);
 }
-.ref-sim .price-switch button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim .price-switch button:hover:not(:disabled) {
+    background: var(--couleur-ffffff-a12);
+    color: var(--couleur-ffffff);
+  }
 }
-.ref-sim .price-switch button[aria-pressed="true"],
-.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
-  background: #fff;
+.ref-sim .price-switch button[aria-pressed="true"] {
+  background: var(--couleur-ffffff);
   color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--couleur-ffffff);
+    color: var(--ink);
+  }
 }
 .ref-sim-result {
   display: grid;
   align-content: center;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 .ref-sim-result p {
   margin: 0;
 }
 .ref-sim-dots {
   display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
+  flex-wrap: wrap;
+  gap: var(--espace-6);
+  margin-bottom: var(--espace-6);
 }
 .ref-sim-dots span {
-  width: 18px;
-  height: 18px;
+  width: var(--taille-18);
+  height: var(--taille-18);
   border-radius: var(--radius-small);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  transition: background-color 0.2s, border-color 0.2s;
+  border: var(--trait-1) solid var(--couleur-ffffff-a30);
+  transition: background-color var(--duree-0-2s), border-color var(--duree-0-2s);
 }
 .ref-sim-dots span.on {
-  background: #d8bf94;
-  border-color: #d8bf94;
+  background: var(--couleur-d8bf94);
+  border-color: var(--couleur-d8bf94);
 }
 .ref-sim-amount {
-  font-size: 44px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-size: var(--texte-44);
+  font-weight: var(--graisse-500);
+  letter-spacing: var(--approche-moins-0-02em);
+  line-height: var(--interligne-1-1);
   font-variant-numeric: tabular-nums;
-  color: #f1e3c8;
+  color: var(--couleur-f1e3c8);
 }
 
-/* ---------- Vue Mikado Deco ---------- */
 .ref-requests {
   margin: 0;
   padding: 0;
@@ -380,27 +370,27 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
-  padding: 16px 20px;
+  gap: var(--espace-16);
+  padding: var(--espace-16) var(--espace-20);
 }
 .ref-request + .ref-request {
-  border-top: 1px solid var(--line);
+  border-top: var(--trait-1) solid var(--line);
 }
 .ref-request-who {
   display: grid;
-  gap: 4px;
+  gap: var(--espace-4);
   min-width: 0;
 }
 .ref-request-who strong {
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .ref-request-from {
   font-size: var(--t-small);
   color: var(--brass);
 }
 .ref-request-msg {
-  margin: 6px 0 0;
-  padding: 8px 12px;
+  margin: var(--espace-6) 0 0;
+  padding: var(--espace-8) var(--espace-12);
   background: var(--paper);
   border-radius: var(--radius-small);
   color: var(--ink-2);
@@ -409,7 +399,7 @@
 }
 .ref-request-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--espace-8);
   align-items: center;
   flex: none;
 }
@@ -417,64 +407,63 @@
   margin: 0;
 }
 .ref-group + .ref-group {
-  border-top: 1px solid var(--line-strong);
+  border-top: var(--trait-1) solid var(--line-strong);
 }
 .ref-group-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
-  padding: 14px 20px 0;
+  gap: var(--espace-4) var(--espace-12);
+  padding: var(--espace-14) var(--espace-20) 0;
 }
 .ref-group-head strong {
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .ref-group-head .text-button {
   margin-left: auto;
 }
 .ref-link-form > .muted {
-  margin: 12px 20px 0;
+  margin: var(--espace-12) var(--espace-20) 0;
 }
 .ref-link-row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
-  padding: 12px 20px 20px;
+  gap: var(--espace-12);
+  padding: var(--espace-12) var(--espace-20) var(--espace-20);
 }
 .ref-link-row label {
-  flex: 1 1 200px;
+  flex: 1 1 var(--taille-200);
 }
 
-/* ---------- Page publique du lien ---------- */
 .ref-landing {
-  min-height: 100vh;
-  padding: 56px var(--gutter);
+  min-height: var(--taille-100svh);
+  padding: var(--espace-56) var(--gutter);
   background: var(--paper);
 }
 .ref-landing-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 420px);
-  gap: 48px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, var(--taille-420));
+  gap: var(--espace-48);
   align-items: start;
-  max-width: 1040px;
+  max-width: var(--taille-1040);
   margin: 0 auto;
 }
 .ref-landing-intro {
   display: grid;
-  gap: 16px;
-  padding-top: 8px;
+  gap: var(--espace-16);
+  padding-top: var(--espace-8);
 }
 .ref-landing-intro p {
   margin: 0;
 }
 .ref-landing-intro h1 {
-  font-size: 36px;
+  font-size: var(--texte-36);
 }
 .ref-landing-from {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--espace-8);
   color: var(--ink-2);
 }
 .ref-landing-from .ref-avatar {
@@ -482,41 +471,21 @@
   color: var(--brass);
 }
 .ref-landing-lead {
-  max-width: 48ch;
+  max-width: var(--taille-48ch);
   color: var(--ink-2);
   font-size: var(--t-name);
-  line-height: 1.6;
-}
-.ref-perks {
-  display: grid;
-  gap: 12px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ref-perks li {
-  display: grid;
-  gap: 2px;
-  padding: 0 0 0 16px;
-  border-left: 2px solid var(--brass);
-}
-.ref-perks strong {
-  font-weight: 500;
-}
-.ref-perks span {
-  color: var(--ink-2);
-  line-height: 1.5;
+  line-height: var(--interligne-1-6);
 }
 .ref-landing-card {
-  padding: 28px;
+  padding: var(--espace-28);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-float);
 }
 .ref-form {
   display: grid;
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .ref-form p,
 .ref-form .error {
@@ -527,14 +496,14 @@
 }
 .ref-trap {
   position: absolute;
-  left: -10000px;
-  width: 1px;
-  height: 1px;
+  left: var(--espace-moins-10000);
+  width: var(--taille-1);
+  height: var(--taille-1);
   overflow: hidden;
 }
 .ref-done {
   display: grid;
-  gap: 8px;
+  gap: var(--espace-8);
   justify-items: start;
 }
 .ref-done p {
@@ -544,15 +513,14 @@
 .ref-done-mark {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--taille-40);
+  height: var(--taille-40);
   border-radius: var(--radius-pill);
   background: var(--ok-bg);
   color: var(--ok);
-  font-size: 18px;
+  font-size: var(--texte-18);
 }
 
-/* ---------- Tablette et téléphone ---------- */
 @media (max-width: 1000px) {
   .ref-hero,
   .ref-sim {
@@ -565,7 +533,7 @@
     grid-column: auto;
   }
   .ref-stat-main dd {
-    font-size: 26px;
+    font-size: var(--texte-26);
   }
   .ref-filleul {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -576,15 +544,14 @@
   }
   .ref-landing-inner {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+    gap: var(--espace-32);
   }
 }
 @media (max-width: 700px) {
   .ref-hero,
   .ref-sim {
-    padding: 20px 16px;
+    padding: var(--espace-20) var(--espace-16);
   }
-  /* Téléphone : le nom sur toute la largeur, le montant dessous, à gauche. */
   .ref-filleul {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -592,7 +559,7 @@
     grid-row: 3;
     justify-items: start;
     text-align: left;
-    padding-left: 48px;
+    padding-left: var(--espace-48);
   }
   .ref-hero-stats,
   .ref-admin-stats {
@@ -605,7 +572,7 @@
     flex-direction: column;
   }
   .ref-link input:not([type="checkbox"]):not([type="radio"]) {
-    font-size: 16px;
+    font-size: var(--texte-16);
   }
   .ref-link button,
   .ref-share-buttons .button,
@@ -619,20 +586,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .ref-filleul {
-    gap: 12px;
-    padding: 14px 16px;
+    gap: var(--espace-12);
+    padding: var(--espace-14) var(--espace-16);
   }
   .ref-section-head,
   .ref-request,
   .ref-group-head {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--espace-16);
+    padding-right: var(--espace-16);
   }
   .ref-request {
     flex-direction: column;
   }
   .ref-sim-amount {
-    font-size: 36px;
+    font-size: var(--texte-36);
   }
   .ref-sim .price-switch {
     justify-self: stretch;
@@ -642,59 +609,124 @@
     min-width: 0;
   }
   .ref-landing {
-    padding: 32px var(--gutter);
+    padding: var(--espace-32) var(--gutter);
   }
   .ref-landing-intro h1 {
-    font-size: 28px;
+    font-size: var(--texte-28);
   }
   .ref-landing-card {
-    padding: 20px 16px;
+    padding: var(--espace-20) var(--espace-16);
   }
   .ref-form input:not([type="checkbox"]):not([type="radio"]),
   .ref-form textarea {
-    font-size: 16px;
+    font-size: var(--texte-16);
   }
 }
 
-/* Rappel sur l'accueil d'une architecte */
 .ref-teaser {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 20px;
-  padding: 12px 16px;
+  gap: var(--espace-12);
+  margin: 0 0 var(--espace-20);
+  padding: var(--espace-12) var(--espace-16);
   background: var(--brass-bg);
-  border: 1px solid #ebe1d0;
+  border: var(--trait-1) solid var(--couleur-ebe1d0);
   border-radius: var(--radius);
   color: var(--ink);
   text-decoration: none;
 }
 .ref-teaser strong {
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
-.ref-teaser:hover {
-  border-color: var(--brass);
+@media (hover: hover) and (pointer: fine) {
+  .ref-teaser:hover {
+    border-color: var(--brass);
+  }
 }
 
-/* Relier un compte : parrain actuel et résultat sous le formulaire */
 .ref-link-form-body > .ref-link-now,
 .ref-link-form-body > .error,
 .ref-link-form-body > .success {
-  margin: -8px 20px 16px;
+  margin: var(--espace-moins-8) var(--espace-20) var(--espace-16);
 }
-/* Case des conditions d'utilisation à l'inscription (12/12/2026). */
 .ref-form label.signup-terms {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 10px;
-  font-weight: 400;
-  line-height: 1.45;
+  gap: var(--espace-10);
+  font-weight: var(--graisse-400);
+  line-height: var(--interligne-1-45);
 }
 .ref-form label.signup-terms input {
   width: auto;
   min-height: 0;
-  margin-top: 3px;
+  margin-top: var(--espace-3);
   flex: none;
+}
+
+/* ---- Lot D (audit du 15/12/2026) : inscription, le formulaire d'abord.
+   Ordinateur : titre et présentation à gauche, formulaire à droite.
+   Téléphone : titre, formulaire, puis la présentation et la notice. */
+.ref-landing .ref-landing-inner {
+  grid-template-areas:
+    "head card"
+    "intro card";
+  grid-template-rows: auto 1fr;
+  row-gap: var(--espace-16);
+}
+.ref-landing-head {
+  grid-area: head;
+  display: grid;
+  gap: var(--espace-12);
+  padding-top: var(--espace-8);
+}
+.ref-landing-head > h1 {
+  margin: 0;
+  font-size: var(--t-display);
+  overflow-wrap: anywhere;
+}
+.ref-landing-head > .ref-landing-from {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ref-landing .ref-landing-card {
+  grid-area: card;
+}
+.ref-landing .ref-landing-intro {
+  grid-area: intro;
+  align-content: start;
+  padding-top: 0;
+}
+.signup-more {
+  margin: var(--espace-moins-4) 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-meta);
+}
+.signup-more > summary {
+  min-height: var(--taille-24);
+  cursor: pointer;
+  color: var(--mikado);
+}
+.signup-more > ul.signup-outcomes {
+  margin: var(--espace-8) 0 0;
+}
+@media (max-width: 1000px) {
+  .ref-landing .ref-landing-inner {
+    grid-template-areas:
+      "head"
+      "card"
+      "intro";
+    grid-template-rows: none;
+    row-gap: var(--espace-24);
+  }
+}
+@media (max-width: 700px) {
+  /* Le choix FR / NL / EN est en haut à droite : le titre passe dessous. */
+  .ref-landing-head {
+    padding-top: var(--espace-36);
+  }
+  .ref-landing-head > h1 {
+    font-size: var(--t-display-phone);
+  }
 }

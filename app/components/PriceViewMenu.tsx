@@ -1,16 +1,9 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
-import type { PriceView, ProPricing } from "../domain/pro";
+import type { PriceView } from "../domain/pro";
 import { useT } from "../i18n/react";
 
-type AppData =
-  | {
-      pro?: ProPricing | null;
-      view?: PriceView;
-      canQuote?: boolean;
-      presentation?: boolean;
-    }
-  | undefined;
+type AppLoader = typeof import("../routes/app").loader;
 
 /**
  * Prix affichés : HTVA, pro (statut de l'architecte) ou TVAC. Un réglage de
@@ -20,12 +13,44 @@ type AppData =
  * Pas de formulaire : le menu se pose aussi à l'intérieur d'un formulaire
  * (fiche produit), et un formulaire dans un autre n'est pas permis.
  */
-export function PriceViewMenu({ className = "" }: { className?: string }) {
+export function PriceViewMenu({
+  className = "",
+  inQuote = false,
+}: {
+  className?: string;
+  /** Catalogue du devis : les lignes restent en prix public HTVA (constat 17). */
+  inQuote?: boolean;
+}) {
   const { t } = useT();
-  const data = useRouteLoaderData("routes/app") as AppData;
+  const data = useRouteLoaderData<AppLoader>("routes/app");
   const { pathname, search } = useLocation();
   const submit = useSubmit();
   const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const trigger = menu.current;
+    const page = trigger?.closest("main");
+    const panel = trigger?.querySelector(".price-view-list");
+    if (!open || !panel || !page) return;
+    // Seules les commandes sous la liste perdent leur cible tactile.
+    const controls = page.querySelectorAll<HTMLElement>(
+      ".catalogue-filters > :not([inert]), .product-values > :not([inert])",
+    );
+    const cover = () => {
+      const box = panel.getBoundingClientRect();
+      for (const control of controls) {
+        const rect = control.getBoundingClientRect();
+        control.inert = rect.left < box.right && rect.right > box.left &&
+          rect.top < box.bottom && rect.bottom > box.top;
+      }
+    };
+    cover();
+    window.addEventListener("resize", cover);
+    return () => {
+      window.removeEventListener("resize", cover);
+      controls.forEach((element) => { element.inert = false; });
+    };
+  }, [open]);
   if (!data || data.presentation || !data.canQuote) return null;
   const pro = data.pro ?? null;
   const view = data.view ?? "htva";
@@ -48,7 +73,6 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
   ];
   const chosen = choices.find((c) => c.value === current) ?? choices[0];
   const send = (fields: Record<string, string>, action: string) => {
-    // Le choix fait, le menu se referme.
     if (menu.current) menu.current.open = false;
     submit(
       { ...fields, next: pathname + search },
@@ -57,16 +81,17 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
   };
   return (
     <div className={`price-view ${className}`.trim()}>
-      <details ref={menu} className="action-menu price-view-menu">
+      <details
+        ref={menu}
+        className="action-menu price-view-menu"
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
         <summary>
-          <span className="price-view-kicker">{t("Prix affichés")}</span>
-          {/* Les autres libellés, invisibles sous le choix, gardent la
-              largeur du bouton : changer de prix ne fait plus passer
-              l'en-tête sur deux lignes (14/12/2026). */}
+          <span className="price-view-label">{t("Prix affichés")}</span>
           <span className="price-view-current">
             <span>{chosen.label}</span>
             {choices.map((c) => (
-              <span key={c.value} className="price-view-ghost" aria-hidden="true" style={{ visibility: "hidden" }}>
+              <span key={c.value} aria-hidden="true">
                 {c.label}
               </span>
             ))}
@@ -86,6 +111,9 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
           ))}
         </div>
       </details>
+      {inQuote && (
+        <small className="price-view-note" aria-hidden={current === "htva"}>{t("Le devis reste en prix public HTVA.")}</small>
+      )}
     </div>
   );
 }

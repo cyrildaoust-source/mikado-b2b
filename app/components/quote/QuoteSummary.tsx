@@ -7,12 +7,11 @@ import {
 } from "../../domain/quote";
 import { billingMilestones } from "../../domain/billing";
 import { proBilling, publicMerchandise } from "../../domain/pro";
-import { ProPrice } from "../ProPrice";
+import { usePresentation, useProPricing } from "../ProPrice";
 import { ProjectMargin } from "./Margin";
 import { useT } from "../../i18n/react";
 export function QuoteSummary({ state: real }: { state: QuoteState }) {
   const { t, tx } = useT();
-  // Bureau en franchise : montants au client TVAC, sans TVA séparée.
   const s = franchiseView(real);
   const f = fiscalTotals(s),
     breakdown = costBreakdown(s),
@@ -49,15 +48,6 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
         <strong>{s.vatFranchise ? t("Total (TVA non applicable)") : t("Total TVAC")}</strong>
         <strong>{f.complete ? money(f.gross) : t("À vérifier")}</strong>
       </div>
-      {/* Vue privée de l'architecte : jamais reprise dans le PDF. */}
-      <ProPrice
-        always
-        cents={publicMerchandise(real)}
-              compute={(d) => proBilling(real, d).merchandisePro}
-        label={t("Marchandise au prix pro, HTVA :")}
-        className="summary-pro"
-      />
-      <ProjectMargin state={real} />
       {schedule.length > 0 && (
         <div className="payment-summary">
           {schedule.map((stage, index) => (
@@ -73,6 +63,50 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
           <small>{s.vatFranchise ? t("Montants de paiement") : t("Montants de paiement TVAC")}</small>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Constat 17 : prix pro et marge réunis une seule fois, hors des lignes.
+ * Privé : ni dans le PDF ni sur la page du client, rien en mode présentation.
+ */
+export function Financier({ state }: { state: QuoteState }) {
+  const { t } = useT();
+  const pro = useProPricing();
+  const presenting = usePresentation();
+  if (!pro || presenting) return null;
+  const sale = publicMerchandise(state);
+  if (sale === 0) return null;
+  const privateNote = t("Privé : jamais dans le PDF ni chez le client.");
+  return (
+    <div className="financier">
+      <h3 className="financier-title">
+        {t("Financier")}
+        <span className="financier-lock" title={privateNote} role="img" aria-label={privateNote}>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v7h-9z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
+          </svg>
+        </span>
+      </h3>
+      <div className="sumrow">
+        <span>{t("Produits du catalogue, prix public HTVA")}</span>
+        <span>{money(sale)}</span>
+      </div>
+      <div className="sumrow">
+        <span>{t("Votre prix pro HTVA")}</span>
+        <strong>
+          {pro.discount === null
+            ? t("Prix pro à confirmer")
+            : money(proBilling(state, pro.discount).merchandisePro)}
+        </strong>
+      </div>
+      <ProjectMargin state={state} />
     </div>
   );
 }

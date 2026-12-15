@@ -8,7 +8,6 @@ import {
 } from "../app/domain/accounting-csv";
 import { allocateCredit } from "../app/services/referral.server";
 
-// Constat 40 : 1 000 € HTVA, 800 € de crédit, acompte de 40 % plafonné au solde.
 test("solde : avoirs, crédit, puis acompte plafonné au solde exigible", () => {
   const x = invoiceBalance({
     net: 100000,
@@ -27,7 +26,6 @@ test("solde : avoirs, crédit, puis acompte plafonné au solde exigible", () => 
     },
     { referral: 80000, due: 20000, deposit: 20000, capped: true, after: 0 },
   );
-  // Avoir de 300 € sur 1 000 € de marchandise (livraison au prorata) puis 100 € de crédit.
   const y = invoiceBalance({
     net: 105000,
     merchandisePro: 100000,
@@ -36,7 +34,6 @@ test("solde : avoirs, crédit, puis acompte plafonné au solde exigible", () => 
     deposit: null,
   });
   assert.deepEqual([y.creditNotes, y.referral, y.due], [31500, 10000, 63500]);
-  // Le crédit ne dépasse jamais ce qui reste facturé.
   assert.equal(
     invoiceBalance({
       net: 10000,
@@ -49,7 +46,6 @@ test("solde : avoirs, crédit, puis acompte plafonné au solde exigible", () => 
   );
 });
 
-// Constat 39 : 100 € de crédit, deux factures de 500 € : 100 puis 0, pas 100 et 100.
 test("crédit réparti dans l'ordre de la file", () => {
   assert.deepEqual(
     [
@@ -78,12 +74,10 @@ test("crédit réparti dans l'ordre de la file", () => {
   assert.deepEqual([...allocateCredit(-5, [{ id: 1, net: 3000 }])], [[1, 0]]);
 });
 
-// Constat 84 : export comptable lu (Odoo en anglais, ou en français).
 test("export comptable : lecture et écarts", () => {
   assert.equal(parseEuros("1 234,56 €"), 123456);
   assert.equal(parseEuros("1.234,56"), 123456);
   assert.equal(parseEuros("1,234.56"), 123456);
-  // Audit du 12/12/2026 : points de milliers seuls et négatif entre parenthèses.
   assert.equal(parseEuros("1.234"), 123400);
   assert.equal(parseEuros("12.345.678"), 1234567800);
   assert.equal(parseEuros("12.50"), 1250);

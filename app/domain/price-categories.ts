@@ -1,23 +1,14 @@
-// Tissus par catégorie de prix : l'importateur les écrit dans
-// custom.product_features, après « Tissus par catégorie de prix : »
-// (« Revêtements par catégorie de prix : » quand le cuir est proposé).
-// Exemple : « Tissu catégorie 1 : Grain, Hot Madison. Cuir catégorie 2 : Noble Leather. »
-// On en tire un tableau catégorie → tissus pour la fiche, et le reste du texte
-// garde sa place dans les caractéristiques.
-
 export type PriceCategory = { label: string; materials: string[] };
 export type PriceCategories = { title: string; rows: PriceCategory[] };
 
 const HEADING = /(Tissus|Revêtements)\s+par\s+catégorie\s+de\s+prix\s*:\s*/i;
-// « Tissu catégorie 1 : a, b, c. » ; le point final est facultatif en fin de texte.
 const ROW = /\s*([A-ZÀ-Ý][\p{L}-]*(?:\s[\p{L}-]+)?\s+catégorie\s+[\p{L}\d]+)\s*:\s*([^.:]+?)\s*(?:\.|$)/uy;
 
 /** Sépare le tableau des catégories du reste du texte. Sans titre reconnu ou
  * sans ligne lisible, le texte reste tel quel et `categories` vaut null. */
-export function splitPriceCategories(text: string): {
-  categories: PriceCategories | null;
-  rest: string;
-} {
+export type SplitCategories = { categories: PriceCategories | null; rest: string };
+
+export function splitPriceCategories(text: string): SplitCategories {
   const head = HEADING.exec(text);
   if (!head) return { categories: null, rest: text };
   const rows: PriceCategory[] = [];
@@ -41,8 +32,6 @@ export function splitPriceCategories(text: string): {
 const fold = (s: string) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-/** Ligne qui correspond à la finition choisie : « Tissu catégorie 3 » par son
- * libellé, « Moss 0014 » par le tissu dont le nom ouvre la finition. */
 export function categoryOf(
   categories: PriceCategories,
   finish: string,

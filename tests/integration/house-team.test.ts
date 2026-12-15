@@ -8,20 +8,16 @@ import { saveFirm } from "../../app/services/firm.server";
 import { createShare } from "../../app/services/share.server";
 import { setMailTransport } from "../../app/services/mail.server";
 import { acceptProposal, signDecision, signPreview } from "../../app/services/decision.server";
-import { houseTeam } from "../../app/services/auth.server";
+import { houseTeam, type SessionUser } from "../../app/services/auth.server";
 import { ownerScope, type Context } from "../../app/services/context.server";
 import { openQuotes } from "../../app/services/catalog-quote.server";
 
-// Comptes boutique (Cyril, 06/12/2026) : l'équipe Mikado Deco voit et
-// contresigne les devis de tous les comptes boutique ; un architecte ne voit
-// toujours que les siens. Données fictives.
 const shop = `house-${Date.now()}.local`;
 
 const line = (id: string, price: number) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price });
 function state(title: string): QuoteState {
   const s = emptyQuote();
-  // Conditions essentielles fixées : l'offre peut être acceptée ferme (constat 29).
   return { ...s, project: title, client: "Client Fictif", payment: "full", terms: "Comptant à la commande",
     delivery: "Livraison sous 6 semaines",
     shipping: { ...s.shipping, address1: "Rue Haute 1", city: "Bruxelles", zip: "1000" }, groups: [
@@ -37,10 +33,11 @@ async function account(house: boolean, name: string) {
   return u;
 }
 
-const ctx = (u: { id: number; name: string; email: string }, team?: number[]): Context => ({
-  shop, admin: null, demo: false, actor: `user:${u.id}`,
-  user: { id: u.id, email: u.email, name: u.name, role: "architect", ...(team ? { team } : {}) },
-});
+const ctx = (u: { id: number; name: string; email: string }, team?: number[]): Context => {
+  const user: SessionUser = { id: u.id, email: u.email, name: u.name, role: "architect" };
+  if (team) user.team = team;
+  return { shop, admin: null, demo: false, actor: `user:${u.id}`, user };
+};
 
 test("comptes boutique : devis communs à l'équipe, l'architecte reste chez lui", async () => {
   const a = await account(true, "Boutique A");
@@ -60,7 +57,6 @@ test("comptes boutique : devis communs à l'équipe, l'architecte reste chez lui
   assert.ok(seenB.includes(qa.id) && !seenB.includes(qx.id));
   assert.ok((await openQuotes(shop, scopeB)).some((q) => q.id === qa.id));
 
-  // L'architecte externe ne voit ni les devis de l'équipe ni ne gagne d'équipe.
   const scopeX = ownerScope(ctx(archi));
   assert.equal(scopeX, archi.id);
   await assert.rejects(() => assertQuoteAccess(shop, qa.id, scopeX));

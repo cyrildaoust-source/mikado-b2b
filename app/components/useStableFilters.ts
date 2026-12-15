@@ -1,0 +1,86 @@
+import { useEffect, useRef } from "react";
+import { useNavigation, useSubmit } from "react-router";
+
+/** preventScrollReset ne peut pas conserver la position si les résultats
+ * deviennent plus courts que la partie de la page déjà parcourue. */
+export function useStableFilters(shelf = "") {
+  const page = useRef<HTMLElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const pending = useRef<Promise<void>>();
+  const height = useRef(0);
+  const submit = useSubmit();
+  const destination = useNavigation().location;
+
+  // Un clic vers la fiche ou un autre rayon pendant la frappe doit
+  // l'emporter sur la recherche encore en attente.
+  useEffect(() => {
+    if (destination) clearTimeout(timer.current);
+  }, [destination]);
+
+  function reserve() {
+    const main = page.current;
+    if (!main) return;
+    // Le clavier virtuel peut réduire la fenêtre pendant la recherche.
+    const keep = Math.ceil(Math.max(height.current, window.innerHeight) - main.getBoundingClientRect().top);
+    if (window.scrollY <= 0) {
+      main.style.removeProperty("min-height");
+      return;
+    }
+    main.style.minHeight = `${keep}px`;
+  }
+
+  useEffect(() => {
+    const main = page.current;
+    // React peut différer le rendu de la prochaine route. Annuler la
+    // recherche dès le clic, avant le démarrage de cette transition.
+    const followLink = (event: MouseEvent) => {
+      if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const link = event.target instanceof Element && event.target.closest("a[href]");
+      if (link && !link.matches('[target="_blank"], [download]')) clearTimeout(timer.current);
+    };
+    let width = window.innerWidth;
+    height.current = window.innerHeight;
+    function resize() {
+      if (width !== window.innerWidth) {
+        width = window.innerWidth;
+        height.current = window.innerHeight;
+        main?.style.removeProperty("min-height");
+      } else {
+        height.current = Math.max(height.current, window.innerHeight);
+        if (main?.style.minHeight) reserve();
+      }
+    }
+    function scroll() {
+      // Suivre la position pendant la requête, puis libérer la réserve
+      // en haut de page. Le défilement seul ne doit pas créer de hauteur.
+      if (pending.current || (window.scrollY <= 0 && main?.style.minHeight)) reserve();
+    }
+    document.addEventListener("click", followLink, true);
+    window.addEventListener("resize", resize);
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => {
+      pending.current = undefined;
+      clearTimeout(timer.current);
+      main?.style.removeProperty("min-height");
+      document.removeEventListener("click", followLink, true);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", scroll);
+    };
+  }, [shelf]);
+
+  function apply(form: HTMLFormElement | null, delay = 0) {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      if (!form?.isConnected) return;
+      reserve();
+      const request = submit(form, { replace: true, preventScrollReset: true });
+      pending.current = request;
+      try {
+        await request;
+      } finally {
+        if (pending.current === request) pending.current = undefined;
+      }
+    }, delay);
+  }
+  return { page, apply };
+}

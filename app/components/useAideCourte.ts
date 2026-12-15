@@ -18,6 +18,7 @@ export function choisirAide(
 export function useAideCourte(
   ref: RefObject<HTMLInputElement | null>,
   textes: string[],
+  champ = "",
 ) {
   const cle = textes.join("\u0000");
   useEffect(() => {
@@ -25,7 +26,9 @@ export function useAideCourte(
     if (!input || textes.length < 2) return;
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx) return;
+    let active = true;
     const choisir = () => {
+      if (!active) return;
       const cs = getComputedStyle(input);
       ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const place =
@@ -38,9 +41,10 @@ export function useAideCourte(
     // La police d'interface peut arriver après le premier calcul.
     document.fonts?.ready.then(choisir).catch(() => {});
     return () => {
+      active = false;
       ro.disconnect();
       input.placeholder = textes[0];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cle]);
+  }, [ref, cle, champ]);
 }

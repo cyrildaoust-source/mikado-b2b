@@ -3,9 +3,6 @@ import { canCreateQuotes, context } from "../services/context.server";
 import { listStock, vendorProposals } from "../services/sample-stock.server";
 import { norm, parseKind, stockCsv, stockKey } from "../domain/sample-stock";
 
-// Liste à remplir d'une marque, en CSV pour Excel (11/12/2026) : toutes les
-// couleurs ou finitions du catalogue, « oui » devant celles qui sont en main.
-
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user || c.user.role !== "admin" || canCreateQuotes(c)) throw redirect("/app");

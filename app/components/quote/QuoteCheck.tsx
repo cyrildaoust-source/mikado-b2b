@@ -1,5 +1,6 @@
 import { screenIntl } from "../../i18n/core";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { z } from "zod";
 import { money, signedMoney, totals, type QuoteState } from "../../domain/quote";
 import {
   applyCheck,
@@ -14,21 +15,21 @@ import { safeImage } from "../LegacyQuoteDocument";
 import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
-/**
- * Vérification du devis (Cyril, 10/12/2026, d'après l'audit d'OSC Pro) : ce
- * qui a changé au catalogue depuis que les articles sont entrés dans le devis.
- * Les prix sont relus à l'ouverture du devis ; le bandeau ne paraît que s'il y
- * a quelque chose à décider. La fenêtre montre les articles à jour, les prix
- * modifiés, les articles qui ne sont plus au catalogue et l'effet sur le total
- * HTVA ; le vendeur choisit pour chaque ligne, puis applique en un geste.
- */
 type Payload = { snapshot?: Snapshot; checkedAt?: string; error?: string };
+const payloadSchema = z.object({
+  snapshot: z
+    .record(
+      z.string(),
+      z.object({ sourcePrice: z.number(), sourceIncludesTax: z.boolean(), sourceVatRate: z.number().nullable() }).nullable(),
+    )
+    .optional(),
+  checkedAt: z.string().optional(),
+  error: z.string().optional(),
+}) satisfies z.ZodType<Payload>;
 
 export function useQuoteCheck(quoteId: number, state: QuoteState, enabled: boolean) {
-  // Une lecture simple, hors des chargements de la page : un enregistrement
-  // du devis ne relit pas le catalogue. Lecture à l'ouverture, puis sur
-  // « Relire le catalogue » ou « Vérifier le devis ».
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(false);
   const [tick, setTick] = useState(0);
@@ -38,7 +39,8 @@ export function useQuoteCheck(quoteId: number, state: QuoteState, enabled: boole
     setLoading(true);
     fetch(`/app/quotes/${quoteId}/verification`, { signal: ctrl.signal })
       .then(async (r) => {
-        const d = (await r.json().catch(() => ({}))) as Payload;
+        const parsed = payloadSchema.safeParse(await r.json().catch(() => ({})));
+        const d: Payload = parsed.success ? parsed.data : {};
         setData(r.ok ? d : { error: d.error || "La vérification n’a pas pu se faire. Réessayez." });
       })
       .catch(() => {
@@ -76,7 +78,6 @@ export function useQuoteCheck(quoteId: number, state: QuoteState, enabled: boole
 }
 export type QuoteCheckState = ReturnType<typeof useQuoteCheck>;
 
-/** Bandeau au-dessus du devis : seulement quand un prix ou un article a changé. */
 export function QuoteCheckBanner({
   check,
   onOpen,
@@ -126,12 +127,9 @@ export function QuoteCheckDialog({
 }: {
   state: QuoteState;
   checker: QuoteCheckState;
-  /** Devis en lecture seule : la fenêtre montre, sans rien appliquer. */
   locked: boolean;
-  /** Une version figée existe : appliquer prépare la suivante. */
   frozen: boolean;
   onApply: (next: QuoteState, summary: string) => void;
-  /** Remplacer un article retiré : le catalogue s'ouvre en mode alternative. */
   onReplace?: (item: CheckItem) => void;
   onClose: () => void;
 }) {
@@ -143,7 +141,6 @@ export function QuoteCheckDialog({
   const changed = check?.items.filter((i) => i.status === "price") ?? [];
   const gone = check?.items.filter((i) => i.status === "gone") ?? [];
   const ok = check?.items.filter((i) => i.status === "ok") ?? [];
-  // Total après les choix du vendeur (remise qui garde le prix, retrait).
   const after = useMemo(
     () =>
       snapshot && check
@@ -171,7 +168,7 @@ export function QuoteCheckDialog({
       <div className="quote-check">
         {error && (
           <p role="alert" className="error">
-            {error}
+            {t(error)}
           </p>
         )}
         {!check && !error && (
@@ -242,7 +239,7 @@ export function QuoteCheckDialog({
               <section className="quote-check-group" aria-label={t("Plus au catalogue")}>
                 <h3>{t("Plus au catalogue")}</h3>
                 <p className="muted">
-                  {t("Retiré du catalogue. Retirez-le du devis pour préparer le PDF.")}
+                  {t("Retiré du catalogue. Retirez-le du devis pour figer la version.")}
                 </p>
                 <ul>
                   {gone.map((i) => (
@@ -315,7 +312,7 @@ export function QuoteCheckDialog({
             </button>
           ) : (
             <button type="button" className="primary" onClick={onClose}>
-              {t("Fermer")}
+              {t(LIBELLES.fermer)}
             </button>
           )}
         </footer>

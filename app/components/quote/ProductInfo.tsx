@@ -7,6 +7,9 @@ import type { SpecGroup } from "../../domain/specs";
 import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
+import { BrandLink } from "../catalog/BrandLink";
+import { Link } from "react-router";
+import { categoryHref } from "../../domain/relations";
 
 type Info = {
   numericId: string;
@@ -14,6 +17,7 @@ type Info = {
   title: string;
   vendor: string;
   family: string;
+  category?: string;
   image: string;
   finish: string;
   sku: string;
@@ -22,12 +26,6 @@ type Info = {
   adminUrl: string;
 };
 
-/**
- * Fiche résumée d'un produit du devis (Cyril, 05/12/2026) : un clic sur le
- * produit ouvre sa photo, sa marque, sa finition, son prix et ses
- * caractéristiques, avec un lien vers la fiche complète. Remplace
- * « Détails du produit », qui ne montrait que la description.
- */
 export function ProductInfo({
   line,
   admin,
@@ -36,17 +34,11 @@ export function ProductInfo({
   action,
   lead,
 }: {
-  /** Délai habituel de la marque : montré ici, pas dans la liste du volet. */
   lead?: string | null;
-  /** Une ligne du devis, ou une carte du catalogue réduite à ces champs. */
   line: Pick<Line, "variantId" | "sku" | "image" | "name" | "detail"> & Partial<Line>;
-  /** Compte Mikado Deco : lien vers Shopify, il n'a pas le catalogue pro. */
   admin: boolean;
   onClose: () => void;
-  /** Prix déjà mis en forme (carte du catalogue) ; sinon celui de la ligne. */
   price?: ReactNode;
-  /** Action principale de la fenêtre (« Ajouter au devis ») : le lien vers
-   *  la fiche complète passe alors en lien discret. */
   action?: ReactNode;
 }) {
   const { t } = useT();
@@ -97,13 +89,17 @@ export function ProductInfo({
           )}
         </div>
         <div className="product-summary-body">
-          {info?.vendor && <p className="product-summary-vendor">{info.vendor}</p>}
+          {info?.vendor && (
+            <p className="product-summary-vendor">
+              <BrandLink vendor={info.vendor} />
+            </p>
+          )}
           {/* Le titre de la fenêtre porte déjà le nom : on ne le répète que
               s'il diffère (ligne renommée, finition dans le nom). */}
           {line.name !== (info?.title || line.name) && (
             <p className="product-summary-name">{line.name}</p>
           )}
-          <dl className="product-summary-facts">
+          <dl>
             {info?.finish && (
               <div>
                 <dt>{t("Finition")}</dt>
@@ -119,12 +115,18 @@ export function ProductInfo({
             {info?.family && (
               <div>
                 <dt>{t("Famille")}</dt>
-                <dd>{info.family}</dd>
+                <dd>
+                  {info.vendor && info.category ? (
+                    <Link to={categoryHref(info.vendor, info.category)}>{info.family}</Link>
+                  ) : (
+                    info.family
+                  )}
+                </dd>
               </div>
             )}
             <div>
               <dt>{price ? t("Prix") : t("Prix public HTVA")}</dt>
-              <dd>{price ?? money(publicUnitPrice(line as Line))}</dd>
+              <dd>{price ?? money(publicUnitPrice(/* SAFETY: la ligne affichée a les champs de prix de Line (catalogue ou devis). */ line as Line))}</dd>
             </div>
             {lead && (
               <div>

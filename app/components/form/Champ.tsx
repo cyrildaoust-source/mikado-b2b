@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useT } from "../../i18n/react";
 import { asLang, translate } from "../../i18n/core";
 import { phoneValid } from "../../domain/form-messages";
@@ -23,6 +24,11 @@ import {
  * Le libellé et l'aide sont hors du <label> : le lecteur d'écran annonce le
  * nom du champ, puis l'aide et l'erreur comme description.
  */
+/** Props que Champ lit et pose sur le contrôle qu'il entoure. */
+export type ControleProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
+
+const texte = z.string();
+
 export function Champ({
   label,
   requis = false,
@@ -38,16 +44,15 @@ export function Champ({
   aide?: ReactNode;
   erreur?: string;
   className?: string;
-  children: ReactElement<Record<string, unknown>>;
+  children: ReactElement<ControleProps>;
 }) {
   const auto = useId();
-  // Libellé, aide et erreur en français dans le code : traduits ici, pour
-  // tous les formulaires (13/12/2026).
   const { t } = useT();
-  const tr = (v: ReactNode) => (typeof v === "string" ? t(v) : v);
-  const id =
-    (children.props.id as string | undefined) ??
-    `champ${auto.replace(/:/g, "")}`;
+  const tr = (v: ReactNode) => {
+    const text = texte.safeParse(v);
+    return text.success ? t(text.data) : v;
+  };
+  const id = children.props.id ?? `champ${auto.replace(/:/g, "")}`;
   const aideId = `${id}-aide`;
   const erreurId = `${id}-erreur`;
   const decrit = [erreur ? erreurId : "", aide ? aideId : ""]
@@ -60,8 +65,10 @@ export function Champ({
     >
       <label htmlFor={id} className="champ-nom">
         {tr(label)}
-        {requis && <span className="field-required">{t("obligatoire")}</span>}
-        {facultatif && <span className="field-optional">{t("facultatif")}</span>}
+        {/* L'espace sépare les mots dans le nom lu par un lecteur d'écran
+            (« Prénom obligatoire », pas « Prénomobligatoire »). */}
+        {requis && <> <span className="field-required">{t("obligatoire")}</span></>}
+        {facultatif && <> <span className="field-optional">{t("facultatif")}</span></>}
       </label>
       {cloneElement(children, {
         id,
@@ -82,22 +89,15 @@ export function Champ({
   );
 }
 
-/** Erreur d'un champ, posée près de lui ; `champ` vaut le name du contrôle. */
 export type ErreurChamp = { error: string; field?: string };
 
 type Controle = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-const estControle = (e: unknown): e is Controle =>
+const estControle = (e: EventTarget): e is Controle =>
   e instanceof HTMLInputElement ||
   e instanceof HTMLSelectElement ||
   e instanceof HTMLTextAreaElement;
 
-/**
- * Message d'un contrôle refusé, en mots qui disent quoi faire. Les messages
- * viennent du champ : `data-requis` (champ vide), `data-format` (format ou
- * longueur), `data-chiffres` (nombre minimal de chiffres), `data-telephone`
- * (numéro joignable, voir phoneValid).
- */
 export function messageDe(e: Controle): string {
   const m = messageFr(e);
   return m ? translate(asLang(e.ownerDocument?.documentElement?.lang), m) : m;
@@ -129,7 +129,7 @@ function messageFr(e: Controle): string {
 }
 
 /** Tous les champs refusés d'un formulaire, dans l'ordre de la page. */
-export function erreursDe(form: HTMLFormElement): Record<string, string> {
+export function erreursDe(form: HTMLFormElement) {
   const out: Record<string, string> = {};
   for (const e of Array.from(form.elements)) {
     if (!estControle(e) || out[e.name]) continue;
@@ -146,20 +146,9 @@ function premierChamp(form: HTMLFormElement, erreurs: Record<string, string>) {
   );
 }
 
-/**
- * Vérification au fil de la saisie, sans les bulles du navigateur :
- *  - à l'envoi, chaque champ refusé reçoit son message et le premier prend
- *    le focus ; rien ne part, rien n'est effacé ;
- *  - en quittant un champ rempli, son format est vérifié tout de suite ;
- *  - une erreur disparaît dès que le champ est corrigé.
- * Une erreur rendue par le serveur pour un champ (`serveur`) s'affiche au
- * même endroit et prend le focus.
- */
 export function useVerification(serveur?: ErreurChamp | null) {
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement | null>(null);
-  // Dépend des valeurs, pas de l'objet : un appelant qui écrit
-  // useVerification({ error, field }) en crée un nouveau à chaque rendu.
   const champServeur = serveur?.field;
   const erreurServeur = serveur?.error;
   useEffect(() => {
@@ -187,7 +176,6 @@ export function useVerification(serveur?: ErreurChamp | null) {
     form.current = target.form;
     setErreurs((cur) => {
       const deja = target.name in cur;
-      // En quittant un champ vide, rien : on ne gronde pas avant l'envoi.
       if (!deja && !(quitte && target.value.trim())) return cur;
       if (!deja && target.type === "checkbox") return cur;
       const m = messageDe(target);
@@ -199,8 +187,14 @@ export function useVerification(serveur?: ErreurChamp | null) {
     });
   }, []);
 
+  const setForm = useCallback((el: HTMLFormElement | null) => {
+    form.current = el;
+  }, []);
+
   return {
     erreurs,
+    /** Pour un formulaire qui garde aussi sa propre référence. */
+    setForm,
     /** Efface l'erreur d'un champ (contrôle piloté par l'état, par exemple). */
     effacer: (name: string) =>
       setErreurs((cur) => {

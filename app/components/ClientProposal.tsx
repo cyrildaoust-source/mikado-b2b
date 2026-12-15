@@ -1,7 +1,8 @@
 import { clientLeadText, type DeliveryEstimate } from "../domain/lead-time";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Form, useLocation, useNavigation } from "react-router";
 import {
+  chosen as chosenItem,
   fiscalTotals,
   FRANCHISE_NOTICE,
   franchiseView,
@@ -30,13 +31,11 @@ import { splitName } from "../domain/person";
 import { Champ, useVerification } from "./form/Champ";
 import { OrderAddressFields } from "./quote/OrderAddressFields";
 import { useT } from "../i18n/react";
+import type { Vars } from "../i18n/core";
+import { LIBELLES } from "../i18n/libelles";
 import { SignCard } from "./SignCard";
+import { jeton } from "../design/jetons";
 
-/**
- * Prix d'une ligne pour le client : TVAC pour un particulier (pas de numéro de
- * TVA), HTVA pour une entreprise, sans mention pour un bureau en franchise
- * (audit architecte du 12/12/2026).
- */
 type PriceMode = "htva" | "tvac" | "franchise";
 const PriceModeContext = createContext<PriceMode>("htva");
 function Price({ l }: { l: Line }) {
@@ -61,7 +60,6 @@ function Price({ l }: { l: Line }) {
   );
 }
 
-/** Lot : le nombre de produits, puis chacun avec sa quantité. */
 function LotParts({ l }: { l: Line }) {
   const { t } = useT();
   if (!l.parts?.length) return null;
@@ -83,11 +81,6 @@ function LotParts({ l }: { l: Line }) {
   );
 }
 
-/**
- * Nom d'un produit lisible (test complet du 14/12/2026) : le catalogue écrit
- * « Produit - finition - piètement » ; le client lit le produit, puis ses
- * finitions en petit dessous.
- */
 export function nameParts(name: string) {
   const [title, ...rest] = name.split(" - ");
   return { title: title.trim(), finish: rest.map((r) => r.trim()).filter(Boolean).join(" · ") };
@@ -102,10 +95,6 @@ function ProductName({ name }: { name: string }) {
   );
 }
 
-/**
- * Description d'un produit : les premières phrases, puis « Lire la suite »
- * (la fiche complète du catalogue était recopiée d'un bloc, 14/12/2026).
- */
 const DETAIL_SHORT = 180;
 export function shortDetail(text: string) {
   const t = text.trim().replace(/\s+/g, " ");
@@ -130,6 +119,31 @@ function Detail({ text }: { text: string }) {
         )}
       </p>
     </details>
+  );
+}
+
+/** Précision repliée sous une valeur, lisible au doigt (constat 15). */
+function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="cp-more-info">
+      <summary>{label}</summary>
+      <p>{children}</p>
+    </details>
+  );
+}
+
+/** Première phrase, puis les suivantes ; `rest` vide si une seule phrase. */
+export function splitFirstSentence(text: string) {
+  const [first, ...rest] = text.trim().split(/(?<=[.!?])\s+/);
+  return { first: first ?? "", rest: rest.join(" ") };
+}
+function FirstSentence({ text, more }: { text: string; more: string }) {
+  const { first, rest } = splitFirstSentence(text);
+  return (
+    <>
+      {first}
+      {rest && <More label={more}>{rest}</More>}
+    </>
   );
 }
 
@@ -160,7 +174,6 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
 
 type Zoom = { src: string; name: string };
 
-/** Photo en grand, par-dessus la page ; Échap, la croix ou un clic à côté ferme. */
 function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { t } = useT();
@@ -187,9 +200,69 @@ function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }
         </figure>
       )}
       <button type="button" className="cp-zoom-close" onClick={onClose}>
-        {t("Fermer")}
+        {t(LIBELLES.fermer)}
       </button>
     </dialog>
+  );
+}
+
+/** Virement de l'acompte : montant, compte, communication structurée (constat 3). */
+type PayTransfer = {
+  name: string;
+  iban: string;
+  bic: string;
+  amount: number;
+  label: string;
+  reference: string;
+  qr: string | null;
+};
+
+function PayBlock({ transfer, confirmed }: { transfer: PayTransfer; confirmed: boolean }) {
+  const { t, money } = useT();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(transfer.reference);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {}
+  };
+  const amount = { amount: money(transfer.amount), label: transfer.label.toLowerCase() };
+  return (
+    <div className={`sign-pay${transfer.qr ? "" : " is-plain"}`}>
+      {transfer.qr && (
+        <div className="sign-pay-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: transfer.qr }} />
+      )}
+      <div>
+        <p className="sign-pay-title">
+          {confirmed
+            ? t("Virez {amount} ({label}) pour lancer la commande.", amount)
+            : t("{amount} ({label}) à virer dès que la commande est confirmée.", amount)}
+        </p>
+        <dl className="sign-pay-rows">
+          <dt>{t("Bénéficiaire")}</dt>
+          <dd>{transfer.name}</dd>
+          <dt>{t("IBAN")}</dt>
+          <dd>{transfer.iban}</dd>
+          {transfer.bic && (
+            <>
+              <dt>{t("BIC")}</dt>
+              <dd>{transfer.bic}</dd>
+            </>
+          )}
+          <dt>{t("Communication")}</dt>
+          <dd className="sign-pay-ref">
+            <span>{transfer.reference}</span>
+            <button type="button" className="button sign-pay-copy" onClick={copy}>
+              {copied ? t("Copiée") : t("Copier")}
+            </button>
+          </dd>
+        </dl>
+        {transfer.qr && (
+          <p className="sign-pay-note">{t("Scannez le QR code avec votre application bancaire.")}</p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -209,6 +282,7 @@ export function ClientProposal({
   termsHref = null,
   decision = null,
   error,
+  errorVars,
   feedback = null,
   feedbackError,
   missing = [],
@@ -219,40 +293,26 @@ export function ClientProposal({
   transfer = null,
   estimate = null,
 }: {
-  /** Livraison estimée, calculée par le serveur sur les produits retenus. */
   estimate?: DeliveryEstimate | null;
-  /** Constat 23 : adresse masquée où part le lien de confirmation ; null si la proposition n'en a pas. */
   confirmTo?: string | null;
-  /** Lien de confirmation envoyé : l'accord attend le clic du client. */
   pending?: { sentTo: string; expiresAt: string } | null;
-  /** Commande confirmée : virement de l'acompte au bureau (14/12/2026). */
-  transfer?: {
-    name: string;
-    iban: string;
-    bic: string;
-    amount: number;
-    label: string;
-    reference: string;
-    qr: string;
-  } | null;
+  /** Virement de l'acompte au bureau, dès l'accord ; QR une fois la commande confirmée. */
+  transfer?: PayTransfer | null;
   /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
   missing?: string[];
-  /** Adresse de livraison absente du devis : demandée avec l'accord (13/12/2026). */
   needsAddress?: boolean;
-  /** Champ de l'accord refusé par le serveur : l'erreur s'affiche sous lui. */
   errorField?: string;
-  /** Dernier envoi de choix et remarques sans acceptation. */
   feedback?: { name: string; at: string } | null;
   feedbackError?: string;
-  /** Décision déjà enregistrée : la page passe en lecture seule. */
   decision?: {
     name: string;
     acceptedAt: string;
-    /** Contresignature du vendeur (constat 35). */
     confirmedAt?: string | null;
     choices: Choices;
   } | null;
   error?: string;
+  /** Variables du refus (montant, condition qui manque). */
+  errorVars?: Vars;
   state: QuoteState;
   seller: Seller | null;
   number: string;
@@ -260,76 +320,52 @@ export function ClientProposal({
   issuedAt: string | null;
   expiresAt: string;
   pdfHref: string;
-  /** CGV en PDF du bureau, servies par le lien. */
   termsHref?: string | null;
 }) {
   const { t, tx, money, stamp, longDate, list } = useT();
+  const refusal = error ? t(error, errorVars) : "";
   const [picked, setChoices] = useState<Choices>(() => initialChoices(state));
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
   const principleOnly = !locked && missing.length > 0;
   const acceptCheck = useVerification(
-    error && errorField ? { error, field: errorField } : null,
+    refusal && errorField ? { error: refusal, field: errorField } : null,
   );
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
-  // Quel envoi est en cours : remarques ou acceptation. Les deux boutons sont
-  // bloqués pendant l'envoi ; en cas d'échec, la saisie reste en place.
   const sending =
     navigation.state === "submitting"
       ? String(navigation.formData?.get("intent") ?? "")
       : "";
-  // Le bouton reste grisé tant que les deux cases ne sont pas cochées.
   const [terms, setTerms] = useState(false);
-  // Proposition signée : le détail reste replié sous la carte (14/12/2026).
   const [showSigned, setShowSigned] = useState(false);
   const [firm, setFirm] = useState(false);
   const [zoom, setZoom] = useState<Zoom | null>(null);
-  // « Pas encore prêt à valider ? » : replié, sauf après un envoi ou une erreur.
   const [feedbackOpen, setFeedbackOpen] = useState(Boolean(feedbackError));
   useEffect(() => {
     if (feedbackError) setFeedbackOpen(true);
   }, [feedbackError]);
-  // Sur grand écran, le récapitulatif est une colonne ouverte à droite.
   const summary = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    if (window.matchMedia("(min-width: 1024px)").matches && summary.current)
+    if (window.matchMedia(`(min-width: ${jeton("--rupture-1024")})`).matches && summary.current)
       summary.current.open = true;
   }, []);
-  // Après l'acceptation, la confirmation est en haut de page : on y remonte,
-  // sinon le client reste devant un formulaire disparu, sans retour visible.
   const banner = useRef<HTMLParagraphElement>(null);
-  // Code à 6 chiffres (Cyril, 14/12/2026) : dès qu'il est parti, le champ du
-  // code prend la main ; « Modifier mes informations » rouvre le formulaire.
   const codeInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const codeCheck = useVerification(
-    error && errorField === "code" ? { error, field: "code" } : null,
+    refusal && errorField === "code" ? { error: refusal, field: "code" } : null,
   );
   useEffect(() => {
     if (!pending) return;
     setEditing(false);
     codeInput.current?.focus();
   }, [pending]);
-  // Recherche d'adresse servie derrière ce lien (/d/<jeton>/adresses).
   const location = useLocation();
   const addressEndpoint = `${location.pathname.replace(/\/$/, "")}/adresses`;
-  // Accord tout juste confirmé (page de confirmation) : la coche se dessine.
-  // Une visite plus tard la montre déjà tracée.
-  const [freshAccord, setFreshAccord] = useState(false);
-  useEffect(() => {
-    try {
-      const key = `mikado-accord:${window.location.pathname}`;
-      if (!sessionStorage.getItem(key)) return;
-      sessionStorage.removeItem(key);
-      setFreshAccord(true);
-    } catch {}
-  }, []);
   const wasLocked = useRef(locked);
   useEffect(() => {
     if (locked && !wasLocked.current) {
-      // Signé à l'instant sur cette page (code à 6 chiffres) : la signature se dessine.
-      setFreshAccord(true);
       window.scrollTo({ top: 0 });
       banner.current?.focus({ preventScroll: true });
     }
@@ -344,13 +380,7 @@ export function ClientProposal({
   const changed =
     !locked && JSON.stringify(choices) !== JSON.stringify(initialChoices(state));
   const from = seller?.name || "Mikado Deco";
-  // Audit architecte du 12/12/2026 : après l'accord, le client sait combien
-  // verser et où, sans attendre un autre message.
   const firstPayment = decision ? paymentSchedule(s, f.gross)[0] ?? null : null;
-  const iban =
-    seller?.legal
-      ?.map((l) => l.match(/^IBAN ([A-Z0-9 ]+?)(?: · BIC .*)?$/)?.[1])
-      .find(Boolean) ?? null;
   const lines = sellerLines(seller);
   const logo = safeLogo(seller?.logo);
   const fixed = services(s).filter((e) => e.selected);
@@ -367,74 +397,34 @@ export function ClientProposal({
   return (
     <PriceModeContext.Provider value={priceMode}>
     <div className={`cp${decision && !showSigned ? " is-signed" : ""}`}>
-      {/* Grand écran : la proposition et son récapitulatif côte à côte ; la
-          fin de page (remarque, acceptation) prend toute la largeur (Cyril,
-          05/12/2026). */}
       <div className="cp-top">
       <div className="cp-main">
         {decision && (
           <div className="cp-accepted" role="status" tabIndex={-1} ref={banner}>
-            {/* Carte de signature, signée (Cyril, 14/12/2026) : le nom se
-                dessine sur l'aperçu à la première visite après la signature. */}
             <SignCard
               title={s.project}
-              subtitle={`${from} · ${number} · ${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}`}
-              from={from}
-              signer={decision.name}
-              clientSigned
+              subtitle={`${number} · ${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}`}
               sellerSigned={Boolean(decision.confirmedAt)}
-              fresh={freshAccord}
             >
-              {/* Après la signature, l'essentiel seulement (Cyril, 14/12/2026) :
-                  la prochaine étape, le reçu, et le détail sur demande. */}
               {transfer ? (
-                <div className="sign-pay">
-                  <div className="sign-pay-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: transfer.qr }} />
-                  <div>
-                    <p className="sign-pay-title">
-                      {t("Virez {amount} ({label}) pour lancer la commande.", {
-                        amount: money(transfer.amount),
-                        label: transfer.label.toLowerCase(),
-                      })}
-                    </p>
-                    <dl className="sign-pay-rows">
-                      <dt>{t("Bénéficiaire")}</dt>
-                      <dd>{transfer.name}</dd>
-                      <dt>{t("IBAN")}</dt>
-                      <dd>{transfer.iban}</dd>
-                      {transfer.bic && (
-                        <>
-                          <dt>{t("BIC")}</dt>
-                          <dd>{transfer.bic}</dd>
-                        </>
-                      )}
-                      <dt>{t("Communication")}</dt>
-                      <dd>{transfer.reference}</dd>
-                    </dl>
-                    <p className="sign-pay-note">{t("Scannez le QR code avec votre application bancaire.")}</p>
-                  </div>
-                </div>
+                <PayBlock transfer={transfer} confirmed={Boolean(decision.confirmedAt)} />
               ) : firstPayment && (
                 <p className="sign-next">
                   {t("Prochaine étape : {step}, {amount}.", {
                     step: firstPayment.label.toLowerCase(),
                     amount: money(firstPayment.amount) + (s.vatFranchise ? "" : ` ${t("TVAC")}`),
                   })}{" "}
-                  {iban
-                    ? decision.confirmedAt
-                      ? t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès maintenant.", { iban, from, number })
-                      : t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès que la commande est confirmée.", { iban, from, number })
-                    : decision.confirmedAt
-                      ? t("{from} vous indique où le verser.", { from })
-                      : t("{from} vous indique où le verser en confirmant la commande.", { from })}
+                  {decision.confirmedAt
+                    ? t("Votre architecte vous indique où le verser.")
+                    : t("Votre architecte vous indique où le verser en confirmant la commande.")}
                 </p>
               )}
               <p className="sign-links">
                 <a className="button sign-receipt" href={pdfHref} download>
-                  {t("Télécharger votre exemplaire signé (PDF)")}
+                  {t("Exemplaire signé (PDF)")}
                 </a>
                 <button type="button" className="text-button" onClick={() => setShowSigned((v) => !v)}>
-                  {showSigned ? t("Masquer le détail") : t("Voir le détail de la proposition")}
+                  {showSigned ? t("Masquer le détail") : t("Voir le détail")}
                 </button>
               </p>
             </SignCard>
@@ -446,26 +436,19 @@ export function ClientProposal({
           <h1>{s.project}</h1>
           <p className="cp-meta">
             {who && <>{t("Proposition pour {who}", { who })} · </>}
-            {number} · {t("révision {n}", { n: publishedNumber })}
+            {number} · {t("version R{n}", { n: publishedNumber })}
             {issuedAt && <> · {longDate(issuedAt)}</>}
-          </p>
-          <p className="cp-validity">
-            {t("Prix garantis jusqu'au {date} à 23 h 59 (heure de Bruxelles).", {
-              date: longDate(expiresAt),
-            })}
           </p>
         </header>
 
         {quoteSections(s).map((section, i, all) => (
           <section key={section.id} className="cp-section cp-room">
-            {/* Pièce bien visible, et rappelée en haut de l'écran pendant la
-                lecture (Cyril, 14/12/2026). */}
             <h2 className="cp-room-head">
               {all.length > 1 && <span className="cp-room-n">{i + 1}</span>}
               {section.title}
             </h2>
             {section.groups.map((g) => {
-              const chosen = g.items.find((i) => i.id === g.selected)!;
+              const chosen = chosenItem(g);
               const opts = optionsOf(s, g.id).filter((e) => !e.deliveryFee);
               return (
                 <article key={g.id} className="cp-product">
@@ -477,8 +460,6 @@ export function ClientProposal({
                           : t("{n} propositions, à vous de choisir", { n: g.items.length })}
                       </legend>
                       {g.items.map((item) => {
-                        // Effet du choix sur le total TVAC, livraison au pourcentage
-                        // comprise : c'est le montant que le client paie (audit du 07/12/2026).
                         const diff =
                           item.id === g.selected
                             ? 0
@@ -536,8 +517,6 @@ export function ClientProposal({
                     </div>
                   )}
                   {chosen.detail.trim() && <Detail text={chosen.detail} />}
-                  {/* Option : en plus, à cocher si le client la veut, avec sa
-                      photo (test complet du 14/12/2026). */}
                   {opts.length > 0 && (
                     <p className="cp-options-head">
                       {locked ? t("En option") : t("En option")}
@@ -614,21 +593,21 @@ export function ClientProposal({
             {/* Audit architecte du 12/12/2026 : le délai figé avec la révision,
                 en semaines, le même que sur le PDF ; jamais une date calculée
                 le jour où le client ouvre la page. */}
-            {s.leadText ? (
+            {(s.leadText || estimate) && (
               <>
                 <dt>{t("Délai estimé")}</dt>
-                <dd>{s.leadText}</dd>
+                <dd>
+                  <FirstSentence
+                    text={s.leadText || clientLeadText(estimate, s.language)}
+                    more={t("Comment c'est calculé ?")}
+                  />
+                </dd>
               </>
-            ) : estimate ? (
-              <>
-                <dt>{t("Délai estimé")}</dt>
-                <dd>{clientLeadText(estimate, s.language)}</dd>
-              </>
-            ) : null}
+            )}
             <dt>{t("Livraison souhaitée")}</dt>
             <dd>
               {s.delivery}
-              <small className="cp-delivery-note">{t(DELIVERY_WISH_NOTE)}</small>
+              <More label={t("Est-ce garanti ?")}>{t(DELIVERY_WISH_NOTE)}</More>
             </dd>
             {accessLines(s.access, s.language).length > 0 && (
               <>
@@ -649,8 +628,11 @@ export function ClientProposal({
         </section>
 
       </div>
-      <aside className="cp-total" aria-live="polite">
-        <details ref={summary}>
+      {/* Carte d'accord (constat 8) : le total, la validité dite une seule
+          fois, « Accepter » et la remarque. À droite du devis sur grand écran,
+          en bas sur téléphone. */}
+      <aside className="cp-total">
+        <details ref={summary} aria-live="polite">
           <summary>
             <span>
               {s.vatFranchise ? t("Total") : t("Total TVAC")}
@@ -679,41 +661,20 @@ export function ClientProposal({
                 <span>{money(st.amount)}</span>
               </div>
             ))}
-            {!locked && (
-              <p className="cp-until">
-                {t("Prix garantis jusqu'au {date}", { date: longDate(expiresAt) })}
-              </p>
-            )}
-            {!locked && (
-              <a
-                className="cp-to-feedback"
-                href="#remarques"
-                onClick={() => {
-                  setFeedbackOpen(true);
-                  if (
-                    summary.current &&
-                    !window.matchMedia("(min-width: 1024px)").matches
-                  )
-                    summary.current.open = false;
-                }}
-              >
-                {t("Envoyer une remarque sans accepter")}
-              </a>
-            )}
-            {!locked && !principleOnly && (
+          </div>
+        </details>
+        {!locked && (
+          <div className="cp-deal">
+            {!principleOnly && (
               <a
                 className="cp-to-accept"
                 href="#accepter"
                 onClick={(e) => {
-                  // Téléphone : le détail se replie pour laisser voir le formulaire.
                   if (
                     summary.current &&
-                    !window.matchMedia("(min-width: 1024px)").matches
+                    !window.matchMedia(`(min-width: ${jeton("--rupture-1024")})`).matches
                   )
                     summary.current.open = false;
-                  // Test complet du 14/12/2026 : un second clic sur l'ancre
-                  // déjà dans l'adresse ne défilait pas. On descend toujours,
-                  // et le premier champ à remplir prend la main.
                   const target = document.getElementById("accepter");
                   if (!target) return;
                   e.preventDefault();
@@ -724,11 +685,28 @@ export function ClientProposal({
                   setTimeout(() => first?.focus({ preventScroll: true }), reduce ? 0 : 450);
                 }}
               >
-                {confirmTo ? t("Signer la proposition") : t("Accepter la proposition")}
+                {t("Accepter")}
               </a>
             )}
+            <a
+              className="cp-to-feedback"
+              href="#remarques"
+              onClick={() => {
+                setFeedbackOpen(true);
+                if (
+                  summary.current &&
+                  !window.matchMedia(`(min-width: ${jeton("--rupture-1024")})`).matches
+                )
+                  summary.current.open = false;
+              }}
+            >
+              {t("Envoyer une remarque")}
+            </a>
+            <p className="cp-until">
+              {t("Prix garantis jusqu'au {date}", { date: longDate(expiresAt) })}
+            </p>
           </div>
-        </details>
+        )}
       </aside>
       </div>
 
@@ -740,21 +718,13 @@ export function ClientProposal({
           onToggle={(e) => setFeedbackOpen(e.currentTarget.open)}
         >
           <summary>
-            <h2>{t("Pas encore prêt à valider ?")}</h2>
-            <span className="cp-feedback-hint">
+            <h2>{t("Envoyer une remarque")}</h2>
+            <span className="cp-feedback-hint" role="status">
               {feedback
-                ? t("Envoyé le {date}.", { date: stamp(feedback.at) })
-                : t("Vos choix ou une question, sans engagement.")}
+                ? t("Envoyée le {date}.", { date: stamp(feedback.at) })
+                : t("Sans engagement : vos choix partent avec.")}
             </span>
           </summary>
-          <p className="cp-note">
-            {t("Vos choix partent vers {from}, qui vous renvoie une proposition ajustée.", { from })}
-          </p>
-          {feedback && (
-            <p className="cp-sent" role="status">
-              {t("Message envoyé le {date}.", { date: stamp(feedback.at) })}
-            </p>
-          )}
           <Form method="post" className="cp-form" key={feedback?.at ?? "new"}>
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
             <div className="cp-names">
@@ -785,7 +755,7 @@ export function ClientProposal({
             </div>
             <label>
               <span className="field-label">
-                {t("Un mot pour {from}", { from })}{" "}
+                {t("Votre remarque")}{" "}
                 <span className="field-optional">{t("facultatif")}</span>
               </span>
               <textarea name="message" rows={4} maxLength={2000} />
@@ -801,9 +771,7 @@ export function ClientProposal({
               disabled={busy}
               aria-busy={sending === "feedback" || undefined}
             >
-              {sending === "feedback"
-                ? t("Envoi des remarques…")
-                : t("Envoyer sans accepter")}
+              {sending === "feedback" ? t("Envoi…") : t("Envoyer la remarque")}
             </button>
           </Form>
         </details>
@@ -816,16 +784,15 @@ export function ClientProposal({
             {(() => {
               const vars = {
                 missing: list(missing.map((m) => t(m))),
-                from,
                 link: (
                   <a href="#remarques" onClick={() => setFeedbackOpen(true)}>
-                    « {t("Envoyer une remarque sans accepter")} »
+                    « {t("Envoyer une remarque")} »
                   </a>
                 ),
               };
               return missing.length > 1
-                ? tx("Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.", vars)
-                : tx("Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.", vars);
+                ? tx("Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.", vars)
+                : tx("Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.", vars);
             })()}
           </p>
         </section>
@@ -836,12 +803,11 @@ export function ClientProposal({
           <h2>{t("Accepter la proposition")}</h2>
           <p className="cp-note">
             {tx(
-              "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à {from} de l’ajouter, ou dites que la proposition vous convient avec {link}.",
+              "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à votre architecte de l’ajouter, ou dites que la proposition vous convient avec {link}.",
               {
-                from,
                 link: (
                   <a href="#remarques" onClick={() => setFeedbackOpen(true)}>
-                    « {t("Envoyer une remarque sans accepter")} »
+                    « {t("Envoyer une remarque")} »
                   </a>
                 ),
               },
@@ -853,20 +819,15 @@ export function ClientProposal({
       {!locked && !principleOnly && confirmTo && (
         <section className="cp-section cp-accept" id="accepter">
           <h2>{t("Signer la proposition")}</h2>
-          <SignCard
-            title={s.project}
-            subtitle={`${from} · ${number} · ${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}`}
-            from={from}
-            clientSigned={false}
-            sellerSigned={false}
-          >
+          <p className="cp-step">{t("Étape 1 sur 2 : votre signature, puis celle de votre architecte.")}</p>
+          <div className="cp-sign">
             {pending && !editing ? (
               <Form method="post" className="sign-code" {...codeCheck.props}>
                 <Champ
                   label={t("Code reçu par e-mail")}
                   requis
                   erreur={codeCheck.erreurs.code}
-                  aide={t("Envoyé à {to}, valable jusqu’à {time}. Voyez aussi les indésirables.", {
+                  aide={t("Envoyé à {to}, valable jusqu’à {time}.", {
                     to: pending.sentTo,
                     time: new Date(pending.expiresAt).toLocaleTimeString(s.language === "fr" ? "fr-BE" : s.language === "nl" ? "nl-BE" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" }),
                   })}
@@ -894,9 +855,9 @@ export function ClientProposal({
                   >
                     {sending === "code" ? t("Signature…") : t("Signer")}
                   </button>
-                  {error && !errorField && (
+                  {refusal && !errorField && (
                     <p role="alert" className="error sign-message">
-                      {t(error)}
+                      {refusal}
                     </p>
                   )}
                 </div>
@@ -911,10 +872,10 @@ export function ClientProposal({
               </Form>
             ) : (
               <p className="sign-hint">
-                {t("Complétez, puis signez : un code de confirmation part à {to}.", { to: confirmTo })}
+                {t("Un code de confirmation part à {to}.", { to: confirmTo })}
               </p>
             )}
-          </SignCard>
+          </div>
           {(!pending || editing) && (
           <Form method="post" className="cp-form" {...acceptCheck.props}>
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
@@ -940,18 +901,19 @@ export function ClientProposal({
                 />
               </Champ>
             </div>
-            {/* L'adresse se donne au moment de commander (Cyril, 13/12/2026),
-                préremplie avec ce que le devis connaît (14/12/2026). */}
             {needsAddress && (
               <OrderAddressFields
                 errors={acceptCheck.erreurs}
-                intro={t("Où livrer ? {from} vous appelle pour fixer le jour.", { from })}
+                intro={t("Où livrer ? Votre architecte vous appelle pour fixer le jour.")}
                 endpoint={addressEndpoint}
                 defaults={s.shipping}
               />
             )}
             <label>
-              {t("Remarque pour {from} (facultatif)", { from })}
+              <span className="field-label">
+                {t("Votre remarque")}{" "}
+                <span className="field-optional">{t("facultatif")}</span>
+              </span>
               <textarea name="remark" rows={3} maxLength={2000} />
             </label>
             <label className="cp-agree">
@@ -963,8 +925,6 @@ export function ClientProposal({
                 onChange={(e) => setTerms(e.currentTarget.checked)}
               />
               <span>
-                {/* Textes juridiques validés par Cyril le 12/12/2026 : le
-                    client d'un bureau accepte les conditions du bureau. */}
                 {seller?.kind === "firm" ? (
                   termsHref || seller.termsUrl ? (
                     tx("J'accepte les {link} de {from}.", {
@@ -1010,11 +970,9 @@ export function ClientProposal({
             </label>
             {consumer && (
               <p className="muted">
-                {t("Pour les autres articles, vous disposez de 14 jours après la livraison pour vous rétracter, en prévenant {from} par écrit. Les frais de retour sont à votre charge.", { from })}
+                {t("Autres articles : 14 jours après la livraison pour vous rétracter, par écrit à votre architecte ; retour à vos frais.")}
               </p>
             )}
-            {/* Le bouton et son message sur une même ligne (14/12/2026) : ce
-                qui répond au clic s'affiche à côté du bouton. */}
             <div className="sign-row">
               <button
                 className="primary sign-button"
@@ -1027,9 +985,9 @@ export function ClientProposal({
                   ? t("Envoi du code…")
                   : t("Signer pour {total}", { total: `${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}` })}
               </button>
-              {error && !errorField ? (
+              {refusal && !errorField ? (
                 <p role="alert" className="error sign-message">
-                  {t(error)}
+                  {refusal}
                 </p>
               ) : (
                 (!terms || !firm) && (

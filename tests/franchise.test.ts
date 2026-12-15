@@ -4,8 +4,6 @@ import { emptyQuote, fiscalTotals, franchiseView, quoteSchema } from "../app/dom
 import { clientQuote, fromClientQuote } from "../app/domain/client-quote";
 import { projectMargin } from "../app/domain/margin";
 
-// Audit architecte du 12/12/2026 : un bureau en franchise de TVA ne facture pas
-// de TVA. Son client paie le prix TVAC habituel, sans TVA séparée.
 const line = (price: number, qty = 1) => ({
   id: `l${price}`,
   name: "Table",
@@ -57,7 +55,6 @@ test("franchise : la vue d'affichage ne touche pas l'état enregistré", () => {
 
 test("franchise : la marge compare le TVAC encaissé au prix pro TVAC", () => {
   const m = projectMargin(quote(true), 10);
-  // 2 × 387,20 € encaissés ; 2 × 288 € pro + 21 % payés à Mikado Deco.
   assert.equal(m.sale, 77440);
   assert.equal(m.cost, Math.round(57600 * 1.21));
 });
@@ -78,7 +75,6 @@ test("franchise : Shopify et la facture comptent la TVA belge (mikadoTotals)", a
   const m = mikadoTotals(fr);
   assert.deepEqual(m, fiscalTotals(quote(false)));
   assert.equal(m.tax > 0, true);
-  // La ventilation par jalon reste possible, TVA comprise.
   const ms = billingMilestones({ ...fr, payment: "deposit", depositPercent: 30, vatFranchise: false });
   assert.equal(ms.length, 2);
   assert.equal(ms.reduce((n, x) => n + x.amount, 0), m.gross);

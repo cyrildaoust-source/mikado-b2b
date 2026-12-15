@@ -1,0 +1,24 @@
+/*
+ * « Voir plus » sous une liste paginée (14/12/2026), composant VoirPlus.
+ * Jetons de la charte seulement. Le bouton garde sa taille pendant le
+ * chargement : seule son opacité change.
+ */
+.voir-plus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--compact-pad);
+  margin-block: var(--control-pad);
+}
+.voir-plus .is-loading {
+  opacity: var(--opacite-0-6);
+  cursor: progress;
+}
+.voir-plus-compte {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.voir-plus-compte:empty {
+  display: none;
+}

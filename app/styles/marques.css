@@ -1,46 +1,41 @@
-/*
- * Page « Marques » (Cyril, 03/12/2026) : une carte par marque, sa photo,
- * son délai habituel et ses ressources en pastilles. Bleu Mikado pour les
- * liens utiles ; photos sur fond de pierre claire, sans cadre.
- */
 .brands-page {
-  max-width: 1240px;
+  max-width: var(--taille-1240);
 }
 .brands-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px 24px;
-  margin-bottom: 20px;
+  gap: var(--espace-16) var(--espace-24);
+  margin-bottom: var(--espace-20);
 }
 .brands-head h1 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--espace-4);
   font-size: var(--t-title);
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-weight: var(--graisse-500);
+  letter-spacing: var(--approche-moins-0-015em);
 }
 .brands-head p {
   margin: 0;
   color: var(--ink-2);
 }
 .brands-search input {
-  width: min(300px, 100%);
+  width: min(var(--taille-300), 100%);
   min-height: var(--control);
-  padding: 0 14px;
+  padding: 0 var(--espace-14);
   border: 0;
-  border-radius: var(--pill, 999px);
-  background: var(--field, #f4f4f3);
+  border-radius: var(--pill, var(--rayon-999));
+  background: var(--field, var(--couleur-f4f4f3));
   font: inherit;
 }
 .brands-admin-note {
-  margin: -8px 0 20px;
+  margin: var(--espace-moins-8) 0 var(--espace-20);
   font-size: var(--t-small);
 }
 .brands-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
-  gap: 24px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--taille-268), 1fr));
+  gap: var(--espace-24) var(--espace-24);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -51,69 +46,64 @@
   min-width: 0;
 }
 .brand-card.is-hidden .brand-cover > * {
-  opacity: 0.45;
+  opacity: var(--opacite-0-45);
 }
-/* Vignette de marque : le logo sur fond blanc, ou le nom en capitales espacées
-   (même graphie que MIKADO PRO) tant qu'aucun logo n'est posé. */
+/* Vignette de marque : le logo sur fond blanc. Sans logo, pas de vignette :
+   le nom est déjà le titre de la carte (constat 26). */
 .brand-cover {
   display: grid;
   place-items: center;
   aspect-ratio: 3 / 2;
   padding: 10% 12%;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card, 14px);
-  background: #fff;
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-card, var(--rayon-14));
+  background: var(--surface);
   color: var(--ink);
   text-decoration: none;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--duree-0-2s) ease;
 }
-.brand-card:hover .brand-cover {
-  border-color: var(--line-hover, #cfcfcb);
+@media (hover: hover) and (pointer: fine) {
+  .brand-card:hover .brand-cover {
+    border-color: var(--line-hover, var(--couleur-cfcfcb));
+  }
 }
-/* Tous les logos dans la même boîte : aucun ne crie plus fort que les autres. */
 .brand-logo {
   display: block;
   width: 80%;
-  height: 48px;
+  height: var(--taille-48);
   object-fit: contain;
-}
-.brand-wordmark {
-  max-width: 100%;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.35;
-  letter-spacing: 0.18em;
-  text-align: center;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
 }
 .brand-body {
   display: grid;
-  gap: 8px;
-  padding-top: 12px;
+  gap: var(--espace-8);
+  padding-top: var(--espace-12);
 }
 .brand-title {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--espace-8);
   min-width: 0;
 }
 .brand-title h2 {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 16px;
-  font-weight: 500;
+  font-size: var(--texte-16);
+  font-weight: var(--graisse-500);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .brand-title h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--taille-24);
   color: inherit;
   text-decoration: none;
 }
-.brand-title h2 a:hover {
-  color: var(--mikado, #1a3f8e);
+@media (hover: hover) and (pointer: fine) {
+  .brand-title h2 a:hover {
+    color: var(--mikado, var(--couleur-1a3f8e));
+  }
 }
 .brand-count {
   flex: none;
@@ -124,61 +114,47 @@
 .brand-badge {
   flex: none;
   margin-left: auto;
-  padding: 1px 8px;
-  border-radius: var(--pill, 999px);
+  padding: var(--espace-1) var(--espace-8);
+  border-radius: var(--pill, var(--rayon-999));
   background: var(--ground);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: var(--texte-11);
 }
 .brand-lead {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
   margin: 0;
-}
-.brand-label {
   color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.brand-lead strong {
-  font-weight: 500;
-}
-/* Champ vide : la ligne reste, en texte discret, pour que les cartes
-   gardent la même hauteur. */
-.brand-unset {
-  color: var(--ink-3);
+  font-size: var(--t-small);
 }
 .brand-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 12px;
-  border-radius: var(--pill, 999px);
-  background: #eef2f9;
-  color: var(--mikado, #1a3f8e);
-  font-size: 13px;
-  font-weight: 500;
+  gap: var(--espace-6);
+  min-height: var(--taille-30);
+  padding: 0 var(--espace-12);
+  border-radius: var(--pill, var(--rayon-999));
+  background: var(--mikado-soft);
+  color: var(--mikado, var(--couleur-1a3f8e));
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-500);
   text-decoration: none;
 }
-.brand-link:hover {
-  background: var(--mikado, #1a3f8e);
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .brand-link:hover {
+    background: var(--mikado, var(--couleur-1a3f8e));
+    color: var(--surface);
+  }
 }
 .brand-icon {
-  width: 14px;
-  height: 14px;
+  width: var(--taille-14);
+  height: var(--taille-14);
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.3;
+  stroke-width: var(--nombre-1-3);
   stroke-linejoin: round;
 }
 .brand-hint,
@@ -188,57 +164,66 @@
   font-size: var(--t-small);
 }
 .brand-note-text {
-  padding-left: 10px;
-  border-left: 2px solid var(--brass);
+  padding-left: var(--espace-10);
+  border-left: var(--trait-2) solid var(--brass);
 }
 .brands-foot {
-  margin-top: 32px;
+  margin-top: var(--espace-32);
   font-size: var(--t-small);
 }
+.brands-foot summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.brands-foot p {
+  margin: 0;
+  max-width: var(--taille-70ch);
+}
 
-/* Réglages de Cyril */
 .brand-admin {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
+  gap: var(--espace-8) var(--espace-16);
+  margin-top: var(--espace-4);
+  padding-top: var(--espace-10);
+  border-top: var(--trait-1) solid var(--line);
 }
 .brand-admin .brand-form {
   margin: 0;
 }
 .brand-edit-open {
   margin-left: auto;
-  min-height: var(--compact, 30px);
-  padding: 0 14px;
-  font-size: 13px;
+  min-height: var(--compact, var(--taille-30));
+  padding: 0 var(--espace-14);
+  font-size: var(--texte-13);
 }
 
-/* Fenêtre « Modifier » : logo en tête, puis la fiche sur deux colonnes. */
 .brand-logo-edit {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: var(--taille-200) minmax(0, 1fr);
+  gap: var(--espace-20);
   align-items: center;
-  padding-bottom: 20px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--espace-20);
+  margin-bottom: var(--espace-20);
+  border-bottom: var(--trait-1) solid var(--line);
 }
 .brand-logo-preview {
   aspect-ratio: 3 / 2;
 }
 .brand-logo-side {
   display: grid;
-  gap: 8px;
+  gap: var(--espace-8);
   justify-items: start;
 }
 .brand-logo-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--espace-12);
   margin: 0;
 }
 .brand-logo-hint {
@@ -251,7 +236,7 @@
 .brand-edit-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 20px;
+  gap: var(--espace-16) var(--espace-20);
   align-items: start;
 }
 .brand-edit-form > fieldset,
@@ -263,7 +248,7 @@
 .brand-edit-form label,
 .brand-edit-form fieldset {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
   margin: 0;
   padding: 0;
   border: 0;
@@ -271,7 +256,7 @@
   font-size: var(--t-small);
 }
 .brand-edit-form legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--espace-6);
   padding: 0;
 }
 .brand-edit-form input,
@@ -279,35 +264,35 @@
 .brand-edit-form textarea {
   width: 100%;
   min-width: 0;
-  min-height: var(--control, 36px);
-  padding: 6px 10px;
+  min-height: var(--control, var(--taille-36));
+  padding: var(--espace-6) var(--espace-10);
   border: 0;
-  border-radius: var(--radius-field, 10px);
-  background: var(--field, #f4f4f3);
+  border-radius: var(--radius-field, var(--rayon-10));
+  background: var(--field, var(--couleur-f4f4f3));
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 .brand-edit-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .brand-edit-pair + .brand-edit-pair {
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 .brand-add {
   justify-self: start;
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 .brand-edit-help {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--texte-11);
 }
 .brand-edit-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .brand-edit-actions .error {
   color: var(--error);
@@ -320,37 +305,35 @@
   }
   .brands-grid {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: var(--espace-24);
   }
-  /* Téléphone : vignette à gauche, la liste se parcourt d'un pouce. */
   .brand-card {
     display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: var(--taille-84) minmax(0, 1fr);
+    gap: var(--espace-12);
     align-items: start;
   }
   .brand-cover {
     aspect-ratio: 1;
-    padding: 10px;
-    border-radius: var(--radius-field, 10px);
+    padding: var(--espace-10);
+    border-radius: var(--radius-field, var(--rayon-10));
   }
   .brand-logo {
     width: 100%;
-    height: 32px;
+    height: var(--taille-32);
   }
-  .brand-wordmark {
-    font-size: 10px;
-    letter-spacing: 0.12em;
+  .brand-card-bare {
+    grid-template-columns: minmax(0, 1fr);
   }
   .brand-logo-edit {
-    grid-template-columns: 120px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: var(--taille-120) minmax(0, 1fr);
+    gap: var(--espace-12);
   }
   .brand-edit-form {
     grid-template-columns: 1fr;
   }
   .brand-body {
-    padding-top: 2px;
+    padding-top: var(--espace-2);
   }
   .brand-edit-pair {
     grid-template-columns: 1fr;
@@ -358,54 +341,40 @@
 }
 @media (pointer: coarse) {
   .brand-link {
-    min-height: 40px;
+    min-height: var(--taille-40);
   }
 }
 .brand-edit-form fieldset > input + .brand-edit-pair {
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 
-/* « Une marque vous manque ? » et marques demandées (14/12/2026). */
 .brand-request,
 .brand-demand {
-  margin-top: 28px;
-  padding: 20px 22px;
+  margin-top: var(--espace-28);
+  padding: var(--espace-20) var(--espace-22);
 }
 .brand-request h2,
 .brand-demand h2 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--espace-4);
   font-size: var(--t-section);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .brand-request > p.muted,
 .brand-demand > p.muted {
-  margin: 0 0 14px;
-  max-width: 70ch;
-}
-.brand-request-form {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(220px, 2fr) auto;
-  gap: 12px;
-  align-items: end;
-}
-.brand-request-form label {
-  display: grid;
-  gap: 6px;
-}
-.brand-request-form input {
-  min-height: var(--control);
+  margin: 0 0 var(--espace-14);
+  max-width: var(--mesure);
 }
 .brand-request .success,
 .brand-request .error {
-  margin: 12px 0 0;
+  margin: var(--espace-12) 0 0;
 }
 .brand-demand h3 {
-  margin: 18px 0 8px;
-  font-size: 1rem;
-  font-weight: 500;
+  margin: var(--espace-18) 0 var(--espace-8);
+  font-size: var(--texte-1rem);
+  font-weight: var(--graisse-500);
 }
 .brand-demand details {
-  margin-top: 16px;
+  margin-top: var(--espace-16);
 }
 .brand-demand summary {
   cursor: pointer;
@@ -414,9 +383,4 @@
 .brand-demand-table td small {
   display: block;
   color: var(--ink-2);
-}
-@media (max-width: 720px) {
-  .brand-request-form {
-    grid-template-columns: 1fr;
-  }
 }

@@ -17,11 +17,6 @@ export function sellerSnapshot(): Seller {
   };
 }
 
-/**
- * Émetteur d'un devis au moment où on le fige. Le devis d'un architecte est émis
- * au nom de son cabinet, jamais au nom de Mikado Deco : sans nom, adresse et TVA,
- * la révision est refusée.
- */
 export async function documentSeller(ownerId: number | null): Promise<Seller> {
   if (!ownerId) return sellerSnapshot();
   const owner = await db.user.findUnique({
@@ -33,7 +28,7 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
   const missing = firmMissing(firm);
   if (missing.length)
     throw Error(
-      `Complétez « Mon bureau » avant de préparer le PDF : ${missing.join(", ")}.`,
+      `Complétez « Mon bureau » avant de figer la version : ${missing.join(", ")}.`,
     );
   const logo = firm.hasLogo ? await getLogo(ownerId) : null;
   return {
@@ -56,10 +51,6 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
   };
 }
 
-/**
- * Bureau d'un indépendant en franchise de TVA (fiche « TVA active » décochée) :
- * ses devis ne comptent pas de TVA (audit architecte du 12/12/2026).
- */
 export async function ownerVatFranchise(ownerId: number | null | undefined) {
   if (!ownerId) return false;
   const owner = await db.user.findUnique({

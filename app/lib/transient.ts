@@ -1,3 +1,5 @@
+import { errorFields } from "../domain/fields";
+
 /**
  * Panne passagère de la base (connexion lente, pool saturé, redémarrage) :
  * l'action le dit simplement et la saisie se réenregistre, au lieu d'afficher
@@ -5,15 +7,14 @@
  */
 const CODES = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
 
-export function isTransientDbError(e: unknown) {
-  if (!e || typeof e !== "object") return false;
-  const err = e as { name?: string; code?: string; errorCode?: string; message?: string };
+export function isTransientDbError(cause: unknown) {
+  const e = errorFields(cause);
   return (
-    err.name === "PrismaClientInitializationError" ||
-    CODES.has(err.code ?? "") ||
-    CODES.has(err.errorCode ?? "") ||
+    e.name === "PrismaClientInitializationError" ||
+    CODES.has(e.code) ||
+    CODES.has(e.errorCode) ||
     /Timed out fetching a new connection|Can't reach database server|Connection terminated/i.test(
-      err.message ?? "",
+      e.message,
     )
   );
 }

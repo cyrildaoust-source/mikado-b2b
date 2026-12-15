@@ -2,6 +2,8 @@
 // l'appareil (tous les onglets), 7 jours au plus ; une copie partie d'une
 // version dépassée n'écrase jamais rien : elle se compare et se récupère
 // dans un nouveau devis.
+import { z } from "zod";
+import { decodeJson } from "./json-tree";
 import { quoteSchema, type QuoteState } from "./quote";
 
 export const DRAFT_PREFIX = "mikado-draft:";
@@ -10,18 +12,20 @@ export const DRAFT_TTL = 7 * 24 * 3600 * 1000;
 export type DraftEntry = { version: number; savedAt: number; state: QuoteState };
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
+/** Brouillon gardé : version et date en nombres, devis conforme au schéma. */
+const entrySchema = z.object({ version: z.number(), savedAt: z.number(), state: quoteSchema });
+
 export function readEntry(store: Store | null, key: string): DraftEntry | null {
+  let raw: string | null;
   try {
-    const r = JSON.parse(store?.getItem(key) || "null");
-    if (!r || typeof r.version !== "number" || typeof r.savedAt !== "number") return null;
-    const p = quoteSchema.safeParse(r.state);
-    return p.success ? { version: r.version, savedAt: r.savedAt, state: p.data } : null;
+    raw = store?.getItem(key) ?? null;
   } catch {
     return null;
   }
+  const p = entrySchema.safeParse(decodeJson(raw || "null"));
+  return p.success ? p.data : null;
 }
 
-/** false quand l'appareil refuse la copie (stockage plein, navigation privée). */
 export function writeEntry(store: Store | null, key: string, entry: DraftEntry): boolean {
   if (!store) return false;
   try {
@@ -38,7 +42,6 @@ export function removeEntry(store: Store | null, key: string) {
   } catch {}
 }
 
-/** Copies d'un même devis, un onglet chacune (« base:onglet »), la plus récente d'abord. */
 export function entriesFor(store: Store | null, base: string): { key: string; entry: DraftEntry }[] {
   if (!store) return [];
   const out: { key: string; entry: DraftEntry }[] = [];
@@ -53,7 +56,6 @@ export function entriesFor(store: Store | null, base: string): { key: string; en
   return out.sort((a, b) => b.entry.savedAt - a.entry.savedAt);
 }
 
-/** Retire les copies expirées ou illisibles de l'outil ; rend leur nombre. */
 export function sweep(store: Store | null, now = Date.now()): number {
   if (!store) return 0;
   const gone: string[] = [];
@@ -71,10 +73,6 @@ export function sweep(store: Store | null, now = Date.now()): number {
   return gone.length;
 }
 
-/**
- * recovery : même version que le serveur, saisie différente, à restaurer.
- * conflict : la copie part d'une version que le serveur a dépassée.
- */
 export function classify(e: DraftEntry | null, version: number, current: QuoteState) {
   if (!e) return "none" as const;
   if (JSON.stringify(e.state) === JSON.stringify(current)) return "none" as const;
@@ -82,12 +80,11 @@ export function classify(e: DraftEntry | null, version: number, current: QuoteSt
   return e.version < version ? ("conflict" as const) : ("none" as const);
 }
 
-/** Différences lisibles entre la copie locale et le devis enregistré. */
 export function draftDiff(local: QuoteState, saved: QuoteState): string[] {
   const out: string[] = [];
   for (const [k, label] of [["project", "Projet"], ["client", "Client"], ["note", "Note"]] as const) {
-    const a = String((local as Record<string, unknown>)[k] ?? "");
-    const b = String((saved as Record<string, unknown>)[k] ?? "");
+    const a = String(local[k] ?? "");
+    const b = String(saved[k] ?? "");
     if (a !== b) out.push(`${label} : « ${a || "vide"} » sur cet appareil, « ${b || "vide"} » enregistré`);
   }
   const lines = (s: QuoteState) =>

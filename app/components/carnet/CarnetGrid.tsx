@@ -4,6 +4,7 @@ import { TITLE_MAX, displayTitle, updatedLabel } from "../../domain/carnet";
 import type { NotebookCard } from "../../services/carnets.server";
 import { PageArt } from "./PageArt";
 import { useT } from "../../i18n/react";
+import { z } from "zod";
 
 export const fileUrl = (notebook: string) => (file: string) => `/app/carnets/${notebook}/fichier/${file}`;
 
@@ -12,7 +13,6 @@ export function projectLabel(q: { number: string | null; title: string } | null)
   return [q.number, q.title].filter(Boolean).join(" · ");
 }
 
-/** Cartes des carnets : l'aperçu de la première page, le titre, le projet. */
 export function CarnetGrid({
   notebooks,
   now,
@@ -22,7 +22,6 @@ export function CarnetGrid({
   notebooks: NotebookCard[];
   now: string;
   showProject?: boolean;
-  /** Compte connecté : l'auteur s'affiche quand c'est quelqu'un d'autre. */
   me: number | null;
 }) {
   const at = new Date(now);
@@ -38,17 +37,12 @@ export function CarnetGrid({
 }
 
 /** Délai d'attente d'un second clic sur le nom avant d'ouvrir le carnet. */
+/** Titre que la carte vient d'envoyer au serveur ("" s'il manque). */
+const sentTitle = z.object({ title: z.string().catch("") }).catch({ title: "" });
+
 const DOUBLE_MS = 280;
-/** Appui long sur le nom, au doigt ou au stylet. */
 const LONG_MS = 500;
 
-/**
- * Une carte. Renommer comme dans le Finder (Cyril, 13/12/2026) : double-clic
- * sur le nom, Entrée enregistre, Échap annule, un clic ailleurs enregistre.
- * Au doigt : double tape ou appui long sur le nom. Au clavier : F2 sur la carte.
- * Un clic sur l'aperçu ouvre le carnet tout de suite ; un clic sur le nom
- * l'ouvre après un court délai, le temps de voir venir un second clic.
- */
 function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; showProject: boolean; me: number | null }) {
   const { t } = useT();
   const href = `/app/carnets/${n.id}`;
@@ -64,7 +58,8 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   const done = useRef(false);
 
   // Titre affiché : celui qui part au serveur, puis celui du chargeur.
-  const pending = fetcher.state !== "idle" && fetcher.json ? String((fetcher.json as { title?: unknown }).title ?? "") : null;
+  const pending =
+    fetcher.state !== "idle" && fetcher.json ? sentTitle.parse(fetcher.json).title : null;
   const failed = fetcher.state === "idle" && fetcher.data?.error;
   const title = displayTitle(pending ?? n.title, n.createdAt);
 
@@ -100,12 +95,10 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
         { intent: "rename", title: value },
         { method: "post", action: `${href}/api`, encType: "application/json" },
       );
-    // Le focus revient sur la carte, comme dans le Finder.
     requestAnimationFrame(() => link.current?.focus());
   };
 
   const onTitleClick = (e: MouseEvent) => {
-    // Cmd-clic, Ctrl-clic, Maj-clic : comportement normal du lien.
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -178,7 +171,8 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
         ) : (
           <strong
             className="cn-card-title"
-            title={t("Double-cliquer pour renommer")}
+            data-coupe-admise="nom entier dans le carnet"
+            title={`${title}\n${t("Double-cliquer pour renommer")}`}
             onClick={onTitleClick}
             onDoubleClick={(e) => e.preventDefault()}
             onPointerDown={onPointerDown}
@@ -210,7 +204,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   );
 
   // Pendant la saisie, la carte n'est plus un lien : un champ ne peut pas vivre dans un <a>.
-  if (editing) return <div className="cn-card is-renaming">{body}</div>;
+  if (editing) return <div className="cn-card">{body}</div>;
   return (
     <Link ref={link} to={href} className="cn-card" onKeyDown={onCardKey} aria-keyshortcuts="F2">
       {body}

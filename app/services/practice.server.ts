@@ -6,19 +6,15 @@ import {
   type Practice,
 } from "../domain/practice";
 
-// Pratique de l'architecte (Cyril, 13/12/2026) : app/domain/practice.ts pour
-// les questions, ici la lecture et l'enregistrement.
-
 type Tx = Pick<typeof db, "practiceProfile">;
 
 export async function getPractice(userId: number) {
   const row = await db.practiceProfile.findUnique({ where: { userId } });
   if (!row) return { practice: EMPTY_PRACTICE, completedAt: null, skippedAt: null };
   const { userId: _u, completedAt, skippedAt, updatedAt: _d, ...practice } = row;
-  return { practice: practice as Practice, completedAt, skippedAt };
+  return { practice: practice satisfies Practice, completedAt, skippedAt };
 }
 
-/** Questionnaire enregistré : il ne s'ouvre plus de lui-même. */
 export async function savePractice(userId: number, practice: Practice) {
   const data = { ...practice, completedAt: new Date() };
   await db.practiceProfile.upsert({
@@ -28,7 +24,6 @@ export async function savePractice(userId: number, practice: Practice) {
   });
 }
 
-/** « Plus tard » : la page ne revient plus d'elle-même, l'onglet reste. */
 export async function skipPractice(userId: number) {
   await db.practiceProfile.upsert({
     where: { userId },
@@ -37,7 +32,6 @@ export async function skipPractice(userId: number) {
   });
 }
 
-/** Profession donnée à l'inscription, reprise à la création du compte. */
 export async function seedPractice(
   tx: Tx,
   userId: number,
@@ -49,7 +43,6 @@ export async function seedPractice(
     try {
       instagram = normalizeInstagram(from.web.replace(/[?#].*$/, ""));
     } catch {
-      // Compte illisible : il reste dans la demande, la personne le corrigera.
     }
   await tx.practiceProfile.create({
     data: {
@@ -61,10 +54,6 @@ export async function seedPractice(
   });
 }
 
-/**
- * Vrai pour un architecte (pas l'équipe, pas le compte boutique) qui n'a ni
- * rempli ni remis à plus tard le questionnaire.
- */
 export async function practicePending(user: {
   id: number;
   role: string;

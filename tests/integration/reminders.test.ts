@@ -7,8 +7,6 @@ import { remindOverdue, SIGN_HOURS } from "../../app/services/decision.server";
 import { backlogHealth } from "../../app/services/jobs.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 
-// Audit, constat 92 : horloge fictive, 51 dossiers, avant et après l'échéance,
-// passage à l'heure d'été. Aucun rappel oublié ni en double.
 const shop = `rappels-${Date.now()}.local`;
 
 async function decision(acceptedAt: Date) {
@@ -42,9 +40,11 @@ test("51 dossiers échus : tous rappelés en un passage, du plus ancien, une seu
     const before = await backlogHealth(base);
     assert.ok(before.overdue >= 51);
     await remindOverdue(base);
-    const keys = sent.map((m) => m.idempotencyKey!).filter((k) => mine.has(Number(k.split("-")[1])));
+    const keys = sent.flatMap((m) => {
+      const k = m.idempotencyKey!;
+      return mine.has(Number(k.split("-")[1])) ? [k] : [];
+    });
     assert.equal(keys.filter((k) => k.endsWith("-architect") || k.endsWith("-mikado")).length, 51, "un rappel par dossier (Mikado Deco, pas d'architecte)");
-    // Le plus ancien d'abord.
     const order = keys.map((k) => Number(k.split("-")[1]));
     assert.equal(order[0], ds[50].id);
     const again = sent.length;
@@ -70,16 +70,15 @@ test("avant l'échéance : un avis la veille, puis le rappel après ; heure d'é
   );
   const sent: Mail[] = [];
   setMailTransport(async (m) => (sent.push(m), { sent: true, id: `sim-${sent.length}` }));
-  const mine = () => sent.filter((m) => m.idempotencyKey?.startsWith(`decision-${d.id}-`)).map((m) => m.idempotencyKey);
+  const mine = () => sent.flatMap((m) => (m.idempotencyKey?.startsWith(`decision-${d.id}-`) ? [m.idempotencyKey] : []));
   try {
-    // Passage quotidien 7 h UTC.
-    await remindOverdue(new Date("2027-03-27T07:00:00Z")); // 26 h avant : rien
+    await remindOverdue(new Date("2027-03-27T07:00:00Z"));
     assert.deepEqual(mine(), []);
-    await remindOverdue(new Date("2027-03-28T07:00:00Z")); // 2 h avant : l'avis
+    await remindOverdue(new Date("2027-03-28T07:00:00Z"));
     assert.deepEqual(mine(), [`decision-${d.id}-soon`]);
-    await remindOverdue(new Date("2027-03-28T08:59:59Z")); // encore avant : rien de plus
+    await remindOverdue(new Date("2027-03-28T08:59:59Z"));
     assert.deepEqual(mine(), [`decision-${d.id}-soon`]);
-    await remindOverdue(new Date("2027-03-28T09:00:00Z")); // à l'échéance : le rappel
+    await remindOverdue(new Date("2027-03-28T09:00:00Z"));
     assert.deepEqual(mine(), [`decision-${d.id}-soon`, `decision-${d.id}-mikado`]);
     await remindOverdue(new Date("2027-03-29T07:00:00Z"));
     assert.equal(mine().length, 2, "aucun doublon");

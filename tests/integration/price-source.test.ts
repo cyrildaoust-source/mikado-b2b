@@ -9,13 +9,12 @@ import { demoProducts } from "../../app/services/catalog.server";
 import { PriceUnverified, verifyCataloguePrices } from "../../app/services/price-source.server";
 import { orderDirect } from "../../app/services/decision.server";
 import { saveFirm } from "../../app/services/firm.server";
+import type { Line } from "../../app/domain/quote";
 
-// Audit, constat 66 : même variante, prix source annoncé juste, à 1 € ou
-// absent. Le serveur retrouve le prix du catalogue ou refuse.
 const shop = `price-${Date.now()}.local`;
 const v = demoProducts[0].productVariants[0];
 
-function state(source: number | null, extra: object = {}): QuoteState {
+function state(source: number | null, extra: Partial<Line> = {}): QuoteState {
   const s = emptyQuote();
   s.client = "Client fictif";
   s.groups = [
@@ -24,7 +23,6 @@ function state(source: number | null, extra: object = {}): QuoteState {
       items: [lineSchema.parse({ id: "a", name: "Chaise", sku: v.sku, qty: 2, price: source ?? 0, discount: 10, vatRate: 21, sourcePrice: source, variantId: null, ...extra })],
     },
   ];
-  // Ligne manuelle légitime : son prix est gardé, Mikado ne la facture pas.
   s.extras = [{ ...lineSchema.parse({ id: "pose", name: "Pose", qty: 1, price: 15000, discount: 0, vatRate: 21 }), selected: true, parent: "g" }];
   return setDeliveryFee(s, true, "liv", 5);
 }
@@ -37,6 +35,7 @@ for (const [label, source] of [["juste", v.price], ["1 €", 100], ["absent", nu
     assert.equal(line.price, v.price);
     assert.equal(fixed.extras.find((e) => e.id === "pose")!.price, 15000, "ligne manuelle gardée");
     // 10 % de remise de classe : marchandise pro = 2 × prix public − 10 %.
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     const b = proBilling(fixed as never, 10);
     assert.equal(b.merchandisePro, Math.round(v.price * 2 * 0.9));
   });
@@ -65,7 +64,6 @@ test("version figée avant la vérification : commande refusée si le prix ne su
   const u = await db.user.create({ data: { email: `p3-${Date.now()}@test.be`, name: "Archi", role: "architect" } });
   await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(100), u.id);
-  // Simule une ancienne version figée avec un prix source à 1 €.
   const max = await db.revision.aggregate({ _max: { publishedNumber: true } });
   await db.revision.update({
     where: { quoteId_version: { quoteId: q.id, version: 1 } },

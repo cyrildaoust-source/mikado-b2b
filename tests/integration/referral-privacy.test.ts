@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { referralForReferrer, referralOverview } from "../../app/services/referral.server";
 
-// Audit, constat 41 : le parrain ne reçoit que des agrégats, jamais les lignes
-// de vente de ses filleuls (identifiants, montants pro par dossier, dates).
 const shop = `ref-priv-${Date.now()}.local`;
 const mail = () => `rp-${Date.now()}-${Math.random()}@test.be`;
 
@@ -42,5 +40,5 @@ test("deux bureaux : le parrain ne reçoit que les agrégats de ses filleuls", a
   const view = referralForReferrer(full);
   assert.equal(view.filleuls.length, 1);
   assert.equal(view.filleuls[0].name, "Filleul Un");
-  assert.equal(typeof view.filleuls[0].earned, "number");
+  assert.ok(Number.isFinite(view.filleuls[0].earned));
 });

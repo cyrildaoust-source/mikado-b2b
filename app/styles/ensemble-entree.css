@@ -1,0 +1,47 @@
+/*
+ * Pages d'entrée (connexion, inscription, invitation, mot de passe) : les feuilles de ensemble.css, dans le même ordre, sans celles
+ * des écrans de l'outil qui n'y paraissent pas (constat 19, 15/12/2026).
+ * tests/css-zones.test.ts vérifie l'ordre : une feuille ajoutée à
+ * ensemble.css s'ajoute ici, ou à la liste des exclusions du test.
+ */
+/* Jetons du design system (générés depuis app/design/jetons.json), en premier. */
+@import "./jetons.css";
+@import "./document.css";
+@import "./outil.css";
+@import "./finition-pages.css";
+@import "./finition-catalogue.css";
+@import "./finition-devis.css";
+@import "./dashboard.css";
+@import "./parrainage.css";
+/* Base visuelle commune, chargée en dernier : elle a le dernier mot. */
+@import "./systeme.css";
+/* Direction « studio » (01/12/2026) : elle habille par-dessus tout le reste. */
+@import "./studio.css";
+/* Page « Activité » : suivi d'usage des architectes. */
+@import "./activite.css";
+/* Charte graphique (03/12/2026) : jetons et composants uniques, en dernier. */
+@import "./charte.css";
+/* Revue écran par écran (06/12/2026) : défauts de mise en page, en dernier. */
+@import "./ecrans.css";
+/* Audit UI du 12/12/2026 : formes uniques (états vides, cartes, libellés). */
+@import "./finition-ui.css";
+/* Profession à l'inscription et questionnaire « Ma pratique » (13/12/2026). */
+@import "./pratique.css";
+/* Formulaires : libellés, consignes et erreurs près du champ (13/12/2026). */
+@import "./formulaires.css";
+/* Choix de la langue de l'interface (13/12/2026). */
+@import "./langue.css";
+/* Bloc repliable unique : en-tête en texte, sans fond au survol (14/12/2026). */
+@import "./disclosure.css";
+/* Mobile natif : toucher, survol, encoche et champs sur téléphone et tablette (14/12/2026). */
+@import "./mobile-natif.css";
+/* Mesure du texte : 60 signes par ligne au plus (14/12/2026). */
+@import "./mesure.css";
+/* Logo « Mikado. Pro » (14/12/2026). */
+@import "./logo.css";
+/* Règles des boutons, générées depuis /mark (14/12/2026). */
+@import "./regles.css";
+/* Principes d'interface d'Apple : appui, fenêtres, matières (14/12/2026). */
+@import "./apple-design.css";
+/* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
+@import "./mouvement.css";

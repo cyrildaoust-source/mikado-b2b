@@ -1,4 +1,6 @@
 import { asLang, translator } from "../i18n/core";
+import { rawText, type FormValue } from "../domain/form-value";
+import type { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
@@ -17,17 +19,11 @@ import {
   parseVisitDay,
   readVisitItems,
   visitNumber,
+  OPEN_VISIT_STATUSES,
   type VisitItem,
   type VisitStatus,
 } from "../domain/showroom";
 
-/**
- * Visites au showroom (feuille de route du 11/12/2026, chantier 7).
- * L'architecte propose un jour depuis un devis ; Mikado Deco confirme l'heure
- * et prépare les produits retenus. Rien n'est écrit dans Shopify.
- */
-
-/** Produits retenus de la dernière version enregistrée du devis, lots dépliés. */
 export async function visitItemsOf(shop: string, quoteId: number, owner: OwnerScope) {
   const q = await db.quote.findFirst({
     where: { id: quoteId, shop, status: { not: "deleted" }, ...ownerWhere(owner) },
@@ -52,21 +48,33 @@ export async function visitItemsOf(shop: string, quoteId: number, owner: OwnerSc
   return { id: q.id, title: q.title, customer: q.customer, items };
 }
 
-export async function listVisits(who: { id: number; admin: boolean }) {
-  return db.showroomVisit.findMany({
-    where: who.admin ? {} : { userId: who.id },
+/**
+ * Visites : toutes celles à venir, et les `closedTake` passées ou annulées
+ * les plus récentes (« Voir plus », 14/12/2026).
+ */
+export async function listVisits(who: { id: number; admin: boolean }, closedTake = 26) {
+  const mine = who.admin ? {} : { userId: who.id };
+  const args = {
     orderBy: [{ day: "desc" }, { id: "desc" }],
-    take: 200,
     include: {
       quote: { select: { id: true, title: true, number: true } },
       user: { select: { name: true, email: true, firm: { select: { name: true } } } },
     },
-  });
+  } satisfies Prisma.ShowroomVisitFindManyArgs;
+  const [open, closed] = await Promise.all([
+    db.showroomVisit.findMany({ ...args, where: { ...mine, status: { in: OPEN_VISIT_STATUSES } } }),
+    db.showroomVisit.findMany({
+      ...args,
+      where: { ...mine, status: { notIn: OPEN_VISIT_STATUSES } },
+      take: closedTake,
+    }),
+  ]);
+  return { open, closed };
 }
 
 export async function requestVisit(
   c: { shop: string; userId: number; owner: OwnerScope },
-  form: { quote: unknown; day: unknown; moment: unknown; people: unknown; note: unknown },
+  form: { quote: FormValue; day: FormValue; moment: FormValue; people: FormValue; note: FormValue },
 ): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
   const day = parseVisitDay(form.day);
   if (!day) return { ok: false, error: "Choisissez un jour à partir de demain, dans les trois mois." };
@@ -78,7 +86,7 @@ export async function requestVisit(
   const quoteId = Number(form.quote);
   const quote = Number.isSafeInteger(quoteId) && quoteId > 0 ? await visitItemsOf(c.shop, quoteId, c.owner) : null;
   const moment = parseMoment(form.moment);
-  const note = typeof form.note === "string" ? form.note.trim().slice(0, 1000) : "";
+  const note = (rawText(form.note) ?? "").trim().slice(0, 1000);
   const visit = await db.showroomVisit.create({
     data: {
       userId: c.userId,
@@ -121,11 +129,10 @@ export async function requestVisit(
   return { ok: true, id: visit.id };
 }
 
-/** Mikado Deco confirme (avec l'heure), propose un autre jour, ou note la visite faite. */
 export async function moveVisit(
   id: number,
   to: VisitStatus,
-  form: { time: unknown; answer: unknown },
+  form: { time: FormValue; answer: FormValue },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const v = await db.showroomVisit.findUnique({
     where: { id },
@@ -135,21 +142,21 @@ export async function moveVisit(
   if (!canMoveVisit(v.status, to)) return { ok: false, error: "Cette visite a déjà changé : rechargez la page." };
   const time = to === "confirmed" ? parseTime(form.time) : null;
   if (to === "confirmed" && !time) return { ok: false, error: "Indiquez l'heure du rendez-vous." };
-  const answer = typeof form.answer === "string" ? form.answer.trim().slice(0, 1000) : "";
+  const answer = (rawText(form.answer) ?? "").trim().slice(0, 1000);
   if (to === "declined" && !answer)
     return { ok: false, error: "Proposez un autre jour à l'architecte dans le message." };
   const done = await db.showroomVisit.updateMany({
     where: { id, status: v.status },
     data: {
       status: to,
-      ...(time ? { time, confirmedAt: new Date() } : {}),
-      ...(answer ? { answer } : {}),
+      time: time || undefined,
+      confirmedAt: time ? new Date() : undefined,
+      answer: answer || undefined,
     },
   });
   if (!done.count) return { ok: false, error: "Cette visite a déjà changé : rechargez la page." };
   await audit({ kind: `showroom.${to}`, ref: id });
   if (to === "confirmed" || to === "declined" || to === "cancelled") {
-    // Dans la langue de l'architecte (13/12/2026).
     const t = translator(asLang(v.user.locale));
     const title =
       to === "confirmed"

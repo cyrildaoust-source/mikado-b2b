@@ -1,7 +1,6 @@
 import type { ActionFunctionArgs } from "react-router";
-import { applyMailEvent, verifyResendSignature } from "../services/mail-events.server";
+import { applyMailEvent, mailEventSchema, verifyResendSignature } from "../services/mail-events.server";
 
-/** Événements de remise Resend (constat 91). Signature obligatoire. */
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== "POST") return new Response(null, { status: 405 });
   const body = await request.text();
@@ -13,7 +12,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch {
     return new Response(null, { status: 400 });
   }
-  const result = await applyMailEvent(event as Parameters<typeof applyMailEvent>[0]);
+  const result = await applyMailEvent(mailEventSchema.parse(event));
   return Response.json({ result });
 }
 

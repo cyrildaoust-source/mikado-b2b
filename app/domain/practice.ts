@@ -1,8 +1,14 @@
+
 // Profession et pratique des architectes (Cyril, 13/12/2026) : la profession
 // se demande à l'inscription, le reste dans un questionnaire après le premier
 // accès, modifiable dans « Ma pratique » et lu par Mikado Deco dans « Accès ».
 // Les listes sont ici, une seule fois : le formulaire, l'enregistrement et
 // l'affichage côté équipe s'en servent tous.
+
+import type { FormValue } from "./form-value";
+import type { JsonInput } from "./json-tree";
+import { keysOf } from "./one-of";
+import { KeyedError } from "../lib/keyed-error";
 
 export type Choice = readonly [code: string, label: string];
 
@@ -85,7 +91,6 @@ export const SOURCES = [
   ["autre", "Autre"],
 ] as const satisfies readonly Choice[];
 
-/** Les questions à choix, dans l'ordre de la page. */
 export const PRACTICE_QUESTIONS = {
   teamSize: { short: "Équipe", label: "Votre équipe", choices: TEAM_SIZES, multiple: false },
   projectTypes: { short: "Projets", label: "Vos projets", choices: PROJECT_TYPES, multiple: true },
@@ -156,18 +161,18 @@ export const EMPTY_PRACTICE: Practice = {
 const codes = (list: readonly Choice[]) => new Set(list.map(([c]) => c));
 const labelOf = (list: readonly Choice[], code: string) =>
   list.find(([c]) => c === code)?.[1] ?? "";
-const text = (v: unknown, max: number) =>
+const text = (v: FormValue | JsonInput, max: number) =>
   String(v ?? "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
 
-export class PracticeError extends Error {
+export class PracticeError extends KeyedError {
   constructor(
-    message: string,
+    key: string,
     readonly field: string,
   ) {
-    super(message);
+    super(key);
   }
 }
 
@@ -175,7 +180,7 @@ export class PracticeError extends Error {
  * Profession donnée à l'inscription ou dans « Ma pratique ». « Autre » exige
  * de préciser ; une valeur inconnue est refusée.
  */
-export function readProfession(code: unknown, other: unknown, required = true) {
+export function readProfession(code: FormValue | JsonInput, other: FormValue | JsonInput, required = true) {
   const profession = text(code, 40);
   const professionOther = profession === "autre" ? text(other, 80) : "";
   if (!profession) {
@@ -196,14 +201,13 @@ export function readProfession(code: unknown, other: unknown, required = true) {
   return { profession, professionOther };
 }
 
-/** « Architecte d'intérieur », ou ce que la personne a écrit pour « Autre ». */
 export function professionLabel(code: string, other = "") {
   if (code === "autre") return other ? other : "Autre profession";
   return labelOf(PROFESSIONS, code);
 }
 
 /** Pseudo Instagram : « @studio.x », depuis « studio.x », « @studio.x » ou l'adresse du profil. */
-export function normalizeInstagram(raw: unknown) {
+export function normalizeInstagram(raw: FormValue | JsonInput) {
   const v = text(raw, 120);
   if (!v) return "";
   const m = v.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
@@ -216,7 +220,6 @@ export function normalizeInstagram(raw: unknown) {
   return `@${handle}`;
 }
 
-/** Vrai si le lien donné à l'inscription est un compte Instagram plutôt qu'un site. */
 export function isInstagram(raw: string) {
   const v = raw.trim();
   return /instagram\.com\//i.test(v) || /^@[A-Za-z0-9._]+$/.test(v);
@@ -224,12 +227,17 @@ export function isInstagram(raw: string) {
 
 /**
  * Lit le questionnaire envoyé (FormData) : les cases inconnues sont ignorées,
- * rien n'est obligatoire sauf la profession.
+ * rien n'est obligatoire sauf la profession. Dans Ma pratique, chaque réponse
+ * s'enregistre seule : la profession peut y manquer encore
+ * (`professionRequired: false`).
  */
-export function readPractice(form: {
-  get(k: string): unknown;
-  getAll(k: string): unknown[];
-}): Practice {
+export function readPractice(
+  form: {
+    get(k: string): FormValue;
+    getAll(k: string): FormValue[];
+  },
+  { professionRequired = true }: { professionRequired?: boolean } = {},
+): Practice {
   const one = (k: PracticeKey) => {
     const v = text(form.get(k), 40);
     return codes(PRACTICE_QUESTIONS[k].choices).has(v) ? v : "";
@@ -242,7 +250,7 @@ export function readPractice(form: {
   };
   const source = one("source");
   return {
-    ...readProfession(form.get("profession"), form.get("professionOther")),
+    ...readProfession(form.get("profession"), form.get("professionOther"), professionRequired),
     teamSize: one("teamSize"),
     projectTypes: many("projectTypes"),
     projectsPerYear: one("projectsPerYear"),
@@ -258,9 +266,8 @@ export function readPractice(form: {
   };
 }
 
-/** Questions répondues, sur le total : « 6 sur 9 ». La profession compte. */
 export function practiceProgress(p: Practice) {
-  const keys = Object.keys(PRACTICE_QUESTIONS) as PracticeKey[];
+  const keys = keysOf(PRACTICE_QUESTIONS);
   const answered = keys.filter((k) => {
     const v = p[k];
     return Array.isArray(v) ? v.length > 0 : Boolean(v);
@@ -268,15 +275,11 @@ export function practiceProgress(p: Practice) {
   return { answered: answered + (p.profession ? 1 : 0), total: keys.length + 1 };
 }
 
-/**
- * Résumé pour Mikado Deco (« Accès », demandes) : une ligne par réponse
- * donnée, libellés en clair. Les questions sans réponse ne s'affichent pas.
- */
 export function practiceSummary(p: Practice): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
   if (p.profession)
     rows.push({ label: "Profession", value: professionLabel(p.profession, p.professionOther) });
-  for (const k of Object.keys(PRACTICE_QUESTIONS) as PracticeKey[]) {
+  for (const k of keysOf(PRACTICE_QUESTIONS)) {
     const q = PRACTICE_QUESTIONS[k];
     const v = p[k];
     const list = (Array.isArray(v) ? v : v ? [v] : [])

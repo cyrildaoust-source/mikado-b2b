@@ -8,7 +8,7 @@
 // Le serveur tourne en démo architecte (voir scripts/controle-visuel-complet.sh).
 // --pages prend les chemins tels qu'ils sont écrits dans PAGES, gabarits compris
 // (/app/catalogue/:fiche, /app/quotes/:devis, /app/quotes/:ouvert : un devis
-// qui s'ouvre avec le catalogue à côté).
+// dont on ouvre le catalogue).
 //
 // Mesures :
 //   chargement   somme des layout-shift qui ne suivent pas un clic, page chargée
@@ -46,6 +46,7 @@
 // la démo, ou avec trop peu de mesures, le script s'arrête (code 2).
 // Code de sortie 1 s'il reste un défaut.
 import { chromium } from "playwright";
+import { mesurePhoto } from "./mesure-photo.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const args = Object.fromEntries(
@@ -71,8 +72,7 @@ const SEUIL = 0.01;
 // Au chargement, un bloc qui se déplace de plus de 8 px est un défaut même si
 // le score reste sous le seuil (un petit bloc qui descend de 44 px pèse peu).
 const SEUIL_PX = 8;
-// Commandes distinctes mesurées par page (les doublons, comme les « Organiser »
-// de chaque ligne du devis, ne comptent qu'une fois).
+// Commandes distinctes mesurées par page.
 const MAX_COMMANDES = 16;
 
 // Pages de l'architecte. /app/commandes et /app/suivi sont réservées à
@@ -92,15 +92,15 @@ const PAGES = [
   "/app/echantillons",
   "/app/pratique",
   "/app/compte",
-  "/app/compte?onglet=parrainage",
+  "/app/demandes",
+  "/app/parrainage",
   "/app/cabinet",
 ];
 // Panneaux posés sur la page (useMenus, app.tsx) : tout le reste des <details>
 // est un volet dépliant, qui s'ouvre dans la page.
-const MENU =
-  "details.action-menu, details.brand-picker, details.organiser-menu";
+const MENU = "details.action-menu, details.brand-picker";
 const COMMANDES =
-  "select, details > summary, [role=combobox], .catalogue-instock-toggle input";
+  "select, details > summary:not(.pro-nav-toggle), [role=combobox], .catalogue-instock-toggle input";
 
 // « Ajouter des produits » dans les trois langues.
 const AJOUTER = /Ajouter des produits|Add products|Producten toevoegen/;
@@ -124,7 +124,11 @@ const INIT = () => {
         input: e.hadRecentInput,
         sources: (e.sources || []).slice(0, 3).map((s) => ({
           node: name(s.node),
-          dy: Math.round(s.currentRect.y - s.previousRect.y),
+          // Un rectangle vide à l'apparition ou à la disparition est à (0, 0)
+          // par convention. Aucun déplacement mesurable, le score reste entier.
+          dy: s.currentRect.width && s.currentRect.height && s.previousRect.width && s.previousRect.height
+            ? Math.round(s.currentRect.y - s.previousRect.y)
+            : 0,
           dh: Math.round(s.currentRect.height - s.previousRect.height),
         })),
       });
@@ -190,8 +194,7 @@ let devis = args.devis;
       .getAttribute("href")
       .catch(() => null)
   )?.match(/(\d+)/)?.[1];
-  // Un devis qui s'ouvre avec le catalogue à côté (devis vide, par
-  // exemple) : ses filtres se chargent avec la page.
+  // Seul un brouillon modifiable donne accès au catalogue.
   if (!args.ouvert) {
     const liens = await p
       .locator('a[href^="/app/quotes/"]')
@@ -202,7 +205,7 @@ let devis = args.devis;
       const id = href?.match(/^\/app\/quotes\/(\d+)$/)?.[1];
       if (!id) continue;
       await p.goto(base + href, { waitUntil: "networkidle" }).catch(() => null);
-      if (await p.locator(".catalogue-pane .catalogue-filters").isVisible().catch(() => false)) {
+      if (await p.locator(".catalogue-toggle").count()) {
         args.ouvert = id;
         break;
       }
@@ -211,25 +214,20 @@ let devis = args.devis;
   await p.close();
 }
 const ouvert = args.ouvert;
-// Sans fiche ni devis, la moitié des mesures manquerait sans le dire.
-if (!args.pages && (!fiche || !devis)) {
-  console.error(
-    `Démo incomplète : ${!fiche ? "aucune fiche au catalogue" : ""} ${!devis ? "aucun devis" : ""}`.trim(),
-  );
-  process.exit(2);
-}
 const fill = (p) =>
   p
     .replace(":fiche", fiche ?? "")
     .replace(":devis", devis ?? "")
     .replace(":ouvert", ouvert ?? "");
-const only = args.pages ? args.pages.split(",") : null;
-const pages = PAGES.filter((p) => !only || only.includes(p)).filter(
-  (p) =>
-    !(p.includes(":fiche") && !fiche) &&
-    !(p.includes(":devis") && !devis) &&
-    !(p.includes(":ouvert") && !ouvert),
-);
+const pages = args.pages ? args.pages.split(",") : PAGES;
+for (const raw of pages) {
+  if (!PAGES.includes(raw) || (raw.includes(":fiche") && !fiche) ||
+      (raw.includes(":devis") && !devis) || (raw.includes(":ouvert") && !ouvert)) {
+    console.error(`Page inconnue ou absente de la démo : ${raw}`);
+    await browser.close();
+    process.exit(2);
+  }
+}
 
 const rows = [];
 const defects = (r) => {
@@ -241,21 +239,15 @@ const defects = (r) => {
   if (Math.abs(r.scroll ?? 0) > 2) d.push(`défilement ${r.scroll}px`);
   if ((r.grow ?? 0) > 2) d.push(`page allongée ${r.grow}px`);
   if (r.unusable) d.push(r.unusable);
-  if (r.status && (r.status < 200 || r.status > 299)) d.push(`HTTP ${r.status}`);
+  if (r.status !== undefined && (r.status < 200 || r.status > 299))
+    d.push(r.status ? `HTTP ${r.status}` : "page sans réponse");
   return d;
 };
 const note = (r) => {
   rows.push(r);
   const d = defects(r);
   const mark = r.volet ? "·" : d.length ? "✗" : "✓";
-  const extra = [
-    r.scroll ? `défilement=${r.scroll}px` : "",
-    r.grow ? `page allongée=${r.grow}px` : "",
-    r.unusable ?? "",
-    r.volet ? "(volet dépliant, attendu)" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const extra = r.volet ? "(volet dépliant, attendu)" : d.join(", ");
   console.log(
     `${mark} ${String(r.w).padStart(4)} ${r.kind.padEnd(10)} ${r.what.slice(0, 70).padEnd(70)} cls=${r.cls.toFixed(4)} ${extra}${r.top.length ? "  ← " + r.top.join(", ") : ""}`,
   );
@@ -280,7 +272,8 @@ async function measureMenu(page, h) {
   const grow = (await docHeight(page)) - doc0;
   const pop = await h.evaluate((e) => {
     const p = e.parentElement.querySelector(":scope > :not(summary)");
-    if (!p) return null;
+    if (!e.parentElement.open || !p || !p.offsetHeight || getComputedStyle(p).visibility !== "visible")
+      return null;
     const r = p.getBoundingClientRect();
     const bar = document.querySelector(".pro-nav");
     const barBottom =
@@ -292,19 +285,23 @@ async function measureMenu(page, h) {
     return {
       top: r.top,
       bottom: r.bottom,
+      left: r.left,
+      right: r.right,
+      vw: innerWidth,
       height: r.height,
       need: Math.min(p.scrollHeight, 100),
       barBottom,
       vh: innerHeight,
     };
   });
+  if (!pop) throw new Error("panneau absent ou invisible après ouverture");
   let unusable = "";
-  if (pop) {
-    if (pop.height + 1 < pop.need)
-      unusable = `panneau écrasé (${Math.round(pop.height)}px)`;
-    else if (pop.top < pop.barBottom - 1 || pop.bottom > pop.vh + 1)
-      unusable = `panneau hors de l'écran (${Math.round(pop.top)}→${Math.round(pop.bottom)})`;
-  }
+  if (pop.height + 1 < pop.need)
+    unusable = `panneau écrasé (${Math.round(pop.height)}px)`;
+  else if (pop.top < pop.barBottom - 1 || pop.bottom > pop.vh + 1)
+    unusable = `panneau hors de l'écran (${Math.round(pop.top)}→${Math.round(pop.bottom)})`;
+  else if (pop.left < -1 || pop.right > pop.vw + 1)
+    unusable = "panneau hors de l'écran en largeur";
   // Liste à cases (filtres) : une case cochée garde la page où elle est.
   const box = await h.evaluateHandle((e) =>
     // La dernière case : ses produits sont plus bas dans la liste, ils
@@ -341,7 +338,23 @@ async function measureMenu(page, h) {
   const price = await h.evaluate((e) =>
     e.parentElement.matches(".price-view-menu"),
   );
-  if (el && (await el.isVisible())) {
+  if (el) {
+    // Reproduire la fermeture en bas d'écran, après défilement dans la liste.
+    // scrollIntoView recentre aussi le document. La molette doit faire
+    // défiler la liste seule, y compris au-delà de sa dernière option.
+    const panel = await h.evaluateHandle((e) => e.parentElement.querySelector(".brand-picker-list"));
+    const distance = await panel.evaluate((p) => p.scrollHeight - p.clientHeight);
+    if (distance > 0) {
+      await page.mouse.move((pop.left + pop.right) / 2, pop.bottom - 20);
+      await page.mouse.wheel(0, distance + 100);
+      await page.waitForFunction((p) => p.scrollTop + p.clientHeight >= p.scrollHeight - 2, panel, { timeout: 2500 });
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    if (await h.evaluate((e) => e.parentElement.open))
+      throw new Error("liste toujours ouverte après Échap");
+    if (Math.abs((await scrollY(page)) - y0) > 2)
+      unusable ||= "défilement de la page après fermeture de la liste";
     // Page descendue au plus loin : la liste juste sous la barre du haut,
     // le début des filtres caché dessous.
     await h.evaluate((e) => {
@@ -355,51 +368,66 @@ async function measureMenu(page, h) {
       window.scrollBy(0, e.getBoundingClientRect().top - under - 8);
     });
     await page.waitForTimeout(250);
-    // La liste avait été ouverte en bas d'écran, donc peut-être vers le haut :
-    // refermée et rouverte à sa nouvelle place, comme le ferait quelqu'un qui
-    // descend jusqu'à elle avant de l'ouvrir.
-    await h.click({ timeout: 2000 }).catch(() => null);
-    await page.waitForTimeout(350);
-    await h.click({ timeout: 2000 }).catch(() => null);
+    await h.click({ timeout: 2000 });
     await page.waitForTimeout(450);
-    await take(page);
     const y1 = await scrollY(page);
     const before = await boxes();
-    await el.check({ timeout: 2000 }).catch(() => null);
+    await el.setChecked(!(await el.isChecked()), { timeout: 2000 });
+    const target = await el.boundingBox();
+    if (new URL(page.url()).pathname === "/app/catalogue") {
+      const field = await el.getAttribute("name");
+      await page.waitForURL((u) => u.searchParams.has(field), { timeout: 5000 });
+    }
     await settle(page, 600);
+    const reachable = target && await el.evaluate((input, box) => {
+      const at = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return input.closest("label")?.contains(at);
+    }, target);
+    if (!reachable) unusable ||= "case déplacée ou masquée après sélection";
+    if (!(await h.evaluate((e) => e.isConnected && e.parentElement.open)))
+      unusable ||= "liste refermée après sélection";
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
     scroll = (await scrollY(page)) - y1;
     // Liste redessinée (remontée) : on ne peut plus comparer, c'est un défaut.
     const after = await boxes().catch(() => "liste redessinée");
     if (after !== before) unusable ||= "filtres voisins déplacés";
   } else if (price) {
     // Menu des prix : un autre choix, puis retour au premier.
-    const other = page.locator(
-      ".price-view-menu[open] button[aria-pressed=false]",
+    const buttons = page.locator(".price-view-menu[open] button");
+    const initial = await buttons.evaluateAll((bs) =>
+      bs.findIndex((b) => b.getAttribute("aria-pressed") === "true"),
     );
+    if (initial < 0 || (await buttons.count()) < 2)
+      throw new Error("choix de prix absent");
     const y1 = await scrollY(page);
-    if (await other.count()) {
-      await other.first().click();
-      await settle(page, 600);
-      scroll = (await scrollY(page)) - y1;
-      await h.click({ timeout: 2000 }).catch(() => null);
-      await page.waitForTimeout(300);
-      await page
-        .locator(".price-view-menu[open] button[aria-pressed=false]")
-        .first()
-        .click()
-        .catch(() => null);
-      await settle(page, 600);
-    }
+    const other = buttons.nth(initial ? 0 : 1);
+    const choose = async (option) => {
+      const button = await option.elementHandle({ timeout: 2000 });
+      await option.click({ timeout: 2000 });
+      await page.waitForFunction((b) => b.getAttribute("aria-pressed") === "true", button, { timeout: 8000 });
+      await settle(page, 300);
+    };
+    await choose(other);
+    scroll = (await scrollY(page)) - y1;
+    await h.click({ timeout: 2000 });
+    await page.waitForTimeout(300);
+    if ((await other.getAttribute("aria-pressed", { timeout: 2000 })) !== "true")
+      unusable ||= "le prix choisi n'est pas appliqué";
+    await choose(buttons.nth(initial));
   } else {
-    await h.click({ timeout: 2000 }).catch(() => page.keyboard.press("Escape"));
+    await page.keyboard.press("Escape");
     await page.waitForTimeout(450);
     scroll = (await scrollY(page)) - y0;
   }
+  if (await h.evaluate((e) => e.parentElement?.open))
+    unusable ||= "menu toujours ouvert après fermeture";
   return { grow, scroll, unusable };
 }
 
 async function measureSelect(page, h) {
-  await placeAt(h, 0.5);
+  const status = (await h.getAttribute("name")) === "status";
+  await placeAt(h, status ? 0.14 : 0.5);
   await page.waitForTimeout(250);
   await take(page);
   const y0 = await scrollY(page);
@@ -411,14 +439,19 @@ async function measureSelect(page, h) {
     [...e.options].filter((o) => !o.disabled).map((o) => o.value),
   );
   const cur = await h.evaluate((e) => e.value);
-  const other = opts.find((v) => v !== cur);
-  if (other !== undefined && (await h.isEnabled())) {
+  const other = status ? "archived" : opts.find((v) => v !== cur);
+  // La langue change tout le document. On vérifie l'ouverture et la fermeture.
+  if (other !== undefined && (await h.getAttribute("name")) !== "lang") {
     await h.selectOption(other);
+    if (status) await page.waitForURL((u) => u.searchParams.get("status") === other, { timeout: 5000 });
     await settle(page, 600);
+    const scroll = (await scrollY(page)) - y0;
     if (await h.evaluate((e) => e.isConnected).catch(() => false)) {
-      await h.selectOption(cur).catch(() => null);
+      await h.selectOption(cur);
+      if (status) await page.waitForURL((u) => u.searchParams.get("status") === cur, { timeout: 5000 });
       await settle(page, 600);
     }
+    if (Math.abs(scroll) > 2) return { scroll };
   }
   return { scroll: (await scrollY(page)) - y0 };
 }
@@ -429,16 +462,26 @@ async function measureCheckbox(page, h) {
   await page.waitForTimeout(250);
   await take(page);
   const y0 = await scrollY(page);
+  // La note de stock prend la place du padding au-dessus des photos.
+  const photo = page.locator(".catalogue-grid .catalogue-photo").first();
+  const top = async () => {
+    const box = await photo.boundingBox({ timeout: 3000 });
+    if (!box) throw new Error("première photo introuvable");
+    return box.y;
+  };
+  const before = await top();
   await h.check({ timeout: 2000 });
+  await page.waitForURL((u) => u.searchParams.get("stock") === "1", { timeout: 5000 });
   await settle(page, 600);
+  const after = await top();
   const scroll = (await scrollY(page)) - y0;
   await page
     .locator(".catalogue-instock-toggle input")
     .first()
-    .uncheck({ timeout: 2000 })
-    .catch(() => null);
+    .uncheck({ timeout: 2000 });
+  await page.waitForURL((u) => !u.searchParams.has("stock"), { timeout: 5000 });
   await settle(page, 600);
-  return { scroll };
+  return { scroll, unusable: Math.abs(after - before) > 2 ? "grille déplacée après le filtre de stock" : "" };
 }
 
 async function measureOther(page, h) {
@@ -466,7 +509,8 @@ const visible = (h) =>
       return (
         r.width > 0 &&
         r.height > 0 &&
-        !e.closest("[hidden], dialog:not([open])") &&
+        !e.matches(":disabled, [aria-disabled=true]") &&
+        !e.closest("[hidden], [inert], dialog:not([open])") &&
         // Dans un volet fermé : pas à l'écran (son propre <details> mis à part).
         !(
           e.tagName === "SUMMARY"
@@ -478,7 +522,7 @@ const visible = (h) =>
     })
     .catch(() => false);
 
-for (const w of WIDTHS) {
+async function measureWidth(w) {
   const ctx = await browser.newContext({
     locale,
     viewport: { width: w, height: w < 700 ? 780 : w < 1100 ? 1000 : 900 },
@@ -500,8 +544,9 @@ for (const w of WIDTHS) {
       .goto(base + fill(raw), { waitUntil: "load" })
       .catch(() => null);
     await settle(page);
-    // Devis « ouvert » : sur tablette et téléphone, le catalogue est un volet
-    // à ouvrir ; il l'est ici pour que ses listes soient mesurées.
+    if (!res?.ok() || new URL(page.url()).pathname !== fill(raw).split("?")[0])
+      return res?.ok() ? 0 : (res?.status() ?? 0);
+    // Ouvrir le catalogue du devis pour mesurer ses propres listes.
     if (raw.includes(":ouvert")) {
       const dans = await page
         .evaluate(() => {
@@ -530,10 +575,16 @@ for (const w of WIDTHS) {
       if (!ouvertOk)
         note({ w, kind: "chargement", what: `${raw} · volet du catalogue`, cls: 0, top: [], unusable: "volet du catalogue introuvable" });
     }
-    return res?.status() ?? 0;
+    return res.status();
   };
 
   // 1. Chargement de chaque page.
+  // Une feuille livrée après le premier rendu peut déplacer toute la page.
+  const styles = /\.css(?:\?|$)/;
+  await page.route(styles, async (route) => {
+    await new Promise((ok) => setTimeout(ok, 200));
+    await route.continue();
+  });
   for (const raw of pages) {
     const status = await open(raw);
     await page.waitForTimeout(600);
@@ -575,11 +626,16 @@ for (const w of WIDTHS) {
       what: raw,
       status,
       crushed,
-      moved: moved(s),
-      cls: sum(s),
-      top: top(s.filter((x) => !x.input)),
+      // Aucun geste ici. Chromium mobile classe parfois la mise à la taille
+      // de l'écran comme une interaction et masque les sauts du premier rendu.
+      moved: moved(s, true),
+      cls: sum(s, true),
+      sansEntree: sum(s),
+      top: top(s),
     });
   }
+
+  await page.unroute(styles);
 
   // 2. Navigation par le menu, sans recharger.
   await open("/app");
@@ -588,31 +644,50 @@ for (const w of WIDTHS) {
     "/app/devis",
     "/app/catalogue",
     "/app/marques",
-    "/app/carnets",
     "/app/selection",
+    "/app/echantillons",
+    "/app/carnets",
+    "/app/demandes",
+    "/app/parrainage",
     "/app",
     "/app/compte",
     "/app/devis",
     "/app",
   ];
+  const navigate = async (link, to) => {
+    try {
+      await link.click({ timeout: 4000 });
+      await page.waitForURL((u) => u.pathname + u.search === to, { timeout: 8000 });
+      if (await page.locator("main.error-page").count()) return "page d'erreur";
+      return "";
+    } catch (error) {
+      return `navigation vers ${to} impossible : ${error.message.split("\n")[0]}`;
+    }
+  };
+  const referral = page.locator('.pro-nav-links a[href="/app/parrainage"]');
+  const referralY = async () => (await referral.boundingBox())?.y;
+  const initialY = await referralY();
   for (const to of targets) {
     const toggle = page.locator(".pro-nav-toggle");
-    if (await toggle.isVisible().catch(() => false)) {
+    if (await toggle.isVisible() && !(await page.locator(".pro-nav-menu[open]").count())) {
       await toggle.click();
       await page.waitForTimeout(450);
       await take(page);
     }
     const from = new URL(page.url()).pathname;
-    const link = page.locator(`a[href="${to}"]:visible`).first();
-    if (!(await link.count())) continue;
-    await link.click().catch(() => null);
-    await page.waitForURL((u) => u.pathname === to).catch(() => null);
+    // Le logo visible derrière le tiroir est inerte. Utiliser Accueil.
+    const nav = await toggle.isVisible() ? ".pro-nav-links" : ".pro-nav";
+    const link = page.locator(`${nav} a[href="${to}"]:visible`).first();
+    let unusable = await navigate(link, to);
     await settle(page);
+    if (initialY !== undefined && Math.abs((await referralY()) - initialY) > 2)
+      unusable ||= "Parrainage déplacé dans le menu";
     const s = await take(page);
     note({
       w,
       kind: "navigation",
       what: `${from} → ${to}`,
+      unusable,
       cls: sum(s, true),
       top: top(s),
     });
@@ -645,20 +720,16 @@ for (const w of WIDTHS) {
     "/app/catalogue",
   ]) {
     const tab = page.locator(`.catalogue-shelves a[href="${to}"]`).first();
-    if (!(await tab.count())) continue;
     const from = new URL(page.url());
-    const href = await tab.getAttribute("href");
-    await tab.click().catch(() => null);
-    await page
-      .waitForURL((u) => u.pathname + u.search === href)
-      .catch(() => null);
+    const unusable = await navigate(tab, to);
     await settle(page);
     const s = await take(page);
-    debuts.push([href, await debut()]);
+    debuts.push([to, await debut()]);
     note({
       w,
       kind: "navigation",
-      what: `${from.pathname + from.search} → ${href}`,
+      what: `${from.pathname + from.search} → ${to}`,
+      unusable,
       cls: sum(s, true),
       top: top(s),
     });
@@ -694,16 +765,15 @@ for (const w of WIDTHS) {
       note({ w, kind: "navigation", what: `${list} → ?`, cls: 0, top: [], unusable: "aucun lien" });
       continue;
     }
-    await link.click().catch(() => null);
-    await page
-      .waitForURL((u) => u.pathname === new URL(href, base).pathname)
-      .catch(() => null);
+    const target = new URL(href, base);
+    const unusable = await navigate(link, target.pathname + target.search);
     await settle(page, 1500);
     const s = await take(page);
     note({
       w,
       kind: "navigation",
-      what: `${list} → ${new URL(href, base).pathname}`,
+      what: `${list} → ${target.pathname}`,
+      unusable,
       cls: sum(s, true),
       top: top(s),
     });
@@ -715,10 +785,12 @@ for (const w of WIDTHS) {
     await open(raw);
     let measured = 0;
     const seen = new Set();
+    const scope = raw.includes(":ouvert") ? page.locator(".catalogue-pane") : page;
+    const controls = scope.locator(COMMANDES);
     for (let i = 0; measured < MAX_COMMANDES; i++) {
       const here = new URL(page.url());
       if (here.pathname + here.search !== fill(raw)) await open(raw);
-      const h = (await page.$$(COMMANDES))[i];
+      const h = (await controls.elementHandles())[i];
       if (!h) break;
       if (!(await visible(h))) continue;
       const label = await h.evaluate((e) =>
@@ -753,9 +825,9 @@ for (const w of WIDTHS) {
             : menu
               ? await measureMenu(page, h)
               : await measureOther(page, h);
-      } catch {
+      } catch (error) {
         await page.keyboard.press("Escape").catch(() => null);
-        continue;
+        r = { unusable: error.message.split("\n")[0] };
       }
       const s = await take(page);
       note({
@@ -764,7 +836,7 @@ for (const w of WIDTHS) {
         what: `${raw} · ${tag} « ${label} »`,
         cls: sum(s, true),
         moved: volet ? 0 : moved(s, true),
-        volet,
+        volet: volet && !r.unusable,
         ...r,
         top: top(s),
       });
@@ -773,6 +845,10 @@ for (const w of WIDTHS) {
   }
   await ctx.close();
 }
+// Contextes isolés, deux largeurs à la fois pour tenir le délai de la CI.
+for (let i = 0; i < WIDTHS.length; i += 2)
+  await Promise.all(WIDTHS.slice(i, i + 2).map(measureWidth));
+
 // 4. Sans script (ou avant qu'il soit chargé) : une liste ouverte se voit.
 {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
@@ -795,7 +871,7 @@ for (const w of WIDTHS) {
       unusable: shown ? "" : "liste ouverte invisible",
       top: [],
     });
-  }
+  } else note({ w: 1280, kind: "sans-js", what: "/app/catalogue", cls: 0, top: [], unusable: "liste introuvable" });
   await ctx.close();
 }
 // 5. Menu réduit aux icônes (témoin) : la page arrive à la bonne largeur.
@@ -906,69 +982,16 @@ for (const w of [320, 390, 820, 1100, 1440]) {
   }
   await ctx.close();
 }
-// 7. Fiche produit : la photo d'attente (celle de la carte, en fond du
-// bouton) et la grande occupent le même cadre, donc à l'arrivée de la grande
-// le produit ne change ni de place ni de taille. Et l'élément qui voyage
-// depuis la carte (transition de vue) est le bouton, qui porte ce cadre.
-// Contrôle géométrique : les photos de la démo arrivent tout de suite.
-if (fiche) {
-  const ctx = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-  });
-  const page = await ctx.newPage();
-  await page
-    .goto(base + fill("/app/catalogue/:fiche"), { waitUntil: "domcontentloaded" })
-    .catch(() => null);
-  await page.waitForTimeout(400);
-  const cadre = () =>
-    page.evaluate(() => {
-      const b = document.querySelector("button.product-photo-open");
-      const i = b?.querySelector("img");
-      if (!b || !i) return null;
-      const cs = getComputedStyle(b);
-      const r = b.getBoundingClientRect();
-      const pad = (k) => parseFloat(cs[k]);
-      // Cadre de la photo d'attente : la boîte de contenu du bouton, si le
-      // fond y est posé ; sinon tout le bouton.
-      const dedans = cs.backgroundOrigin === "content-box";
-      const attente = {
-        x: Math.round(r.left + (dedans ? pad("paddingLeft") : 0)),
-        y: Math.round(r.top + (dedans ? pad("paddingTop") : 0)),
-        w: Math.round(r.width - (dedans ? pad("paddingLeft") + pad("paddingRight") : 0)),
-      };
-      const ir = i.getBoundingClientRect();
-      const ics = getComputedStyle(i);
-      const grande = {
-        x: Math.round(ir.left + parseFloat(ics.paddingLeft)),
-        y: Math.round(ir.top + parseFloat(ics.paddingTop)),
-        w: Math.round(ir.width - parseFloat(ics.paddingLeft) - parseFloat(ics.paddingRight)),
-      };
-      return { attente, grande, nom: cs.viewTransitionName };
-    });
-  const c = await cadre();
-  const ecart = c
-    ? Math.max(
-        Math.abs(c.attente.x - c.grande.x),
-        Math.abs(c.attente.y - c.grande.y),
-        Math.abs(c.attente.w - c.grande.w),
-      )
-    : null;
-  note({
-    w: 1440,
-    kind: "photo",
-    what: "/app/catalogue/:fiche · photo d'attente et grande photo",
-    cls: 0,
-    top: [],
-    unusable:
-      ecart === null
-        ? "pas de photo sur la fiche"
-        : ecart > 2
-          ? `cadres différents de ${ecart}px`
-          : c.nom !== "fiche-photo"
-            ? "la photo qui voyage n'est pas le bouton"
-            : "",
-  });
-  await ctx.close();
+// 7. Carte puis fiche, avant et après le chargement de la grande photo.
+for (const w of WIDTHS) {
+  let unusable = "";
+  try {
+    await mesurePhoto(browser, base, w);
+    await mesurePhoto(browser, base, w, true);
+  } catch (error) {
+    unusable = error.message.split("\n")[0];
+  }
+  note({ w, kind: "photo", what: "carte → fiche · photo retardée puis échec réseau", cls: 0, top: [], unusable });
 }
 // 8. Clavier, téléphone (375) et ordinateur (1440) :
 // - Entrée dans la recherche du catalogue et de la liste des devis (la touche
@@ -1005,26 +1028,66 @@ for (const w of [375, 1440]) {
         bar && /sticky|fixed/.test(getComputedStyle(bar).position) && bar.offsetWidth >= innerWidth / 2
           ? bar.getBoundingClientRect().height
           : 0;
-      window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - h - 12));
+      window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - h - 16));
     }, champ);
     await page.waitForTimeout(300);
+    await input.click();
     const avant = await scrollY(page);
+    if (w === 375) {
+      await page.setViewportSize({ width: w, height: 425 });
+      await page.waitForTimeout(300);
+    }
     await take(page);
-    await input.focus();
-    await page.keyboard.type("a", { delay: 30 });
+    await page.keyboard.type("zzzzzz", { delay: 30 });
     await page.keyboard.press("Enter");
-    await settle(page, 1200);
+    await page.waitForURL((u) => u.searchParams.get("q") === "zzzzzz", { timeout: 5000 });
+    await settle(page, 300);
+    // Le dock suit naturellement le bas de la fenêtre lors de la fermeture
+    // du clavier. Contrôler les blocs pendant la recherche et la position
+    // de lecture avant et après le changement de hauteur.
     const s = await take(page);
+    const duringSearch = (await scrollY(page)) - avant;
+    await input.blur();
+    if (w === 375) await page.setViewportSize({ width: w, height: 780 });
+    await page.waitForTimeout(300);
     note({
       w,
       kind: "commande",
       what: `${raw} · Entrée dans la recherche (page à ${avant}px)`,
       cls: sum(s, true),
       moved: moved(s, true),
-      scroll: (await scrollY(page)) - avant,
+      scroll: Math.abs(duringSearch) > 2 ? duringSearch : (await scrollY(page)) - avant,
       top: top(s),
     });
   }
+  // Descendre avant la réception des résultats, puis changer le devis
+  // cible. Les deux réponses peuvent raccourcir la page.
+  await page.goto(base + "/app/catalogue", { waitUntil: "networkidle" });
+  await page.route(/\.data(\?|$)/, async (route) => {
+    await new Promise((ok) => setTimeout(ok, 800));
+    await route.continue().catch(() => null);
+  });
+  const brand = page.locator('.brand-picker').first();
+  await brand.locator("summary").click();
+  const flos = brand.locator('input[value="Flos" i]');
+  const check = (await flos.count()) ? flos : brand.locator('input[name="marque"]').last();
+  await check.check();
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await page.keyboard.press("Escape");
+  const during = await scrollY(page);
+  await page.waitForURL((u) => u.searchParams.has("marque"), { timeout: 6000 });
+  await settle(page, 250);
+  const filtered = await scrollY(page);
+  await page.locator(".dock-pick-quote summary").click();
+  await page.locator(".dock-pick-quote button:not(.active):not(.dock-pick-leave)").first().click();
+  await page.waitForURL((u) => u.searchParams.has("devis"), { timeout: 6000 });
+  await settle(page, 250);
+  await page.unrouteAll({ behavior: "wait" });
+  note({
+    w, kind: "commande", what: "/app/catalogue · Marques puis Devis pendant une réponse lente",
+    cls: 0, top: [],
+    scroll: Math.max(...[during, filtered, await scrollY(page)].map((y) => Math.abs(y - 200))),
+  });
   // Échap dans la recherche d'une liste.
   await page.goto(base + "/app/catalogue", { waitUntil: "load" }).catch(() => null);
   await settle(page);
@@ -1053,28 +1116,201 @@ for (const w of [375, 1440]) {
     note({ w, kind: "commande", what: "/app/catalogue · Échap dans la recherche d'une liste", cls: 0, top: [], unusable: "liste à recherche introuvable" });
   }
   // Liste ouverte, puis tiroir du menu (téléphone) : un seul Échap le ferme.
-  const tiroir = page.locator("button.pro-nav-toggle");
-  if (await tiroir.isVisible().catch(() => false)) {
+  const tiroir = page.locator(".pro-nav-toggle");
+  if (w === 375) {
     await liste.locator("summary").focus();
     await page.keyboard.press("Enter");
     await page.waitForTimeout(200);
+    const listeOuverte = await liste.evaluate((d) => d.open);
     await tiroir.focus();
     await page.keyboard.press("Enter");
     await page.waitForTimeout(300);
+    const ouvert = await tiroir.evaluate((s) => s.parentElement.open);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
-    const encore = (await tiroir.getAttribute("aria-expanded").catch(() => "?")) === "true";
+    const encore = await tiroir.evaluate((s) => s.parentElement.open);
     note({
       w,
       kind: "commande",
       what: "tiroir du menu ouvert par-dessus une liste · un Échap",
       cls: 0,
       top: [],
-      unusable: encore ? "le tiroir reste ouvert après Échap" : "",
+      unusable: !listeOuverte || !ouvert ? "liste ou tiroir non ouvert" : encore ? "le tiroir reste ouvert après Échap" : "",
     });
   }
   await ctx.close();
 }
+// 9. Changements de devis et de hauteur d'écran.
+async function parcours(w, height, raw, what, run) {
+  const page = await browser.newPage({
+    locale, viewport: { width: w, height }, isMobile: w < 1024, hasTouch: w < 1024,
+  });
+  const row = { w, kind: "commande", what, cls: 0, top: [] };
+  try {
+    await page.addInitScript(INIT);
+    await page.goto(base + fill(raw), { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    page.setDefaultTimeout(8000);
+    await run(page, row);
+  } catch (error) {
+    row.unusable = error.message.split("\n")[0];
+  } finally {
+    await page.close();
+  }
+  note(row);
+}
+for (const w of [375, 1440]) {
+  const height = w === 375 ? 780 : 900;
+  if (fiche) await parcours(w, height, "/app/catalogue/:fiche", "fiche · devis existant → nouveau → existant", async (page, row) => {
+    await page.locator(".product-add > summary").click();
+    const form = page.locator("#product-add");
+    const quote = form.locator("select[name=quote]");
+    const room = form.locator("select[name=room]");
+    await page.waitForTimeout(400);
+    await form.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    const initial = await quote.inputValue();
+    if (initial === "new" || !(await room.isEnabled())) throw new Error("devis avec pièce introuvable");
+    const positions = () => form.locator("select, input[name=qty], button.primary").evaluateAll((fields) =>
+      fields.flatMap((e) => {
+        const { x, y, width, height } = e.getBoundingClientRect();
+        return [x, y, width, height];
+      }),
+    );
+    const before = await positions();
+    await take(page);
+    for (const id of ["new", initial]) {
+      await quote.selectOption(id);
+      await page.waitForTimeout(150);
+      if ((await quote.inputValue()) !== id || (await room.isDisabled()) !== (id === "new"))
+        throw new Error("choix du devis ou état du champ Pièce incorrect");
+      const after = await positions();
+      if (before.length !== after.length || before.some((n, i) => Math.abs(n - after[i]) > 2))
+        throw new Error("champs déplacés en changeant de devis");
+    }
+    const s = await take(page);
+    row.cls = sum(s, true);
+    row.top = top(s);
+  });
+  if (fiche) await parcours(w, height, "/app/catalogue/:fiche", "fiche · agrandir la photo puis revenir au clavier", async (page) => {
+    const trigger = page.locator(".product-photo-open");
+    await trigger.focus();
+    await page.evaluate(() => window.scrollBy(0, 200));
+    const before = await trigger.boundingBox();
+    const y = await scrollY(page);
+    await page.keyboard.press("Enter");
+    await page.locator("dialog.photo-viewer[open]").waitFor();
+    const during = await trigger.boundingBox();
+    await page.keyboard.press("Escape");
+    await page.locator("dialog.photo-viewer").waitFor({ state: "detached" });
+    if (!(await trigger.evaluate((el) => el === document.activeElement)))
+      throw new Error("focus perdu en fermant la photo");
+    if (Math.abs(during.width - before.width) > 2 || Math.abs((await scrollY(page)) - y) > 2)
+      throw new Error("fiche déplacée par la visionneuse");
+  });
+  await parcours(w, height, "/app/catalogue", "catalogue · hauteur réduite à 480 px, liste ouverte", async (page) => {
+    const picker = page.locator(".catalogue-filters details:has(.picker-search)").first();
+    await picker.locator("summary").click();
+    const list = picker.locator(".brand-picker-list");
+    await list.waitFor({ state: "visible" });
+    await page.setViewportSize({ width: w, height: 480 });
+    await page.waitForTimeout(300);
+    const box = await list.boundingBox();
+    if (!box || box.y < 0 || box.y + box.height > 481 || box.height < 100)
+      throw new Error("liste hors écran ou écrasée après redimensionnement");
+    await list.getByRole("checkbox").last().click({ trial: true });
+  });
+}
+for (const w of [375, 820]) {
+  await parcours(w, w === 375 ? 667 : 900, "/app/catalogue", "catalogue · tiroir ouvert à 800 px puis Échap", async (page, row) => {
+    await page.evaluate(() => window.scrollTo(0, 800));
+    await page.waitForTimeout(200);
+    const before = await scrollY(page);
+    const menu = page.locator(".pro-nav-toggle");
+    const box = await menu.boundingBox();
+    if (!box || before < 790) throw new Error("menu ou défilement introuvable");
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.locator(".pro-nav.menu-open").waitFor();
+    await page.waitForTimeout(350);
+    const during = await scrollY(page);
+    await page.keyboard.press("Escape");
+    await page.locator(".pro-nav.menu-open").waitFor({ state: "detached" });
+    await page.waitForTimeout(350);
+    row.scroll = Math.max(Math.abs(during - before), Math.abs((await scrollY(page)) - before));
+  });
+}
+await parcours(1440, 900, "/app/catalogue", "catalogue · passer des prix aux marques en un clic", async (page) => {
+  await page.locator(".price-view-menu summary").click();
+  const brands = page.locator(".brand-picker").first();
+  await brands.locator("summary").click();
+  await brands.locator(".brand-picker-list").waitFor();
+});
+await parcours(1440, 900, "/app/catalogue", "catalogue · sortir de la liste par tabulation", async (page) => {
+  const picker = page.locator('.brand-picker:has(input[name="famille"])');
+  await picker.locator("summary").click();
+  await picker.locator('input[name="famille"]').last().focus();
+  await page.keyboard.press("Tab");
+  if (await picker.evaluate((el) => el.open || el.contains(document.activeElement)))
+    throw new Error("liste ouverte ou focus retenu après la dernière option");
+});
+await parcours(375, 667, "/app/catalogue", "catalogue · catégories pendant le filtrage par marque", async (page) => {
+  let liberer;
+  const attente = new Promise((ok) => { liberer = ok; });
+  await page.route(/\.data(\?|$)/, async (route) => {
+    await attente;
+    await route.continue().catch(() => null);
+  });
+  const categories = page.locator('.brand-picker:has(input[name="famille"])');
+  const search = categories.locator(".picker-search");
+  try {
+    await page.locator(".catalogue-filters .brand-picker summary").first().click();
+    await page.locator('input[name="marque"]').first().check();
+    await categories.locator("summary").click();
+    await search.fill("lam");
+  } finally {
+    liberer();
+  }
+  await page.waitForURL((u) => u.searchParams.has("marque"));
+  await categories.locator(".picker-clear").click();
+  await categories.locator("label:visible").first().waitFor();
+});
+await parcours(1440, 800, "/app/catalogue", "catalogue · ouvrir une fiche immédiatement après la frappe", async (page) => {
+  await page.route(/\.data(\?|$)/, async (route) => {
+    await new Promise((ok) => setTimeout(ok, 700));
+    await route.continue().catch(() => null);
+  });
+  const first = page.locator('.catalogue-grid a[href^="/app/catalogue/"]').first();
+  const href = await first.getAttribute("href");
+  await page.locator('.catalogue-filters input[name="q"]').fill("l");
+  await first.click();
+  await page.waitForURL(base + href);
+  await page.locator(".product-photo-open").waitFor();
+});
+for (const [w, height] of [[320, 568], [1280, 480]]) {
+  await parcours(w, height, "/app/catalogue", "catalogue · saisie dans la liste ouverte vers le haut", async (page) => {
+    const picker = page.locator('.catalogue-filters details:has(input[name="famille"])').first();
+    await picker.locator("summary").click();
+    const search = picker.locator(".picker-search");
+    await search.click();
+    const y = async () => (await search.boundingBox())?.y;
+    const initial = await y();
+    for (const key of [..."lampe", "ControlOrMeta+a", "Backspace"]) {
+      await search.press(key);
+      const current = await y();
+      if (current === undefined || Math.abs(current - initial) > 2)
+        throw new Error(`la recherche se déplace pendant la saisie (${initial} → ${current})`);
+    }
+  });
+}
+if (ouvert) await parcours(844, 390, "/app/quotes/:ouvert", "devis en paysage · première fiche du catalogue", async (page) => {
+  await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+  const first = page.locator(".catalogue-pane .catalogue-sheet").first();
+  await first.scrollIntoViewIfNeeded();
+  const box = await first.boundingBox();
+  if (!box || box.y >= 390 || box.y + box.height <= 0)
+    throw new Error("première fiche hors écran après défilement dans le catalogue");
+  await first.click();
+  await page.locator(".product-summary").waitFor({ state: "visible" });
+});
 await browser.close();
 writeFileSync(`${out}/cls.json`, JSON.stringify(rows, null, 2));
 const bad = rows.filter((r) => defects(r).length);

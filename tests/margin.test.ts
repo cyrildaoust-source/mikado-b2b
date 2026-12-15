@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyQuote, lineSchema, setDeliveryFee, type QuoteState } from "../app/domain/quote";
+import { emptyQuote, lineSchema, setDeliveryFee, type Line, type QuoteState } from "../app/domain/quote";
 import { lineMargin, marginWarning, projectMargin } from "../app/domain/margin";
 
 // 1 000 € HTVA au catalogue (1 210 € TVAC).
-const sofa = (extra: Record<string, unknown> = {}) =>
+const sofa = (extra: Partial<Line> = {}) =>
   lineSchema.parse({
     id: "a", name: "Canapé", qty: 1, price: 100000, discount: 0, vatRate: 21,
     sourcePrice: 121000, sourceIncludesTax: true, sourceVatRate: 21, ...extra,
@@ -42,7 +42,6 @@ test("marge : prix catalogue, 10 % de marge, sous un seuil de 15 %", () => {
 test("marge du projet : livraison comprise des deux côtés", () => {
   const s = setDeliveryFee(quote([sofa()]), true, "liv", 5);
   const m = projectMargin(s, 10);
-  // Client : 1 000 + 50 ; Mikado Deco : 900 + 45.
   assert.equal(m.sale, 105000);
   assert.equal(m.cost, 94500);
   assert.equal(m.margin, 10500);
@@ -54,6 +53,7 @@ test("marge du projet : ligne saisie à la main et prestation hors calcul, nomm�
   const manual = lineSchema.parse({ id: "m", name: "Table sur mesure", qty: 1, price: 50000, discount: 0, vatRate: 21, sourcePrice: null });
   const s = quote([sofa(), manual]);
   s.extras = [
+    // SAFETY: une ligne du devis à laquelle on ajoute selected est une extra.
     { ...lineSchema.parse({ id: "pose", name: "Pose", qty: 1, price: 30000, discount: 0, vatRate: 21 }), selected: true } as QuoteState["extras"][number],
   ];
   const m = projectMargin(s, 10);
@@ -76,7 +76,6 @@ test("marge du projet : la livraison des lignes hors catalogue reste hors calcul
   const manual = lineSchema.parse({ id: "m", name: "Étagère sur mesure", qty: 1, price: 50000, discount: 0, vatRate: 21, sourcePrice: null });
   const s = setDeliveryFee(quote([sofa(), manual]), true, "liv", 5);
   const m = projectMargin(s, 10);
-  // Client : 1 000 + 5 % ; Mikado Deco : 900 + 5 %. L'étagère et sa part de livraison sont à part.
   assert.equal(m.sale, 105000);
   assert.equal(m.cost, 94500);
 });

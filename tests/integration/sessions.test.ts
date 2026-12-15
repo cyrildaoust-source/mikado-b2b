@@ -10,8 +10,6 @@ import {
   startSession,
 } from "../../app/services/auth.server";
 
-// Audit, constat 45 : deux sessions ouvertes, mot de passe changé, l'ancienne
-// session ne vaut plus ; « Déconnecter tous les appareils » ferme tout.
 process.env.SESSION_SECRET ||= "s".repeat(40);
 
 const cookieOf = async (res: Response) => res.headers.get("Set-Cookie")!.split(";")[0];
@@ -51,7 +49,6 @@ test("déconnecter tous les appareils : toutes les sessions tombent", async () =
   assert.equal(await db.auditLog.count({ where: { kind: "session.logout-all", ref: String(u.id) } }), 1);
 });
 
-// Mon compte (Cyril, 09/12/2026) : changer son mot de passe une fois connecté.
 test("changement de mot de passe connecté : l'autre appareil tombe, celui-ci reste", async () => {
   const u = await account(`s3-${Date.now()}@test.be`);
   const tablette = await cookieOf(await startSession(new Request("https://pro.example/connexion"), u.id, "/app"));
@@ -78,8 +75,6 @@ test("changement de mot de passe connecté : cinq erreurs bloquent un quart d'he
   await assert.rejects(changePassword(req(), u.id, "ancien-mot-de-passe", "nouveau-mot-de-passe-solide"), /Trop d'essais/);
 });
 
-// Audit, constat 22 : un compte connecté qui ouvre le lien (aperçu interne)
-// n'ajoute pas d'ouverture ; le même navigateur sans session compte.
 test("lien client ouvert par un compte connecté : pas compté", async () => {
   const { countsAsOpening } = await import("../../app/services/share-views.server");
   const u = await account(`s4-${Date.now()}@test.be`);

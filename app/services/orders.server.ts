@@ -7,7 +7,7 @@ import {
   type Line,
   type QuoteState,
 } from "../domain/quote";
-import { applyChoices } from "../domain/proposal";
+import { applyChoices, readChoices } from "../domain/proposal";
 import {
   goods,
   linesByBrand,
@@ -19,19 +19,11 @@ import { gql, type Admin } from "./shopify-api.server";
 import { audit } from "./audit-log.server";
 import { deliver, enqueueMail, registerMail } from "./outbox.server";
 import { quoteRecipient } from "./recipient.server";
-import { appUrl } from "./mail.server";
+import { appUrl, mikadoAlertEmail } from "./mail.server";
+import { formatLongDate, translator } from "../i18n/core";
 import { renderMail } from "./mail-layout.server";
+import { UserRefusal } from "../domain/refusal";
 
-// Commandes par marque (Cyril, 02/12/2026) : un projet entre dans la liste
-// quand l'architecte a contresigné l'acceptation du client, ou quand Mikado
-// Deco a créé la commande Shopify. Les lignes viennent de la version acceptée,
-// avec les choix du client.
-
-/**
- * Constat 76 : les projets non livrés sont tous chargés, quel que soit leur
- * âge ; seuls les projets livrés sont limités aux plus récents, et leur total
- * est compté à part.
- */
 export const DELIVERED_SHOWN = 100;
 
 const vendorQuery = `query Vendors($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id product { vendor } } } }`;
@@ -43,16 +35,13 @@ export type ProjectOrders = {
   title: string;
   customer: string;
   owner: string | null;
-  /** Contresignature ou commande Shopify : début de la commande. */
   since: string | null;
   deliveredAt: string | null;
-  /** Constat 37 : accès au lieu de livraison, lu dans la version acceptée. */
   access: string[];
   brands: BrandOrderView[];
   progress: ReturnType<typeof projectProgress>;
 };
 
-/** Marques des lignes enregistrées avant que le devis ne garde la marque. */
 async function vendors(admin: Admin | null, ids: string[]) {
   const map = new Map<string, string>();
   if (!admin || !ids.length) return map;
@@ -77,18 +66,24 @@ function parse(raw: string): QuoteState | null {
 export async function loadOrders(
   shop: string,
   admin: Admin | null,
-  scope: { owner?: OwnerScope; quoteId?: number } = {},
+  /** `delivered` : projets livrés lus, les plus récents (« Voir plus »). */
+  scope: { owner?: OwnerScope; quoteId?: number; delivered?: number } = {},
 ) {
-  return build(admin, {
-    shop,
-    ...ownerWhere(scope.owner ?? null),
-    ...(scope.quoteId ? { id: scope.quoteId } : {}),
-  });
+  return build(
+    admin,
+    {
+      shop,
+      ...ownerWhere(scope.owner ?? null),
+      id: scope.quoteId || undefined,
+    },
+    scope.delivered ?? DELIVERED_SHOWN,
+  );
 }
 
 async function build(
   admin: Admin | null,
   where: { shop?: string; ownerId?: number | { in: number[] }; id?: number },
+  shown: number,
 ) {
   const scope = {
     ...where,
@@ -100,11 +95,11 @@ async function build(
   };
   const [open, delivered, deliveredTotal] = await Promise.all([
     query({ ...scope, deliveredAt: null }),
-    query({ ...scope, deliveredAt: { not: null } }, DELIVERED_SHOWN),
+    query({ ...scope, deliveredAt: { not: null } }, shown),
     db.quote.count({ where: { ...scope, deliveredAt: { not: null } } }),
   ]);
   const rows = [...open, ...delivered];
-  return finish(admin, rows, deliveredTotal);
+  return finish(admin, rows, deliveredTotal, shown);
 }
 
 function query(where: Prisma.QuoteWhereInput, take?: number) {
@@ -113,7 +108,7 @@ function query(where: Prisma.QuoteWhereInput, take?: number) {
     orderBy: take
       ? [{ deliveredAt: "desc" }, { id: "desc" }]
       : [{ updatedAt: "desc" }, { id: "desc" }],
-    ...(take ? { take } : {}),
+    take: take || undefined,
     include: {
       owner: { select: { name: true } },
       conversion: { select: { acceptedAt: true, updatedAt: true } },
@@ -136,12 +131,13 @@ async function finish(
   admin: Admin | null,
   rows: Awaited<ReturnType<typeof query>>,
   deliveredTotal: number,
+  shown: number,
 ) {
   const parsed = rows.flatMap((q) => {
     const d = q.decisions[0];
     const base = parse(d ? d.revision.state : q.state);
     if (!base) return [];
-    const state = d ? applyChoices(base, JSON.parse(d.choices)) : base;
+    const state = d ? applyChoices(base, readChoices(d.choices)) : base;
     return [{ q, d, lines: goods(state), access: accessLines(state.access) }];
   });
   let shopifyError = false;
@@ -164,7 +160,6 @@ async function finish(
   const projects = parsed.map(({ q, d, lines, access }): ProjectOrders => {
     const grouped = linesByBrand(lines, vendorOf);
     const saved = new Map(q.brandOrders.map((b) => [b.vendor, b]));
-    // Une marque cochée puis retirée du devis reste visible : la commande existe.
     const names = [
       ...grouped.keys(),
       ...[...saved.keys()].filter((v) => !grouped.has(v)),
@@ -204,7 +199,7 @@ async function finish(
     projects,
     shopifyError,
     deliveredTotal,
-    deliveredShown: Math.min(deliveredTotal, DELIVERED_SHOWN),
+    deliveredShown: Math.min(deliveredTotal, shown),
   };
 }
 
@@ -212,10 +207,6 @@ export type BrandAction = "ordered" | "arrived";
 export const isBrandAction = (v: string): v is BrandAction =>
   v === "ordered" || v === "arrived";
 
-/**
- * Coche ou décoche une étape chez une marque. Décocher « commandé » efface
- * aussi l'arrivée ; cocher « arrivé » vaut commande passée.
- */
 export async function setBrandStep(
   shop: string,
   quoteId: number,
@@ -241,7 +232,7 @@ export async function setBrandStep(
       ? done
         ? {
             orderedAt: current?.orderedAt ?? now,
-            ...(ref ? { reference: ref } : {}),
+            reference: ref || undefined,
           }
         : { orderedAt: null, arrivedAt: null }
       : done
@@ -255,14 +246,8 @@ export async function setBrandStep(
   return true;
 }
 
-export class DeliveryRefused extends Error {}
+export class DeliveryRefused extends UserRefusal {}
 
-/**
- * Livré au client : coché par Mikado Deco pour tout le projet. Constat 72 :
- * le serveur relit les arrivages au moment de la validation ; si une marque
- * n'est pas entièrement arrivée, la livraison exige un motif. Chaque pose et
- * chaque retrait sont journalisés, la dérogation avec son motif.
- */
 export async function setDelivered(
   shop: string,
   quoteId: number,
@@ -311,10 +296,6 @@ export async function setDelivered(
   return true;
 }
 
-/**
- * Constat 36 : quantité reçue d'une ligne. Toute la marque reçue vaut arrivée ;
- * une réception corrigée à la baisse retire l'arrivée.
- */
 export async function setReceived(
   shop: string,
   quoteId: number,
@@ -345,10 +326,6 @@ export async function setReceived(
   return true;
 }
 
-/**
- * Constat 36 : arrivée annoncée par la marque, puis date révisée. Une date
- * révisée plus tardive exige une cause et prévient l'architecte (file d'envoi).
- */
 export async function setSchedule(
   shop: string,
   quoteId: number,
@@ -408,19 +385,24 @@ registerMail("delay-architect", async (logId) => {
   if (!q) return null;
   const to = await quoteRecipient(q.id);
   if (to.via === "mikado") return null;
-  const d = (x: Date) =>
-    x.toLocaleDateString("fr-BE", {
-      timeZone: "Europe/Brussels",
-      dateStyle: "long",
-    });
+  // Dans la langue de l'architecte, dates comprises (audit du 15/12/2026).
+  const t = translator(to.lang);
+  const d = (x: Date) => formatLongDate(to.lang, x);
+  const later = !b.expectedAt || b.revisedAt > b.expectedAt;
+  const title = later
+    ? t("Arrivée repoussée au {date}", { date: d(b.revisedAt) })
+    : t("Arrivée avancée au {date}", { date: d(b.revisedAt) });
   return {
     to: [to.email],
-    subject: `Nouveau délai chez ${b.vendor} · ${q.number || `devis n° ${q.id}`}`,
+    // Une réponse va à Mikado Deco, qui suit la commande chez la marque.
+    replyTo: mikadoAlertEmail(),
+    subject: `${title} · ${q.number || t("devis n° {id}", { id: q.id })}`,
     ...renderMail({
-      preheader: `Arrivée chez Mikado Deco révisée au ${d(b.revisedAt)}.`,
+      lang: to.lang,
+      preheader: t("{vendor}, pour « {title} ».", { vendor: b.vendor, title: q.title }),
       meta: [q.number],
-      title: "Un délai a changé.",
-      lead: `${b.vendor} annonce une nouvelle date d'arrivée chez Mikado Deco pour « ${q.title} ».`,
+      title,
+      lead: t("{vendor}, pour « {title} ».", { vendor: b.vendor, title: q.title }),
       blocks: [
         {
           kind: "rows",
@@ -428,19 +410,19 @@ registerMail("delay-architect", async (logId) => {
             ...(b.expectedAt
               ? [
                   {
-                    label: "Date annoncée",
+                    label: t("Prévue"),
                     value: d(b.expectedAt),
                     muted: true,
                   },
                 ]
               : []),
-            { label: "Date révisée", value: d(b.revisedAt), strong: true },
-            { label: "Cause", value: b.delayCause },
+            { label: t("Nouvelle date"), value: d(b.revisedAt), strong: true },
+            ...(b.delayCause ? [{ label: t("Cause"), value: b.delayCause }] : []),
           ],
         },
         {
           kind: "button",
-          label: "Voir le suivi",
+          label: t("Voir le suivi"),
           href: `${appUrl()}/app/quotes/${q.id}`,
         },
       ],

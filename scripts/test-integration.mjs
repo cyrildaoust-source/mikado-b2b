@@ -1,5 +1,3 @@
-// Tests d'intégration sur une base Postgres jetable : un schéma neuf par exécution,
-// supprimé à la fin. TEST_DATABASE_URL pointe vers une base de test, jamais la production.
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
@@ -23,7 +21,7 @@ const run = (args) =>
   spawnSync(process.execPath, args, { env, stdio: "inherit" }).status;
 try {
   // Tous les fichiers du dossier : un test ajouté tourne sans retoucher ce script.
-  const files = readdirSync("tests/integration")
+  const only = process.env.ONLY; const files = readdirSync("tests/integration").filter((f) => !only || f.includes(only))
     .filter((f) => f.endsWith(".test.ts"))
     .sort()
     .map((f) => `tests/integration/${f}`);

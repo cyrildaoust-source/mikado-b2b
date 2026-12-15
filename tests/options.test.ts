@@ -81,7 +81,6 @@ test("la livraison à 5 % compte les options cochées, pas celles hors total ni 
     extras: s.extras.map((e) => (e.id === "opt" ? { ...e, selected: true } : e)),
   });
   assert.equal(fee(included), 1250);
-  // La validation du devis (enregistrement, PDF) recalcule de la même façon.
   assert.equal(fee(quoteSchema.parse(included)), 1250);
 });
 
@@ -96,7 +95,7 @@ test("une prestation repassée en montant fixe retrouve son montant, pas le mont
   const percent = setChargeMode(s, "menuisier", "percent");
   const p = percent.extras.find((e) => e.id === "menuisier")!;
   assert.equal(p.chargePercent, 5);
-  assert.equal(p.price, 1000); // 5 % de 200,00 €
+  assert.equal(p.price, 1000);
   const back = setChargeMode(quoteSchema.parse(percent), "menuisier", "fixed");
   const f = back.extras.find((e) => e.id === "menuisier")!;
   assert.equal(f.chargePercent, null);

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dedarCollection, dedarProductSlugs, dedarSwatches } from "../app/domain/dedar";
+import type { Json } from "../app/domain/json-tree";
 
 test("Dedar : coloris lus sur la fiche", () => {
   const html = `
@@ -26,7 +27,7 @@ test("Dedar : fiches du plan du site", () => {
 test("Dedar : coloris cachés dans la charge Nuxt", async () => {
   const { dedarAllSwatches, unflattenPayload } = await import("../app/domain/dedar");
   // Racine → { variants: [v1, v2, v3], related: [r1] } ; chaque variante → { name, image: { url } }.
-  const flat = [
+  const flat: Json[] = [
     ["ShallowReactive", 1],
     { variants: 2, related: 12 },
     [3, 6, 9],
@@ -126,7 +127,7 @@ test("Designers Guild : cartes du catalogue, collection et teinte", async () => 
 
 test("Élitis : collections et coloris lus dans l'API", async () => {
   const { elitisCollections, elitisColours, ELITIS_IMAGE } = await import("../app/domain/elitis");
-  const tree = [
+  const tree: Json = [
     { name: "L'Accessoire", slug: "accessoire", children: [{ name: "Alba", slug: "alba" }] },
     { name: "Tissu", slug: "tissu", children: [{ name: "Faro", slug: "faro" }, { name: "Off", slug: "off", enabled: false }, { name: "Bad", slug: "../x" }] },
     { name: "In-Outdoor", slug: "outdoor", children: [{ name: "Faro", slug: "faro" }, { name: "Faro", slug: "outdoor-faro" }] },

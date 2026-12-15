@@ -202,6 +202,19 @@ test("vignettes : un tissu Vitra prend la couleur de la fiche à une seule optio
 
 test("vignettes Vitra : la photo de l'échantillon dans la bibliothèque couleurs et matières", async () => {
   const { vitraSwatch, VITRA_IMAGE } = await import("../app/domain/vitra-materials");
+  // Extrait de mikado.pro_vitra_materials (importateur, config/outil_pro/vitra_materials.yaml).
+  const rows = [
+    ["Volo", "08 gris vert", "909829/23057962"],
+    ["Volo", "25 electric blue", "9395061/86747741"],
+    ["Volo", "21 orange", "9395027/86747652"],
+    ["Volo", "16 noir", "909810/23058163"],
+    ["Hopsak", "62 rouge/marron marais", "441911/22999263"],
+    ["Hopsak", "66 nero", "441902/22999222"],
+    ["Cuir Premium F", "22 red stone", "579468/22562796"],
+    ["Cuir Premium F", "72 neige", "3473258/22562917"],
+    ["Métal", "03/12 aluminium poli/noir foncé finition epoxy (lisse)", "507156/22666154"],
+    ["Placage bois", "31 noyer, naturel, laqué", "9478663/87139902"],
+  ] as const;
   // « 08 gris vert », « 25 electric blue », « 66 nero », « 03/12 aluminium poli/noir foncé finition epoxy (lisse) ».
   for (const [model, finish, group] of [
     ["Volo", "Gris vert", ""],
@@ -213,16 +226,26 @@ test("vignettes Vitra : la photo de l'échantillon dans la bibliothèque couleur
     ["", "Noyer naturel", "Placage bois"],
     ["", "Neige", "Couleur cuir"],
   ])
-    assert.match(vitraSwatch(model, finish, group), VITRA_IMAGE, `${model || group} ${finish}`);
-  assert.equal(vitraSwatch("Volo", "Rose bonbon"), "");
-  assert.notEqual(vitraSwatch("Volo", "Orange"), vitraSwatch("Volo", "Noir"));
+    assert.match(vitraSwatch(rows, model, finish, group), VITRA_IMAGE, `${model || group} ${finish}`);
+  assert.equal(vitraSwatch(rows, "Volo", "Rose bonbon"), "");
+  assert.notEqual(vitraSwatch(rows, "Volo", "Orange"), vitraSwatch(rows, "Volo", "Noir"));
+  assert.equal(vitraSwatch([], "Volo", "Gris vert"), "");
 });
 
 test("vignettes Fermob : la pastille du nuancier, métal et tissu de coussin", async () => {
   const { fermobSwatch, FERMOB_IMAGE } = await import("../app/domain/fermob-colours");
+  // Extrait de mikado.pro_fermob_colours (importateur, config/outil_pro/fermob_colours.yaml).
+  const colours = [
+    ["Pesto", "metal/D3-pesto-carre-220x220px.jpg"],
+    ["Citron givré", "metal/A6-citron-givre-carre-220x220px.jpg"],
+    ["Pain d'épices", "metal/D2-pain-epices-carre-220x220px.jpg"],
+    ["Rosalie", "metal/G6-rosalie-carre-220x220px.jpg"],
+    ["Gris argile", "metal/A5-gris-argile-carre-220x220px.jpg"],
+    ["Gris flanelle", "bellevie/Bellevie-Gris-flanelle-220x220px.jpg"],
+  ] as const;
   for (const c of ["Pesto", "Citron givré", "Pain d'épices", "Rosalie", "Gris flanelle", "Stéréo Gris argile"])
-    assert.match(fermobSwatch(c), FERMOB_IMAGE, c);
-  assert.equal(fermobSwatch("Poésie automnale"), "");
+    assert.match(fermobSwatch(colours, c), FERMOB_IMAGE, c);
+  assert.equal(fermobSwatch(colours, "Poésie automnale"), "");
 });
 
 test("Kvadrat : collections et couleurs tirées des options des autres marques", () => {
@@ -243,18 +266,28 @@ test("Kvadrat : collections et couleurs tirées des options des autres marques",
 });
 
 test("HAY : la liste vient de la feuille d'échantillons, avec ses pastilles", async () => {
-  const { hayProposals, haySwatch, HAY_SAMPLES } = await import("../app/domain/hay-samples");
-  const list = hayProposals();
-  assert.equal(list.length, HAY_SAMPLES.length);
-  assert.equal(new Set(list.map((p) => `${p.model}|${p.finish}`)).size, list.length);
-  assert.ok(list.some((p) => p.group === "Hêtre" && p.finish === "Black"));
+  const { hayProposals, haySwatch } = await import("../app/domain/hay-samples");
+  // Extrait de mikado.pro_hay_samples (importateur, config/outil_pro/hay_samples.yaml).
+  const samples = [
+    ["AB732-A586", "Hêtre", "Black", 1],
+    ["AC420-D301", "Polypropylène 100 % recyclé", "Azure blue", 1],
+    ["AB731-B337", "Frêne", "Steel blue"],
+    ["AC140-C465", "Cartes de tissu", "Hallingdal (Kvadrat)"],
+  ] as const;
+  const list = hayProposals(samples);
+  assert.equal(list.length, samples.length);
+  assert.ok(list.some((p) => p.group === "Hêtre" && p.finish === "Black" && p.kind === "finition"));
   assert.ok(list.some((p) => p.group === "Cartes de tissu" && p.finish === "Hallingdal (Kvadrat)" && p.kind === "carte"));
-  assert.ok(!list.some((p) => /powder coating|^Sample |Dog Tag|Complete set/i.test(p.finish)));
-  assert.equal(haySwatch("Polypropylène 100 % recyclé", "Azure blue"), "/echantillons/hay/AC420-D301.jpg");
-  assert.equal(thumbUrl({ vendor: "HAY", model: "Cartes de tissu", finish: "Hallingdal (Kvadrat)" }), "");
+  assert.equal(haySwatch(samples, "Polypropylène 100 % recyclé", "Azure blue"), "/echantillons/hay/AC420-D301.jpg");
+  assert.equal(haySwatch(samples, "Frêne", "Steel blue"), "");
+  assert.equal(
+    thumbUrl({ vendor: "HAY", model: "Hêtre", finish: "Black" }),
+    "/app/echantillons/vignette?marque=HAY&modele=H%C3%AAtre&finition=Black",
+  );
+  assert.equal(thumbUrl({ vendor: "HAY", model: "", finish: "Black" }), "");
+  // Chaque pastille de l'outil pro porte un code HAY.
   const fs = await import("node:fs");
-  for (const [code, , , sw] of HAY_SAMPLES)
-    assert.equal(fs.existsSync(`public/echantillons/hay/${code}.jpg`), !!sw, code);
+  for (const f of fs.readdirSync("public/echantillons/hay")) assert.match(f, /^[A-Z]{2}\d{3}-[A-Z0-9]{4}\.jpg$/, f);
 });
 
 test("familles de matière : tissus, bois, métal, autres", async () => {
@@ -273,17 +306,53 @@ test("familles de matière : tissus, bois, métal, autres", async () => {
 });
 
 test("échantillons : la recherche des produits liés à un échantillon", () => {
-  // Kvadrat : la collection et le numéro, sur les fiches de toutes les marques.
   assert.equal(productsQuery({ vendor: "Kvadrat", model: "Hallingdal", finish: "0130" }), "Hallingdal 0130");
   assert.equal(productsQuery({ vendor: "Kvadrat", model: "Re-wool", finish: "0218" }), "Re wool 0218");
-  // Ailleurs : marque, modèle et finition, ponctuation retirée.
   assert.equal(productsQuery({ vendor: "Vitra", model: "", finish: "Aluminium poli/noir foncé" }), "Vitra Aluminium poli noir foncé");
   assert.equal(productsQuery({ vendor: "Vitra", model: "Hopsak", finish: "Gris vert" }), "Vitra Hopsak Gris vert");
-  // Échantillon d'un modèle sans couleur : le modèle seul.
   assert.equal(productsQuery({ vendor: "Linie Design", model: "Agner", finish: "—" }), "Linie Design Agner");
   assert.equal(productsQuery({ vendor: "&Tradition", model: "", finish: "Chêne huilé" }), "Tradition Chêne huilé");
   assert.equal(
     productsHref({ vendor: "Kvadrat", model: "Hallingdal", finish: "0130" }),
     "/app/catalogue?q=Hallingdal+0130",
   );
+});
+
+test("magasin : marques du catalogue plus Kvadrat et HAY, prioritaires d'abord", async () => {
+  const { stockVendors } = await import("../app/domain/sample-stock");
+  assert.deepEqual(stockVendors(["Zanotta", "Vitra", "Artek", "hay"]), [
+    "Vitra",
+    "Kvadrat",
+    "hay",
+    "Artek",
+    "Zanotta",
+  ]);
+});
+
+test("magasin : propositions marquées au magasin, ajouts à la main à part", async () => {
+  const { mergeStock, stockKey } = await import("../app/domain/sample-stock");
+  const row = (id: number, model: string, finish: string) => ({
+    id,
+    key: stockKey(model, finish),
+    model,
+    finish,
+    kind: "carte",
+    reference: `R${id}`,
+    note: "",
+  });
+  const { list, manual } = mergeStock(
+    [
+      { model: "Eames", finish: "Noyer" },
+      { model: "Eames", finish: "Chêne" },
+    ],
+    [row(1, "eames", "noyer"), row(2, "Panton", "Rouge")],
+  );
+  assert.deepEqual(
+    list.map((p) => [p.finish, p.held, p.reference]),
+    [
+      ["Noyer", true, "R1"],
+      ["Chêne", false, ""],
+    ],
+  );
+  assert.deepEqual(manual.map((m) => m.model), ["Panton"]);
 });

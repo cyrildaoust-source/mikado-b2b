@@ -10,8 +10,6 @@ import {
   switchToArchitect,
 } from "../../app/services/auth.server";
 
-// Compte architecte de Mikado Deco (Cyril, 12/12/2026) : un accès architecte
-// ordinaire, ouvert depuis l'administration, avec retour à l'administration.
 process.env.SESSION_SECRET ||= "s".repeat(40);
 process.env.ADMIN_EMAIL = "chef@vue.test";
 
@@ -44,7 +42,6 @@ test("l'administration ouvre un compte architecte ordinaire et y revient", async
   assert.equal(row.role, "architect");
   assert.equal(row.house, false);
 
-  // Une seconde fois : le même compte, pas un nouveau.
   await switchToArchitect(req(adminCookie), admin.id);
   assert.equal(await db.user.count({ where: { email: "chef+architecte@vue.test" } }), 1);
 
@@ -53,7 +50,6 @@ test("l'administration ouvre un compte architecte ordinaire et y revient", async
   assert.equal(back?.id, admin.id);
   assert.equal(back?.fromAdmin, undefined);
 
-  // Administrateur déconnecté partout : la session architecte tombe aussi.
   await db.user.update({ where: { id: admin.id }, data: { sessionVersion: { increment: 1 } } });
   assert.equal(await currentUser(req(archCookie)), null);
 });

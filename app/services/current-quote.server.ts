@@ -1,6 +1,6 @@
 import { ownerWhere, type OwnerScope } from "./context.server";
-import { createCookie } from "react-router";
 import db from "../db.server";
+import { NO_QUOTE, QUOTE_PARAM } from "../domain/add-target";
 import {
   readState,
   quoteSections,
@@ -8,44 +8,29 @@ import {
   upgradeQuote,
 } from "../domain/quote";
 
-// Devis ouvert en dernier : la fiche produit l'affiche à côté pour y ajouter
-// une variante (dans une pièce, en alternative ou en option).
-const cookie = createCookie("mikado_devis", {
-  httpOnly: true,
-  sameSite: "lax",
-  path: "/",
-  secure: process.env.NODE_ENV === "production",
-  maxAge: 60 * 60 * 24 * 30,
-});
+// Devis cible du catalogue et de la fiche (audit architecte, constat 10,
+// 15/12/2026) : lu dans l'adresse (?devis=…), plus dans un cookie. Deux
+// onglets ouverts sur deux devis ne se mélangent plus.
 
-// « Fermer » se retient aussi : sans cela le dernier brouillon se rouvrirait
-// tout seul à la visite suivante.
-const CLOSED = "ferme";
-
-export async function rememberQuote(id: number | null) {
-  return cookie.serialize(id ?? CLOSED);
-}
-
-export async function currentQuoteId(request: Request) {
-  const value = await cookie.parse(request.headers.get("Cookie"));
+export function quoteParam(request: Request): number | typeof NO_QUOTE | null {
+  const value = new URL(request.url).searchParams.get(QUOTE_PARAM);
+  if (value === NO_QUOTE) return NO_QUOTE;
   const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
+  return value && Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
 /**
- * Devis ouvert à côté du catalogue. Sans choix retenu (première visite, cookie
- * expiré, devis envoyé depuis), le brouillon modifié en dernier s'ouvre : le
- * bouton + et le glisser-déposer restent ainsi toujours disponibles. Un devis
- * fermé à la main reste fermé.
+ * Devis cible : celui de l'adresse, sinon le brouillon modifié en dernier.
+ * Le bouton + et le glisser-déposer restent ainsi toujours disponibles.
  */
 export async function currentQuotePanel(
   request: Request,
   shop: string,
   owner: OwnerScope,
 ) {
-  const value = await cookie.parse(request.headers.get("Cookie"));
-  if (value === CLOSED) return null;
-  const panel = await quotePanel(shop, await currentQuoteId(request), owner);
+  const wanted = quoteParam(request);
+  if (wanted === NO_QUOTE) return null;
+  const panel = await quotePanel(shop, wanted, owner);
   if (panel) return panel;
   const recent = await db.quote.findFirst({
     where: {
@@ -63,7 +48,6 @@ export async function currentQuotePanel(
   return recent ? quotePanel(shop, recent.id, owner) : null;
 }
 
-/** Résumé du devis ouvert, s'il est encore modifiable par cette personne. */
 export async function quotePanel(
   shop: string,
   id: number | null,
@@ -84,7 +68,6 @@ export async function quotePanel(
     select: { id: true, number: true, title: true, state: true },
   });
   if (!q) return null;
-  // Constat 70 : un devis illisible n'est plus le « devis ouvert ».
   const parsed = readState(q.state);
   if (!parsed) return null;
   const s = parsed.schemaVersion === 1 ? upgradeQuote(parsed) : parsed;
@@ -107,7 +90,6 @@ export async function quotePanel(
         };
       }),
     })),
-    // Prestations hors produits ; les options sont comptées sous leur produit.
     options: s.extras.filter(
       (e) => !e.deliveryFee && !s.groups.some((g) => g.id === e.parent),
     ).length,

@@ -12,9 +12,7 @@ export function CustomerEmailAutocomplete({
   error: fieldError,
   hint,
 }: {
-  /** Erreur affichée sous le champ (Cyril, 13/12/2026). */
   error?: string;
-  /** Aide sous le champ : à quoi sert l'adresse, un exemple. */
   hint?: string;
   value: string;
   disabled: boolean;
@@ -46,6 +44,7 @@ export function CustomerEmailAutocomplete({
         url.searchParams.set("q", query);
         const response = await fetch(url);
         if (!response.ok) throw Error();
+        // SAFETY: la route des clients renvoie toujours { items }.
         const data = (await response.json()) as { items: Customer[] };
         if (seq.current === current)
           setItems(data.items.filter((customer) => customer.email).slice(0, 6));

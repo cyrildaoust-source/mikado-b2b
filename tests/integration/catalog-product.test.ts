@@ -2,18 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CatalogDataError, getCatalogProduct } from "../../app/services/catalog.server";
 
-// Audit, constat 06 : fiche à 16 finitions sur une grille 9 × 2 incomplète,
-// fichiers 3D et références de métaobjets tronquées. Données synthétiques
-// reprenant la structure de la fiche ; aucun appel à Shopify.
 const colors = ["Noir", "Bleu", "Vert", "Rouge", "Brun", "Argent", "Anthracite", "Olive", "Blanc"];
 const ropes = ["Corde noire", "Corde naturelle"];
 const gap = new Set(["Olive|Corde noire", "Blanc|Corde noire"]);
 
 function fixture() {
   const variants = ropes.flatMap((r) =>
-    colors
-      .filter((c) => !gap.has(`${c}|${r}`))
-      .map((c) => ({
+    colors.flatMap((c) => gap.has(`${c}|${r}`) ? [] : [{
         id: `gid://shopify/ProductVariant/${c}-${r.length}`,
         title: `${c} / ${r}`,
         sku: `TEST-${c}-${r.length}`,
@@ -23,7 +18,7 @@ function fixture() {
           { name: "Cordage", value: r },
         ],
         media: { nodes: [{ preview: { image: { url: `https://cdn.example/${c}.jpg` } } }] },
-      })),
+      }]),
   );
   const product = {
     id: "gid://shopify/Product/10254131921225",
@@ -41,7 +36,7 @@ function fixture() {
       { name: "Couleur", values: colors },
       { name: "Cordage", values: ropes },
     ],
-    variants: { nodes: variants as Record<string, unknown>[] },
+    variants: { nodes: variants },
   };
   const metafields = [
     { namespace: "custom", key: "designer", type: "single_line_text_field", value: "Designer test", definition: { name: "Designer" }, references: null },
@@ -61,6 +56,7 @@ function fixture() {
 }
 
 const adminFor = (f: ReturnType<typeof fixture>) =>
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   ({
     graphql: async (q: string) =>
       new Response(
@@ -85,7 +81,7 @@ test("fiche à 16 finitions sur grille incomplète : s'ouvre avec toutes ses var
 test("donnée facultative absente ou variante illisible : variantes fiables gardées", async () => {
   const f = fixture();
   f.product.variants.nodes[3] = { ...f.product.variants.nodes[3], price: "7,86" };
-  f.product.variants.nodes[4] = { ...f.product.variants.nodes[4], media: null };
+  Object.assign(f.product.variants.nodes[4], { media: null });
   Object.assign(f.product, { priceRangeV2: null, media: null, options: null });
   f.metafields[2].value = "{cassé";
   const p = (await getCatalogProduct(adminFor(f), "10254131921225"))!;

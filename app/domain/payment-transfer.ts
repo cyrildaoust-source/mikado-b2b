@@ -1,11 +1,4 @@
 /**
- * Virement de l'acompte au bureau de l'architecte (Cyril, 14/12/2026) : à la
- * contresignature, le client reçoit l'IBAN du bureau, une communication
- * structurée belge et un QR code de virement EPC que son application bancaire
- * lit. Pas de paiement par carte : l'argent va directement au bureau.
- */
-
-/**
  * Communication structurée belge (+++123/4567/89012+++) : dix chiffres et
  * leur reste modulo 97 (97 quand le reste vaut 0).
  */
@@ -16,7 +9,6 @@ export function structuredReference(base: number) {
   return `+++${all.slice(0, 3)}/${all.slice(3, 7)}/${all.slice(7)}+++`;
 }
 
-/** Vrai si la communication structurée est bien formée et son contrôle juste. */
 export function validStructuredReference(ref: string) {
   const m = /^\+\+\+(\d{3})\/(\d{4})\/(\d{5})\+\+\+$/.exec(ref.trim());
   if (!m) return false;
@@ -26,11 +18,9 @@ export function validStructuredReference(ref: string) {
 }
 
 export type Transfer = {
-  /** Bénéficiaire : le nom du bureau. */
   name: string;
   iban: string;
   bic?: string;
-  /** Montant en centimes. */
   amount: number;
   reference: string;
 };

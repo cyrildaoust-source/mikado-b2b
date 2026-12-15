@@ -1,8 +1,3 @@
-/**
- * Clés traduites sans passer en dur par t() : constantes et messages du
- * serveur affichés par t(message) chez le client. Le test des traductions
- * les vérifie comme les autres.
- */
 import { DELIVERY_OPTIONS, DEFAULT_NOTE, DELIVERY_WISH_NOTE, FRANCHISE_NOTICE } from "../domain/quote";
 import { SALES_TERMS_NOTICE } from "../domain/legal";
 import {
@@ -18,6 +13,9 @@ import { COUNTRIES } from "../domain/postal-address";
 import { SIGNUP_LEAD } from "../domain/link-preview";
 import { PRACTICE_QUESTIONS, PROFESSIONS } from "../domain/practice";
 import { LOSS_REASONS } from "../domain/loss";
+import { REQUEST_KINDS, REQUEST_STATUSES } from "../domain/requests";
+import { ISSUE_KINDS, ISSUE_STATUSES } from "../domain/delivery-issue";
+import { DELIVERY_LABELS, STATUS_LABELS } from "../domain/samples";
 
 export const INDIRECT_KEYS: string[] = [
   DEFAULT_NOTE,
@@ -34,23 +32,18 @@ export const INDIRECT_KEYS: string[] = [
   SIGNUP_LEAD,
   ...DELIVERY_OPTIONS.map((o) => o.label),
   ...COUNTRIES.map(([, name]) => name),
-  // Accès au lieu de livraison (accessLines).
   "Ascenseur : oui",
   "Ascenseur : non",
   "Monte-meubles : nécessaire",
   "Monte-meubles : non nécessaire",
-  // Textes posés par l'outil dans le devis (inClientLanguage).
   "À confirmer",
   "Produits",
   "Livraison",
   "Options",
-  // TVA ou numéro d'entreprise (sellerVatLabel).
   "TVA",
   "N° d'entreprise",
-  // Ce qui manque pour un accord ferme (missingEssentials).
   "les modalités de paiement",
   "la date de livraison souhaitée",
-  // Page de confirmation d'un accord (CLOSED).
   "Ce lien de confirmation n'est pas valable.",
   "Proposition fermée : lien remplacé, retiré ou expiré.",
   "Ce lien de confirmation a déjà servi.",
@@ -78,10 +71,8 @@ export const INDIRECT_KEYS: string[] = [
   "Commune, ex. Uccle.",
   "Vérifiez le formulaire.",
   "Origine refusée.",
-  // Champ.tsx : messages par défaut d'un champ refusé.
   "Ce champ est obligatoire.",
   "Vérifiez ce champ.",
-  // Statut d'un devis (commercialStatus, domain/quote.ts), traduit morceau par morceau.
   "Supprimé",
   "corbeille",
   "Archivé",
@@ -98,12 +89,10 @@ export const INDIRECT_KEYS: string[] = [
   "Modifications en cours",
   "Envoyé",
   "Prêt à envoyer",
-  // Étapes d'un bon de commande fournisseur (domain/supplier-orders.ts).
   "Transfert à créer",
   "En route",
   "Reçu en partie",
   "Reçu",
-  // Filtres du catalogue (catalog/Picker.tsx).
   "Marques",
   "Catégories",
   "Toutes les marques",
@@ -112,20 +101,17 @@ export const INDIRECT_KEYS: string[] = [
   "marques",
   "catégories",
   "designers",
-  // Prix affiché (domain/pro.ts, ProPrice.tsx).
   "HTVA",
   "TVAC",
   "HTVA · prix pro",
   "HTVA · prix pro à confirmer",
   "Pro",
-  // Délais du catalogue (translateLead, i18n/core.ts).
   "Estimation : {x}",
   "Délai marque : {x}",
   "{n} semaines",
   "{n} jours ouvrés",
   "{n} jours",
   "sur demande",
-  // Présentations PDF (components/documents, services/documents.server.ts).
   "{n} produit",
   "{n} produits",
   "{n} article",
@@ -139,20 +125,15 @@ export const INDIRECT_KEYS: string[] = [
   "Sans marque",
   "Présentation du projet",
   "Devis commercial",
-  // Refus de l'inscription affichés tels quels (signup.server.ts, practice.ts).
   "Ce lien n'est plus valable.",
   "Cochez les conditions d’utilisation.",
   "Trop de demandes. Réessayez dans une heure.",
-  "Vérifiez le formulaire.",
   "Votre profession ?",
   "Choisissez une profession dans la liste.",
   "Précisez votre profession.",
   "Compte Instagram, ex. @votrebureau.",
-  "Indiquez votre prénom et votre nom.",
   "Indiquez le nom de votre bureau.",
-  // Questionnaire « Ma pratique » et professions (domain/practice.ts).
   ...PROFESSIONS.map(([, label]) => label),
-  // Motifs d'un devis perdu (ArchiveDialog.tsx).
   ...LOSS_REASONS.map((r) => r.label),
   ...Object.values(PRACTICE_QUESTIONS).flatMap((q) => [q.label, q.short, ...q.choices.map(([, l]) => l)]),
   "Profession",
@@ -167,8 +148,67 @@ export const INDIRECT_KEYS: string[] = [
   // Fil d'activité (ActivityFeed.tsx).
   "Client",
   "Vous",
-  // Onglets de Mon compte (AccountTabs.tsx).
   "Profil",
   "Mon bureau",
   "Ma pratique",
+  // Lot E : demandes à Mikado Deco, signalements, échantillons.
+  ...REQUEST_KINDS.map((k) => k.label),
+  ...REQUEST_STATUSES.map((k) => k.label),
+  ...ISSUE_KINDS.map((k) => k.label),
+  ...ISSUE_STATUSES.map((k) => k.label),
+  ...Object.values(STATUS_LABELS),
+  ...Object.values(DELIVERY_LABELS),
+  // Tour 2 R1 : messages du serveur affichés par t(message).
+  "Devis trop volumineux.",
+  "Complétez la fiche depuis « Mon bureau ».",
+  "Il manque encore {missing}.",
+  "Version figée. Son PDF est prêt.",
+  "Version figée. Son PDF est en préparation et se télécharge dans un instant.",
+  "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».",
+  "Devis enregistré.",
+  "Contresigné. Mikado Pro a reçu la commande pour facturation.",
+  "Commande transmise à Mikado Pro pour facturation.",
+  "Devis rouvert. Le lien est retiré ; figez une nouvelle version.",
+  "Lien retiré. Le client ne peut plus ouvrir la proposition.",
+  "Version figée. Son PDF est disponible.",
+  "Version marquée comme envoyée.",
+  "Version de nouveau à envoyer.",
+  "Calcul terminé. Vérifiez les montants avant création.",
+  "Commande provisoire créée.",
+  "Commande retrouvée.",
+  "Action inconnue.",
+  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.",
+  "Le lien est créé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.",
+  "Lien illisible : créez un nouveau lien.",
+  "Ce lien n'est plus actif : créez un nouveau lien.",
+  "Ajoutez l'e-mail du client dans « Client et conditions », puis renvoyez.",
+  "Cette adresse ne peut pas recevoir d'e-mail : son domaine n'existe pas. Corrigez l'e-mail du client dans « Client et conditions ».",
+  // Ce qui manque à « Mon bureau » (firmMissing) et champ à corriger (app.cabinet.tsx).
+  "le nom du bureau",
+  "la forme juridique",
+  "le numéro d'entreprise",
+  "l'adresse",
+  "l'IBAN du compte qui reçoit les acomptes",
+  "Alerte sous {v} % de marge enregistrée.",
+  "Ce réglage appartient au bureau.",
+  "Seule la personne qui a créé le bureau règle ce seuil.",
+  "Seuil refusé.",
+  "Seuil en pour cent entier, de 0 à 90, ou vide.",
+  "Démonstration : le mot de passe ne se change pas ici.",
+  "Les deux nouveaux mots de passe ne sont pas identiques.",
+  "Le mot de passe n'a pas changé.",
+  "Aucun échantillon à demander.",
+  "Trente échantillons au plus par demande.",
+  "Finition illisible. Rechargez la page.",
+  "Cochez au moins une finition.",
+  "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.",
+  "Seule la personne qui a créé le bureau modifie sa fiche.",
+  "Brouillon repris.",
+  "le code postal",
+  "la commune",
+  "l'IBAN",
+  "le BIC",
+  // Seuil d'alerte de marge enregistré (app.compte.tsx).
+  "Alerte de marge retirée.",
+  // Refus du panier d'échantillons (sample-basket.server.ts, samples.server.ts).
 ];

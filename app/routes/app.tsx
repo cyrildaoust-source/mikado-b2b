@@ -1,5 +1,6 @@
+import { rawText } from "../domain/form-value";
+import { z } from "zod";
 import type { LoaderFunctionArgs } from "react-router";
-import { SALES_TERMS_URL } from "../domain/legal";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
   Form,
@@ -30,10 +31,16 @@ import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
+import { Logo } from "../components/Logo";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
-import { LangSwitch } from "../components/LangSwitch";
-import { stickyBarBottom } from "../lib/barre";
+import { openMenus, useMenus } from "../components/useMenus";
+import { LIBELLES } from "../i18n/libelles";
+import { CommandPalette } from "../components/CommandPalette";
+import { useSwipeToClose } from "../components/gestures";
+
+const editorHandle = z.object({ editor: z.boolean().catch(false) }).catch({ editor: false });
+
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -53,10 +60,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     view: priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
     track: !c.demo && !!c.user && c.user.role !== "admin",
-    // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
-    vat: process.env.SELLER_VAT || "",
-    // Menu réduit aux icônes : lu côté serveur (témoin), la page arrive déjà
-    // à la bonne largeur au lieu de se resserrer une fois chargée.
     menuIcons: /(?:^|;\s*)mikado-menu=icones(?:;|$)/.test(request.headers.get("cookie") ?? ""),
   };
 }
@@ -66,18 +69,13 @@ export default function App() {
     user,
     canQuote,
     track,
-    vat,
     presentation,
     menuIcons,
   } = useLoaderData<typeof loader>();
   useActivity(track);
-  // Menus de l'outil pro, aussi en mode présentation (sans barre de menu).
   useMenus(true);
-  // Éditeur (mood board) : la page prend toute la place à côté du menu,
-  // sans pied de page.
-  const editor = useMatches().some(
-    (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
-  );
+  // Éditeur (mood board) : la page prend toute la place à côté du menu.
+  const editor = useMatches().some((m) => editorHandle.parse(m.handle).editor);
   return (
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
       {presentation ? (
@@ -91,16 +89,11 @@ export default function App() {
         />
       )}
       <Outlet />
-      {!editor && <ProFooter vat={vat} />}
       <FinishChooserHost />
     </div>
   );
 }
 
-/**
- * Constat 13 : barre du mode présentation, à la place de la navigation. La
- * sortie demande une case cochée : un clic de passage ne suffit pas.
- */
 function PresentationBar() {
   const { pathname } = useLocation();
   const { t } = useT();
@@ -132,29 +125,7 @@ function PresentationBar() {
   );
 }
 
-/** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
- * application. Le détail est dans « Mon compte ». */
-function ProFooter({ vat }: { vat: string }) {
-  const { t } = useT();
-  return (
-    <footer className="pro-footer">
-      <span>
-        Mikado Deco · {t("Rue du Doyenné 75, 1180 Uccle")}{vat ? ` · ${t("TVA")} ${vat}` : ""}
-      </span>
-      <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
-      <a href="/conditions">{t("Conditions d'utilisation")}</a>
-      <a href="/mentions-legales">{t("Mentions légales")}</a>
-      <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
-        {t("Conditions de vente")}
-      </a>
-      <LangSwitch />
-    </footer>
-  );
-}
-
 let lastSignal = { key: "", at: 0 };
-/** Envoie un signal du suivi d'usage ; un échec est ignoré. Le même signal
- * répété dans la seconde (effet rejoué par React) n'est envoyé qu'une fois. */
 function signal(body: {
   kind: "page" | "beat" | "error";
   path: string;
@@ -173,11 +144,6 @@ function signal(body: {
   }).catch(() => {});
 }
 
-/**
- * Suivi d'usage (conditions d'utilisation, /conditions) : chaque page ouverte,
- * puis un signal par minute tant que l'onglet est visible. Le retour sur un
- * onglet resté caché compte comme une page ouverte.
- */
 function useActivity(enabled: boolean) {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -200,10 +166,6 @@ function useActivity(enabled: boolean) {
   }, [enabled]);
 }
 
-/** Compte connecté, en bas de la colonne (comme dans Shopify) : le nom, et
- * un menu qui s'ouvre vers le haut pour se déconnecter. « Mon compte » est
- * une page du menu ; les prix affichés ont leur menu déroulant là où les
- * prix se lisent (Cyril, 07/12/2026). */
 function AccountMenu({
   user,
   demo,
@@ -213,16 +175,10 @@ function AccountMenu({
 }: {
   user: NavUser;
   demo: boolean;
-  /** L'architecte a une page « Mon compte » : la pastille y mène. */
   account: boolean;
   active: boolean;
-  /** Appelé quand le menu s'ouvre : la barre réduite aux icônes se déplie
-   * (Cyril, 08/12/2026). */
   onOpen?: () => void;
 }) {
-  // Le menu se referme dès qu'on choisit une entrée, et à chaque changement
-  // de page ; Échap et le clic en dehors passent par useMenus (Cyril,
-  // 08/12/2026).
   const menu = useRef<HTMLDetailsElement>(null);
   const { pathname, search } = useLocation();
   const { t } = useT();
@@ -239,7 +195,6 @@ function AccountMenu({
     </>
   );
   const cls = `account-link${active ? " active" : ""}`;
-  // Démonstration : pas de déconnexion, la pastille mène au compte.
   if (demo)
     return (
       <div className="account-menu account-static">
@@ -268,6 +223,7 @@ function AccountMenu({
       <div
         className="account-menu-panel"
         onClick={(e) => {
+          // SAFETY: le clic vient d'un élément du menu.
           if ((e.target as Element).closest("a, button") && menu.current)
             menu.current.open = false;
         }}
@@ -286,11 +242,6 @@ function AccountMenu({
 
 type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true } | null | undefined;
 
-/**
- * Passage entre l'administration et le compte architecte de Mikado Deco
- * (Cyril, 12/12/2026) : la seule entrée qui distingue ce compte d'une
- * architecte, dans le menu du compte.
- */
 function SwitchView({ user }: { user: NavUser }) {
   const { t } = useT();
   if (!user || (user.role !== "admin" && !user.fromAdmin)) return null;
@@ -301,18 +252,11 @@ function SwitchView({ user }: { user: NavUser }) {
   );
 }
 
-/** Barre du haut. Sur téléphone, les liens passent dans un panneau qui
- * s'ouvre sous la barre, par-dessus la page : Échap, un clic en dehors ou
- * un changement de page le referment. */
-/**
- * Éléments à neutraliser pendant que le menu est ouvert : tout ce qui
- * entoure la barre jusqu'au corps de page, et dans la barre tout ce qui ne
- * contient pas un élément gardé (les liens du menu, le bouton « Fermer »).
- */
 function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   const kept = keep.filter((k): k is HTMLElement => !!k);
   const out: HTMLElement[] = [];
   const walk = (el: HTMLElement) => {
+    // SAFETY: les enfants du menu sont des éléments HTML.
     for (const child of Array.from(el.children) as HTMLElement[]) {
       if (kept.includes(child)) continue;
       if (kept.some((k) => child.contains(k))) walk(child);
@@ -321,15 +265,12 @@ function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   };
   walk(nav);
   for (let el: HTMLElement | null = nav; el && el !== document.body; el = el.parentElement)
+    // SAFETY: les voisins du menu sont des éléments HTML.
     for (const sib of Array.from(el.parentElement?.children ?? []) as HTMLElement[])
       if (sib !== el && !(sib instanceof HTMLScriptElement)) out.push(sib);
   return out;
 }
 
-// Sous-menu d'une rubrique (Cyril, 09/12/2026) : à l'ouverture de la
-// rubrique, ses sous-pages se déplient en glissant sous elle, comme dans
-// l'admin Shopify. Pas d'animation au chargement de la page : seulement quand
-// la rubrique s'ouvre d'un clic.
 let navReady = false;
 function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": string }) {
   const [animate, setAnimate] = useState(() => navReady);
@@ -337,7 +278,6 @@ function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": stri
     <div
       className={`nav-sub${animate ? " nav-sub-opening" : ""}`}
       role="group"
-      // Dépliée : plus de masque, le contour de focus des liens reste entier.
       onAnimationEnd={(e) => e.target === e.currentTarget && setAnimate(false)}
       {...rest}
     >
@@ -346,16 +286,8 @@ function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": stri
   );
 }
 
-/** Pages du menu jamais chargées d'avance : la première note chaque
- * consultation au journal, la seconde pèse plusieurs mégaoctets. */
 const NO_PREFETCH = /^\/app\/(parrainage|matieres)(\/|\?|$)/;
 
-/**
- * Menu : la page visée se charge dès que le pointeur ou le doigt se pose sur
- * son lien, sans attendre le clic. Au clic, elle est déjà là. Les balises de
- * préchargement vont dans l'en-tête du document, pas dans le menu : sa mise
- * en page ne bouge pas.
- */
 function useNavPrefetch() {
   const [page, setPage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -365,7 +297,6 @@ function useNavPrefetch() {
     const href = a?.getAttribute("href") ?? "";
     if (!href.startsWith("/app") || NO_PREFETCH.test(href)) return;
     clearTimeout(timer.current);
-    // Un survol de passage ne charge rien : le pointeur doit s'arrêter.
     timer.current = setTimeout(() => setPage(href), delay);
   };
   return {
@@ -398,11 +329,6 @@ function ProNav({
   const { pathname, search } = useLocation();
   const { t } = useT();
   const admin = user?.role === "admin";
-  // Grand écran : barre latérale sombre comme l'admin Shopify (Cyril,
-  // 07/12/2026), ouverte ou réduite aux icônes d'un clic (logo ou bouton du
-  // haut), choix gardé ; tablette et téléphone : tiroir « Menu ».
-  // Le choix vit dans un témoin lu par le serveur : la page s'affiche tout
-  // de suite à la bonne largeur, sans se resserrer après le chargement.
   const [collapsed, setCollapsed] = useState(menuIcons);
   const remember = (next: boolean) => {
     const secure = location.protocol === "https:" ? "; secure" : "";
@@ -423,11 +349,6 @@ function ProNav({
     setCollapsed(next);
     remember(next);
   };
-  // Section ouverte : ses sous-pages s'affichent dessous, comme dans Shopify.
-  // Dès le clic, sans attendre la page : la rubrique visée s'ouvre et prend le
-  // fond de la rubrique choisie pendant le chargement (Cyril, 09/12/2026).
-  // Un envoi de formulaire (création, enregistrement) ne compte pas : seule une
-  // page ouverte d'un lien.
   const moving = useNavigation();
   const going =
     moving.location &&
@@ -438,28 +359,18 @@ function ProNav({
   const here = going ? going.pathname : pathname;
   const within = (...roots: string[]) =>
     roots.some((r) => here === r || here.startsWith(`${r}/`));
-  // Rayon des pièces détachées : une sous-page du catalogue dans le menu.
   const hereSearch = going ? going.search : search;
   const inPieces =
     here === "/app/catalogue" && new URLSearchParams(hereSearch).get("rayon") === "pieces";
-  // Mobilier, Luminaires et Objets sont des onglets du catalogue, pas du menu
-  // (Cyril, 11/12/2026) : le lien Catalogue reste actif sur ces pages.
   const inShelf = inPieces;
-  const toggle = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLElement>(null);
   useEffect(() => {
     navReady = true;
   }, []);
   useEffect(() => setOpen(false), [pathname, search]);
-  // Menu ouvert : la page derrière ne défile pas.
   useEffect(() => {
     if (!open) return;
-    // Le tiroir passe devant tout : une liste restée ouverte derrière le
-    // voile se ferme, et Échap ferme alors le tiroir du premier coup.
-    document
-      .querySelectorAll<HTMLDetailsElement>(
-        "details.action-menu[open], details.brand-picker[open], details.organiser-menu[open]",
-      )
-      .forEach((d) => (d.open = false));
+    openMenus().forEach((menu) => (menu.open = false));
     const root = document.documentElement;
     const before = root.style.overflow;
     root.style.overflow = "hidden";
@@ -467,7 +378,6 @@ function ProNav({
       root.style.overflow = before;
     };
   }, [open]);
-  // Un seul devis par clic : le bouton attend la réponse du serveur.
   const nav = useNavigation();
   const creating =
     nav.state !== "idle" &&
@@ -478,21 +388,18 @@ function ProNav({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setOpen(false);
-      toggle.current?.focus();
+      toggle.current?.focus({ preventScroll: true });
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
-  // Constat 52 : menu ouvert, le focus va au premier lien et la page
-  // derrière (et le reste de la barre, sauf « Fermer ») sort du parcours au
-  // clavier. À la fermeture, le focus revient sur le bouton.
   const navRef = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
   useEffect(() => {
     const nav = navRef.current;
     if (!open || !nav) {
       if (wasOpen.current && !open && document.activeElement === document.body)
-        toggle.current?.focus();
+        toggle.current?.focus({ preventScroll: true });
       wasOpen.current = open;
       return;
     }
@@ -500,11 +407,56 @@ function ProNav({
     const links = nav.querySelector<HTMLElement>("#pro-nav-links");
     const hidden = backgroundOf(nav, [links, toggle.current]);
     hidden.forEach((el) => el.setAttribute("inert", ""));
-    links?.querySelector<HTMLElement>("a, button")?.focus();
+    links?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
     return () => hidden.forEach((el) => el.removeAttribute("inert"));
   }, [open]);
+  // Tiroir de l'iPad : il se referme en le poussant vers son bord.
+  const drawer = useSwipeToClose({
+    panel: () => navRef.current?.querySelector<HTMLElement>("#pro-nav-links") ?? null,
+    scrim: () => navRef.current?.querySelector<HTMLElement>(".pro-nav-scrim") ?? null,
+    onClose: () => setOpen(false),
+  });
   const ahead = useNavPrefetch();
   const account = demo ? t("Mode local · catalogue fictif") : user?.name;
+  // Pages de la palette ⌘K : celles du menu, selon le compte.
+  const palettePages = [
+    { label: t("Accueil"), to: "/app", words: "tableau de bord" },
+    { label: admin ? t("Devis") : t("Mes devis"), to: "/app/devis" },
+    ...(canQuote ? [{ label: t("Carnets"), to: "/app/carnets", words: "notes" }] : []),
+    ...(admin
+      ? [
+          { label: t("Commandes"), to: "/app/commandes" },
+          { label: t("À facturer"), to: "/app/a-facturer", words: "factures" },
+        ]
+      : []),
+    ...(canQuote || admin ? [{ label: t("Catalogue"), to: "/app/catalogue", words: "produits" }] : []),
+    { label: t("Marques"), to: "/app/marques" },
+    ...(canQuote
+      ? [
+          { label: t("Sélection"), to: "/app/selection", words: "favoris" },
+          { label: t("Échantillons"), to: "/app/echantillons" },
+        ]
+      : []),
+    ...(canQuote || admin
+      ? [{ label: t("Pièces détachées"), to: "/app/catalogue?rayon=pieces" }]
+      : []),
+    ...(admin
+      ? [
+          { label: t("Échantillons"), to: "/app/echantillons" },
+          { label: t("Matières"), to: "/app/matieres", words: "tissus" },
+          { label: t("Activité"), to: "/app/activite" },
+          { label: t("Accès"), to: "/app/utilisateurs", words: "utilisateurs comptes" },
+        ]
+      : []),
+    ...(user ? [{ label: tt("Parrainage"), to: "/app/parrainage" }] : []),
+    ...(user && !admin
+      ? [
+          { label: t("Mon compte"), to: "/app/compte", words: "profil" },
+          { label: t("Mon bureau"), to: "/app/cabinet", words: "logo conditions" },
+          { label: t("Ma pratique"), to: "/app/pratique" },
+        ]
+      : []),
+  ];
   return (
     <nav
       ref={navRef}
@@ -516,12 +468,12 @@ function ProNav({
       {collapsed ? (
         <button
           type="button"
-          className="pro-brand nav-expand"
+          className="pro-brand"
           aria-label={`${APP_NAME}, ${t("ouvrir le menu")}`}
           title={t("Ouvrir le menu")}
           onClick={() => collapse(false)}
         >
-          <span className="mk-wordmark">{APP_NAME}</span>
+          <Logo compact />
         </button>
       ) : (
         <NavLink
@@ -530,7 +482,7 @@ function ProNav({
           className="pro-brand"
           aria-label={`${APP_NAME} : ${t("accueil")}`}
         >
-          <span className="mk-wordmark">{APP_NAME}</span>
+          <Logo />
         </NavLink>
       )}
       {!collapsed && (
@@ -550,17 +502,27 @@ function ProNav({
       <div
         className="pro-nav-links"
         id="pro-nav-links"
-        // Téléphone et tablette : le tiroir se ferme dès le clic sur un lien,
-        // avant que la page change. Avant, la rubrique choisie dépliait ses
-        // sous-pages dans le tiroir encore ouvert et poussait les liens du
-        // dessous (Cyril, 14/12/2026).
+        {...(open ? drawer : {})}
         onClick={(e) => {
           // Ctrl, Cmd ou Maj + clic : la page ne change pas, le tiroir reste.
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-          const a = (e.target as Element).closest?.("a[href]");
+          const a = e.target instanceof Element && e.target.closest("a[href]");
           if (open && a && a.getAttribute("target") !== "_blank") setOpen(false);
         }}
       >
+        {user && (
+          <CommandPalette
+            pages={palettePages}
+            canQuote={canQuote}
+            collapsed={collapsed}
+            icon={
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="m10.5 10.5 3.5 3.5" />
+              </svg>
+            }
+          />
+        )}
         <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
@@ -578,8 +540,6 @@ function ProNav({
           </svg>
           <span className="nav-label">{admin ? t("Devis") : t("Mes devis")}</span>
         </NavLink>
-        {/* Carnets libres (Cyril, 10/12/2026) : des notes prises à la volée,
-            rattachées à un projet plus tard, ou jamais. */}
         {canQuote && (
           <NavLink
             to="/app/carnets"
@@ -593,7 +553,6 @@ function ProNav({
             <span className="nav-label">{t("Carnets")}</span>
           </NavLink>
         )}
-        {/* Visite au showroom d'Uccle depuis un devis (11/12/2026). */}
         {canQuote && SHOWROOM_ENABLED && (
           <NavLink to="/app/showroom" title={t("Showroom")} className={() => (within("/app/showroom") ? "active" : undefined)}>
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -628,8 +587,6 @@ function ProNav({
             )}
           </>
         )}
-        {/* Le compte Mikado Deco retrouve le catalogue, en consultation
-            (Cyril, 13/12/2026). */}
         {(canQuote || admin) && (
           <NavLink
             to="/app/catalogue"
@@ -651,11 +608,8 @@ function ProNav({
             <span className="nav-label">{t("Catalogue")}</span>
           </NavLink>
         )}
-        {user && (within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))) && (
+        {user && (!admin || within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection")) && (
           <NavSub aria-label={t("Catalogue")}>
-            {/* Ordre voulu par Cyril (11/12/2026) : Marques, Sélection, puis les
-                pièces détachées plus bas. Mobilier, Luminaires et Objets sont des
-                onglets du catalogue ; « En stock » est une case de ses filtres. */}
             <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>{t("Marques")}</NavLink>
             {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>{t("Sélection")}</NavLink>}
             {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>{t("Échantillons")}</NavLink>}
@@ -663,6 +617,7 @@ function ProNav({
             {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
           </NavSub>
         )}
+        {user && <NavLink to="/app/demandes" title={t("Demandes")} className={() => (within("/app/demandes") ? "active" : undefined)}><svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v7H6l-3 2.5v-2.5H2z" /></svg><span className="nav-label">{t("Demandes")}</span></NavLink>}
         {admin && (
           <>
             <span className="nav-section">{t("Gestion")}</span>
@@ -701,11 +656,16 @@ function ProNav({
               </svg>
               <span className="nav-label">{tt("Parrainage")}</span>
             </NavLink>
+            {/* Règles du design : couleurs et boutons de tout l'outil (14/12/2026). */}
+            <NavLink to="/mark" title={t("Règles du design")}>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M8 2v12M2 8h6" />
+              </svg>
+              <span className="nav-label">{t("Règles du design")}</span>
+            </NavLink>
           </>
         )}
-        {/* Le parrainage quitte « Mon compte » pour sa propre entrée (Cyril,
-            09/12/2026), sur tous les comptes architectes, comptes de la
-            boutique compris (Cyril, 10/12/2026). */}
         {user && !admin && (
           <NavLink to="/app/parrainage" title={tt("Parrainage")} className={() => (within("/app/parrainage") ? "active" : undefined)}>
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -715,7 +675,10 @@ function ProNav({
             <span className="nav-label">{tt("Parrainage")}</span>
           </NavLink>
         )}
-        {user && !admin && (
+        {/* Mon compte sur tous les comptes, Mikado Deco compris : la langue,
+            les conditions et les mentions légales y sont depuis que l'outil n'a
+            plus de pied de page (Cyril, 14/12/2026). */}
+        {user && (
           <>
             <NavLink
               to="/app/compte"
@@ -730,7 +693,7 @@ function ProNav({
               </svg>
               <span className="nav-label">{t("Mon compte")}</span>
             </NavLink>
-            {within("/app/compte", "/app/cabinet", "/app/pratique") && (
+            {!admin && within("/app/compte", "/app/cabinet", "/app/pratique") && (
               <NavSub aria-label={t("Mon compte")}>
                 <NavLink to="/app/compte" end className={() => (within("/app/compte") ? "active" : undefined)}>
                   {t("Profil")}
@@ -756,7 +719,7 @@ function ProNav({
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button aria-label={t("Nouveau devis")} disabled={creating}>
+            <button aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
               <span>
                 {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
@@ -766,20 +729,25 @@ function ProNav({
         <AccountMenu
           user={user}
           demo={demo}
-          account={!!user && !admin}
+          account={!!user}
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />
-        <button
-          ref={toggle}
-          type="button"
-          className="pro-nav-toggle"
-          aria-expanded={open}
-          aria-controls="pro-nav-links"
-          onClick={() => setOpen(!open)}
+        {/* Constat 19 : « Menu » s'ouvre avant le JavaScript (details natif ;
+            les règles .menu-open valent aussi pour details[open]). */}
+        <details
+          className="pro-nav-menu"
+          open={open}
+          onToggle={(e) => setOpen(e.currentTarget.open)}
         >
-          {open ? t("Fermer") : t("Menu")}
-        </button>
+          <summary
+            ref={toggle}
+            className="pro-nav-toggle button"
+            aria-controls="pro-nav-links"
+          >
+            {open ? t(LIBELLES.fermer) : t("Menu")}
+          </summary>
+        </details>
       </div>
       {open && (
         <div
@@ -792,147 +760,17 @@ function ProNav({
   );
 }
 
-/** Menus déroulants (details) : un seul ouvert à la fois, fermés par Échap
- * (le focus revient sur le menu) ou par un clic en dehors. */
-function useMenus(enabled: boolean) {
-  useEffect(() => {
-    if (!enabled) return;
-    const menus = () =>
-      document.querySelectorAll<HTMLDetailsElement>(
-        "details.action-menu[open], details.brand-picker[open], details.organiser-menu[open]",
-      );
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      const open = menus();
-      // Échap ferme la liste ouverte, rien d'autre : le volet du catalogue
-      // qui la contient (téléphone, tablette) reste ouvert.
-      // stopImmediatePropagation : le tiroir du menu écoute aussi
-      // `document`, après cet écouteur. Pas de preventDefault : Échap doit
-      // encore vider la recherche de la liste.
-      if (open.length) e.stopImmediatePropagation();
-      open.forEach((d) => {
-        d.open = false;
-        d.querySelector("summary")?.focus({ preventScroll: true });
-      });
-    };
-    const onDown = (e: PointerEvent) => {
-      menus().forEach((d) => {
-        if (!d.contains(e.target as Node)) d.open = false;
-      });
-    };
-    const onToggle = (e: Event) => {
-      const d = e.target as HTMLDetailsElement;
-      if (!d.matches?.(".action-menu, .brand-picker, .organiser-menu")) return;
-      // Le panneau reste invisible tant qu'il n'est pas placé (sans-sauts.css) :
-      // on ne le voit pas s'afficher en bas puis sauter vers le haut.
-      const pop = d.querySelector<HTMLElement>(":scope > div");
-      if (!d.open) {
-        pop?.classList.remove("menu-placed");
-        return;
-      }
-      menus().forEach((m) => m !== d && (m.open = false));
-      // Le menu reste dans l'écran : il s'ouvre du côté où il a la place.
-      if (!pop) return;
-      pop.classList.remove("flip", "menu-up");
-      pop.style.maxHeight = "";
-      pop.style.translate = "";
-      // Mesures sans l'animation d'ouverture (son échelle fausserait les
-      // bords) ; elle repart une fois le menu placé.
-      pop.style.animationName = "none";
-      // Bornes : l'écran, ou le volet qui défile et rognerait le menu
-      // (catalogue à côté du devis).
-      // En haut, la barre collée de la tablette et du téléphone compte aussi.
-      const barBottom = stickyBarBottom();
-      let left = 8,
-        right = window.innerWidth - 8,
-        top = Math.max(8, barBottom + 8),
-        bottom = window.innerHeight - 8;
-      for (let el = d.parentElement; el && el !== document.body; el = el.parentElement) {
-        const o = getComputedStyle(el);
-        if (!/auto|scroll/.test(o.overflowX + o.overflowY)) continue;
-        const b = el.getBoundingClientRect();
-        left = Math.max(left, b.left);
-        right = Math.min(right, b.right);
-        top = Math.max(top, b.top);
-        bottom = Math.min(bottom, b.bottom);
-        break;
-      }
-      // En largeur : il s'ouvre de l'autre côté s'il déborde ; s'il déborde
-      // des deux côtés (« Organiser » sur un écran de 320 px), il garde le
-      // côté qui déborde le moins et se décale jusqu'au bord de l'écran.
-      const over = (b: DOMRect) => Math.max(0, b.right - right) + Math.max(0, left - b.left);
-      const first = pop.getBoundingClientRect();
-      if (over(first) > 0) {
-        pop.classList.add("flip");
-        const flipped = pop.getBoundingClientRect();
-        if (over(flipped) > over(first)) pop.classList.remove("flip");
-        const b = pop.getBoundingClientRect();
-        const dx = b.left < left ? left - b.left : b.right > right ? right - b.right : 0;
-        if (dx) pop.style.translate = `${Math.round(dx)}px 0`;
-      }
-      const r = pop.getBoundingClientRect();
-      // En hauteur aussi (Cyril, 14/12/2026) : un menu qui dépassait le bas
-      // de l'écran allongeait la page ; on descendait pour le lire, et à la
-      // fermeture la page remontait d'un coup. Il s'ouvre vers le haut s'il y
-      // a plus de place, et défile en lui-même plutôt que de pousser la page.
-      const s = (d.querySelector("summary") ?? d).getBoundingClientRect();
-      const height = pop.offsetHeight;
-      const down = r.top >= s.top;
-      const below = bottom - s.bottom - 6,
-        above = s.top - top - 6;
-      let room = down ? below : above;
-      if (height > room && down && above > below) {
-        pop.classList.add("menu-up");
-        room = above;
-      }
-      // Toujours bornée : une liste qui grandit une fois ouverte (bouton
-      // « Effacer » de la recherche) défile en elle-même au lieu de sortir.
-      // Sans dépasser la hauteur que la feuille de style lui donne déjà.
-      const css = parseFloat(getComputedStyle(pop).maxHeight);
-      pop.style.maxHeight = `${Math.max(Math.min(room, Number.isNaN(css) ? Infinity : css), 0)}px`;
-      pop.style.animationName = "";
-      pop.classList.add("menu-placed");
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("toggle", onToggle, true);
-    // Fenêtre élargie ou rétrécie, tablette tournée : les menus ouverts sont
-    // replacés. Seulement quand la largeur change : sur téléphone, la barre
-    // d'adresse qui se replie en défilant change la hauteur à tout moment.
-    let width = window.innerWidth;
-    const onResize = () => {
-      if (window.innerWidth === width) return;
-      width = window.innerWidth;
-      menus().forEach((d) => onToggle({ target: d } as unknown as Event));
-    };
-    window.addEventListener("resize", onResize);
-    // Panneaux cachés le temps d'être placés : seulement une fois ce script
-    // en route (sans lui, ou avant lui, ils s'affichent comme avant).
-    document.documentElement.classList.add("menus-places");
-    menus().forEach((d) => onToggle({ target: d } as unknown as Event));
-    return () => {
-      document.documentElement.classList.remove("menus-places");
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("toggle", onToggle, true);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [enabled]);
-}
 export function ErrorBoundary() {
   const error = useRouteError();
   return <ErrorPage error={error} />;
 }
 
-/** Page d'erreur dans le cadre de l'outil : la barre du haut reste là quand
- * elle peut s'afficher, et deux chemins ramènent au travail. */
 function ErrorPage({ error }: { error: unknown }) {
   const app = useRouteLoaderData<typeof loader>("routes/app");
   useMenus(!!app);
   const { t } = useT();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const track = !!app?.track;
-  // Suivi : une page d'erreur montre où l'architecte a buté.
   useEffect(() => {
     if (track)
       signal({
@@ -942,9 +780,8 @@ function ErrorPage({ error }: { error: unknown }) {
       });
   }, [track, status]);
   const detail =
-    isRouteErrorResponse(error) && typeof error.data === "string"
-      ? error.data
-      : "";
+    (isRouteErrorResponse(error) ? rawText(error.data) : null) ??
+      "";
   const title =
     status === 404
       ? t("Page introuvable")

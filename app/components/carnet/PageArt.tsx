@@ -2,10 +2,8 @@ import { memo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { PAGE_H, PAGE_W, type InkItem, type PageContent, type PhotoItem, type TextItem } from "../../domain/carnet";
 import { inkPath } from "./ink";
 
-/** Position en pourcentage de la page : la page se dessine à toute taille. */
 export const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
-/** Style d'un texte posé : la taille suit la largeur de la page (cqw). */
 export function textStyle(t: Pick<TextItem, "x" | "y" | "w" | "size" | "color">): CSSProperties {
   return {
     left: pct(t.x, PAGE_W),
@@ -26,10 +24,6 @@ const Ink = memo(function Ink({ item }: { item: InkItem }) {
   );
 });
 
-/**
- * Une page du carnet : papier, photos, textes, puis l'encre par-dessus (on
- * annote les photos). Sert à l'éditeur et aux aperçus de la liste.
- */
 export function PageArt({
   content,
   fileUrl,
@@ -43,22 +37,19 @@ export function PageArt({
 }: {
   content: PageContent;
   fileUrl: (file: string) => string;
-  /** Traits effacés pendant le geste de la gomme. */
   hidden?: Set<string>;
-  /** Texte en cours d'écriture : il ne s'affiche pas deux fois. */
   editing?: string | null;
   children?: ReactNode;
   inkRef?: Ref<SVGGElement>;
   className?: string;
   sheetRef?: Ref<HTMLDivElement>;
-  /** Aperçu : pas d'images en pleine taille chargées tout de suite. */
   thumb?: boolean;
 }) {
   const photos = content.items.filter((i): i is PhotoItem => i.t === "photo");
   const texts = content.items.filter((i): i is TextItem => i.t === "text");
   const inks = content.items.filter((i): i is InkItem => i.t === "ink");
   return (
-    <div ref={sheetRef} className={`cn-sheet paper-${content.paper} ${className}`}>
+    <div ref={sheetRef} className={`cn-sheet paper-${content.paper} ${className}`} data-apercu="">
       {photos.map((p) => (
         <img
           key={p.id}

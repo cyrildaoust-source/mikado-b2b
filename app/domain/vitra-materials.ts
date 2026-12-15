@@ -1,8 +1,10 @@
-import { VITRA_MATERIALS } from "./vitra-materials.data";
+import type { VitraMaterial } from "./brand-data";
 import { norm } from "./sample-stock";
 
 /**
- * Photo d'un échantillon Vitra dans la bibliothèque couleurs et matières
+ * Photo d'un échantillon Vitra dans la bibliothèque couleurs et matières,
+ * tenue par l'importateur (config/outil_pro/vitra_materials.yaml) et lue dans
+ * le métachamp mikado.pro_vitra_materials (domain/brand-data.ts)
  * (13/12/2026, Cyril : « l'image du tissu, ce n'est pas des produits, c'est
  * le tissu en lui-même »). Shopify écrit « Gris vert », Vitra « 08 gris vert » ;
  * « Aluminium poli/noir foncé », Vitra « 03/12 aluminium poli/noir foncé
@@ -42,14 +44,12 @@ const SAME: [RegExp, string][] = [
   [/^acier inoxydable$/, "acier inoxydable poli"],
 ];
 
-/** Même écriture des deux côtés : « Nero » et « noir », « Light lavender » et « lavande claire ». */
 const unify = (s: string) => {
   let out = s.replace(/\s*\/\s*/g, "/").replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
   for (const [re, to] of SAME) out = out.replace(re, to);
   return out;
 };
 
-/** Clés d'un coloris Vitra : complet, sans sa finition, réduit à « essence teinte » pour le bois. */
 export function colourKeys(desc: string) {
   const s = norm(desc)
     .replace(/^[\d\s/]+(?=[a-z(])/, "")
@@ -73,35 +73,39 @@ const WOOD = ["Placage bois", "Bois massif"];
 const HARD = ["Métal", "Matière plastique", "Plastique recyclé", "Polyuréthane", "Keramik", "Marbre", "MDF", "Mélaminé", "Linoléum", "HPL", "HPL compact", "Fibre de verre", "EPP", "Liège", "OSB", "Carton ondulé"];
 
 /** Matières où chercher une finition de toute la marque, selon le nom de l'option. */
-function finishMaterials(group: string): string[] {
+function finishMaterials(group: string, fabrics: string[]): string[] {
   const g = norm(group);
   if (/cuir/.test(g)) return FABRIC_FIRST;
   // Option « Tissu », « Revêtement », « Coussins » d'une fiche sans tissu dans son titre.
-  if (/tissu|revetement|coussin|textile/.test(g)) return [...fabricMaterials(), ...FABRIC_FIRST];
+  if (/tissu|revetement|coussin|textile/.test(g)) return [...fabrics, ...FABRIC_FIRST];
   if (/placage|bois|essence|plateau/.test(g)) return [...WOOD, ...HARD];
   return [...HARD, ...WOOD];
 }
 
 const NOT_FABRIC = new Set([...FABRIC_FIRST, ...WOOD, ...HARD].map(norm));
-let fabrics: string[] | null = null;
-/** Tissus de la bibliothèque, dans l'ordre de Vitra. */
-function fabricMaterials() {
-  fabrics ??= [...new Set(VITRA_MATERIALS.map(([m]) => m))].filter((m) => !NOT_FABRIC.has(norm(m)));
-  return fabrics;
-}
 
-let index: Map<string, Map<string, string>> | null = null;
-/** matière normalisée → clé de coloris → photo ; la première écrite l'emporte. */
-function byMaterial() {
-  if (index) return index;
-  index = new Map();
-  for (const [material, colour, path] of VITRA_MATERIALS) {
+type Library = {
+  /** matière normalisée → clé de coloris → photo ; la première écrite l'emporte. */
+  byMaterial: Map<string, Map<string, string>>;
+  /** Tissus de la bibliothèque, dans l'ordre de Vitra. */
+  fabrics: string[];
+};
+const libraries = new WeakMap<readonly VitraMaterial[], Library>();
+
+function library(rows: readonly VitraMaterial[]): Library {
+  let lib = libraries.get(rows);
+  if (lib) return lib;
+  const byMaterial = new Map<string, Map<string, string>>();
+  for (const [material, colour, path] of rows) {
     const m = norm(material);
-    const keys = index.get(m) ?? new Map<string, string>();
+    const keys = byMaterial.get(m) ?? new Map<string, string>();
     for (const k of colourKeys(colour)) if (!keys.has(k)) keys.set(k, imageOf(path));
-    index.set(m, keys);
+    byMaterial.set(m, keys);
   }
-  return index;
+  const fabrics = [...new Set(rows.map(([m]) => m))].filter((m) => !NOT_FABRIC.has(norm(m)));
+  lib = { byMaterial, fabrics };
+  libraries.set(rows, lib);
+  return lib;
 }
 
 /**
@@ -109,9 +113,9 @@ function byMaterial() {
  * vert ») ou une finition de toute la marque (groupe « Piètement », finition
  * « Noir foncé »). "" quand la bibliothèque ne la connaît pas.
  */
-export function vitraSwatch(model: string, finish: string, group = "") {
+export function vitraSwatch(rows: readonly VitraMaterial[], model: string, finish: string, group = "") {
   if (!norm(finish)) return "";
-  const lib = byMaterial();
+  const { byMaterial: lib, fabrics } = library(rows);
   const find = (materials: string[], text: string) => {
     const keys = [unify(norm(text)), ...colourKeys(text)];
     for (const m of materials) {
@@ -125,11 +129,9 @@ export function vitraSwatch(model: string, finish: string, group = "") {
     return "";
   };
   if (model.trim()) return find([model], finish);
-  const materials = finishMaterials(group);
+  const materials = finishMaterials(group, fabrics);
   const whole = find(materials, finish);
   if (whole) return whole;
-  // « HPL blanc », « Linoléum jade », « Basic dark, mélaminé blanc » : la
-  // matière nommée en tête d'un morceau, puis chaque morceau seul.
   const parts = finish.split(/,\s*/).filter(Boolean);
   const names = [...lib.keys()].sort((a, b) => b.length - a.length);
   for (const part of parts) {

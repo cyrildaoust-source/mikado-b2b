@@ -31,7 +31,6 @@ async function publishQuote(
   admin: Admin,
 ) {
   await publishSnapshot(shop, id, version, admin);
-  // PDF renderer is exercised separately in the browser; simulate its completed persistence here.
   await db.revision.update({
     where: { quoteId_version: { quoteId: id, version } },
     data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("test-pdf") },
@@ -72,6 +71,7 @@ function mock(
     graphql: async (query, options) => {
       let data;
       if (query.includes("draftOrderCalculate")) {
+        // SAFETY: variables envoyées par draftInput, relues par le test.
         const input = options?.variables?.input as {
           lineItems: { uuid: string; quantity: number }[];
         };
@@ -360,7 +360,11 @@ test("recherche paginée, statut et restauration des archives", async () => {
       second = await listQuotes(shop, "Recherche", "all", 2);
     assert.equal(first.total, 27);
     assert.equal(first.quotes.length, 25);
-    assert.equal(second.quotes.length, 2);
+    assert.equal(first.more, true);
+    // « Voir plus » : deux tranches, depuis le début.
+    assert.equal(second.quotes.length, 27);
+    assert.equal(second.more, false);
+    assert.deepEqual(second.quotes.slice(0, 25).map((q) => q.id), first.quotes.map((q) => q.id));
     assert.equal((await listQuotes("other.local", "Recherche")).total, 0);
     await archiveQuote(shop, ids[0], 1);
     assert.equal((await listQuotes(shop, "Recherche", "archived")).total, 1);
@@ -373,8 +377,7 @@ test("recherche paginée, statut et restauration des archives", async () => {
 });
 
 test("statuts commerciaux, corbeille et restauration conservent les versions", async () => {
-  const { trashQuote, restoreTrashedQuote } =
-    await import("../../app/services/quotes.server");
+  const { unmarkSent } = await import("../../app/services/quotes.server");
   const { commercialStatus } = await import("../../app/domain/quote");
   const tenant = `${shop}-lifecycle`;
   try {
@@ -395,14 +398,36 @@ test("statuts commerciaux, corbeille et restauration conservent les versions", a
     );
     await markSent(tenant, q.id, 1);
     assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
-    await assert.rejects(() => trashQuote("other-shop", q.id, 1));
-    await trashQuote(tenant, q.id, 1);
+    // « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer.
+    await assert.rejects(() => unmarkSent("other-shop", q.id, 1));
+    assert.equal(await unmarkSent(tenant, q.id, 1), true);
+    assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Prêt à envoyer · R1");
+    assert.equal(await unmarkSent(tenant, q.id, 1), false);
+    await markSent(tenant, q.id, 1);
+    assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
+    // Relecture du 15/12/2026 : passé le délai, ou une fois le lien copié ou
+    // l'e-mail parti, « Annuler » ne défait plus l'envoi.
+    const later = new Date(Date.now() + 6 * 60_000);
+    assert.equal(await unmarkSent(tenant, q.id, 1, later), false);
+    const rev = await db.revision.findUniqueOrThrow({ where: { quoteId_version: { quoteId: q.id, version: 1 } } });
+    const share = await db.quoteShare.create({
+      data: { quoteId: q.id, revisionId: rev.id, tokenHash: `t-${q.id}-${Date.now()}`, expiresAt: later, copiedAt: new Date() },
+    });
+    assert.equal(await unmarkSent(tenant, q.id, 1), false);
+    assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
+    await db.quoteShare.update({ where: { id: share.id }, data: { copiedAt: null, mailedAt: new Date() } });
+    assert.equal(await unmarkSent(tenant, q.id, 1), false);
+    await db.quoteShare.delete({ where: { id: share.id } });
+    // Ancienne corbeille : plus aucun geste n'y met un devis, ceux qui y
+    // sont restent lisibles et se restaurent.
+    await db.quote.update({ where: { id: q.id }, data: { status: "deleted" } });
     assert.equal((await listQuotes(tenant)).total, 0);
     assert.equal((await listQuotes(tenant, "", "deleted")).total, 1);
     await assert.rejects(() => saveQuote(tenant, q.id, 1, state()));
     await assert.rejects(() => markSent(tenant, q.id, 1));
     await assert.rejects(() => archiveQuote(tenant, q.id, 1));
-    await restoreTrashedQuote(tenant, q.id, 1);
+    await assert.rejects(() => unarchiveQuote("other-shop", q.id, 1));
+    await unarchiveQuote(tenant, q.id, 1);
     assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
     const changed = state();
     changed.project = "Nouvelle proposition";
@@ -536,7 +561,6 @@ test("« À relancer » : la liste suit la règle du tableau de bord", async () 
       .sort();
     assert.deepEqual(listed, [ids.j10, ids.j11].sort());
     assert.equal((await listQuotes(tenant, "", "sent")).total, 4);
-    // Même résultat par la règle du tableau de bord, devis par devis.
     const rows = await db.quote.findMany({
       where: { shop: tenant },
       include: { conversion: true, revisions: { orderBy: { version: "desc" } } },
@@ -549,7 +573,6 @@ test("« À relancer » : la liste suit la règle du tableau de bord", async () 
       .map((q) => q.id)
       .sort();
     assert.deepEqual(dash, listed);
-    // « Devis ouverts » : brouillons et PDF prêts, sans les envoyés.
     assert.deepEqual(
       (await listQuotes(tenant, "", "open")).quotes.map((q) => q.id),
       [ids.draft],

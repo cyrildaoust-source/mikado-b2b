@@ -1,11 +1,9 @@
-// Constat 58 : où une référence, une marque ou un modèle apparaît dans un devis.
 import type { QuoteState } from "./quote";
 
 export type LineHit = { piece: string; name: string; sku: string; versions: string[] };
 
 const norm = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Lignes d'un état qui portent le terme dans la référence, la marque ou la désignation. */
 export function lineHits(s: QuoteState, search: string, version: string): LineHit[] {
   const t = norm(search.trim());
   if (t.length < 2) return [];
@@ -23,7 +21,9 @@ export function lineHits(s: QuoteState, search: string, version: string): LineHi
 }
 
 /** Fusionne les mêmes lignes vues dans plusieurs versions, dans l'ordre donné. */
-export function mergeHits(lists: LineHit[][], max = 3): { hits: LineHit[]; more: number } {
+export type MergedHits = { hits: LineHit[]; more: number };
+
+export function mergeHits(lists: LineHit[][], max = 3): MergedHits {
   const byKey = new Map<string, LineHit>();
   for (const list of lists)
     for (const h of list) {

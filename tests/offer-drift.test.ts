@@ -5,6 +5,7 @@ import { emptyQuote, lineSchema, type QuoteState } from "../app/domain/quote";
 
 function quote(fabric: string, price: number): QuoteState {
   const s = emptyQuote();
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   s.groups = [
     {
       id: "g",

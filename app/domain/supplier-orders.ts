@@ -1,9 +1,4 @@
 /**
- * Commandes fournisseurs (Cyril, 13/12/2026) : les bons de commande Shopify
- * et leurs transferts, lus pour dire par marque ce qui est commandé, ce qui
- * est en route et ce qui est reçu. Lecture seule : Cyril crée les bons et
- * reçoit la marchandise dans Shopify, l'outil ne fait que regarder.
- *
  * Dans Shopify, on reçoit sur le transfert lié au bon, pas sur le bon : un bon
  * commandé sans transfert ne peut pas être reçu, l'outil le signale.
  */
@@ -30,7 +25,6 @@ export type PurchaseLine = {
   qty: number;
 };
 
-/** Bon de commande Shopify, tel que lu par l'API (version 2026-10). */
 export type PurchaseOrder = {
   id: string;
   name: string;
@@ -42,14 +36,6 @@ export type PurchaseOrder = {
   transfers: PurchaseTransfer[];
 };
 
-/**
- * Où en est un bon :
- * - draft : brouillon, pas encore marqué « Commandé » ;
- * - no-transfer : commandé, mais sans transfert, donc impossible à recevoir ;
- * - waiting : commandé, rien de reçu ;
- * - partial : une partie reçue ;
- * - received : tout est reçu (transfert « Transféré »).
- */
 export type PurchaseStep =
   "draft" | "no-transfer" | "waiting" | "partial" | "received";
 
@@ -66,27 +52,20 @@ export type PurchaseView = {
   name: string;
   step: PurchaseStep;
   orderedAt: string;
-  /** Pièces commandées sur le bon. */
   ordered: number;
-  /** Pièces acceptées en stock à la réception. */
   accepted: number;
-  /** Arrivée annoncée sur l'envoi, si elle a été saisie. */
   arrivesAt: string | null;
 };
 
 export type SupplierRow = {
   supplier: string;
   orders: PurchaseView[];
-  /** Pièces commandées et pas encore reçues, tous bons ouverts confondus. */
   pending: number;
 };
 
 export type SupplierOrders = {
-  /** Marques avec au moins un bon ouvert (brouillon, en route, partiel, sans transfert). */
   open: SupplierRow[];
-  /** Bons entièrement reçus, les plus récents d'abord. */
   received: PurchaseView[];
-  /** Bons commandés sans transfert : à créer dans Shopify avant la réception. */
   missingTransfer: number;
   drafts: number;
 };
@@ -109,7 +88,7 @@ export function purchaseView(po: PurchaseOrder): PurchaseView {
   const shipments = live.flatMap((t) => t.shipments);
   const arrivals = shipments
     .filter((s) => s.status !== "RECEIVED" && s.arrivesAt)
-    .map((s) => s.arrivesAt as string)
+    .map((s) => /* SAFETY: le filtre précédent ne garde que les envois avec une date. */ s.arrivesAt as string)
     .sort();
   return {
     id: po.id,
@@ -122,12 +101,10 @@ export function purchaseView(po: PurchaseOrder): PurchaseView {
   };
 }
 
-/** Marque d'un bon : le fournisseur choisi dans Shopify. */
 export function supplierOf(po: Pick<PurchaseOrder, "supplier">) {
   return po.supplier.trim() || "Fournisseur sans nom";
 }
 
-/** Bons reçus montrés sur l'accueil. */
 export const RECEIVED_SHOWN = 10;
 
 export function supplierOrders(pos: PurchaseOrder[]): SupplierOrders {
@@ -168,11 +145,6 @@ export function supplierOrders(pos: PurchaseOrder[]): SupplierOrders {
   };
 }
 
-/**
- * Références d'un projet trouvées sur un bon commandé (repère pour cocher la
- * page « Commandes ») : le bon peut aussi servir au stock du magasin, l'outil
- * ne coche donc rien lui-même.
- */
 export type ProjectPurchase = {
   found: number;
   of: number;
@@ -184,7 +156,7 @@ export function projectPurchase(
   skus: string[],
   pos: PurchaseOrder[],
 ): ProjectPurchase | null {
-  const wanted = [...new Set(skus.map((s) => s.trim()).filter(Boolean))];
+  const wanted = [...new Set(skus.flatMap((s) => s.trim() || []))];
   if (!wanted.length) return null;
   const found = new Set<string>(),
     received = new Set<string>(),
@@ -209,13 +181,11 @@ export function projectPurchase(
   };
 }
 
-/** Bloc de l'accueil : bons lus, droits pas encore acceptés, ou Shopify indisponible. */
 export type SupplierBlock =
   | {
       state: "ok";
       summary: SupplierOrders;
       truncated: boolean;
-      /** Devis de l'accueil → ses références trouvées sur un bon commandé. */
       projects: Record<number, ProjectPurchase>;
     }
   | { state: "access" }

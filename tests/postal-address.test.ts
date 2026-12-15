@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { firmIssue, firmProblem, firmSchema, storedFirmIssue } from "../app/services/firm.server";
+import { firmIssue, firmProblem, firmSchema, storedFirmIssue, type FirmInput } from "../app/services/firm.server";
 import { boxNumber, formatAddress, parseLegacyAddress } from "../app/domain/postal-address";
 import { citiesFor } from "../app/services/postcodes.server";
 
@@ -20,7 +20,6 @@ test("adresse du bureau : champs, Belgique par défaut, forme imprimée", () => 
   const f = firmSchema.parse({ ...base, address: "ancienne adresse" });
   assert.equal(f.country, "BE");
   assert.equal(f.address, "Avenue Brugmann 12, bte 3\n1180 Uccle");
-  // Sans champs (inscription, ancienne fiche) : l'adresse libre est gardée.
   assert.equal(
     firmSchema.parse({ ...base, street: "", box: "", postalCode: "", city: "", address: "Rue 1" }).address,
     "Rue 1",
@@ -32,7 +31,7 @@ test("adresse du bureau : champs, Belgique par défaut, forme imprimée", () => 
 });
 
 test("adresse du bureau : contrôles avant l'enregistrement", () => {
-  const p = (patch: object) => firmProblem(firmSchema.parse({ ...base, ...patch }));
+  const p = (patch: Partial<FirmInput>) => firmProblem(firmSchema.parse({ ...base, ...patch }));
   assert.equal(p({}), null);
   assert.match(p({ street: "Avenue Brugmann" })!, /numéro/);
   assert.match(p({ postalCode: "118" })!, /quatre chiffres/);
@@ -44,7 +43,7 @@ test("adresse du bureau : contrôles avant l'enregistrement", () => {
 });
 
 test("adresse du bureau : « s/n » et champ visé (audit du 11/12/2026)", () => {
-  const i = (patch: object) => firmIssue(firmSchema.parse({ ...base, ...patch }));
+  const i = (patch: Partial<FirmInput>) => firmIssue(firmSchema.parse({ ...base, ...patch }));
   assert.equal(i({ street: "Château de la Hulpe, s/n" }), null);
   assert.equal(i({ street: "Ferme du Moulin S/N" }), null);
   assert.equal(i({ street: "Avenue Brugmann" })?.field, "street");

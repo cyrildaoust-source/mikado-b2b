@@ -1,3 +1,5 @@
+import type { JsonInputObject } from "../domain/json-tree";
+import { z } from "zod";
 import { memo } from "./memo.server";
 import { operations } from "./operations";
 import {
@@ -6,7 +8,6 @@ import {
   amount,
   cents,
   selectedLines,
-  totals,
   mikadoTotals,
   assertPriced,
   grossUnit,
@@ -14,15 +15,16 @@ import {
   type QuoteState,
   type Line,
 } from "../domain/quote";
+import { KeyedError } from "../lib/keyed-error";
 export type Admin = {
   graphql: (
     query: string,
-    options?: { variables?: Record<string, unknown> },
+    options?: { variables?: JsonInputObject },
   ) => Promise<Response>;
 };
-export class ShopifyRejected extends Error {
-  constructor(message: string) {
-    super(message);
+export class ShopifyRejected extends KeyedError {
+  constructor(key: string) {
+    super(key);
     this.name = "ShopifyRejected";
   }
 }
@@ -31,7 +33,7 @@ export class ShopifyRejected extends Error {
  * montre ce qu'elle a ; pour une écriture, le résultat est incertain et se
  * vérifie avant toute nouvelle tentative (jamais une rejection définitive).
  */
-export class ShopifyTimeout extends Error {
+export class ShopifyTimeout extends KeyedError {
   constructor(public readonly write: boolean) {
     super(
       write
@@ -41,7 +43,6 @@ export class ShopifyTimeout extends Error {
     this.name = "ShopifyTimeout";
   }
 }
-/** Délais maximaux, en millisecondes : lecture 8 s, écriture 20 s. */
 export function shopifyTimeout(write: boolean) {
   const raw = Number(
     process.env[write ? "SHOPIFY_WRITE_TIMEOUT_MS" : "SHOPIFY_READ_TIMEOUT_MS"],
@@ -65,27 +66,47 @@ async function bounded<T>(work: Promise<T>, write: boolean): Promise<T> {
     clearTimeout(timer);
   }
 }
-export function definiteRejection(error: unknown) {
-  if (error instanceof ShopifyRejected) return true;
-  if (error instanceof Response)
-    return [400, 401, 403, 429].includes(error.status);
-  const e = error as {
-    response?: { code?: number; status?: number };
-    body?: {
-      data?: unknown;
-      errors?: {
-        graphQLErrors?: { extensions?: { code?: string }; path?: unknown }[];
-      };
-    };
-  };
-  if (
-    [400, 401, 403, 429].includes(e?.response?.code || e?.response?.status || 0)
-  )
+/** Erreur du client Shopify : seuls ces champs, tous facultatifs, sont lus. */
+const clientError = z
+  .object({
+    response: z
+      .object({ code: z.number().optional().catch(undefined), status: z.number().optional().catch(undefined) })
+      .optional()
+      .catch(undefined),
+    body: z
+      .object({
+        data: z.unknown().optional(),
+        errors: z
+          .object({
+            graphQLErrors: z
+              .array(
+                z.object({
+                  extensions: z.object({ code: z.string().optional().catch(undefined) }).optional().catch(undefined),
+                  path: z.unknown().optional(),
+                }),
+              )
+              .optional()
+              .catch(undefined),
+          })
+          .optional()
+          .catch(undefined),
+      })
+      .optional()
+      .catch(undefined),
+  })
+  .catch({});
+
+export function definiteRejection(cause: unknown) {
+  if (cause instanceof ShopifyRejected) return true;
+  if (cause instanceof Response)
+    return [400, 401, 403, 429].includes(cause.status);
+  const e = clientError.parse(cause);
+  if ([400, 401, 403, 429].includes(e.response?.code || e.response?.status || 0))
     return true;
-  const errors = e?.body?.errors?.graphQLErrors;
+  const errors = e.body?.errors?.graphQLErrors;
   return (
-    !e?.body?.data &&
-    Array.isArray(errors) &&
+    !e.body?.data &&
+    !!errors &&
     errors.length > 0 &&
     errors.every(
       (x) =>
@@ -103,20 +124,25 @@ const throttled = (
   response.status === 429 ||
   !!body?.errors?.some?.((e) => e.extensions?.code === "THROTTLED");
 
+/** Corps d'une réponse GraphQL : seuls les codes d'erreur sont lus ici. */
+type GqlBody = { errors?: { extensions?: { code?: string } }[]; data?: unknown };
+/** Remise d'une ligne de brouillon de commande Shopify. */
+type LineDiscount = {
+  appliedDiscount?: { value: number; valueType: "PERCENTAGE"; title: string };
+};
+
 export async function gql<T>(
   admin: Admin,
   query: string,
-  variables: Record<string, unknown> = {},
+  variables: JsonInputObject = {},
 ): Promise<T> {
   // Seau de points Shopify vide : il se remplit en une ou deux secondes.
   let response: Response | null = null,
-    body: { errors?: { extensions?: { code?: string } }[]; data?: unknown } =
-      {};
+    body: GqlBody = {};
   const write = isWrite(query);
   for (let wait = 0; wait <= 2000; wait += 1000) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     try {
-      // Constat 79 : chaque appel a un délai maximal, corps compris.
       const r = await bounded(
         admin
           .graphql(query, { variables })
@@ -155,6 +181,7 @@ export async function gql<T>(
     throw Error("Réponse Shopify incomplète.");
   }
   if (!body.data) throw Error("Réponse Shopify incomplète");
+  // SAFETY: la requête GraphQL de l'appelant fixe la forme T des données.
   return body.data as T;
 }
 export async function shopInfo(admin: Admin | null) {
@@ -164,7 +191,6 @@ export async function shopInfo(admin: Admin | null) {
       currencyCode: "EUR",
       taxesIncluded: false,
     };
-  // Nom, devise et TVA incluse : lus une fois toutes les 10 minutes, pas avant chaque recherche.
   return memo(
     "shop",
     600000,
@@ -223,7 +249,7 @@ export function searchPrefix(s: string) {
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-    .map((w) => w.replace(/[\\:\(\)"'*<>!=]/g, "\\$&") + "*")
+    .map((w) => w.replace(/[\\:()"'*<>!=]/g, "\\$&") + "*")
     .join(" ");
 }
 export function customerSearch(s: string) {
@@ -263,7 +289,6 @@ export async function products(
       pageInfo: { hasNextPage: boolean; endCursor: string };
     };
   }>(admin, operations.products, {
-    // scope : limite de l'outil pro (fiches actives ou brouillons, marques visibles).
     query:
       [scope, search ? `(${searchPrefix(search)})` : ""]
         .filter(Boolean)
@@ -375,6 +400,13 @@ export function draftInput(
           : basePrice;
       if (price < 0)
         throw Error("L’ajustement d’arrondi rend un prix invalide.");
+      const discount: LineDiscount = {};
+      if (l.discount)
+        discount.appliedDiscount = {
+          value: l.discount,
+          valueType: "PERCENTAGE",
+          title: "Remise devis",
+        };
       return {
         quantity: l.qty,
         uuid: l.id,
@@ -396,15 +428,7 @@ export function draftInput(
               taxable: l.taxable,
               requiresShipping: l.requiresShipping,
             }),
-        ...(l.discount
-          ? {
-              appliedDiscount: {
-                value: l.discount,
-                valueType: "PERCENTAGE",
-                title: "Remise devis",
-              },
-            }
-          : {}),
+        ...discount,
       };
     }),
   };
@@ -423,6 +447,23 @@ export type Calculation = {
   roundingAdjustment?: number;
   checkedAt?: string;
 };
+const calculationSchema = z.object({
+  total: z.number(),
+  tax: z.number(),
+  subtotal: z.number(),
+  taxesIncluded: z.boolean(),
+  currency: z.string(),
+  localTotal: z.number(),
+  demo: z.boolean(),
+  taxLines: z.array(z.object({ rate: z.number(), amount: z.number() })),
+  difference: z.number(),
+  matches: z.boolean(),
+  roundingAdjustment: z.number().optional(),
+  checkedAt: z.string().optional(),
+}) satisfies z.ZodType<Calculation>;
+
+/** Calcul Shopify figé avec une version publiée (colonne `calculation`). */
+export const readCalculation = (raw: string): Calculation => calculationSchema.parse(JSON.parse(raw));
 export async function calculate(
   admin: Admin | null,
   s: QuoteState,
@@ -570,7 +611,6 @@ export async function prepareCalculation(
           },
         };
     } catch {
-      // The unadjusted calculation below remains visible for diagnosis.
     }
   }
   const exact =

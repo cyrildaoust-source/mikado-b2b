@@ -1,12 +1,9 @@
 import type { QuoteState } from "../../domain/quote";
+import { distinctNames } from "../../domain/person";
 import type { Seller } from "../../domain/seller";
 import { safeLogo, sellerLines } from "../../domain/seller";
 import { tools } from "../../i18n/react";
 
-/**
- * Page de couverture d'une présentation PDF, rendue à part et sans marges : la
- * photo va jusqu'au bord. Portrait (devis commercial) ou paysage (inspiration).
- */
 export function DocumentCover({
   state: s,
   title,
@@ -20,28 +17,21 @@ export function DocumentCover({
   validity = false,
 }: {
   state: QuoteState;
-  /** Nom du document : « Présentation inspiration », « Devis commercial ». */
   title: string;
   number: string;
-  /** « Révision 2 » ou « Version de travail ». */
+  /** « Version R2 » ou « Brouillon ». */
   versionLabel: string;
   issuedAt?: string | Date | null;
   seller?: Seller | null;
   photos: string[];
-  /** Première planche du mood board : la photo de couverture de la présentation. */
   hero?: string;
   landscape: boolean;
-  /** Date de validité de l'offre, pour le devis commercial. */
   validity?: boolean;
 }) {
-  // La présentation se lit dans la langue du client du devis (13/12/2026).
   const { t, longDate, shortDate } = tools(s.language ?? "fr");
   const logo = safeLogo(seller?.logo);
   const lines = sellerLines(seller);
-  const client = [s.client, s.contact]
-    .map((v) => (v || "").trim())
-    .filter((v, i, all) => v && all.indexOf(v) === i)
-    .join(" · ");
+  const client = distinctNames([s.client, s.contact]).join(" · ");
   const place = [s.shipping.zip, s.shipping.city].filter(Boolean).join(" ");
   const date = longDate(issuedAt || new Date());
   return (
@@ -64,8 +54,8 @@ export function DocumentCover({
           )}
         </div>
         <div className="cover-title">
-          <p className="eyebrow">{title}</p>
           <h1>{s.project || t("Projet")}</h1>
+          <p className="cover-place">{title}</p>
           {place && <p className="cover-place">{place}</p>}
         </div>
         <dl className="cover-meta">

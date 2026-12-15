@@ -7,9 +7,6 @@ import {
 } from "../../domain/supplier-orders";
 import { useT } from "../../i18n/react";
 
-// Commandes fournisseurs (Cyril, 13/12/2026) : par marque, ce qui est commandé,
-// en route et reçu, lu dans les bons de commande Shopify. Lecture seule.
-
 const TZ = "Europe/Brussels";
 const day = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(
@@ -91,7 +88,7 @@ function SupplierBody({
         </p>
       )}
       {open.length > 0 && (
-        <table className="dash-table supplier-table">
+        <table className="dash-table">
           <thead>
             <tr>
               <th>{t("Marque")}</th>

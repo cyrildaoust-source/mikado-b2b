@@ -13,8 +13,6 @@ import { MAX_ATTEMPTS, retryOutbox } from "../../app/services/outbox.server";
 import { applyMailEvent, verifyResendSignature } from "../../app/services/mail-events.server";
 import { sendMail, setMailTransport, type Mail } from "../../app/services/mail.server";
 
-// Audit, constats 90, 91 et 93 : file d'envoi, preuve de remise, objets et
-// journaux sans donnée client. Données fictives, transport simulé.
 const shop = `outbox-${Date.now()}.local`;
 const CLIENT = "Gaëlle Reconnaissable";
 const REMARK = "Remarque-secrète-42";
@@ -68,7 +66,6 @@ test("transport coupé après l'accord : la décision reste, un seul avis part �
     const mine = outbox.filter((m) => m.idempotencyKey === `accepted-architect-${d.id}`);
     assert.equal(mine.length, 1, "un seul avis");
     assert.deepEqual(mine[0].to, [u.email], "au bon destinataire");
-    // Constat 93 : objet = action et référence ; ni client, ni projet, ni remarque.
     assert.match(mine[0].subject, /^Acceptation à contresigner · /);
     for (const secret of [CLIENT, "Gaëlle", "Villa", REMARK, "Bureau Discret"])
       assert.ok(!mine[0].subject.includes(secret), `objet sans « ${secret} »`);
@@ -112,13 +109,14 @@ test("commande directe et retour du client passent aussi par la file", async () 
     assert.ok(direct.sentAt && direct.providerId);
     const m = sent.find((x) => x.idempotencyKey === `direct-mikado-${d.id}`)!;
     // Constat 94 : référence et révision dans les deux formats, dossier exact.
-    assert.match(m.text, /révision R1/);
-    assert.match(m.text, new RegExp(`a-facturer#decision-${d.id}`));
+    assert.match(m.text, /version R1/);
+    assert.match(m.text, new RegExp(`a-facturer\\?dossier=${d.id}#decision-${d.id}`));
     assert.match(m.text, /Montant pro (à facturer|avant crédit)/);
 
     const fb = await sendFeedback(b.token, { firstName: "Gaëlle", lastName: "Reconnaissable", message: REMARK, choices: "{}" });
     const fm = sent.find((x) => x.idempotencyKey === `feedback-architect-${fb.id}`)!;
-    assert.match(fm.subject, /^Révision demandée · /);
+    // Un mot sans changement de choix : une question, pas une révision (15/12/2026).
+    assert.match(fm.subject, /^Question du client · /);
     assert.ok(!fm.subject.includes("Gaëlle") && !fm.subject.includes("Villa"));
   } finally {
     setMailTransport(null);
@@ -151,8 +149,10 @@ test("Resend : 200 sans identifiant n'est pas un envoi", async () => {
   const quiet = console.error;
   console.error = () => {};
   try {
+    // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
     globalThis.fetch = (async () => new Response("{}", { status: 200 })) as typeof fetch;
     assert.deepEqual(await sendMail({ to: ["x@example.test"], subject: "s", text: "t" }), { sent: false, reason: "no-id" });
+    // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
     globalThis.fetch = (async () => new Response(JSON.stringify({ id: "em_1" }), { status: 200 })) as typeof fetch;
     assert.deepEqual(await sendMail({ to: ["x@example.test"], subject: "s", text: "t" }), { sent: true, id: "em_1" });
   } finally {

@@ -21,10 +21,8 @@ import {
   signDecision,
   signPreview,
 } from "../../app/services/decision.server";
+import type { FormFields } from "../../app/domain/form-value";
 
-// Constat 23, puis test complet du 14/12/2026 : l'accord ferme se signe sur la
-// proposition avec un code à 6 chiffres envoyé à l'adresse du client.
-// Données fictives, transport d'e-mail simulé.
 const shop = `confirm-${Date.now()}.local`;
 const CLIENT_EMAIL = "anne.dupont@example.test";
 
@@ -68,7 +66,7 @@ async function setup(email?: string) {
   return { u, q, token };
 }
 
-const form = (extra: object = {}) => ({
+const form = (extra: FormFields = {}) => ({
   firstName: "Anne",
   lastName: "Dupont",
   terms: "on",
@@ -82,11 +80,11 @@ function mailbox() {
   const sent: Mail[] = [];
   setMailTransport(async (m) => (sent.push(m), { sent: true, id: `sim-${sent.length}` }));
   const codeOf = (m: Mail) => {
-    // Code d'un seul tenant : Gmail et iOS proposent de le copier (14/12/2026).
-    const hit = /(?<!\d)(\d{6})(?!\d)/.exec(m.text);
+    // Code groupé par trois comme sur la page, « 246 810 » (audit du 15/12/2026).
+    const hit = /(?<!\d)(\d{3}) (\d{3})(?!\d)/.exec(m.text);
     assert.ok(hit, "code dans le texte");
     assert.ok(!/\/confirmer\//.test(m.text), "plus de lien de confirmation");
-    return hit[1];
+    return hit[1] + hit[2];
   };
   return { sent, codeOf };
 }
@@ -99,11 +97,12 @@ test("code : la demande n'engage rien, le bon code tapé sur la page enregistre 
   assert.equal(pending.sentTo, "an•••@example.test");
   assert.equal(box.sent.length, 1);
   assert.deepEqual(box.sent[0].to, [CLIENT_EMAIL]);
-  assert.match(box.sent[0].subject, /Votre code de signature : \d{6}/);
+  // Le code reste hors de l'objet, lisible sur l'écran verrouillé (audit du 15/12/2026).
+  assert.match(box.sent[0].subject, /^Votre code de signature · ATE-/);
+  assert.ok(!/\d{3} ?\d{3}(?!\d)/.test(box.sent[0].subject.replace(/ATE-\d{4}-\d{4}/, "")), "pas de code dans l'objet");
   // Rien n'est engagé : le devis reste ouvert, aucune décision.
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
-  // La page rouverte attend le code.
   const share = await db.quoteShare.findFirstOrThrow({ where: { quoteId: q.id, revokedAt: null } });
   assert.equal((await pendingCode(share.id))?.sentTo, "an•••@example.test");
 
@@ -121,7 +120,6 @@ test("code : la demande n'engage rien, le bon code tapé sur la page enregistre 
   for (const l of log) assert.ok(!/Anne|example\.test|\d{6}/.test(l.detail));
   assert.equal(await pendingCode(share.id), null);
 
-  // Réutilisé : refusé, un seul accord.
   await assert.rejects(() => confirmWithCode(token, code));
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 1);
 });
@@ -130,14 +128,12 @@ test("code : un tiers qui a le lien de la proposition ne peut ni engager ni bloq
   t.after(() => setMailTransport(null));
   const { q, token } = await setup();
   const box = mailbox();
-  // Le tiers remplit le formulaire : le code part chez le client, pas chez lui.
   await requestAcceptance(token, form({ firstName: "Anne", lastName: "Test" }));
   assert.deepEqual(box.sent[0].to, [CLIENT_EMAIL]);
   const first = box.codeOf(box.sent[0]);
   const wrong = first === "000000" ? "000001" : "000000";
   await assert.rejects(() => confirmWithCode(token, wrong), /ne correspond pas/);
   await assert.rejects(() => confirmWithCode(token, "12345"), /6 chiffres/);
-  // Le vrai client refait sa demande : le code du tiers ne vaut plus.
   await requestAcceptance(token, form());
   const second = box.codeOf(box.sent[1]);
   if (first !== second) await assert.rejects(() => confirmWithCode(token, first), /ne correspond pas/);
@@ -153,30 +149,25 @@ test("code : essais comptés, renvoi, code d'une autre proposition, expiré, nou
   const box = mailbox();
   await requestAcceptance(a.token, form());
   const codeA = box.codeOf(box.sent[0]);
-  // Le code de A ne vaut rien sur le lien de B.
   await assert.rejects(() => confirmWithCode(b.token, codeA), /expiré/);
 
-  // Trop d'essais : la demande se ferme, même le bon code est refusé.
   const wrong = codeA === "000000" ? "000001" : "000000";
   for (let i = 1; i < CODE_ATTEMPTS; i++)
     await assert.rejects(() => confirmWithCode(a.token, wrong), /ne correspond pas/);
   await assert.rejects(() => confirmWithCode(a.token, wrong), /Trop d’essais/);
   await assert.rejects(() => confirmWithCode(a.token, codeA), /expiré/);
 
-  // « Renvoyer un code » : même saisie, nouveau code, à la même adresse.
   await resendCode(a.token);
   assert.equal(box.sent.length, 2);
   assert.deepEqual(box.sent[1].to, [CLIENT_EMAIL]);
   const again = box.codeOf(box.sent[1]);
 
-  // Expiré.
   await db.acceptanceRequest.updateMany({
     where: { quoteId: a.q.id },
     data: { expiresAt: new Date(Date.now() - 1000) },
   });
   await assert.rejects(() => confirmWithCode(a.token, again), /expiré/);
 
-  // Nouvelle version : l'architecte remplace le lien, l'ancienne demande ne vaut plus.
   await requestAcceptance(a.token, form());
   const fresh = box.codeOf(box.sent[2]);
   await revokeShares(shop, a.q.id);
@@ -194,19 +185,16 @@ test("constat 23 : quota d'envois, panne d'envoi, proposition sans adresse du cl
   assert.equal(box.sent.length, MAX_REQUESTS);
   assert.equal(await db.auditLog.count({ where: { ref: String(q.id), kind: "accept.request.limited" } }), 1);
 
-  // Panne : la demande est close, le client est prévenu.
   const other = await setup();
   setMailTransport(async () => ({ sent: false, reason: "network" }));
   await assert.rejects(() => requestAcceptance(other.token, form()), /Envoi impossible/);
   const req = await db.acceptanceRequest.findFirstOrThrow({ where: { quoteId: other.q.id } });
   assert.ok(req.usedAt, "demande close après l'échec");
 
-  // Sans adresse : pas d'accord ferme en ligne, et le formulaire le dit.
   const bare = await setup("");
   await assert.rejects(() => requestAcceptance(bare.token, form()), /adresse e-mail ne figure pas/);
   assert.equal(await db.acceptanceRequest.count({ where: { quoteId: bare.q.id } }), 0);
 
-  // Les contrôles de l'accord restent en tête : cases non cochées refusées avant tout envoi.
   const third = await setup();
   const box2 = mailbox();
   await assert.rejects(() => requestAcceptance(third.token, form({ firm: "" })), /commande ferme/);
@@ -236,6 +224,5 @@ test("commande d'essai : Mikado l'annule avant facture, le devis est archivé", 
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "archived");
   assert.equal(await db.quoteShare.count({ where: { quoteId: q.id, revokedAt: null } }), 0);
   assert.ok(!(await invoiceQueue(shop)).some((r) => r.id === d.id));
-  // Une seule fois.
   await assert.rejects(() => cancelSignedDecision(shop, d.id, null, "Encore"), /pas encore facturée/);
 });

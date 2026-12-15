@@ -4,7 +4,6 @@ import { summarizeModels3dUsage, type Models3dUsage } from "../domain/models3d-u
 
 export type { Models3dUsage };
 
-/** Ouverture du catalogue pCon d'une marque depuis une fiche. */
 export async function recordPconOpen(input: {
   shop: string;
   actor: string | null;
@@ -21,7 +20,6 @@ export async function recordPconOpen(input: {
   });
 }
 
-/** Usage des modèles 3D sur une période : l'équipe Mikado Deco n'est pas comptée. */
 export async function models3dUsage(shop: string, days: number, now = new Date()): Promise<Models3dUsage> {
   const since = new Date(now.getTime() - days * 86_400_000);
   const [rows, architects] = await Promise.all([

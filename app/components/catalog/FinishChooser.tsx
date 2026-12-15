@@ -1,19 +1,18 @@
+import { shownError, type Shown } from "../../lib/browser-error";
+import { KeyedError } from "../../lib/keyed-error";
 import { dashed } from "../../domain/format";
 import { useEffect, useRef, useState } from "react";
 import { sized } from "./image";
 import { FinishPicker } from "./FinishPicker";
 import { CataloguePrice } from "../ProPrice";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
-/** Ce qu'il faut pour choisir la finition d'une carte du catalogue. */
 export type FinishRequest = {
   numericId: string;
   title: string;
-  /** Variante proposée d'abord. */
   variantId?: string;
-  /** Variantes déjà proposées pour ce produit du devis (identifiant ou désignation). */
   taken?: string[];
-  /** Texte du bouton, « Ajouter dans Salon » par exemple. */
   action?: string;
 };
 
@@ -35,20 +34,17 @@ type Loaded = {
 let show: ((r: FinishRequest, done: (id: string | null) => void) => void) | null =
   null;
 
-/** Demande la finition d'un produit. Rend l'identifiant de la variante choisie,
- * ou null si on referme la fenêtre. Sans fenêtre montée, garde la variante proposée. */
 export function chooseFinish(r: FinishRequest): Promise<string | null> {
   return new Promise((resolve) =>
     show ? show(r, resolve) : resolve(r.variantId || null),
   );
 }
 
-/** La fenêtre de choix de finition, montée une fois dans la mise en page. */
 export function FinishChooserHost() {
   const { t } = useT();
   const [req, setReq] = useState<FinishRequest | null>(null);
   const [data, setData] = useState<Loaded | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Shown | null>(null);
   const [value, setValue] = useState("");
   const done = useRef<((id: string | null) => void) | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
@@ -59,7 +55,7 @@ export function FinishChooserHost() {
       done.current = resolve;
       setReq(r);
       setData(null);
-      setError("");
+      setError(null);
       setValue(r.variantId || "");
     };
     return () => {
@@ -76,7 +72,8 @@ export function FinishChooserHost() {
     fetch(url, { signal: ctrl.signal })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw Error(d.error || "");
+        if (!r.ok) throw new KeyedError(d.error || "Les finitions n'ont pas pu être chargées. Réessayez.", d.vars);
+        // SAFETY: la route des finitions renvoie un Loaded quand la réponse est ok.
         const loaded = d as Loaded;
         const taken = new Set(req.taken || []);
         const free = loaded.variants.find((v) => !isTaken(v, loaded.title, taken));
@@ -90,10 +87,7 @@ export function FinishChooserHost() {
       })
       .catch((e) => {
         if (ctrl.signal.aborted) return;
-        setError(
-          (e instanceof Error && e.message) ||
-            "Les finitions n'ont pas pu être chargées. Réessayez.",
-        );
+        setError(shownError(e, "Les finitions n'ont pas pu être chargées. Réessayez."));
       });
     return () => ctrl.abort();
   }, [req]);
@@ -118,7 +112,6 @@ export function FinishChooserHost() {
         e.preventDefault();
         finish(null);
       }}
-      // Un clic sur le fond, hors de la fenêtre, la referme.
       onClick={(e) => {
         if (e.target !== e.currentTarget) return;
         const r = e.currentTarget.getBoundingClientRect();
@@ -139,12 +132,12 @@ export function FinishChooserHost() {
               {req.title}
             </h2>
             <button type="button" onClick={() => finish(null)}>
-              {t("Fermer")}
+              {t(LIBELLES.fermer)}
             </button>
           </header>
           {error ? (
             <p role="alert" className="error">
-              {error}
+              {t(error.text, error.vars)}
             </p>
           ) : !data ? (
             <div className="finish-loading">

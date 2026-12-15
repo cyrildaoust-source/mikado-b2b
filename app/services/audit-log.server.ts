@@ -2,13 +2,6 @@ import db from "../db.server";
 
 type Tx = Pick<typeof db, "auditLog">;
 
-/**
- * Trace une opération sensible dans le journal indépendant. `detail` ne porte
- * que des identifiants opaques et des compteurs, jamais un nom, une adresse
- * ou un montant de client. Une panne du journal ne bloque pas l'opération
- * hors transaction ; dans une transaction, passez `tx` pour qu'elle échoue
- * avec elle.
- */
 export async function audit(
   entry: {
     kind: string;

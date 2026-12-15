@@ -1,17 +1,14 @@
 // Usage des modèles 3D : ouvertures de pCon et demandes de fichiers (Cyril, 14/12/2026).
+import { decodeJson, objectOf, textOf } from "./json-tree";
+
 
 export type Models3dUsage = {
-  /** Ouvertures de pCon par des architectes. */
   pconOpens: number;
-  /** Architectes différentes qui ont ouvert pCon. */
   pconArchitects: number;
-  /** Ouvertures par marque, de la plus ouverte à la moins ouverte. */
   pconByVendor: { vendor: string; opens: number }[];
-  /** Demandes de fichiers 3D envoyées à Mikado Deco. */
   requests: number;
 };
 
-/** Compte les lignes du journal d'audit des seules architectes (`user:<id>`). */
 export function summarizeModels3dUsage(
   rows: { kind: string; actor: string | null; detail: string }[],
   architects: Set<string>,
@@ -28,12 +25,7 @@ export function summarizeModels3dUsage(
     }
     pconOpens++;
     who.add(r.actor);
-    let vendor = "";
-    try {
-      vendor = String((JSON.parse(r.detail) as { vendor?: unknown }).vendor ?? "");
-    } catch {
-      vendor = "";
-    }
+    const vendor = textOf(objectOf(decodeJson(r.detail))?.vendor) ?? "";
     if (vendor) byVendor.set(vendor, (byVendor.get(vendor) ?? 0) + 1);
   }
   return {

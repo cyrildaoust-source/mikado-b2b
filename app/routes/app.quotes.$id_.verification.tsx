@@ -4,11 +4,6 @@ import { assertQuoteAccess, getQuote } from "../services/quotes.server";
 import { catalogueSnapshot } from "../services/price-source.server";
 import { readState } from "../domain/quote";
 
-/**
- * Vérification du devis (Cyril, 10/12/2026) : prix du catalogue relus pour
- * les articles du devis enregistré. Lecture seule ; l'éditeur calcule les
- * écarts (app/domain/quote-check.ts) et le vendeur décide.
- */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);

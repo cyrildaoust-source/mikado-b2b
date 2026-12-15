@@ -103,7 +103,6 @@ test("mot de passe haché et vérifié", async () => {
   assert.equal(await verifyPassword("x", null), false);
   assert.equal(await verifyPassword("x", "bcrypt$a$b"), false);
   assert.equal(await verifyPassword("x", "constructor$a$b"), false);
-  // Ancienne empreinte (coût par défaut de Node) : encore lue, signalée à refaire.
   const { scryptSync, randomBytes } = await import("node:crypto");
   const salt = randomBytes(16);
   const old = `scrypt$${salt.toString("base64")}$${scryptSync("un-mot-de-passe-long", salt, 64).toString("base64")}`;

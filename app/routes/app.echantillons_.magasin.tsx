@@ -1,4 +1,3 @@
-import { HAY } from "../domain/hay-samples";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -13,9 +12,13 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { canCreateQuotes, context } from "../services/context.server";
+import {
+  canCreateQuotes,
+  context,
+  isMikadoDesk,
+} from "../services/context.server";
 import { pageTitle } from "../domain/brand";
-import { allVendors } from "../services/catalog.server";
+import { allVendors, vendorListSchema } from "../services/catalog.server";
 import { cached } from "../services/read-cache.server";
 import {
   addStock,
@@ -31,15 +34,15 @@ import {
 } from "../services/sample-stock.server";
 import {
   byFamily,
-  KVADRAT,
   KIND_LABELS,
+  mergeStock,
   norm,
   parseChecked,
   parseKind,
   parseStockInput,
-  PRIORITY_VENDORS,
-  stockKey,
   STOCK_KINDS,
+  stockKey,
+  stockVendors,
   thumbUrl,
   type Proposal,
   type StockKind,
@@ -47,34 +50,14 @@ import {
 import { StockThumb } from "../components/samples/StockThumb";
 import { StockBrowser } from "../components/samples/StockBrowser";
 
-// Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
-// ce qu'il a au magasin ; les architectes voient la liste. Refonte du
-// 13/12/2026 (Cyril : « moche », « je ne comprends rien à comment ajouter ») :
-// deux onglets, « Au magasin » et « Ajouter », une carte par échantillon avec
-// sa vignette, un clic pour ajouter ou retirer, sans bouton Enregistrer.
-
 export const meta = () => [{ title: pageTitle("Échantillons au magasin") }];
-
-const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
-  c.user?.role === "admin" && !canCreateQuotes(c);
-
-/** Marques prioritaires d'abord (Linie Design, Vitra, Kvadrat), puis l'ordre alphabétique. */
-function orderVendors(vendors: string[]) {
-  const rank = (v: string) => {
-    const i = PRIORITY_VENDORS.findIndex((p) => norm(p) === norm(v));
-    return i < 0 ? PRIORITY_VENDORS.length : i;
-  };
-  return [...vendors].sort(
-    (a, b) => rank(a) - rank(b) || a.localeCompare(b, "fr"),
-  );
-}
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const t0 = Date.now();
   const c = await context(request);
   const tAuth = Date.now() - t0;
   if (!c.user) throw redirect("/app");
-  const admin = isAdmin(c);
+  const admin = isMikadoDesk(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   if (!admin) {
     const rows = await listStock();
@@ -95,16 +78,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const [, catalogue] = await Promise.all([
     resetOnce().catch((e) => console.error("[échantillons] remise à zéro", e)),
     // Marques du catalogue : gardées en base une heure (cache partagé).
-    (c.admin ? cached("samples:vendors", 3600000, () => allVendors(c.admin)) : allVendors(c.admin)).catch(
-      () => [] as string[],
+    (c.admin ? cached("samples:vendors", 3600000, vendorListSchema, () => allVendors(c.admin)) : allVendors(c.admin)).catch(
+      (): string[] => [],
     ),
   ]);
-  // Kvadrat n'a pas de fiches à son nom : ses tissus sont sur celles des autres.
-  // HAY a sa liste d'échantillons, même sans fiche en ligne.
-  const vendors = orderVendors([
-    ...catalogue,
-    ...[KVADRAT, HAY].filter((x) => !catalogue.some((v) => norm(v) === norm(x))),
-  ]);
+  const vendors = stockVendors(catalogue);
   const asked = url.searchParams.get("marque") || "";
   const vendor = vendors.find((v) => v === asked) || vendors[0] || "";
   const [proposals, stock, counts] = await Promise.all([
@@ -117,46 +95,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
     vendor ? listStock(vendor) : [],
     stockCounts(),
   ]);
-  // Mesure (13/12/2026) : où partent les secondes d'une première ouverture.
   console.info(
     `[échantillons] ${vendor} auth ${tAuth} ms, total ${Date.now() - t0} ms, uptime ${Math.round(process.uptime())} s`,
   );
   if (c.admin) void warmSamples(c.admin).catch(() => {});
-  const held = new Map(stock.map((r) => [r.key, r]));
-  const shown = new Set(
-    (proposals ?? []).map((p) => stockKey(p.model, p.finish)),
-  );
-  const list = (proposals ?? []).map((p) => {
-    const h = held.get(stockKey(p.model, p.finish));
-    return {
-      ...p,
-      held: !!h,
-      reference: h?.reference ?? "",
-      note: h?.note ?? "",
-    };
-  });
+  const { list, manual } = mergeStock(proposals ?? [], stock);
   return {
     admin: true as const,
     vendors: vendors.map((v) => ({ name: v, count: counts.get(v) ?? 0 })),
     vendor,
     unreadable: proposals === null,
     list,
-    manual: stock
-      .filter((r) => !shown.has(r.key))
-      .map((r) => ({
-        id: r.id,
-        model: r.model,
-        finish: r.finish,
-        kind: parseKind(r.kind),
-        reference: r.reference,
-        note: r.note,
-      })),
+    manual,
   };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
-  if (!isAdmin(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
+  if (!isMikadoDesk(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
   const form = await request.formData();
   const intent = form.get("intent");
   const vendor = String(form.get("vendor") || "");
@@ -224,19 +180,9 @@ type AdminData = Extract<
 >;
 type Row = AdminData["list"][number];
 
-function groupBy<T>(items: T[], key: (t: T) => string) {
-  const m = new Map<string, T[]>();
-  for (const i of items) m.set(key(i), [...(m.get(key(i)) ?? []), i]);
-  return [...m];
-}
-
 const label = (r: { model: string; finish: string }) =>
   r.finish === "—" ? r.model : r.finish;
 
-/**
- * Carte d'un échantillon : grande vignette, nom, et l'interrupteur « Au
- * magasin ». Sans interrupteur (vue architecte), la carte est seulement montrée.
- */
 function SampleCard({
   vendor,
   r,
@@ -265,7 +211,7 @@ function SampleCard({
             aria-label={`J'ai ${r.model ? `${r.model} ` : ""}${name}`}
           />
           <span className="stock-switch-box" aria-hidden="true" />
-          <span className="stock-switch-text">Je l'ai</span>
+          <span>Je l'ai</span>
         </label>
       )}
     </li>
@@ -279,13 +225,10 @@ function AdminList({ d }: { d: AdminData }) {
   const submit = useSubmit();
   const k = (p: Proposal) => stockKey(p.model, p.finish);
   const base = useMemo(() => new Set(d.list.filter((r) => r.held).map(k)), [d.list]);
-  // Ce que l'écran montre tout de suite, avant la réponse du serveur.
   const [held, setHeld] = useState(base);
   useEffect(() => setHeld(base), [base]);
   const [filter, setFilter] = useState<"all" | "held" | "off">("all");
   const [q, setQ] = useState("");
-  // Une carte basculée reste à l'écran, même sous un filtre, jusqu'au
-  // prochain changement de filtre ou de marque : rien ne disparaît sous la main.
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   useEffect(() => setPinned(new Set()), [filter, d.vendor]);
   const [toast, setToast] = useState("");
@@ -319,13 +262,12 @@ function AdminList({ d }: { d: AdminData }) {
         pinned.has(k(r)) ||
         held.has(k(r)) === (filter === "held")),
   );
-  // Rangés par famille de matière (tissus, bois, métal…), puis par groupe.
   const sections = byFamily(shown).map((f) => ({ title: f.family, groups: f.groups }));
   const heldCount = held.size + d.manual.length;
   const offCount = d.list.length - held.size;
   const error = fetcher.data?.error;
   return (
-    <main className="workspace stock-page stock-admin">
+    <main className="workspace stock-page">
       <header className="list-header">
         <div>
           <h1>Mes échantillons</h1>
@@ -537,7 +479,7 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
     return words.every((w) => hay.includes(w));
   });
   return (
-    <main className="workspace stock-page stock-architect">
+    <main className="workspace stock-page">
       <header className="list-header">
         <div>
           <h1>Échantillons au magasin</h1>

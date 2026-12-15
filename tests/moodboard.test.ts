@@ -85,7 +85,6 @@ test("constat 20 : la taille par pas garde le centre et les proportions", () => 
   const small = stepSize(photo, 0.5);
   assert.ok(Math.abs(small.h - photoHeight(small.w, photo.ratio)) < 1e-9);
   assert.ok(Math.abs(small.w - 0.1) < 1e-9);
-  // Jamais plus petit que le minimum, ni hors de la planche.
   let tiny = color;
   for (let i = 0; i < 20; i++) tiny = stepSize(tiny, 0.5);
   assert.ok(tiny.w >= 0.04 && tiny.h >= 0.04);
@@ -97,4 +96,14 @@ test("constat 20 : l'alignement pose l'élément sur la grille de 5 %", () => {
   assert.ok(Math.abs(snapped.x - 0.45) < 1e-9);
   assert.ok(Math.abs(snapped.y - 0.1) < 1e-9);
   assert.equal(snapped.w, 0.2);
+});
+
+test("source d'une photo : ajout, matière ou adresse", async () => {
+  const { boardImagePath, libraryId, uploadId } = await import("../app/domain/moodboard");
+  assert.equal(uploadId("upload:abc123def456"), "abc123def456");
+  assert.equal(uploadId("library:abc"), null);
+  assert.equal(libraryId("library:abc123def456"), "abc123def456");
+  assert.equal(boardImagePath(7, "upload:abc", 800), "/app/quotes/7/moodboard/image/abc");
+  assert.equal(boardImagePath(7, "library:abc", 240), "/app/matieres/image/abc?w=240");
+  assert.equal(boardImagePath(7, "https://cdn.shopify.com/x.jpg", 240), null);
 });

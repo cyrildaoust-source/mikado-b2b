@@ -93,7 +93,6 @@ test("par marque : bons ouverts, reste à recevoir, bons reçus à part, archiv�
     ["HAY", "Vitra"],
   );
   assert.equal(s.open[0].pending, 3);
-  // Le brouillon ne compte pas dans le reste à recevoir ; le plus récent d'abord.
   assert.deepEqual(
     s.open[1].orders.map((o) => o.name),
     ["#PO3", "#PO2"],

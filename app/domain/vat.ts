@@ -36,7 +36,6 @@ const EU = new Set([
 
 export type VatNumber = { country: string; number: string; display: string };
 
-/** Numéro lisible ou null. « 0123.456.749 » se lit comme un numéro belge. */
 export function parseVat(raw: string | null | undefined): VatNumber | null {
   let v = (raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (/^\d{9,10}$/.test(v)) v = `BE${v}`;

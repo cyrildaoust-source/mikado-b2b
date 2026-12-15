@@ -4,7 +4,6 @@ import db from "../../app/db.server";
 import { emptyQuote, lineSchema } from "../../app/domain/quote";
 import { siteSheet } from "../../app/services/site-sheet.server";
 
-// Constat 50 : le bordereau suit l'accord du client, pas le brouillon d'après.
 const shop = `sheet-${Date.now()}.local`;
 const line = (id: string, name: string) =>
   lineSchema.parse({ id, name, qty: 1, price: 100000, discount: 0, vatRate: 21, sku: `SKU-${id}`, sourcePrice: 121000, sourceIncludesTax: true, sourceVatRate: 21 });
@@ -33,11 +32,10 @@ test("bordereau : choix du client après accord, brouillon sinon", async () => {
       clientFirstName: "A", clientLastName: "B", net: 0, tax: 0, gross: 0, deadline: new Date(),
     },
   });
-  // Le brouillon repart sur « Lin » : le bordereau garde le choix accepté.
   await db.quote.update({ where: { id: q.id }, data: { state: state("a") } });
   ({ csv } = await siteSheet(shop, q.id, "chantier"));
   assert.ok(csv.includes("Accepté par le client le"));
-  assert.ok(csv.includes("révision R1"));
+  assert.ok(csv.includes("version R1"));
   assert.ok(csv.includes(";Velours;"));
   assert.ok(!csv.includes(";Lin;"));
 });

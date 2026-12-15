@@ -21,13 +21,11 @@ test("recadrage : le cadre prend les proportions gardées, la photo d'origine re
   close(frameRatio(c), 16 / 9);
   close(sourceRatio(c), 4 / 3);
   close(c.w, 0.3);
-  // Photo entière : plus de recadrage enregistré.
   assert.equal(applyCrop(c, { x: 0, y: 0, w: 1, h: 1 }).crop, undefined);
   close(applyCrop(c, { x: 0, y: 0, w: 1, h: 1 }).ratio, 4 / 3);
 });
 
 test("un échantillon étiré montre la partie recadrée sans la déformer", () => {
-  // Photo carrée dans un cadre deux fois plus large que haut : bande centrale.
   const v = visibleCrop({ x: 0, y: 0, w: 1, h: 1 }, 2, 1);
   close(v.w, 1);
   close(v.h, 0.5);
@@ -39,7 +37,6 @@ test("remplacer une photo garde le cadre : place et taille", () => {
   assert.equal(r.src, "upload:zyxwvutsrqpo");
   assert.deepEqual([r.x, r.y, r.w, r.h], [photo.x, photo.y, photo.w, photo.h]);
   close(r.ratio, frameRatio(photo));
-  // Photo carrée dans un cadre 4:3 : recadrée au centre en hauteur.
   close(r.crop!.h, 0.75);
   const m: MaterialItem = { id: "m", kind: "material", src: "upload:abcdefghijkl", ratio: 1, name: "Ma note", maker: "", reference: "", x: 0, y: 0, w: 0.1, h: 0.1 * BOARD_RATIO };
   assert.equal(replacePhoto(m, { src: "upload:zyxwvutsrqpo", ratio: 1.5 }).name, "Ma note");

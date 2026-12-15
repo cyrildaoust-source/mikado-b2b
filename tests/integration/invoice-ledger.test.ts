@@ -19,7 +19,6 @@ import { emptyQuote } from "../../app/domain/quote";
 
 const valid = JSON.stringify({ ...emptyQuote(), project: "Projet" });
 
-// Constats 38, 39, 40, 78 et 84 : facture de Mikado Deco à l'architecte.
 const shop = `ledger-${Date.now()}.local`;
 const mail = () => `l-${Date.now()}-${Math.random()}@test.be`;
 const due = "2027-01-31";
@@ -78,7 +77,7 @@ async function filleulPays(filleulId: number, merch: number, where = shop) {
 test("crédit : une seule proposition, réservation, libération, versement sans le réservé", async () => {
   const p = await user({ name: "Paula" });
   const f = await user({ name: "Fred", referredById: p.id });
-  await filleulPays(f.id, 500000); // 2 % : 100 €
+  await filleulPays(f.id, 500000);
   const a = await decision(p.id, 50000, "signed", new Date(Date.now() - 2000));
   const b = await decision(p.id, 50000, "signed", new Date(Date.now() - 1000));
   let rows = await invoiceQueue(shop);
@@ -88,7 +87,6 @@ test("crédit : une seule proposition, réservation, libération, versement sans
     [10000, 0],
   );
 
-  // Réserver sur A, avant d'établir la facture : B reste à 0, le solde est bloqué.
   await assert.rejects(() => reserveCredit(shop, a.id, 5000, null), /a changé/);
   assert.equal(await reserveCredit(shop, a.id, 10000, null), 10000);
   rows = await invoiceQueue(shop);
@@ -99,7 +97,6 @@ test("crédit : une seule proposition, réservation, libération, versement sans
     /Aucun crédit/,
   );
 
-  // Libérer : B n'en profite pas tant que A est devant ; A le retrouve.
   await releaseCredit(shop, a.id);
   rows = await invoiceQueue(shop);
   assert.deepEqual(
@@ -107,7 +104,6 @@ test("crédit : une seule proposition, réservation, libération, versement sans
     [10000, false, 0],
   );
 
-  // Facturer B d'abord, sans crédit (comme affiché), puis A avec réservation reprise.
   assert.equal(await markInvoiced(shop, b.id, null, due, 0, "F-T-0002"), 0);
   await reserveCredit(shop, a.id, 10000, null);
   assert.equal(
@@ -122,7 +118,6 @@ test("crédit : une seule proposition, réservation, libération, versement sans
   );
   const credit = await creditOf(p.id);
   assert.equal(credit.balance, 0);
-  // Constat 44 : déduit et versé séparés, chaque mouvement relié à sa facture.
   assert.deepEqual([credit.deducted, credit.paidOut], [10000, 0]);
   assert.match(
     credit.uses.find((u) => !u.cancelledAt)!.label,
@@ -153,13 +148,11 @@ test("facture : numéro comptable unique, panneau du devis, recherche après 30 
   const c = (await currentDecision(d.quoteId))!;
   assert.equal(c.invoiceNumber, "F-T-0100");
   assert.ok(c.paidAt);
-  // 1 000 € facturés, avoir de 200 €, crédit de 100 € : 700 € réglés.
   assert.deepEqual(
     [c.balance!.creditNotes, c.balance!.referral, c.balance!.due],
     [20000, 10000, 70000],
   );
 
-  // Payée il y a 40 jours : hors de la liste, retrouvée par la recherche.
   await db.quoteDecision.update({
     where: { id: d.id },
     data: { paidAt: new Date(Date.now() - 40 * 86400_000) },
@@ -174,7 +167,6 @@ test("facture : numéro comptable unique, panneau du devis, recherche après 30 
     [d.id],
   );
   assert.equal((await invoiceQueue(shop, "Projet 100000")).length, 1);
-  // Un avoir tardif se note encore sur la facture retrouvée.
   await addCredit(shop, d.id, 10000);
 });
 
@@ -199,7 +191,6 @@ test("rapprochement comptable : écarts notés, rien d'autre ne change", async (
     await issue(unnumbered.id),
     "Numéro comptable manquant dans Mikado Pro",
   );
-  // Aucun statut, paiement ni avoir modifié d'après l'export.
   const row = await db.quoteDecision.findUniqueOrThrow({
     where: { id: cancelled.id },
   });
@@ -218,8 +209,6 @@ test("rapprochement comptable : écarts notés, rien d'autre ne change", async (
   );
 });
 
-// Constat 78 : un calcul de crédit par architecte, pas par ligne. Mesure sur 10,
-// 100 et 500 décisions de cinq bureaux ; le temps reste borné.
 test("file à facturer : calcul groupé par architecte", async () => {
   const sizes: Record<number, number> = {};
   const local = `${shop}-perf`;
@@ -273,7 +262,6 @@ test("file à facturer : calcul groupé par architecte", async () => {
     );
     sizes[n] = Math.round(performance.now() - t);
     assert.equal(rows.length, n);
-    // Le crédit de 20 € de chaque bureau n'est proposé qu'une fois au total.
     for (const o of owners) {
       const total = rows
         .filter((r) => r.firm === o.name)

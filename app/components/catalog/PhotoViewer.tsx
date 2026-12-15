@@ -1,13 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
+import { useSwipePager } from "../gestures";
 
 type Photo = { url: string; alt?: string | null };
 
-/**
- * Photos en grand (Cyril, 04/12/2026) : plein écran, flèches, Échap,
- * balayage au doigt. Le fond clique pour fermer.
- */
 export function PhotoViewer({
   images,
   index,
@@ -21,14 +19,21 @@ export function PhotoViewer({
   onIndex: (i: number) => void;
   onClose: () => void;
   title: string;
-  /** Boutons en plus de « Fermer » (carnet : télécharger, mood board). */
   actions?: ReactNode;
 }) {
   const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
-  const start = useRef<number | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const count = images.length;
   const go = (d: number) => onIndex((index + d + count) % count);
+  // La photo suit le doigt ; la suivante arrive du côté où on la tire.
+  const swipe = useSwipePager({
+    index,
+    count,
+    wrap: true,
+    target: () => stage.current?.querySelector<HTMLElement>(":scope > img") ?? null,
+    onStep: go,
+  });
 
   useEffect(() => {
     const d = ref.current;
@@ -58,12 +63,8 @@ export function PhotoViewer({
       className="photo-viewer"
       aria-label={t("Photos de {title}", { title })}
       onClose={onClose}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) ref.current?.close();
       }}
     >
       <header>
@@ -73,25 +74,18 @@ export function PhotoViewer({
             {index + 1} / {count}
           </span>
         )}
-        {actions && <div className="photo-viewer-actions">{actions}</div>}
-        <button type="button" onClick={onClose}>
-          {t("Fermer")}
+        {actions && <div>{actions}</div>}
+        <button type="button" onClick={() => ref.current?.close()}>
+          {t(LIBELLES.fermer)}
         </button>
       </header>
       <div
+        ref={stage}
         className="photo-viewer-stage"
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
+          if (e.target === e.currentTarget) ref.current?.close();
         }}
-        onPointerDown={(e) => {
-          start.current = e.clientX;
-        }}
-        onPointerUp={(e) => {
-          if (start.current === null || count < 2) return;
-          const dx = e.clientX - start.current;
-          start.current = null;
-          if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-        }}
+        {...swipe}
       >
         <img
           key={photo.url}

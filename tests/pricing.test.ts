@@ -1,3 +1,4 @@
+import type { JsonInputObject } from "../app/domain/json-tree";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -33,7 +34,6 @@ import {
   verifyCreatedDraft,
 } from "../app/services/shopify-api.server";
 import { conversionTag } from "../app/services/conversion.server";
-import { billingMilestones } from "../app/domain/billing";
 export function fixture() {
   const s = emptyQuote();
   s.taxPolicy = "historical";
@@ -175,13 +175,14 @@ test("la préparation Shopify absorbe un écart d’arrondi dans la livraison", 
     presentmentMoney: { amount: (value / 100).toFixed(2), currencyCode: "EUR" },
   });
   const admin = {
-    graphql: async (query: string, options?: { variables?: Record<string, unknown> }) => {
+    graphql: async (query: string, options?: { variables?: JsonInputObject }) => {
       if (query.includes("shop {"))
         return Response.json({
           data: {
             shop: { name: "Test", currencyCode: "EUR", taxesIncluded: true },
           },
         });
+      // SAFETY: variables envoyées par draftInput, relues par le test.
       const input = options?.variables?.input as ReturnType<typeof draftInput>;
       const delivery = input.lineItems.find((line) => line.uuid === "install")!;
       const deliveryPrice = Math.round(
@@ -755,7 +756,6 @@ test("fiche client : prénom, nom, société facultative", () => {
   const firm = withClientNames({ ...s, firstName: "Anne", lastName: "Dupont", company: "Studio A" });
   assert.equal(firm.client, "Studio A");
   assert.equal(firm.billing.company, "Studio A");
-  // Devis plus ancien : noms retrouvés depuis client et contact.
   assert.deepEqual(clientNames({ ...s, client: "Studio A", contact: "Anne Dupont" }), {
     firstName: "Anne",
     lastName: "Dupont",
@@ -773,7 +773,6 @@ test("version client : sans les remises de l'architecte, au choix", () => {
   assert.ok(costBreakdown(shown).products > costBreakdown(s).products);
   const fee = (x: typeof s) => x.extras.find((e) => e.deliveryFee)!.price;
   assert.equal(fee(shown), Math.round(costBreakdown(shown).products * 0.05));
-  // Le devis lui-même garde les remises.
   assert.equal(s.groups[0].items[0].discount, 20);
 });
 

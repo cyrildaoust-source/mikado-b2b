@@ -26,7 +26,6 @@ const BOOLEANS: OptionKey[] = [
   "subtotals",
 ];
 
-/** Réglages gardés sur l'appareil, par modèle. */
 function remembered(): Partial<Record<DocumentKind, string>> {
   try {
     return JSON.parse(localStorage.getItem(STORE) || "{}");
@@ -35,7 +34,6 @@ function remembered(): Partial<Record<DocumentKind, string>> {
   }
 }
 
-/** Petite maquette de la première page, dessinée en CSS. */
 function Thumb({ kind }: { kind: DocumentKind }) {
   return (
     <span className={`presentation-thumb thumb-${kind}`} aria-hidden="true">
@@ -70,9 +68,10 @@ function Thumb({ kind }: { kind: DocumentKind }) {
 }
 
 /**
- * Présentations PDF du devis (Cyril, 10/12/2026) : choix du modèle, réglages,
- * aperçu dans un nouvel onglet et téléchargement. Le PDF reprend la dernière
- * version enregistrée ; le devis commercial demande une révision figée.
+ * Documents du devis (Cyril, 10/12/2026 ; renommés au constat 7 du
+ * 15/12/2026) : choix du modèle, réglages, aperçu dans un nouvel onglet et
+ * téléchargement. Le PDF reprend le brouillon enregistré ; le devis
+ * commercial part d'une version figée (R1, R2…), qu'on fige d'ici.
  */
 export function PresentationsModal({
   quoteId,
@@ -80,15 +79,18 @@ export function PresentationsModal({
   versionLabel,
   published,
   dirty,
+  canFreeze = false,
   onPrepare,
   onClose,
 }: {
+  /** Le brouillon diffère de la dernière version : on peut en figer une. */
+  canFreeze?: boolean;
   quoteId: number;
   version: number;
   versionLabel: string;
   published: boolean;
   dirty: boolean;
-  /** Ouvre « Préparer le PDF » de l'éditeur, pour figer une révision. */
+  /** Ouvre « Figer la version » de l'éditeur. */
   onPrepare: () => void;
   onClose: () => void;
 }) {
@@ -96,6 +98,7 @@ export function PresentationsModal({
   const [kind, setKind] = useState<DocumentKind>("inspiration");
   const [all, setAll] = useState<Record<DocumentKind, DocumentOptions>>(
     () =>
+      // SAFETY: DOCUMENT_KINDS liste toutes les clés de DocumentKind.
       Object.fromEntries(
         DOCUMENT_KINDS.map((k) => [k, DOCUMENT_MODELS[k].defaults]),
       ) as Record<DocumentKind, DocumentOptions>,
@@ -103,6 +106,7 @@ export function PresentationsModal({
   useEffect(() => {
     const saved = remembered();
     setAll(
+      // SAFETY: DOCUMENT_KINDS liste toutes les clés de DocumentKind.
       Object.fromEntries(
         DOCUMENT_KINDS.map((k) => [
           k,
@@ -126,7 +130,6 @@ export function PresentationsModal({
         ),
       );
     } catch {
-      /* stockage indisponible : les réglages valent pour cette fenêtre */
     }
   };
   const blocked = kind === "commercial" && !published;
@@ -152,6 +155,7 @@ export function PresentationsModal({
               type="radio"
               name={`${kind}-${key}`}
               checked={o[key] === v}
+              // SAFETY: key est une clé de DocumentOptions et v une valeur proposée pour cette clé.
               onChange={() => set({ [key]: v } as Partial<DocumentOptions>)}
             />
             {labels[v]}
@@ -162,14 +166,14 @@ export function PresentationsModal({
   );
   return (
     <Modal
-      title={t("Présentations PDF")}
+      title={t("Documents")}
       wide
       className="presentation-dialog"
       onClose={onClose}
     >
       <div className="presentation-body">
         <p className="presentation-intro">
-          {tx("Trois documents d’après la {v1}.", { v1: versionLabel.toLowerCase() })}
+          {t("D’après {v1}.", { v1: versionLabel })}
         </p>
         <div
           className="presentation-models"
@@ -189,10 +193,10 @@ export function PresentationsModal({
               />
               <Thumb kind={k} />
               <strong>{DOCUMENT_MODELS[k].title}</strong>
-              <small>{DOCUMENT_MODELS[k].summary}</small>
-              <em>
+              <small>
+                {DOCUMENT_MODELS[k].summary}{" "}
                 {DOCUMENT_MODELS[k].landscape ? t("A4 paysage") : t("A4 portrait")}
-              </em>
+              </small>
             </label>
           ))}
         </div>
@@ -202,12 +206,13 @@ export function PresentationsModal({
             {model.options
               .filter((k) => BOOLEANS.includes(k))
               .map((k) => (
-                <label key={k} className="checkbox">
+                <label key={k}>
                   <input
                     type="checkbox"
                     checked={Boolean(o[k])}
                     disabled={k === "subtotals" && o.prices !== "lines"}
                     onChange={(e) =>
+                      // SAFETY: k est une clé booléenne de DocumentOptions.
                       set({ [k]: e.target.checked } as Partial<DocumentOptions>)
                     }
                   />
@@ -224,9 +229,9 @@ export function PresentationsModal({
           {kind === "commercial" && (
             <p className="presentation-note">
               {blocked
-                ? t("S’applique à la révision figée par « Préparer le PDF ».")
+                ? t("Part d’une version figée : figez le brouillon d’abord.")
                 : changed
-                  ? t("Montants et conditions de la révision figée.")
+                  ? t("Montants et conditions de la version figée.")
                   : t("Réglages d’origine : le PDF de la page client.")}
             </p>
           )}
@@ -243,15 +248,13 @@ export function PresentationsModal({
         </fieldset>
       </div>
       <footer className="modal-actions">
-        {/* Avis courts dans la barre des boutons : la fenêtre ne grandit
-            pas et rien ne passe sous le pli (Cyril, 10/12/2026). */}
         {blocked ? (
           <span className="presentation-status warn">
-            {t("Le devis commercial part d’une révision figée.")}
+            {t("Le devis commercial part d’une version figée.")}
           </span>
         ) : dirty ? (
           <span className="presentation-status warn">
-            {t("Non enregistré : le PDF reprend la dernière version enregistrée.")}
+            {t("Non enregistré : le PDF reprend le dernier brouillon enregistré.")}
           </span>
         ) : (
           <span className="presentation-status" />
@@ -269,11 +272,16 @@ export function PresentationsModal({
               {t("Aperçu")}
             </button>
             <button type="button" className="primary" onClick={onPrepare}>
-              {t("Préparer le PDF")}
+              {t("Figer la version")}
             </button>
           </>
         ) : (
           <>
+            {canFreeze && (
+              <button type="button" onClick={onPrepare}>
+                {t("Figer la version")}
+              </button>
+            )}
             <a
               className="button"
               href={`${href}&apercu=1`}

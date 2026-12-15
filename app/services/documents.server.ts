@@ -1,18 +1,16 @@
-// Présentations PDF d'un devis (Cyril, 10/12/2026) : inspiration, devis
-// commercial personnalisé et fiche de commande fournisseur, rendues à la
-// demande depuis une version enregistrée. Rien n'est conservé en base : la
-// révision figée garde son PDF d'origine, intact.
 import { withOrderAddress } from "../domain/order-address";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ReactElement } from "react";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
 import inter700 from "../../public/fonts/inter-700.woff2?inline";
 import presentationsCss from "../styles/presentations.css?raw";
+import jetonsCss from "../styles/jetons.css?raw";
 import db from "../db.server";
 import { getQuote } from "./quotes.server";
 import { documentSeller } from "./seller.server";
 import { launchBrowser } from "./browser.server";
 import { documentChrome, documentCss } from "./pdf.server";
+import { cssRegles } from "./regles.server";
 import { getMood, moodImages } from "./moodboard.server";
 import { quoteSchema, quoteSections, reference, type QuoteState } from "../domain/quote";
 import type { Seller } from "../domain/seller";
@@ -28,41 +26,42 @@ import { DocumentCover } from "../components/documents/DocumentCover";
 import { InspirationDocument, type BoardImage } from "../components/documents/InspirationDocument";
 import { SupplierDocument } from "../components/documents/SupplierDocument";
 import { translate, type Lang } from "../i18n/core";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
+import { jeton } from "../design/jetons";
 
 const fonts = (css: string) =>
   css.replaceAll("/fonts/inter-400.woff2", inter400).replaceAll("/fonts/inter-700.woff2", inter700);
-const PRESENTATIONS_CSS = fonts(presentationsCss);
+const PRESENTATIONS_CSS = fonts(jetonsCss + presentationsCss);
 
 const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Réponse d'image servie au navigateur de rendu à la place du CDN (essais hors réseau). */
+/** Document à rendre : sa page HTML et les réglages du PDF. */
+type RenderBody = { html: string; pdf: Parameters<import("playwright").Page["pdf"]>[0] };
+
 export type Fulfill = (url: string) => Promise<{ body: Buffer; contentType: string } | null>;
 
 export type DocumentSource = {
   state: QuoteState;
   seller: Seller | null;
   number: string;
-  /** « R2 » ou « v7 », pour le nom de fichier. */
   fileVersion: string;
-  /** « Révision 2 » ou « Version de travail ». */
+  /** « Version R2 » ou « Brouillon ». */
   versionLabel: string;
-  /** Numéro de révision publiée, sinon null (version de travail). */
+  /** Numéro de révision publiée, sinon null (brouillon). */
   revision: number | null;
   issuedAt: Date | null;
   published: boolean;
   quoteId: number;
 };
 
-/** Version enregistrée d'un devis, telle que le PDF la lit. */
 export async function documentSource(shop: string, id: number, version: number): Promise<DocumentSource> {
   const q = await getQuote(shop, id);
   const r = await db.revision.findUnique({ where: { quoteId_version: { quoteId: id, version } } });
   if (!r) throw new Response("Version introuvable", { status: 404 });
-  // Adresse donnée à la commande (13/12/2026) : documents de livraison et
-  // bons fournisseurs la reprennent quand la révision n'en avait pas.
   const ordered = await db.quoteDecision.findFirst({
-    where: { revisionId: r.id, status: { notIn: ["reopened", "cancelled"] }, deliveryAddress: { not: null } },
+    where: { revisionId: r.id, status: LIVE_DECISION_STATUS, deliveryAddress: { not: null } },
     select: { deliveryAddress: true },
   });
   const state = withOrderAddress(quoteSchema.parse(JSON.parse(r.state)), ordered?.deliveryAddress);
@@ -76,7 +75,7 @@ export async function documentSource(shop: string, id: number, version: number):
     seller,
     number: q.number || reference(id, q.createdAt),
     fileVersion: r.publishedNumber ? `R${r.publishedNumber}` : `v${version}`,
-    versionLabel: r.publishedNumber ? `Révision ${r.publishedNumber}` : "Version de travail",
+    versionLabel: r.publishedNumber ? `Version R${r.publishedNumber}` : "Brouillon",
     revision: r.publishedNumber || null,
     issuedAt: r.issuedAt,
     published: !!r.publishedNumber,
@@ -84,7 +83,6 @@ export async function documentSource(shop: string, id: number, version: number):
   };
 }
 
-/** Planches non vides du mood board, dans l'ordre des pièces, en JPEG intégré. */
 async function boardImages(quoteId: number, state: QuoteState): Promise<BoardImage[]> {
   const mood = await getMood(quoteId);
   const rooms = new Set(quoteSections(state).map((s) => s.id));
@@ -100,19 +98,18 @@ async function boardImages(quoteId: number, state: QuoteState): Promise<BoardIma
   );
 }
 
-/** « Révision 2 » ou « Version de travail », dans la langue du document. */
+/** « Version R2 » ou « Brouillon », dans la langue du document. */
 const versionIn = (src: DocumentSource, lang: Lang) =>
-  src.revision ? translate(lang, "Révision {n}", { n: src.revision }) : translate(lang, "Version de travail");
+  src.revision ? translate(lang, "Version R{n}", { n: src.revision }) : translate(lang, "Brouillon");
 
 const html = (css: string, body: ReactElement, page: string, lang: Lang = "fr") =>
   `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>${css}@page{${page}}</style></head><body>${renderToStaticMarkup(body)}</body></html>`;
 
-/** Pied de la présentation inspiration : projet et émetteur à gauche, page à droite. */
 function deckChrome(src: DocumentSource) {
-  const left = [src.state.project, src.seller?.name || "Mikado Deco"].filter(Boolean).map(esc).join(" · ");
+  const left = [src.state.project, src.seller?.name || "Mikado Deco"].flatMap((part) => (part ? [esc(part)] : [])).join(" · ");
   return {
     headerTemplate: "<span></span>",
-    footerTemplate: `<div style="font-family:Arial,sans-serif;font-size:7px;color:#8d8a83;width:100%;margin:0 16mm;display:flex;justify-content:space-between;gap:12px;letter-spacing:.04em"><span>${left}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    footerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-7")};color:${jeton("--couleur-8d8a83")};width:100%;margin:0 ${jeton("--espace-16mm")};display:flex;justify-content:space-between;gap:${jeton("--espace-12")};letter-spacing:${jeton("--approche-0-04em")}"><span>${left}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
   };
 }
 
@@ -124,7 +121,6 @@ async function render(
   const deadline = setTimeout(() => void browser.close().catch(() => {}), 50000);
   try {
     const page = await browser.newPage();
-    // Photos du CDN Shopify seulement ; tout le reste est intégré au document.
     await page.route("**/*", async (route) => {
       try {
         const u = new URL(route.request().url());
@@ -156,17 +152,16 @@ async function render(
   }
 }
 
-/** Le PDF d'une présentation, à partir d'une version déjà lue. */
 export async function renderDocument(
   src: DocumentSource,
   kind: DocumentKind,
   o: DocumentOptions,
   opts: { fulfill?: Fulfill; boards?: BoardImage[]; supplierLang?: Lang } = {},
 ): Promise<Buffer> {
-  // Inspiration et devis commercial : langue du client du devis. Fiche
-  // fournisseur : langue du bureau qui la télécharge (13/12/2026).
   const lang: Lang = kind === "fournisseur" ? (opts.supplierLang ?? "fr") : (src.state.language ?? "fr");
   const versionLabel = versionIn(src, lang);
+  // Les couleurs réglées sur /mark, comme pour le PDF du devis (pdf.server.ts).
+  const regles = await cssRegles();
   const model = DOCUMENT_MODELS[kind];
   const landscape = model.landscape;
   const boards =
@@ -174,10 +169,9 @@ export async function renderDocument(
   const cover = o.cover
     ? {
         html: html(
-          PRESENTATIONS_CSS,
+          PRESENTATIONS_CSS + regles,
           createElement(DocumentCover, {
             state: src.state,
-            // « Devis » seul se traduit au pluriel (menu) : la couverture prend la clé au singulier.
             title:
               kind !== "commercial"
                 ? translate(lang, "Présentation du projet")
@@ -199,11 +193,11 @@ export async function renderDocument(
         pdf: { format: "A4", landscape, margin: { top: "0", right: "0", bottom: "0", left: "0" } },
       }
     : null;
-  let body: { html: string; pdf: Parameters<import("playwright").Page["pdf"]>[0] };
+  let body: RenderBody;
   if (kind === "commercial") {
     body = {
       html: html(
-        documentCss,
+        documentCss + regles,
         createElement(QuoteDocument, {
           state: src.state,
           seller: src.seller ?? undefined,
@@ -219,13 +213,13 @@ export async function renderDocument(
         format: "A4",
         displayHeaderFooter: true,
         ...documentChrome(src.number, src.seller, lang),
-        margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+        margin: { top: jeton("--espace-15mm"), bottom: jeton("--espace-18mm"), left: jeton("--espace-15mm"), right: jeton("--espace-15mm") },
       },
     };
   } else if (kind === "inspiration") {
     body = {
       html: html(
-        PRESENTATIONS_CSS,
+        PRESENTATIONS_CSS + regles,
         createElement(InspirationDocument, {
           state: src.state,
           options: o,
@@ -241,13 +235,13 @@ export async function renderDocument(
         landscape: true,
         displayHeaderFooter: true,
         ...deckChrome(src),
-        margin: { top: "14mm", bottom: "15mm", left: "16mm", right: "16mm" },
+        margin: { top: jeton("--espace-14mm"), bottom: jeton("--espace-15mm"), left: jeton("--espace-16mm"), right: jeton("--espace-16mm") },
       },
     };
   } else {
     body = {
       html: html(
-        PRESENTATIONS_CSS,
+        PRESENTATIONS_CSS + regles,
         createElement(SupplierDocument, {
           state: src.state,
           options: o,
@@ -264,14 +258,13 @@ export async function renderDocument(
         format: "A4",
         displayHeaderFooter: true,
         ...documentChrome(`${translate(lang, "Fiche fournisseur")} · ${src.number}`, src.seller, lang),
-        margin: { top: "15mm", bottom: "18mm", left: "15mm", right: "15mm" },
+        margin: { top: jeton("--espace-15mm"), bottom: jeton("--espace-18mm"), left: jeton("--espace-15mm"), right: jeton("--espace-15mm") },
       },
     };
   }
   return render(cover ? [cover, body] : [body], opts.fulfill);
 }
 
-// Un rendu à la fois par instance, quatre demandes en attente au plus.
 let tail: Promise<unknown> = Promise.resolve();
 let waiting = 0;
 export async function presentationPdf(

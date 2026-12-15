@@ -1,10 +1,3 @@
-/**
- * Catalogue de démonstration réaliste (06/12/2026) : noms, marques, familles,
- * finitions et prix publics relevés sur la boutique, pour que les contrôles
- * d'écran voient de vrais titres longs, des « Default Title », des fiches à
- * sept finitions et des familles nombreuses. Servi en mode démo seulement,
- * avec APP_DEMO_CATALOGUE=reel. Les photos restent des aplats.
- */
 export type DemoRow = [
   id: number,
   title: string,

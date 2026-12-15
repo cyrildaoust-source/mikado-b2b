@@ -1,46 +1,10 @@
+import { brandKey, splitBrands } from "./brand-request";
 import { expandLine, selectedLines, type Line, type QuoteState } from "./quote";
-import { fold } from "./search-fold";
 
-/**
- * Marques demandées (Cyril, 14/12/2026, d'après l'étude de marché
- * prescripteurs) : classer les marques d'après ce que les architectes font
- * vraiment, en comptant une marque une fois par projet et en distinguant
- * demandée, devisée et commandée.
- *
- * - demandée : « Une marque vous manque ? » (page Marques, catalogue) ;
- * - citée : « Marques prescrites » du questionnaire « Ma pratique » ;
- * - devisée : présente dans un devis, ligne du catalogue ou ligne libre ;
- * - commandée : retenue dans un devis accepté ou commandé.
- */
-
-export const BRAND_REQUEST_MAX = 80;
-export const BRAND_NOTE_MAX = 300;
-
-/** Clé d'une marque : « &Tradition », « And Tradition » et « andtradition » se rejoignent. */
-export function brandKey(name: string) {
-  return fold(name.replace(/&/g, " and ")).replace(/\s+/g, "");
-}
-
-/** Marques d'un texte libre : « Hay, Muuto et Gubi / Flos ». */
-export function splitBrands(text: string): string[] {
-  return text
-    .split(/[,;/\n•·]|\s+(?:et|and|en)\s+/i)
-    .map((s) => s.replace(/\s+/g, " ").trim())
-    .filter((s) => s.length >= 2 && s.length <= BRAND_REQUEST_MAX);
-}
-
-/** Nom de marque saisi par l'architecte, nettoyé ; vide s'il ne vaut rien. */
-export function cleanBrand(raw: unknown) {
-  const s = String(raw ?? "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, BRAND_REQUEST_MAX);
-  return brandKey(s) ? s : "";
-}
+export { BRAND_REQUEST_MAX, BRAND_NOTE_MAX, brandKey, cleanBrand, splitBrands } from "./brand-request";
 
 type QuoteRow = { id: number; status: string; state: QuoteState | null };
 
-/** Toutes les lignes d'un devis, alternatives et lots dépliés compris. */
 function allLines(s: QuoteState): Line[] {
   return [
     ...s.groups.flatMap((g) => g.items.flatMap((i) => expandLine(i))),
@@ -53,16 +17,11 @@ const ORDERED = new Set(["accepted", "converted"]);
 export type BrandDemandRow = {
   brand: string;
   inCatalogue: boolean;
-  /** Personnes qui l'ont demandée. */
   requested: number;
-  /** Personnes qui la citent dans « Ma pratique ». */
   cited: number;
-  /** Projets où elle est devisée ; dont hors catalogue (ligne libre). */
   quoted: number;
   quotedOff: number;
-  /** Projets acceptés ou commandés où elle est retenue. */
   ordered: number;
-  /** Dernières précisions laissées avec une demande. */
   notes: string[];
 };
 
@@ -151,7 +110,6 @@ export function brandDemand(input: {
     );
 }
 
-/** Marques qui manquent : demandées, citées ou devisées hors catalogue, absentes du catalogue. */
 export const missingBrands = (rows: BrandDemandRow[]) =>
   rows
     .filter((r) => !r.inCatalogue)

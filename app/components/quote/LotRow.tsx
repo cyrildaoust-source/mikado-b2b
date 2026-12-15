@@ -1,17 +1,12 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
-import { ProPrice } from "../ProPrice";
-import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
+import { RowMenu } from "../ui/RowMenu";
 
-/**
- * Lot du devis (Cyril, 04/12/2026) : une ligne avec son nom, sa quantité, sa
- * remise et son total, puis ses produits en retrait. Le lot se choisit comme
- * un produit : face à une alternative, il a son bouton radio.
- */
 export function LotRow({
   line: lot,
   base,
@@ -24,10 +19,14 @@ export function LotRow({
   onAddPart,
   onPartInfo,
   adding = false,
-  priceLocked = false,
+  actions,
+  error,
 }: {
+  /** Gestes du lot, posés en tête du menu ⋯ (constat 5). */
+  actions?: ReactNode;
+  /** Erreur de validation du lot, dite sous la ligne (constat 14). */
+  error?: string;
   line: Line;
-  /** Produit de référence quand le lot est une alternative. */
   base?: Line;
   selected: boolean;
   onSelect?: () => void;
@@ -36,26 +35,19 @@ export function LotRow({
   onPartQty: (id: string, qty: number) => void;
   onRemovePart: (id: string) => void;
   onAddPart: () => void;
-  /** Fiche résumée d'un produit du lot. */
   onPartInfo?: (part: NonNullable<Line["parts"]>[number]) => void;
-  /** Le catalogue est ouvert sur ce lot. */
   adding?: boolean;
-  priceLocked?: boolean;
 }) {
   const { t, tx } = useT();
   const parts = lot.parts ?? [];
   const nameRef = useRef<HTMLTextAreaElement>(null);
-  // Nom vidé puis abandonné : on reprend celui du premier produit.
   const fallbackName = parts[0]?.name || "Lot";
-  // Hauteur du champ ajustée au texte : le nom long passe à la ligne.
   useLayoutEffect(() => {
     const el = nameRef.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [lot.name]);
-  const catalogue = parts.filter(isCataloguePrice);
-  const publicTotal = catalogue.reduce((n, p) => n + publicUnitPrice(p) * p.qty, 0) * lot.qty;
   return (
     <div
       className={`product-row lot-row${base ? " alternative-row" : ""}${
@@ -79,9 +71,6 @@ export function LotRow({
           </span>
         )}
         <div className="product-name">
-          {/* Le nom se modifie en place, comme le nom d'une pièce : un toucher
-              suffit, sans mode « renommer » qui pouvait se refermer pendant la
-              saisie (Cyril, 06/12/2026). Il passe à la ligne sur téléphone. */}
           <textarea
             ref={nameRef}
             className="lot-name"
@@ -121,8 +110,6 @@ export function LotRow({
           </span>
           {base && (
             <span className="alternative-caption">
-              {/* Écart de prix avec le premier choix. toujours signé et nommé : « 0,00 € HTVA
-                  pour 2 unités » ne se comprenait pas (Cyril, 07/12/2026). */}
               {lot.qty !== base.qty
                 ? (lot.qty > 1 ? t("{qty} lots · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }) : t("{qty} lot · {v3} HTVA", { qty: lot.qty, v3: money(lineTotal(lot)) }))
                 : t("{v1}{v2} HTVA vs premier choix", { v1: lineTotal(lot) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(lot) - lineTotal(base)) })}
@@ -136,7 +123,7 @@ export function LotRow({
         </div>
       </div>
       <label>
-        <span className="field-label">{t("Quantité")}</span>
+        <span className="field-label">{t(LIBELLES.quantite)}</span>
         <NumberField
           aria-label={t("Quantité {name}", { name: lot.name })}
           type="number"
@@ -147,11 +134,11 @@ export function LotRow({
         />
       </label>
       <div className="line-fixed-price">
-        <span className="field-label">{t("Prix HTVA")}</span>
+        <span className="field-label">{t(LIBELLES.prix)}</span>
         <span>{money(lot.price)}</span>
       </div>
       <label>
-        <span className="field-label">{priceLocked ? <>{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</> : t("Remise %")}</span>
+        <span className="field-label">{t(LIBELLES.remise)}</span>
         <NumberField
           aria-label={t("Remise {name}", { name: lot.name })}
           type="number"
@@ -163,22 +150,15 @@ export function LotRow({
         />
       </label>
       <div className="line-amount">
-        <span>{t("Total HTVA")}</span>
+        <span>{t(LIBELLES.total)}</span>
         <strong>{money(lineTotal(lot))}</strong>
-        {/* Prix pro : seulement si tout le lot vient du catalogue. */}
-        {catalogue.length > 0 && catalogue.length === parts.length && (
-          <ProPrice always cents={publicTotal} />
-        )}
       </div>
-      <button
-        className="icon-button"
-        aria-label={t("Retirer le lot {name}", { name: lot.name })}
-        title={t("Retirer le lot")}
-        onClick={onRemove}
-        type="button"
-      >
-        ×
-      </button>
+      <RowMenu label={t("Autres actions pour {name}", { name: lot.name })}>
+        {actions}
+        <button type="button" className="row-menu-danger" onClick={onRemove}>
+          {t(LIBELLES.supprimer)}
+        </button>
+      </RowMenu>
       <div className="lot-parts">
         {parts.map((p) => (
           <div className="lot-part" key={p.id}>
@@ -229,6 +209,11 @@ export function LotRow({
           {t("Ajouter un produit au lot")}
         </button>
       </div>
+      {error && (
+        <p className="product-row-error" role="alert">
+          {t(error)}
+        </p>
+      )}
     </div>
   );
 }

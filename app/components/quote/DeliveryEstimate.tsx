@@ -8,12 +8,6 @@ import { screenLangNow, translate, translateLead } from "../../i18n/core";
 const tr = (src: string, vars?: Record<string, string | number>) =>
   translate(screenLangNow(), src, vars);
 
-/**
- * Livraison estimée d'un devis (Cyril, 11/12/2026) : le délai le plus long
- * des produits retenus, compté depuis aujourd'hui. Le délai habituel d'une
- * marque sert de secours et l'estimation le dit. Pour le client, sans le nom
- * des marques.
- */
 export function deliveryText(d: DeliveryEstimate) {
   return d.kind === "onRequest" ? tr("à confirmer") : deliveryWindow(d.from, d.to, screenLangNow());
 }
@@ -52,12 +46,16 @@ export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate 
   return (
     <div className="delivery-estimate" role="status">
       <span className="field-label">
-        {tx("Livraison estimée{v1}", { v1: delivery.kind === "dates" && delivery.anyEstimated && (
+        {tx("Livraison prévue{v1}", { v1: delivery.kind === "dates" && delivery.anyEstimated && (
           <span className="delivery-estimate-tag">{t("estimation")}</span>
         ) })}
       </span>
       <strong>{deliveryText(delivery)}</strong>
-      <small className="muted">{deliveryDetail(delivery)}</small>
+      {/* Constat 15 : le calcul (55 mots) se replie sous la date. */}
+      <details className="delivery-estimate-detail">
+        <summary>{t("Comment c’est calculé ?")}</summary>
+        <small className="muted">{deliveryDetail(delivery)}</small>
+      </details>
     </div>
   );
 }

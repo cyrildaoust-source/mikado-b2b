@@ -11,10 +11,9 @@ import { createShare } from "../../app/services/share.server";
 import { acceptProposal } from "../../app/services/decision.server";
 import { exportProject } from "../../app/services/project-export.server";
 
-// Audit, constat 04 : un projet complet s'exporte avec versions et décisions.
 const shop = `export-${Date.now()}.local`;
 
-test("export : révisions PDF et données, PDF signé, décisions sans IP", async () => {
+test("export : PDF des versions, PDF signé, tableur en euros sans IP", async () => {
   const u = await db.user.create({ data: { email: `ex-${Date.now()}@test.be`, name: "Archi Export", role: "architect" } });
   await saveFirm(u.id, { name: "Atelier Export", legalForm: "SRL", address: "Rue 1", vat: "BE0123456789", phone: "", email: "", website: "", iban: "BE68539007547034" });
   let s = emptyQuote();
@@ -35,12 +34,12 @@ test("export : révisions PDF et données, PDF signé, décisions sans IP", asyn
   assert.match(name, /-export\.zip$/);
   const zip = await JSZip.loadAsync(bytes);
   const files = Object.keys(zip.files).filter((f) => !zip.files[f].dir).map((f) => f.split("/").slice(1).join("/")).sort();
-  assert.deepEqual(files, ["LISEZMOI.txt", "decisions.json", "projet.json", "revisions/R1-signe.pdf", "revisions/R1.json", "revisions/R1.pdf"]);
   const folder = Object.keys(zip.files)[0].split("/")[0];
-  const decisions = JSON.parse(await zip.file(`${folder}/decisions.json`)!.async("string"));
-  assert.equal(decisions.length, 1);
-  assert.equal(decisions[0].revision, "R1");
-  assert.equal(decisions[0].client, "Anne Fictive");
-  const raw = await zip.file(`${folder}/decisions.json`)!.async("string");
-  assert.doesNotMatch(raw, /198\.51\.100\.4|Navigateur test/);
+  assert.deepEqual(files, ["LISEZMOI.txt", `${folder}-projet.csv`, "versions/R1-signe.pdf", "versions/R1.pdf"].sort());
+  // Constat 31 : un tableur en euros remplace les JSON en centimes.
+  const csv = await zip.file(`${folder}/${folder}-projet.csv`)!.async("string");
+  assert.match(csv, /Accord du client;R1;[^;]*;Anne Fictive/);
+  assert.match(csv, /Version;R1;/);
+  assert.match(csv, /;\d+,\d{2};/, "montants en euros, virgule décimale");
+  assert.doesNotMatch(csv, /198\.51\.100\.4|Navigateur test/);
 });
