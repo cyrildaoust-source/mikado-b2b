@@ -118,9 +118,7 @@ test("l'export reporte les surcharges dans les deux fichiers", () => {
   });
   assert.equal(jetons.jetons.find((j) => j.variable === "--mikado")!.valeur, "#7a1f5c");
   assert.equal(
-    (composants.boutons as unknown as { cle: string; etats: Record<string, Record<string, string>> }[]).find(
-      (b) => b.cle === "danger",
-    )!.etats.survol.fond,
+    composants.boutons.find((b) => b.cle === "danger")!.etats.survol.fond,
     "warn-bg",
   );
 });
@@ -219,7 +217,7 @@ test("chaque couleur d'origine d'un bouton se trouve dans sa liste de choix", ()
         const v = valeurBouton(b, e.cle, p.cle, {});
         if (v === "transparent" || v === "herite") continue;
         const j = JETONS.find((x) => x.cle === v);
-        if (!j || !PROPRIETE_GROUPES[p.cle].includes(j.groupe)) manquent.push(`${b.cle}.${e.cle}.${p.cle} = ${v}`);
+        if (!j || !PROPRIETE_GROUPES.get(p.cle)?.includes(j.groupe)) manquent.push(`${b.cle}.${e.cle}.${p.cle} = ${v}`);
       }
   assert.deepEqual(manquent, []);
 });

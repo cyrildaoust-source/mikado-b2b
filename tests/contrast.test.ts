@@ -1,14 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import jetonsJson from "../app/design/jetons.json";
 
 // Constat 51 : textes secondaires lisibles, 4,5 pour 1 au moins sur les fonds clairs.
 // Les valeurs viennent de la source unique des jetons (app/design/jetons.json).
-const { jetons } = JSON.parse(
-  readFileSync(new URL("../app/design/jetons.json", import.meta.url), "utf8"),
-) as {
-  jetons: { variable: string; valeur: string }[];
-};
+const { jetons } = jetonsJson;
 const token = (name: string): string => {
   let v = jetons.find((j) => j.variable === `--${name}`)?.valeur;
   assert.ok(v, `jeton --${name} absent`);

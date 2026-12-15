@@ -69,11 +69,11 @@ const CAS: [string, string][] = [
   ["fenetre-danger", "danger"],
   ["accepter", "principal"],
 ];
-const PSEUDO: Record<string, string[]> = {
+const PSEUDO: ReadonlyMap<string, string[]> = new Map(Object.entries({
   repos: [],
   survol: ["hover"],
   appuye: ["hover", "active"],
-};
+}));
 
 async function navigateur() {
   try {
@@ -107,7 +107,7 @@ test("chaque bouton de l'outil affiche la règle de /mark dans chaque état", as
       for (const e of etatsDe(bouton)) {
         await cdp.send("CSS.forcePseudoState", {
           nodeId,
-          forcedPseudoClasses: PSEUDO[e.cle] ?? [],
+          forcedPseudoClasses: PSEUDO.get(e.cle) ?? [],
         });
         const vu = await page.$eval(`#${id}`, (el) => {
           const c = getComputedStyle(el);
@@ -129,7 +129,7 @@ test("chaque bouton de l'outil affiche la règle de /mark dans chaque état", as
     for (const id of ["lien", "lien-tableau"]) {
       const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: `#${id}` });
       for (const e of etatsDe(lien)) {
-        await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: PSEUDO[e.cle] ?? [] });
+        await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: PSEUDO.get(e.cle) ?? [] });
         const vu = await page.$eval(`#${id}`, (el) => {
           const c = getComputedStyle(el);
           return { ligne: c.textDecorationLine, trait: c.textDecorationColor };

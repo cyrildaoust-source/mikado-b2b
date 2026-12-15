@@ -16,15 +16,17 @@ type Violation = {
   regle: string;
   detail: string;
 };
-const familles = (prop: string, valeur: string) =>
-  (valeursEnDur(prop, valeur) as { famille: string; valeur: string }[]).map(
-    (v) => `${v.famille}:${v.valeur}`,
-  );
-const formes = (selector: string, prop: string, value: string) =>
-  (formesInterdites({ selector, prop, value }) as string[]).length;
+const familles = (prop: string, valeur: string) => {
+  const trouvees: { famille: string; valeur: string }[] = valeursEnDur(prop, valeur);
+  return trouvees.map((v) => `${v.famille}:${v.valeur}`);
+};
+const formes = (selector: string, prop: string, value: string) => {
+  const trouvees: string[] = formesInterdites({ selector, prop, value });
+  return trouvees.length;
+};
 
 test("design system : zéro violation dans le dépôt (Cyril, 14/12/2026 : aucune exception)", () => {
-  const v = controler() as Violation[];
+  const v: Violation[] = controler();
   assert.deepEqual(
     v.map((x) => `${x.fichier}:${x.ligne} [${x.regle}] ${x.detail}`),
     [],
@@ -83,8 +85,9 @@ test("shadcn : classes Tailwind reconnues, couleurs hors thème refusées", () =
     assert.ok(estTailwind(c), c);
   for (const c of ["list-card", "text-button", "row-actions"])
     assert.ok(!estTailwind(c), c);
+  const COULEUR: RegExp = COULEUR_TAILWIND;
   const couleurs = (t: string) =>
-    [...t.matchAll(COULEUR_TAILWIND as RegExp)].map((m) => m[0]);
+    [...t.matchAll(COULEUR)].map((m) => m[0]);
   assert.deepEqual(
     couleurs("bg-[#fff] bg-blue-500 hover:text-white bg-primary text-muted-foreground"),
     ["bg-[#fff]", "bg-blue-500", "hover:text-white"],

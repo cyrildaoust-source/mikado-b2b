@@ -1886,7 +1886,7 @@ export function MoodBoardEditor({
                 onPointerDown={(e) => {
                   if (
                     e.target === e.currentTarget ||
-                    (e.target as HTMLElement).hasAttribute("data-planche")
+                    (e.target instanceof Element && e.target.hasAttribute("data-planche"))
                   ) {
                     setSelected(null);
                     setEditing(null);

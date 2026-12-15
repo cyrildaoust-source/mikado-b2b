@@ -65,7 +65,7 @@ test("accès : lignes lisibles, manque signalé seulement avec une livraison", a
   const s = emptyQuote();
   assert.deepEqual(accessLines(s.access), []);
   assert.deepEqual(accessMissing(s), []);
-  s.extras = [{ ...s.extras[0], id: "liv", name: "Livraison", qty: 1, price: 0, discount: 0, deliveryFee: true, chargePercent: 5, selected: true } as never];
+  s.extras = [{ ...s.extras[0], id: "liv", name: "Livraison", qty: 1, price: 0, discount: 0, deliveryFee: true, chargePercent: 5, selected: true }];
   assert.deepEqual(accessMissing(s), ["l'étage", "l'ascenseur"]);
   s.access = { floor: "2e", lift: "yes", hoist: "unknown", parking: "", hours: "matin", notes: "Porte de 80 cm" };
   assert.deepEqual(accessMissing(s), []);

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { z } from "zod";
 import {
   Form,
   Link,
@@ -114,8 +115,7 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   let brutes: Surcharges;
   try {
-    const v = JSON.parse(String(form.get("regles") ?? "{}"));
-    if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error();
+    const v = z.record(z.string(), z.unknown()).parse(JSON.parse(String(form.get("regles") ?? "{}")));
     brutes = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x)]));
   } catch {
     return {
@@ -132,7 +132,8 @@ export async function action({ request }: ActionFunctionArgs) {
     actor: par,
     detail: { avant: JSON.stringify(avant), apres: JSON.stringify(apres) },
   });
-  return { ok: true, refus: [] as Constat[] };
+  const aucun: Constat[] = [];
+  return { ok: true, refus: aucun };
 }
 
 /**
@@ -172,14 +173,14 @@ const SECTIONS = [
   ["code", "Pour le code"],
 ] as const;
 
-const ID_MESURES: Record<string, string> = {
+const ID_MESURES: ReadonlyMap<string, string> = new Map(Object.entries({
   Typographie: "typographie",
   "Tailles et arrondis": "tailles",
   Espacements: "espacements",
   Ombres: "ombres",
-};
+}));
 
-const DESCRIPTIONS: Record<string, string> = {
+const DESCRIPTIONS: ReadonlyMap<string, string> = new Map(Object.entries({
   Marque:
     "La couleur d'action (d'origine le bleu Mikado) marque ce qui se clique pour avancer : bouton principal, case cochée. Avec la case ci-dessus cochée, ses nuances de survol et d'appui la suivent. Elle ne peut pas ressembler au rouge, au vert ou à l'orange des messages.",
   Fonds: "Les surfaces sur lesquelles tout se pose.",
@@ -196,7 +197,7 @@ const DESCRIPTIONS: Record<string, string> = {
   Espacements:
     "Marges intérieures des boutons et marge de la page, sur une partie des écrans seulement (voir « Pas encore réglable »).",
   Ombres: "Seuls les menus, les fenêtres et quelques boutons ronds flottent. Clique sur une ombre pour la choisir.",
-};
+}));
 
 /** Mots ignorés par la recherche. */
 const PETITS_MOTS = new Set([
@@ -218,7 +219,7 @@ const PETITS_MOTS = new Set([
 ]);
 
 /** Mots que la recherche comprend en plus des noms affichés. */
-const SYNONYMES: Record<string, string> = {
+const SYNONYMES = {
   couleurs: "couleur color teinte brand code hex",
   composants: "champ input formulaire pastille badge statut lien link onglet tab sélection case checkbox radio",
   lisibilite: "lisible contraste contrast accessibilité wcag",
@@ -267,7 +268,11 @@ export default function Mark() {
     for (const r of refus) m.set(r.cle, [...(m.get(r.cle) ?? []), r.message]);
     return m;
   }, [refus]);
-  const style = useMemo(() => styleApercu(s, enregistrees) as CSSProperties, [s, enregistrees]);
+  const style = useMemo(
+    // SAFETY: styleApercu ne rend que des variables CSS (--x), que React pose telles quelles dans style.
+    () => styleApercu(s, enregistrees) as CSSProperties,
+    [s, enregistrees],
+  );
 
   const cles = [...new Set([...Object.keys(s), ...Object.keys(enregistrees)])];
   const changements = cles.filter((k) => s[k] !== enregistrees[k]);
@@ -394,7 +399,7 @@ export default function Mark() {
     ),
   );
   const fixesVues = voit("Règles que tout respecte", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
-  const vues: Record<string, boolean> = {
+  const vues = new Map<string, boolean>(Object.entries({
     couleurs: jetonsVus.length > 0,
     boutons: boutons.length > 0 || voitCommuns,
     composants: autres.length > 0 || voitCases,
@@ -403,10 +408,10 @@ export default function Mark() {
     hors: voit("Pas encore réglable ce qui ne se règle pas ici", SYNONYMES.hors),
     historique: voit("Historique", SYNONYMES.historique),
     code: voit("Pour le code", SYNONYMES.code),
-  };
-  for (const g of GROUPES_MESURES) vues[ID_MESURES[g] ?? g] = mesuresVues.some((m) => m.groupe === g);
-  const trouvees = Object.values(vues).filter(Boolean).length;
-  const rien = !!n && !Object.values(vues).some(Boolean);
+  }));
+  for (const g of GROUPES_MESURES) vues.set(ID_MESURES.get(g) ?? g, mesuresVues.some((m) => m.groupe === g));
+  const trouvees = [...vues.values()].filter(Boolean).length;
+  const rien = !!n && ![...vues.values()].some(Boolean);
 
   return (
     <ApercuStyle.Provider value={style}>
@@ -443,7 +448,7 @@ export default function Mark() {
           </header>
 
           <nav className="mark-sommaire" aria-label="Sections">
-            {SECTIONS.filter(([id]) => vues[id]).map(([id, nom]) => (
+            {SECTIONS.flatMap(([id, nom]) => (!vues.get(id) ? [] : [
               <a
                 key={id}
                 href={`#${id}`}
@@ -453,7 +458,7 @@ export default function Mark() {
               >
                 {nom}
               </a>
-            ))}
+            ]))}
           </nav>
 
           <main className="mark-corps">
@@ -530,7 +535,7 @@ export default function Mark() {
               )
             )}
 
-            {vues.couleurs && (
+            {vues.get("couleurs") && (
               <Section id="couleurs" titre="Couleurs">
                 <label className="check mark-recalcul">
                   <input type="checkbox" checked={recalculer} onChange={(e) => setRecalculer(e.target.checked)} />
@@ -542,7 +547,7 @@ export default function Mark() {
                   return (
                     <div key={g} className="mark-groupe">
                       <h3>{g}</h3>
-                      <p className="mark-desc">{DESCRIPTIONS[g]}</p>
+                      <p className="mark-desc">{DESCRIPTIONS.get(g)}</p>
                       <div className="mark-lignes">
                         {liste.map((j) => (
                           <LigneCouleur
@@ -612,8 +617,8 @@ export default function Mark() {
               const liste = mesuresVues.filter((m) => m.groupe === g);
               if (!liste.length) return null;
               return (
-                <Section key={g} id={ID_MESURES[g] ?? g} titre={g}>
-                  <p className="mark-desc">{DESCRIPTIONS[g]}</p>
+                <Section key={g} id={ID_MESURES.get(g) ?? g} titre={g}>
+                  <p className="mark-desc">{DESCRIPTIONS.get(g)}</p>
                   <div className="mark-mesures">
                     {liste.map((m) =>
                       m.apercu === "ombre" ? (
@@ -627,7 +632,7 @@ export default function Mark() {
               );
             })}
 
-            {vues.lisibilite && (
+            {vues.get("lisibilite") && (
               <Section id="lisibilite" titre="Lisibilité">
                 <p className="mark-desc">
                   Chaque texte doit se lire sur son fond : {virgule(SEUIL)} pour 1 au moins. Ces couples sont vérifiés à
@@ -658,7 +663,7 @@ export default function Mark() {
               </Section>
             )}
 
-            {vues.fixes && (
+            {vues.get("fixes") && (
               <Section id="fixes" titre="Règles que tout respecte">
                 <p className="mark-desc">Elles ne se règlent pas ici. Chacune dit ce qui la fait respecter.</p>
                 <ul className="mark-fixes">
@@ -672,19 +677,19 @@ export default function Mark() {
               </Section>
             )}
 
-            {vues.hors && (
+            {vues.get("hors") && (
               <Section id="hors" titre="Pas encore réglable">
                 <HorsReglage aPart={aPart} />
               </Section>
             )}
 
-            {vues.historique && (
+            {vues.get("historique") && (
               <Section id="historique" titre="Historique">
                 <Historique versions={versions} courant={s} enBase={enBase} charger={(r) => setS(r)} />
               </Section>
             )}
 
-            {vues.code && (
+            {vues.get("code") && (
               <Section id="code" titre="Pour le code">
                 <PourLeCode enregistrees={aReporter} essai={changements.length} />
               </Section>
@@ -1107,7 +1112,7 @@ function ChoixCouleur({
   contexte?: string;
   onChange: (v: string) => void;
 }) {
-  const groupes = PROPRIETE_GROUPES[propriete] ?? GROUPES;
+  const groupes = PROPRIETE_GROUPES.get(propriete) ?? GROUPES;
   const vide = valeur === TRANSPARENT || valeur === HERITE;
   const apercu = useApercu();
   return (
@@ -1267,13 +1272,13 @@ function VraiComposant({ b }: { b: Bouton }) {
   }
 }
 
-const CONSIGNE_VRAI: Record<string, string> = {
+const CONSIGNE_VRAI: ReadonlyMap<string, string> = new Map(Object.entries({
   selection: "Les onglets de « Mon compte ».",
   champ: "Clique dans le premier champ ; le second est en erreur.",
   pastille: "Les pastilles des listes de devis et de commandes.",
   lien: "Survole le lien.",
   navigation: "Le vrai menu : survole Catalogue ou Commandes.",
-};
+}));
 
 function RegleBouton({
   b,
@@ -1435,13 +1440,13 @@ function RegleBouton({
               className="mark-vrai-zone"
               style={apercuStyle}
               onClickCapture={(e) => {
-                if ((e.target as HTMLElement).closest("a[href]")) e.preventDefault();
+                if (e.target instanceof Element && e.target.closest("a[href]")) e.preventDefault();
               }}
             >
               <VraiComposant b={b} />
             </div>
             <span className="mark-note">
-              {CONSIGNE_VRAI[b.cle] ??
+              {CONSIGNE_VRAI.get(b.cle) ??
                 "Survole-le ou touche-le, clique, ou atteins-le avec Tab : c'est le vrai bouton de l'outil."}
             </span>
           </div>
