@@ -4169,6 +4169,161 @@ export const en: Record<string, string> = {
     "{who} is waiting for your countersignature.",
   "La validité du devis ne change pas.":
     "The quote's validity does not change.",
+  // Lot E : catalogue, échantillons, demandes
+  "Ajouté à {quote}, {room}.":
+    "Added to {quote}, {room}.",
+  "Ajouté à {quote}.":
+    "Added to {quote}.",
+  "Ajout annulé.":
+    "Addition undone.",
+  "Dans le devis":
+    "In the quote",
+  "Nouvelle pièce…":
+    "New room…",
+  "Comme":
+    "As",
+  "Option de":
+    "Option for",
+  "Créer le devis":
+    "Create the quote",
+  "pCon.catalog, compte gratuit":
+    "pCon.catalog, free account",
+  "Problème à la livraison":
+    "Delivery problem",
+  "{pending} en cours":
+    "{pending} open",
+  "1 en cours":
+    "1 open",
+  "Aucun problème signalé.":
+    "No problem reported.",
+  "Signaler un problème":
+    "Report a problem",
+  "Réglé le {day}":
+    "Resolved on {day}",
+  "Signalé le {day} par {author}":
+    "Reported on {day} by {author}",
+  "Signalé le {day}":
+    "Reported on {day}",
+  "Photo : {kind}":
+    "Photo: {kind}",
+  "Réponse de Mikado Deco":
+    "Reply from Mikado Deco",
+  "Réponse à l'architecte":
+    "Reply to the architect",
+  "Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier":
+    "For example: glass ordered from the brand, due on 8 January",
+  "Enregistrer et prévenir l'architecte":
+    "Save and notify the architect",
+  "Signalement envoyé à Mikado Deco.":
+    "Report sent to Mikado Deco.",
+  "Photo illisible. Essayez une autre photo.":
+    "Photo unreadable. Try another photo.",
+  "Type de problème":
+    "Type of problem",
+  "Produit concerné":
+    "Product concerned",
+  "Ce qui s'est passé":
+    "What happened",
+  "Par exemple : la suspension est arrivée avec le verre fendu, carton intact":
+    "For example: the pendant arrived with cracked glass, box intact",
+  "Photo (facultatif)":
+    "Photo (optional)",
+  "Mikado Deco suit le signalement avec la marque et vous répond ici.":
+    "Mikado Deco follows up with the brand and replies to you here.",
+  "Envoyer à Mikado Deco":
+    "Send to Mikado Deco",
+  "Demande envoyée à Mikado Deco.":
+    "Request sent to Mikado Deco.",
+  "Écrire à Mikado Deco":
+    "Write to Mikado Deco",
+  "Type":
+    "Type",
+  "Formats":
+    "Formats",
+  "Par exemple : Bolia":
+    "For example: Bolia",
+  "Devis (facultatif)":
+    "Quote (optional)",
+  "Message":
+    "Message",
+  "Mikado Deco vous répond dans Demandes et par e-mail.":
+    "Mikado Deco replies in Requests and by email.",
+  "Demande {sent} envoyée à Mikado Deco.":
+    "Request {sent} sent to Mikado Deco.",
+  "Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».":
+    "No samples. On a product page, choose a finish, then ‘Sample’.",
+  "Retirer {title}":
+    "Remove {title}",
+  "Échantillon retiré.":
+    "Sample removed.",
+  "Demander {n} échantillons":
+    "Request {n} samples",
+  "Demander {n} échantillon":
+    "Request {n} sample",
+  "Envoyer la demande ?":
+    "Send the request?",
+  "{n} échantillons partent chez Mikado Deco, qui vous prévient quand ils sont prêts.":
+    "The request for {n} samples goes to Mikado Deco, who will let you know when they are ready.",
+  "{n} échantillon part chez Mikado Deco, qui vous prévient quand il est prêt.":
+    "The request for {n} sample goes to Mikado Deco, who will let you know when it is ready.",
+  "Échantillons à demander":
+    "Samples to request",
+  "Suivre mes demandes":
+    "Track my requests",
+  "Dans vos échantillons":
+    "In your samples",
+  "Échantillon":
+    "Sample",
+  "Estimation de la marque, notée le {v1}":
+    "Brand estimate, noted on {v1}",
+  "Délai : {text} (estimation) {lien}":
+    "Lead time: {text} (estimate) {lien}",
+  "Demandes":
+    "Requests",
+  "Nouvelle demande":
+    "New request",
+  "Aucune demande terminée.":
+    "No completed requests.",
+  "Aucune demande en cours.":
+    "No open requests.",
+  "Réponse envoyée.":
+    "Reply sent.",
+  "Réponse":
+    "Reply",
+  "Envoyer la réponse ?":
+    "Send the reply?",
+  "Envoyer la réponse":
+    "Send the reply",
+  "L'architecte reçoit la réponse par e-mail.":
+    "The architect receives the reply by email.",
+  "Demandes d'échantillons":
+    "Sample requests",
+  "Aucune demande. Ajoutez des finitions à votre {lien}.":
+    "No requests. Add finishes to your {lien}.",
+  "sélection":
+    "selection",
+  "Demande {number} retirée. Mikado Deco est prévenu.":
+    "Request {number} withdrawn. Mikado Deco has been notified.",
+  "Retirer la demande {number} ?":
+    "Withdraw request {number}?",
+  "Retirer la demande":
+    "Withdraw the request",
+  "Mikado Deco reçoit un e-mail et ne prépare rien.":
+    "Mikado Deco receives an email and prepares nothing.",
+  "Délai ferme":
+    "Firm lead time",
+  "Prix ou finition":
+    "Price or finish",
+  "Fichiers 3D":
+    "3D files",
+  "Marque manquante":
+    "Missing brand",
+  "Autre question":
+    "Other question",
+  "Envoyée":
+    "Sent",
+  "Répondue":
+    "Answered",
   "Pièce abîmée ou cassée":
     "Damaged or broken item",
   "Pièce manquante":
@@ -4399,8 +4554,6 @@ export const en: Record<string, string> = {
     "Missing a brand?",
   "Nous comptons les demandes pour choisir les prochaines marques.":
     "We count requests to choose the next brands.",
-  "Par exemple : Bolia":
-    "For example: Bolia",
   "Pour quel produit ou quel projet ? (facultatif)":
     "For which product or project? (optional)",
   "Demander cette marque":
@@ -4546,4 +4699,18 @@ export const en: Record<string, string> = {
     "New invitation sent, valid for 7 days. The old link no longer works.",
   "Conditions de vente enregistrées.":
     "Terms of sale saved.",
+  "Signalé":
+    "Reported",
+  "Pris en charge":
+    "In hand",
+  "Réglé":
+    "Resolved",
+  "Demandée":
+    "Requested",
+  "Prête au magasin":
+    "Ready in the shop",
+  "Rendue":
+    "Returned",
+  "Annulée":
+    "Cancelled",
 };

@@ -57,7 +57,6 @@ import {
 } from "../components/quote/CatalogueBrowser";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFetchers } from "react-router";
-import { rememberQuote } from "../services/current-quote.server";
 import {
   currentDecision,
   directOrderPreview,
@@ -111,7 +110,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // relue après chaque enregistrement automatique.
   const [
     franchise,
-    cookie,
     share,
     decision,
     preview,
@@ -126,8 +124,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   ] = await Promise.all([
     // Bureau en franchise de TVA : l'éditeur compte sans TVA dès l'ouverture.
     ownerVatFranchise(full.ownerId),
-    // Ce devis devient le « devis ouvert » affiché à côté des fiches du catalogue.
-    rememberQuote(full.id),
     activeShare(full.id),
     currentDecision(full.id),
     // Constat 33 : le coût pro de la sélection finale, vu avant de contresigner.
@@ -165,7 +161,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       (r, i) => i < 20 || r.publishedNumber || r.pdfGeneratedAt,
     ),
   };
-  const headers = { "Set-Cookie": cookie };
   return data({
     q,
     demo: c.demo,
@@ -190,7 +185,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     previewSeller: seller,
     leadTimes,
     directOrder,
-  }, { headers });
+  });
 }
 /** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */
 export const clientAction = (args: ClientActionFunctionArgs) =>

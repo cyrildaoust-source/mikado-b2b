@@ -623,6 +623,7 @@ function ProNav({
             {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
           </NavSub>
         )}
+        {user && <NavLink to="/app/demandes" title={t("Demandes")} className={() => (within("/app/demandes") ? "active" : undefined)}><svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v7H6l-3 2.5v-2.5H2z" /></svg><span className="nav-label">{t("Demandes")}</span></NavLink>}
         {admin && (
           <>
             <span className="nav-section">{t("Gestion")}</span>

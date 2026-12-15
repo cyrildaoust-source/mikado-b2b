@@ -112,7 +112,7 @@ export async function reportIssue(
     throw new IssueRefused("Un problème se signale une fois le projet commandé.");
   const count = await db.deliveryIssue.count({ where: { quoteId } });
   if (count >= ISSUE_LIMIT)
-    throw new IssueRefused("Trop de signalements sur ce projet. Appelez Mikado Pro.");
+    throw new IssueRefused("Trop de signalements sur ce projet. Appelez la boutique.");
   const photo = await readPhoto(file);
   let key = "";
   const issue = await db.$transaction(async (tx) => {

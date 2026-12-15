@@ -10,7 +10,8 @@ import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
 import { allVendors, brandCovers, brandRules, visibleVendors } from "../services/catalog.server";
 import { cached } from "../services/read-cache.server";
-import { brandDemandView, requestBrand } from "../services/brand-demand.server";
+import { brandDemandView } from "../services/brand-demand.server";
+import { RequestDialog } from "../components/requests/RequestDialog";
 import { readForm } from "../services/form.server";
 import { saveBrandLogo } from "../services/brand-logo.server";
 import { Modal } from "../components/quote/Modal";
@@ -93,17 +94,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   const form = await readForm(request);
-  // « Une marque vous manque ? » : ouverte aux architectes (14/12/2026).
-  if (form.get("intent") === "request-brand") {
-    if (!c.user || c.user.role === "admin")
-      return { error: "Seul un compte architecte demande une marque." };
-    try {
-      const r = await requestBrand(c.shop, c.user.id, form.get("brand"), form.get("note"));
-      return { requested: r.brand, again: r.again };
-    } catch (e) {
-      return { error: e instanceof Error ? e.message : "Demande refusée." };
-    }
-  }
   requireAdmin(c);
   const vendor = String(form.get("vendor") || "").slice(0, 255);
   if (!vendor) return { error: "Marque manquante." };
@@ -216,62 +206,23 @@ const ext = { target: "_blank", rel: "noreferrer noopener" } as const;
 
 /**
  * « Une marque vous manque ? » (14/12/2026) : l'architecte dit quelle marque
- * il prescrit et ne trouve pas. Mikado Deco la voit dans « Marques demandées ».
+ * il prescrit et ne trouve pas. Depuis l'audit du 15/12/2026 (constat 18), la
+ * demande passe par le formulaire commun et se relit dans Demandes ; Mikado
+ * Deco la voit aussi dans « Marques demandées ».
  */
 function BrandRequestForm({ initial }: { initial: string }) {
   const { t } = useT();
-  const f = useFetcher<typeof action>();
-  const [brand, setBrand] = useState(initial);
-  const [seen, setSeen] = useState(initial);
-  // La recherche sans résultat préremplit le champ.
-  if (initial !== seen) {
-    setSeen(initial);
-    if (initial) setBrand(initial);
-  }
-  const data = f.data as { requested?: string; again?: boolean; error?: string } | undefined;
+  const [open, setOpen] = useState(false);
   return (
     <section className="list-card brand-request" id="demander" aria-labelledby="brand-request-title">
       <h2 id="brand-request-title">{t("Une marque vous manque ?")}</h2>
-      <p className="muted">
-        {t("Nous comptons les demandes pour choisir les prochaines marques.")}
-      </p>
-      <f.Form
-        method="post"
-        className="brand-request-form"
-        onSubmit={() => setTimeout(() => setBrand(""), 0)}
-      >
-        <input type="hidden" name="intent" value="request-brand" />
-        <label>
-          {t("Marque")}
-          <input
-            name="brand"
-            required
-            maxLength={80}
-            value={brand}
-            onChange={(e) => setBrand(e.currentTarget.value)}
-            placeholder={t("Par exemple : Bolia")}
-            autoComplete="off"
-          />
-        </label>
-        <label>
-          {t("Pour quel produit ou quel projet ? (facultatif)")}
-          <input name="note" maxLength={300} autoComplete="off" />
-        </label>
-        <button className="primary" disabled={f.state !== "idle"}>
-          {t("Demander cette marque")}
+      <p>
+        <button type="button" onClick={() => setOpen(true)}>
+          {t("Demander une marque")}
         </button>
-      </f.Form>
-      {data?.requested && (
-        <p className="success" role="status">
-          {data.again
-            ? t("{brand} : déjà demandée, merci. Nous vous tenons au courant.", { brand: data.requested })
-            : t("{brand} : demande enregistrée. Nous vous tenons au courant.", { brand: data.requested })}
-        </p>
-      )}
-      {data?.error && (
-        <p className="error" role="alert">
-          {t(data.error)}
-        </p>
+      </p>
+      {open && (
+        <RequestDialog kind="marque" kinds={["marque"]} brand={initial} onClose={() => setOpen(false)} />
       )}
     </section>
   );

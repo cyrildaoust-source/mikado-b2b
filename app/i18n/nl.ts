@@ -4169,6 +4169,161 @@ export const nl: Record<string, string> = {
     "{who} wacht op uw medeondertekening.",
   "La validité du devis ne change pas.":
     "De geldigheid van de offerte verandert niet.",
+  // Lot E : catalogue, échantillons, demandes
+  "Ajouté à {quote}, {room}.":
+    "Toegevoegd aan {quote}, {room}.",
+  "Ajouté à {quote}.":
+    "Toegevoegd aan {quote}.",
+  "Ajout annulé.":
+    "Toevoeging ongedaan gemaakt.",
+  "Dans le devis":
+    "In de offerte",
+  "Nouvelle pièce…":
+    "Nieuwe ruimte…",
+  "Comme":
+    "Als",
+  "Option de":
+    "Optie bij",
+  "Créer le devis":
+    "Offerte aanmaken",
+  "pCon.catalog, compte gratuit":
+    "pCon.catalog, gratis account",
+  "Problème à la livraison":
+    "Probleem bij de levering",
+  "{pending} en cours":
+    "{pending} lopend",
+  "1 en cours":
+    "1 lopend",
+  "Aucun problème signalé.":
+    "Geen probleem gemeld.",
+  "Signaler un problème":
+    "Een probleem melden",
+  "Réglé le {day}":
+    "Opgelost op {day}",
+  "Signalé le {day} par {author}":
+    "Gemeld op {day} door {author}",
+  "Signalé le {day}":
+    "Gemeld op {day}",
+  "Photo : {kind}":
+    "Foto: {kind}",
+  "Réponse de Mikado Deco":
+    "Antwoord van Mikado Deco",
+  "Réponse à l'architecte":
+    "Antwoord aan de architect",
+  "Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier":
+    "Bijvoorbeeld: glas besteld bij het merk, verwacht op 8 januari",
+  "Enregistrer et prévenir l'architecte":
+    "Opslaan en de architect verwittigen",
+  "Signalement envoyé à Mikado Deco.":
+    "Melding verzonden naar Mikado Deco.",
+  "Photo illisible. Essayez une autre photo.":
+    "Foto onleesbaar. Probeer een andere foto.",
+  "Type de problème":
+    "Soort probleem",
+  "Produit concerné":
+    "Betrokken product",
+  "Ce qui s'est passé":
+    "Wat er gebeurd is",
+  "Par exemple : la suspension est arrivée avec le verre fendu, carton intact":
+    "Bijvoorbeeld: de hanglamp kwam aan met gebarsten glas, doos intact",
+  "Photo (facultatif)":
+    "Foto (optioneel)",
+  "Mikado Deco suit le signalement avec la marque et vous répond ici.":
+    "Mikado Deco volgt de melding op met het merk en antwoordt u hier.",
+  "Envoyer à Mikado Deco":
+    "Verzenden naar Mikado Deco",
+  "Demande envoyée à Mikado Deco.":
+    "Aanvraag verzonden naar Mikado Deco.",
+  "Écrire à Mikado Deco":
+    "Mikado Deco schrijven",
+  "Type":
+    "Soort",
+  "Formats":
+    "Formaten",
+  "Par exemple : Bolia":
+    "Bijvoorbeeld: Bolia",
+  "Devis (facultatif)":
+    "Offerte (optioneel)",
+  "Message":
+    "Bericht",
+  "Mikado Deco vous répond dans Demandes et par e-mail.":
+    "Mikado Deco antwoordt u in Aanvragen en per e-mail.",
+  "Demande {sent} envoyée à Mikado Deco.":
+    "Aanvraag {sent} verzonden naar Mikado Deco.",
+  "Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».":
+    "Geen stalen. Kies op een productfiche een afwerking en dan ‘Staal’.",
+  "Retirer {title}":
+    "{title} verwijderen",
+  "Échantillon retiré.":
+    "Staal verwijderd.",
+  "Demander {n} échantillons":
+    "{n} stalen aanvragen",
+  "Demander {n} échantillon":
+    "{n} staal aanvragen",
+  "Envoyer la demande ?":
+    "Aanvraag verzenden?",
+  "{n} échantillons partent chez Mikado Deco, qui vous prévient quand ils sont prêts.":
+    "De aanvraag voor {n} stalen gaat naar Mikado Deco, dat u verwittigt zodra ze klaar zijn.",
+  "{n} échantillon part chez Mikado Deco, qui vous prévient quand il est prêt.":
+    "De aanvraag voor {n} staal gaat naar Mikado Deco, dat u verwittigt zodra het klaar is.",
+  "Échantillons à demander":
+    "Aan te vragen stalen",
+  "Suivre mes demandes":
+    "Mijn aanvragen volgen",
+  "Dans vos échantillons":
+    "Bij uw stalen",
+  "Échantillon":
+    "Staal",
+  "Estimation de la marque, notée le {v1}":
+    "Schatting van het merk, genoteerd op {v1}",
+  "Délai : {text} (estimation) {lien}":
+    "Levertijd: {text} (schatting) {lien}",
+  "Demandes":
+    "Aanvragen",
+  "Nouvelle demande":
+    "Nieuwe aanvraag",
+  "Aucune demande terminée.":
+    "Geen afgeronde aanvragen.",
+  "Aucune demande en cours.":
+    "Geen lopende aanvragen.",
+  "Réponse envoyée.":
+    "Antwoord verzonden.",
+  "Réponse":
+    "Antwoord",
+  "Envoyer la réponse ?":
+    "Antwoord verzenden?",
+  "Envoyer la réponse":
+    "Antwoord verzenden",
+  "L'architecte reçoit la réponse par e-mail.":
+    "De architect krijgt het antwoord per e-mail.",
+  "Demandes d'échantillons":
+    "Staalaanvragen",
+  "Aucune demande. Ajoutez des finitions à votre {lien}.":
+    "Geen aanvragen. Voeg afwerkingen toe aan uw {lien}.",
+  "sélection":
+    "selectie",
+  "Demande {number} retirée. Mikado Deco est prévenu.":
+    "Aanvraag {number} ingetrokken. Mikado Deco is verwittigd.",
+  "Retirer la demande {number} ?":
+    "Aanvraag {number} intrekken?",
+  "Retirer la demande":
+    "Aanvraag intrekken",
+  "Mikado Deco reçoit un e-mail et ne prépare rien.":
+    "Mikado Deco krijgt een e-mail en bereidt niets voor.",
+  "Délai ferme":
+    "Vaste levertijd",
+  "Prix ou finition":
+    "Prijs of afwerking",
+  "Fichiers 3D":
+    "3D-bestanden",
+  "Marque manquante":
+    "Ontbrekend merk",
+  "Autre question":
+    "Andere vraag",
+  "Envoyée":
+    "Verzonden",
+  "Répondue":
+    "Beantwoord",
   "Pièce abîmée ou cassée":
     "Beschadigd of gebroken stuk",
   "Pièce manquante":
@@ -4399,8 +4554,6 @@ export const nl: Record<string, string> = {
     "Mist u een merk?",
   "Nous comptons les demandes pour choisir les prochaines marques.":
     "We tellen de aanvragen om de volgende merken te kiezen.",
-  "Par exemple : Bolia":
-    "Bijvoorbeeld: Bolia",
   "Pour quel produit ou quel projet ? (facultatif)":
     "Voor welk product of project? (optioneel)",
   "Demander cette marque":
@@ -4546,4 +4699,18 @@ export const nl: Record<string, string> = {
     "Nieuwe uitnodiging verstuurd, 7 dagen geldig. De oude link werkt niet meer.",
   "Conditions de vente enregistrées.":
     "Verkoopvoorwaarden opgeslagen.",
+  "Signalé":
+    "Gemeld",
+  "Pris en charge":
+    "In behandeling",
+  "Réglé":
+    "Opgelost",
+  "Demandée":
+    "Aangevraagd",
+  "Prête au magasin":
+    "Klaar in de winkel",
+  "Rendue":
+    "Teruggebracht",
+  "Annulée":
+    "Geannuleerd",
 };
