@@ -4079,4 +4079,9 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  // Lot B : page client et adresse
+  "Commencez à taper l’adresse":
+    "Start typing the address",
+  "Recherche indisponible, saisissez l’adresse à la main.":
+    "Search unavailable, please type the address yourself.",
 };

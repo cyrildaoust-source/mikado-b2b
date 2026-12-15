@@ -4079,4 +4079,9 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
+  // Lot B : page client et adresse
+  "Commencez à taper l’adresse":
+    "Begin het adres te typen",
+  "Recherche indisponible, saisissez l’adresse à la main.":
+    "Zoeken niet beschikbaar, typ het adres zelf in.",
 };
