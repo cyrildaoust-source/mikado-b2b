@@ -13,7 +13,6 @@ export function projectLabel(q: { number: string | null; title: string } | null)
   return [q.number, q.title].filter(Boolean).join(" · ");
 }
 
-/** Cartes des carnets : l'aperçu de la première page, le titre, le projet. */
 export function CarnetGrid({
   notebooks,
   now,
@@ -23,7 +22,6 @@ export function CarnetGrid({
   notebooks: NotebookCard[];
   now: string;
   showProject?: boolean;
-  /** Compte connecté : l'auteur s'affiche quand c'est quelqu'un d'autre. */
   me: number | null;
 }) {
   const at = new Date(now);
@@ -43,16 +41,8 @@ export function CarnetGrid({
 const sentTitle = z.object({ title: z.string().catch("") }).catch({ title: "" });
 
 const DOUBLE_MS = 280;
-/** Appui long sur le nom, au doigt ou au stylet. */
 const LONG_MS = 500;
 
-/**
- * Une carte. Renommer comme dans le Finder (Cyril, 13/12/2026) : double-clic
- * sur le nom, Entrée enregistre, Échap annule, un clic ailleurs enregistre.
- * Au doigt : double tape ou appui long sur le nom. Au clavier : F2 sur la carte.
- * Un clic sur l'aperçu ouvre le carnet tout de suite ; un clic sur le nom
- * l'ouvre après un court délai, le temps de voir venir un second clic.
- */
 function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; showProject: boolean; me: number | null }) {
   const { t } = useT();
   const href = `/app/carnets/${n.id}`;
@@ -105,12 +95,10 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
         { intent: "rename", title: value },
         { method: "post", action: `${href}/api`, encType: "application/json" },
       );
-    // Le focus revient sur la carte, comme dans le Finder.
     requestAnimationFrame(() => link.current?.focus());
   };
 
   const onTitleClick = (e: MouseEvent) => {
-    // Cmd-clic, Ctrl-clic, Maj-clic : comportement normal du lien.
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();

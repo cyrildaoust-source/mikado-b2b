@@ -18,11 +18,6 @@ import { deliver, enqueueMail, registerMail } from "./outbox.server";
 import { renderMail } from "./mail-layout.server";
 import { withFullName } from "../domain/person";
 
-// Retour du client sans acceptation (Cyril, 02/12/2026) : il compose sa
-// proposition, écrit ses questions, et l'architecte prépare une nouvelle
-// version. Rien n'est accepté ni facturé.
-
-/** Au-delà, le lien n'enregistre plus de retour : l'architecte est déjà prévenu. */
 export const FEEDBACK_LIMIT = 20;
 
 export const feedbackSchema = z.object({
@@ -31,7 +26,6 @@ export const feedbackSchema = z.object({
     .trim()
     .min(1, "Indiquez votre prénom et votre nom.")
     .max(120),
-  // Facultatif (Cyril, 05/12/2026) : des choix modifiés suffisent.
   message: z.string().trim().max(2000).default(""),
   choices: z
     .string()
@@ -71,7 +65,6 @@ export async function sendFeedback(
     );
   const chosen = applyChoices(share.state, input.choices);
   const f = fiscalTotals(chosen);
-  // Constat 90 : l'avis à l'architecte naît avec le retour, puis part ou est repris.
   const fb = await db.$transaction(async (tx) => {
     const created = await tx.quoteFeedback.create({
       data: {
@@ -119,10 +112,8 @@ registerMail("feedback-architect", async (id) => {
       )
     : [];
   const q = fb.quote;
-  // Constat 87 : jamais un compte retiré, relu au moment de l'envoi.
   const recipient = await quoteRecipient(q.id);
   const to = recipient.email;
-  // Dans la langue de l'architecte (13/12/2026).
   const t = translator(recipient.lang);
   // Un message sans changement est une question, pas une révision (audit du 15/12/2026).
   const question = !changes.length;
@@ -179,7 +170,6 @@ registerMail("feedback-architect", async (id) => {
   };
 });
 
-/** Dernier retour envoyé depuis ce lien, pour la page client. */
 export async function feedbackForShare(shareId: number) {
   const fb = await db.quoteFeedback.findFirst({
     where: { shareId },
@@ -189,7 +179,6 @@ export async function feedbackForShare(shareId: number) {
   return fb ? { name: fb.name, at: fb.createdAt.toISOString() } : null;
 }
 
-/** Retours du client, du plus récent au plus ancien, pour l'écran du devis. */
 export async function quoteFeedbacks(quoteId: number) {
   const list = await db.quoteFeedback.findMany({
     where: { quoteId },
@@ -227,9 +216,7 @@ export async function quoteFeedbacks(quoteId: number) {
       createdAt: f.createdAt.toISOString(),
       revision: rev?.publishedNumber ?? null,
       changes,
-      /** Le client avait des choix : sans changement, il garde la composition. */
       choosable,
-      /** Sur la dernière révision envoyée : pas encore de nouvelle version. */
       current: rev?.id === latest?.id,
       /** Choix du client, repris dans le brouillon depuis l'écran du devis. */
       choices: readChoices(f.choices),

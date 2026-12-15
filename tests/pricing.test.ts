@@ -756,7 +756,6 @@ test("fiche client : prénom, nom, société facultative", () => {
   const firm = withClientNames({ ...s, firstName: "Anne", lastName: "Dupont", company: "Studio A" });
   assert.equal(firm.client, "Studio A");
   assert.equal(firm.billing.company, "Studio A");
-  // Devis plus ancien : noms retrouvés depuis client et contact.
   assert.deepEqual(clientNames({ ...s, client: "Studio A", contact: "Anne Dupont" }), {
     firstName: "Anne",
     lastName: "Dupont",
@@ -774,7 +773,6 @@ test("version client : sans les remises de l'architecte, au choix", () => {
   assert.ok(costBreakdown(shown).products > costBreakdown(s).products);
   const fee = (x: typeof s) => x.extras.find((e) => e.deliveryFee)!.price;
   assert.equal(fee(shown), Math.round(costBreakdown(shown).products * 0.05));
-  // Le devis lui-même garde les remises.
   assert.equal(s.groups[0].items[0].discount, 20);
 });
 

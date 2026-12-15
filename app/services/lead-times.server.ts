@@ -28,7 +28,6 @@ export async function sourcedBrands(): Promise<ReadonlySet<string>> {
   return (await brandData()).sourcedLeadTimes;
 }
 
-/** Carte du catalogue sans délai publié : le délai habituel de sa marque, en estimation. */
 export function withUsualLead<T extends { vendor: string; leadTime: string | null }>(
   items: T[],
   usual: Record<string, string>,
@@ -40,11 +39,6 @@ export function withUsualLead<T extends { vendor: string; leadTime: string | nul
   );
 }
 
-/**
- * Livraison estimée pour la page client (lien secret, sans compte) : lecture
- * Shopify en direct dans l'outil autonome, délais fictifs en démonstration.
- * Rien en cas d'erreur : la proposition s'ouvre.
- */
 export async function shareDelivery(stateJson: string) {
   try {
     const { isDemo } = await import("./context.server");

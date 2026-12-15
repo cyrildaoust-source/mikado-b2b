@@ -33,16 +33,13 @@ export function PaymentTerms({
   hint,
   delivery = null,
 }: {
-  /** Livraison estimée, recalculée sur les produits retenus. */
   delivery?: DeliveryEstimate | null;
   state: QuoteState;
   onChange: (s: QuoteState) => void;
-  /** Pour un architecte : ces modalités valent entre lui et son client. */
   hint?: string;
 }) {
   const { t, tx } = useT();
   const fee = s.extras.find((e) => e.deliveryFee && e.selected);
-  // Un ancien devis à un autre taux (4 %) ne coche aucune formule tant qu'on n'en choisit pas une.
   const deliveryChoice = fee ? String(fee.chargePercent) : "none";
   const value =
     s.payment === "deposit" && [30, 40, 50].includes(s.depositPercent || 0)
@@ -198,7 +195,6 @@ export function PaymentTerms({
         />
         <small className="muted">{t(DELIVERY_WISH_NOTE)}</small>
       </label>
-      {/* Un mois, fixe : les prix peuvent changer (Cyril, 05/12/2026). */}
       <div className="validity-fixed">
         <span className="field-label">{t("Valable jusqu’au")}</span>
         <span className="validity-date">{longDay(s.validity)}</span>
@@ -216,11 +212,6 @@ const KNOWS = [
   { value: "no", label: "Non" },
 ] as const;
 
-/**
- * Constat 37 : accès au lieu de livraison. L'étage, l'ascenseur, le
- * monte-meubles et le stationnement changent la faisabilité ; Mikado Deco les
- * lit avant de fixer une date.
- */
 function AccessFields({
   state: s,
   onChange,

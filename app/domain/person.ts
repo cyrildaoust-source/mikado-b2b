@@ -1,8 +1,3 @@
-/**
- * Prénom et nom toujours en deux champs dans les formulaires (Cyril,
- * 03/12/2026). Le nom complet reste enregistré d'un tenant : « Prénom Nom ».
- * Si l'un des deux manque, le nom est vide et la validation le refuse.
- */
 export function withFullName<T extends Record<string, unknown>>(
   raw: T,
 ): T & { name: string } {
@@ -14,7 +9,6 @@ export function withFullName<T extends Record<string, unknown>>(
   return { ...raw, name: first && last ? `${first} ${last}` : "" };
 }
 
-/** « Marie Dupont » → { first: "Marie", last: "Dupont" }, pour préremplir. */
 export function splitName(full: string | null | undefined) {
   const parts = (full ?? "").trim().split(/\s+/).filter(Boolean);
   if (parts.length < 2) return { first: parts[0] ?? "", last: "" };

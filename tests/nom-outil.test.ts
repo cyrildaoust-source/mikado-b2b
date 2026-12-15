@@ -1,8 +1,3 @@
-// Cyril, 07/12/2026 : dans l'application, l'outil et le fournisseur des
-// architectes s'appellent « Mikado Pro ». « Mikado Deco » ne reste que pour la
-// société (factures, conditions générales, adresse, vendeur des documents), la
-// boutique (« arrivé chez Mikado Deco ») et le bureau de Cyril et Stéphania
-// (« équipe Mikado Deco »). Toute autre mention fait échouer ce test.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -26,8 +21,6 @@ const SOCIETE = new Set([
   "app/services/project-export.server.ts",
   "app/components/LegacyQuoteDocument.tsx",
   "app/components/QuoteDocument.tsx",
-  // Traductions (13/12/2026) : chaque entrée reprend un texte français déjà
-  // contrôlé ici dans son fichier d'origine.
   "app/i18n/nl.ts",
   "app/i18n/en.ts",
 ]);
@@ -47,7 +40,6 @@ test("« Mikado Deco » ne désigne que la société, la boutique ou le bureau",
   for (const f of files("app")) {
     if (SOCIETE.has(f)) continue;
     const text = readFileSync(f, "utf8");
-    // Le nom coupé par un retour à la ligne échappait au contrôle par ligne.
     for (const m of text.matchAll(/^(?!\s*(\/\/|\*|\/\*)).*Mikado\s*\n\s*Deco\b.*$/gm))
       found.push(`${f}: nom coupé sur deux lignes : ${m[0].replace(/\s+/g, " ").trim()}`);
     text

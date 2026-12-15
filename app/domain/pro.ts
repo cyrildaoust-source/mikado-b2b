@@ -8,44 +8,24 @@ import { isOneOf } from "./one-of";
  * ni le PDF.
  */
 export type ProPricing = {
-  /** Remise de la classe en pour cent ; null quand l'architecte n'a pas de classe. */
   discount: number | null;
   className: string | null;
-  /** L'architecte a choisi d'afficher ses prix pro (vue « pro »). */
   show: boolean;
-  /** Constat 14 : seuil privé d'alerte de marge du bureau, en %. */
   marginAlert?: number | null;
 };
 
-/**
- * Prix affiché dans le portail, choisi dans la barre du haut (Cyril,
- * 26/11/2026) : prix public HTVA, prix pro HTVA, ou prix public TVAC. Un
- * réglage de l'appareil : le devis et le PDF ne changent pas.
- */
 export type PriceView = "htva" | "pro" | "tvac";
 export const PRICE_VIEWS: PriceView[] = ["htva", "pro", "tvac"];
 export const PRICE_VIEW_COOKIE = "prix_affiche";
-/** Ancien interrupteur « Mes prix pro », relu pour ne pas perdre le choix. */
 export const PRO_COOKIE = "prix_pro";
-/** TVA du prix public affiché TVAC : le taux belge des meubles et luminaires. */
 export const DISPLAY_VAT = 21;
 
-/**
- * Constat 13 : mode présentation, devant un client. Il reste actif jusqu'à
- * une sortie explicite ; pendant ce temps, ni prix d'achat, ni classe, ni
- * remise, ni autres clients ne s'affichent.
- */
 export const PRESENTATION_COOKIE = "presentation";
 export function readPresentation(cookieHeader: string | null) {
   return (cookieHeader || "")
     .split(/;\s*/)
     .includes(`${PRESENTATION_COOKIE}=1`);
 }
-/**
- * Pages fermées en mode présentation : elles listent d'autres clients, des
- * montants au prix pro ou le statut du compte. Le catalogue, les marques, les
- * matières, la sélection et le devis ouvert restent accessibles.
- */
 export function presentationBlocks(pathname: string) {
   const path = pathname.replace(/\/+$/, "");
   return (
@@ -70,13 +50,6 @@ export function withTax(cents: number, rate = DISPLAY_VAT) {
   return Math.round((cents * (100 + rate)) / 100);
 }
 
-/**
- * Prix TVAC d'origine retrouvé depuis le prix HTVA du catalogue. Shopify
- * donne des prix TVAC (55,00 €) ; le catalogue les divise par 1,21 et arrondit
- * (45,45 €). Remultiplier donnait 54,99 € : un prix qui n'est pas celui de la
- * boutique. Parmi les montants TVAC qui redonnent ce même HTVA, on garde un
- * euro rond, sinon une dizaine de centimes, sinon le plus proche du calcul.
- */
 export function displayGross(net: number, rate = DISPLAY_VAT) {
   const factor = 1 + rate / 100;
   const exact = (net * (100 + rate)) / 100;
@@ -121,7 +94,6 @@ export function proPrice(cents: number, discount: number) {
   return Math.round((cents * (100 - discount)) / 100);
 }
 
-/** Prix pro à afficher, ou null (option coupée, pas de remise connue). */
 export function shownProPrice(
   pro: ProPricing | null | undefined,
   cents: number,
@@ -130,7 +102,6 @@ export function shownProPrice(
   return proPrice(cents, pro.discount);
 }
 
-/** Prix public HTVA d'une ligne du catalogue, même si l'architecte a changé son prix. */
 export function publicUnitPrice(l: {
   price: number;
   sourcePrice: number | null;
@@ -148,21 +119,13 @@ type MerchLine = Parameters<typeof publicUnitPrice>[0] & {
   qty: number;
   discount?: number;
   chargePercent?: number | null;
-  /** Lot : ses produits, comptés chacun à son prix du catalogue. */
   parts?: MerchLine[];
 };
 
-/**
- * Marchandise du devis au prix public HTVA : produits retenus et options
- * cochées, comme la base de la livraison. Sans livraison ni prestations, qui
- * ne prennent pas la remise pro.
- */
 export function publicMerchandise(s: {
   groups: { id: string; selected: string; items: MerchLine[] }[];
   extras: (MerchLine & { selected: boolean; parent?: string | null })[];
 }) {
-  // Lignes saisies à la main exclues : Mikado Deco ne les fournit pas
-  // (Cyril, 27/11/2026).
   const unit = (l: MerchLine) =>
     isCataloguePrice(l) ? publicUnitPrice(l) * l.qty : 0;
   return (
@@ -181,7 +144,6 @@ export function publicMerchandise(s: {
   );
 }
 
-/** Ligne dont le prix vient du catalogue (prix Shopify connu et lisible). */
 export function isCataloguePrice(l: Parameters<typeof publicUnitPrice>[0]) {
   return (
     l.sourcePrice !== null && (!l.sourceIncludesTax || l.sourceVatRate !== null)
@@ -194,13 +156,6 @@ type PricedLine = Parameters<typeof publicUnitPrice>[0] & {
   priceConfirmed: boolean;
 };
 
-/**
- * Compte architecte : il ne choisit pas les prix du catalogue (Cyril,
- * 26/11/2026). Les produits gardent le prix public de Shopify. La remise par
- * ligne reste : c'est la remise que l'architecte fait à son client, à lui de
- * voir, distincte de la remise de palier de Mikado Deco. Appliqué par le
- * serveur à chaque enregistrement.
- */
 export function lockPrices<
   S extends { groups: { items: L[] }[]; extras: L[] },
   L extends PricedLine,
@@ -228,13 +183,6 @@ export function lockPrices<
   };
 }
 
-/**
- * Montant que Mikado Deco facture à l'architecte, avec la même règle d'arrondi
- * que l'écran : le prix pro est arrondi ligne par ligne, puis additionné (deux
- * lignes à 11,11 € avec 12 % : 9,78 + 9,78 = 19,56 €). La livraison (3 % ou
- * 5 %) se calcule sur cette marchandise remisée ; les prestations n'y entrent
- * pas. TVA par taux, arrondie une fois par taux, comme le devis.
- */
 export function proBilling(
   s: {
     groups: { id: string; selected: string; items: MerchLine[] }[];
@@ -249,8 +197,6 @@ export function proBilling(
   discount: number,
 ) {
   type Taxed = MerchLine & { taxable?: boolean; vatRate?: number | null };
-  // Produits du catalogue seulement : une ligne saisie à la main n'est pas
-  // fournie par Mikado Deco et ne lui est pas facturée (Cyril, 27/11/2026).
   const lines: Taxed[] = [
     ...s.groups.flatMap((g) => {
       const l = g.items.find((i) => i.id === g.selected);

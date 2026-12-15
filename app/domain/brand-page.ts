@@ -40,8 +40,6 @@ export const DEFAULT_MEDIABOXES: ReadonlyMap<string, string> = new Map(
   }),
 );
 
-/** Marques dont l'importateur pose les fichiers 3D fiche par fiche (custom.models_3d),
- * relevé hebdomadaire D-20261127-03 de mikado-importer. */
 export const PRODUCT_FILE_BRANDS = new Set([
   "&Tradition",
   "Artek",
@@ -58,7 +56,6 @@ export const ACCESS_LABEL: Record<ModelAccess, string> = {
   dealer_login: "Réservé aux revendeurs",
 };
 
-/** Ce que la base garde d'une marque. null : valeur par défaut. */
 export type BrandRow = {
   vendor: string;
   visible: boolean;
@@ -78,7 +75,6 @@ export type BrandPage = {
   mediabox: string;
   leadTime: string;
   library: BrandLibrary | null;
-  /** Des fiches de la marque portent leurs propres fichiers 3D. */
   productFiles: boolean;
   note: string;
 };
@@ -88,7 +84,6 @@ const clean = (v: Json | undefined, max: number) => {
   return text !== null ? text.replace(/\s+/g, " ").trim().slice(0, max) : "";
 };
 
-/** Lit la liste des catalogues ; une entrée sans lien https est ignorée. */
 export function parseCatalogues(raw: string | null | undefined): Catalogue[] {
   if (!raw) return [];
   const out: Catalogue[] = [];
@@ -103,7 +98,6 @@ export function parseCatalogues(raw: string | null | undefined): Catalogue[] {
 
 const ACCESS: readonly ModelAccess[] = ["public", "free_account", "dealer_login"];
 
-/** Bibliothèque 3D d'une marque : celle de Cyril, sinon celle relevée. */
 export function brandLibrary(row: BrandRow | undefined, vendor: string): BrandLibrary | null {
   const fallback = BRAND_LIBRARIES.get(vendor) || null;
   if (!row || row.library3d == null) return fallback;
@@ -146,14 +140,12 @@ export function brandPage(vendor: string, row?: BrandRow, usualLead = ""): Brand
   };
 }
 
-/** Une marque a-t-elle quelque chose à montrer au-delà de son nom ? */
 export function hasResources(b: BrandPage) {
   return Boolean(
     b.catalogues.length || b.mediabox || b.leadTime || b.library || b.productFiles || b.note,
   );
 }
 
-/** Champs envoyés par le formulaire de Cyril. Erreur lisible ou valeurs à enregistrer. */
 export function readBrandForm(
   vendor: string,
   get: (name: string) => string,
@@ -203,7 +195,6 @@ export function readBrandForm(
   };
 }
 
-/** Bibliothèque relevée d'une marque, sous la forme du formulaire. */
 export function BRAND_LIBRARY_DEFAULTS(vendor: string) {
   const lib = BRAND_LIBRARIES.get(vendor);
   return {

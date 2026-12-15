@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { isTechnicalError, publicMessage, TECHNICAL_MESSAGE } from "../app/services/errors.server";
 import { stockCsv } from "../app/domain/sample-stock";
 
-// Audit sécurité du 12/12/2026.
-
 test("erreur montrée : un refus rédigé passe, une panne technique non", () => {
   assert.equal(publicMessage(Error("Ce lien a expiré."), "t"), "Ce lien a expiré.");
   const prisma = Object.assign(Error("Invalid `prisma.quoteDecision.create()` invocation in /var/task/x.js"), {

@@ -11,11 +11,6 @@ import { sized } from "../../domain/moodboard";
 import { plural, type Lang } from "../../i18n/core";
 import { tools } from "../../i18n/react";
 
-/**
- * Fiche de commande fournisseur (A4 portrait) : les articles retenus, lots
- * dépliés, avec références, finitions, quantités et dimensions. Aucun prix,
- * aucune coordonnée du client final hors adresse de livraison.
- */
 export function SupplierDocument({
   state: s,
   options: o,
@@ -31,7 +26,6 @@ export function SupplierDocument({
   versionLabel: string;
   issuedAt?: string | Date | null;
   seller?: Seller | null;
-  /** Langue du bureau qui commande : la fiche part chez son fournisseur, pas chez le client. */
   lang?: Lang;
 }) {
   const { t, shortDate } = tools(lang);
@@ -121,7 +115,6 @@ export function SupplierDocument({
                 pos += 1;
                 const src = documentImage(r.image);
                 const description = o.descriptions ? plainText(r.detail, 220) : "";
-                // Dimensions déjà lues dans la désignation : pas deux fois.
                 const dims = r.dimensions && !`${r.produit} ${r.finition}`.replace(/x/g, "×").includes(r.dimensions.replace(/x/g, "×")) ? r.dimensions : "";
                 return (
                   <tr key={i}>

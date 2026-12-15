@@ -26,12 +26,6 @@ type Info = {
   adminUrl: string;
 };
 
-/**
- * Fiche résumée d'un produit du devis (Cyril, 05/12/2026) : un clic sur le
- * produit ouvre sa photo, sa marque, sa finition, son prix et ses
- * caractéristiques, avec un lien vers la fiche complète. Remplace
- * « Détails du produit », qui ne montrait que la description.
- */
 export function ProductInfo({
   line,
   admin,
@@ -40,17 +34,11 @@ export function ProductInfo({
   action,
   lead,
 }: {
-  /** Délai habituel de la marque : montré ici, pas dans la liste du volet. */
   lead?: string | null;
-  /** Une ligne du devis, ou une carte du catalogue réduite à ces champs. */
   line: Pick<Line, "variantId" | "sku" | "image" | "name" | "detail"> & Partial<Line>;
-  /** Compte Mikado Deco : lien vers Shopify, il n'a pas le catalogue pro. */
   admin: boolean;
   onClose: () => void;
-  /** Prix déjà mis en forme (carte du catalogue) ; sinon celui de la ligne. */
   price?: ReactNode;
-  /** Action principale de la fenêtre (« Ajouter au devis ») : le lien vers
-   *  la fiche complète passe alors en lien discret. */
   action?: ReactNode;
 }) {
   const { t } = useT();

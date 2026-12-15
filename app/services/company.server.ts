@@ -1,9 +1,3 @@
-/**
- * Identité de l'éditeur de l'outil pro (audit, constat 02). Dénomination et
- * numéro d'entreprise repris des CGV de la boutique ; chaque valeur se
- * remplace par la variable d'environnement correspondante. À vérifier par
- * Mikado Deco avant la mise en ligne.
- */
 export function companyIdentity() {
   return {
     tradeName: "Mikado Deco",

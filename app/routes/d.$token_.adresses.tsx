@@ -6,12 +6,6 @@ import { underLimit } from "../services/throttle.server";
 
 const NO_STORE = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
 
-/**
- * Recherche d'adresse (Google Places) pour le client qui accepte en ligne
- * (test complet du 14/12/2026) : mêmes suggestions que dans l'outil, servies
- * seulement derrière un lien de proposition encore ouvert, et plafonnées par
- * lien pour qu'un lien partagé ne serve pas de recherche gratuite.
- */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const share = await resolveShare(String(params.token), false);
   if (share.status !== "open" || share.quoteStatus !== "draft")

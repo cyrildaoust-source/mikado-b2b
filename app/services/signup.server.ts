@@ -8,13 +8,9 @@ import { PracticeError, readProfession } from "../domain/practice";
 import { PHONE_MESSAGE } from "../domain/form-messages";
 import { publicError } from "./errors.server";
 
-// Inscription publique, directe (/inscription) ou par le lien d'un parrain
-// (/parrainage/:code) : même formulaire, même contrôle de la TVA.
-
 export function signupGuard() {
 }
 
-/** Remises de la grille en vigueur : celle de départ et la plus haute. */
 export async function signupDiscount() {
   const classes = await listClasses();
   if (!classes.length) return null;
@@ -23,11 +19,6 @@ export async function signupDiscount() {
   return { from: start.length ? Math.max(...start) : null, max: Math.max(...rates) };
 }
 
-/**
- * Constat 64 : la même réponse, quelle que soit l'issue (accès ouvert, e-mail
- * non parti, vérification par Mikado Deco, adresse déjà connue). La suite
- * arrive par e-mail à l'adresse indiquée.
- */
 export type SignupResult =
   | { done: "received" }
   | { error: string; field?: string; values?: Record<string, string> };
@@ -55,9 +46,7 @@ export async function handleSignup(
 ): Promise<SignupResult> {
   assertSameOrigin(request);
   const form = Object.fromEntries(await request.formData());
-  // Champ piège : invisible pour une personne, rempli par un robot.
   if (form.website) return { done: "received" };
-  // Profession et téléphone exigés à l'inscription (Cyril, 13/12/2026).
   const values = kept(form);
   try {
     readProfession(form.profession, form.professionOther);

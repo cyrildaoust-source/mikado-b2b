@@ -6,7 +6,6 @@ import { assertQuoteAccess } from "../services/quotes.server";
 import { exportProject } from "../services/project-export.server";
 import { audit } from "../services/audit-log.server";
 
-/** Export complet du projet en ZIP (constat 04), pour qui a accès au devis. */
 export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
   // Constat 13 : route de ressource, le garde de routes/app ne la couvre pas.

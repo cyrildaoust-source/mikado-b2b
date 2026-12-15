@@ -60,7 +60,6 @@ export async function applyMailEvent(event: MailEvent) {
   if (event.type === "email.bounced" || event.type === "email.complained") {
     const a = await db.mailOutbox.updateMany({ where: { providerId, bouncedAt: null }, data: { bouncedAt: at } });
     const b = await db.decisionReminder.updateMany({ where: { providerId, bouncedAt: null }, data: { bouncedAt: at } });
-    // Rejet : Mikado Deco est prévenu une fois, sans donnée client.
     if (a.count) {
       const row = await db.mailOutbox.findFirst({ where: { providerId }, select: { id: true, key: true } });
       if (row) await alertOnce(row.id, row.key, "rejeté par la boîte du destinataire");

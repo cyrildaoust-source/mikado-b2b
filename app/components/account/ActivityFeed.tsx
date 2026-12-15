@@ -5,15 +5,10 @@ import type { loadFeed } from "../../services/account.server";
 import { useT } from "../../i18n/react";
 import { VoirPlus } from "../VoirPlus";
 
-// Journal des devis du compte : envois, ouvertures, accords, commandes. Il
-// quitte « Mon compte » pour l'accueil (Cyril, 09/12/2026) : « Mon compte »
-// ne garde que les réglages du compte et du bureau.
-
 export type Feed = Awaited<ReturnType<typeof loadFeed>>;
 
 const TZ = "Europe/Brussels";
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
-// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
 const dayLong = {
   format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
   timeZone: TZ,
@@ -22,7 +17,6 @@ const dayLong = {
   month: "long",
 }).format(d),
 };
-// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
 const hour = {
   format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
   timeZone: TZ,
@@ -69,7 +63,6 @@ const query = (actor: FeedActor | null) => {
   return s ? `?${s}` : "?";
 };
 
-/** « Ce qui se passe » : le journal filtré par acteur, jour par jour, paginé. */
 export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
   const { t, tx } = useT();
   const days = byDay(feed.events);
@@ -82,7 +75,6 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
       <div className="dash-section-head">
         <h2 id="feed-title">{t("Ce qui se passe")}</h2>
       </div>
-      {/* Constat 60 : période et volume nommés, journal paginé. */}
       <nav className="feed-filter" aria-label={t("Filtrer le journal")}>
         {([null, "client", "vous", "mikado"] as const).map((a) => (
           <Link

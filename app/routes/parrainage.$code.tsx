@@ -17,9 +17,6 @@ import { SignupPage } from "../components/signup/SignupPage";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
 
-// Lien de parrainage : le même formulaire que /inscription, avec l'architecte
-// qui invite en tête ; le compte ouvert lui est relié.
-
 export const meta = ({
   data: d,
 }: {
@@ -74,7 +71,6 @@ export default function ReferralLanding() {
         </div>
       </main>
     );
-  // « Atelier Lune » invite : pas de prénom à extraire d'un nom de cabinet.
   const ownFirm = !!data.firm && data.firm === data.name;
   return (
     <SignupPage

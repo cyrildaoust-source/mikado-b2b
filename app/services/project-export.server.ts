@@ -24,7 +24,6 @@ export async function exportProject(shop: string, quoteId: number) {
     },
   });
   const number = q.number || reference(q.id, q.createdAt);
-  // JSZip chargé à la demande : hors du démarrage du serveur (14/12/2026).
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   const root = zip.folder(number)!;

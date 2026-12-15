@@ -14,20 +14,11 @@ import "./feedback.server";
 import "./orders.server";
 import "./delivery-issues.server";
 
-/**
- * Passage quotidien : rappels des acceptations sans contresignature après 48 h,
- * reprise des reçus clients en échec (constat 35), purge du suivi d'usage de
- * plus de 12 mois, contrôle du moteur PDF et relecture des listes
- * d'échantillons. Chaque tâche tourne seule et date
- * son succès (constat 83).
- */
 export async function runDailyJobs() {
   const reminders = await runJob("reminders", remindOverdue);
   const receipts = await runJob("receipts", () => retryOutbox());
   const purge = await runJob("purge", async () => (await purgeActivity()) + (await purgeSecurityTraces()));
   const pdf = await runJob("pdf", () => pdfSelfCheck());
-  // Listes d'échantillons relues chaque nuit : le matin, la page s'ouvre d'un coup.
-  // Hors des tâches suivies : un échec ici ne mérite pas d'alerte, la page relit seule.
   const samples = await warmSamples(standaloneAdmin(), true).catch(() => null);
   // Audit S2 : statut du programme publié sur l'entreprise Shopify quand il change.
   const statuses = await (async () => publishAllStatuses(standaloneShop(), standaloneAdmin()))().catch(() => null);

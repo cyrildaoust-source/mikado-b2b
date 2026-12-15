@@ -15,12 +15,6 @@ import { publicMessage } from "./errors.server";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
-/**
- * « Envoyer à mon client » (audit architecte du 12/12/2026) : le lien qui vient
- * d'être créé part par e-mail au client du devis, au nom du bureau, avec un
- * mot de l'architecte. Le jeton n'est connu qu'à la création du lien : l'écran
- * le renvoie, le serveur vérifie qu'il est bien le lien actif de ce devis.
- */
 export async function sendShareToClient(
   shop: string,
   quoteId: number,

@@ -37,7 +37,6 @@ export function OfficeTeamCard({
   busy,
 }: {
   team: OfficeTeam;
-  /** Compte Mikado Studio : l'équipe partage déjà tous ses devis. */
   house?: boolean;
   /** Nom du bureau, pour dire ce que reçoit la personne invitée. */
   firm: string;

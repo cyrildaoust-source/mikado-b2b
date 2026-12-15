@@ -30,14 +30,10 @@ export const DELIVERY_LABELS: Record<SampleDelivery, string> = {
   envoi: "À m'envoyer",
 };
 
-/** Finitions au plus par demande : la taille de la sélection. */
 export const SAMPLE_ITEMS_MAX = 30;
-/** Demandes au plus par compte et par jour. */
 export const SAMPLE_REQUESTS_PER_DAY = 10;
-/** Jours après la remise au-delà desquels un échantillon est « à rendre ». */
 export const SAMPLE_RETURN_DAYS = 30;
 
-/** Ce que Mikado Deco peut faire d'une demande dans chaque état. */
 const NEXT: Record<SampleStatus, SampleStatus[]> = {
   requested: ["ready", "sent", "cancelled"],
   ready: ["returned", "sent", "cancelled"],
@@ -58,10 +54,8 @@ export function isStatus(s: FormValue): s is SampleStatus {
   return isOneOf(SAMPLE_STATUSES, s);
 }
 
-/** L'architecte peut retirer sa demande tant qu'elle n'est pas préparée. */
 export const canCancelOwn = (status: string) => status === "requested";
 
-/** Libellé d'action pour Mikado Deco. */
 export const ACTION_LABELS: Record<SampleStatus, string> = {
   requested: "",
   ready: "Prête au magasin",
@@ -141,7 +135,6 @@ export function parseDelivery(raw: FormValue | string): SampleDelivery {
   return raw === "envoi" ? "envoi" : "magasin";
 }
 
-/** Échantillons remis depuis plus de 30 jours et pas encore rendus. */
 export function isOverdue(
   r: { status: string; readyAt: Date | string | null; sentAt: Date | string | null },
   now = new Date(),
@@ -153,5 +146,4 @@ export function isOverdue(
   return days > SAMPLE_RETURN_DAYS;
 }
 
-/** Numéro lisible d'une demande : « ECH-0042 ». */
 export const sampleNumber = (id: number) => `ECH-${String(id).padStart(4, "0")}`;

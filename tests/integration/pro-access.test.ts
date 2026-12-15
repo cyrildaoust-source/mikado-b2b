@@ -39,7 +39,6 @@ test("chaque architecte ne voit que ses devis ; Mikado Deco voit tout", async ()
     (await openQuotes(shop, a.id)).map((q) => q.id),
     [qa.id],
   );
-  // Ajouter au devis d'une autre architecte est refusé.
   const product = demoProducts[0];
   await assert.rejects(() =>
     addToQuote({
@@ -68,11 +67,9 @@ test("chaque architecte ne voit que ses devis ; Mikado Deco voit tout", async ()
   assert.equal(state.groups[0].items[0].qty, 3);
   assert.equal(state.groups[0].items[0].price, product.productVariants[1].price);
   assert.equal(state.groups[0].items[0].id, lineId);
-  // « Annuler » retire la ligne ajoutée ; un autre architecte ne peut pas le faire.
   await assert.rejects(() => undoAdd({ shop, owner: a.id + 999, quoteId: id, lineId }));
   await undoAdd({ shop, owner: a.id, quoteId: id, lineId });
   assert.equal(JSON.parse((await getQuote(shop, id)).state).groups.length, 0);
-  // Un nouveau devis créé depuis le catalogue appartient à l'architecte.
   const { id: fresh } = await addToQuote({
     shop,
     admin: null,
@@ -84,7 +81,6 @@ test("chaque architecte ne voit que ses devis ; Mikado Deco voit tout", async ()
     quoteId: "new",
   });
   assert.equal((await getQuote(shop, fresh)).ownerId, a.id);
-  // Une finition d'un autre produit est refusée.
   await assert.rejects(() =>
     addToQuote({
       shop,
@@ -109,7 +105,6 @@ test("une invitation sert une seule fois et fixe le mot de passe", async () => {
   await assert.rejects(() => acceptInvite(token, "mot-de-passe-solide"));
   const stored = await db.user.findUnique({ where: { id: u.id } });
   assert.equal(await verifyPassword("mot-de-passe-solide", stored!.passwordHash), true);
-  // Un accès retiré rend ses liens inutilisables.
   const again = await createInvite(u.id);
   await db.user.update({ where: { id: u.id }, data: { active: false } });
   assert.equal(await findInvite(again), null);

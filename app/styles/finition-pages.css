@@ -1,9 +1,3 @@
-/* Finition pages : passe de finition du 26/11 sur cette zone, chargée après outil.css.
- * Barre du haut, liste des devis, Marques, Accès, connexion, invitation, erreurs. */
-
-/* ------------------------------------------------------------------ */
-/* Barre du haut                                                       */
-/* ------------------------------------------------------------------ */
 .pro-nav-scrim {
   display: none;
 }
@@ -36,16 +30,12 @@
   }
 }
 @media (max-width: 1180px) {
-  /* Le bouton garde sa largeur entre « Menu » et « Fermer » */
   .pro-nav-toggle {
     justify-content: center;
     min-width: var(--taille-76);
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Listes : barre de recherche, pagination, états vides               */
-/* ------------------------------------------------------------------ */
 .list-toolbar {
   align-items: center;
 }
@@ -83,9 +73,6 @@
   margin: 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* Accès                                                               */
-/* ------------------------------------------------------------------ */
 .user-table .user-name {
   display: block;
   font-weight: var(--graisse-500);
@@ -122,7 +109,6 @@
 .user-table s-badge {
   white-space: nowrap;
 }
-/* Actions de ligne : boutons cadrés, de même taille côte à côte */
 .user-table .row-actions form {
   gap: var(--espace-8);
   flex-wrap: nowrap;
@@ -137,11 +123,6 @@
 .user-table .row-actions button[value="toggle"] {
   color: var(--ink-2);
 }
-/* Formulaire « Ajouter une personne » (Cyril, 14/12/2026) : deux colonnes
-   égales, prénom et nom sur la première ligne, e-mail et type d'accès sur la
-   seconde. Les champs s'alignent par le haut : le libellé du champ e-mail
-   tient sur une ligne et son aide, sous le champ, ne décale plus les voisins.
-   Le sélecteur prend la largeur de sa colonne, pas le reste de la ligne. */
 .list-card > .user-form {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
@@ -170,7 +151,6 @@
   color: var(--ink-3);
   font-size: var(--t-small);
 }
-/* Lien d'invitation : message et champ bien séparés */
 .success:has(.invite-link) {
   display: block;
 }
@@ -191,7 +171,6 @@
   flex: none;
 }
 
-/* Tablette : la table d'Accès passe en cartes dès qu'elle est à l'étroit */
 @media (max-width: 900px) {
   .user-table thead {
     display: none;
@@ -276,9 +255,6 @@
 /* ------------------------------------------------------------------ */
 /* Marques                                                             */
 
-/* ------------------------------------------------------------------ */
-/* Connexion et invitation                                             */
-/* ------------------------------------------------------------------ */
 .auth-brand {
   font-weight: var(--graisse-500);
 }
@@ -316,9 +292,6 @@
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Pages d'erreur                                                      */
-/* ------------------------------------------------------------------ */
 .error-page {
   display: grid;
   justify-items: center;
@@ -373,7 +346,6 @@
   }
 }
 
-/* Fiche cabinet */
 .cabinet-page .list-header {
   margin-bottom: var(--espace-16);
 }
@@ -383,7 +355,6 @@
   padding: var(--espace-7) var(--espace-10);
 }
 @media (max-width: 700px) {
-  /* La phrase dit que Mikado Deco n'apparaît pas : elle reste visible */
   .cabinet-page .list-header p {
     display: block;
   }
@@ -398,7 +369,6 @@
   }
 }
 
-/* Proposition indisponible : même carte que les pages d'erreur */
 .shared-closed {
   display: grid;
   justify-items: center;
@@ -420,11 +390,6 @@
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Page client de la proposition                                       */
-/* ------------------------------------------------------------------ */
-/* Alternatives et options : même lisibilité que les autres produits
-   (le style des libellés de formulaire les rendait petites et grises) */
 .cp label.cp-line {
   color: var(--ink);
   font-size: var(--t-body);
@@ -432,7 +397,6 @@
 .cp-line:has(input:disabled) {
   cursor: default;
 }
-/* « Détails » : un chevron dit que la ligne s'ouvre */
 .cp-detail summary {
   gap: var(--espace-8);
   list-style: none;
@@ -454,14 +418,12 @@
 .cp-detail[open] summary::after {
   transform: translateY(var(--espace-2)) rotate(var(--angle-moins-135deg));
 }
-/* Confirmation d'acceptation : reçoit le focus après l'envoi */
 .cp-accepted {
   font-weight: var(--graisse-500);
 }
 .cp-accepted:focus {
   outline: none;
 }
-/* Formulaire d'acceptation : rien ne dépasse à 320 px */
 .cp-form {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -489,8 +451,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Téléphone et tablette : la barre du total montre qu'elle se déplie,
-   respecte la zone sûre, et son lien d'acceptation est un vrai bouton */
 @media (max-width: 1023px) {
   .cp {
     padding-bottom: calc(var(--espace-120) + env(safe-area-inset-bottom));
@@ -523,7 +483,6 @@
   .cp-total summary::after {
     display: none;
   }
-  /* iPad paysage : le lien de la colonne se touche sans viser */
   .cp-to-accept {
     display: inline-flex;
     align-items: center;
@@ -532,8 +491,6 @@
   }
 }
 
-/* Mot de passe oublié (Cyril, 04/12/2026) : un lien sous les champs, comme
-   « Créer mon accès ». */
 .auth-help {
   margin: 0;
   text-align: right;
@@ -547,7 +504,6 @@
   overflow-wrap: anywhere;
 }
 
-/* « Pas encore prêt à valider ? » : un accordéon, fermé par défaut (Cyril, 05/12/2026) */
 .cp-feedback {
   padding: 0 var(--espace-16) var(--espace-16);
   border: var(--trait-1) solid var(--line);
@@ -596,14 +552,12 @@
 .cp-feedback .cp-note {
   margin-top: 0;
 }
-/* Le formulaire est déjà dans le cadre de l'accordéon : pas de second cadre. */
 .cp-feedback .cp-form {
   padding: 0;
   border: 0;
   background: none;
 }
 
-/* Vignette produit : un clic l'agrandit */
 .cp-photo-button {
   flex: none;
   display: block;
@@ -648,7 +602,6 @@
   margin-top: var(--espace-12);
   width: 100%;
 }
-/* Reçu sur la page du lien (constat 35) */
 .cp-accepted p {
   margin: 0;
 }
@@ -660,7 +613,6 @@
   color: inherit;
   text-decoration: underline;
 }
-/* Constat 60 : période du journal et pages. */
 .feed-scope {
   margin: 0 0 var(--espace-12);
   font-size: var(--texte-13);
@@ -684,7 +636,6 @@
   border-color: var(--ink, var(--couleur-111111));
   color: var(--couleur-ffffff);
 }
-/* Constats 38 et 40 : ordre d'imputation d'une facture. */
 .invoice-steps {
   display: grid;
   gap: var(--espace-2);
@@ -716,7 +667,6 @@
 .invoice-reserve {
   margin-top: var(--espace-4);
 }
-/* Constat 42 : ce que le lien de parrainage implique, avant l'inscription. */
 .ref-notice {
   margin-top: var(--espace-20);
   padding: var(--espace-14) var(--espace-16);
@@ -734,7 +684,6 @@
   display: grid;
   gap: var(--espace-6);
 }
-/* Constat 13 : mode présentation, visible tant qu'il est actif. */
 .presentation-bar {
   display: flex;
   flex-wrap: wrap;
@@ -776,7 +725,6 @@
   color: var(--couleur-ffffff-a85);
 }
 
-/* Échantillons suivis (11/12/2026) : une carte par demande, ses étapes, ses finitions. */
 .samples-page .samples-flash {
   margin: 0 0 var(--espace-16);
   padding: var(--espace-10) var(--espace-14);
@@ -920,7 +868,6 @@
   }
 }
 
-/* « Visite au showroom » dans « Autres actions » du devis : une ligne de menu comme les boutons. */
 .action-menu > div > a.action-link {
   display: flex;
   align-items: center;
@@ -943,7 +890,6 @@
   }
 }
 
-/* Visite au showroom (11/12/2026). */
 .showroom-page .showroom-quote,
 .showroom-page .showroom-form {
   display: flex;
@@ -999,7 +945,6 @@
   margin-top: 0;
 }
 
-/* Échantillons en main (11/12/2026) : liste à cocher par marque, vue des architectes. */
 .samples-page .samples-header-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1049,8 +994,6 @@
   color: var(--ok);
   font-size: var(--texte-14);
 }
-/* Échantillons en main (12/12/2026) : sections Tissus / Finitions et flèche
-   visible sur chaque groupe, le résumé en flex masquant le triangle natif. */
 .stock-page .stock-section {
   display: grid;
   gap: var(--espace-8);
@@ -1062,17 +1005,12 @@
   margin: var(--espace-4) 0 0;
   font-size: var(--texte-16);
 }
-/* Échantillons en main (12/12/2026, Cyril : « mal cadré ») : une seule carte
-   par liste, des lignes séparées par un filet, comme les autres listes de
-   l'outil, au lieu d'une carte arrondie par marque ou par groupe. */
 .samples-page .samples-empty {
   padding: var(--espace-24) var(--espace-16);
 }
 .samples-in-store {
   margin-top: var(--espace-8);
 }
-/* Échantillons en main, vue compacte (13/12/2026) : une ligne par marque,
-   ses familles de matière en pastilles ; le détail s'ouvre au clic. */
 .stock-browser {
   display: grid;
   gap: var(--espace-8);
@@ -1160,7 +1098,6 @@
   font-size: var(--texte-12);
   line-height: var(--interligne-1-3);
 }
-/* Lien vers les produits du catalogue qui portent l'échantillon (14/12/2026). */
 .stock-mini-cards .stock-products {
   font-size: var(--texte-11);
   text-decoration: underline;
@@ -1172,8 +1109,6 @@
   aspect-ratio: 1;
   border-radius: var(--rayon-8);
 }
-/* Vignettes des échantillons (13/12/2026, Cyril : « une petite image ») :
-   la photo de la couleur à côté de chaque tissu ou tapis. */
 .stock-thumb {
   flex: none;
   width: var(--taille-40);
@@ -1183,9 +1118,6 @@
   background: var(--ground, var(--couleur-f1efea));
   border: var(--trait-1) solid var(--line, var(--couleur-e3e3e3));
 }
-/* Refonte des échantillons au magasin (13/12/2026, Cyril : « moche », « je ne
-   comprends rien à comment ajouter ») : onglets Au magasin / Ajouter, une
-   carte par échantillon avec sa grande vignette et son bouton. */
 .stock-page .stock-brand {
   align-items: center;
 }
@@ -1394,7 +1326,6 @@
   }
 }
 
-/* Interrupteur « Au magasin » d'une carte d'échantillon (13/12/2026). */
 .stock-page .stock-switch {
   display: inline-flex;
   align-items: center;
@@ -1444,15 +1375,10 @@
   color: var(--ok, var(--couleur-2f6b4a));
 }
 
-/* ------------------------------------------------------------------ */
-/* Page client : test complet du 14/12/2026 (Cyril)                    */
-/* ------------------------------------------------------------------ */
-/* Fond blanc : la page du client ne reprend pas le gris de l'outil. */
 html:has(main.shared-quote, main.shared-closed),
 body:has(main.shared-quote, main.shared-closed) {
   background: var(--couleur-ffffff);
 }
-/* Nom du produit, puis ses finitions en petit dessous. */
 .cp-name .cp-title {
   display: block;
 }
@@ -1466,7 +1392,6 @@ body:has(main.shared-quote, main.shared-closed) {
   text-decoration: underline;
   text-underline-offset: var(--espace-2);
 }
-/* Options : en plus, annoncées comme telles, avec leur photo. */
 .cp-options-head {
   margin: 0;
   padding: var(--espace-10) var(--espace-16) 0;
@@ -1538,7 +1463,6 @@ body:has(main.shared-quote, main.shared-closed) {
   letter-spacing: var(--approche-0-18em);
   font-variant-numeric: tabular-nums;
 }
-/* Le bouton et ce qui répond au clic, côte à côte. */
 .sign-row {
   display: flex;
   flex-wrap: wrap;
@@ -1554,7 +1478,6 @@ body:has(main.shared-quote, main.shared-closed) {
   min-height: var(--touch);
   padding-inline: var(--espace-22);
 }
-/* Sur la page client, l'adresse reste dans la carte blanche, sans aplat bleu. */
 main.shared-quote .order-address {
   background: transparent;
   padding: var(--espace-4) 0 0;
@@ -1570,7 +1493,6 @@ main.shared-quote .order-address {
   margin-bottom: var(--espace-14);
 }
 
-/* Lien remplacé : demander le nouveau lien, joindre le bureau (14/12/2026). */
 .shared-closed .relink {
   display: grid;
   justify-items: start;
@@ -1591,7 +1513,6 @@ main.shared-quote .order-address {
   color: var(--ink-2);
 }
 
-/* Proposition signée : la carte seule, le détail sur demande (14/12/2026). */
 .cp.is-signed .cp-main > :not(.cp-accepted),
 .cp.is-signed .cp-top > :not(.cp-main),
 .cp.is-signed > :not(.cp-top) {
@@ -1617,7 +1538,6 @@ main.shared-quote .order-address {
   padding: 0;
 }
 
-/* Pièces : titre net, rappelé en haut pendant le défilement (14/12/2026). */
 .cp-room {
   margin-top: var(--espace-28);
 }
@@ -1651,7 +1571,6 @@ main.shared-quote .order-address {
   color: var(--ink-2);
 }
 
-/* Virement de l'acompte après la contresignature (14/12/2026). */
 .sign-pay {
   display: grid;
   grid-template-columns: var(--taille-132) minmax(0, 1fr);

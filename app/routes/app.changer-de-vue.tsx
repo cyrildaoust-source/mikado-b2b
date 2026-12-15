@@ -5,11 +5,6 @@ import {
   switchToArchitect,
 } from "../services/auth.server";
 
-/**
- * Compte architecte de Mikado Deco (Cyril, 12/12/2026) : depuis
- * l'administration, « Ouvrir le compte architecte » ouvre un compte architecte
- * ordinaire ; « Revenir à l'administration » ramène au compte Mikado Deco.
- */
 export async function loader() {
   return redirect("/app");
 }

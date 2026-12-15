@@ -2,12 +2,7 @@ import db from "../db.server";
 import { publicMessage } from "./errors.server";
 import { KeyedError } from "../lib/keyed-error";
 
-// Constat 80 : rendu d'un PDF réservé par révision, en base, pour que deux
-// instances ne lancent pas le même rendu ; état lisible par le navigateur.
-
-/** Bail d'un rendu : au-delà, une autre instance peut le reprendre. */
 export const RENDER_LEASE = 75_000;
-/** Attente maximale dans la file locale avant de rendre la main au navigateur. */
 export const MAX_WAIT = 8_000;
 
 export type PdfStatus = {

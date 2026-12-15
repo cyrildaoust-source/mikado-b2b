@@ -7,12 +7,9 @@ import {
   stockedFirst,
 } from "../app/services/catalog.server";
 
-// Onglet « En stock » du catalogue (Cyril, 11/12/2026).
-
 test("l'onglet En stock ne demande que les fiches au stock positif", () => {
   assert.ok(catalogQuery([], { enStock: true }).includes(IN_STOCK_QUERY));
   assert.ok(!catalogQuery([], {}).includes("inventory_total"));
-  // Les pièces détachées restent à part, même en stock.
   assert.ok(catalogQuery([], { enStock: true }).includes('-tag:"piece-de-rechange"'));
 });
 
@@ -29,7 +26,7 @@ test("la carte présente la finition qui est au magasin", () => {
 
 test("démonstration : l'onglet En stock ne montre que le stock, sans pièce détachée", async () => {
   const all = await listCatalog(null, {}).catch(() => null);
-  if (!all) return; // base de réglages absente : contrôlé par les autres tests
+  if (!all) return;
   const stocked = await listCatalog(null, { enStock: true });
   assert.ok(stocked.items.length > 0);
   assert.ok(stocked.items.length < all.items.length);

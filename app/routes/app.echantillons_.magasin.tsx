@@ -50,12 +50,6 @@ import {
 import { StockThumb } from "../components/samples/StockThumb";
 import { StockBrowser } from "../components/samples/StockBrowser";
 
-// Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
-// ce qu'il a au magasin ; les architectes voient la liste. Refonte du
-// 13/12/2026 (Cyril : « moche », « je ne comprends rien à comment ajouter ») :
-// deux onglets, « Au magasin » et « Ajouter », une carte par échantillon avec
-// sa vignette, un clic pour ajouter ou retirer, sans bouton Enregistrer.
-
 export const meta = () => [{ title: pageTitle("Échantillons au magasin") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -101,7 +95,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     vendor ? listStock(vendor) : [],
     stockCounts(),
   ]);
-  // Mesure (13/12/2026) : où partent les secondes d'une première ouverture.
   console.info(
     `[échantillons] ${vendor} auth ${tAuth} ms, total ${Date.now() - t0} ms, uptime ${Math.round(process.uptime())} s`,
   );
@@ -190,10 +183,6 @@ type Row = AdminData["list"][number];
 const label = (r: { model: string; finish: string }) =>
   r.finish === "—" ? r.model : r.finish;
 
-/**
- * Carte d'un échantillon : grande vignette, nom, et l'interrupteur « Au
- * magasin ». Sans interrupteur (vue architecte), la carte est seulement montrée.
- */
 function SampleCard({
   vendor,
   r,
@@ -236,13 +225,10 @@ function AdminList({ d }: { d: AdminData }) {
   const submit = useSubmit();
   const k = (p: Proposal) => stockKey(p.model, p.finish);
   const base = useMemo(() => new Set(d.list.filter((r) => r.held).map(k)), [d.list]);
-  // Ce que l'écran montre tout de suite, avant la réponse du serveur.
   const [held, setHeld] = useState(base);
   useEffect(() => setHeld(base), [base]);
   const [filter, setFilter] = useState<"all" | "held" | "off">("all");
   const [q, setQ] = useState("");
-  // Une carte basculée reste à l'écran, même sous un filtre, jusqu'au
-  // prochain changement de filtre ou de marque : rien ne disparaît sous la main.
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   useEffect(() => setPinned(new Set()), [filter, d.vendor]);
   const [toast, setToast] = useState("");
@@ -276,7 +262,6 @@ function AdminList({ d }: { d: AdminData }) {
         pinned.has(k(r)) ||
         held.has(k(r)) === (filter === "held")),
   );
-  // Rangés par famille de matière (tissus, bois, métal…), puis par groupe.
   const sections = byFamily(shown).map((f) => ({ title: f.family, groups: f.groups }));
   const heldCount = held.size + d.manual.length;
   const offCount = d.list.length - held.size;

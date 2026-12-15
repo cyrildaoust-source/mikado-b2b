@@ -7,7 +7,6 @@ import { useProPricing } from "../ProPrice";
 import { createContext } from "react";
 import { useT } from "../../i18n/react";
 
-/** Bureau en franchise de TVA : marge calculée TVAC des deux côtés. */
 export const FranchiseContext = createContext(false);
 
 function text(m: Pick<Margin, "margin" | "percent">) {
@@ -25,7 +24,6 @@ export function ProjectMargin({ state }: { state: QuoteState }) {
     <div className={`project-margin${warn ? " is-low" : ""}`} role={warn ? "status" : undefined}>
       <div className="sumrow">
         <span>{t("Votre marge sur le catalogue")}</span>
-        {/* Le libellé dit déjà « marge » : le montant seul. */}
         <strong>{text(m).replace(/^Marge /, "")}</strong>
       </div>
       {warn && <p className="margin-warning">{warn}</p>}

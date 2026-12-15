@@ -1,8 +1,3 @@
-/*
- * Tableau de bord de l'outil pro (accueil /app).
- * Reprend les variables et les composants d'outil.css (list-card, s-badge,
- * boutons) ; n'ajoute que la mise en page propre à cette page.
- */
 .dash-head {
   display: flex;
   align-items: flex-end;
@@ -31,7 +26,6 @@
   margin: 0;
 }
 
-/* Chiffres du moment */
 .dash-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -82,7 +76,6 @@
   color: var(--warn);
 }
 
-/* Sections */
 .dash-section {
   padding: var(--espace-20) 0 var(--espace-4);
 }
@@ -183,7 +176,6 @@ s-badge[tone="info"] {
   color: var(--brass);
 }
 
-/* Tableaux */
 .dash-table {
   width: 100%;
   border-collapse: collapse;
@@ -239,7 +231,6 @@ s-badge[tone="info"] {
   color: var(--warn);
 }
 
-/* Tablette : deux chiffres par ligne en portrait */
 @media (max-width: 900px) {
   .dash-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -252,7 +243,6 @@ s-badge[tone="info"] {
   }
 }
 
-/* Téléphone : une carte par devis */
 @media (max-width: 700px) {
   .dash-head {
     align-items: stretch;
@@ -338,7 +328,6 @@ s-badge[tone="info"] {
   }
 }
 
-/* Accueil personnel : le prénom en grand */
 .dash-head h1 {
   font-size: var(--texte-48);
   font-weight: var(--graisse-400);
@@ -434,7 +423,6 @@ s-badge[tone="info"] {
   }
 }
 
-/* Audit du 27/11 : au doigt, les lignes et les liens de section font 44 px */
 @media (pointer: coarse) {
   .dash-todo-list a {
     justify-content: center;
@@ -449,7 +437,6 @@ s-badge[tone="info"] {
   }
 }
 
-/* Commandes fournisseurs (13/12/2026) : un bon par ligne dans la cellule de la marque. */
 .supplier-orders {
   list-style: none;
   margin: 0;

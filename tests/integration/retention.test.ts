@@ -6,10 +6,7 @@ import { pseudonym } from "../../app/services/pseudonym.server";
 import { createReferralRequest } from "../../app/services/referral.server";
 import { setViesLookup } from "../../app/services/vies.server";
 
-// Audit, constat 65 : sur données fictives datées, empreintes au lieu des
-// valeurs en clair, purge par catégorie, preuves légitimes conservées.
 const day = 86400_000;
-/** Numéro belge fictif, valide au contrôle de la clé. */
 function vat() {
   const head = String(Math.floor(Math.random() * 9e7) + 1e6).padStart(8, "0");
   return `BE0${head.slice(0, 7)}${String(97 - (Number(`0${head.slice(0, 7)}`) % 97)).padStart(2, "0")}`;
@@ -40,7 +37,6 @@ test("compteurs et IP : empreintes seulement, purgés à échéance", async () =
   assert.deepEqual(left.sort(), ["recent", "verrou"]);
   const after = await db.referralRequest.findUniqueOrThrow({ where: { id: r.id } });
   assert.equal(after.ip, "");
-  // La demande elle-même reste : preuve de l'accès ou du refus.
   assert.equal(after.email, email);
   setViesLookup(null);
 });

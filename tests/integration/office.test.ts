@@ -36,7 +36,6 @@ test("bureau : la fondatrice invite, le collègue partage la fiche et signe au n
     const email = mail();
     const r = await inviteColleague(owner.id, { firstName: "Paul", lastName: "Collègue", email });
     assert.equal(r.mailed, true);
-    // Constat 63 : le lien part au collègue, jamais à l'invitant.
     assert.equal("link" in r, false);
     assert.match(sent[0].text, /\/invitation\//);
     const c = await db.user.findUniqueOrThrow({ where: { email } });
@@ -48,7 +47,6 @@ test("bureau : la fondatrice invite, le collègue partage la fiche et signe au n
     assert.match(sent[1].subject, /Collègue invité · compte n° \d+/);
     assert.match(sent[1].text, /Paul Collègue/);
 
-    // Même fiche, même émetteur sur le PDF, même liste de membres.
     assert.equal((await getFirm(c.id)).name, "Atelier Rita");
     assert.equal((await documentSeller(c.id)).name, "Atelier Rita");
     assert.deepEqual(await officeMemberIds(c.id), [owner.id, c.id]);
@@ -56,7 +54,6 @@ test("bureau : la fondatrice invite, le collègue partage la fiche et signe au n
     assert.equal(team.isOwner, false);
     assert.equal(team.members.find((m) => m.me)?.ready, false);
 
-    // Le collègue n'invite pas ; même adresse deux fois refusée.
     await assert.rejects(
       () => inviteColleague(c.id, { firstName: "A", lastName: "B", email: mail() }),
       OfficeRefused,
@@ -66,7 +63,6 @@ test("bureau : la fondatrice invite, le collègue partage la fiche et signe au n
       /déjà un accès/,
     );
 
-    // Nouveau lien tant que le mot de passe manque, puis retrait.
     const first = sent[0].text.match(/\/invitation\/(\S+)/)![1];
     const again = await reinviteColleague(owner.id, c.id);
     assert.deepEqual(again, { mailed: true });

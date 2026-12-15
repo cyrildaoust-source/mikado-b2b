@@ -62,7 +62,6 @@ export function ProductPicker({
       clearTimeout(timer.current);
     };
   }, []);
-  // La recherche part pendant la frappe : pas de bouton à viser.
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const type = (value: string) => {
     setSearch(value);

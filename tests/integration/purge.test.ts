@@ -35,16 +35,12 @@ test("vider les devis : tout part, la numérotation repart à 0001", async () =>
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
   assert.equal(await db.brandOrder.count({ where: { quoteId: q.id } }), 0);
   assert.equal(await db.quoteFeedback.count({ where: { quoteId: q.id } }), 0);
-  // La numérotation est commune : elle ne repart à 0001 que sans aucun devis.
   const others = await db.quote.count();
   const fresh = await createQuote(shop, emptyQuote());
   if (others === 0) assert.match(fresh.number || "", /-0001$/);
   else assert.doesNotMatch(fresh.number || "", /-0001$/);
 });
 
-// Audit Mikado Pro, constat 46 : en production simulée, l'effacement est
-// refusé côté serveur, même appelé directement par un administrateur, et le
-// refus est tracé dans le journal indépendant. Aucun devis ne disparaît.
 test("vider les devis : refusé en production, tracé, rien ne disparaît", async () => {
   const { purgeAllowed, PurgeRefused } = await import("../../app/services/purge.server");
   const s = `purge-prod-${Date.now()}.myshopify.com`;
@@ -59,7 +55,6 @@ test("vider les devis : refusé en production, tracé, rien ne disparaît", asyn
     assert.equal(await db.quote.count({ where: { id: q.id } }), 1);
     const log = await db.auditLog.findFirst({ where: { kind: "purge.refused", shop: s } });
     assert.ok(log, "refus tracé");
-    // Ouverture volontaire par un opérateur : seule exception, tracée aussi.
     process.env.MIKADO_PURGE_ALLOWED = "true";
     assert.equal(purgeAllowed(), true);
   } finally {
@@ -74,7 +69,6 @@ test("vider les devis : refusé en production, tracé, rien ne disparaît", asyn
   assert.equal(JSON.parse(done!.detail).quotes, 1);
 });
 
-// Repartir de zéro suit la même règle (Cyril, 06/12/2026 : bloqué sauf interrupteur).
 test("repartir de zéro : refusé en production, aucun accès supprimé", async () => {
   const { resetPro, PurgeRefused } = await import("../../app/services/purge.server");
   const u = await db.user.create({ data: { email: `keep-${Date.now()}@local`, name: "Garde", role: "architect" } });

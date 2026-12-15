@@ -1,9 +1,6 @@
 import { Link } from "react-router";
 import { orderDay } from "../orders/OrderControls";
 
-// Problèmes à la livraison encore ouverts (14/12/2026), sur l'accueil de
-// l'équipe : un clic ouvre le devis, où se pose la réponse.
-
 export type OpenIssue = {
   id: number;
   quoteId: number;

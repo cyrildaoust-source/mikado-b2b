@@ -26,7 +26,6 @@ export type IssueStatus = (typeof ISSUE_STATUSES)[number]["key"];
 export const ISSUE_TEXT_MAX = 2000;
 export const ISSUE_PRODUCT_MAX = 250;
 export const ISSUE_PHOTO_MAX_BYTES = 4 * 1024 * 1024;
-/** Au-delà, un devis n'enregistre plus de signalement : Mikado Deco est déjà prévenu. */
 export const ISSUE_LIMIT = 30;
 
 export const issueKindLabel = (k: string) =>

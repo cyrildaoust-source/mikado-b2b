@@ -33,7 +33,6 @@ export async function action({ request }: ActionFunctionArgs) {
     250,
   );
   await requestPasswordReset(request, email);
-  // Même réponse que l'adresse ait un compte ou non.
   return { sent: true as const, email: email.trim() };
 }
 

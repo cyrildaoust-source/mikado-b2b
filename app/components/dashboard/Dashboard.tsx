@@ -106,10 +106,6 @@ function Who({ q, admin }: { q: DashboardQuote; admin: boolean }) {
   );
 }
 
-/**
- * Commandes chez les marques : Mikado Deco coche chaque marque, l'architecte
- * voit où en est son projet (Cyril, 02/12/2026).
- */
 function Progress({
   q,
   admin,
@@ -121,7 +117,6 @@ function Progress({
 }) {
   const { t, tx } = useT();
   const p = q.progress;
-  // Repère pour l'équipe : des références du projet sont sur un bon commandé.
   const hint = admin && purchase && (
     <small>
       {tx("{found}/{of} réf. sur un bon fournisseur ({v1}){v2}", { found: purchase.found, of: purchase.of, v1: purchase.orders.join(", "), v2: purchase.received > 0 &&
@@ -172,7 +167,6 @@ function Project({ q }: { q: DashboardQuote }) {
   );
 }
 
-/** Statut de l'architecte : sa remise, et ce qui ouvre le suivant. */
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     day: "numeric",
@@ -208,11 +202,6 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
   );
 }
 
-/**
- * Les classes portent des noms de matières (Cyril, 02/12/2026) : chaque
- * classe se montre comme un échantillon, comme en boutique. Un nom sans
- * matière connue garde un échantillon noir à son initiale.
- */
 const MATERIALS = ["lin", "chene", "travertin", "laiton", "marbre"];
 export function materialOf(name: string) {
   const n = name
@@ -233,7 +222,6 @@ export function Swatch({ name, small }: { name: string; small?: boolean }) {
   );
 }
 
-/** Constat 15 : nouveau cumul après une commande, bonus compris. */
 function OrderSimulation({ tier }: { tier: ClassStatus }) {
   const { t, tx } = useT();
   const [euros, setEuros] = useState("");
@@ -335,14 +323,10 @@ export function DashboardView({
   supplier = null,
   issues = [],
 }: {
-  /** Problèmes à la livraison pas encore réglés (équipe seule, 14/12/2026). */
   issues?: OpenIssue[];
-  /** Commandes fournisseurs lues dans Shopify (équipe seule, 13/12/2026). */
   supplier?: SupplierBlock | null;
   firmMissing?: string[];
-  /** Questionnaire « Ma pratique » à remplir, ou merci au retour. */
   practice?: "pending" | "thanks" | null;
-  /** Journal « Ce qui se passe », venu de « Mon compte » (Cyril, 09/12/2026). */
   feed?: Feed | null;
   house?: boolean;
   data: Dashboard;

@@ -18,14 +18,11 @@ function files(dir: string): string[] {
   });
 }
 
-/** Toutes les clés : celles lues dans le code et les clés indirectes. */
 export function codeKeys(root = "app"): Map<string, string> {
   const out = new Map<string, string>();
   for (const f of files(root)) {
     const src = readFileSync(f, "utf8");
     for (const m of src.matchAll(CALL)) {
-      // Seuls t(…, tx(…, tt(…, ttx(…, tr(…, translate(x, … : le motif accepte « t "… »
-      // sans parenthèse, on la vérifie ici.
       const head = m[0].slice(0, m[0].indexOf('"'));
       if (!/\(\s*$|,\s*$/.test(head)) continue;
       // SAFETY: une chaîne JSON entre guillemets se lit toujours en chaîne.

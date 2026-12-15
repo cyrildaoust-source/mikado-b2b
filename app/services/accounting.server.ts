@@ -3,12 +3,6 @@ import { readBillingFields } from "../domain/billing";
 import { parseAccountingCsv, reconcile } from "../domain/accounting-csv";
 import { audit } from "./audit-log.server";
 
-/**
- * Constat 84 : import contrôlé de l'export comptable. Chaque facture émise
- * dans Mikado Pro est comparée à sa pièce ; l'écart est noté sur la ligne et
- * journalisé. Rien d'autre ne change : un paiement, une annulation ou un
- * avoir se notent ensuite à la main, après vérification.
- */
 export async function reconcileAccounting(
   shop: string,
   csv: string,

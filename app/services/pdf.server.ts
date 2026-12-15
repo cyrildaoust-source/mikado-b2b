@@ -82,8 +82,6 @@ async function generatePdf(
       demo: shop === "demo.local",
     }),
   );
-  // Constat 80 : une seule instance rend une révision donnée. Les autres
-  // répondent « en préparation » et le navigateur redemande.
   if (!(await claimRender(r.id))) throw new PdfPending(await pdfStatus(r.id));
   if (opts.queuedAt && Date.now() - opts.queuedAt > MAX_WAIT) {
     await releaseRender(r.id, null);

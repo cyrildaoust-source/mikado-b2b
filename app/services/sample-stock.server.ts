@@ -38,7 +38,6 @@ const PAGES = 15; // 1 500 fiches par marque au plus
 
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
 
-/** Fiches d'une marque (titre, type, options), toutes, gardées dix minutes. */
 async function vendorProducts(admin: Admin | null, vendor: string): Promise<CatalogLike[]> {
   if (!admin)
     return demoProducts
@@ -47,7 +46,6 @@ async function vendorProducts(admin: Admin | null, vendor: string): Promise<Cata
   return productsMatching(admin, `sample-stock:${vendor}`, `vendor:${quoted(vendor)} AND -status:archived`);
 }
 
-/** Fiches d'une recherche Shopify, 1 500 au plus, gardées dix minutes. */
 function productsMatching(admin: Admin, key: string, query: string): Promise<CatalogLike[]> {
   return memo(key, 600000, async () => {
     const out: CatalogLike[] = [];
@@ -89,10 +87,6 @@ type ThumbNode = {
   };
 };
 
-/**
- * Photos d'un tissu ou d'un tapis par couleur (13/12/2026), lues sur les
- * fiches du modèle et gardées une heure. Rien n'est écrit sur Shopify.
- */
 export function stockThumbs(admin: Admin | null, vendor: string, model: string): Promise<Map<string, string>> {
   if (!admin) return Promise.resolve(new Map());
   const entries = cached(`samples:thumbs:${vendor}|${model.toLowerCase()}`, 6 * 3600000, thumbEntriesSchema, async () => {
@@ -142,13 +136,6 @@ async function readProposals(admin: Admin | null, vendor: string) {
     : proposalsOf(await vendorProducts(admin, vendor), vendor);
 }
 
-/**
- * Préchauffage (13/12/2026, Cyril : la page doit être « super rapide »). Les
- * listes des marques prioritaires et des marques déjà cochées sont lues
- * d'avance : à l'ouverture de la page Échantillons, sans attendre (`force`
- * faux), et chaque nuit par la tâche planifiée, relues de force (`force`
- * vrai). Une marque à la fois, pour ménager Shopify.
- */
 export async function warmSamples(admin: Admin, force = false) {
   const held = await db.sampleStock.groupBy({ by: ["vendor"] }).catch(() => []);
   const vendors = [...new Set([...PRIORITY_VENDORS, KVADRAT, ...held.map((r) => r.vendor)])].filter(
@@ -167,7 +154,6 @@ export async function warmSamples(admin: Admin, force = false) {
   return done;
 }
 
-/** Fiches de toutes marques qui proposent un tissu Kvadrat, gardées dix minutes. */
 async function kvadratProducts(admin: Admin | null): Promise<CatalogLike[]> {
   if (!admin)
     return demoProducts.map((p) => ({ title: p.title, productType: p.productType, options: p.options }));
@@ -183,17 +169,11 @@ export function listStock(vendor?: string) {
   });
 }
 
-/** Nombre d'échantillons en main par marque. */
 export async function stockCounts() {
   const rows = await db.sampleStock.groupBy({ by: ["vendor"], _count: { _all: true } });
   return new Map(rows.map((r) => [r.vendor, r._count._all]));
 }
 
-/**
- * Enregistre la liste cochée d'une marque : les lignes cochées entrent, celles
- * de la liste décochées sortent. Les lignes ajoutées à la main hors de la
- * liste ne bougent pas.
- */
 export async function saveChecked(vendor: string, shown: Proposal[], checked: Proposal[]) {
   const shownKeys = new Set(shown.map((p) => stockKey(p.model, p.finish)));
   const wanted = checked.filter((p) => shownKeys.has(stockKey(p.model, p.finish)));
@@ -235,11 +215,9 @@ export async function removeStock(id: number) {
   await audit({ kind: "samples.stock.remove", ref: id });
 }
 
-/** Échantillons au magasin de la marque d'une fiche ; le tri fin se fait par finition. */
 export async function stockForProduct(product: { vendor: string }) {
   return db.sampleStock
     .findMany({
-      // Les tissus Kvadrat valent sur les fiches de toutes les marques.
       where: { vendor: { in: [product.vendor, KVADRAT] } },
       select: { vendor: true, model: true, finish: true, kind: true },
       take: 5000,
@@ -247,14 +225,6 @@ export async function stockForProduct(product: { vendor: string }) {
     .catch(() => []);
 }
 
-/**
- * Remise à zéro du 13/12/2026. Le 12/12, toutes les cartes de tissu Vitra et
- * tous les échantillons Fermob avaient été cochés d'office. Cyril, le 13/12 à
- * 16 h 50 : « pars du principe que je n'en ai aucun », il encode lui-même ce
- * qu'il a. Les coches d'avant sa demande s'effacent une seule fois ; la liste
- * effacée reste dans le journal (samples.stock.reset) pour la remettre au
- * besoin. Ce qu'il coche ensuite ne bouge plus.
- */
 const RESET_BEFORE = new Date("2026-12-13T15:50:07Z");
 
 let resetDone = false;
@@ -278,11 +248,6 @@ export async function resetOnce() {
   resetDone = true;
 }
 
-/**
- * Refonte du 13/12/2026 (Cyril : « je ne comprends rien à comment ajouter »).
- * Un clic ajoute ou retire : plus de liste à cocher puis enregistrer. Seules
- * les lignes que la liste de la marque propose entrent.
- */
 export async function holdMany(vendor: string, shown: Proposal[], items: Proposal[]) {
   const shownKeys = new Set(shown.map((p) => stockKey(p.model, p.finish)));
   const add = items.filter((p) => shownKeys.has(stockKey(p.model, p.finish)));
@@ -313,11 +278,6 @@ export async function releaseMany(vendor: string, items: Proposal[]) {
 const COUNT_FRESH = 6 * 3600000;
 const countKey = (q: string) => `samples:products:${norm(q)}`;
 
-/**
- * Produits du catalogue par échantillon (14/12/2026), pour le lien « Voir les
- * produits ». Lus quand une famille s'ouvre, jamais au chargement de la page,
- * et gardés six heures en base pour toutes les instances.
- */
 export async function sampleProductCounts(admin: Admin | null, queries: string[]): Promise<Record<string, number>> {
   const wanted = [...new Set(queries.flatMap((q) => q.trim() || []))];
   if (!admin) return catalogCounts(null, wanted);

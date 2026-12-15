@@ -2,20 +2,15 @@ import type { QuoteState } from "./quote";
 
 type Group = QuoteState["groups"][number];
 
-/** Où l'on dépose un produit glissé dans l'éditeur de devis. */
 export type DropTarget =
   | { kind: "section"; sectionId: string; title: string }
   | { kind: "group"; groupId: string };
 
-/** Ce que l'on glisse : un groupe entier (produit et ses alternatives)
- * ou une seule ligne (une alternative). */
 export type DragSource =
   { kind: "group"; groupId: string } | { kind: "line"; lineId: string };
 
 const MAX_ITEMS = 20;
 
-/** Déplace un produit par glisser-déposer. Rend l'état inchangé (même objet)
- * quand le dépôt n'a pas de sens : sur lui-même, groupe plein, cible absente. */
 export function dropOnQuote(
   s: QuoteState,
   source: DragSource,
@@ -27,7 +22,6 @@ export function dropOnQuote(
       : s.groups.find((g) => g.items.some((i) => i.id === source.lineId));
   if (!from) return s;
 
-  // Un groupe entier vers une pièce : il change de pièce, en fin de pièce.
   if (source.kind === "group" && target.kind === "section") {
     if (from.sectionId === target.sectionId) return s;
     const moved: Group = {
@@ -44,8 +38,6 @@ export function dropOnQuote(
     };
   }
 
-  // Un groupe entier sur un autre groupe : tous ses produits deviennent
-  // des alternatives de ce groupe.
   if (source.kind === "group" && target.kind === "group") {
     const to = s.groups.find((g) => g.id === target.groupId);
     if (!to || to === from) return s;
@@ -95,7 +87,6 @@ export function dropOnQuote(
     };
   }
 
-  // Une ligne vers une pièce : elle devient un produit à part entière.
   if (!left && from.sectionId === target.sectionId) return s;
   const created: Group = {
     id: newId(),
@@ -115,7 +106,6 @@ export function dropOnQuote(
   };
 }
 
-/** Les options suivent leur produit quand son groupe disparaît. */
 function reparent(s: QuoteState, from: string, to: string) {
   return s.extras.map((e) => (e.parent === from ? { ...e, parent: to } : e));
 }

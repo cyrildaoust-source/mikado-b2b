@@ -50,9 +50,6 @@ img {
   color: var(--pres-encre-2);
 }
 
-/* ------------------------------------------------------------------ */
-/* Couverture : page entière, sans marge                               */
-/* ------------------------------------------------------------------ */
 .cover {
   display: grid;
   overflow: hidden;
@@ -63,7 +60,6 @@ img {
   height: var(--taille-297mm);
   grid-template-rows: var(--taille-170mm) 1fr;
 }
-/* Paysage : l'image en 16:9 sur toute la largeur, le texte en bandeau dessous. */
 .cover-landscape {
   width: var(--taille-297mm);
   height: var(--taille-210mm);
@@ -79,7 +75,6 @@ img {
   min-height: 0;
   min-width: 0;
 }
-/* Photos de produit : entières, sur fond blanc, séparées par un filet. */
 .cover-photos {
   background: var(--pres-trait);
 }
@@ -228,9 +223,6 @@ img {
   font-size: var(--texte-8pt);
 }
 
-/* ------------------------------------------------------------------ */
-/* Présentation inspiration : A4 paysage                               */
-/* ------------------------------------------------------------------ */
 .deck {
   font-size: var(--texte-9pt);
   line-height: var(--interligne-1-4);
@@ -298,8 +290,6 @@ img {
 .deck-products.deck-after-board {
   break-before: page;
 }
-/* Grandes photos : deux fiches par ligne, photo à gauche, texte à droite ;
-   deux lignes tiennent sur une page, avec l'en-tête de la pièce. */
 .images-large .deck-products {
   grid-template-columns: repeat(2, 1fr);
   gap: var(--espace-7mm) var(--espace-9mm);
@@ -486,9 +476,6 @@ img {
   color: var(--pres-encre-2);
 }
 
-/* ------------------------------------------------------------------ */
-/* Fiche de commande fournisseur : A4 portrait                         */
-/* ------------------------------------------------------------------ */
 .sheet {
   font-size: var(--texte-8-5pt);
   line-height: var(--interligne-1-4);

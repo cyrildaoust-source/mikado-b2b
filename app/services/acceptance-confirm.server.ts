@@ -21,36 +21,20 @@ import { translate, type Lang } from "../i18n/core";
 import { hashToken, resolveShare } from "./share.server";
 
 /**
- * Constat 23 : un accord ferme ne s'enregistre qu'après un clic sur un lien
- * envoyé à l'adresse du client inscrite sur la révision (choix de Cyril,
- * 06/12/2026). Une personne qui a reçu le lien de la proposition sans avoir
- * accès à cette boîte ne peut ni engager le client ni bloquer son accord :
- * une demande non confirmée ne change rien au devis.
- *
  * Le lien du message ouvre une page avec un bouton : les antivirus de
  * messagerie qui suivent les liens ne confirment donc rien.
- *
- * Depuis le 14/12/2026 (Cyril) : le message porte un code à 6 chiffres que le
- * client tape sur la page, dans la carte de signature, sans changer d'onglet.
- * Les liens des messages déjà envoyés restent valables jusqu'à leur échéance.
  */
 
-/** Empreinte du code, liée à la demande : un code ne vaut que pour elle. */
 const codeHash = (tokenHash: string, code: string) => hashToken(`${tokenHash}:${code}`);
 
 const NO_EMAIL =
   "Votre adresse e-mail ne figure pas sur cette proposition : l'accord ferme en ligne demande de la confirmer. Demandez à votre interlocuteur de l'ajouter, ou donnez votre accord de principe avec « Envoyer une remarque sans accepter ».";
 
 
-/** Adresse masquée à laquelle le lien partira, ou null si la proposition n'en a pas. */
 export function confirmTarget(email: string) {
   return email.trim() ? maskEmail(email) : null;
 }
 
-/**
- * Premier temps : le client remplit le formulaire. Tout est contrôlé comme pour
- * l'accord lui-même, puis un lien part à son adresse. Rien n'est engagé.
- */
 export async function requestAcceptance(
   token: string,
   raw: FormFields,
@@ -58,7 +42,6 @@ export async function requestAcceptance(
   now = new Date(),
 ) {
   const { share, input } = await checkAcceptance(token, raw);
-  // Messages et e-mail dans la langue du client (13/12/2026).
   const lang: Lang = share.state.language ?? "fr";
   const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   if (share.quoteStatus !== "draft") throw Error(t("Cette proposition a déjà reçu une réponse."));
@@ -80,9 +63,6 @@ export async function requestAcceptance(
   const secret = randomBytes(32).toString("base64url");
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const expiresAt = codeExpiry(now, share.expiresAt);
-  // Une seule demande ouverte par lien : la plus récente. Un ancien e-mail de
-  // confirmation (autres choix, autre remarque, envoyé par quelqu'un d'autre
-  // qui a le lien) ne peut plus être cliqué par erreur (audit du 12/12/2026).
   await db.acceptanceRequest.updateMany({
     where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now } },
     data: { expiresAt: now },
@@ -141,7 +121,6 @@ export async function requestAcceptance(
     detail: { share: share.shareId, request: req.id, sent: res.sent },
   });
   if (!res.sent) {
-    // Le secret n'est parti nulle part : la demande est close tout de suite.
     await db.acceptanceRequest.update({ where: { id: req.id }, data: { usedAt: now } });
     throw Error(
       t("Envoi impossible. Réessayez plus tard ou contactez {from}.", { from: share.seller?.name || "Mikado Deco" }),
@@ -150,7 +129,6 @@ export async function requestAcceptance(
   return { sentTo: maskEmail(email), expiresAt: expiresAt.toISOString() };
 }
 
-/** « Renvoyer un code » : la dernière saisie du client, envoyée à nouveau. */
 export async function resendCode(token: string, meta: { ip?: string; agent?: string } = {}) {
   const share = await resolveShare(token, false);
   if (share.status !== "open") throw Error("Lien périmé : acceptation impossible.");
@@ -163,7 +141,6 @@ export async function resendCode(token: string, meta: { ip?: string; agent?: str
   return requestAcceptance(token, JSON.parse(last.payload), meta);
 }
 
-/** Code envoyé et encore valable pour ce lien : la carte attend le code. */
 export async function pendingCode(shareId: number, now = new Date()) {
   const req = await db.acceptanceRequest.findFirst({
     where: { shareId, usedAt: null, expiresAt: { gt: now }, codeHash: { not: null } },
@@ -173,11 +150,6 @@ export async function pendingCode(shareId: number, now = new Date()) {
   return req ? { sentTo: maskEmail(req.email), expiresAt: req.expiresAt.toISOString() } : null;
 }
 
-/**
- * Le client tape le code reçu (Cyril, 14/12/2026). La demande ouverte la plus
- * récente du lien est la seule qui compte ; chaque code faux est compté, et la
- * demande se ferme au bout de CODE_ATTEMPTS.
- */
 export async function confirmWithCode(
   token: string,
   rawCode: FormValue | JsonInput,
@@ -223,7 +195,6 @@ export async function confirmWithCode(
 
 type Request = NonNullable<Awaited<ReturnType<typeof db.acceptanceRequest.findUnique>>>;
 
-/** La demande devient l'accord, sous le verrou du devis, en une transaction. */
 async function consume(
   req: Request,
   token: string,

@@ -1,23 +1,7 @@
-/*
- * Outil pro Mikado : la seule feuille de style du mode autonome.
- *
- * Elle remplace app.css, refonte.css, pro.css et pro-theme.css pour l'outil
- * pro (connexion comprise). L'app intégrée à l'admin Shopify garde ses
- * anciennes feuilles ; le document du devis (aperçu et PDF) garde
- * document.css. Rien ici n'est préfixé : la feuille n'est chargée que pour
- * l'outil pro (voir root.tsx).
- *
- * Ordre : variables, base, champs, boutons, menus, structure, écrans,
- * glisser-déposer, puis les trois largeurs (tablette ≤ 1100 px, téléphone
- * ≤ 700 px, écran tactile).
- */
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
 
-/* ================================================================== */
-/* Variables                                                           */
-/* ================================================================== */
 :root {
   /* Couleurs */
   --paper: var(--couleur-fafaf8);
@@ -64,9 +48,6 @@
   }
 }
 
-/* ================================================================== */
-/* Base                                                                */
-/* ================================================================== */
 *,
 *::before,
 *::after {
@@ -149,7 +130,6 @@ a {
     text-decoration-color: currentColor;
   }
 }
-/* Liens-blocs (cartes, onglets, boutons) : pas de soulignement */
 a[class] {
   text-decoration: none;
 }
@@ -176,15 +156,11 @@ fieldset.unframed {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* Repère clavier en contour : aucune ombre de bouton ou de champ ne le masque. */
 :focus-visible {
   outline: var(--trait-2) solid var(--focus);
   outline-offset: var(--espace-2);
 }
 
-/* ================================================================== */
-/* Champs                                                              */
-/* ================================================================== */
 label {
   display: block;
   font-size: var(--t-small);
@@ -243,7 +219,6 @@ textarea:disabled {
   background: var(--paper);
   color: var(--ink-2);
 }
-/* Nombres : pas de flèches du navigateur, chiffres alignés à droite */
 input[type="number"] {
   -moz-appearance: textfield;
   text-align: right;
@@ -253,7 +228,6 @@ input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-/* Recherche : loupe intégrée, pas de croix du navigateur */
 input[type="search"] {
   -webkit-appearance: none;
   padding-left: var(--espace-36);
@@ -264,7 +238,6 @@ input[type="search"] {
 input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
 }
-/* Menus de sélection fermés : même forme qu'un bouton, chevron fin */
 select {
   appearance: none;
   -webkit-appearance: none;
@@ -274,7 +247,6 @@ select {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%2316181a' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E")
     no-repeat right var(--taille-14) center;
 }
-/* Date : icône du calendrier discrète */
 input[type="date"] {
   font-variant-numeric: tabular-nums;
 }
@@ -282,7 +254,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   opacity: var(--opacite-0-55);
   cursor: pointer;
 }
-/* Cases et boutons radio */
 input[type="checkbox"],
 input[type="radio"] {
   width: var(--taille-18);
@@ -314,7 +285,6 @@ label.inline input:not([type="checkbox"]):not([type="radio"]) {
   width: var(--taille-80);
   margin: 0;
 }
-/* Interrupteur (Marques) */
 .switch {
   display: inline-flex;
   align-items: center;
@@ -353,7 +323,6 @@ label.inline input:not([type="checkbox"]):not([type="radio"]) {
 .switch input[type="checkbox"]:checked::after {
   transform: translateX(var(--espace-16));
 }
-/* Grilles de champs */
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -363,12 +332,6 @@ label.inline input:not([type="checkbox"]):not([type="radio"]) {
   grid-column: 1 / -1;
 }
 
-/* ================================================================== */
-/* Boutons                                                             */
-/* Une hauteur (40 px, 44 au toucher), un rayon, une graisse. Trois    */
-/* variantes : principal (un par zone), secondaire (par défaut),       */
-/* discret. Plus les icônes (×) et les ajouts (+).                     */
-/* ================================================================== */
 button,
 .button {
   display: inline-flex;
@@ -427,7 +390,6 @@ button.primary,
 button.primary:active:not(:disabled) {
   background: var(--couleur-000000);
 }
-/* Discret : actions dans le contenu */
 button.text-button {
   min-height: var(--compact);
   padding: 0 var(--espace-8);
@@ -440,7 +402,6 @@ button.text-button {
     background: var(--ground);
   }
 }
-/* Ajouts (+) : même forme partout, alignés sur le bord du contenu */
 button.add-action {
   min-height: var(--compact);
   padding: 0 var(--espace-10) 0 var(--espace-8);
@@ -464,7 +425,6 @@ button.add-action::before {
     color: var(--ink);
   }
 }
-/* Icône seule (retirer) */
 button.icon-button {
   width: var(--taille-36);
   min-height: var(--taille-36);
@@ -490,10 +450,6 @@ button.icon-button {
   gap: var(--espace-8);
 }
 
-/* ================================================================== */
-/* Menus : Autres actions, Marques, Familles, navigation sur téléphone */
-/* Même surface flottante, mêmes lignes, Échap et clic dehors ferment. */
-/* ================================================================== */
 details > summary {
   cursor: pointer;
   list-style: none;
@@ -560,7 +516,6 @@ details > summary::-webkit-details-marker {
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
-/* Autres actions : de vraies lignes de menu, à la largeur du texte */
 .action-menu > div {
   right: 0;
   min-width: 100%;
@@ -602,7 +557,6 @@ details > summary::-webkit-details-marker {
   color: var(--bouton-danger-survol-texte);
 }
 }
-/* Marques et Familles : largeur fixe, le libellé change sans rien pousser */
 .brand-picker > summary {
   justify-content: space-between;
   width: var(--taille-196);
@@ -622,7 +576,6 @@ details > summary::-webkit-details-marker {
   overscroll-behavior: contain;
   align-content: start;
 }
-/* Ouvert du côté où il a la place (voir useMenus) */
 .brand-picker-list.flip {
   left: auto;
   right: 0;
@@ -648,14 +601,12 @@ details > summary::-webkit-details-marker {
   border-radius: var(--radius) var(--radius) 0 0;
   box-shadow: none;
 }
-/* La croix est dans le champ, à droite ; le texte s'arrête avant elle. */
 .brand-picker-list .picker-find:has(.picker-clear) .picker-search {
   padding-right: var(--espace-44);
 }
 .brand-picker-list .picker-find:has(.picker-clear-all) .picker-search {
   padding-right: var(--espace-120);
 }
-/* La croix du champ remplace celle du navigateur. */
 .brand-picker-list .picker-search::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
@@ -739,10 +690,6 @@ details > summary::-webkit-details-marker {
   color: var(--ink-2);
 }
 
-/* ================================================================== */
-/* Structure                                                           */
-/* ================================================================== */
-/* Barre du haut */
 .pro-nav {
   position: sticky;
   top: 0;
@@ -809,7 +756,6 @@ details > summary::-webkit-details-marker {
 .pro-nav-end form {
   margin: 0;
 }
-/* Le nom de l'utilisateur cède la place avant tout le reste */
 .pro-nav-end {
   min-width: 0;
 }
@@ -824,7 +770,6 @@ details > summary::-webkit-details-marker {
   }
 }
 
-/* Page */
 .workspace {
   max-width: var(--taille-1440);
   margin: 0 auto;
@@ -871,7 +816,6 @@ details > summary::-webkit-details-marker {
   justify-content: space-between;
   gap: var(--espace-12);
 }
-/* Messages */
 .notice,
 .success,
 .error {
@@ -927,8 +871,6 @@ details > summary::-webkit-details-marker {
   display: none;
 }
 
-/* Cartes de l'éditeur. Polaris n'est pas chargé : s-section et s-badge
- * sont de simples éléments habillés ici, aux mêmes tailles partout. */
 s-section {
   display: block;
   padding: var(--espace-24);
@@ -975,9 +917,6 @@ s-badge[tone="critical"] {
   color: var(--error);
 }
 
-/* ================================================================== */
-/* Catalogue                                                           */
-/* ================================================================== */
 .catalogue-head {
   align-items: baseline;
   justify-content: flex-start;
@@ -1084,7 +1023,6 @@ s-badge[tone="critical"] {
   font-size: var(--t-name);
   line-height: var(--interligne-1-35);
 }
-/* Un texte long reste dans sa carte : il ne déborde pas sur la voisine. */
 .catalogue-meta > * {
   min-width: 0;
 }
@@ -1223,7 +1161,6 @@ body:has(.catalogue-dock) .app-toast {
   gap: var(--espace-8);
 }
 
-/* Catalogue : barre du devis en cours, toujours visible en bas */
 .catalogue:has(.catalogue-dock) {
   padding-bottom: var(--espace-120);
 }
@@ -1246,7 +1183,6 @@ body:has(.catalogue-dock) .app-toast {
     border-color var(--duree-0-12s),
     background-color var(--duree-0-12s);
 }
-/* Pendant un glisser, la barre reste et indique le panneau de dépôt. */
 .catalogue-dock.dragging {
   border-color: var(--brass);
 }
@@ -1326,9 +1262,6 @@ body:has(.catalogue-dock) .app-toast {
   bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-84));
 }
 
-/* ================================================================== */
-/* Fiche produit                                                       */
-/* ================================================================== */
 .breadcrumb {
   margin: 0 0 var(--espace-16);
   font-size: var(--t-small);
@@ -1565,9 +1498,6 @@ body:has(.catalogue-dock) .app-toast {
   text-underline-offset: var(--espace-3);
 }
 
-/* ================================================================== */
-/* Devis : éditeur                                                     */
-/* ================================================================== */
 .quote-header {
   display: flex;
   align-items: center;
@@ -1672,7 +1602,6 @@ s-section > small {
   gap: var(--espace-8);
 }
 
-/* Pièces */
 .quote-lot {
   margin-bottom: var(--espace-16);
   border: var(--trait-1) solid var(--line);
@@ -1717,9 +1646,6 @@ s-section > small {
   opacity: var(--opacite-0-45);
 }
 
-/* Lignes de produit. Les colonnes sont nommées une fois par pièce
- * (.line-head) ; dans chaque ligne, les intitulés restent pour les
- * lecteurs d'écran et réapparaissent quand la ligne passe en deux rangs. */
 .line-head,
 .product-row {
   display: grid;
@@ -1839,7 +1765,6 @@ s-section > small {
 .selected-row {
   box-shadow: inset var(--espace-2) 0 0 var(--brass);
 }
-/* L'alternative se lit sous son produit : retrait et trait de rattachement */
 .alternative-row > .product-heading {
   position: relative;
   padding-left: var(--espace-22);
@@ -1855,7 +1780,6 @@ s-section > small {
   border-bottom: var(--trait-1-5) solid var(--line-strong);
   border-bottom-left-radius: var(--rayon-6);
 }
-/* Option d'un produit : rattachée comme l'alternative, cochée pour entrer au total */
 .option-row {
   border-top: var(--trait-1) dashed var(--line);
 }
@@ -1884,7 +1808,6 @@ s-section > small {
   color: var(--ink-3);
   font-weight: var(--graisse-400);
 }
-/* Produit dont on choisit l'alternative dans le catalogue */
 .alternative-group.is-target {
   outline: var(--trait-2) solid var(--brass);
   outline-offset: var(--espace-moins-2);
@@ -1918,7 +1841,6 @@ s-section > small {
   overflow-wrap: anywhere;
   color: var(--ink-2);
 }
-/* Disclosures (Détails, Organiser, Note, Description) : chevron fin */
 .product-details summary,
 .group-footer > details > summary,
 .notes-details > summary,
@@ -1974,7 +1896,6 @@ s-section details > summary:hover {
   order: 2;
 }
 
-/* Options et prestations */
 .optional-row {
   margin: 0 0 var(--espace-12);
   padding: var(--espace-12) var(--espace-16);
@@ -2010,7 +1931,6 @@ s-section details > summary:hover {
   white-space: nowrap;
 }
 
-/* Paiement et livraison */
 .notes-details {
   margin-top: var(--espace-16);
 }
@@ -2018,7 +1938,6 @@ s-section details > summary:hover {
   margin-top: var(--espace-8);
 }
 
-/* Colonne de droite : client, récapitulatif */
 .address-summary {
   margin-top: var(--espace-12);
   border-top: var(--trait-1) solid var(--line);
@@ -2074,9 +1993,6 @@ s-section details > summary:hover {
   margin-top: var(--espace-2);
 }
 
-/* ================================================================== */
-/* Fenêtres                                                            */
-/* ================================================================== */
 dialog {
   width: var(--taille-540);
   max-width: calc(100% - var(--taille-32));
@@ -2131,7 +2047,6 @@ dialog fieldset.unframed {
   display: grid;
   gap: var(--espace-16);
 }
-/* Sous-parties d'un formulaire : même respiration partout. */
 dialog form h3 {
   margin-top: var(--espace-8);
   padding-top: var(--espace-20);
@@ -2148,7 +2063,6 @@ dialog > p {
   border-radius: var(--radius);
   background: var(--ground);
 }
-/* Recherche de produits et de clients */
 .search {
   display: flex;
   align-items: center;
@@ -2208,9 +2122,6 @@ dialog > p {
   font-size: var(--t-small);
 }
 
-/* ================================================================== */
-/* Liste des devis, Marques, Accès                                     */
-/* ================================================================== */
 .list-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -2263,7 +2174,6 @@ dialog > p {
   opacity: var(--opacite-0-55);
   transition: opacity var(--duree-0-2s);
 }
-/* Liste des devis : toute la ligne ouvre le devis */
 .quote-table:not(.brand-table) tbody tr {
   position: relative;
 }
@@ -2367,9 +2277,6 @@ dialog > p {
   font-size: var(--t-small);
 }
 
-/* ================================================================== */
-/* Connexion, invitation, premier accès                                */
-/* ================================================================== */
 .auth-page {
   display: grid;
   place-items: center;
@@ -2402,9 +2309,6 @@ dialog > p {
   min-height: var(--touch);
 }
 
-/* ================================================================== */
-/* Glisser-déposer                                                     */
-/* ================================================================== */
 .drag-row {
   position: relative;
 }
@@ -2444,7 +2348,6 @@ dialog > p {
   background: var(--brass-bg);
   box-shadow: inset 0 0 0 var(--espace-2) var(--brass);
 }
-/* Catalogue : panneau de dépôt vers le devis ouvert */
 .drop-panel {
   position: fixed;
   z-index: var(--plan-55);
@@ -2532,27 +2435,18 @@ dialog > p {
   color: var(--ink-3);
 }
 
-/* ================================================================== */
-/* Grand écran                                                         */
-/* ================================================================== */
 @media (min-width: 1360px) {
   .catalogue-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
-/* ================================================================== */
-/* Tablette (iPad, ≤ 1100 px)                                          */
-/* ================================================================== */
 @media (max-width: 1100px) {
     .catalogue-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-/* ================================================================== */
-/* Téléphone (≤ 700 px)                                                */
-/* ================================================================== */
 @media (max-width: 700px) {
     /* Barre du haut : marque, Nouveau devis et un menu */
   .pro-nav {
@@ -2585,7 +2479,6 @@ dialog > p {
   .workspace {
     padding-top: var(--espace-20);
   }
-  /* Catalogue */
   .catalogue-filters input[type="search"] {
     flex-basis: 100%;
     max-width: none;
@@ -2636,7 +2529,6 @@ dialog > p {
   .product-thumbs button {
     flex: none;
   }
-  /* Devis */
   .quote-header {
     flex-direction: column;
     align-items: stretch;
@@ -2658,7 +2550,6 @@ dialog > p {
   .fields {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* Listes */
   .list-header p {
     display: none;
   }
@@ -2723,10 +2614,6 @@ dialog > p {
   }
 }
 
-/* ================================================================== */
-/* Lignes du devis en deux rangs quand le devis est étroit             */
-/* (iPad, ou catalogue ouvert à côté) : le nom, puis les chiffres.     */
-/* ================================================================== */
 @container devis (max-width: 760px) {
   .line-head {
     display: none;
@@ -2762,7 +2649,6 @@ dialog > p {
   }
 }
 @container devis (max-width: 520px) {
-  /* Sans photo, pas de vignette vide : la place va au nom */
   .product-row .product-placeholder {
     display: none;
   }
@@ -2803,10 +2689,6 @@ dialog > p {
   }
 }
 
-/* ================================================================== */
-/* Espace devis : catalogue à gauche, devis à droite                   */
-/* Les deux volets défilent séparément ; on glisse de gauche à droite. */
-/* ================================================================== */
 .quote-editor .editor-main {
   container: devis / inline-size;
 }
@@ -2875,10 +2757,6 @@ html:has(.quote-workspace) {
   gap: var(--espace-20) var(--espace-12);
   padding-top: var(--espace-16);
 }
-/* Ordinateur : toujours trois cartes par ligne dans le volet du catalogue,
-   jamais deux (Cyril, 08/12/2026). Sous 1200 px (iPad, petit portable), la
-   grille reste libre : deux cartes larges plutôt que trois trop étroites
-   pour la pilule « + Alternative ». */
 @media (min-width: 1200px) {
   .catalogue-pane .catalogue-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2997,7 +2875,6 @@ html:has(.quote-workspace) {
 .catalogue-toggle {
   display: none;
 }
-/* Pendant le glisser d'une carte : les pièces se signalent */
 .is-dragging-card .quote-lot {
   outline: var(--trait-1) dashed var(--line-hover);
   outline-offset: var(--espace-2);
@@ -3011,7 +2888,6 @@ html:has(.quote-workspace) {
   background: var(--brass-bg);
 }
 
-/* Devis de l'outil pro : une colonne, client et conditions en bandeau */
 .quote-editor .editor-grid {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -3076,7 +2952,6 @@ html:has(.quote-workspace) {
   .coords-body {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* Téléphone : le client et son adresse passent sous le titre, en entier. */
   .coords-band > summary {
     flex-wrap: wrap;
     row-gap: var(--espace-2);
@@ -3114,7 +2989,6 @@ html:has(.quote-workspace) {
   border: var(--trait-1) solid var(--error);
 }
 
-/* iPad vertical et téléphone : le catalogue s'ouvre en volet */
 @media (max-width: 1000px) {
   .quote-workspace {
     display: block;
@@ -3181,9 +3055,6 @@ html:has(.quote-workspace) {
   }
 }
 
-/* ================================================================== */
-/* Écran tactile : toute cible fait au moins 44 px                     */
-/* ================================================================== */
 @media (pointer: coarse) {
   button.icon-button,
   button.catalogue-add {
@@ -3240,7 +3111,6 @@ html:has(.quote-workspace) {
     flex-wrap: wrap;
   }
 }
-/* Fil d'Ariane au doigt : chaque lien fait au moins 44 px de large */
 @media (pointer: coarse) {
   .breadcrumb a {
     position: relative;
@@ -3252,7 +3122,6 @@ html:has(.quote-workspace) {
   }
 }
 
-/* Barre du devis et caractéristiques sur téléphone */
 @media (max-width: 700px) {
   .catalogue:has(.catalogue-dock) {
     padding-bottom: var(--espace-160);
@@ -3288,7 +3157,6 @@ html:has(.quote-workspace) {
   }
 }
 
-/* Choix de la finition au moment d'ajouter un produit du catalogue. */
 .finish-dialog {
   width: var(--taille-720);
 }
@@ -3341,7 +3209,6 @@ html:has(.quote-workspace) {
   min-height: var(--touch);
 }
 
-/* Recherche de clients et de produits Shopify : même liste que le reste de l'outil. */
 .picker-search input {
   width: 100%;
   margin: 0;
@@ -3457,7 +3324,6 @@ label.picker-item {
   margin-top: var(--espace-8);
 }
 
-/* Modèles 3D de la fiche */
 .product-models {
   display: grid;
   gap: var(--espace-12);
@@ -3701,7 +3567,6 @@ button.mood-swatch.active {
     height: var(--taille-28);
   }
 }
-/* Tablette en portrait et téléphone : la planche d'abord, les photos dessous */
 @media (max-width: 1000px) {
   .mood-photos {
     grid-template-columns: repeat(auto-fill, minmax(var(--taille-110), 1fr));
@@ -3720,9 +3585,6 @@ button.mood-swatch.active {
   }
 }
 
-/* ================================================================== */
-/* Prix pro : affichage choisi par l'architecte, sans effet sur le devis */
-/* ================================================================== */
 .pro-price {
   display: block;
   color: var(--brass);
@@ -3757,7 +3619,6 @@ button.mood-swatch.active {
   align-items: center;
   font-variant-numeric: tabular-nums;
 }
-/* « Client et conditions » : l'action est écrite, à droite de la ligne */
 .coords-band > summary {
   cursor: pointer;
 }
@@ -3828,7 +3689,6 @@ button.mood-swatch.active {
   }
 }
 
-/* Proposition en ligne (lien envoyé au client) */
 .shared-closed {
   max-width: var(--taille-720);
   margin: 0 auto;
@@ -3838,7 +3698,6 @@ button.mood-swatch.active {
   margin-top: var(--espace-40);
 }
 
-/* Page client de la proposition en ligne, pensée pour le téléphone */
 .cp {
   max-width: var(--taille-720);
   margin: 0 auto;
@@ -4127,7 +3986,6 @@ label.cp-line {
   }
 }
 
-/* Réponse du client dans le devis */
 .decision-panel {
   display: grid;
   gap: var(--espace-8);
@@ -4154,7 +4012,6 @@ label.cp-line {
 .decision-panel p {
   margin: 0;
 }
-/* Constats 32 et 33 : vente finale du client et coût pro, séparés. */
 .decision-lines table {
   width: 100%;
   border-collapse: collapse;
@@ -4201,7 +4058,6 @@ label.cp-line {
   gap: var(--espace-8) var(--espace-16);
 }
 
-/* À facturer */
 .invoice-group + .invoice-group {
   margin-top: var(--espace-20);
 }
@@ -4256,14 +4112,11 @@ label.cp-line {
     grid-template-columns: 1fr;
   }
 }
-/* Grand écran : la proposition à gauche, le récapitulatif en colonne à droite */
 @media (min-width: 1024px) {
   .cp {
     max-width: var(--taille-1120);
     padding: var(--espace-40) var(--espace-32) var(--espace-64);
   }
-  /* Le récapitulatif reste à côté de la proposition et s'arrête avant la fin
-     de page : remarque, acceptation et pied prennent toute la largeur. */
   .cp-top {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--taille-320);
@@ -4294,8 +4147,6 @@ label.cp-line {
   }
 }
 
-/* Prix affiché choisi dans la barre du haut : HTVA, pro ou TVAC.
-   Le montant et sa nature occupent toujours deux lignes, la grille ne bouge pas. */
 .shown-price {
   display: inline-grid;
   justify-items: end;
@@ -4311,8 +4162,6 @@ label.cp-line {
   align-items: baseline;
   gap: var(--espace-8);
 }
-/* Sélecteur des prix : trois boutons dans un même cadre, à la hauteur de
-   « Nouveau devis », le choix courant en encre pleine. */
 .price-switch {
   display: inline-flex;
   align-items: center;
@@ -4384,7 +4233,6 @@ label.cp-line {
   font-weight: var(--graisse-600);
   font-size: var(--texte-0-85rem);
 }
-/* Constat 70 : devis aux données illisibles, isolé dans la liste. */
 .danger-text {
   color: var(--couleur-a3361f);
   font-weight: var(--graisse-600);
@@ -4399,7 +4247,6 @@ label.cp-line {
   font-size: var(--texte-1-4rem);
   margin: 0;
 }
-/* Constat 58 : lignes trouvées par la recherche, pièce et version. */
 .line-hits {
   margin: var(--espace-4) 0 0;
   padding: 0;
@@ -4407,7 +4254,6 @@ label.cp-line {
   font-size: var(--texte-0-8rem);
   color: var(--couleur-55554f);
 }
-/* Constat 59 : enregistrement confirmé et saisie locale dépassée. */
 .sync-line {
   color: var(--couleur-55554f);
   font-size: var(--texte-0-8rem);
@@ -4426,7 +4272,6 @@ label.cp-line {
   padding-left: var(--espace-18);
   font-size: var(--texte-0-85rem);
 }
-/* Constat 18 : bandeau d'ajout compact en bas de la fiche, sur téléphone. */
 .product-sticky {
   display: none;
 }
@@ -4473,7 +4318,6 @@ label.cp-line {
     scroll-margin-top: var(--espace-64);
   }
 }
-/* Constat 15 : simulation du cumul après une commande. */
 .dash-simulation {
   display: grid;
   gap: var(--espace-6);

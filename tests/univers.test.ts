@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { catalogQuery, listCatalog, universeQuery } from "../app/services/catalog.server";
 import { categoryOfProduct, isVagueType, universeOfCategory } from "../app/domain/categories";
 
-// Mobilier, Luminaires et Objets (Cyril, 11/12/2026).
-
 test("chaque univers demande ses types, les objets tout le reste", () => {
   const f = {
     universeTerms: {
@@ -21,7 +19,6 @@ test("chaque univers demande ses types, les objets tout le reste", () => {
     universeQuery({ ...f, univers: "objets" }),
     '(-product_type:"Chaise" AND -product_type:"Table" AND -id:12 AND -product_type:"Suspension" AND -id:34)',
   );
-  // Une catégorie choisie suffit.
   assert.equal(universeQuery({ ...f, univers: "mobilier", types: ["Chaises"] }), "");
   assert.ok(catalogQuery([], { ...f, univers: "objets" }).includes('-product_type:"Chaise"'));
   assert.equal(universeQuery({}), "");
@@ -45,7 +42,6 @@ test("les modules Stacked de Muuto quittent les paniers pour les étagères", ()
   assert.equal(caisse("Caisse de rangement Colour Crate Mini"), "Paniers et corbeilles");
   assert.equal(caisse("Organisateur de tiroir String System"), "Paniers et corbeilles");
   assert.equal(caisse("Boîte à outils Grib"), "Paniers et corbeilles");
-  // Un module électrique reste un accessoire de luminaire.
   assert.equal(
     categoryOfProduct({ productType: "Accessoire", title: "Module électrique pour Edison The Giant" }),
     "Accessoires de luminaires",

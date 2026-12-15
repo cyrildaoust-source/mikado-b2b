@@ -1,7 +1,6 @@
 import { getStroke } from "perfect-freehand";
 import type { InkItem } from "../../domain/carnet";
 
-/** Contour d'un trait (perfect-freehand) en chemin SVG. */
 function toPath(outline: number[][]) {
   if (outline.length < 2) return "";
   const r = (v: number) => Math.round(v * 10) / 10;
@@ -14,17 +13,12 @@ function toPath(outline: number[][]) {
   return d + "Z";
 }
 
-/** Points [x, y, pression] d'un trait. */
 export function triplets(pts: number[]) {
   const out: number[][] = [];
   for (let i = 0; i + 2 < pts.length; i += 3) out.push([pts[i], pts[i + 1], pts[i + 2]]);
   return out;
 }
 
-/**
- * Chemin d'un trait. Le stylo suit la pression du stylet (ou la vitesse au
- * doigt et à la souris) ; le surligneur garde une largeur égale.
- */
 export function inkPath(item: Pick<InkItem, "tool" | "size" | "pr" | "pts">, last = true) {
   const marker = item.tool === "marker";
   return toPath(

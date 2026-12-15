@@ -4,10 +4,6 @@ import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 export { JOURNAL_DAYS };
 
-/**
- * Fil d'activité de tous les comptes, ou d'un architecte (Cyril, 05/12/2026).
- * Seuls les devis qui ont bougé dans la période sont lus.
- */
 export async function adminJournal(
   shop: string,
   { userId = null, now = new Date(), limit = 80 }: { userId?: number | null; now?: Date; limit?: number } = {},

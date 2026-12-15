@@ -48,7 +48,6 @@ export async function currentQuotePanel(
   return recent ? quotePanel(shop, recent.id, owner) : null;
 }
 
-/** Résumé du devis ouvert, s'il est encore modifiable par cette personne. */
 export async function quotePanel(
   shop: string,
   id: number | null,
@@ -69,7 +68,6 @@ export async function quotePanel(
     select: { id: true, number: true, title: true, state: true },
   });
   if (!q) return null;
-  // Constat 70 : un devis illisible n'est plus le « devis ouvert ».
   const parsed = readState(q.state);
   if (!parsed) return null;
   const s = parsed.schemaVersion === 1 ? upgradeQuote(parsed) : parsed;
@@ -92,7 +90,6 @@ export async function quotePanel(
         };
       }),
     })),
-    // Prestations hors produits ; les options sont comptées sous leur produit.
     options: s.extras.filter(
       (e) => !e.deliveryFee && !s.groups.some((g) => g.id === e.parent),
     ).length,

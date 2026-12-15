@@ -55,11 +55,6 @@ import { withFullName } from "../domain/person";
 import { getTermsPdf } from "./firm.server";
 import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
-/**
- * Adresse donnée à la commande (13/12/2026) : reportée dans le devis de
- * travail s'il n'en avait pas, pour la facturation, la commande Shopify et
- * une prochaine version. La révision figée (PDF signé) ne change pas.
- */
 async function fillQuoteAddress(
   tx: Prisma.TransactionClient,
   quoteId: number,
@@ -75,7 +70,6 @@ async function fillQuoteAddress(
     await tx.quote.update({ where: { id: quoteId }, data: { state: JSON.stringify(next) } });
 }
 
-/** Délai de contresignature de l'architecte (Cyril, 26/11/2026). */
 export const SIGN_HOURS = 48;
 
 export const acceptSchema = z.object({
@@ -103,7 +97,6 @@ export const acceptSchema = z.object({
 
 type OpenShare = Extract<Awaited<ReturnType<typeof resolveShare>>, { status: "open" }>;
 export type AcceptInput = z.infer<typeof acceptSchema> & {
-  /** Adresse donnée avec l'accord, quand le devis n'en avait pas (13/12/2026). */
   deliveryAddress?: OrderAddress | null;
 };
 
@@ -117,8 +110,6 @@ export async function checkAcceptance(token: string, raw: FormFields) {
     throw Error(
       "Lien périmé : acceptation impossible.",
     );
-  // Constat 29 : sans conditions essentielles, pas d'accord ferme, même par
-  // requête directe. Le client peut répondre par une remarque (accord de principe).
   const missing = missingEssentials(share.state);
   if (missing.length)
     throw missing.length > 1
@@ -143,13 +134,6 @@ export async function checkAcceptance(token: string, raw: FormFields) {
   return { share, input, f };
 }
 
-/**
- * Enregistre l'accord. La route publique n'y arrive qu'après le lien de
- * confirmation envoyé au client (constat 23, acceptance-confirm.server.ts).
- * Les montants sont refaits ici, sur la révision figée et les choix reçus ;
- * la première décision l'emporte (le devis passe de draft à accepted en une
- * seule écriture).
- */
 export async function acceptProposal(
   token: string,
   raw: FormFields,
@@ -165,15 +149,12 @@ export async function recordAcceptance(
   f: { net: number; tax: number; gross: number },
   meta: { ip?: string; agent?: string },
   confirm?: {
-    /** Dans la transaction, sous le verrou du devis, avant l'écriture. */
     claim: (tx: Prisma.TransactionClient) => Promise<{ email: string; requestedAt: Date }>;
   },
 ) {
   const now = new Date();
   const keys: string[] = [];
   const decision = await db.$transaction(async (tx) => {
-    // Constat 69 : retrait et accord se sérialisent sur le devis ; le lien est
-    // relu sous verrou, une révocation ou une expiration acquise l'emporte.
     const s0 = await tx.quoteShare.findUniqueOrThrow({
       where: { id: share.shareId },
       select: { quoteId: true },
@@ -199,8 +180,6 @@ export async function recordAcceptance(
     });
     if (moved.count !== 1)
       throw Error("Cette proposition a déjà reçu une réponse.");
-    // CGV du bureau figées avec l'accord : un remplacement ultérieur ne change
-    // pas ce que le client a signé.
     const owner = await tx.quote.findUnique({
       where: { id: s.quoteId },
       select: { ownerId: true },
@@ -233,8 +212,6 @@ export async function recordAcceptance(
       },
     });
     await fillQuoteAddress(tx, s.quoteId, input.deliveryAddress);
-    // Constat 90 : les avis naissent avec la décision, puis partent ou sont repris.
-    // Constat 35 : reçu au client, PDF signé joint.
     keys.push(
       await enqueueMail(tx, "accepted-architect", created.id),
       await enqueueMail(tx, "client-accepted", created.id),
@@ -257,11 +234,6 @@ export const directOrderSchema = z.object({
   remark: z.string().trim().max(2000).default(""),
 });
 
-/**
- * Révision prête à commander : la version en cours du devis, figée avec son
- * PDF, telle que l'architecte l'a composée (alternative retenue, options
- * cochées). Rend aussi ce que Mikado Deco lui facturera, au prix pro.
- */
 async function directOrderBasis(
   shop: string,
   quoteId: number,
@@ -279,8 +251,6 @@ async function directOrderBasis(
     },
   });
   if (!q) throw Error("Devis introuvable.");
-  // Commande directe : l'architecte, sur ses propres devis. Ni Mikado Deco ni
-  // le compte boutique, dont les devis sont facturés au client.
   if (q.owner?.role !== "architect" || q.owner.house || q.ownerId !== userId)
     throw Error("Seul l'architecte du devis peut le commander directement.");
   if (q.status !== "draft") throw Error("Ce devis a déjà reçu une réponse.");
@@ -305,8 +275,6 @@ async function directOrderBasis(
       "Cette version a été émise pour être facturée au client : figez une nouvelle version.",
     );
   const state = quoteSchema.parse(JSON.parse(r.state));
-  // Constat 67 : même échéance que le lien client. Une offre expirée ne se
-  // commande plus ; une nouvelle version recalcule et se confirme.
   try {
     shareExpiry(state.validity, r.issuedAt ?? new Date(0));
   } catch {
@@ -314,7 +282,6 @@ async function directOrderBasis(
       "Cette version n'est plus valable : figez une nouvelle version (prix recalculés) avant de commander.",
     );
   }
-  // Constat 66 : version figée avant la vérification des prix, relue ici.
   if (!r.pricesVerifiedAt) await assertFrozenPricesTrusted(admin, state);
   const choices = initialChoices(state);
   const chosen = applyChoices(state, choices);
@@ -330,7 +297,6 @@ async function directOrderBasis(
     choices,
     f,
     billing,
-    // Adresse de livraison à demander en commandant (13/12/2026).
     needsAddress: needsDeliveryAddress(state),
   };
 }
@@ -360,10 +326,6 @@ export function offerSeal(x: SealedOffer) {
     .slice(0, 32);
 }
 
-/**
- * Ce que l'architecte verra avant de commander : montant facturé par Mikado
- * Deco au prix pro. Null quand la commande directe n'est pas ouverte.
- */
 export async function directOrderPreview(
   shop: string,
   quoteId: number,
@@ -389,13 +351,6 @@ export type DirectOrderPreview = NonNullable<
   Awaited<ReturnType<typeof directOrderPreview>>
 >;
 
-/**
- * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
- * révision figée, sans faire signer son client. Il coche les deux mêmes cases
- * que le client (conditions générales, commande ferme). La décision naît
- * contresignée : elle passe directement dans « À facturer », au prix pro. Le
- * lien client est retiré, pour qu'une acceptation ne vienne pas s'y ajouter.
- */
 export async function orderDirect(
   shop: string,
   quoteId: number,
@@ -417,7 +372,6 @@ export async function orderDirect(
   const deliveryAddress = b.needsAddress ? readOrderAddress(raw) : null;
   await requireVerifiedIdentity(actor.id);
   await requireCommitRight(actor.id);
-  // Constat 75 : l'engagement porte sur le montant affiché, rien d'autre.
   const shown = { ...b.billing, deposit: proDepositFor(b.billing.net) };
   if (String(raw.seal ?? "") !== offerSeal(shown))
     throw new KeyedError(
@@ -463,7 +417,6 @@ export async function orderDirect(
         architectName: name,
         architectUserId: actor.id,
         architectSignedAt: now,
-        // Acompte figé avec le montant affiché (audit du 12/12).
         billing: JSON.stringify(shown),
       },
     });
@@ -475,7 +428,6 @@ export async function orderDirect(
   return decision;
 }
 
-/** Dernière décision non rouverte d'un devis, pour l'écran du devis. */
 export async function currentDecision(quoteId: number) {
   const d = await db.quoteDecision.findFirst({
     where: { quoteId, status: LIVE_DECISION_STATUS },
@@ -501,7 +453,6 @@ export async function currentDecision(quoteId: number) {
     id: d.id,
     status: d.status,
     direct: d.direct,
-    /** Montant HTVA facturé par Mikado Deco, figé à la contresignature. */
     billedNet: b?.kind === "architect" ? b.net : null,
     clientName: `${d.clientFirstName} ${d.clientLastName}`,
     remark: d.remark,
@@ -516,7 +467,6 @@ export async function currentDecision(quoteId: number) {
     architectSignedAt: d.architectSignedAt?.toISOString() ?? null,
     dueDate: d.dueDate?.toISOString() ?? null,
     invoicedAt: d.invoicedAt?.toISOString() ?? null,
-    /** Constat 38 : pièce, paiement, avoirs, crédit et solde de la facture. */
     invoiceNumber: d.invoiceNumber,
     paidAt: d.paidAt?.toISOString() ?? null,
     balance:
@@ -535,7 +485,6 @@ export type CurrentDecision = NonNullable<
   Awaited<ReturnType<typeof currentDecision>>
 >;
 
-/** Décision du client derrière un lien, pour la page client. */
 export async function decisionForShare(shareId: number) {
   const d = await db.quoteDecision.findFirst({
     where: { shareId, status: LIVE_DECISION_STATUS },
@@ -556,7 +505,6 @@ export async function decisionForShare(shareId: number) {
         id: d.id,
         name: `${d.clientFirstName} ${d.clientLastName}`,
         acceptedAt: d.acceptedAt.toISOString(),
-        // Constat 35 : le client voit où en est sa commande.
         confirmedAt:
           d.status !== "accepted"
             ? (d.architectSignedAt?.toISOString() ?? null)
@@ -668,11 +616,6 @@ async function signingBilling(
   return { kind: "direct", net: d.net, gross: d.gross };
 }
 
-/**
- * Ce que l'architecte voit avant de contresigner (constats 32 et 33) : la
- * sélection finale du client et, pour un devis facturé au bureau, le coût pro
- * de cette sélection, avec son empreinte. Null si rien n'attend sa signature.
- */
 export async function signPreview(shop: string, quoteId: number, actor: Actor) {
   try {
     const { d, allowed, ownedByArchitect, house } = await loadForActor(
@@ -689,11 +632,6 @@ export async function signPreview(shop: string, quoteId: number, actor: Actor) {
 }
 export type SignPreview = NonNullable<Awaited<ReturnType<typeof signPreview>>>;
 
-/**
- * Contresignature de l'architecte : son nom, la date et l'heure. Le montant que
- * Mikado Deco lui facturera est figé à cet instant : marchandise retenue au
- * prix public moins la remise de sa classe, livraison en % de ce montant.
- */
 export async function signDecision(
   shop: string,
   quoteId: number,
@@ -728,7 +666,6 @@ export async function signDecision(
       admin,
       quoteSchema.parse(JSON.parse(d.revision.state)),
     );
-  // Constat 33 : l'architecte s'engage sur le coût qu'il a vu, rien d'autre.
   const computed = await signingBilling(shop, d, ownedByArchitect, house);
   if (String(raw.seal ?? "") !== offerSeal(computed))
     throw computed.kind === "architect"
@@ -755,10 +692,6 @@ export async function signDecision(
   await deliver(await enqueueMail(db, "client-signed", d.id));
 }
 
-/**
- * L'architecte rouvre le devis pour le réviser avant de contresigner. Le lien
- * est retiré ; le client recevra une nouvelle proposition.
- */
 export async function reopenDecision(
   shop: string,
   quoteId: number,
@@ -770,9 +703,6 @@ export async function reopenDecision(
     throw Error(
       "Une acceptation contresignée ne se rouvre plus ici. Contactez Mikado Pro.",
     );
-  // Constat 73 : l'écriture exige que la décision soit encore « accepted ».
-  // Une contresignature arrivée entre la lecture et l'écriture gagne : rien
-  // n'est rouvert et toute la transaction est annulée.
   await db.$transaction(async (tx) => {
     const now = new Date();
     const moved = await tx.quoteDecision.updateMany({
@@ -796,13 +726,6 @@ export async function reopenDecision(
   await deliver(`client-reopened-${d.id}`);
 }
 
-/**
- * Mikado Deco annule une commande contresignée avant de la facturer : commande
- * d'essai ou faite par erreur (test complet du 14/12/2026). Rien ne part chez
- * le client ni chez les fournisseurs ; la décision reste au journal, le devis
- * est archivé et son lien fermé. Une commande facturée ne s'annule pas ici
- * (avoir dans la comptabilité).
- */
 export async function cancelSignedDecision(
   shop: string,
   decisionId: number,
@@ -839,19 +762,12 @@ export async function cancelSignedDecision(
 }
 
 
-/**
- * Mikado Deco note la facture : échéance fixée, la ligne quitte la file. Si
- * l'architecte facturé a du crédit de parrainage, il est déduit dans la même
- * transaction (Cyril, 03/12/2026) ; `expectedCredit` est le montant affiché
- * sur la page, refusé s'il a changé entre-temps. Rend le crédit déduit.
- */
 export async function markInvoiced(
   shop: string,
   decisionId: number,
   adminId: number | null,
   dueDate: string,
   expectedCredit = 0,
-  /** Constat 84 : numéro de la facture dans la comptabilité, unique. */
   invoiceNumber = "",
 ) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate))
@@ -875,7 +791,6 @@ export async function markInvoiced(
   return db
     .$transaction(
       async (tx) => {
-        // Verrou du parrainage d'abord, puis la ligne : même ordre que les avoirs.
         await lockReferral(tx);
         const d = await tx.quoteDecision.findFirst({
           where: { id: decisionId, quote: { shop } },
@@ -894,7 +809,6 @@ export async function markInvoiced(
         if (!d || done.count !== 1)
           throw Error("Cette ligne a déjà été traitée. Rechargez la page.");
         const b = readBilling(d.billing);
-        // Crédit seulement sur une facture adressée à l'architecte.
         const architect = b?.kind === "architect";
         return applyCredit(
           tx,
@@ -916,11 +830,6 @@ export async function markInvoiced(
     });
 }
 
-/**
- * Facture de l'architecte payée (Cyril, 03/12/2026) : la commission de
- * parrainage sur ce devis devient acquise. Une seule fois, jamais avant la
- * facture ni dans le futur.
- */
 export async function markPaid(
   shop: string,
   decisionId: number,
@@ -929,8 +838,6 @@ export async function markPaid(
 ) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn))
     throw Error("Choisissez la date du paiement.");
-  // Midi UTC pour un jour passé ; un paiement du jour compte dès maintenant,
-  // pas seulement à partir de 13 h à Bruxelles (crédit de parrainage).
   const noon = new Date(`${paidOn}T12:00:00Z`);
   const today = new Date().toLocaleDateString("sv-SE", {
     timeZone: "Europe/Brussels",
@@ -960,11 +867,6 @@ export async function markPaid(
     throw Error("Ce paiement est déjà noté. Rechargez la page.");
 }
 
-/**
- * Avoir sur la marchandise d'un devis facturé, en centimes HTVA au prix pro.
- * Les avoirs se cumulent sans dépasser la marchandise facturée ; ils
- * réduisent la commission de parrainage, même déjà relevée.
- */
 export async function addCredit(
   shop: string,
   decisionId: number,
@@ -996,14 +898,12 @@ export async function addCredit(
       });
       if (done.count !== 1)
         throw Error("Un autre avoir vient d'être noté. Rechargez la page.");
-      // Le crédit de parrainage déduit ne dépasse jamais ce qui reste facturé.
       return adjustCredit(tx, decisionId, remainingNet(b!, credited), adminId);
     },
     { timeout: 30_000 },
   );
 }
 
-/** Montant HTVA qui reste facturé après des avoirs sur la marchandise. */
 export function remainingNet(b: BillingSnapshot, credited: number) {
   return netAfterCredits(b.net, b.merchandisePro, credited);
 }
@@ -1043,7 +943,6 @@ export async function invoiceQueue(shop: string, search = "", take = 50) {
           quote: { shop },
           OR: [
             { status: { in: ["accepted", "signed"] } },
-            // Facturés : tant qu'ils ne sont pas payés, puis 30 jours.
             { status: "invoiced", paidAt: null },
             {
               status: "invoiced",
@@ -1072,7 +971,6 @@ export async function invoiceQueue(shop: string, search = "", take = 50) {
     },
   });
   const now = new Date();
-  // Crédit de parrainage : déjà déduit (facturés), ou à déduire (à facturer).
   const used = new Map(
     (
       await db.referralCreditUse.findMany({
@@ -1081,8 +979,6 @@ export async function invoiceQueue(shop: string, search = "", take = 50) {
       })
     ).map((u) => [u.decisionId!, u.amount]),
   );
-  // Constats 39 et 78 : un calcul par architecte, réparti dans l'ordre de la
-  // file ; un crédit réservé compte comme déjà utilisé.
   const owners = new Set(
     rows.flatMap((d) =>
       d.status === "signed" &&
@@ -1114,7 +1010,6 @@ export async function invoiceQueue(shop: string, search = "", take = 50) {
     deadline: d.deadline.toISOString(),
     architectSignedAt: d.architectSignedAt?.toISOString() ?? null,
     billing: readBilling(d.billing),
-    /** Acompte demandé à l'architecte sur sa commande, 40 % ou 30 %. */
     deposit: (() => {
       const b = readBilling(d.billing);
       return b?.kind === "architect" ? billingDeposit(b) : null;
@@ -1128,10 +1023,8 @@ export async function invoiceQueue(shop: string, search = "", take = 50) {
     invoiceNumber: d.invoiceNumber,
     accountingIssue: d.accountingIssue,
     accountingCheckedAt: d.accountingCheckedAt?.toISOString() ?? null,
-    /** Crédit de parrainage déduit de cette facture, réservé, ou à déduire. */
     referralCredit: used.get(d.id) ?? preview.get(d.id) ?? 0,
     creditReserved: d.status === "signed" && used.has(d.id),
-    /** Constats 38 et 40 : ordre d'imputation et solde exigible. */
     balance: (() => {
       const b = readBilling(d.billing);
       if (b?.kind !== "architect") return null;
@@ -1146,10 +1039,6 @@ export async function invoiceQueue(shop: string, search = "", take = 50) {
   }));
 }
 
-/**
- * Acompte d'une commande facturée à l'architecte : celui figé à la
- * contresignature, ou, pour une décision signée avant ce gel, le calcul du jour.
- */
 export function billingDeposit(b: BillingSnapshot): ProDeposit {
   return b.deposit ?? proDepositFor(b.net);
 }
@@ -1159,19 +1048,15 @@ async function contacts(quoteId: number) {
     where: { id: quoteId },
     select: { id: true, number: true, title: true },
   });
-  // Constat 87 : destinataire relu à chaque envoi ; jamais un compte retiré.
   const to = await quoteRecipient(quoteId);
   const architect =
     to.via === "mikado" ? null : { email: to.email, name: to.name };
-  // Langue de l'architecte pour ses e-mails ; le français pour l'équipe (13/12/2026).
   return { q, architect, lang: to.lang, link: `${appUrl()}/app/quotes/${q.id}` };
 }
 
-/** Référence d'un devis pour un objet d'e-mail : jamais le client ni le projet (constat 93). */
 const subjectRef = (q: { id: number; number: string | null }, lang: Lang = "fr") =>
   q.number || translate(lang, "devis n° {id}", { id: q.id });
 
-/** Date et heure complètes d'un e-mail, heure de Bruxelles, dans la langue du destinataire. */
 const fullStamp = (lang: Lang, d: Date) =>
   d.toLocaleString(lang === "fr" ? "fr-BE" : lang === "nl" ? "nl-BE" : "en-GB", {
     timeZone: "Europe/Brussels",
@@ -1216,7 +1101,6 @@ registerMail("accepted-architect", async (decisionId) => {
   };
 });
 
-/** Alerte à Mikado Deco : une commande directe attend sa facture. */
 registerMail("direct-mikado", async (decisionId) => {
   const d = await db.quoteDecision.findUnique({
     where: { id: decisionId },
@@ -1228,7 +1112,6 @@ registerMail("direct-mikado", async (decisionId) => {
   if (!d) return null;
   const { q, architect } = await contacts(d.quoteId);
   const b = readBilling(d.billing);
-  // Constat 94 : le brut avant crédit, le crédit disponible et le solde, nommés.
   const credit = b
     ? ((await invoiceQueue(d.quote.shop)).find((r) => r.id === d.id)
         ?.referralCredit ?? 0)
@@ -1303,17 +1186,7 @@ registerMail("direct-mikado", async (decisionId) => {
   };
 });
 
-/**
- * Rappels de contresignature après 48 h (Cyril, 27/11/2026 : rappel seulement,
- * la contresignature reste possible et la facturation l'attend). Un rappel par
- * destinataire, marqué envoyé seulement quand Resend l'a accepté. Un envoi en
- * échec est retenté au passage suivant ; celui qui a réussi ne repart pas. La
- * réservation (claimedAt) empêche deux passages simultanés d'envoyer deux fois,
- * et la clé d'idempotence couvre une réponse Resend perdue.
- */
 export async function remindOverdue(now = new Date()) {
-  // Constat 92 : d'abord l'avis avant échéance, puis tous les dossiers échus,
-  // du plus ancien au plus récent, par lots de 50 (aucun n'attend un passage).
   let sent = await warnBeforeDeadline(now);
   let after: { deadline: Date; id: number } | null = null;
   for (;;) {
@@ -1352,10 +1225,6 @@ export async function remindOverdue(now = new Date()) {
   return sent;
 }
 
-/**
- * Constat 92 : un avis à l'architecte dans les 24 h qui précèdent l'échéance,
- * une seule fois. Le passage quotidien suffit à le donner avant l'échéance.
- */
 export const WARN_BEFORE_MS = 24 * 3600_000;
 async function warnBeforeDeadline(now: Date) {
   const soon = await db.quoteDecision.findMany({
@@ -1422,7 +1291,6 @@ async function remindBatch(
     const subjectIn = (l: Lang) =>
       translate(l, "Contresignature en attente · {ref}", { ref: subjectRef(q, l) });
     const subject = subjectIn(lang);
-    // L'architecte lit sa langue ; l'équipe Mikado Deco garde le français.
     const content = (forMikado: boolean) => {
       const t = translator(forMikado ? "fr" : lang);
       return renderMail({

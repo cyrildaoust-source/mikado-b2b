@@ -34,12 +34,10 @@ test("mouvements : chaque animation a sa place dans « réduire les animations �
   for (const m of avant!.replace(/@media[^{]*\{/g, "").matchAll(/([^{}]+)\{[^}]*\banimation(?:-name)?\s*:/g))
     for (const sel of m[1].split(",")) {
       if (/^\s*(from|to|\d+%)\s*$/.test(sel)) continue;
-      // Transition de vue : coupée en bloc par ::view-transition-group(*).
       if (sel.trim().startsWith("::view-transition")) {
         assert.ok(reduit.includes("::view-transition-group(*)"), `${sel.trim()} non coupé`);
         continue;
       }
-      // Au moins une classe du sélecteur figure dans le bloc « réduire ».
       const classes = sel.match(/\.[\w-]+/g) ?? [];
       assert.ok(
         classes.some((c) => reduit.includes(c)),

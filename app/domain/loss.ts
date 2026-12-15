@@ -22,7 +22,6 @@ export const LOSS_REASONS = [
 
 export type LossReason = (typeof LOSS_REASONS)[number]["key"];
 
-/** Longueur maximale de la précision libre. */
 export const LOSS_NOTE_MAX = 300;
 
 const KEYS = LOSS_REASONS.map((r) => r.key);
@@ -66,10 +65,6 @@ export const canDeclareLoss = (status: string) => status === "draft";
 
 export type LossRow = { reason: string | null; at: Date | null };
 
-/**
- * Compte des motifs, dans l'ordre de la liste, avec la part de chacun sur
- * les devis perdus. Les motifs à zéro restent, pour que la liste ne bouge pas.
- */
 export function lossCounts(rows: LossRow[], since?: Date) {
   const kept = rows.filter(
     (r) => isLossReason(r.reason) && (!since || (r.at && r.at >= since)),

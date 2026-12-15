@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { getMarginAlert, saveMarginAlert } from "../../app/services/firm.server";
 
-// Constat 14 : seuil privé d'alerte de marge, un par bureau.
 test("seuil de marge : enregistré, lu, retiré ; valeurs hors bornes refusées", async () => {
   const u = await db.user.create({
     data: { email: `marge-${Date.now()}@test.be`, name: "Ana Marge", role: "architect" },

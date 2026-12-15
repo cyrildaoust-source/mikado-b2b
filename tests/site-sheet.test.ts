@@ -57,9 +57,7 @@ test("bordereau chantier : aucun montant, accents gardés, formule neutralisée"
 test("bordereau interne : prix client, coût pro et marge ; prestation sans coût", () => {
   const csv = sheetCsv(sheetRows(quote(), "interne", 10), "interne", { numero: "D-1", projet: "P", statut: "S" });
   const line = (start: string) => csv.split("\r\n").find((x) => x.startsWith(start))!;
-  // 2 × 1 000 € HTVA, coût pro 2 × 900 €.
   assert.ok(line("Séjour;Produit;Canapé").endsWith(";2000,00;1800,00;200,00"));
-  // Lot : prix et coût sur la ligne du lot, rien sur ses éléments.
   assert.ok(line("Chambre;Produit;Lot chevets").endsWith(";400,00;360,00;40,00"));
   assert.ok(line("Chambre;Élément de lot").endsWith(";;;"));
   assert.ok(line("Prestations").endsWith(";300,00;;"));

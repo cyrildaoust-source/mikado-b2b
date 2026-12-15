@@ -4,7 +4,6 @@ import { addLibrary, deleteLibrary, updateLibrary } from "../services/library.se
 import { LIBRARY_MAX_BYTES } from "../domain/library";
 import { isTechnicalError, publicMessage } from "../services/errors.server";
 
-/** Bibliothèque de matières : ajout, correction et retrait (réponses JSON, Mikado Deco seul). */
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);

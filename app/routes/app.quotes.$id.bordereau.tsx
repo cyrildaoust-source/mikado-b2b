@@ -6,7 +6,6 @@ import { assertQuoteAccess } from "../services/quotes.server";
 import { siteSheet } from "../services/site-sheet.server";
 import { audit } from "../services/audit-log.server";
 
-/** Constat 50 : bordereau CSV, version chantier (sans prix) ou interne. */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   // Constat 13 : route de ressource, le garde de routes/app ne la couvre pas.

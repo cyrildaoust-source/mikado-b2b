@@ -47,7 +47,6 @@ export const meta = () => [{ title: pageTitle("Accès") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  // Un seul compte administrateur : tout autre est désactivé (Cyril, 03/12/2026).
   await retireOtherAdmins();
   const users = await db.user.findMany({
     // Les plus récents d'abord : avec « Voir plus », un compte qu'on vient
@@ -76,11 +75,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     listClasses(),
     acceptedHistory(c.shop, null, now),
     officeMap(),
-    // Constat 88 : liens de bienvenue qui ne sont pas partis.
     db.auditLog.findMany({ where: { kind: "welcome.failed" }, select: { ref: true } }),
   ]);
   const failed = new Set(unsent.map((l) => Number(l.ref)));
-  // Statut par bureau : un collègue a le statut et le chiffre de son bureau.
   const history = byOffice(raw, offices, users.map((u) => u.id));
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
@@ -95,16 +92,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
       );
       return {
         ...u,
-        /** Bureau rejoint : le nom de la personne qui l'a créé. */
         officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
-        // Profession et questionnaire (Cyril, 13/12/2026).
         profession: practice?.profession
           ? professionLabel(practice.profession, practice.professionOther)
           : null,
         practiceDone: Boolean(practice?.completedAt),
         welcomeFailed: !passwordHash && failed.has(u.id),
-        // Constat 61 : un collègue suit la vérification de son bureau.
         toVerify:
           u.role !== "admin" &&
           !(officeId ? byId.get(officeId)?.identityVerifiedAt : identityVerifiedAt),
@@ -126,7 +120,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     architects: voirPlus(url, "statuts").cut(architects, architects.length),
     classes,
     me: c.user?.id ?? null,
-    // Constat 46 : les effacements n'existent pas en production.
     purge: purgeAllowed(),
   };
 }
@@ -134,19 +127,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
 const newUser = z.object({
   name: z.string().trim().min(1).max(150),
   email: z.string().trim().email().max(250),
-  // Type d'accès : architecte, compte boutique de Mikado Deco (fait des devis,
-  // facturés au client) ou équipe (tableau de bord, règle l'outil).
   kind: z.enum(["architect", "house"]).default("architect"),
 });
 
-// L'adresse de la page ouverte : un lien créé sur une Preview mène à cette Preview.
 function inviteUrl(request: Request, token: string) {
   return `${new URL(request.url).origin}/invitation/${token}`;
 }
 
 const classInput = z.object({
   name: z.string().trim().min(1).max(60),
-  // Saisie belge : « 12,5 » comme « 12.5 ».
   discount: z.coerce.number().min(0).max(100),
   threshold: z.coerce.number().min(0).max(100000000),
 });
@@ -265,8 +254,6 @@ export default function Users() {
   useEffect(() => {
     if (result) purgeForm.current?.reset();
   }, [result]);
-  // Le message (et le lien d'invitation) est en haut de page : on y revient
-  // après chaque action, sinon il reste hors de l'écran sur téléphone.
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (result) feedback.current?.scrollIntoView({ block: "center" });
@@ -448,7 +435,6 @@ export default function Users() {
         <VoirPlus page={accounts} />
       </div>
       <div className="list-card">
-        {/* La clé vide le formulaire une fois l'accès créé. */}
         <Form method="post" className="user-form" key={users.length} {...invite.props}>
           <h2>Ajouter une personne</h2>
           <p className="muted form-consigne">
@@ -594,7 +580,6 @@ function CopyButton({ text }: { text: string }) {
           setDone(true);
           setTimeout(() => setDone(false), 2500);
         } catch {
-          // Presse-papiers refusé : le lien est sélectionné, prêt à copier.
           setDone(false);
           field?.select();
         }
@@ -612,7 +597,6 @@ type ClassRow = {
   threshold: number;
 };
 
-/** Classes d'architectes et classe de chacun. */
 const shortDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
     day: "numeric",

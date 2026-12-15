@@ -29,10 +29,6 @@ import { useToast } from "../components/ui/Toast";
 import { publicError } from "../services/errors.server";
 import { SALES_TERMS_URL } from "../domain/legal";
 
-// Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
-// profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
-// dans le menu, le journal « Ce qui se passe » est sur l'accueil.
-
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Mon compte")) },
 ];
@@ -41,7 +37,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user) throw redirect("/app");
   const url = new URL(request.url);
-  // Anciennes adresses : l'onglet Parrainage et le journal filtré.
   if (url.searchParams.get("onglet") === "parrainage")
     throw redirect("/app/parrainage");
   if (url.searchParams.has("qui") || url.searchParams.has("page"))
@@ -70,7 +65,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
 }
 
-/** Changement de mot de passe (Cyril, 09/12/2026). */
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   if (!c.user) throw redirect("/app");
@@ -341,7 +335,6 @@ export default function Account() {
         {!d.demo && (
           <Form method="post" action="/deconnexion" className="account-logout">
             <button>{t("Se déconnecter")}</button>
-            {/* Constat 45 : tablette perdue, session oubliée ailleurs. */}
             <button className="text-button" name="intent" value="all">
               {t("Déconnecter tous les appareils")}
             </button>

@@ -39,10 +39,6 @@ import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { publicError } from "../services/errors.server";
 
-// Ma pratique (Cyril, 13/12/2026) : le questionnaire proposé après le premier
-// accès (?bienvenue=1), puis modifiable ici. Mikado Deco le lit depuis
-// « Accès » (?compte=), sans le modifier.
-
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Ma pratique")) },
 ];
@@ -95,7 +91,6 @@ export async function action({ request }: ActionFunctionArgs) {
   return { ok: "Réponse enregistrée." };
 }
 
-/** Une question à choix : pastilles, une seule ou plusieurs. */
 function Question({ k, value }: { k: PracticeKey; value: string | string[] }) {
   const { t } = useT();
   const q = PRACTICE_QUESTIONS[k];

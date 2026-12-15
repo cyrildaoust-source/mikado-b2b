@@ -1,30 +1,3 @@
-/*
- * Charte graphique de Mikado Pro (Cyril, 03/12/2026 : « le design system a
- * trop de problèmes »). Chargée en tout dernier : elle a le dernier mot.
- *
- * Les feuilles précédentes empilaient trois directions (systeme, studio,
- * finitions) : deux noirs, deux hauteurs de bouton, trois rayons, du bleu
- * Mikado posé bouton par bouton. Cette feuille fixe une seule règle par
- * composant, à partir de jetons uniques. Les feuilles d'écran gardent leur
- * mise en page ; leurs couleurs, rayons et hauteurs viennent d'ici.
- *
- * Deux couleurs, deux rôles :
- * - le bleu Mikado dit ce qu'on peut faire (action principale, lien, case
- *   cochée, focus) ;
- * - l'encre dit où l'on est (onglet, filtre ou pastille sélectionnés).
- *
- * Trois rayons :
- * - pilule pour tout ce qu'on clique (boutons, onglets, filtres, menus) ;
- * - 10 px pour les champs de saisie ;
- * - 14 px pour les cartes et panneaux.
- *
- * Deux hauteurs : 36 px (44 px au doigt) pour une commande, 30 px pour une
- * commande secondaire dans une ligne ou un en-tête de carte.
- */
-
-/* ------------------------------------------------------------------ */
-/* Jetons                                                              */
-/* ------------------------------------------------------------------ */
 :root {
   --mikado: var(--couleur-1a3f8e);
   --mikado-hover: var(--couleur-15336f);
@@ -78,9 +51,6 @@
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Boutons                                                             */
-/* ------------------------------------------------------------------ */
 button,
 .button {
   min-height: var(--control);
@@ -110,7 +80,6 @@ button:active:not(:disabled, [aria-pressed="true"], [aria-selected="true"], .pri
   color: var(--bouton-secondaire-appuye-texte);
 }
 
-/* Action principale : une seule couleur, le bleu Mikado, partout. */
 button.primary,
 .button.primary,
 a.button.primary,
@@ -144,7 +113,6 @@ button.primary.signup-submit:active:not(:disabled) {
   color: var(--bouton-principal-appuye-texte);
 }
 
-/* Action qui supprime : contour rouge, jamais plein. */
 button.danger,
 .button.danger,
 button.destructive {
@@ -204,8 +172,6 @@ button:disabled,
   min-height: var(--control);
 }
 
-/* Commandes secondaires d'une ligne ou d'un en-tête de carte : la même
-   pilule, plus basse. */
 .coords-band > summary .coords-action,
 .coords-action,
 .lot-head button:not(.text-button),
@@ -223,7 +189,6 @@ button.small,
   font-size: var(--texte-12);
 }
 
-/* Lien d'action : souligné discret, même couleur que les liens. */
 button.text-button,
 .text-button {
   min-height: 0;
@@ -277,9 +242,6 @@ html:has(.catalogue-dock) {
   scroll-padding-bottom: var(--espace-72);
 }
 
-/* ------------------------------------------------------------------ */
-/* Champs                                                              */
-/* ------------------------------------------------------------------ */
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
 select,
 textarea {
@@ -296,7 +258,6 @@ textarea:focus {
   box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
   outline: none;
 }
-/* Quantité − 1 + : un champ comme les autres, fond gris sans filet. */
 .stepper {
   border-color: transparent;
   border-radius: var(--radius-field);
@@ -312,11 +273,9 @@ textarea:focus {
   box-shadow: none;
   outline: none;
 }
-/* Bouton qui ouvre un calendrier : il a l'allure d'un champ. */
 .date-field-trigger {
   border-radius: var(--radius-field);
 }
-/* Recherche et filtres de liste : des pilules, comme les boutons. */
 input[type="search"],
 .catalogue-filters select,
 .list-toolbar select,
@@ -324,31 +283,23 @@ input[type="search"],
   border-radius: var(--pill);
 }
 
-/* Libellé au-dessus du champ, toujours au même écart. */
 label:has(> input:not([type="checkbox"]):not([type="radio"]), > select, > textarea) {
   display: grid;
   gap: var(--espace-6);
   align-content: start;
 }
-/* Dans un libellé, l'écart entre le texte et le champ vient du libellé (gap),
-   même quand le champ est enveloppé (recherche d'adresse, par exemple). */
 label input:not([type="checkbox"]):not([type="radio"]),
 label select,
 label textarea {
   margin: 0;
 }
 
-/* Mention « facultatif » sur la même ligne que le nom du champ. */
 .field-optional {
   margin-left: var(--espace-4);
   color: var(--ink-3);
   font-size: var(--texte-11);
 }
 
-/* Champ figé (identité du bureau) : la valeur se lit comme un texte, sans
-   cadre, pour ne pas ressembler à un champ à remplir. */
-/* « .pro-app main » : la règle des champs de ecrans.css, plus précise, remettait
-   le cadre (audit du 11/12/2026). */
 .cabinet-form input[readonly],
 .pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
   border-color: transparent;
@@ -366,7 +317,6 @@ label textarea {
   outline-offset: var(--espace-2);
 }
 
-/* Cases et boutons radio : bleu Mikado. */
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"],
@@ -382,7 +332,6 @@ input[type="radio"] {
   margin: var(--espace-2);
 }
 
-/* Choix de fichier : le bouton natif (« Choose File ») prend la pilule. */
 input[type="file"],
 .cabinet-logo input[type="file"],
 label > input[type="file"] {
@@ -414,28 +363,19 @@ input[type="file"]::file-selector-button {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Cartes                                                              */
-/* ------------------------------------------------------------------ */
 .list-card,
 .firm-needed,
 .coords-band {
   border-radius: var(--radius-card);
 }
-/* Une liste « à plat » (section d'accueil, tableau, liste avec barre d'outils)
-   n'a ni cadre ni fond : pas de coin arrondi qui rognerait ses titres et ses
-   textes posés au bord. */
 .list-card:is(.dash-section, :has(> table), :has(> .list-toolbar)) {
   border-radius: 0;
   overflow: visible;
 }
-/* Sans cadre, le texte part du même bord que le titre de la section. */
 .dash-section > :is(.dash-empty, .dash-note) {
   padding-inline: 0;
 }
 
-/* Élément réservé aux lecteurs d'écran : aucune règle de champ ne lui rend
-   de largeur (sinon la page défile de côté). */
 .visually-hidden {
   position: absolute !important;
   width: var(--taille-1) !important;
@@ -561,11 +501,6 @@ s-badge[tone="critical"] {
   background: var(--primary);
 }
 
-/* ------------------------------------------------------------------ */
-/* Mon bureau (capture de Cyril, 03/12/2026)                           */
-/* ------------------------------------------------------------------ */
-/* Le fieldset ajouté pour la lecture seule cassait l'écart de la grille :
-   libellés collés au champ du dessus, « Enregistrer » collé au site web. */
 .cabinet-form > fieldset.unframed {
   display: grid;
   gap: var(--espace-16);
@@ -604,14 +539,10 @@ s-badge[tone="critical"] {
   align-items: end;
 }
 
-/* Mon bureau garde l'en-tête de Mon compte, comme Activité et Parrainage
-   (Cyril, 03/12/2026). */
 .cabinet-page > .account-tabs {
   margin: var(--espace-moins-12) 0 var(--espace-28);
 }
 
-/* Bouton « Catalogue » du devis (iPad vertical, téléphone) : dans la page,
-   en tête du devis, au lieu de flotter sur les lignes. */
 @media (max-width: 1000px) {
   .quote-pane > .catalogue-toggle {
     position: static;
@@ -647,8 +578,6 @@ button[data-steady],
   text-align: center;
 }
 
-/* Bouton « Menu » (iPad, téléphone) : même pilule et même filet que
-   « Nouveau devis » à côté (40 px et filet plus pâle avant). */
 .pro-nav .pro-nav-toggle {
   min-height: var(--control);
   padding: 0 var(--control-pad);
@@ -656,9 +585,6 @@ button[data-steady],
   border-radius: var(--pill);
 }
 
-/* Barre de recherche et filtres du catalogue, des marques et du volet
-   du devis : une seule allure, la pilule blanche des boutons (champ gris
-   rectangulaire à côté de menus blancs avant). */
 .catalogue-filters input[type="search"],
 .catalogue-search input[type="search"],
 .brands-search input[type="search"],
@@ -679,7 +605,6 @@ button[data-steady],
 .brands-search input[type="search"]:focus {
   border-color: var(--mikado);
 }
-/* Plus précis que la règle des champs (rayon de 10 px) : la pilule gagne. */
 :is(.catalogue-filters, .catalogue-search, .brands-search)
   input[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]) {
   border-radius: var(--pill);
@@ -688,15 +613,11 @@ button[data-steady],
   border-radius: var(--radius-field);
 }
 
-/* Mood board : les vignettes de photos sont des cartes, pas des
-   pilules (la règle des boutons leur donnait un contour en ovale). */
 button.mood-photo {
   border-radius: var(--radius-field);
   padding: var(--espace-6);
 }
 
-/* Calendrier de validité : le champ reste dans sa colonne (il
-   débordait de la carte « Paiement et livraison » sur iPad). */
 .date-field {
   min-width: 0;
 }
@@ -710,10 +631,6 @@ button.mood-photo {
   white-space: nowrap;
 }
 
-/* Lignes du devis : les actions de ligne (« Détails du produit »,
-   « Proposer une alternative », « Ajouter une option ») restent
-   visibles, en gris, comme sur iPad et téléphone. Cachées jusqu'au
-   survol, elles laissaient un grand vide sous chaque produit. */
 @media (hover: hover) and (pointer: fine) {
   .quote-lot .group-footer,
   .quote-lot .product-row .product-details {
@@ -731,9 +648,6 @@ button.mood-photo {
   }
 }
 
-/* Libellés d'une ligne de produit (iPad, téléphone) : une seule
-   écriture. « Prix HTVA » et « Total HTVA » étaient en minuscules à
-   côté de « QUANTITÉ » et « REMISE CLIENT % ». */
 .product-row .field-label,
 .product-row > .line-amount > span:first-child {
   color: var(--ink-3);
@@ -741,9 +655,6 @@ button.mood-photo {
   font-weight: var(--graisse-500);
 }
 
-/* Téléphone : quantité, prix et remise se partagent la rangée à parts
-   égales. Le prix n'avait qu'une colonne sur six : « 240,00 € » passait
-   sous le champ de remise et les libellés se collaient. */
 @container devis (max-width: 520px) {
   .product-row > .line-fixed-price {
     grid-column: span 2;
@@ -755,22 +666,14 @@ button.mood-photo {
 }
 
 @media (max-width: 700px) {
-  /* Les sections du devis suivent la marge du titre (16 px) au lieu
-     de déborder de 8 px de chaque côté. */
   .quote-editor s-section {
     margin-inline: 0;
   }
-  /* En-tête du devis : les boutons occupent toute la largeur, alignés
-     sur le bord droit des cartes. */
   .quote-header .header-actions {
     width: 100%;
   }
 }
 
-/* Catalogue : la barre du devis en cours ne cache plus le pied de page
-   (liens « Conditions » sous la barre). */
-
-/* Mon bureau : un seul bouton pour le logo, en pilule. */
 .cabinet-logo-actions {
   display: flex;
   flex-wrap: wrap;
@@ -781,8 +684,6 @@ button.mood-photo {
 .cabinet-logo-actions form {
   margin: 0;
 }
-/* Bouton qui ouvre le choix d'un fichier (logo du bureau, logo d'une marque) :
-   un bouton comme les autres, libellé centré, pas une étiquette de champ. */
 .cabinet-logo-actions label.cabinet-logo-pick:has(> input[type="file"]),
 label.button.button:has(> input[type="file"]) {
   display: inline-flex;
@@ -808,9 +709,6 @@ label.button.is-busy:has(> input[type="file"]) {
   font-size: var(--texte-12);
 }
 
-/* ------------------------------------------------------------------ */
-/* Fiche produit : photo en grand et caractéristiques (04/12/2026)      */
-/* ------------------------------------------------------------------ */
 button.product-photo-open {
   position: relative;
   display: block;
@@ -855,7 +753,6 @@ button.product-photo-open img {
   pointer-events: none;
 }
 
-/* Visionneuse plein écran */
 dialog.photo-viewer {
   width: var(--taille-100vw);
   max-width: none;
@@ -882,7 +779,6 @@ dialog.photo-viewer::backdrop {
   padding: var(--espace-12) var(--gutter, var(--espace-24));
   border-bottom: var(--trait-1) solid var(--line);
 }
-/* Nom du produit en entier, sur deux lignes au besoin (téléphone, 10/12/2026). */
 .photo-viewer-title {
   flex: 1;
   min-width: 0;
@@ -971,7 +867,6 @@ dialog.photo-viewer::backdrop {
   margin-left: 0;
 }
 
-/* Téléphone : « REMISE CLIENT % » tient dans sa colonne. */
 @container devis (max-width: 520px) {
   .product-row .field-label,
   .product-row > .line-amount > span:first-child {
@@ -986,14 +881,11 @@ dialog.photo-viewer::backdrop {
   grid-template-columns: repeat(auto-fit, minmax(var(--taille-220), 1fr));
 }
 
-/* Prix d'une ligne : centré sur la hauteur des champs voisins. */
 .product-row > .line-fixed-price > span:not(.field-label) {
   display: flex;
   align-items: center;
 }
 
-/* Retrait d'un accès, suppression d'un statut : contour rouge partout
-   (gris dans le tableau des accès, lien souligné pour les statuts). */
 .row-actions button.danger,
 .user-table .row-actions button.danger[value="toggle"],
 .office-actions button.danger {
@@ -1009,10 +901,6 @@ dialog.photo-viewer::backdrop {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Catalogue : barre du devis, une rangée fine (04/12/2026)             */
-/* Devis et pièce en deux pilules à menu, le total, « Ouvrir ».          */
-/* ------------------------------------------------------------------ */
 .catalogue-dock {
   flex-wrap: nowrap;
   gap: var(--espace-8);
@@ -1059,10 +947,6 @@ dialog.photo-viewer::backdrop {
   font-weight: var(--graisse-500);
   text-overflow: ellipsis;
 }
-/* Nom du devis lisible (Cyril, 10/12/2026) : la hauteur de ligne de la pilule
-   (line-height: 1) rognait le bas des lettres (« g » de Segnana) ; le devis
-   prend la place avant la pièce, et un nom trop long finit en « … », le nom
-   entier restant dans l'infobulle et dans le menu. */
 .catalogue-dock .dock-pick > summary strong {
   padding-block: var(--espace-2);
   line-height: var(--interligne-1-3);
@@ -1073,7 +957,6 @@ dialog.photo-viewer::backdrop {
 .catalogue-dock .dock-pick-room {
   flex-shrink: 3;
 }
-/* Le devis et la pièce retenus sont marqués à l'encre, comme un filtre choisi. */
 .dock-pick > div button.active {
   background: var(--ground);
   font-weight: var(--graisse-500);
@@ -1096,8 +979,6 @@ dialog.photo-viewer::backdrop {
   left: auto;
   right: auto;
 }
-/* Le message (produit ajouté, glisser, erreur) prend la place libre ;
-   sans message, la zone reste vide et la barre ne grandit pas. */
 .catalogue-dock .dock-status {
   flex: 1 1 0;
   flex-wrap: nowrap;
@@ -1143,8 +1024,6 @@ dialog.photo-viewer::backdrop {
     max-width: var(--taille-280);
   }
 }
-/* Téléphone : toujours une seule rangée ; le total reste dans le menu du devis,
-   le message d'ajout s'affiche au-dessus de la barre. */
 @media (max-width: 700px) {
   .catalogue-dock {
     gap: var(--espace-6);
@@ -1153,7 +1032,6 @@ dialog.photo-viewer::backdrop {
   .catalogue-dock .dock-pick {
     flex: 1 1 0;
   }
-  /* Le devis prend environ deux tiers de la place, la pièce le reste. */
   .catalogue-dock .dock-pick-quote {
     flex-grow: 1.4;
   }
@@ -1203,10 +1081,6 @@ dialog.photo-viewer::backdrop {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Devis : « Ajouter un produit » d'une pièce ouvre le catalogue sur     */
-/* cette pièce (04/12/2026). La pièce visée est soulignée d'un filet.  */
-/* ------------------------------------------------------------------ */
 .room-banner small {
   display: block;
   color: var(--ink-2);
@@ -1217,16 +1091,11 @@ dialog.photo-viewer::backdrop {
   outline-offset: var(--espace-8);
 }
 
-/* Lignes du devis sur une rangée : chaque chiffre est calé à droite, sous son
-   titre de colonne (le prix partait à gauche), et la colonne de remise est
-   assez large pour « Remise client % » sur une ligne. */
 @container devis (min-width: 761px) {
   .quote-lot .line-head,
   .quote-lot .product-row {
     grid-template-columns: minmax(0, 1fr) var(--taille-64) var(--taille-104) var(--taille-96) var(--taille-104) var(--taille-36);
   }
-  /* En néerlandais ou en anglais, un titre plus long passe sur deux lignes
-     plutôt que de mordre sur la colonne voisine (13/12/2026). */
   .quote-lot .line-head > span {
     line-height: var(--interligne-1-25);
   }
@@ -1275,8 +1144,6 @@ dialog.photo-viewer::backdrop {
   }
 }
 
-/* Lots (Cyril, 04/12/2026) : la ligne du lot, puis ses produits en
-   retrait, filet à gauche, prix unitaire en gris, sans total par produit. */
 .lot-row textarea.lot-name.lot-name {
   display: block;
   min-width: 0;
@@ -1302,7 +1169,6 @@ dialog.photo-viewer::backdrop {
     border-color: var(--line);
   }
 }
-/* Écran tactile : pas de survol, un filet discret dit que le nom se modifie. */
 @media (hover: none) {
   .lot-row textarea.lot-name.lot-name:not(:focus) {
     border-bottom: var(--trait-1) dashed var(--line);
@@ -1391,8 +1257,6 @@ dialog.photo-viewer::backdrop {
   color: var(--mikado);
 }
 @container devis (min-width: 761px) {
-  /* Sur une rangée : quantité et prix sous les colonnes du devis.
-     Le retrait (18 + 2 + 14 px) se reprend sur la première colonne. */
   .lot-part {
     grid-template-columns: minmax(0, 1fr) var(--taille-64) var(--taille-104) var(--taille-96) var(--taille-104) var(--taille-36);
   }
@@ -1435,7 +1299,6 @@ dialog.photo-viewer::backdrop {
   }
 }
 
-/* Page du client : un lot nomme ses produits sous son nom. */
 .cp-name > .cp-lot {
   color: var(--ink-2, var(--ink-3));
 }
@@ -1450,8 +1313,6 @@ dialog.photo-viewer::backdrop {
   font-weight: var(--graisse-400);
 }
 
-/* Conditions de Mikado Deco envers l'architecte : une note au-dessus des
-   modalités de son client, pas une légende sous le menu. */
 p.payment-between {
   margin: 0;
   padding: var(--espace-10) var(--espace-14);
@@ -1462,14 +1323,12 @@ p.payment-between {
   line-height: var(--interligne-1-45);
 }
 
-/* Validité du devis : un mois, affichée sans champ à modifier. */
 .validity-fixed {
   display: grid;
   align-content: start;
   gap: var(--espace-6);
   min-width: 0;
 }
-/* Même libellé que les champs voisins (« Livraison souhaitée »). */
 .validity-fixed > .field-label {
   color: var(--couleur-6f6f6c);
   font-size: var(--texte-12);
@@ -1486,8 +1345,6 @@ p.payment-between {
   line-height: var(--interligne-1-4);
 }
 
-/* Produit du devis : un clic sur sa photo ou son nom ouvre sa fiche
-   résumée (Cyril, 05/12/2026). Le nom garde l'aspect d'un titre. */
 .quote-lot button.product-name-button,
 .lot-part button.product-name-button {
   display: inline;
@@ -1502,8 +1359,6 @@ p.payment-between {
   font-weight: var(--graisse-600);
   text-align: left;
   cursor: pointer;
-  /* Les boutons ne passent pas à la ligne d'office : un nom long passait
-     sous la quantité et le prix (06/12/2026). */
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -1536,9 +1391,6 @@ p.payment-between {
   }
 }
 
-/* Fiche résumée : photo à gauche, l'essentiel à droite, caractéristiques
-   dessous ; une colonne sur téléphone. Limitée au résumé ouvert depuis le
-   devis : la fiche du catalogue garde sa mise en page (constats 16 et 17). */
 .product-summary {
   display: grid;
   grid-template-columns: var(--taille-220) minmax(0, 1fr);
@@ -1632,7 +1484,6 @@ p.payment-between {
   }
 }
 
-/* Livraison estimée du devis (11/12/2026) : au-dessus de la date souhaitée. */
 .delivery-estimate {
   display: grid;
   gap: var(--espace-4);
@@ -1654,7 +1505,6 @@ p.payment-between {
   font-weight: var(--graisse-500);
   text-transform: none;
 }
-/* Livraison estimée sous le total des pièces, visible sans ouvrir les conditions. */
 .lot-delivery {
   margin: var(--espace-8) var(--espace-2) 0;
   color: var(--couleur-6b6b66);
@@ -1664,7 +1514,6 @@ p.payment-between {
   color: inherit;
   font-weight: var(--graisse-600);
 }
-/* « Conditions générales de vente » : l'allure de la carte « Alerte de marge ». */
 .cabinet-page > .cabinet-terms .cabinet-logo-actions {
   margin-top: var(--espace-4);
 }

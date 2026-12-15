@@ -3,9 +3,6 @@ import { useT } from "../../i18n/react";
 
 type Variant = { id: string; options: { name: string; value: string }[] };
 
-/** Choix de la finition par option Shopify (taille, couleur…), une rangée
- * par option. Une combinaison qui n'existe pas est grisée ; la choisir
- * change l'autre option. Une valeur prise ailleurs (`taken`) est barrée. */
 export function FinishPicker({
   options,
   variants,

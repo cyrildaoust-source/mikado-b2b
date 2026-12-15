@@ -7,8 +7,6 @@ import { publishQuote } from "../../app/services/conversion.server";
 import { saveFirm } from "../../app/services/firm.server";
 import { directOrderPreview, invoiceQueue, markInvoiced, markPaid, orderDirect } from "../../app/services/decision.server";
 
-// Audit, constat 71 : commander, facturer, payer, archiver, restaurer,
-// rejouer. Une seule décision, une seule facture, statut payé conservé.
 const shop = `archive-${Date.now()}.local`;
 
 function state(): QuoteState {
@@ -26,7 +24,6 @@ test("devis payé : archiver puis restaurer ne rouvre pas le brouillon", async (
   await publishQuote(shop, q.id, 1, null);
   await db.revision.update({ where: { quoteId_version: { quoteId: q.id, version: 1 } }, data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") } });
   const me = { id: u.id, role: "architect", name: "Archi" };
-  // Devis sans adresse : elle se donne en commandant (Cyril, 13/12/2026).
   const order = {
     firstName: "A",
     lastName: "T",
@@ -47,7 +44,6 @@ test("devis payé : archiver puis restaurer ne rouvre pas le brouillon", async (
   await archiveQuote(shop, q.id, v);
   await unarchiveQuote(shop, q.id, v);
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "accepted");
-  // Rejouer la commande : refusée.
   assert.equal(await directOrderPreview(shop, q.id, 1, u.id), null);
   await assert.rejects(() => orderDirect(shop, q.id, 1, me, { ...order, seal }));
   // Ancienne corbeille puis restauration : même règle.

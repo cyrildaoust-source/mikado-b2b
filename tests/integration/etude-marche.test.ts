@@ -16,8 +16,6 @@ import {
   updateIssue,
 } from "../../app/services/delivery-issues.server";
 
-// Étude de marché prescripteurs (14/12/2026) : devis perdu et son motif,
-// marques demandées, problème à la livraison.
 const shop = `etude-${Date.now()}.local`;
 
 function state(vendor = "HAY", variant = true): QuoteState {

@@ -306,13 +306,10 @@ test("familles de matière : tissus, bois, métal, autres", async () => {
 });
 
 test("échantillons : la recherche des produits liés à un échantillon", () => {
-  // Kvadrat : la collection et le numéro, sur les fiches de toutes les marques.
   assert.equal(productsQuery({ vendor: "Kvadrat", model: "Hallingdal", finish: "0130" }), "Hallingdal 0130");
   assert.equal(productsQuery({ vendor: "Kvadrat", model: "Re-wool", finish: "0218" }), "Re wool 0218");
-  // Ailleurs : marque, modèle et finition, ponctuation retirée.
   assert.equal(productsQuery({ vendor: "Vitra", model: "", finish: "Aluminium poli/noir foncé" }), "Vitra Aluminium poli noir foncé");
   assert.equal(productsQuery({ vendor: "Vitra", model: "Hopsak", finish: "Gris vert" }), "Vitra Hopsak Gris vert");
-  // Échantillon d'un modèle sans couleur : le modèle seul.
   assert.equal(productsQuery({ vendor: "Linie Design", model: "Agner", finish: "—" }), "Linie Design Agner");
   assert.equal(productsQuery({ vendor: "&Tradition", model: "", finish: "Chêne huilé" }), "Tradition Chêne huilé");
   assert.equal(

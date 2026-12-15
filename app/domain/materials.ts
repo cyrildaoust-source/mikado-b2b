@@ -62,5 +62,4 @@ export const TEXTURE_GROUPS: { label: string; items: Texture[] }[] = [
 
 export const textureUrl = (id: string) => `${TEXTURE_HOST}${id}/${id}_diff_1k.jpg`;
 
-/** Source admise pour une texture : le seul format de fichier Poly Haven attendu. */
 export const TEXTURE_SOURCE = /^https:\/\/dl\.polyhaven\.org\/file\/ph-assets\/Textures\/jpg\/1k\/[a-z0-9_]+\/[a-z0-9_]+_diff_1k\.jpg$/;

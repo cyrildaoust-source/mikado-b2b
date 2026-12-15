@@ -66,10 +66,7 @@ export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
-  // Compte Mikado Deco : fiche en consultation, sans « Ajouter à » ni devis
-  // ouvert à côté (Cyril, 13/12/2026).
   const readOnly = catalogReadOnly(c);
-  // Constat 06 : une erreur Shopify ou une fiche illisible reste explicite.
   const product = await getCatalogProduct(c.admin, String(params.id), { cached: true }).catch(
     (e) => {
       console.error(`[catalogue] fiche ${params.id} :`, e);
@@ -262,7 +259,6 @@ export default function Product() {
     <main className="workspace">
       <Breadcrumb
         items={[
-          // Une pièce détachée ramène à son rayon (Cyril, 10/12/2026).
           product.sparePart
             ? { label: "Pièces détachées", to: "/app/catalogue?rayon=pieces" }
             : { label: "Catalogue", to: `/app/catalogue${keep}` },
@@ -283,8 +279,6 @@ export default function Product() {
                 className="product-photo-open"
                 onClick={() => setViewer(true)}
                 aria-label={tt("Agrandir la photo de {title}", { title: product.title })}
-                // Arrivée depuis le catalogue : la photo de la carte, déjà
-                // chargée, tient la place pendant que la grande arrive.
                 style={{ backgroundImage: `url("${sized(photo.url, 600)}")` }}
               >
                 <img

@@ -22,7 +22,6 @@ import {
 } from "../../app/services/carnets.server";
 
 const shop = "carnets-test.myshopify.com";
-// JPEG minimal de 1 × 1 px.
 const JPEG = Buffer.from(
   "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
   "base64",
@@ -43,7 +42,6 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   assert.equal(nb.quote, null);
   assert.equal(nb.pages.length, 1);
 
-  // Bob ne voit ni ne modifie le carnet d'Anne.
   await assert.rejects(getNotebook(bob, n.id));
   await assert.rejects(savePage(bob, n.id, nb.pages[0].id, 0, emptyPage()));
   assert.equal((await listNotebooks(bob)).length, 0);
@@ -61,9 +59,7 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   };
   const saved = await savePage(anne, n.id, nb.pages[0].id, 0, page);
   assert.equal(saved.version, 1);
-  // Un autre appareil avec l'ancienne version n'écrase rien.
   await assert.rejects(savePage(anne, n.id, nb.pages[0].id, 0, emptyPage()), /autre appareil/);
-  // Une photo inconnue, un trait mal formé : refusés.
   await assert.rejects(
     savePage(anne, n.id, nb.pages[0].id, 1, { ...page, items: [{ ...page.items[2], file: "inconnu" }] }),
     /n'existe plus/,
@@ -72,7 +68,6 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
     savePage(anne, n.id, nb.pages[0].id, 1, { ...page, items: [{ ...page.items[0], pts: [1, 2] }] }),
     /illisible/,
   );
-  // Une photo posée sur une page ne se supprime pas en douce.
   await assert.rejects(deleteFile(anne, n.id, photo.id), /encore sur une page/);
 
   const second = await addPage(anne, n.id, null, "lines");
@@ -95,7 +90,6 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   await deletePage(anne, n.id, first.id);
   assert.equal((await getNotebook(anne, n.id)).pages.length, 2);
 
-  // Rattaché à un devis d'Anne : visible de qui voit le devis ; pas à celui de Bob.
   const q = await createQuote(shop, { ...emptyQuote(), project: "Villa" }, anne.userId);
   const qb = await createQuote(shop, { ...emptyQuote(), project: "Autre" }, bob.userId);
   await assert.rejects(attachNotebook(anne, n.id, qb.id, shop), /pas accessible/);
@@ -107,10 +101,8 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   await photoToMoodBoard(anne, n.id, photo.id, shop);
   assert.equal(await db.moodImage.count({ where: { quoteId: q.id } }), 1);
 
-  // Le devis supprimé pour de bon laisse le carnet, sans projet.
   await db.quote.delete({ where: { id: q.id } });
   assert.equal((await getNotebook(anne, n.id)).quote, null);
-  // Le compte Mikado Deco ne lit pas une note libre.
   await assert.rejects(getNotebook(admin, n.id));
   assert.ok(await getFile(anne, n.id, photo.id));
 });
@@ -135,7 +127,6 @@ test("ancien carnet du devis : recopié une fois dans un carnet rattaché", asyn
   assert.ok(items.some((i) => i.t === "text" && i.text.includes("Salon")));
   const photo = items.find((i) => i.t === "photo");
   assert.ok(photo && nb.files.some((f) => f.id === photo.file));
-  // Les anciennes notes restent en base, intactes.
   assert.equal(await db.projectNote.count({ where: { quoteId: q.id } }), 1);
   assert.equal(readPage("pas du json").items.length, 0);
 });

@@ -21,13 +21,6 @@ import {
   type SampleStatus,
 } from "../domain/samples";
 
-/**
- * Demandes d'échantillons (feuille de route du 11/12/2026, chantier 6).
- * L'architecte voit les siennes ; Mikado Deco (admin) les voit toutes et les
- * fait avancer. Chaque étape utile part par e-mail : la demande à Mikado Deco,
- * « prête » et « envoyée » à l'architecte.
- */
-
 export type SampleWho = { id: number; admin: boolean };
 
 const day = (d: Date) =>
@@ -126,7 +119,6 @@ export async function createSampleRequest(
   return { ok: true, id: request.id };
 }
 
-/** Mikado Deco fait avancer une demande (prête, envoyée, rendue, annulée). */
 export async function moveSampleRequest(
   id: number,
   to: SampleStatus,
@@ -154,7 +146,6 @@ export async function moveSampleRequest(
   await audit({ kind: `samples.${to}`, ref: id });
   if (to === "ready" || to === "sent" || to === "cancelled") {
     const n = r.items.length;
-    // Dans la langue de l'architecte (13/12/2026).
     const t = translator(asLang(r.user.locale));
     const title =
       to === "ready"
@@ -201,7 +192,6 @@ export async function moveSampleRequest(
   return { ok: true };
 }
 
-/** L'architecte retire sa demande tant qu'elle n'est pas préparée. */
 export async function cancelOwnSampleRequest(userId: number, id: number) {
   const r = await db.sampleRequest.findFirst({ where: { id, userId } });
   if (!r || !canCancelOwn(r.status)) return { ok: false as const, error: "Cette demande est déjà en préparation." };
@@ -220,7 +210,6 @@ export async function cancelOwnSampleRequest(userId: number, id: number) {
   return { ok: true as const };
 }
 
-/** Demandes à traiter par Mikado Deco (accueil, menu). */
 export function openSampleCount() {
   return db.sampleRequest.count({ where: { status: "requested" } });
 }

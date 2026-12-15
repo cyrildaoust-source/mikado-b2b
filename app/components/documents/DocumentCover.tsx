@@ -4,10 +4,6 @@ import type { Seller } from "../../domain/seller";
 import { safeLogo, sellerLines } from "../../domain/seller";
 import { tools } from "../../i18n/react";
 
-/**
- * Page de couverture d'une présentation PDF, rendue à part et sans marges : la
- * photo va jusqu'au bord. Portrait (devis commercial) ou paysage (inspiration).
- */
 export function DocumentCover({
   state: s,
   title,
@@ -21,7 +17,6 @@ export function DocumentCover({
   validity = false,
 }: {
   state: QuoteState;
-  /** Nom du document : « Présentation inspiration », « Devis commercial ». */
   title: string;
   number: string;
   /** « Version R2 » ou « Brouillon ». */
@@ -29,13 +24,10 @@ export function DocumentCover({
   issuedAt?: string | Date | null;
   seller?: Seller | null;
   photos: string[];
-  /** Première planche du mood board : la photo de couverture de la présentation. */
   hero?: string;
   landscape: boolean;
-  /** Date de validité de l'offre, pour le devis commercial. */
   validity?: boolean;
 }) {
-  // La présentation se lit dans la langue du client du devis (13/12/2026).
   const { t, longDate, shortDate } = tools(s.language ?? "fr");
   const logo = safeLogo(seller?.logo);
   const lines = sellerLines(seller);

@@ -1,12 +1,5 @@
 import { useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
 
-/**
- * Titre modifiable sur place (nom du projet, nom d'une pièce) : il passe à la
- * ligne au lieu de finir en « … ». Un champ d'une ligne coupait les noms longs
- * (« Rénovation complète de la maison de maître… », Cyril, 10/12/2026). La
- * touche Entrée valide sans créer de retour à la ligne ; un retour collé
- * devient une espace.
- */
 export function TitreChamp({
   value,
   onChange,
@@ -27,7 +20,6 @@ export function TitreChamp({
       e.style.height = `${e.scrollHeight + borders}px`;
     };
     fit();
-    // La largeur change avec l'écran, le volet replié ou une police chargée tard.
     let width = e.clientWidth;
     const ro = new ResizeObserver(() => {
       if (e.clientWidth === width) return;

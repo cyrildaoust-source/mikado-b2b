@@ -1,8 +1,3 @@
-/**
- * Politique de scripts de l'outil autonome (audit, constat 98). Elle part en
- * observation (Report-Only) : rien n'est bloqué, les écarts sont signalés à
- * /csp-report. Elle sera imposée une fois les parcours vérifiés.
- */
 export function cspReportOnly(nonce: string) {
   return [
     "default-src 'self'",

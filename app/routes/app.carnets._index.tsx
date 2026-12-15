@@ -24,14 +24,9 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
   { title: pageTitle(translate(langOfMatches(matches), "Carnets")) },
 ];
 
-/**
- * Carnets (Cyril, 10/12/2026) : des notes prises à la volée, sans projet
- * obligatoire. Un carnet se rattache à un projet plus tard, ou jamais.
- */
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const who = whoOf(c);
-  // Les notes de l'ancien carnet du devis arrivent ici une fois, rattachées.
   await importLegacy(who, c.shop).catch((e) => console.error("Reprise de l'ancien carnet", e));
   // Onglet, recherche et « Voir plus » lus dans l'adresse : la base ne
   // renvoie que la tranche affichée (14/12/2026). Chaque carte décode sa

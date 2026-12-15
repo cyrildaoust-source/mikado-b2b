@@ -4,11 +4,6 @@ import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
 
-/**
- * Adresse du bureau en champs (Cyril, 04/12/2026) : rue et numéro, boîte, code
- * postal, commune et pays, la Belgique d'abord. Un code postal belge remplit
- * sa commune (ou en propose la liste) et un code inconnu est signalé.
- */
 export function FirmAddress({
   initial,
   autoFocus,
@@ -19,7 +14,6 @@ export function FirmAddress({
   const { t, tx } = useT();
   const [value, setValue] = useState(initial);
   const set = (patch: Partial<Address>) => setValue((v) => ({ ...v, ...patch }));
-  // Code postal changé à la main : la commune suit. Celle de la fiche reste.
   const typed = useRef(false);
   const { cities, unknown } = usePostalCities(value.country, value.postalCode, (list) => {
     if (typed.current)
@@ -28,7 +22,6 @@ export function FirmAddress({
       );
     typed.current = false;
   });
-  // Une commune lue dans l'ancienne fiche sous un autre nom reste proposée.
   const options = value.city && !cities.includes(value.city) ? [value.city, ...cities] : cities;
 
   return (
@@ -36,7 +29,6 @@ export function FirmAddress({
       <div className="postal-grid">
         <label className="postal-street">
           {t("Rue et numéro")}
-          {/* Suggestions Google quand GOOGLE_MAPS_API_KEY est posée. */}
           <AddressSearch
             name="street"
             value={value.street}

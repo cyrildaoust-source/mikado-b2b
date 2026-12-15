@@ -1,9 +1,3 @@
-/*
- * Parrainage (/app/parrainage) et page publique du lien (/parrainage/:code).
- * Reprend les variables et composants d'outil.css (list-card, price-switch,
- * boutons, empty-state) ; n'ajoute que la mise en page propre à ces pages.
- */
-
 .ref-page {
   display: grid;
   gap: var(--espace-20);
@@ -26,7 +20,6 @@
   border-bottom: var(--trait-1) solid var(--line);
 }
 
-/* ---------- Bandeau : lien et commissions ---------- */
 .ref-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -106,7 +99,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* ---------- Comment ça marche ---------- */
 .ref-steps {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -142,7 +134,6 @@
   font-weight: var(--graisse-500);
 }
 
-/* ---------- Filleuls ---------- */
 .ref-filleuls {
   margin: 0;
   padding: 0;
@@ -196,7 +187,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Frise des étapes : un trait qui se remplit, une pastille par étape. */
 .ref-track {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -269,7 +259,6 @@
   max-width: var(--mesure);
 }
 
-/* ---------- Simulateur ---------- */
 .ref-sim {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -372,7 +361,6 @@
   color: var(--couleur-f1e3c8);
 }
 
-/* ---------- Vue Mikado Deco ---------- */
 .ref-requests {
   margin: 0;
   padding: 0;
@@ -448,7 +436,6 @@
   flex: 1 1 var(--taille-200);
 }
 
-/* ---------- Page publique du lien ---------- */
 .ref-landing {
   min-height: var(--taille-100svh);
   padding: var(--espace-56) var(--gutter);
@@ -534,7 +521,6 @@
   font-size: var(--texte-18);
 }
 
-/* ---------- Tablette et téléphone ---------- */
 @media (max-width: 1000px) {
   .ref-hero,
   .ref-sim {
@@ -566,7 +552,6 @@
   .ref-sim {
     padding: var(--espace-20) var(--espace-16);
   }
-  /* Téléphone : le nom sur toute la largeur, le montant dessous, à gauche. */
   .ref-filleul {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -638,7 +623,6 @@
   }
 }
 
-/* Rappel sur l'accueil d'une architecte */
 .ref-teaser {
   display: flex;
   align-items: center;
@@ -661,13 +645,11 @@
   }
 }
 
-/* Relier un compte : parrain actuel et résultat sous le formulaire */
 .ref-link-form-body > .ref-link-now,
 .ref-link-form-body > .error,
 .ref-link-form-body > .success {
   margin: var(--espace-moins-8) var(--espace-20) var(--espace-16);
 }
-/* Case des conditions d'utilisation à l'inscription (12/12/2026). */
 .ref-form label.signup-terms {
   display: flex;
   flex-direction: row;

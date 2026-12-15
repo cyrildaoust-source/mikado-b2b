@@ -7,7 +7,6 @@ import { useT } from "../../i18n/react";
 const time = (iso: string | number) =>
   new Date(iso).toLocaleString(screenIntl(), { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" });
 
-/** Constat 59 : dernier enregistrement confirmé par le serveur, pas la saisie locale. */
 export function SyncLine({ at, pending, failed }: { at: string | null; pending: boolean; failed: boolean }) {
   const { t } = useT();
   if (!at) return null;
@@ -22,11 +21,6 @@ export function SyncLine({ at, pending, failed }: { at: string | null; pending: 
   );
 }
 
-/**
- * Saisie gardée sur cet appareil, partie d'une version que le devis a
- * dépassée (autre onglet, autre appareil, collègue). Elle n'écrase rien :
- * on compare, puis on la récupère dans un nouveau devis ou on l'écarte.
- */
 export function DraftConflict({
   entry,
   saved,

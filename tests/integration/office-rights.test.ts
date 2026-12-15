@@ -11,8 +11,6 @@ import { orderDirect, directOrderPreview } from "../../app/services/decision.ser
 import { OfficeRefused, removeColleague, setColleagueCommit, transferQuotes } from "../../app/services/office.server";
 import { currentUser, hashPassword, startSession } from "../../app/services/auth.server";
 
-// Audit, constat 03 : un junior prépare sans engager ; reprise des dossiers ;
-// après retrait, l'ancien accès est refusé côté serveur.
 process.env.SESSION_SECRET ||= "s".repeat(40);
 const shop = `rights-${Date.now()}.local`;
 const mail = () => `rg-${Date.now()}-${Math.random()}@test.be`;
@@ -45,16 +43,13 @@ test("junior limité : prépare, mais ni lien client ni commande ; reprise par u
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q.id } }), 0);
   assert.equal(await db.auditLog.count({ where: { kind: "office.commit", ref: String(junior.id) } }), 1);
 
-  // Un collègue d'un autre bureau ne règle rien ici.
   await assert.rejects(() => setColleagueCommit(junior.id, owner.id, false), OfficeRefused);
 
-  // Reprise : le devis passe à la fondatrice, qui peut l'envoyer.
   assert.equal(await transferQuotes(owner.id, junior.id, owner.id), 1);
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).ownerId, owner.id);
   const { token } = await createShare(shop, q.id, 1, owner.id);
   assert.ok(token.length > 10);
 
-  // Retrait : la session du junior ne vaut plus.
   const cookie = (await startSession(new Request("https://pro.example/connexion"), junior.id, "/app")).headers.get("Set-Cookie")!.split(";")[0];
   const req = new Request("https://pro.example/app", { headers: { cookie } });
   assert.equal((await currentUser(req))?.id, junior.id);

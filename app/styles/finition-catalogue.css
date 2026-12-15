@@ -1,8 +1,3 @@
-/* Finition catalogue : passe de finition du 26/11 sur cette zone, chargée après outil.css. */
-
-/* ---------- Grille : filtres ---------- */
-
-/* « Tout effacer » a la taille d'un bouton discret, à côté des listes. */
 .catalogue .catalogue-filters .catalogue-reset {
   min-height: var(--control);
   border-radius: var(--radius);
@@ -14,13 +9,11 @@
   }
 }
 
-/* Une liste de filtres ouverte passe devant la barre du devis. */
 .catalogue:has(.catalogue-filters .brand-picker[open]) .catalogue-dock {
   visibility: hidden;
 }
 
 @media (max-width: 700px) {
-  /* Marques et familles côte à côte, « Tout effacer » sur sa ligne. */
   .catalogue .catalogue-filters .brand-picker {
     flex: 1 1 calc(50% - var(--taille-4));
   }
@@ -30,7 +23,6 @@
     border: var(--trait-1) solid var(--line);
   }
 }
-/* Petit téléphone : un filtre par ligne, le libellé reste entier. */
 @media (max-width: 374px) {
   .catalogue .catalogue-filters .brand-picker {
     flex-basis: 100%;
@@ -44,7 +36,6 @@
   }
 }
 
-/* ---------- Grille : état vide ---------- */
 .catalogue .empty-state .button {
   margin-top: var(--espace-4);
 }
@@ -56,7 +47,6 @@
   color: var(--ink);
   font-weight: var(--graisse-500);
 }
-/* Le menu « Changer » s'ouvre au-dessus de la barre, calé à droite. */
 .catalogue-dock .dock-menu {
   position: static;
 }
@@ -91,7 +81,6 @@
   }
 }
 
-/* Panneau de dépôt : l'option reste visible en bas, même avec une longue liste. */
 .drop-panel .drop-option {
   position: sticky;
   bottom: var(--espace-moins-16);
@@ -119,7 +108,6 @@
   text-underline-offset: var(--espace-3);
 }
 
-/* Modèles 3D : boutons et notes alignés, sur une ligne quand c'est possible. */
 .product-models ul {
   display: flex;
   flex-wrap: wrap;
@@ -144,7 +132,6 @@
   }
 }
 
-/* ---------- Fenêtre de choix de finition ---------- */
 .finish-dialog .finish-loading {
   display: grid;
   grid-template-columns: minmax(0, var(--taille-220)) minmax(0, 1fr);
@@ -183,11 +170,6 @@
   }
 }
 
-/* ================================================================== */
-/* Passe du 27/11                                                      */
-/* ================================================================== */
-
-/* Une finition au nom long reste dans la page : elle passe à la ligne. */
 .product-values button {
   max-width: 100%;
   height: auto;
@@ -198,7 +180,6 @@
   text-align: left;
 }
 
-/* Menu des devis : largeur bornée, deux lignes lisibles par devis. */
 .dock-menu > div,
 .dock-menu > div.flip {
   width: max-content;
@@ -218,7 +199,6 @@
   font-size: var(--t-small);
 }
 
-/* Message d'ajout : deux lignes au plus, « Annuler » reste à côté. */
 .dock-status:has(.dock-added) {
   flex-wrap: nowrap;
 }
@@ -233,23 +213,17 @@
   flex: none;
 }
 
-/* Téléphone : la finition sur sa ligne, le prix dessous, sur toutes les cartes. */
 @media (max-width: 700px) {
   .catalogue-row .catalogue-finish {
     flex-basis: 100%;
   }
 }
-/* iPad vertical : pendant le message d'ajout, le total s'efface pour lui laisser la place. */
 @media (min-width: 701px) and (max-width: 900px) {
   .catalogue-dock:has(.dock-added) .dock-total {
     display: none;
   }
 }
 
-/* ---------- Fiche : tissus par catégorie de prix ---------- */
-
-/* La colonne de la fiche ne s'élargit plus au contenu le plus large : le
- * tableau des tissus revient à la ligne au lieu de sortir de l'écran. */
 .product-info {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -263,8 +237,6 @@
   font-weight: var(--graisse-500);
   color: var(--ink-2);
 }
-/* Même langage que le menu : lignes sans trait, la catégorie choisie sur
- * le fond arrondi de l'entrée active du menu. */
 .price-categories table {
   width: 100%;
   border-collapse: separate;
@@ -301,8 +273,6 @@
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-/* Rayons du catalogue : produits et pièces détachées (Cyril, 10/12/2026). Même
-   dessin que les onglets de Mon compte, entre le titre et les filtres. */
 .catalogue > .catalogue-shelves {
   display: flex;
   gap: var(--espace-4);
@@ -359,8 +329,6 @@
   }
 }
 
-/* Onglet « En stock » (Cyril, 11/12/2026) : une ligne qui dit d'où vient le stock,
-   et la mention sous le prix de chaque carte. */
 .catalogue > .catalogue-stock-note {
   margin: var(--espace-moins-4) 0 var(--espace-16);
   color: var(--ink-2);
@@ -370,8 +338,6 @@
   color: var(--ok, var(--ink));
   font-weight: var(--graisse-600);
 }
-/* Trois onglets sur un téléphone étroit (320 px) : chaque libellé peut passer
-   sur deux lignes plutôt que sortir de l'écran. */
 @media (max-width: 420px) {
   .catalogue > .catalogue-shelves a {
     min-width: 0;
@@ -385,8 +351,6 @@
   }
 }
 
-/* Case « En stock » des filtres (Cyril, 11/12/2026) : une pilule de la hauteur
-   des menus Marques et Catégories. */
 .catalogue-filters .catalogue-instock-toggle {
   display: inline-flex;
   align-items: center;
@@ -412,9 +376,6 @@
   accent-color: var(--ink);
 }
 
-/* ---------- Recherche tolérante et modèles groupés (PR 97, repris le 11/12) ---------- */
-
-/* Nombre de modèles, suggestion de correction, en-tête d'un modèle. */
 .catalogue .catalogue-count,
 .catalogue .catalogue-hint {
   margin: 0 0 var(--espace-12);
@@ -437,7 +398,6 @@
   font-size: var(--texte-13);
 }
 
-/* Carte d'un modèle à plusieurs versions : leur nombre posé sur la photo. */
 .catalogue .catalogue-photo {
   position: relative;
 }
@@ -460,7 +420,6 @@
   white-space: nowrap;
 }
 
-/* Modèles 3D sur demande (Vitra, revendeurs) : formats à cocher et mot facultatif. */
 .models-request {
   display: grid;
   gap: var(--espace-10);

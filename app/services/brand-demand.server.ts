@@ -8,10 +8,8 @@ import {
   type BrandDemandRow,
 } from "../domain/brand-demand";
 
-/** Au-delà, une même personne n'enregistre plus de demande ce jour-là. */
 const DAILY_LIMIT = 20;
 
-/** « Une marque vous manque ? » : une demande par marque et par personne. */
 export async function requestBrand(
   shop: string,
   userId: number,
@@ -40,10 +38,6 @@ export async function requestBrand(
   return { brand, again: false };
 }
 
-/**
- * Vue de Mikado Deco : marques demandées, citées, devisées et commandées par
- * les architectes (comptes Mikado Studio et administrateur exclus).
- */
 export async function brandDemandView(
   shop: string,
   catalogue: string[],

@@ -6,10 +6,8 @@ import {
   type PointerEvent,
 } from "react";
 
-/** Durée d'affichage d'un bandeau « Annuler » (Cyril, 08/12/2026 : il partait trop vite). */
 export const UNDO_MS = 10000;
 
-/** Sortie d'un bandeau : plus rapide que son entrée (mouvement.css, 13/12/2026). */
 export const SORTIE_MS = 120;
 
 /**

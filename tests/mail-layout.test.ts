@@ -24,14 +24,11 @@ test("e-mail : HTML du gabarit commun, valeurs échappées", () => {
   assert.match(html, />Mikado Pro<\/span>/);
   assert.match(html, /Il ne manque que votre contresignature\./);
   assert.match(html, /MD-2026-0014/);
-  // Rien de ce qu'écrit une personne n'entre comme balise.
   assert.doesNotMatch(html, /<b>Dubois<\/b>/);
   assert.match(html, /Claire &lt;b&gt;Dubois&lt;\/b&gt;/);
-  // Guillemets et ponctuation collés au mot ; retours à la ligne gardés.
   assert.match(html, /«&nbsp;Appartement Uccle&nbsp;»/);
   assert.match(html, /Merci&nbsp;!<br>À bientôt/);
   assert.match(html, /href="https:\/\/pro\.mikadodeco\.be\/app\/quotes\/14\?a=1&amp;b=2"/);
-  // Un seul bouton, bleu Mikado (le pied ajoute le lien mailto du contact, constat 95).
   assert.equal(html.match(/<a href="https?:/g)?.length, 1);
   assert.match(html, /bgcolor="#1a3f8e"/);
   assert.match(html, /Mikado Deco · Uccle, Bruxelles/);

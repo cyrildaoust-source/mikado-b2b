@@ -9,8 +9,6 @@ import {
   verifyPassword,
 } from "../../app/services/auth.server";
 
-// Audit Mikado Pro, constat 62 : un ancien lien d'activation ne remplace
-// jamais le mot de passe ; chaque lien ne sert qu'une fois.
 process.env.SESSION_SECRET ||= "s".repeat(40);
 const mail = () => `inv-${Date.now()}-${Math.random()}@test.be`;
 const hashOf = async (id: number) =>
@@ -42,7 +40,6 @@ test("deux consommations simultanées de B : une seule activation", async () => 
 test("compte déjà activé : une ancienne activation encore ouverte est refusée", async () => {
   const u = await db.user.create({ data: { email: mail(), name: "Karim", role: "architect" } });
   const a = await createInvite(u.id);
-  // Mot de passe posé par une autre voie (récupération) pendant que A reste ouvert.
   await db.user.update({ where: { id: u.id }, data: { passwordHash: "x" } });
   assert.equal(await findInvite(a), null);
   await assert.rejects(() => acceptInvite(a, "pirate-pirate-123"), /plus valable/);

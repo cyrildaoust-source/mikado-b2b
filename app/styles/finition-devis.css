@@ -1,8 +1,3 @@
-/* Finition devis : passe de finition du 26/11 sur cette zone, chargée après outil.css. */
-
-/* ------------------------------------------------------------------ */
-/* Fenêtres : l'action destructive se lit comme telle                 */
-/* ------------------------------------------------------------------ */
 .modal-actions > button.danger {
   border-color: var(--bouton-danger-filet);
   background: var(--bouton-danger-fond);
@@ -15,8 +10,6 @@
     color: var(--bouton-danger-survol-texte);
   }
 }
-/* Les fenêtres courtes (archiver, corbeille, nouvelle pièce) n'ont pas
-   besoin d'un pied collant ni d'un grand vide au-dessus. */
 dialog:not(.wide-dialog) > p + .modal-actions {
   margin-top: var(--espace-8);
 }
@@ -25,9 +18,6 @@ dialog .modal-head h2 {
   overflow-wrap: anywhere;
 }
 
-/* ------------------------------------------------------------------ */
-/* Client et conditions : les deux cartes gardent leur hauteur        */
-/* ------------------------------------------------------------------ */
 .coords-body {
   align-items: start;
 }
@@ -35,9 +25,6 @@ dialog .modal-head h2 {
   min-height: var(--touch);
 }
 
-/* ------------------------------------------------------------------ */
-/* Historique : arrivée par « Autres actions », sous l'en-tête collant */
-/* ------------------------------------------------------------------ */
 #historique {
   scroll-margin-top: var(--espace-80);
 }
@@ -48,10 +35,7 @@ dialog .modal-head h2 {
 
 /* ------------------------------------------------------------------ */
 
-/* Téléphone : boutons de même taille, côte à côte ou en pleine largeur */
-/* ------------------------------------------------------------------ */
 @media (max-width: 700px) {
-  /* En-tête : Mood board et Autres actions à parts égales, puis le PDF */
   .quote-header .header-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -78,7 +62,6 @@ dialog .modal-head h2 {
     min-height: var(--touch);
   }
 
-  /* Barres d'ajout : deux boutons égaux */
   .section-toolbar > div {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -97,8 +80,6 @@ dialog .modal-head h2 {
   }
 }
 
-/* Pied de produit quand le devis est étroit : alternative et option en
-   pleine largeur, l'une sous l'autre, Organiser en dessous. */
 @container devis (max-width: 520px) {
   .group-footer {
     display: grid;
@@ -128,9 +109,6 @@ dialog .modal-head h2 {
   }
 }
 
-/* Lignes de produit sur téléphone : les trois champs se partagent toute
-   la largeur, le prix ne se coupe plus (« 1290 » restait tronqué à
-   320 px). La croix garde sa colonne sur le premier rang. */
 @container devis (max-width: 520px) {
   .product-row {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -150,8 +128,6 @@ dialog .modal-head h2 {
   }
 }
 
-/* En-tête du devis : quand la place manque (iPad avec le catalogue
-   ouvert), les boutons passent sous le titre au lieu de l'écraser. */
 @media (min-width: 701px) {
   .quote-header {
     flex-wrap: wrap;
@@ -165,8 +141,6 @@ dialog .modal-head h2 {
   min-height: var(--compact);
 }
 
-/* Aperçu du PDF sur téléphone : adresses l'une sous l'autre, numéro du
-   devis sur une ligne, e-mail sans coupure au milieu d'un mot. */
 @media (max-width: 600px) {
   .preview-scroll .paperheader {
     flex-wrap: wrap;
@@ -183,7 +157,6 @@ dialog .modal-head h2 {
   }
 }
 
-/* Suggestions d'e-mail client : messages et choix à la bonne taille */
 p.email-suggestions {
   margin: 0;
   padding: var(--espace-8) var(--espace-10);
@@ -195,8 +168,6 @@ p.email-suggestions {
   }
 }
 
-/* Produit visé par une alternative ou une option (fond laiton clair) :
-   libellés assez contrastés. */
 .alternative-group.is-target .selection-label,
 .alternative-group.is-target .alternative-hint {
   color: var(--warn);
@@ -211,7 +182,6 @@ p.email-suggestions {
   color: var(--ink-2);
 }
 
-/* Le total collant en bas ne masque pas le champ qui reçoit le focus. */
 .quote-pane {
   scroll-padding-bottom: var(--espace-88);
 }
@@ -221,8 +191,6 @@ p.email-suggestions {
   }
 }
 
-/* Prestations : « Depuis le catalogue » a la même forme que son voisin
-   « Ajouter une prestation ». */
 .section-toolbar > div > button.text-button {
   min-height: var(--control);
   padding: 0 var(--espace-14);
@@ -236,7 +204,6 @@ p.email-suggestions {
     border-color: var(--line-hover);
   }
 }
-/* Champs d'une prestation sur téléphone : deux par rang */
 @container devis (max-width: 520px) {
   .option-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -249,30 +216,20 @@ p.email-suggestions {
   }
 }
 
-/* Recherche de produit ou de client : la fenêtre reste en haut pendant que
-   les résultats arrivent, au lieu de sauter verticalement à chaque frappe. */
 dialog:has(> .picker-search) {
   margin-top: max(var(--espace-16), var(--espace-8svh));
 }
 
-/* Livraison : deux formules à taux fixe (26/11/2026). */
 .delivery-choice{border:0;margin:0;padding:0;display:grid;gap:0;min-width:0}
 .delivery-choice legend{font-weight:var(--graisse-600);padding:0;margin-bottom:var(--espace-0-25rem)}
 .delivery-choice .check{min-height:var(--taille-44);align-items:center}
 
-/* ================================================================== */
-/* Passe du 27/11                                                      */
-/* ================================================================== */
-
-/* Récapitulatif et bloc Shopify : même écart qu'entre les autres cartes */
 .recap {
   display: flex;
   flex-direction: column;
   gap: var(--espace-16);
 }
 
-/* Lignes en deux rangs (iPad, catalogue ouvert) : libellés et montants
-   partent du même haut, même quand le prix pro ajoute une ligne. */
 @container devis (max-width: 760px) {
   .product-row > label,
   .product-row > .line-fixed-price,
@@ -286,13 +243,10 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Détails ouverts : la description ne touche plus les boutons du dessous */
 .product-details > details[open] {
   padding-bottom: var(--espace-8);
 }
 
-/* Pied de produit : « Choisissez l'alternative… » et « Organiser » sur
-   la même ligne de base. */
 .group-footer {
   align-items: center;
 }
@@ -300,8 +254,6 @@ dialog:has(> .picker-search) {
   align-self: stretch;
 }
 
-/* Nom du projet : il prend la largeur de son texte, et les boutons passent
-   dessous plutôt que de le couper (iPad vertical, titres longs). */
 @supports (field-sizing: content) {
   @media (min-width: 701px) {
     .quote-title :is(input, textarea):not([type="checkbox"]) {
@@ -316,19 +268,15 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Catalogue à côté du devis sur iPad horizontal : les deux filtres l'un
-   sous l'autre, leurs libellés ne sont plus coupés (« Toutes les ma… »). */
 @media (min-width: 1001px) and (max-width: 1180px) {
   .catalogue-pane .brand-picker {
     flex: 1 1 100%;
   }
 }
 
-/* Liste des devis : l'en-tête « Dernière activité » tient sur une ligne */
 .quote-table th {
   white-space: nowrap;
 }
-/* Pagination : le bouton sans destination reste en place, grisé */
 .pagination .button[aria-disabled="true"] {
   display: inline-flex;
   align-items: center;
@@ -339,7 +287,6 @@ dialog:has(> .picker-search) {
   pointer-events: none;
 }
 
-/* À facturer : le lien du devis est une vraie cible tactile */
 @media (pointer: coarse) {
   .invoice-what > a {
     display: inline-flex;
@@ -349,8 +296,6 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Aperçu du PDF sur téléphone : le tableau rend sa largeur à la colonne
-   « Produit », et le bas du document passe en une colonne. */
 @media (max-width: 600px) {
   .preview-scroll {
     padding: var(--espace-8);
@@ -382,9 +327,6 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Nom du projet et nom de pièce : un titre long passe à la ligne au lieu de
-   finir en « … » (Cyril, 10/12/2026). Le champ grandit avec son texte
-   (TitreChamp) ; il garde l'aspect du champ d'une ligne qu'il remplace. */
 .quote-title textarea.titre-champ,
 .lot-heading textarea.titre-champ {
   display: block;
@@ -410,7 +352,6 @@ dialog:has(> .picker-search) {
   padding-bottom: var(--espace-7);
 }
 
-/* Fil d'Ariane du devis : une seule ligne, le nom du projet se raccourcit */
 .quote-editor .breadcrumb ol {
   flex-wrap: nowrap;
 }
@@ -429,15 +370,12 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Téléphone très étroit : un prix à six chiffres tient dans son champ */
 @container devis (max-width: 300px) {
   .product-row > label input:not([type="checkbox"]):not([type="radio"]) {
     padding: 0 var(--espace-4);
   }
 }
 
-/* Catalogue en volet : les messages flottants passent au-dessus de la
-   bande « Catalogue / Total », sur une seule ligne. */
 @media (max-width: 1000px) {
   body:has(.quote-pane) .app-toast {
     bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-56));
@@ -447,8 +385,6 @@ dialog:has(> .picker-search) {
   }
 }
 
-/* Devis verrouillé (accepté, archivé, converti) : les champs des lignes
-   se lisent comme non modifiables, comme les autres champs désactivés. */
 .quote-editor .product-row > label input:not([type="checkbox"]):not([type="radio"]):disabled,
 .quote-editor .fields input:not([type="checkbox"]):not([type="radio"]):disabled,
 .quote-editor fieldset:disabled textarea,
@@ -461,7 +397,6 @@ dialog:has(> .picker-search) {
 .quote-editor fieldset:disabled button.icon-button {
   opacity: var(--opacite-0-4);
 }
-/* « 27 devis · page 1 sur 2 » ne se coupe plus : les boutons passent dessous */
 .pagination {
   flex-wrap: wrap;
 }
@@ -469,8 +404,6 @@ dialog:has(> .picker-search) {
   white-space: nowrap;
 }
 
-/* À facturer sur iPad vertical : le devis sur un rang, le montant et
-   l'échéance dessous (trois colonnes écrasaient le détail du montant). */
 @media (min-width: 761px) and (max-width: 900px) {
   .invoice-list li {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -486,14 +419,11 @@ dialog:has(> .picker-search) {
   flex-wrap: wrap;
 }
 
-/* Téléphone : le nom du projet garde la taille d'un titre (il retombait à
-   16 px, comme un champ ordinaire). */
 @media (max-width: 700px) {
   .pro-app .quote-title :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
     font-size: var(--texte-20);
   }
 }
-/* Prestation : la croix a la même cible tactile que celle des lignes */
 @media (pointer: coarse) {
   .optional-row .card-title > button.icon-button {
     flex: none;
@@ -504,8 +434,6 @@ dialog:has(> .picker-search) {
 .delivery-access{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--taille-180),1fr));gap:var(--espace-12);min-width:0}
 .delivery-access legend{font-weight:var(--graisse-600);padding:0;margin-bottom:var(--espace-0-25rem)}
 .delivery-access .full-width{grid-column:1/-1}
-/* Rapprochement comptable (12/12/2026) : titre, bouton du design system,
-   aide en dessous ; plus de champ fichier natif. */
 .invoice-reconcile {
   align-items: center;
   gap: var(--espace-8) var(--espace-12);

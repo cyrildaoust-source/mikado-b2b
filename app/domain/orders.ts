@@ -1,19 +1,11 @@
 import { decodeJson, objectOf } from "./json-tree";
 import { services, selectedLines, type Line, type QuoteState } from "./quote";
 
-/**
- * Commandes d'un projet par marque (Cyril, 02/12/2026). Shopify confirme la
- * commande du client et tient le stock ; Mikado Deco coche ici ce qu'il a
- * commandé chez chaque marque et ce qui est arrivé au magasin.
- */
-
-/** Marque d'une ligne saisie à la main, sans fiche du catalogue. */
 export const NO_BRAND = "Sans marque";
 
 export type BrandStep = "todo" | "ordered" | "arrived";
 export type ProjectStep = "todo" | "partial" | "ordered" | "arrived" | "delivered";
 
-/** Ligne commandée ; `key` la retrouve d'un chargement à l'autre, `received` compte l'arrivé (constat 36). */
 export type OrderLine = { key: string; name: string; sku: string; qty: number; received: number };
 
 export type BrandOrderView = {
@@ -22,13 +14,11 @@ export type BrandOrderView = {
   orderedAt: string | null;
   reference: string;
   arrivedAt: string | null;
-  /** Arrivée annoncée par la marque, date révisée et cause du retard (constat 36). */
   expectedAt: string | null;
   revisedAt: string | null;
   delayCause: string;
 };
 
-/** Quantités reçues lues dans le JSON enregistré, bornées à la quantité commandée. */
 export function withReceived(lines: Omit<OrderLine, "received">[], raw: string): OrderLine[] {
   const saved = objectOf(decodeJson(raw || "{}")) ?? {};
   return lines.map((l) => {
@@ -37,20 +27,17 @@ export function withReceived(lines: Omit<OrderLine, "received">[], raw: string):
   });
 }
 
-/** Reçu et attendu pour une marque : « 4 sur 6 ». */
 export function receivedOf(b: { lines: OrderLine[] }) {
   const total = b.lines.reduce((s, l) => s + l.qty, 0);
   const received = b.lines.reduce((s, l) => s + l.received, 0);
   return { received, total, partial: received > 0 && received < total };
 }
 
-/** Marchandise retenue : produits choisis et leurs options, sans prestations ni livraison. */
 export function goods(s: QuoteState): Line[] {
   const service = new Set(services(s).map((e) => e.id));
   return selectedLines(s).filter((l) => !l.deliveryFee && !service.has(l.id));
 }
 
-/** Lignes groupées par marque, dans l'ordre du devis. */
 export function linesByBrand(
   lines: Line[],
   vendorOf: (l: Line) => string | undefined,

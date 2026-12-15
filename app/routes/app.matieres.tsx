@@ -26,9 +26,6 @@ export const meta = () => [{ title: pageTitle("Matières") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  // La bibliothèque compte des milliers de coloris et la page en montre 120
-  // par éditeur : elle ne reçoit que ce début et les comptes. Le reste se lit
-  // à la demande (recherche, « Afficher plus », « Tout retirer »).
   const all = await listLibrary();
   return { ...libraryHead(all, LIBRARY_PAGE), count: all.length };
 }
@@ -37,7 +34,6 @@ type Pending = { key: string; file: File; preview: string; collection: string; c
 
 const API = "/app/matieres/api";
 
-/** Photo ramenée à 1 200 px de côté au plus, en JPEG, avant l'envoi. */
 async function shrink(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, LIBRARY_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -88,7 +84,6 @@ export default function Materials() {
     if (wanted.current) void loadAll().catch(() => {});
   }, [head, loadAll]);
   const library = all ?? head;
-  // Nombre réel d'un éditeur, même quand la page n'a que son début.
   const totalOf = (g: { maker: string; items: LibraryEntry[] }) =>
     all || query.trim() ? g.items.length : (totals[g.maker] ?? g.items.length);
   const revalidator = useRevalidator();
@@ -98,14 +93,12 @@ export default function Materials() {
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [query, setQuery] = useState("");
-  // Des milliers de coloris : 120 par éditeur à la fois.
   const [shown, setShown] = useState<Record<string, number>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [kvadrat, setKvadrat] = useState("");
   const [loading, setLoading] = useState(false);
   const [dropping, setDropping] = useState(false);
 
-  // Un message de réussite s'efface tout seul ; une erreur reste affichée.
   useEffect(() => {
     if (message?.tone !== "ok") return;
     const t = setTimeout(() => setMessage(null), 8000);
@@ -141,7 +134,6 @@ export default function Materials() {
       setMessage({ tone: "error", text: "Certains fichiers ne sont pas des photos JPEG, PNG ou WebP : ils sont ignorés." });
   }
 
-  /** Photos d'un pack zip : collection saisie (ou lue dans le nom), coloris lu dans le nom. */
   async function openZip(buf: ArrayBuffer, product: string, collection: string) {
     const images = zipImages(listZip(buf)).slice(0, 300);
     if (!images.length) throw Error("L'archive ne contient aucune photo JPEG, PNG ou WebP.");
@@ -488,7 +480,6 @@ export default function Materials() {
           </p>
         ) : (
           groups.length === 0 && !all ? (
-            // La bibliothèque entière arrive : pas encore de « aucune matière ».
             <p className="muted" role="status">Recherche…</p>
           ) : groups.length === 0 ? (
             <p className="muted" role="status">
@@ -508,7 +499,6 @@ export default function Materials() {
                     type="button"
                     className="text-button"
                     onClick={() =>
-                      // Toutes les matières de l'éditeur, pas seulement celles affichées.
                       void (all ? Promise.resolve(all) : loadAll())
                         .then((list) =>
                           remove(

@@ -47,8 +47,6 @@ export function Champ({
   children: ReactElement<ControleProps>;
 }) {
   const auto = useId();
-  // Libellé, aide et erreur en français dans le code : traduits ici, pour
-  // tous les formulaires (13/12/2026).
   const { t } = useT();
   const tr = (v: ReactNode) => {
     const text = texte.safeParse(v);
@@ -91,7 +89,6 @@ export function Champ({
   );
 }
 
-/** Erreur d'un champ, posée près de lui ; `champ` vaut le name du contrôle. */
 export type ErreurChamp = { error: string; field?: string };
 
 type Controle = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -101,12 +98,6 @@ const estControle = (e: EventTarget): e is Controle =>
   e instanceof HTMLSelectElement ||
   e instanceof HTMLTextAreaElement;
 
-/**
- * Message d'un contrôle refusé, en mots qui disent quoi faire. Les messages
- * viennent du champ : `data-requis` (champ vide), `data-format` (format ou
- * longueur), `data-chiffres` (nombre minimal de chiffres), `data-telephone`
- * (numéro joignable, voir phoneValid).
- */
 export function messageDe(e: Controle): string {
   const m = messageFr(e);
   return m ? translate(asLang(e.ownerDocument?.documentElement?.lang), m) : m;
@@ -155,20 +146,9 @@ function premierChamp(form: HTMLFormElement, erreurs: Record<string, string>) {
   );
 }
 
-/**
- * Vérification au fil de la saisie, sans les bulles du navigateur :
- *  - à l'envoi, chaque champ refusé reçoit son message et le premier prend
- *    le focus ; rien ne part, rien n'est effacé ;
- *  - en quittant un champ rempli, son format est vérifié tout de suite ;
- *  - une erreur disparaît dès que le champ est corrigé.
- * Une erreur rendue par le serveur pour un champ (`serveur`) s'affiche au
- * même endroit et prend le focus.
- */
 export function useVerification(serveur?: ErreurChamp | null) {
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement | null>(null);
-  // Dépend des valeurs, pas de l'objet : un appelant qui écrit
-  // useVerification({ error, field }) en crée un nouveau à chaque rendu.
   const champServeur = serveur?.field;
   const erreurServeur = serveur?.error;
   useEffect(() => {
@@ -196,7 +176,6 @@ export function useVerification(serveur?: ErreurChamp | null) {
     form.current = target.form;
     setErreurs((cur) => {
       const deja = target.name in cur;
-      // En quittant un champ vide, rien : on ne gronde pas avant l'envoi.
       if (!deja && !(quitte && target.value.trim())) return cur;
       if (!deja && target.type === "checkbox") return cur;
       const m = messageDe(target);

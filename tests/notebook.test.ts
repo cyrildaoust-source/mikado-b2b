@@ -74,7 +74,6 @@ test("tailles et libellés de format", () => {
 test("jours à l'heure de Bruxelles", () => {
   const now = new Date("2026-12-10T08:00:00Z");
   assert.equal(dayLabel(new Date("2026-12-10T06:00:00Z"), now), "Aujourd'hui");
-  // 23 h 30 UTC le 9 : déjà le 10 à Bruxelles.
   assert.equal(dayLabel(new Date("2026-12-09T23:30:00Z"), now), "Aujourd'hui");
   assert.equal(dayLabel(new Date("2026-12-09T12:00:00Z"), now), "Hier");
   assert.equal(dayLabel(new Date("2026-12-07T12:00:00Z"), now), "Lundi 7 décembre");

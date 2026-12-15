@@ -9,7 +9,6 @@ import {
   saveMood,
 } from "../services/moodboard.server";
 
-/** Enregistrement du mood board et photos ajoutées (réponses JSON). */
 export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);

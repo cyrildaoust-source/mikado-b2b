@@ -9,15 +9,6 @@ import { registerMail } from "./outbox.server";
 import { transferFor, transferQrPng } from "./payment-transfer.server";
 import { formatIban } from "../domain/firm-legal";
 
-/**
- * Constat 35 : reçu durable au client après son accord, puis à la confirmation
- * de la commande ou à la réouverture du devis. Chaque message passe par la file
- * d'envoi (outbox.server.ts) : inscrit avec l'événement, repris s'il échoue,
- * jamais en double. Seuls les événements survenus après la mise en service
- * créent une ligne : aucun client existant ne reçoit de message rétroactif.
- * Sans adresse e-mail du client sur le devis, rien ne part : la page du lien
- * reste le reçu (PDF signé à télécharger).
- */
 export type ClientEvent = "client-accepted" | "client-signed" | "client-reopened";
 
 async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail | null> {
@@ -35,7 +26,6 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   const to = parsed.success ? parsed.data.email.trim() : "";
   if (!to) return null;
   const seller: Seller | null = d.revision.documentMeta ? JSON.parse(d.revision.documentMeta) : null;
-  // Dans la langue du client (13/12/2026).
   const lang: Lang = parsed.success ? parsed.data.language : "fr";
   const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
   const money = (c: number) => formatMoney(lang, c);

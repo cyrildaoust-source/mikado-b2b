@@ -445,7 +445,6 @@
   margin-bottom: var(--espace-8);
   object-fit: contain;
 }
-/* Lot : ses produits en sous-lignes grises, collées à la ligne du lot. */
 .b2b-paper tr.lot-head td {
   border-bottom: 0;
 }
@@ -470,8 +469,6 @@
   font-size: var(--texte-8);
 }
 
-/* Présentations PDF (10/12/2026) : réglages du devis commercial. Sans réglage,
-   aucune de ces classes n'est posée et le PDF reste celui d'avant. */
 .b2b-paper.doc-images-large .doc-product {
   gap: var(--espace-14);
 }

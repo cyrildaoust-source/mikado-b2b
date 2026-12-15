@@ -11,9 +11,6 @@ import {
 import { readIssue, readIssueUpdate } from "../domain/delivery-issue";
 import { publicError } from "../services/errors.server";
 
-// Problème à la livraison (14/12/2026) : l'architecte signale depuis le devis,
-// Mikado Deco répond. Route de ressource : photo en GET, actions en POST.
-
 /** Photo réduite dans le navigateur ; la requête reste sous la limite de Vercel. */
 const MAX_REQUEST = 4_400_000;
 
