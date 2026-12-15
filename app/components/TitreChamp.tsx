@@ -43,7 +43,16 @@ export function TitreChamp({
     <Textarea
       ref={ref}
       rows={1}
-      className={["titre-champ", className].filter(Boolean).join(" ")}
+      // Titre écrit en place : sans cadre au repos, le cadre au survol et au
+      // focus ; police et taille du titre parent (h1, en-tête de pièce). Le
+      // dessin du champ shadcn imposait un cadre, 64 px de haut et 14 px.
+      className={[
+        "titre-champ min-h-0 -ml-1.5 w-[calc(100%+var(--spacing)*1.5)] px-1.5 border-transparent bg-transparent shadow-none hover:border-input focus-visible:border-ring",
+        "text-[length:inherit] md:text-[length:inherit] [font-weight:inherit] [letter-spacing:inherit] [line-height:inherit]",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
       onKeyDown={(e) => {

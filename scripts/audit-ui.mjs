@@ -76,7 +76,7 @@ const ETATS = args["sans-etats"]
       ["archi", "/app", [320, 390, 820, 1024], ".pro-nav-toggle", "menu"],
       ["archi", "/app/catalogue", null, ".price-view-menu > summary", "prix"],
       ["archi", "/app/catalogue/:fiche", null, ".price-view-menu > summary", "prix"],
-      ["archi", "/app/quotes/:devis", null, ".header-actions .action-menu > summary", "autres-actions"],
+      ["archi", "/app/quotes/:devis", null, ".header-actions .header-more", "autres-actions"],
       ["archi", "/app/catalogue", null, ".dock-pick-quote > summary", "dock-devis"],
       ["admin", "/app", [320, 390, 820, 1024], ".pro-nav-toggle", "menu"],
       // Menu replié en icônes : en dernier, le choix reste dans le navigateur.

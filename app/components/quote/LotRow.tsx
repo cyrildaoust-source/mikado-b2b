@@ -1,8 +1,7 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
-import { safeImage } from "../QuoteDocument";
-import { sized } from "../catalog/image";
+import { ProductThumb } from "./ProductThumb";
 import { ProPrice } from "../ProPrice";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
@@ -26,7 +25,13 @@ export function LotRow({
   onPartInfo,
   adding = false,
   priceLocked = false,
+  menu = null,
+  readOnly = false,
 }: {
+  /** Menu « … » du lot (alternative, option, retirer). */
+  menu?: ReactNode;
+  /** Devis figé : ni retrait, ni ajout, ni renommage (défaut 29). */
+  readOnly?: boolean;
   line: Line;
   /** Produit de référence quand le lot est une alternative. */
   base?: Line;
@@ -72,13 +77,7 @@ export function LotRow({
             onChange={onSelect}
           />
         )}
-        {safeImage(lot.image) ? (
-          <img className="product-thumb" src={sized(safeImage(lot.image), 160)} alt="" />
-        ) : (
-          <span className="product-placeholder" aria-hidden="true">
-            ◇
-          </span>
-        )}
+        <ProductThumb image={lot.image} />
         <div className="product-name">
           {/* Le nom se modifie en place, comme le nom d'une pièce : un toucher
               suffit, sans mode « renommer » qui pouvait se refermer pendant la
@@ -107,7 +106,7 @@ export function LotRow({
             <span className="lot-badge">
               {(parts.length > 1 ? tx("Lot · {length} produits", { length: parts.length }) : tx("Lot · {length} produit", { length: parts.length }))}
             </span>
-            <button
+            {!readOnly && <button
               type="button"
               className="text-button lot-rename"
               onClick={() => {
@@ -118,7 +117,7 @@ export function LotRow({
               }}
             >
               {t("Renommer")}
-            </button>
+            </button>}
           </span>
           {base && (
             <span className="alternative-caption">
@@ -139,6 +138,7 @@ export function LotRow({
       <label>
         <span className="field-label">{t("Quantité")}</span>
         <NumberField
+          className="text-right tabular-nums"
           aria-label={t("Quantité {name}", { name: lot.name })}
           type="number"
           min={1}
@@ -154,6 +154,7 @@ export function LotRow({
       <label>
         <span className="field-label">{priceLocked ? <>{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</> : t("Remise %")}</span>
         <NumberField
+          className="text-right tabular-nums"
           aria-label={t("Remise {name}", { name: lot.name })}
           type="number"
           min={0}
@@ -171,15 +172,21 @@ export function LotRow({
           <ProPrice always cents={publicTotal} />
         )}
       </div>
-      <button
-        className="icon-button"
-        aria-label={t("Retirer le lot {name}", { name: lot.name })}
-        title={t("Retirer le lot")}
-        onClick={onRemove}
-        type="button"
-      >
-        ×
-      </button>
+      {readOnly ? (
+        <span aria-hidden="true" className="line-menu-slot" />
+      ) : (
+        menu ?? (
+          <button
+            className="icon-button"
+            aria-label={t("Retirer le lot {name}", { name: lot.name })}
+            title={t("Retirer le lot")}
+            onClick={onRemove}
+            type="button"
+          >
+            ×
+          </button>
+        )
+      )}
       <div className="lot-parts">
         {parts.map((p) => (
           <div className="lot-part" key={p.id}>
@@ -201,6 +208,7 @@ export function LotRow({
             <label>
               <span className="field-label">{t("Qté par lot")}</span>
               <NumberField
+                className="text-right tabular-nums"
                 aria-label={t("Quantité {name} dans le lot", { name: p.name })}
                 type="number"
                 min={1}
@@ -210,7 +218,7 @@ export function LotRow({
               />
             </label>
             <span className="lot-part-price">{money(p.price)}</span>
-            <button
+            {!readOnly && <button
               className="icon-button"
               aria-label={t("Retirer {name} du lot", { name: p.name })}
               title={t("Retirer du lot")}
@@ -218,17 +226,19 @@ export function LotRow({
               type="button"
             >
               ×
-            </button>
+            </button>}
           </div>
         ))}
-        <button
-          type="button"
-          className="add-action lot-add"
-          aria-pressed={adding}
-          onClick={onAddPart}
-        >
-          {t("Ajouter un produit au lot")}
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            className="add-action lot-add"
+            aria-pressed={adding}
+            onClick={onAddPart}
+          >
+            {t("Ajouter un produit au lot")}
+          </button>
+        )}
       </div>
     </div>
   );

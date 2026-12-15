@@ -780,10 +780,12 @@ export class CatalogDataError extends Error {
 
 // ——— Démonstration : catalogue fictif, sans appel à Shopify ———
 
-const swatch = (color: string, label: string) =>
+// Photo fictive : un aplat de couleur, sans le nom du produit, qui se
+// coupait au bord de la vignette (relecture du 14/12/2026, défaut 83).
+const swatch = (color: string, _label?: string) =>
   "data:image/svg+xml;charset=utf-8," +
   encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><rect width="800" height="800" fill="${color}"/><text x="400" y="420" font-family="Inter,Arial" font-size="44" fill="#fff" text-anchor="middle">${label}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><rect width="800" height="800" fill="${color}"/></svg>`,
   );
 
 

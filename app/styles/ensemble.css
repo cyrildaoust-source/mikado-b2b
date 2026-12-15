@@ -52,5 +52,7 @@
 @import "./admin.css";
 /* Écran étroit, noms longs, cibles et textes lisibles (audit du 14/12/2026). */
 @import "./etroit.css";
+/* Fiche devis et catalogue, relecture du 14/12/2026 (tour 2, lot E). */
+@import "./fiche-devis.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

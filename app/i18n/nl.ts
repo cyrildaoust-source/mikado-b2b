@@ -4265,4 +4265,32 @@ export const nl: Record<string, string> = {
     "Besteld",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
+  "Shopify non connecté":
+    "Shopify niet verbonden",
+  "Commande Shopify {draftName}":
+    "Shopify-bestelling {draftName}",
+  "Préparez d’abord le PDF":
+    "Maak eerst de pdf",
+  "Devis commandé : lignes figées":
+    "Offerte besteld: regels vastgezet",
+  "Devis accepté : lignes figées":
+    "Offerte aanvaard: regels vastgezet",
+  "Dupliquer pour modifier":
+    "Dupliceren om te wijzigen",
+  "Documents":
+    "Documenten",
+  "Contresignature du devis {number}":
+    "Medeondertekening van offerte {number}",
+  "Relancer l’architecte":
+    "Architect herinneren",
+  "Facturer":
+    "Factureren",
+  "Noter le paiement":
+    "Betaling noteren",
+  "Version acceptée : {v1} HTVA · Version actuelle : {v2} HTVA":
+    "Aanvaarde versie: {v1} excl. btw · Huidige versie: {v2} excl. btw",
+  "Version acceptée : {v1} TVAC · Version actuelle : {v2} TVAC":
+    "Aanvaarde versie: {v1} incl. btw · Huidige versie: {v2} incl. btw",
+  "Actions pour {name}":
+    "Acties voor {name}",
 };

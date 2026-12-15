@@ -496,7 +496,6 @@ export default function Catalogue() {
           {tt("Pièces détachées")}
         </Link>
       </nav>
-      {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
       <Form method="get" className="catalogue-filters">
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}
@@ -707,7 +706,7 @@ export default function Catalogue() {
                           : p.variantTitle}
                     </span>
                     <span className="catalogue-price">
-                      <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} />
+                      <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} className="inline" />
                     </span>
                   </span>
                   {stocked ? (

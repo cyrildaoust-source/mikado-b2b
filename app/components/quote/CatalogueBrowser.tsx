@@ -577,6 +577,7 @@ export function CatalogueBrowser({
                           <CataloguePrice
                             cents={p.minPrice}
                             from={p.maxPrice > p.minPrice}
+                            className="inline"
                           />
                         </span>
                       </span>
