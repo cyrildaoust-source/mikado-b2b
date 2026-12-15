@@ -70,6 +70,8 @@
   :where(
       [data-slot="button"],
       [data-slot="checkbox"],
+      [data-slot="switch"],
+      [data-slot="radio-group-item"],
       [data-slot="tabs-trigger"],
       [data-slot="input"],
       [data-slot="textarea"],
