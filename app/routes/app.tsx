@@ -562,7 +562,10 @@ function ProNav({
         // sous-pages dans le tiroir encore ouvert et poussait les liens du
         // dessous (Cyril, 14/12/2026).
         onClick={(e) => {
-          if (open && (e.target as Element).closest?.("a[href]")) setOpen(false);
+          // Ctrl, Cmd ou Maj + clic : la page ne change pas, le tiroir reste.
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+          const a = (e.target as Element).closest?.("a[href]");
+          if (open && a && a.getAttribute("target") !== "_blank") setOpen(false);
         }}
       >
         <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>

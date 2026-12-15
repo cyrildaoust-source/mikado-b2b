@@ -61,7 +61,17 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
       <details ref={menu} className="action-menu price-view-menu">
         <summary>
           <span className="price-view-kicker">{t("Prix affichés")}</span>
-          <span className="price-view-current">{chosen.label}</span>
+          {/* Les autres libellés, invisibles sous le choix, gardent la
+              largeur du bouton : changer de prix ne fait plus passer
+              l'en-tête sur deux lignes (14/12/2026). */}
+          <span className="price-view-current">
+            <span>{chosen.label}</span>
+            {choices.map((c) => (
+              <span key={c.value} className="price-view-ghost" aria-hidden="true" style={{ visibility: "hidden" }}>
+                {c.label}
+              </span>
+            ))}
+          </span>
         </summary>
         <div className="price-view-list" role="group" aria-label={t("Prix affichés")}>
           {choices.map((c) => (

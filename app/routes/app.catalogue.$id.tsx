@@ -576,10 +576,8 @@ export default function Product() {
                   {tt("Emplacement")}
                   <select
                     disabled={(placementsPerQuote.get(chosen.quote) ?? 0) < 2}
-                    title={
-                      (placementsPerQuote.get(chosen.quote) ?? 0) < 2
-                        ? tt("Ce devis n'a qu'un emplacement")
-                        : undefined
+                    aria-describedby={
+                      (placementsPerQuote.get(chosen.quote) ?? 0) < 2 ? "emplacement-unique" : undefined
                     }
                     value={key(chosen)}
                     onChange={(e) => {
@@ -611,6 +609,11 @@ export default function Product() {
                         </optgroup>
                       ))}
                   </select>
+                  {(placementsPerQuote.get(chosen.quote) ?? 0) < 2 && (
+                    <span id="emplacement-unique" className="visually-hidden">
+                      {tt("Ce devis n'a qu'un emplacement")}
+                    </span>
+                  )}
                 </label>
               )}
               <div className="product-add-row">

@@ -1,7 +1,7 @@
 // Mesure des sauts de mise en page côté architecte, page par page et
 // interaction par interaction.
 //
-//   node scripts/mesure-cls.mjs [--base http://localhost:3001] [--largeurs 390,820,1440]
+//   node scripts/mesure-cls.mjs [--base http://localhost:3001] [--largeurs 390,820,1200,1440]
 //                               [--sortie /tmp/cls] [--pages /app,/app/quotes/:devis]
 //
 // Le serveur tourne en démo architecte (voir scripts/controle-visuel-complet.sh).
@@ -19,8 +19,10 @@
 //                - menu ou liste (panneau posé sur la page) : ouvert en bas d'écran,
 //                  il ne doit ni allonger la page, ni sortir de l'écran, ni être
 //                  écrasé ; refermé, rien ne doit avoir bougé ;
-//                - liste à cases (filtres du catalogue) : une case cochée garde la
-//                  page où elle est ;
+//                - liste à cases (filtres du catalogue), page descendue jusqu'à
+//                  la liste : une case cochée garde la page où elle est et ne
+//                  déplace aucun filtre voisin ;
+//                - menu des prix : un autre choix ne déplace rien ;
 //                - liste déroulante native : ouverte, refermée, puis une autre valeur
 //                  choisie et remise : rien ne bouge ;
 //                - volet dépliant (« Client et conditions »…) : il s'ouvre dans la
@@ -45,7 +47,8 @@ const args = Object.fromEntries(
 const base = args.base ?? "http://localhost:3001";
 const out = args.sortie ?? "/tmp/cls";
 mkdirSync(out, { recursive: true });
-const WIDTHS = (args.largeurs ?? "390,820,1440").split(",").map(Number);
+// 1200 : juste au-dessus du passage à la barre latérale (1181 px).
+const WIDTHS = (args.largeurs ?? "390,820,1200,1440").split(",").map(Number);
 const SEUIL = 0.01;
 // Commandes distinctes mesurées par page (les doublons, comme les « Organiser »
 // de chaque ligne du devis, ne comptent qu'une fois).
@@ -245,24 +248,71 @@ async function measureMenu(page, h) {
   // Les voisins de la liste (autres filtres, recherche, « Tout effacer ») :
   // ni déplacés, ni élargis, ni apparus, ni disparus. Le navigateur ne compte
   // pas un changement de largeur sur place ; on le relève ici.
+  // Rangée des filtres, gardée à part : une liste remontée par React (clé
+  // changée) n'empêche pas la comparaison. La liste elle-même est mise de côté
+  // par sa place dans la rangée.
+  const row = await h.evaluateHandle((e) => e.parentElement.parentElement);
+  const self = await h.evaluate((e) =>
+    [...e.parentElement.parentElement.children].indexOf(e.parentElement),
+  );
   const boxes = () =>
-    h.evaluate((e) =>
-      [...e.parentElement.parentElement.children]
-        .filter((c) => c !== e.parentElement)
-        .map((c) => {
-          const r = c.getBoundingClientRect();
-          return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`;
-        })
-        .join(" "),
+    row.evaluate(
+      (r, self) =>
+        [...r.children]
+          .filter((_, i) => i !== self)
+          .map((c) => {
+            const b = c.getBoundingClientRect();
+            // Position dans la page, pas dans l'écran.
+            return `${Math.round(b.x + scrollX)},${Math.round(b.y + scrollY)},${Math.round(b.width)}x${Math.round(b.height)}`;
+          })
+          .join(" "),
+      self,
     );
+  const price = await h.evaluate((e) =>
+    e.parentElement.matches(".price-view-menu"),
+  );
   if (el && (await el.isVisible())) {
+    // Page descendue au plus loin : la liste juste sous la barre du haut,
+    // le début des filtres caché dessous.
+    await h.evaluate((e) => {
+      const bar = document.querySelector(".pro-nav");
+      const under =
+        bar &&
+        /sticky|fixed/.test(getComputedStyle(bar).position) &&
+        bar.offsetWidth >= innerWidth / 2
+          ? bar.getBoundingClientRect().bottom
+          : 0;
+      window.scrollBy(0, e.getBoundingClientRect().top - under - 8);
+    });
+    await page.waitForTimeout(250);
+    await take(page);
     const y1 = await scrollY(page);
     const before = await boxes();
     await el.check({ timeout: 2000 }).catch(() => null);
     await settle(page, 600);
     scroll = (await scrollY(page)) - y1;
-    const after = await boxes().catch(() => before);
+    // Liste redessinée (remontée) : on ne peut plus comparer, c'est un défaut.
+    const after = await boxes().catch(() => "liste redessinée");
     if (after !== before) unusable ||= "filtres voisins déplacés";
+  } else if (price) {
+    // Menu des prix : un autre choix, puis retour au premier.
+    const other = page.locator(
+      ".price-view-menu[open] button[aria-pressed=false]",
+    );
+    const y1 = await scrollY(page);
+    if (await other.count()) {
+      await other.first().click();
+      await settle(page, 600);
+      scroll = (await scrollY(page)) - y1;
+      await h.click({ timeout: 2000 }).catch(() => null);
+      await page.waitForTimeout(300);
+      await page
+        .locator(".price-view-menu[open] button[aria-pressed=false]")
+        .first()
+        .click()
+        .catch(() => null);
+      await settle(page, 600);
+    }
   } else {
     await h.click({ timeout: 2000 }).catch(() => page.keyboard.press("Escape"));
     await page.waitForTimeout(450);
@@ -338,7 +388,7 @@ for (const w of WIDTHS) {
     viewport: { width: w, height: w < 700 ? 780 : w < 1100 ? 1000 : 900 },
     deviceScaleFactor: 1,
     hasTouch: w < 1024,
-    isMobile: w < 700,
+    isMobile: w < 1024,
   });
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage();

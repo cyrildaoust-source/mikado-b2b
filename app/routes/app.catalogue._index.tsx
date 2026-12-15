@@ -2,6 +2,7 @@ import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  useRouteLoaderData,
   Form,
   Link,
   data,
@@ -36,7 +37,6 @@ import { sized, widths } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
-import { stickyBarBottom } from "../lib/barre";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
@@ -356,24 +356,35 @@ export default function Catalogue() {
   useEffect(() => () => clearTimeout(timer.current), []);
   const apply = (form: HTMLFormElement, delay = 0) => {
     clearTimeout(timer.current);
-    // Filtres à l'écran : la page reste où elle est, cocher une marque ne
-    // ramène plus en haut (Cyril, 14/12/2026). Filtres sortis de l'écran par
-    // le haut : on revient au début des nouveaux résultats.
-    timer.current = setTimeout(
-      () =>
-        submit(form, {
-          replace: true,
-          preventScrollReset: form.getBoundingClientRect().top >= stickyBarBottom(),
-        }),
-      delay,
-    );
+    // La page reste où elle est : cocher une marque ne ramène plus en haut
+    // (Cyril, 14/12/2026). Les filtres ne suivent pas la page : on ne s'en
+    // sert que quand ils sont à l'écran.
+    // Moins de résultats : la page garde au moins sa hauteur à l'écran, elle
+    // ne remonte pas d'elle-même et le pied de page reste dessous.
+    timer.current = setTimeout(() => {
+      const main = form.closest("main");
+      if (main) {
+        const keep = Math.ceil(window.innerHeight - main.getBoundingClientRect().top);
+        main.style.minHeight = `${Math.max(keep, parseFloat(main.style.minHeight) || 0)}px`;
+      }
+      submit(form, { replace: true, preventScrollReset: true });
+    }, delay);
   };
   // « Tout effacer » : sa place est gardée même sans filtre, cocher le premier
   // filtre ne pousse plus la liste ouverte ni les produits (Cyril, 14/12/2026).
   // Grand écran : dans l'en-tête, à gauche des prix ; téléphone : sous les
   // listes (sans-sauts.css montre l'un ou l'autre).
+  // App intégrée à l'admin (sans sans-sauts.css) : un seul « Tout effacer »,
+  // dans les filtres, quand il sert.
+  const embedded = !!(useRouteLoaderData("routes/app") as { embedded?: boolean } | undefined)?.embedded;
   const reset = (className: string) =>
-    filtered ? (
+    embedded ? (
+      filtered && className === "catalogue-reset" ? (
+        <Link to={home} reloadDocument className={className}>
+          {tt("Tout effacer")}
+        </Link>
+      ) : null
+    ) : filtered ? (
       <Link to={home} reloadDocument className={className}>
         {tt("Tout effacer")}
       </Link>
@@ -568,6 +579,7 @@ export default function Catalogue() {
         )}
         {designers.length > 1 && (
           <Picker
+            className="picker-designer"
             name="designer"
             all="Tous les designers"
             plural="designers"

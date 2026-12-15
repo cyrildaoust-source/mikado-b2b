@@ -72,7 +72,6 @@
   align-self: center;
 }
 .quote-lot .group-footer > details.organiser-menu > .group-settings {
-  /* Aussi pendant la fermeture animée : le panneau ne retombe pas dans la page. */
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
@@ -164,7 +163,7 @@ html.menus-places
 }
 /* Grand écran : de la place pour un choix long (« Tables basses et tables
    d'appoint ») sans abréger ; le libellé entier reste au survol. */
-@media (min-width: 1181px) {
+@media (min-width: 1260px) {
   .catalogue .catalogue-filters .brand-picker {
     min-width: 248px;
   }
@@ -176,14 +175,16 @@ html.menus-places
   display: none;
 }
 /* Placé après le menu des prix (les règles « titre + prix » restent vraies),
-   affiché avant lui. */
-.catalogue-head > .catalogue-head-reset {
-  order: 1;
-  margin: 0 8px 0 auto;
-}
-.catalogue-head > .price-view:has(+ .catalogue-head-reset) {
-  order: 2;
-  margin-left: 0;
+   affiché avant lui ; sur téléphone, il n'est pas dans l'en-tête. */
+@media (min-width: 701px) {
+  .catalogue-head > .catalogue-head-reset {
+    order: 1;
+    margin: 0 8px 0 auto;
+  }
+  .catalogue-head > .price-view:has(+ .catalogue-head-reset) {
+    order: 2;
+    margin-left: 0;
+  }
 }
 .pane-reset.is-empty,
 .catalogue-reset.is-empty {
@@ -205,4 +206,22 @@ html.menus-places
     color: var(--ink-2);
     font: inherit;
   }
+}
+
+/* Filtre « Designers » (il n'existe qu'une marque choisie) : en bout de
+   ligne, son arrivée ne décale pas les autres filtres. */
+@media (min-width: 701px) {
+  .catalogue .catalogue-filters .picker-designer {
+    order: 98;
+  }
+}
+
+/* Menu des prix : le bouton a la largeur de son libellé le plus long ; le
+   choix ne change ni sa largeur ni la ligne de l'en-tête. */
+.price-view-menu > summary > .price-view-current {
+  display: inline-grid;
+}
+.price-view-menu > summary > .price-view-current > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
 }

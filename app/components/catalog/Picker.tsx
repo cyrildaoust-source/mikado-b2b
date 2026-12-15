@@ -16,6 +16,7 @@ import { useT } from "../../i18n/react";
  * passe aussi par les mots de chaque catégorie (`keywords`) : « abat-jour »
  * trouve « Accessoires de luminaires », avec le mot trouvé sous le nom. */
 export function Picker({
+  className,
   name,
   all,
   plural,
@@ -23,6 +24,8 @@ export function Picker({
   selected,
   onChange,
 }: {
+  /** Classe en plus de `brand-picker`. */
+  className?: string;
   name: string;
   all: string;
   plural: string;
@@ -52,7 +55,7 @@ export function Picker({
   };
   return (
     <details
-      className="brand-picker"
+      className={className ? `brand-picker ${className}` : "brand-picker"}
       ref={ref}
       onToggle={(e) => {
         // Saisie directe à l'ouverture, sauf au doigt : le clavier du
@@ -70,7 +73,7 @@ export function Picker({
             filtres voisins (14/12/2026). */}
         <span className="picker-label">
           <span>{label}</span>
-          <span className="picker-label-ghost" aria-hidden="true">
+          <span className="picker-label-ghost" aria-hidden="true" style={{ visibility: "hidden" }}>
             {t(all)}
           </span>
         </span>
