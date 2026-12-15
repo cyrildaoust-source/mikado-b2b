@@ -905,11 +905,6 @@ select {
     right: auto;
   }
 }
-dialog.photo-viewer[open] {
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  max-width: 100%;
-}
 .photo-viewer-stage {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);

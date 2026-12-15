@@ -1568,10 +1568,28 @@ for (const w of [375, 1440]) {
     const before = await trigger.boundingBox();
     const y = await scrollY(page);
     await page.keyboard.press("Enter");
-    await page.locator("dialog.photo-viewer[open]").waitFor();
+    const viewer = page.locator("dialog.photo-viewer[open]");
+    await viewer.waitFor();
     const during = await trigger.boundingBox();
+    // À la fermeture, le dialogue peut rester visible le temps du fondu.
+    // Comparer le cadre tant qu’il est mesurable, avant son retrait du DOM.
+    await viewer.evaluate(async (dialog) => {
+      await Promise.allSettled(dialog.getAnimations().map((a) => a.finished));
+      const stage = dialog.querySelector(".photo-viewer-stage");
+      const before = stage.getBoundingClientRect();
+      window.viewerShift = 0;
+      const observer = new MutationObserver(() => {
+        observer.disconnect();
+        const after = stage.getBoundingClientRect();
+        if (after.height && after.width)
+          window.viewerShift = Math.max(...["top", "bottom", "left", "right"].map((key) => Math.abs(after[key] - before[key])));
+      });
+      observer.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+    });
     await page.keyboard.press("Escape");
     await page.locator("dialog.photo-viewer").waitFor({ state: "detached" });
+    const shift = await page.evaluate(() => window.viewerShift);
+    if (shift > 2) throw new Error(`cadre de la photo déplacé de ${Math.round(shift)} px pendant le fondu`);
     if (!(await trigger.evaluate((el) => el === document.activeElement)))
       throw new Error("focus perdu en fermant la photo");
     if (Math.abs(during.width - before.width) > 2 || Math.abs((await scrollY(page)) - y) > 2)

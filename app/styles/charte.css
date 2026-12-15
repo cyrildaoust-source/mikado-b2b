@@ -752,9 +752,12 @@ button.product-photo-open img {
   pointer-events: none;
 }
 
+/* La visionneuse reste visible pendant le fondu qui suit la fermeture. */
 dialog.photo-viewer {
-  width: var(--taille-100vw);
-  max-width: none;
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: var(--taille-100svh);
   max-height: none;
   margin: 0;
@@ -766,7 +769,6 @@ dialog.photo-viewer {
 }
 dialog.photo-viewer[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 dialog.photo-viewer::backdrop {
   background: var(--couleur-ffffff);
