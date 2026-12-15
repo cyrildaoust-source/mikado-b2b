@@ -47,6 +47,8 @@ import { FirmAddress } from "../components/account/FirmAddress";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import type { Vars } from "../i18n/core";
+import { settledOutcome, type Pending } from "../lib/fetcher-outcome";
+import { tabKeyTarget } from "../lib/tabs";
 
 /** Mention « facultatif » à côté d'un libellé. */
 
@@ -242,11 +244,21 @@ const sectionOf = (field: string): Section =>
 
 /**
  * Retirer un fichier du bureau (logo, CGV) part tout de suite ; « Annuler »
- * renvoie le fichier lu juste avant le retrait.
+ * renvoie le fichier lu juste avant le retrait. Le message attend la réponse
+ * du serveur : un refus s'affiche à sa place.
  */
 function useRemoveWithUndo() {
-  const fetcher = useFetcher();
+  const fetcher = useFetcher<{ ok?: string; error?: string; vars?: Vars }>();
   const toast = useToast();
+  const { t } = useT();
+  const pending = useRef<Pending | null>(null);
+  useEffect(() => {
+    const out = settledOutcome(fetcher.state, fetcher.data, pending.current);
+    if (!out) return;
+    pending.current = null;
+    if ("error" in out) toast(t(out.error, out.vars));
+    else if (out.done) toast(out.done, out.undo);
+  }, [fetcher.state, fetcher.data]);
   return {
     busy: fetcher.state !== "idle",
     remove: async (o: {
@@ -257,18 +269,20 @@ function useRemoveWithUndo() {
       done: string;
     }) => {
       const blob = await fetch(o.src).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
-      fetcher.submit({ intent: `${o.intent}-remove` }, { method: "post" });
-      toast(
-        o.done,
-        blob
+      pending.current = {
+        done: o.done,
+        undo: blob
           ? () => {
               const fd = new FormData();
               fd.append("intent", o.intent);
               fd.append(o.field, new File([blob], o.fileName, { type: blob.type }));
+              // Le fichier revient sans message ; un refus s'affiche.
+              pending.current = { done: "" };
               fetcher.submit(fd, { method: "post", encType: "multipart/form-data" });
             }
           : undefined,
-      );
+      };
+      fetcher.submit({ intent: `${o.intent}-remove` }, { method: "post" });
     },
   };
 }
@@ -427,7 +441,7 @@ export default function Cabinet() {
         </p>
       )}
       <div className="cabinet-tabs" role="tablist" aria-label={t("Mon bureau")}>
-        {SECTIONS.map(([key, label]) => (
+        {SECTIONS.map(([key, label], i) => (
           <button
             key={key}
             type="button"
@@ -435,7 +449,16 @@ export default function Cabinet() {
             id={`cabinet-tab-${key}`}
             aria-selected={section === key}
             aria-controls={`cabinet-${key}`}
+            tabIndex={section === key ? 0 : -1}
             onClick={() => setSection(key)}
+            onKeyDown={(e) => {
+              const to = tabKeyTarget(e.key, i, SECTIONS.length);
+              if (to === null) return;
+              e.preventDefault();
+              const next = SECTIONS[to][0];
+              setSection(next);
+              document.getElementById(`cabinet-tab-${next}`)?.focus();
+            }}
           >
             {t(label)}
           </button>
@@ -661,7 +684,7 @@ export default function Cabinet() {
           <h2>{t("Logo")}</h2>
           <div className="cabinet-logo-preview">
             {firm.hasLogo ? (
-              <img src={logoSrc} alt={t("Logo de {v1}", { v1: firm.name || "ce bureau" })} />
+              <img src={logoSrc} alt={firm.name ? t("Logo de {v1}", { v1: firm.name }) : t("Logo du bureau")} />
             ) : (
               <span className="muted">{t("Aucun logo")}</span>
             )}
