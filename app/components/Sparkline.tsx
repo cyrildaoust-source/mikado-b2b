@@ -14,7 +14,10 @@ export function Sparkline({
 }) {
   const w = 100,
     h = 28;
-  const pts = sparkPoints(values, w, h);
+  // Série à zéro : la ligne court au pied de la boîte, pas au milieu, où
+  // elle ferait croire à une valeur.
+  const empty = values.every((v) => v === 0);
+  const pts = sparkPoints(values, w, h).map((p) => (empty ? { ...p, y: h - 1.5 } : p));
   if (pts.length < 2) return null;
   const line = pts.map((p) => `${p.x},${p.y}`).join(" ");
   return (

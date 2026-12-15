@@ -100,6 +100,7 @@ function HomeKpi({
       alert={alert && !zero}
       to={to}
       compare={`vs ${kpi.days} j préc.`}
+      span={`${kpi.days} j`}
     />
   );
 }

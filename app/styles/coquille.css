@@ -34,6 +34,30 @@
     --side: 3.75rem;
   }
 }
+/* Barre d'onglets du téléphone (ProNav, TabBar ; relecture 4, M5) :
+   --tabs-h vaut sa hauteur quand elle est là, 0 sinon. Le bas de la page,
+   les barres collées en bas (sélection, devis en cours) et les toasts se
+   posent au-dessus. Une fiche (devis, produit, éditeur) a sa propre barre
+   basse : la barre d'onglets s'efface, comme un écran poussé sur iOS. */
+:root {
+  --tabs-h: 0px;
+}
+.shell-tabs {
+  display: flex;
+  height: calc(var(--tabs-h) + env(safe-area-inset-bottom));
+}
+html:has(.quote-editor, .quote-workspace, .product-page, .pro-app-editor) .shell-tabs {
+  display: none;
+}
+@media (max-width: 767px) {
+  html:has(.shell-tabs):not(:has(.quote-editor, .quote-workspace, .product-page, .pro-app-editor)) {
+    --tabs-h: calc(var(--spacing) * 14);
+  }
+  .pro-app:has(> .shell-tabs) {
+    padding-bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom));
+  }
+}
+
 /* La page n'est plus une carte posée sur un fond gris : un filet (la
    bordure de la barre) la sépare du menu. */
 html,
@@ -86,9 +110,15 @@ input[inputmode="numeric"],
 /* Fenêtre, tiroir ou palette ouverts (Radix pose data-scroll-locked sur
    body) : la gouttière réservée à la barre de défilement disparaît, le voile
    couvre toute la fenêtre au lieu de laisser une bande claire à droite
-   (relecture 3, défaut 4). Radix décale déjà body de la largeur de la barre
-   (margin-right) : la page derrière ne bouge pas. */
+   (relecture 3, défaut 4). body reçoit la largeur de la gouttière en marge
+   intérieure (--gouttiere, mesurée par app.tsx) : la page derrière ne bouge
+   pas d'un pixel (relecture 4, défaut 2). La marge que Radix calcule est
+   remplacée, sans quoi elle s'ajouterait à la nôtre. */
 html:has(> body[data-scroll-locked]) {
   overflow: hidden;
   scrollbar-gutter: auto;
+}
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: var(--gouttiere, 0px) !important;
 }

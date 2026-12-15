@@ -1251,7 +1251,7 @@ export default function ToInvoice() {
         <div
           role="region"
           aria-label="Actions sur la sélection"
-          className="sticky bottom-4 z-10 mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-2 pl-4 shadow-lg"
+          className="sticky bottom-[calc(var(--tabs-h)+1rem)] z-10 mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-2 pl-4 shadow-lg"
         >
           <span className="text-sm tabular-nums">
             {picked.length} sélectionnée{picked.length > 1 ? "s" : ""} ·{" "}

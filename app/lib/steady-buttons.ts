@@ -21,7 +21,10 @@ function hold(el: HTMLElement) {
   const label = el.textContent;
   const kind = el.className;
   el.dataset.steady = "1";
-  el.style.minWidth = `${Math.ceil(width)}px`;
+  // Largeur exacte, sans arrondi : arrondie au pixel, elle élargissait le
+  // bouton de quelques dixièmes et poussait la rangée à l'ouverture d'une
+  // fenêtre ou d'un popover (relecture 4, défaut 2).
+  el.style.minWidth = `${width}px`;
   let timer = 0;
   const release = () => {
     observer.disconnect();

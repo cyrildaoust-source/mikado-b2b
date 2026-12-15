@@ -1,7 +1,7 @@
 import { dateFiche } from "~/lib/dates";
 import db from "../db.server";
 import { readBilling } from "./decision.server";
-import { visitMs } from "../domain/activity";
+import { WINDOW_DAYS, visitMs } from "../domain/activity";
 import {
   DAY,
   DEFAULT_KPI_PERIOD,
@@ -384,7 +384,7 @@ export async function activityTrends(shop: string, now = new Date()) {
     select: { id: true },
   });
   const ids = users.map((u) => u.id);
-  const [visits, quotes] = await Promise.all([
+  const [visits, quotes, pcon] = await Promise.all([
     db.proVisit.findMany({
       where: { userId: { in: ids }, startedAt: { gte: since } },
       select: { userId: true, startedAt: true, lastSeenAt: true },
@@ -392,6 +392,11 @@ export async function activityTrends(shop: string, now = new Date()) {
     db.quote.findMany({
       where: { shop, ownerId: { in: ids }, createdAt: { gte: since } },
       select: { createdAt: true },
+    }),
+    // Ouvertures de pCon par les architectes (carte « pCon et fichiers 3D »).
+    db.auditLog.findMany({
+      where: { kind: "models3d.pcon", shop, at: { gte: since }, actor: { in: ids.map((id) => `user:${id}`) } },
+      select: { at: true },
     }),
   ]);
   const seenWeeks = sumByWeek(visits.map((v) => ({ at: v.startedAt })), now);
@@ -401,10 +406,25 @@ export async function activityTrends(shop: string, now = new Date()) {
     const k = `${v.userId}-${Math.floor((now.getTime() - v.startedAt.getTime()) / (7 * 86_400_000))}`;
     if (!firstByWeek.has(k)) firstByWeek.set(k, v.startedAt);
   }
+  // Période précédente, de même durée que les chiffres de la page (les
+  // WINDOW_DAYS jours d'avant), pour l'écart de chaque carte (relecture 4,
+  // défaut 11) : mêmes définitions que activityOverview.
+  const end = now.getTime() - WINDOW_DAYS * DAY;
+  const start = end - WINDOW_DAYS * DAY;
+  const inPrevious = (d: Date) => d.getTime() >= start && d.getTime() < end;
+  const before = visits.filter((v) => inPrevious(v.lastSeenAt));
   return {
     seen: sumByWeek([...firstByWeek.values()].map((at) => ({ at })), now),
     visits: seenWeeks,
     time: sumByWeek(visits.map((v) => ({ at: v.startedAt, value: visitMs(v) })), now),
     quotes: sumByWeek(quotes.map((q) => ({ at: q.createdAt })), now),
+    pcon: sumByWeek(pcon.map((e) => ({ at: e.at })), now),
+    previous: {
+      pcon: pcon.filter((e) => inPrevious(e.at)).length,
+      seen: new Set(before.map((v) => v.userId)).size,
+      visits: before.length,
+      time: before.reduce((n, v) => n + visitMs(v), 0),
+      quotes: quotes.filter((q) => inPrevious(q.createdAt)).length,
+    },
   };
 }

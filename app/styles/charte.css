@@ -1565,7 +1565,8 @@ p.payment-between {
   background: var(--mikado-soft);
 }
 .delivery-estimate > strong {
-  font-size: 1.05rem;
+  /* Échelle commune : 15 px, celle des intertitres (relecture 4, défaut 13). */
+  font-size: 0.9375rem;
 }
 .delivery-estimate-tag {
   margin-left: 8px;
@@ -1579,9 +1580,11 @@ p.payment-between {
 }
 /* Livraison estimée sous le total des pièces, visible sans ouvrir les conditions. */
 .lot-delivery {
-  margin: 8px 2px 0;
+  /* Bord gauche des autres textes de la fiche (relecture 4, défaut 21). */
+  margin: 8px 0 0;
   color: var(--muted, #6b6b66);
-  font-size: 0.9rem;
+  /* Échelle commune : 13 px (relecture 4, défaut 13). */
+  font-size: 0.8125rem;
 }
 .lot-delivery > strong {
   color: inherit;

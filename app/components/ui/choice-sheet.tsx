@@ -62,7 +62,9 @@ export function ChoiceSheet({
       >
         <SheetHeader className="pr-12">
           <SheetTitle>{label}</SheetTitle>
-          <SheetDescription className={description ? undefined : "sr-only"}>{description ?? label}</SheetDescription>
+          {/* Lecteur d'écran seulement : à l'œil, le choix actif est déjà coché
+              dessous (relecture 4, défaut 18). */}
+          <SheetDescription className="sr-only">{description ?? label}</SheetDescription>
         </SheetHeader>
         <ul className="m-0 flex list-none flex-col gap-0.5 overflow-y-auto p-2 pt-0">
           {options.map((o) => {

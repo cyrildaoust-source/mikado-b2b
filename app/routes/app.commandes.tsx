@@ -251,7 +251,7 @@ function BulkBar({ rows, view, onClear, onMark }: { rows: Row[]; view: View; onC
     <div
       role="region"
       aria-label="Actions sur la sélection"
-      className="sticky bottom-4 z-10 mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-2 pl-4 shadow-lg"
+      className="sticky bottom-[calc(var(--tabs-h)+1rem)] z-10 mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-2 pl-4 shadow-lg"
     >
       <span className="text-sm tabular-nums">
         {rows.length} sélectionnée{rows.length > 1 ? "s" : ""} · {money(rows.reduce((n, r) => n + brandNet(r.b), 0))} prix public HTVA

@@ -66,6 +66,7 @@ export default function App() {
   } = useLoaderData<typeof loader>();
   useActivity(track);
   useMenus();
+  useScrollbarGutter();
   // Éditeur (mood board) : la page prend toute la place à côté du menu,
   // sans pied de page.
   const editor = useMatches().some(
@@ -183,6 +184,33 @@ function useActivity(enabled: boolean) {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [enabled]);
+}
+
+/**
+ * Relecture 4, défaut 2 : une fenêtre, un tiroir ou la palette retirent la
+ * gouttière de la barre de défilement (le voile couvre alors toute la
+ * fenêtre). La page derrière ne doit pas bouger : body reçoit, pendant le
+ * verrou, une marge intérieure égale à la gouttière mesurée avant
+ * (coquille.css, --gouttiere). Radix mesure innerWidth - clientWidth, qui
+ * vaut 0 quand la gouttière est réservée sur html : sa propre compensation
+ * est neutralisée.
+ */
+function useScrollbarGutter() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const root = document.documentElement;
+    const measure = () => {
+      if (document.body.hasAttribute("data-scroll-locked")) return;
+      const gutter = Math.max(
+        0,
+        Math.round(window.innerWidth - document.body.getBoundingClientRect().width),
+      );
+      root.style.setProperty("--gouttiere", `${gutter}px`);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [pathname]);
 }
 
 /** Menus déroulants (details) : un seul ouvert à la fois, fermés par Échap

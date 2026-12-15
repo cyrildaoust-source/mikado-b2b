@@ -5,8 +5,10 @@
  * de comparaison partout, courbe facultative. Libellé sur deux lignes au
  * plus, jamais coupé au milieu ; une colonne sous 360 px, où deux cartes ne
  * laissent pas la place d'un montant, valeur en 20 px sous 480 px
- * (relecture 3, défauts 2 et 10). Pas de courbe sous un zéro ni
- * pour une série plate à zéro. tests/systeme.test.ts refuse une seconde
+ * (relecture 3, défauts 2 et 10). Cartes homogènes (relecture 4, défaut 11 ;
+ * Whop W1) : dès que la série existe, chaque carte a sa courbe, plate ou à
+ * zéro comprise, et son écart ; sans série, aucune carte de la rangée n'en a,
+ * et la rangée reste basse. tests/systeme.test.ts refuse une seconde
  * variante (`dash-stat`, `ref-stat`, `admin-kpi` dans un écran).
  *
  *   <KpiGrid>
@@ -27,6 +29,33 @@ export type KpiDelta = {
 
 /** Période de comparaison, la même sur toutes les cartes. */
 export const KPI_COMPARE = "vs mois préc.";
+
+/**
+ * Écart entre la période et la précédente, pour une carte : « stable »,
+ * « +3 », « −12 % » (`percent`). `better` dit dans quel sens la pastille est
+ * verte ; « none » la laisse grise.
+ */
+export function kpiDelta(
+  value: number,
+  previous: number,
+  {
+    better = "up",
+    percent = false,
+    format = (n) => String(Math.round(n)),
+  }: { better?: "up" | "down" | "none"; percent?: boolean; format?: (n: number) => string } = {},
+): KpiDelta {
+  const diff = value - previous;
+  const sign = diff > 0 ? "+" : "−";
+  const text =
+    diff === 0
+      ? "stable"
+      : percent && previous > 0
+        ? `${sign}${Math.abs(Math.round((diff / previous) * 100))} %`
+        : `${sign}${format(Math.abs(diff))}`;
+  const good = diff !== 0 && better !== "none" && (diff > 0) === (better === "up");
+  const bad = diff !== 0 && better !== "none" && !good;
+  return { text, tone: good ? "good" : bad ? "bad" : "neutral" };
+}
 
 export function KpiGrid({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
   return (
@@ -53,13 +82,16 @@ export function KpiCard({
   zero = false,
   title,
   compare,
+  span,
 }: {
   label: string;
   value: ReactNode;
   /** Nombre gris à droite du libellé (lignes du groupe). */
   count?: number;
   delta?: KpiDelta | null;
-  /** 12 semaines ; aucune courbe si la valeur ou la série est à zéro. */
+  /** Série de la période (12 semaines, ou la période choisie) : courbe
+   * toujours tracée, plate comprise, pour que les cartes d'une rangée aient
+   * la même hauteur sans vide. */
   trend?: number[];
   /** Petite ligne sous la valeur (« HTVA », « 2 en retard »). */
   foot?: ReactNode;
@@ -68,15 +100,17 @@ export function KpiCard({
   current?: boolean;
   /** Une alerte en cours : la petite ligne passe à l'orange (la valeur, sans petite ligne). */
   alert?: boolean;
-  /** Valeur nulle : chiffre atténué, sans courbe. */
+  /** Valeur nulle : chiffre atténué. */
   zero?: boolean;
   title?: string;
   /** Période de comparaison affichée après l'écart, par défaut « vs mois préc. ». */
   compare?: string;
+  /** Début de la courbe, sous elle à gauche : « 30 j » quand la série couvre
+   * la période choisie ; « 12 sem. » par défaut. */
+  span?: string;
 }) {
   const { t } = useT();
-  // Pas de courbe plate : seulement si la série a bougé.
-  const curve = !zero && trend && trend.some((v) => v !== trend[0]);
+  const curve = !!trend && trend.length > 1;
   const body = (
     <>
       <span className="flex min-w-0 items-baseline justify-between gap-2 text-sm text-muted-foreground">
@@ -110,9 +144,9 @@ export function KpiCard({
       )}
       {curve && (
         <span className="mt-auto grid gap-0.5 pt-1 max-[479px]:hidden">
-          <Sparkline values={trend} label={t("12 dernières semaines")} />
+          <Sparkline values={trend} label={span ?? t("12 dernières semaines")} />
           <span className="flex justify-between text-xs text-muted-foreground">
-            <span>{t("12 sem.")}</span>
+            <span>{span ?? t("12 sem.")}</span>
             <span>{t("auj.")}</span>
           </span>
         </span>

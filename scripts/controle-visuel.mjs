@@ -27,6 +27,10 @@
 //   tronque         un texte est coupé par des points de suspension ou limité en lignes
 //                   (sauf data-coupe-admise="raison" : barre compacte, nom entier ailleurs)
 //   chevauche       deux textes d'une même couche sont posés l'un sur l'autre
+//   chevauche-boite à 400 px et moins, la boîte d'un badge, d'un montant ou
+//                   d'un bouton coupe celle d'un autre (relecture 4, défaut 1 :
+//                   « Contresignature en retard » cachait « public 1 008,00 € »
+//                   sans que rien ne déborde)
 //   mot-coupe       un mot est partagé sur deux lignes
 //   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
 //   redirection     la page renvoie ailleurs (rôle erroné, session absente)
@@ -163,6 +167,12 @@ function inspect() {
       tl: parseFloat(cs.borderTopLeftRadius), tr: parseFloat(cs.borderTopRightRadius),
       bl: parseFloat(cs.borderBottomLeftRadius), br: parseFloat(cs.borderBottomRightRadius),
     };
+    // Rayon réellement dessiné : une pilule (rounded-full, 33 554 400 px
+    // calculés) est ramenée à la moitié de sa hauteur, comme le fait le
+    // navigateur (CSS Backgrounds, « overlapping curves »).
+    const W = b.width, H = b.height;
+    const f = Math.min(1, W / (radius.tl + radius.tr || 1), W / (radius.bl + radius.br || 1), H / (radius.tl + radius.bl || 1), H / (radius.tr + radius.br || 1));
+    for (const k of Object.keys(radius)) radius[k] *= f;
     let reported = false;
     for (const { r, node } of textRects(e)) {
       if (reported) break;
@@ -220,6 +230,9 @@ function inspect() {
     if (cs.overflowX !== "visible" || cs.textOverflow === "ellipsis") continue;
     const boxed = cs.borderTopWidth !== "0px" || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor);
     if (!boxed) continue;
+    // Zone de clic agrandie (::after en absolu, case à cocher, infobulle) :
+    // elle élargit scrollWidth sans qu'aucun libellé ne déborde.
+    if (["::before", "::after"].some((x) => getComputedStyle(e, x).position === "absolute")) continue;
     if (e.scrollWidth > e.clientWidth + 2) out.push(["texte-deborde", `${label(e)} : libellé plus large que le bouton de ${e.scrollWidth - e.clientWidth}px`]);
   }
 
@@ -403,7 +416,9 @@ function inspect() {
     if (!visible(e)) return false;
     const cs = getComputedStyle(e);
     const boxed = cs.borderTopWidth !== "0px" || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor);
-    return boxed && !e.closest(".text-button, nav [role=tablist]") && !e.classList.contains("text-button");
+    // Une case à cocher, un interrupteur ou un bouton radio n'est pas un
+    // bouton de la rangée : sa hauteur est celle de son dessin.
+    return boxed && !e.closest(".text-button, nav [role=tablist]") && !e.classList.contains("text-button") && !e.matches("[role=checkbox], [role=switch], [role=radio]");
   });
   const rows = new Map();
   for (const e of btns) {
@@ -536,6 +551,45 @@ function inspect() {
     if (seenOver.has(k)) continue;
     seenOver.add(k);
     out.push(["chevauche", `${label(a.node)} passe sur ${label(b.node)}`]);
+  }
+
+  // 9 bis. boîtes qui se coupent sur téléphone (relecture 4, défaut 1) : un
+  // badge posé sur un montant, un bouton sur un badge. Ni la page ni l'élément
+  // ne débordent, et le texte caché ne se mesure pas : on compare les boîtes
+  // des badges et des boutons, et la portée du texte des montants. Deux
+  // éléments dont l'un contient l'autre, ou de couches différentes (menu
+  // ouvert, barre collante), ne comptent pas ; 1,5 px de tolérance pour les
+  // bords partagés d'un groupe de boutons.
+  if (vw <= 400) {
+    const boxes = [];
+    const onScreen = (r) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
+    for (const e of document.querySelectorAll("[data-slot=badge], .badge, button, a.button, [data-slot=button], [role=button]")) {
+      if (!visible(e) || e.closest("svg, [data-coupe-admise]")) continue;
+      const r = clipRect(e.getBoundingClientRect(), e.parentElement || e);
+      if (onScreen(r)) boxes.push({ e, r, kind: e.matches("[data-slot=badge], .badge") ? "badge" : "bouton" });
+    }
+    for (const e of document.querySelectorAll("body *")) {
+      if (e.children.length || !MONTANT.test(e.textContent || "") || (e.textContent || "").length > 40) continue;
+      if (!visible(e) || e.closest("button, a.button, [data-slot=button], [role=button], [data-slot=badge], .badge, svg, [data-coupe-admise]")) continue;
+      const span = textRects(e).map(({ r }) => r);
+      if (!span.length) continue;
+      const u = { left: Math.min(...span.map((r) => r.left)), top: Math.min(...span.map((r) => r.top)), right: Math.max(...span.map((r) => r.right)), bottom: Math.max(...span.map((r) => r.bottom)) };
+      const r = clipRect({ ...u, width: u.right - u.left, height: u.bottom - u.top }, e);
+      if (onScreen(r)) boxes.push({ e, r, kind: "montant" });
+    }
+    const seenBox = new Set();
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+      if (layerOf(a.e) !== layerOf(b.e)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w <= 1.5 || h <= 1.5) continue;
+      const k = `${label(a.e)}|${label(b.e)}`;
+      if (seenBox.has(k)) continue;
+      seenBox.add(k);
+      out.push(["chevauche-boite", `${a.kind} ${label(a.e)} et ${b.kind} ${label(b.e)} se coupent sur ${Math.round(w)} × ${Math.round(h)} px`]);
+    }
   }
 
   // 10. mots coupés en fin de ligne (« Ouvrir le de/vis ») : colonne trop étroite

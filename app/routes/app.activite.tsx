@@ -18,7 +18,7 @@ import { FilterChips, type Chip } from "../components/lists/Filters";
 import { Journal } from "../components/activity/Journal";
 import { models3dUsage } from "../services/models3d-usage.server";
 import { activityTrends } from "../services/admin-home.server";
-import { KpiCard, KpiGrid } from "~/components/ui/kpi-card";
+import { KpiCard, KpiGrid, kpiDelta } from "~/components/ui/kpi-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { Button } from "~/components/ui/button";
@@ -105,6 +105,8 @@ export default function Activity() {
   const active = rows.filter((r) => r.active);
   const retired = rows.filter((r) => !r.active);
   const pcon = models3d.pconOpens > 0 || models3d.requests > 0;
+  // Écart des chiffres : les mêmes jours juste avant (relecture 4, défaut 11).
+  const compare = `vs ${WINDOW_DAYS} j préc.`;
   return (
     <main className="workspace activity-page">
       <header className="list-header">
@@ -122,20 +124,41 @@ export default function Activity() {
           value={`${totals.seen} / ${totals.accounts}`}
           zero={totals.seen === 0}
           trend={trends.seen}
+          delta={kpiDelta(totals.seen, trends.previous.seen)}
+          compare={compare}
         />
-        <KpiCard label="Visites" value={totals.visits} zero={totals.visits === 0} trend={trends.visits} />
+        <KpiCard
+          label="Visites"
+          value={totals.visits}
+          zero={totals.visits === 0}
+          trend={trends.visits}
+          delta={kpiDelta(totals.visits, trends.previous.visits)}
+          compare={compare}
+        />
         <KpiCard
           label="Temps passé"
           value={totals.time ? duration(totals.time) : "0 min"}
           zero={!totals.time}
           trend={trends.time}
+          delta={kpiDelta(totals.time, trends.previous.time, { percent: true, format: (ms) => duration(Math.max(ms, 60_000)) })}
+          compare={compare}
         />
-        <KpiCard label="Devis créés" value={totals.recentQuotes} zero={totals.recentQuotes === 0} trend={trends.quotes} />
+        <KpiCard
+          label="Devis créés"
+          value={totals.recentQuotes}
+          zero={totals.recentQuotes === 0}
+          trend={trends.quotes}
+          delta={kpiDelta(totals.recentQuotes, trends.previous.quotes)}
+          compare={compare}
+        />
         {/* pCon : seulement s'il y a quelque chose à compter (constat 16). */}
         {pcon && (
           <KpiCard
             label="pCon et fichiers 3D"
             value={models3d.pconOpens}
+            trend={trends.pcon}
+            delta={kpiDelta(models3d.pconOpens, trends.previous.pcon)}
+            compare={compare}
             foot={`${models3d.requests} demande${models3d.requests > 1 ? "s" : ""}`}
             title={models3d.pconByVendor.map((v) => `${v.vendor} (${v.opens})`).join(", ") || undefined}
           />
@@ -190,13 +213,13 @@ export default function Activity() {
               <p className="muted">Sur {totals.accounts} architectes</p>
             </div>
             <Funnel steps={steps.filter((s) => KEY_STEPS.includes(s.key))} total={totals.accounts} />
-            <p className="mt-1 flex items-center gap-2 px-(--control-pad) text-xs text-muted-foreground">
+            <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
               <span className="admin-funnel-lost inline-block h-2.5 w-6 rounded-full" aria-hidden="true" />
               Perdus en route
             </p>
             <Collapsible>
               <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="group mt-2 -ml-2">
+                <Button variant="ghost" size="sm" className="group mt-2 -ml-2.5">
                   Toutes les étapes ({steps.length})
                   <ChevronDownIcon className="transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
                 </Button>

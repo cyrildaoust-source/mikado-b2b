@@ -101,7 +101,9 @@
   display: grid;
   gap: var(--radius-small);
   margin: 0;
-  padding: var(--radius-small) var(--control-pad) var(--control-pad);
+  /* Sans retrait de côté : les étapes partent du bord du titre, comme la
+     légende et « Toutes les étapes » (relecture 4, défaut 21). */
+  padding: var(--radius-small) 0 var(--control-pad);
   list-style: none;
 }
 .admin-funnel li {

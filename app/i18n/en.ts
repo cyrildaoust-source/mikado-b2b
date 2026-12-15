@@ -4445,4 +4445,8 @@ export const en: Record<string, string> = {
     "Ordered selection · {count}",
   "Lignes retenues · {count}":
     "Selected lines · {count}",
+  "{v1} · {n} lignes":
+    "{v1} · {n} lines",
+  "Rubriques":
+    "Sections",
 };

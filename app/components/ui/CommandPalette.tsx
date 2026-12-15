@@ -41,6 +41,7 @@ import { undoLast } from "./undo";
 import { useT } from "../../i18n/react";
 import { navPages, type IconKey, type NavAccess } from "../shell/sections";
 import { ICONS } from "../shell/icons";
+import type { MatchReason } from "../../domain/search-fold";
 import {
   ArrowLeft,
   FileText,
@@ -117,6 +118,7 @@ type Found = {
     customer: string;
     status: string;
     owner: string | null;
+    match: MatchReason | null;
   }[];
   architects: { id: number; name: string; email: string; active: boolean }[];
   brands: string[];
@@ -294,6 +296,18 @@ export function CommandPalette(access: PaletteAccess) {
     setOpen(false);
     navigate(to);
   };
+  // Relecture 4, W8 (Vapi) : un devis trouvé par une de ses lignes dit
+  // laquelle en tête du sous-titre (« Verpan · 3 lignes »).
+  const matchText = (m: MatchReason | null) =>
+    !m
+      ? null
+      : "vendor" in m
+        ? m.lines > 1
+          ? t("{v1} · {n} lignes", { v1: m.vendor, n: m.lines })
+          : m.vendor
+        : "sku" in m
+          ? t("Réf. {sku}", { sku: m.sku })
+          : `« ${m.name} »`;
   const pages = useMemo(
     () => palettePages(access, t),
     [access.admin, access.canQuote, access.showroom, t],
@@ -538,7 +552,7 @@ export function CommandPalette(access: PaletteAccess) {
                         <Row
                           icon={FileText}
                           title={q.title || t("Sans titre")}
-                          sub={[q.number, q.customer, q.owner]
+                          sub={[matchText(q.match), q.number, q.customer, q.owner]
                             .filter(Boolean)
                             .join(" · ")}
                         />

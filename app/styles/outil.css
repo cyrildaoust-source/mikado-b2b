@@ -949,7 +949,8 @@ button.catalogue-add {
 .catalogue-toast {
   position: fixed;
   z-index: 60;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  /* Au-dessus de la barre d'onglets du téléphone (coquille.css). */
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--tabs-h, 0px));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -989,7 +990,8 @@ button.catalogue-add {
 .catalogue-dock {
   position: fixed;
   z-index: 60;
-  bottom: max(16px, env(safe-area-inset-bottom));
+  /* Au-dessus de la barre d'onglets du téléphone (coquille.css). */
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--tabs-h, 0px));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -1991,7 +1993,8 @@ s-section details > summary:hover {
   color: var(--ink-2);
 }
 .total-hero > strong {
-  font-size: 28px;
+  /* 24 px, comme les montants des cartes de chiffres (relecture 4, défaut 13). */
+  font-size: 1.5rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -3157,7 +3160,7 @@ html:has(.quote-workspace) {
     padding-bottom: 160px;
   }
   .catalogue-dock {
-    bottom: max(8px, env(safe-area-inset-bottom));
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--tabs-h, 0px));
   }
   .dock-status {
     order: 3;

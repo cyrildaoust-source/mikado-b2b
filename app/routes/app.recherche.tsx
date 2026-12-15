@@ -3,7 +3,7 @@ import db from "../db.server";
 import { context, ownerScope } from "../services/context.server";
 import { listQuotes } from "../services/quotes.server";
 import { allVendors, listCatalog, visibleVendors } from "../services/catalog.server";
-import { fold } from "../domain/search-fold";
+import { fold, matchReason } from "../domain/search-fold";
 
 /**
  * Recherche de la palette Cmd+K (relecture 2, défauts 1 et 15 ; Mobbin W8
@@ -114,6 +114,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
         customer: x.customer,
         status: x.status,
         owner: admin ? (x.owner?.name ?? null) : null,
+        // Pourquoi ce devis sort : la ligne qui correspond (W8 Vapi).
+        match: matchReason(x, term),
       })),
       architects,
       brands: vendors

@@ -26,6 +26,7 @@ import { createPortal } from "react-dom";
 import {
   ArrowLeftRight,
   ChevronsUpDown,
+  Ellipsis,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -136,8 +137,11 @@ function RailTip({
   children: ReactNode;
 }) {
   if (!rail) return <>{children}</>;
+  // Sans zone de passage vers l'infobulle : en glissant d'une icône à
+  // l'autre, l'infobulle de la suivante s'ouvre toujours (relecture 4,
+  // défaut 10 : Devis, Architectes, Catalogue et Réglages restaient muets).
   return (
-    <Tooltip>
+    <Tooltip disableHoverableContent>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side="right" sideOffset={8}>
         {label}
@@ -146,8 +150,11 @@ function RailTip({
   );
 }
 
+// min-h-0 : la feuille de l'outil donne 36 px de haut minimum aux boutons ;
+// les rubriques du rail (boutons qui ouvrent un menu) et les liens gardent
+// tous 32 px, au même pas (relecture 4, défaut 10).
 const ITEM =
-  "shell-item flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-sm font-medium text-foreground no-underline outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/60 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+  "shell-item flex h-8 min-h-0 min-w-0 items-center gap-2 rounded-md px-2 text-sm font-medium text-foreground no-underline outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/60 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 const ITEM_ACTIVE =
   "bg-accent text-primary hover:bg-accent [&_svg]:text-primary";
 const SUB =
@@ -307,7 +314,7 @@ function AccountMenu({
       variant="ghost"
       className={cn(
         "h-10 w-full justify-start gap-2 px-2 font-medium",
-        rail && "justify-center px-0",
+        rail && "h-8 min-h-0 justify-center px-0",
       )}
       aria-label={rail ? `${user.name} · ${t("Mon compte")}` : undefined}
     >
@@ -472,6 +479,70 @@ function DemoBadge({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Barre d'onglets du téléphone (relecture 4, M5 ; N26, Linear, Slack) :
+ * l'équipe passe d'une rubrique à l'autre d'un pouce, sans ouvrir le menu.
+ * Quatre rubriques et « Plus », qui ouvre le tiroir de toutes les pages ;
+ * « Plus » est l'onglet actif sur une page qui n'est pas dans la barre.
+ * Sous 360 px, les icônes seules (le nom reste dit au lecteur d'écran) :
+ * « Architectes » n'y tient pas en entier.
+ * Masquée sur une fiche de devis ou de produit, qui a sa propre barre basse
+ * (coquille.css), comme un écran poussé sur iOS.
+ */
+export const TAB_PAGES = ["/app", "/app/devis", "/app/utilisateurs", "/app/catalogue"];
+
+function TabBar({
+  sections,
+  isOn,
+  open,
+}: {
+  sections: NavSection[];
+  isOn: (p: NavPage) => boolean;
+  open: boolean;
+}) {
+  const { t } = useT();
+  const tabs = TAB_PAGES.map((to) => sections.find((s) => s.to === to)).filter(
+    (s): s is NavSection => !!s,
+  );
+  const inside = (s: NavSection) => isOn(s) || s.sub.some(isOn);
+  const elsewhere = !tabs.some(inside);
+  const tab =
+    "shell-tab flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-0 bg-transparent px-0 text-xs font-medium text-muted-foreground no-underline outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/60 [&_svg]:size-5 [&_svg]:shrink-0";
+  const on = "text-primary hover:text-primary";
+  return (
+    <nav
+      className="shell-tabs fixed inset-x-0 bottom-0 z-40 items-stretch border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+      aria-label={t("Rubriques")}
+    >
+      {tabs.map((s) => {
+        const Icon = ICONS[s.icon];
+        const active = inside(s);
+        return (
+          <Link
+            key={s.to}
+            to={s.to}
+            aria-current={active ? "page" : undefined}
+            className={cn(tab, active && on)}
+          >
+            <Icon aria-hidden="true" />
+            <span className="max-[359px]:sr-only">{t(s.label)}</span>
+          </Link>
+        );
+      })}
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          className={cn(tab, (elsewhere || open) && on)}
+          aria-current={elsewhere && !open ? "page" : undefined}
+        >
+          <Ellipsis aria-hidden="true" />
+          <span className="max-[359px]:sr-only">{t("Plus")}</span>
+        </button>
+      </SheetTrigger>
+    </nav>
+  );
+}
+
 export function ProNav({
   demo,
   user,
@@ -551,25 +622,29 @@ export function ProNav({
       </Form>
     );
 
+  // Équipe : barre d'onglets en bas du téléphone, « Plus » ouvre le tiroir ;
+  // l'architecte garde le bouton Menu de l'en-tête (relecture 4, M5).
+  const tabs = admin && !!user;
   return (
-    <>
+    <Sheet open={open} onOpenChange={setOpen}>
       {ahead.links}
       {/* Téléphone : en-tête d'une ligne. */}
       <header
         className="shell-top sticky top-0 z-40 flex h-14 items-center gap-1 border-b border-border bg-background px-2 md:hidden"
         {...ahead.handlers}
       >
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="shell-menu"
-              aria-label={t("Menu")}
-            >
-              <Menu aria-hidden="true" />
-            </Button>
-          </SheetTrigger>
+          {!tabs && (
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="shell-menu"
+                aria-label={t("Menu")}
+              >
+                <Menu aria-hidden="true" />
+              </Button>
+            </SheetTrigger>
+          )}
           <SheetContent side="left" className="w-72 gap-0 p-0">
             <SheetHeader className="h-14 flex-row items-center gap-2 border-b border-border px-4 py-0">
               <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
@@ -599,7 +674,6 @@ export function ProNav({
               </div>
             )}
           </SheetContent>
-        </Sheet>
         <Link
           to="/app"
           className="shell-brand flex min-w-0 items-center px-1 no-underline"
@@ -621,8 +695,9 @@ export function ProNav({
           )}
           {canQuote && (
             <Form method="post" action="/app?index">
+              {/* Même hauteur que Menu et Rechercher sur la barre (36 px,
+                  relecture 4, défaut 19). */}
               <Button
-                size="sm"
                 aria-label={t("Nouveau devis")}
                 disabled={creating}
               >
@@ -723,7 +798,7 @@ export function ProNav({
               <Button
                 variant="ghost"
                 size="icon"
-                className="hidden text-muted-foreground min-[1181px]:inline-flex"
+                className="hidden h-8 min-h-0 w-full text-muted-foreground min-[1181px]:inline-flex"
                 aria-label={t("Ouvrir le menu")}
                 onClick={() => collapse(false)}
               >
@@ -735,6 +810,7 @@ export function ProNav({
           {user && <AccountMenu user={user} demo={demo} rail={rail} />}
         </div>
       </aside>
-    </>
+      {tabs && <TabBar sections={sections} isOn={isOn} open={open} />}
+    </Sheet>
   );
 }

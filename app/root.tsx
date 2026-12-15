@@ -126,7 +126,12 @@ export default function App() {
           <TooltipProvider delayDuration={400}>
             <Outlet />
           </TooltipProvider>
-          <Toaster position="bottom-center" />
+          {/* Au-dessus de la barre d'onglets du téléphone (--tabs-h, coquille.css). */}
+          <Toaster
+            position="bottom-center"
+            offset={{ bottom: "calc(var(--tabs-h, 0px) + 24px)" }}
+            mobileOffset={{ bottom: "calc(var(--tabs-h, 0px) + 16px)" }}
+          />
         </LangProvider>
         {root?.insights && <MesureVitesse />}
         <ScrollRestoration nonce={nonce} />
