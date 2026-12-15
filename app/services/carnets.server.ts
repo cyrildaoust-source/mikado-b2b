@@ -22,7 +22,7 @@ import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
 import { KeyedError } from "../lib/keyed-error";
-import { UserRefusal } from "../domain/refusal";
+import { jeton } from "../design/jetons";
 
 /**
  * Carnets libres (Cyril, 10/12/2026). Qui voit un carnet : son auteur (et,
@@ -443,12 +443,12 @@ export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => str
   };
   for (const n of [...notes].sort((a, b) => +a.createdAt - +b.createdAt)) {
     const head = LEGACY_DATE.format(n.createdAt) + (n.room ? ` · ${n.room}` : "");
-    put({ t: "text", id: newId(), x: M, y: 0, w: W, size: 20, color: "#1a3f8e", text: head.charAt(0).toUpperCase() + head.slice(1) }, 40);
+    put({ t: "text", id: newId(), x: M, y: 0, w: W, size: 20, color: jeton("--mikado"), text: head.charAt(0).toUpperCase() + head.slice(1) }, 40);
     if (n.text) {
       const size = 26;
       const h = textHeight(n.text, size, W);
       // Un texte plus haut qu'une page reste entier : il déborde plutôt que de se couper.
-      put({ t: "text", id: newId(), x: M, y: 0, w: W, size, color: "#1d1d1f", text: n.text }, h + 16);
+      put({ t: "text", id: newId(), x: M, y: 0, w: W, size, color: jeton("--couleur-1d1d1f"), text: n.text }, h + 16);
     }
     const photos = n.files.filter((f) => f.kind === "photo");
     for (let i = 0; i < photos.length; i += 2) {

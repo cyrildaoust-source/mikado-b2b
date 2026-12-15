@@ -46,7 +46,7 @@ export function RequestDialog({
   const title =
     offered.length === 1 ? t(offered[0].label) : t("Écrire à Mikado Pro");
   return (
-    <Modal title={title} onClose={onClose} className="request-dialog">
+    <Modal title={title} onClose={onClose}>
       <f.Form method="post" action="/app/demandes" className="request-form">
         <input type="hidden" name="intent" value="create" />
         {product && (
@@ -135,7 +135,7 @@ export function RequestDialog({
           </p>
         )}
         <div className="modal-actions">
-          <button type="button" className="secondary" onClick={onClose}>
+          <button type="button" onClick={onClose}>
             {t("Annuler")}
           </button>
           <button className="primary" disabled={busy} aria-busy={busy || undefined}>

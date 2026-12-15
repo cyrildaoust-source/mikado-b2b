@@ -37,7 +37,6 @@ import {
   deleteClass,
   findAccess,
   newAccessLink,
-  setUserClass,
   switchKind,
   toggleAccess,
   updateClass,

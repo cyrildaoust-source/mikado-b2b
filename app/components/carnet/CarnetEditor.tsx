@@ -28,6 +28,7 @@ import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { useDialogFocus } from "../useDialogFocus";
 import { LIBELLES } from "../../i18n/libelles";
+import { jeton } from "../../design/jetons";
 
 /** Fichier renvoyé par l'API après un envoi. */
 const fileSchema = z.object({
@@ -150,7 +151,7 @@ const ZOOMS = [1, 1.25, 1.5, 2, 2.5];
 // Lecture au téléphone (constat 30) : page à taille réelle (860 px), qu'on
 // réduit pour la voir entière ou qu'on agrandit ; le pincer reste libre.
 const READ_ZOOMS = [0.45, 0.7, 1, 1.5, 2];
-const PHONE = "(max-width: 599px)";
+const PHONE = `(max-width: ${jeton("--rupture-599")})`;
 
 export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quotes: Quote[] }) {
   const { t: tt, tx } = useT();
@@ -509,7 +510,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       );
       try {
         const file = await shrink(raw);
-        if (!acceptedType(file.name) || !/^image\//.test(file.type || "image/"))
+        if (!acceptedType(file.name) || !(file.type || "image/").startsWith("image/"))
           throw new KeyedError("« {name} » n'est pas une photo lisible (JPEG, PNG ou WebP).", { name: file.name });
         if (file.size > FILE_MAX_BYTES) throw new KeyedError("« {name} » dépasse 4 Mo.", { name: file.name });
         const f = await uploadOne(file);
@@ -664,11 +665,11 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             onClick={() => setSize(n)}
           >
             {tool === "text" ? (
-              <span className="cn-size-letter" style={{ fontSize: 11 + n * 4 }}>
+              <span className="cn-size-letter" style={{ fontSize: `calc(var(--texte-11) + ${n} * var(--taille-4))` }}>
                 A
               </span>
             ) : (
-              <span className="cn-size-dot" style={{ width: 4 + n * 4, height: 4 + n * 4 }} />
+              <span className="cn-size-dot" style={{ width: `calc(var(--taille-4) * ${n + 1})`, height: `calc(var(--taille-4) * ${n + 1})` }} />
             )}
           </button>
         ))}
@@ -745,7 +746,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           {statusText}
         </span>
         {status.kind === "conflict" && (
-          <button type="button" className="button compact" onClick={() => location.reload()}>
+          <button type="button" className="button" onClick={() => location.reload()}>
             {tt("Recharger")}
           </button>
         )}
@@ -816,7 +817,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       </header>
 
       {reading ? (
-        <div className="cn-toolbar-row cn-read-bar">
+        <div className="cn-toolbar-row">
           <span className="cn-read-nav" role="group" aria-label={tt("Pages")}>
             <button type="button" className="cn-icon" aria-label={tt("Page précédente")} disabled={readAt <= 0} onClick={() => goTo(readAt - 1)}>
               <Svg>{icons.back}</Svg>
@@ -967,7 +968,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
               )}
             />
             <footer className="cn-page-foot">
-              <span className="cn-page-number">
+              <span>
                 {tx("Page {v1} / {length}", { v1: n + 1, length: pages.length })}
               </span>
               <details className="action-menu cn-page-menu">
@@ -1029,7 +1030,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         <CarnetDialog labelledBy="cn-files-title" onClose={() => setPanel("")}>
             <header>
               <h2 id="cn-files-title">{tt("Documents joints")}</h2>
-              <button type="button" className="button compact" onClick={() => setPanel("")}>
+              <button type="button" className="button" onClick={() => setPanel("")}>
                 {tt(LIBELLES.fermer)}
               </button>
             </header>
@@ -1043,9 +1044,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
                       {f.name}
                     </a>
                     <span className="cn-doc-size">{formatSize(f.size)}</span>
-                    <button type="button" className="button compact" onClick={() => removeFile(f)}>
-                      {tt("Retirer")}
-                    </button>
+                    <button type="button" className="button" onClick={() => removeFile(f)}>
+                    {tt("Retirer")}
+                  </button>
                   </li>
                 ))}
               </ul>
@@ -1081,10 +1082,10 @@ function AttachDialog({
     <CarnetDialog labelledBy="cn-attach-title" onClose={onClose} initial=".cn-search">
         <header>
           <h2 id="cn-attach-title">{t("Rattacher à un projet")}</h2>
-          <button type="button" className="button compact" onClick={onClose}>
+          <button type="button" className="button" onClick={onClose}>
             {t(LIBELLES.fermer)}
-          </button>
-        </header>
+              </button>
+            </header>
         <p className="cn-dialog-lede">
           {t("Visible depuis le devis, jamais chez le client.")}
         </p>

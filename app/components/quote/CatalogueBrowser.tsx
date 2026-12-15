@@ -11,6 +11,7 @@ import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
+import { jeton } from "../../design/jetons";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -191,7 +192,7 @@ export function CatalogueBrowser({
       (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
       {
         root: pane.current?.querySelector(".pane-scroll"),
-        rootMargin: "600px 0px",
+        rootMargin: `${jeton("--taille-600")} 0px`,
       },
     );
     io.observe(el);

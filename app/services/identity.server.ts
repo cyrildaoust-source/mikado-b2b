@@ -1,7 +1,6 @@
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { KeyedError } from "../lib/keyed-error";
-import { UserRefusal } from "../domain/refusal";
 
 /**
  * Audit, constat 61 : un compte ouvert tout seul sur un numéro de TVA actif

@@ -191,7 +191,7 @@ function IssueDialog({
   }, [f.state, f.data]);
   const sending = busy || f.state !== "idle";
   return (
-    <Modal title={t("Signaler un problème")} onClose={onClose} className="issues-dialog">
+    <Modal title={t("Signaler un problème")} onClose={onClose}>
       <form
         className="issues-form"
         onSubmit={async (e) => {
@@ -264,7 +264,7 @@ function IssueDialog({
           </p>
         )}
         <div className="issues-form-actions">
-          <button type="button" className="secondary" onClick={onClose}>
+          <button type="button" onClick={onClose}>
             {t("Annuler")}
           </button>
           <button className="primary" disabled={sending} aria-busy={sending || undefined}>

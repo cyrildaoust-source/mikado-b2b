@@ -12,7 +12,6 @@ import {
 } from "react-router";
 import { changePassword } from "../services/auth.server";
 import { PasswordField } from "../components/PasswordField";
-import db from "../db.server";
 import { context } from "../services/context.server";
 import { architectStatus } from "../services/classes.server";
 import { percent } from "../domain/dashboard";
@@ -28,8 +27,6 @@ import { officeTeam } from "../services/office.server";
 import { Optional } from "../components/Optional";
 import { useToast } from "../components/ui/Toast";
 import { publicError } from "../services/errors.server";
-import { LangSwitch } from "../components/LangSwitch";
-import { publicMessage } from "../services/errors.server";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
@@ -112,7 +109,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
   const error = result && "error" in result && result.error ? t(result.error) : "";
   const [open, setOpen] = useState(Boolean(error));
   return (
-    <section className="account-block account-password" aria-labelledby="password-title">
+    <section className="account-block" aria-labelledby="password-title">
       <h2 id="password-title">{t("Mot de passe")}</h2>
       {changed && !open && (
         <p role="status" className="success">
@@ -277,7 +274,7 @@ export default function Account() {
           </p>
         </section>
 
-        <section className="account-block account-lang" aria-labelledby="lang-title">
+        <section className="account-block" aria-labelledby="lang-title">
           <h2 id="lang-title">{t("Langue")}</h2>
           <LangSelect />
         </section>
@@ -285,7 +282,7 @@ export default function Account() {
         <PasswordBlock email={d.email} changed={d.changed} />
 
         {d.tier && (
-          <section className="account-block account-class">
+          <section className="account-block">
             <h2>{t("Votre statut")}</h2>
             <div className="account-class-now">
               {current && <Swatch name={current.name} small />}

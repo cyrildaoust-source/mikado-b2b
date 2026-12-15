@@ -289,7 +289,7 @@ function CancelOrder({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const { guard, dialog } = useConfirmation();
   return (
-    <details className="invoice-cancel">
+    <details>
       <summary>Annuler cette commande (essai ou erreur)</summary>
       <f.Form
         method="post"
@@ -617,7 +617,7 @@ function ReconcileForm() {
 export default function ToInvoice() {
   const { groups, q, found } = useLoaderData<typeof loader>();
   return (
-    <main className="workspace invoice-page">
+    <main className="workspace">
       <header className="list-header">
         <div>
           <h1>À facturer</h1>

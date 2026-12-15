@@ -85,7 +85,7 @@ export function Financier({ state }: { state: QuoteState }) {
       <h3 className="financier-title">
         {t("Financier")}
         <span className="financier-lock" title={privateNote} role="img" aria-label={privateNote}>
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
             <path
               d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v7h-9z"
               fill="none"

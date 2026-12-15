@@ -6,7 +6,24 @@ import { delaiChiffre } from "../app/components/ChiffresRoulants";
 
 // Mouvements de l'outil (Cyril, 13/12/2026) : chacun est coupé par le réglage
 // « réduire les animations » du système.
-const css = readFileSync(new URL("../app/styles/mouvement.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+// Les valeurs passent par les jetons de app/design/jetons.json (design system,
+// 14/12/2026) : la feuille se lit une fois les var(--jeton) remplacées.
+const JETONS = new Map<string, string>(
+  (JSON.parse(readFileSync(new URL("../app/design/jetons.json", import.meta.url), "utf8")) as {
+    jetons: { variable: string; valeur: string }[];
+  }).jetons.map((j) => [j.variable, j.valeur]),
+);
+const resoudre = (texte: string): string => {
+  let avant = "";
+  while (avant !== texte) {
+    avant = texte;
+    texte = texte.replace(/var\((--[\w-]+)\)/g, (m, nom: string) => JETONS.get(nom) ?? m);
+  }
+  return texte;
+};
+const css = resoudre(
+  readFileSync(new URL("../app/styles/mouvement.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+);
 
 test("mouvements : la feuille est chargée en dernier par l'outil pro", () => {
   const imports = [...readFileSync(new URL("../app/styles/ensemble.css", import.meta.url), "utf8").matchAll(/@import "\.\/([\w-]+)\.css"/g)].map((m) => m[1]);
@@ -71,9 +88,10 @@ test("chiffres du total : décalages qui se resserrent, tout fini en 300 ms", ()
 // Skill animate d'Emil Kowalski (.claude/skills/animate, 14/12/2026) : ce qu'il
 // refuse d'office, vérifié sur toutes les feuilles de l'outil.
 // critique.css est une copie générée (scripts/css-critique.mjs) : elle reprend
-// les jetons de mouvement.css et se régénère avec eux.
+// les jetons de mouvement.css et se régénère avec eux. jetons.css est générée
+// depuis app/design/jetons.json : les courbes y sont déclarées, une seule fois.
 const feuilles = readdirSync(new URL("../app/styles/", import.meta.url))
-  .filter((f) => f.endsWith(".css") && f !== "critique.css")
+  .filter((f) => f.endsWith(".css") && f !== "critique.css" && f !== "jetons.css")
   .map((f) => ({
     f,
     css: readFileSync(new URL(`../app/styles/${f}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
@@ -91,7 +109,9 @@ test("mouvements : les courbes viennent des jetons de mouvement.css", () => {
   const jetons = [...css.matchAll(/--mvt-[\w-]+\s*:\s*cubic-bezier\(/g)].length;
   assert.equal(jetons, 3, "--mvt-courbe, --mvt-glisse, --mvt-tiroir");
   for (const { f, css: c } of feuilles) {
-    const n = [...c.matchAll(/cubic-bezier\(/g)].length;
+    const n =
+      [...c.matchAll(/cubic-bezier\(/g)].length +
+      [...c.matchAll(/var\((--courbe-[\w-]+)\)/g)].filter((m) => JETONS.get(m[1]!)?.startsWith("cubic-bezier(")).length;
     assert.equal(n, f === "mouvement.css" ? jetons : 0, `${f} : courbe inventée, prendre un jeton --mvt-*`);
   }
 });

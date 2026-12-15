@@ -39,7 +39,8 @@ test("en-tête repliable : pas de fond au survol hors menus en forme de bouton",
 test("en-tête repliable : pas de marge négative qui le fait déborder des champs", () => {
   const fautes = rules()
     .filter((r) => onSummary(r.selector) && !MENUS.test(r.selector))
-    .filter((r) => /(^|;)\s*margin(-left|-inline|-inline-start)?\s*:[^;]*-\d/.test(r.body))
+    // Négative : « -8px » écrit tel quel, ou un jeton --espace-moins-8.
+    .filter((r) => /(^|;)\s*margin(-left|-inline|-inline-start)?\s*:[^;]*((?<![\w-])-\d|-moins-)/.test(r.body))
     .map((r) => `${r.sheet} : ${r.selector}`);
   assert.deepEqual(fautes, [], "Un en-tête repliable sort de la colonne des champs.");
 });

@@ -18,7 +18,6 @@ import {
 import { citiesFor } from "./postcodes.server";
 import { translate } from "../i18n/core";
 import { KeyedError } from "../lib/keyed-error";
-import { UserRefusal } from "../domain/refusal";
 
 const text = (max: number) => z.string().trim().max(max).default("");
 
@@ -159,7 +158,7 @@ export async function getFirm(userId: number): Promise<Firm> {
   const parsed = !rest.street && rest.address ? parseLegacyAddress(rest.address) : null;
   return {
     ...rest,
-    ...(parsed ?? {}),
+    ...parsed,
     hasLogo: !!logoMime,
     version: updatedAt.getTime(),
     person,

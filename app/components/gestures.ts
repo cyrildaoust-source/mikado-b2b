@@ -5,6 +5,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { flushSync } from "react-dom";
+import { jeton } from "../design/jetons";
 
 /**
  * Gestes au doigt (skill gestures d'Emil Kowalski, 14/12/2026). Tant que le
@@ -20,7 +21,7 @@ import { flushSync } from "react-dom";
  */
 export const SHEET_EASE = "var(--mvt-tiroir, cubic-bezier(0.32, 0.72, 0, 1))";
 /** Retour rapide quand le geste n'a pas franchi le seuil. */
-export const SNAP_BACK = "200ms var(--mvt-courbe, cubic-bezier(0.23, 1, 0.32, 1))";
+export const SNAP_BACK = `${jeton("--duree-200ms")} var(--mvt-courbe, cubic-bezier(0.23, 1, 0.32, 1))`;
 /** Au-delà d'une butée, l'élément suit le doigt à 20 % : résistance, pas mur. */
 export const ELASTIC = 0.2;
 /** Un balayage rapide vaut un geste long : 0,5 px/ms, soit 500 px/s. */

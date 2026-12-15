@@ -281,7 +281,6 @@ type ArchitectData = Extract<
 
 function ArchitectView({ data }: { data: ArchitectData }) {
   const { t, tx } = useT();
-  const count = data.filleuls.length;
   return (
     <main className="workspace ref-page">
       <header className="list-header">
@@ -497,7 +496,7 @@ function AdminView({ data }: { data: AdminData }) {
           <h2 id="ref-groups-title">{t("Parrains et filleuls")}</h2>
         </div>
         {data.groups.items.length ? (
-          <div className="ref-groups">
+          <div>
             {data.groups.items.map((g) => (
               <div key={g.id} className="ref-group">
                 <div className="ref-group-head">

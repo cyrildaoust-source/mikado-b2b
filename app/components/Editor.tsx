@@ -14,7 +14,7 @@ import {
   screenLangNow,
 } from "../i18n/core";
 import { FranchiseContext } from "./quote/Margin";
-import { clientLeadText } from "../domain/lead-time";
+import { clientLeadText, quoteDelivery } from "../domain/lead-time";
 import { useChangement, useEtapes } from "../lib/mouvement";
 import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
@@ -66,7 +66,6 @@ import {
   money,
   lineTotal,
   fiscalTotals,
-  paymentText,
   type QuoteState,
   clientNames,
   withClientNames,
@@ -99,7 +98,7 @@ import { DraftConflict, SyncLine } from "./quote/DraftConflict";
 import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
 import { LotRow } from "./quote/LotRow";
-import { Financier } from "./quote/QuoteSummary";
+import { Financier, QuoteSummary } from "./quote/QuoteSummary";
 import { LIBELLES } from "../i18n/libelles";
 import { quoteIssues, type QuoteIssue } from "../domain/quote";
 import {
@@ -110,9 +109,7 @@ import {
   type FeedbackMark,
 } from "../domain/feedback";
 import { ProductInfo } from "./quote/ProductInfo";
-import { QuoteSummary } from "./quote/QuoteSummary";
 import { PaymentTerms } from "./quote/PaymentTerms";
-import { quoteDelivery } from "../domain/lead-time";
 import { deliveryText } from "./quote/DeliveryEstimate";
 import type { QuoteLeads } from "../services/dashboard.server";
 import { CustomerCard, AddressFields, ForOrder } from "./quote/CustomerCard";
@@ -126,13 +123,7 @@ import {
 } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
 import { Disclosure } from "./Disclosure";
-import {
-  conversionLocks,
-  conversionPending,
-  currentRelease,
-  lastReleased,
-  quoteEditable,
-} from "../domain/quote-status";
+import { conversionPending, quoteEditable } from "../domain/quote-status";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
 /** « Annuler » un ajout : retire les lignes ajoutées, rien d'autre. */
@@ -1022,7 +1013,6 @@ export default function Editor({
     <Modal
       title={tt("Déplacer {name}", { name: movingGroup.items[0].name })}
       onClose={() => setMoving(null)}
-      className="move-dialog"
     >
       <div className="move-dialog-body">
         <label>
@@ -1230,7 +1220,7 @@ export default function Editor({
             {section.groups.length === 0 && (
               <button
                 type="button"
-                className="text-button lot-remove"
+                className="text-button"
                 onClick={() =>
                   undoable(tt("Modification appliquée."), {
                     ...s,
@@ -1348,7 +1338,7 @@ export default function Editor({
                 </div>
               ))}
               {optionsOf(s, g.id).map((e) => (
-                <div className="drag-row option-line" key={e.id}>
+                <div className="drag-row" key={e.id}>
                   <ProductRow
                     priceLocked={!admin}
                     line={e}
@@ -1762,7 +1752,6 @@ export default function Editor({
       />
       <header className="quote-header">
         <div>
-          <div className="eyebrow">{q.number}</div>
           <h1 className="quote-title">
             <TitreChamp
               aria-label={tt("Nom du projet")}
@@ -2601,7 +2590,7 @@ export default function Editor({
                 className="primary"
                 disabled={busy || locked || !fiscal.complete}
                 aria-busy={busy || undefined}
-                onClick={() => send("prepare", shareNext ? { then: "share" } : {})}
+                onClick={() => send("prepare", shareNext ? { suite: "share" } : {})}
               >
                 {busy ? prepareStep : tt("Figer la R{n}", { n: nextNumber })}
               </button>

@@ -13,9 +13,9 @@
 /* Récapitulatif : acompte et solde décalés de 12 px des lignes au-dessus, sans
    cadre visible pour expliquer ce retrait. Ils s'alignent sur les autres. */
 .quote-summary .payment-summary {
-  margin-top: 12px;
-  padding: 8px 0 0;
-  border-top: 1px solid var(--line);
+  margin-top: var(--espace-12);
+  padding: var(--espace-8) 0 0;
+  border-top: var(--trait-1) solid var(--line);
   border-radius: 0;
   background: none;
 }
@@ -26,11 +26,11 @@
 /* Devis : « Ajouter un produit » collé à la dernière ligne, puis un grand vide
    avant « Ajouter une ligne personnalisée ». Écarts réguliers. */
 .quote-lot .lot-footer {
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 .quote-lot + .add-action,
 .quote-lot ~ button.add-action {
-  margin-top: 24px;
+  margin-top: var(--espace-24);
 }
 /* 24 px et non 12 : pendant un glisser-déposer, le contour de la pièce passe
    6 px sous « Ajouter un produit ». À 12 px, il frôlait aussi « Ajouter une
@@ -43,7 +43,7 @@
 @container devis (max-width: 520px) {
   .quote-lot .product-row > .line-amount {
     flex-wrap: wrap;
-    column-gap: 6px;
+    column-gap: var(--espace-6);
     white-space: normal;
   }
 }
@@ -52,7 +52,7 @@
    produit ; il s'aligne sur le nom (vignette 44 px + 12 px d'écart). */
 @container devis (min-width: 521px) {
   .quote-lot .product-row:has(.product-heading .product-thumb-button) > .product-details {
-    padding-left: 56px;
+    padding-left: var(--espace-56);
   }
 }
 
@@ -70,7 +70,7 @@
   .user-table td.row-actions form {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--espace-8);
   }
   .user-table td.row-actions form > button {
     flex: 0 1 auto;
@@ -93,7 +93,7 @@
   .activity-page .dash-section-head {
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: var(--espace-4);
   }
   .activity-page .dash-section-head > * {
     max-width: none;
@@ -103,7 +103,7 @@
 /* Parrainage : « Votre lien personnel » en gris foncé sur le bleu, à peine
    lisible ; le titre passe en blanc atténué, comme le texte voisin. */
 .ref-hero .ref-hero-share > h2 {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--couleur-ffffff-a72);
 }
 /* Parrainage : quatre chiffres (crédit, à venir, déjà déduit, filleuls) ; le
    dernier restait seul sur sa rangée. Il prend la rangée entière. */
@@ -122,7 +122,7 @@
 /* Marques : la page était plus étroite (1240 px) que les autres (1280 px) ;
    titre et cartes ne s'alignaient pas sur la barre et les autres pages. */
 .workspace.brands-page {
-  max-width: 1280px;
+  max-width: var(--taille-1280);
 }
 
 /* Fiche produit, téléphone : le bandeau d'ajout fixé en bas cachait le bas de
@@ -130,7 +130,7 @@
    en réserve sous le dernier lien. */
 @media (max-width: 700px) {
   body:has(.product-sticky) {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--espace-72) + env(safe-area-inset-bottom));
   }
 }
 
@@ -160,9 +160,9 @@
   /* Produits d'un lot : le nom sur toute la largeur, puis quantité, prix et
      croix ; le nom passait sous le champ de quantité. */
   .quote-lot .lot-part {
-    grid-template-columns: 64px minmax(0, 1fr) 36px;
-    row-gap: 4px;
-    padding: 6px 0;
+    grid-template-columns: var(--taille-64) minmax(0, 1fr) var(--taille-36);
+    row-gap: var(--espace-4);
+    padding: var(--espace-6) 0;
   }
   .quote-lot .lot-part > .lot-part-name {
     grid-column: 1 / -1;
@@ -171,8 +171,8 @@
 
 /* Accès au lieu de livraison replié sous les modalités (06/12/2026). */
 .delivery-access-band {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
+  border-top: var(--trait-1) solid var(--line);
+  padding-top: var(--espace-10);
 }
 /* L'en-tête est le bloc repliable commun (disclosure.css). */
 
@@ -183,7 +183,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 12px;
+    column-gap: var(--espace-12);
     row-gap: 0;
   }
   .quote-lot .group-footer > button.add-action {
@@ -222,7 +222,7 @@
    s'arrête sous lui au lieu de passer dessous (06/12/2026). */
 @media (max-width: 700px) {
   .editor-main :is(.quote-lot, #recapitulatif, .coords-band, button, input, select, textarea) {
-    scroll-margin-top: 72px;
+    scroll-margin-top: var(--espace-72);
   }
 }
 
@@ -231,16 +231,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--espace-4) var(--espace-8);
   margin: 0;
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
 .room-banner .room-switch > select {
   width: auto;
   min-width: 0;
   max-width: 100%;
-  min-height: 36px;
-  font-weight: 600;
+  min-height: var(--taille-36);
+  font-weight: var(--graisse-600);
 }
 
 /* Mot de passe : bouton « Afficher » dans le champ, pour voir ce qu'on tape. */
@@ -250,21 +250,21 @@
 }
 .password-field > input {
   width: 100%;
-  padding-right: 84px;
+  padding-right: var(--espace-84);
 }
 .password-field > .password-toggle {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: var(--espace-6);
   transform: translateY(-50%);
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: var(--taille-32);
+  padding: 0 var(--espace-10);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--rayon-8);
   background: none;
   color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-500);
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -280,14 +280,14 @@
 .pro-nav .nav-sub {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin: 1px 0 4px;
+  gap: var(--espace-1);
+  margin: var(--espace-1) 0 var(--espace-4);
 }
 .pro-nav .pro-nav-links .nav-sub a {
-  min-height: 28px;
-  padding-left: 34px;
-  font-size: 13px;
-  font-weight: 450;
+  min-height: var(--taille-28);
+  padding-left: var(--espace-34);
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-450);
   color: var(--ink-3);
 }
 .account-menu {
@@ -303,12 +303,12 @@
 }
 .account-menu > .account-menu-panel {
   top: auto;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--espace-6));
   left: 0;
   right: auto;
   width: 100%;
-  min-width: 180px;
-  padding: 6px;
+  min-width: var(--taille-180);
+  padding: var(--espace-6);
 }
 .account-menu-links {
   display: grid;
@@ -318,14 +318,14 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 34px;
-  padding: 0 10px;
+  min-height: var(--taille-34);
+  padding: 0 var(--espace-10);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--rayon-8);
   background: none;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--texte-14);
+  font-weight: var(--graisse-400);
   text-align: left;
   text-decoration: none;
 }
@@ -351,10 +351,10 @@
 @media (min-width: 1181px) {
   :root,
   .pro-app:has(.quote-workspace) {
-    --side: 220px;
+    --side: var(--taille-220);
   }
   .pro-app:has(.pro-nav.is-collapsed) {
-    --side: 60px;
+    --side: var(--taille-60);
   }
   html,
   body {
@@ -366,29 +366,29 @@
   .pro-app::after {
     content: "";
     position: fixed;
-    inset: 8px 8px 8px var(--side);
-    border-radius: 12px;
+    inset: var(--espace-8) var(--espace-8) var(--espace-8) var(--side);
+    border-radius: var(--rayon-12);
     pointer-events: none;
   }
   .pro-app::before {
-    z-index: -1;
+    z-index: var(--plan-moins-1);
     background: var(--surface);
   }
   .pro-app::after {
-    z-index: 50;
+    z-index: var(--plan-50);
     box-shadow:
-      inset 0 0 0 1px var(--line),
-      0 0 0 40px var(--ground);
+      inset 0 0 0 var(--espace-1) var(--line),
+      0 0 0 var(--espace-40) var(--ground);
   }
   .pro-app {
     isolation: isolate;
-    padding-right: 8px;
+    padding-right: var(--espace-8);
   }
   .pro-app .pro-nav.pro-nav {
-    z-index: 60;
+    z-index: var(--plan-60);
     width: var(--side);
     align-items: stretch;
-    padding: 14px 14px 12px;
+    padding: var(--espace-14) var(--espace-14) var(--espace-12);
     overflow-x: hidden;
     overflow-y: auto;
     border-right: 0;
@@ -406,12 +406,12 @@
   .pro-app .pro-nav.pro-nav .pro-brand {
     justify-content: flex-start;
     width: auto;
-    height: 28px;
-    min-height: 28px;
-    margin: 0 32px 16px 0;
-    padding: 0 8px;
+    height: var(--taille-28);
+    min-height: var(--taille-28);
+    margin: 0 var(--espace-32) var(--espace-16) 0;
+    padding: 0 var(--espace-8);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
     background: none;
     color: var(--ink);
     cursor: pointer;
@@ -419,45 +419,45 @@
   .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    letter-spacing: 0.16em;
+    gap: var(--espace-8);
+    font-size: var(--texte-13);
+    letter-spacing: var(--approche-0-16em);
   }
   .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark::before {
     content: "M";
     display: grid;
     flex: none;
     place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 6px;
+    width: var(--taille-20);
+    height: var(--taille-20);
+    border-radius: var(--rayon-6);
     background: var(--ink);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
+    color: var(--couleur-ffffff);
+    font-size: var(--texte-12);
+    font-weight: var(--graisse-700);
     letter-spacing: 0;
   }
   .pro-app .pro-nav.pro-nav .nav-collapse {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    top: var(--espace-14);
+    right: var(--espace-14);
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: var(--taille-28);
+    height: var(--taille-28);
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
     background: none;
     color: var(--ink-2);
     cursor: pointer;
   }
   .pro-app .pro-nav.pro-nav .nav-collapse svg {
-    width: 16px;
-    height: 16px;
+    width: var(--taille-16);
+    height: var(--taille-16);
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.3;
+    stroke-width: var(--nombre-1-3);
   }
   @media (hover: hover) and (pointer: fine) {
     .pro-app .pro-nav.pro-nav .nav-collapse:hover,
@@ -470,26 +470,26 @@
   /* « Nouveau devis » à la place du champ de recherche de Shopify */
   .pro-app .pro-nav.pro-nav .pro-new-quote {
     order: 1;
-    margin: 0 0 16px;
+    margin: 0 0 var(--espace-16);
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button {
     justify-content: flex-start;
     width: 100%;
-    height: 30px;
-    min-height: 30px;
-    padding: 0 8px;
-    gap: 4px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
+    height: var(--taille-30);
+    min-height: var(--taille-30);
+    padding: 0 var(--espace-8);
+    gap: var(--espace-4);
+    border-radius: var(--rayon-8);
+    font-size: var(--texte-13);
+    font-weight: var(--graisse-500);
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button::before {
     content: "+";
     flex: none;
-    width: 20px;
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 1;
+    width: var(--taille-20);
+    font-size: var(--texte-16);
+    font-weight: var(--graisse-400);
+    line-height: var(--interligne-1);
     text-align: center;
   }
 
@@ -499,62 +499,62 @@
     flex: 1 0 auto;
     flex-direction: column;
     align-items: stretch;
-    gap: 2px;
+    gap: var(--espace-2);
   }
   .pro-app .pro-nav.pro-nav .nav-icon {
     display: block;
     flex: none;
     box-sizing: content-box;
-    width: 16px;
-    height: 16px;
-    padding: 2px;
+    width: var(--taille-16);
+    height: var(--taille-16);
+    padding: var(--espace-2);
     color: var(--ink-2);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a {
     justify-content: flex-start;
     width: auto;
-    height: 28px;
-    min-height: 28px;
+    height: var(--taille-28);
+    min-height: var(--taille-28);
     margin: 0;
-    padding: 0 8px;
-    gap: 4px;
-    border-radius: 8px;
+    padding: 0 var(--espace-8);
+    gap: var(--espace-4);
+    border-radius: var(--rayon-8);
     background: none;
     color: var(--ink);
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 20px;
+    font-size: var(--texte-13);
+    font-weight: var(--graisse-500);
+    line-height: var(--interligne-20);
     box-shadow: none;
   }
   .pro-app .pro-nav.pro-nav .nav-sub {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--espace-2);
     margin: 0;
     padding: 0;
   }
   .pro-app .pro-nav.pro-nav .nav-sub a {
     display: flex;
     align-items: center;
-    height: 28px;
-    min-height: 28px;
+    height: var(--taille-28);
+    min-height: var(--taille-28);
     margin: 0;
-    padding: 0 8px 0 32px;
-    border-radius: 8px;
+    padding: 0 var(--espace-8) 0 var(--espace-32);
+    border-radius: var(--rayon-8);
     background: none;
     color: var(--ink-2);
-    font-size: 13px;
-    font-weight: 450;
-    line-height: 20px;
+    font-size: var(--texte-13);
+    font-weight: var(--graisse-450);
+    line-height: var(--interligne-20);
     box-shadow: none;
   }
   .pro-app .pro-nav.pro-nav .nav-section {
     display: block;
-    margin: 16px 0 4px;
-    padding: 0 8px;
+    margin: var(--espace-16) 0 var(--espace-4);
+    padding: 0 var(--espace-8);
     color: var(--ink-3);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: var(--texte-12);
+    font-weight: var(--graisse-500);
   }
   @media (hover: hover) and (pointer: fine) {
     .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover,
@@ -567,8 +567,8 @@
   .pro-app .pro-nav.pro-nav .nav-sub a.active {
     background: var(--surface);
     color: var(--ink);
-    font-weight: 600;
-    box-shadow: var(--shadow-control), 0 0 0 1px var(--line);
+    font-weight: var(--graisse-600);
+    box-shadow: var(--shadow-control), 0 0 0 var(--espace-1) var(--line);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-links > a.active .nav-icon {
     color: var(--ink);
@@ -589,18 +589,18 @@
   }
   .pro-app .pro-nav.pro-nav .pro-nav-end .account-menu {
     order: 3;
-    margin-top: 2px;
+    margin-top: var(--espace-2);
   }
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 4px;
-    height: 28px;
-    min-height: 28px;
-    padding: 0 8px;
+    gap: var(--espace-4);
+    height: var(--taille-28);
+    min-height: var(--taille-28);
+    padding: 0 var(--espace-8);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
     background: none;
   }
   .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
@@ -613,30 +613,30 @@
   }
   .pro-app .pro-nav.pro-nav .account-initials {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: var(--taille-20);
+    height: var(--taille-20);
     margin-right: 0;
-    border-radius: 6px;
-    font-size: 9px;
+    border-radius: var(--rayon-6);
+    font-size: var(--texte-9);
   }
   .pro-app .pro-nav.pro-nav .account-name {
     display: inline;
     overflow: hidden;
     color: var(--ink);
-    font-size: 13px;
-    font-weight: 500;
+    font-size: var(--texte-13);
+    font-weight: var(--graisse-500);
     text-overflow: ellipsis;
   }
 
   /* Rail d'icônes : cases de 32 × 28 centrées, filets entre les groupes,
      libellés en infobulle (attribut title). */
   .pro-app .pro-nav.pro-nav.is-collapsed {
-    padding-inline: 14px;
+    padding-inline: var(--espace-14);
   }
   .pro-app .pro-nav.is-collapsed .pro-brand {
     justify-content: center;
-    width: 32px;
-    margin: 0 0 16px;
+    width: var(--taille-32);
+    margin: 0 0 var(--espace-16);
     padding: 0;
   }
   .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark {
@@ -645,11 +645,11 @@
     letter-spacing: 0;
   }
   .pro-app .pro-nav.is-collapsed .pro-brand .mk-wordmark::before {
-    font-size: 12px;
+    font-size: var(--texte-12);
   }
   .pro-app .pro-nav.is-collapsed .pro-new-quote button {
     justify-content: center;
-    width: 32px;
+    width: var(--taille-32);
     padding: 0;
     gap: 0;
     font-size: 0;
@@ -658,11 +658,11 @@
     display: none;
   }
   .pro-app .pro-nav.is-collapsed .pro-new-quote button::before {
-    font-size: 16px;
+    font-size: var(--texte-16);
   }
   .pro-app .pro-nav.is-collapsed .pro-nav-links > a {
     justify-content: center;
-    width: 32px;
+    width: var(--taille-32);
     padding: 0;
     gap: 0;
   }
@@ -672,8 +672,8 @@
     display: none;
   }
   .pro-app .pro-nav.is-collapsed .nav-section {
-    height: 1px;
-    margin: 8px 6px;
+    height: var(--taille-1);
+    margin: var(--espace-8) var(--espace-6);
     padding: 0;
     overflow: hidden;
     background: var(--line-strong);
@@ -681,7 +681,7 @@
   }
   .pro-app .pro-nav.is-collapsed .account-menu > summary.account-link {
     justify-content: center;
-    width: 32px;
+    width: var(--taille-32);
     padding: 0;
   }
 }
@@ -703,10 +703,6 @@
 /* Boutons et champs : des rectangles aux coins de 8 px, comme la page active du
    menu, plus des pilules (Cyril, 07/12/2026). Les ronds (+, ×, pastilles)
    gardent leur forme : ils ne passent pas par ces variables. */
-:root {
-  --pill: 8px;
-  --radius-pill: 8px;
-}
 
 /* Fiche produit, bloc « Ajouter à » : « Créer un devis avec ce produit » ne se
    coupait pas et poussait la colonne hors de l'écran (48 px sur iPad portrait,
@@ -717,7 +713,7 @@
 .product-info .product-add-row button.primary {
   min-width: 0;
   white-space: normal;
-  line-height: 1.2;
+  line-height: var(--interligne-1-2);
 }
 .product-info .product-add select {
   min-width: 0;
@@ -727,17 +723,17 @@
 /* Pièce : monter ou descendre avec tous ses produits (audit du 07/12/2026). */
 .lot-heading > .room-move {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--espace-2);
   margin-left: auto;
-  margin-right: -8px;
+  margin-right: var(--espace-moins-8);
 }
 .room-move button {
-  min-width: 32px;
-  min-height: 32px;
+  min-width: var(--taille-32);
+  min-height: var(--taille-32);
   padding: 0;
-  font-size: 15px;
+  font-size: var(--texte-15);
   color: var(--ink-2);
-  border-radius: var(--radius-pill, 8px);
+  border-radius: var(--radius-pill, var(--rayon-8));
 }
 @media (hover: hover) and (pointer: fine) {
   .room-move button:hover:not(:disabled) {
@@ -746,7 +742,7 @@
   }
 }
 .room-move button:disabled {
-  opacity: 0.3;
+  opacity: var(--opacite-0-3);
 }
 
 /* Catalogue du devis : le nom et « Fiche produit » ouvrent la fiche complète
@@ -757,7 +753,7 @@
 }
 .catalogue-sheet:focus-visible strong {
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: var(--espace-2);
 }
 
 /* Tablette et téléphone : le tiroir « Menu » prend l'allure de la barre
@@ -767,23 +763,23 @@
 @media (max-width: 1180px) {
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     gap: 0;
-    padding-top: 10px;
+    padding-top: var(--espace-10);
     background: var(--ground);
     border-bottom: 0;
   }
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a,
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
-    gap: 8px;
-    border-radius: 8px;
+    gap: var(--espace-8);
+    border-radius: var(--rayon-8);
     background: none;
     color: var(--ink);
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--texte-14);
+    font-weight: var(--graisse-600);
   }
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
-    padding-left: 38px;
+    padding-left: var(--espace-38);
     color: var(--ink-2);
-    font-weight: 500;
+    font-weight: var(--graisse-500);
   }
   @media (hover: hover) and (pointer: fine) {
     .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a:not(.active):hover, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a:not(.active):hover {
@@ -794,7 +790,7 @@
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a.active {
     background: var(--surface);
     color: var(--ink);
-    font-weight: 650;
+    font-weight: var(--graisse-650);
   }
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-icon {
     color: var(--ink-2);
@@ -807,11 +803,11 @@
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     left: 0;
     right: auto;
-    width: 300px;
-    height: calc(100svh - 64px);
+    width: var(--taille-300);
+    height: calc(var(--taille-100svh) - var(--taille-64));
     align-content: start;
     border-left: 0;
-    border-right: 1px solid var(--line-strong);
+    border-right: var(--trait-1) solid var(--line-strong);
   }
 }
 
@@ -840,14 +836,14 @@
   max-width: 100%;
 }
 .price-view-menu > summary {
-  gap: 6px;
+  gap: var(--espace-6);
   max-width: 100%;
 }
-.price-view-kicker {
+.price-view-label {
   color: var(--ink-3);
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
-.price-view-kicker::after {
+.price-view-label::after {
   content: " :";
 }
 .price-view-current {
@@ -855,29 +851,29 @@
   text-overflow: ellipsis;
 }
 .price-view-menu > .price-view-list {
-  width: 280px;
-  max-width: calc(100vw - 32px);
+  width: var(--taille-280);
+  max-width: calc(var(--taille-100vw) - var(--taille-32));
   min-width: 0;
-  padding: 6px;
+  padding: var(--espace-6);
 }
 .action-menu > .price-view-list button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 16px;
-  column-gap: 12px;
-  row-gap: 2px;
+  grid-template-columns: minmax(0, 1fr) var(--taille-16);
+  column-gap: var(--espace-12);
+  row-gap: var(--espace-2);
   align-items: center;
   width: 100%;
   height: auto;
-  min-height: 48px;
-  padding: 7px 12px;
+  min-height: var(--taille-48);
+  padding: var(--espace-7) var(--espace-12);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--rayon-8);
   background: none;
   box-shadow: none;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.3;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-500);
+  line-height: var(--interligne-1-3);
   text-align: left;
   white-space: normal;
 }
@@ -892,20 +888,20 @@
 }
 .price-view-list button > small {
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--texte-12);
+  font-weight: var(--graisse-400);
 }
 .price-view-list button::after {
   content: "";
   grid-column: 2;
   grid-row: 1 / span 2;
   justify-self: center;
-  width: 5px;
-  height: 10px;
-  margin-top: -3px;
-  border-right: 2px solid transparent;
-  border-bottom: 2px solid transparent;
-  transform: rotate(45deg);
+  width: var(--taille-5);
+  height: var(--taille-10);
+  margin-top: var(--espace-moins-3);
+  border-right: var(--trait-2) solid transparent;
+  border-bottom: var(--trait-2) solid transparent;
+  transform: rotate(var(--angle-45deg));
 }
 .price-view-list button[aria-pressed="true"]::after {
   border-color: var(--mikado);
@@ -927,7 +923,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--espace-8) var(--espace-16);
 }
 .product-price-row > .product-price {
   margin: 0;
@@ -936,7 +932,7 @@
 .pane-head > .pane-price-view {
   order: 4;
   flex-basis: 100%;
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 /* Compte en démonstration : le nom seul, rien à ouvrir */
 .account-static > .account-link {
@@ -956,7 +952,7 @@
   .pro-footer span {
     display: inline-flex;
     align-items: center;
-    min-height: 24px;
+    min-height: var(--taille-24);
   }
 }
 
@@ -970,7 +966,7 @@
    devis, pastilles du devis) : elle valait 57 px pour une barre de 64 à 120. */
 @media (max-width: 1180px) {
   :root {
-    --nav-h: 64px;
+    --nav-h: var(--taille-64);
   }
   .pro-app .pro-nav.pro-nav {
     flex-wrap: nowrap;
@@ -979,7 +975,7 @@
     min-height: var(--nav-h);
     padding-top: 0;
     padding-bottom: 0;
-    gap: 8px;
+    gap: var(--espace-8);
   }
   .pro-app .pro-nav.pro-nav .pro-brand {
     flex: 0 1 auto;
@@ -991,28 +987,28 @@
     margin-left: auto;
   }
   .pro-app .pro-nav.pro-nav .pro-nav-end :is(button, :where(summary.pro-nav-toggle)) {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
 }
 @media (max-width: 359px) {
   .pro-app .pro-nav.pro-nav {
-    padding-left: 16px;
-    padding-right: 16px;
-    gap: 6px;
+    padding-left: var(--espace-16);
+    padding-right: var(--espace-16);
+    gap: var(--espace-6);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-end {
-    gap: 6px;
+    gap: var(--espace-6);
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button {
-    padding-left: 12px;
-    padding-right: 12px;
+    padding-left: var(--espace-12);
+    padding-right: var(--espace-12);
   }
   .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark {
-    font-size: 13px;
-    letter-spacing: 0.1em;
+    font-size: var(--texte-13);
+    letter-spacing: var(--approche-0-1em);
   }
   .pro-app .pro-nav.pro-nav .pro-nav-toggle {
-    min-width: 68px;
+    min-width: var(--taille-68);
   }
 }
 /* Devis sous 1000 px : la page défile en entier, la barre du haut reste
@@ -1054,13 +1050,13 @@
 .product-row > .line-fixed-price > .field-label,
 .quote-lot .product-row > .line-amount > span:first-child,
 .product-row > .line-amount > span:first-child {
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 /* « Client et conditions » au doigt : « Modifier » ne touche plus le cadre. */
 @media (hover: none), (max-width: 1000px) {
   .coords-band > summary {
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: var(--espace-6);
+    padding-bottom: var(--espace-6);
   }
 }
 /* « Choisir un client » s'arrête au bord de la colonne, comme le texte. */
@@ -1075,7 +1071,7 @@ select {
 /* Fenêtre « Voir la fiche » : libellé au-dessus de la valeur quand la colonne
    est étroite, et une référence ne se casse plus en quatre morceaux. */
 .product-summary dl > div {
-  grid-template-columns: minmax(96px, 0.8fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(var(--taille-96), 0.8fr) minmax(0, 1.6fr);
 }
 .product-summary dd {
   overflow-wrap: break-word;
@@ -1100,7 +1096,7 @@ select {
 @media (max-width: 900px) {
   .price-view-menu > .price-view-list {
     position: static;
-    margin-top: 4px;
+    margin-top: var(--espace-4);
   }
   /* Le menu passe sous le titre du catalogue, comme sur téléphone : ouvert,
      il pousse les rayons sans décaler le titre. */
@@ -1113,7 +1109,7 @@ select {
    par-dessus, elle cachait les finitions dessous dès 1024 px (WCAG 2.5.8). */
 .product-price-row .price-view-menu > .price-view-list {
   position: static;
-  margin-top: 4px;
+  margin-top: var(--espace-4);
 }
 @media (min-width: 701px) {
   .selection-page > .list-header {
@@ -1154,8 +1150,8 @@ dialog.photo-viewer[open] {
 }
 @media (max-width: 700px) {
   .photo-viewer-stage {
-    padding-left: 12px;
-    padding-right: 12px;
+    padding-left: var(--espace-12);
+    padding-right: var(--espace-12);
   }
 }
 /* Fenêtre ouverte : la page derrière ne défile pas et sa barre de défilement
@@ -1166,7 +1162,7 @@ html:has(dialog.photo-viewer[open]) {
 }
 /* Tiroir « Menu » ouvert : au-dessus de la barre du bas du catalogue. */
 .pro-app .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) {
-  z-index: 70;
+  z-index: var(--plan-70);
 }
 /* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
    les autres boutons bleus, au lieu de passer en blanc. */
@@ -1175,7 +1171,7 @@ html:has(dialog.photo-viewer[open]) {
   .pro-app button.primary:hover:not(:disabled, .active, .is-active) {
     border-color: var(--mikado-hover);
     background: var(--mikado-hover);
-    color: #fff;
+    color: var(--couleur-ffffff);
   }
 }
 /* Accueil : les sous-titres des compteurs passent à la ligne au lieu d'être
@@ -1188,14 +1184,14 @@ html:has(dialog.photo-viewer[open]) {
 /* Listes « Marques » et « Familles » : jamais plus hautes que l'écran. */
 @media (max-width: 700px) {
   .brand-picker-list {
-    max-height: min(52svh, 360px);
+    max-height: min(var(--taille-52svh), var(--taille-360));
   }
 }
 /* Pied de page en bas du cadre quand la page est courte. */
 .pro-app {
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
+  min-height: var(--taille-100svh);
 }
 .pro-app > main {
   flex: 1 0 auto;
@@ -1210,8 +1206,8 @@ html:has(dialog.photo-viewer[open]) {
 }
 @media (max-width: 700px) {
   .dash-stat small {
-    line-height: 1.4;
-    min-height: 2.8em;
+    line-height: var(--interligne-1-4);
+    min-height: var(--taille-2-8em);
   }
 }
 /* Catalogue : le titre à la même hauteur que sur les autres pages (le menu
@@ -1219,48 +1215,48 @@ html:has(dialog.photo-viewer[open]) {
    900 px, le menu passe sous le titre. */
 @media (min-width: 901px) {
   .catalogue-head {
-    margin-top: calc((26.4px - var(--control)) / 2);
+    margin-top: calc((var(--espace-26-4) - var(--control)) / 2);
   }
 }
 /* Filtres du catalogue sur téléphone : « Toutes les marques » en entier. */
 @media (max-width: 700px) {
   .catalogue-filters .brand-picker > summary {
-    padding: 0 12px;
-    gap: 4px;
-    font-size: 13px;
+    padding: 0 var(--espace-12);
+    gap: var(--espace-4);
+    font-size: var(--texte-13);
   }
 }
 /* Barre d'ajout de la fiche sur téléphone : le prix en entier ; la
    destination, déjà dite plus haut dans la page, ne s'y répète pas. */
 .product-sticky-what,
 .product-sticky-what > span {
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 /* Fiche, bloc « Ajouter à » : liste, quantité et bouton de même hauteur et
    de même rayon. */
 @media (min-width: 701px) {
   .product-add select {
-    min-height: 44px;
-    border-radius: 8px;
+    min-height: var(--taille-44);
+    border-radius: var(--rayon-8);
   }
   .product-add .qty,
   .product-add .stepper {
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
   }
 }
 /* Menu : l'icône « Réduire » à la hauteur du logo. */
 @media (min-width: 1181px) {
   .pro-app .pro-nav.pro-nav .nav-collapse {
     align-self: flex-start;
-    height: 28px;
-    min-height: 28px;
+    height: var(--taille-28);
+    min-height: var(--taille-28);
   }
 }
 /* Barre du bas du catalogue : calée sur le contenu de la page. */
 @media (max-width: 1180px) {
   .pro-app .catalogue-dock {
-    left: var(--gutter, 16px);
-    right: var(--gutter, 16px);
+    left: var(--gutter, var(--espace-16));
+    right: var(--gutter, var(--espace-16));
     width: auto;
     max-width: none;
     transform: none;
@@ -1268,7 +1264,7 @@ html:has(dialog.photo-viewer[open]) {
 }
 @media (min-width: 1181px) {
   .pro-app .catalogue-dock {
-    left: calc(var(--side) + (100% - var(--side) - 8px) / 2);
+    left: calc(var(--side) + (100% - var(--side) - var(--espace-8)) / 2);
   }
 }
 /* Fil d'Ariane sur téléphone : le nom de la page ouverte, déjà en titre
@@ -1293,7 +1289,7 @@ html:has(dialog.photo-viewer[open]) {
 }
 /* Pied de page : même largeur que le contenu de la page. */
 .pro-app > .pro-footer {
-  max-width: 1280px;
+  max-width: var(--taille-1280);
 }
 /* Pied de page sur tablette : l'adresse sur sa ligne, les liens ensemble
    dessous (« Conditions de vente » passait seul à la ligne). */
@@ -1319,15 +1315,15 @@ html:has(dialog.photo-viewer[open]) {
 }
 @media (max-width: 700px) {
   .ref-page .ref-req-lead {
-    margin-left: 16px;
-    margin-right: 16px;
+    margin-left: var(--espace-16);
+    margin-right: var(--espace-16);
   }
   .ref-page .ref-empty,
   .ref-page .ref-link-row {
     margin-left: 0;
     margin-right: 0;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--espace-16);
+    padding-right: var(--espace-16);
   }
 }
 .ref-share-buttons .button,
@@ -1337,10 +1333,10 @@ html:has(dialog.photo-viewer[open]) {
 /* À facturer : la recherche montre son texte d'aide en entier, et la carte
    du haut a la marge des cartes du dessous. */
 .invoice-tools {
-  padding: 20px;
+  padding: var(--espace-20);
 }
 .invoice-tools form > label:has(input[type="search"]) {
-  flex: 0 1 360px;
+  flex: 0 1 var(--taille-360);
 }
 .invoice-tools form > label input[type="search"] {
   width: 100%;
@@ -1363,13 +1359,13 @@ html:has(dialog.photo-viewer[open]) {
    « E-mail ». */
 .auth-card label {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 /* Marques sur téléphone : le nom d'une marque sans logo ne se coupe plus au
    milieu du mot (« &TRADITI / ON »). */
 @media (max-width: 700px) {
   .brand-cover {
-    padding: 4px;
+    padding: var(--espace-4);
   }
 }
 /* Accès en cartes (tablette, téléphone) : une carte par personne, sans trait
@@ -1389,12 +1385,12 @@ html:has(dialog.photo-viewer[open]) {
 /* Audit automatique : tailles de texte de la charte, curseurs, contrastes. */
 .sync-line,
 .ref-req-lead {
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 .ref-form .field-hint,
 .cabinet-form .field-hint,
 .field-hint {
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 select:disabled,
 input:disabled,
@@ -1407,34 +1403,34 @@ button.mood-photo:not(:disabled) {
 }
 .activity-page strong > em,
 .dash-stat strong > em {
-  font-size: 16px;
+  font-size: var(--texte-16);
 }
 /* Mentions légales et conditions : un lien dans le texte fait 24 px de haut
    au moins (cible tactile). */
 .terms-card p a,
 .terms-card li a {
   display: inline-block;
-  min-height: 24px;
-  line-height: 24px;
+  min-height: var(--taille-24);
+  line-height: var(--interligne-24);
 }
 /* Parrainage, carte bleue : libellés des chiffres lisibles (4,5 pour 1). */
 .ref-hero .ref-stat dt,
 .ref-hero-stats .ref-stat dt {
-  color: #dbe2f1;
+  color: var(--mikado-soft);
 }
 .ref-section-head:has(#ref-link-title) + p.muted {
-  margin-left: 16px;
-  margin-right: 16px;
+  margin-left: var(--espace-16);
+  margin-right: var(--espace-16);
 }
 @media (min-width: 701px) {
   .ref-section-head:has(#ref-link-title) + p.muted {
-    margin-left: 20px;
-    margin-right: 20px;
+    margin-left: var(--espace-20);
+    margin-right: var(--espace-20);
   }
 }
 /* Simulateur de parrainage, carte sombre : titre clair (il était gris sur noir). */
 .ref-sim #ref-sim-title {
-  color: #d9d9d6;
+  color: var(--couleur-d9d9d6);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1447,7 +1443,7 @@ button.mood-photo:not(:disabled) {
   white-space: normal;
   overflow: visible;
   overflow-wrap: break-word;
-  min-height: 2.6em;
+  min-height: var(--taille-2-6em);
 }
 /* Catalogue du devis en volet (tablette, téléphone) : voile sur le devis. */
 .pane-scrim {
@@ -1457,9 +1453,9 @@ button.mood-photo:not(:disabled) {
   .pane-scrim {
     display: block;
     position: fixed;
-    z-index: 44;
+    z-index: var(--plan-44);
     inset: var(--nav-h) 0 0 0;
-    background: rgba(17, 17, 17, 0.32);
+    background: var(--couleur-111111-a32);
   }
 }
 /* Devis : 12 px entre « Ajouter un produit » et « Ajouter une ligne
@@ -1470,14 +1466,14 @@ button.mood-photo:not(:disabled) {
 /* Au doigt, tous les boutons d'ajout du devis font 44 px. */
 @media (hover: none) {
   .quote-editor button.add-action {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
 }
 /* Pied d'une ligne de produit : « + Proposer une alternative » part du même
    bord que les champs au-dessus (le libellé était 13 px en retrait). */
 @container devis (min-width: 521px) {
   .alternative-group > .group-footer {
-    padding-left: 10px;
+    padding-left: var(--espace-10);
   }
 }
 .activity-page .dash-section-head h2 {
@@ -1491,13 +1487,13 @@ button.mood-photo:not(:disabled) {
    jusqu'à 1000 px de large. */
 @media (max-width: 1000px) {
   .brand-picker-list {
-    max-height: min(52svh, 360px);
+    max-height: min(var(--taille-52svh), var(--taille-360));
   }
 }
 /* Pied d'une ligne de produit : « Organiser » reste sur la rangée à 1280 px. */
 @container devis (min-width: 521px) {
   .quote-lot .group-footer {
-    column-gap: 4px;
+    column-gap: var(--espace-4);
   }
 }
 /* Barre d'outils du devis : le libellé masqué ne garde pas sa place. */
@@ -1547,8 +1543,8 @@ button.mood-photo:not(:disabled) {
   .product-add .qty,
   .product-add .stepper,
   .product-add button.primary {
-    min-height: 44px;
-    border-radius: 8px;
+    min-height: var(--taille-44);
+    border-radius: var(--rayon-8);
   }
 }
 /* Barre d'ajout de la fiche à 320 px : le prix et « HTVA » en entier. */
@@ -1558,8 +1554,8 @@ button.mood-photo:not(:disabled) {
   }
 }
 .product-sticky {
-  padding-left: var(--gutter, 16px);
-  padding-right: var(--gutter, 16px);
+  padding-left: var(--gutter, var(--espace-16));
+  padding-right: var(--gutter, var(--espace-16));
 }
 /* Activité : « Parcours » part du même bord que son titre. */
 .activity-page .activity-funnel,
@@ -1586,28 +1582,28 @@ button.mood-photo:not(:disabled) {
 .ref-hero .button:focus-visible,
 .ref-hero button:focus-visible,
 .ref-hero a:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--couleur-ffffff);
+  outline-offset: var(--espace-2);
 }
 /* « Menu » et « Fermer » de même largeur : « Nouveau devis » ne bouge plus. */
 @media (max-width: 1180px) {
   .pro-app .pro-nav.pro-nav .pro-nav-toggle {
-    width: 84px;
-    min-width: 84px;
+    width: var(--taille-84);
+    min-width: var(--taille-84);
     padding-left: 0;
     padding-right: 0;
   }
 }
 @media (max-width: 359px) {
   .pro-app .pro-nav.pro-nav .pro-nav-toggle {
-    width: 72px;
-    min-width: 72px;
+    width: var(--taille-72);
+    min-width: var(--taille-72);
   }
 }
 /* Inscription : champs de 44 px, comme sur la page de connexion. */
 .ref-landing-card input:not([type="checkbox"]):not([type="radio"]),
 .ref-landing-card select {
-  min-height: 44px;
+  min-height: var(--taille-44);
 }
 /* Listes de devis en cartes (téléphone) : montant et statut au bord droit. */
 @media (max-width: 700px) {
@@ -1629,27 +1625,27 @@ button.mood-photo:not(:disabled) {
   width: 100%;
 }
 .product-row .line-fixed-price {
-  row-gap: 6px;
+  row-gap: var(--espace-6);
 }
 @media (hover: none), (max-width: 1000px) {
   .product-row > .line-fixed-price > :nth-child(2) {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
 }
 .product-row.product-row > .line-amount > span:first-child {
-  margin-bottom: 8px;
+  margin-bottom: var(--espace-8);
 }
 
 /* Titre de pièce : son texte part du même bord que les cartes en dessous. */
 .lot-heading.lot-heading :is(input, textarea):not([type="checkbox"]) {
-  margin-left: -7px;
+  margin-left: var(--espace-moins-7);
 }
 
 /* Menu replié en icônes : sur Marques, Sélection ou À facturer, l'icône de la
    rubrique parente reste allumée. Sinon aucune icône ne dit où l'on est. */
 @media (min-width: 1181px) {
   .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active {
-    background: #fff;
+    background: var(--couleur-ffffff);
     color: var(--ink);
   }
 }
@@ -1661,7 +1657,7 @@ button.mood-photo:not(:disabled) {
   .selection-page > .list-header > .price-view,
   .brands-head > .brands-search {
     align-self: flex-start;
-    margin-top: -5px;
+    margin-top: var(--espace-moins-5);
   }
 }
 
@@ -1681,12 +1677,12 @@ button.mood-photo:not(:disabled) {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
-    height: 28px;
-    min-height: 28px;
-    padding: 0 8px;
+    gap: var(--espace-8);
+    height: var(--taille-28);
+    min-height: var(--taille-28);
+    padding: 0 var(--espace-8);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--rayon-8);
     background: none;
     text-decoration: none;
   }
@@ -1694,11 +1690,11 @@ button.mood-photo:not(:disabled) {
     cursor: pointer;
   }
   .pro-app .pro-nav.pro-nav .account-menu > .account-link.active {
-    background: #fff;
+    background: var(--couleur-ffffff);
   }
   @media (hover: hover) and (pointer: fine) {
     .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover {
-      background: #fff;
+      background: var(--couleur-ffffff);
     }
   }
   /* Rail d'icônes : logo, « + », icônes et pastille sur le même axe. */
@@ -1706,7 +1702,7 @@ button.mood-photo:not(:disabled) {
   .pro-app .pro-nav.is-collapsed .pro-new-quote,
   .pro-app .pro-nav.is-collapsed .pro-nav-links,
   .pro-app .pro-nav.is-collapsed .account-menu {
-    width: 32px;
+    width: var(--taille-32);
     margin-inline: 0;
     padding-inline: 0;
   }
@@ -1718,7 +1714,7 @@ button.mood-photo:not(:disabled) {
   .pro-app .pro-nav.is-collapsed .account-menu > .account-link {
     display: flex;
     justify-content: center;
-    width: 32px;
+    width: var(--taille-32);
     padding: 0;
     gap: 0;
   }
@@ -1729,10 +1725,10 @@ button.mood-photo:not(:disabled) {
 .brand-fact {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
+  gap: var(--espace-6);
+  min-height: var(--taille-30);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 
 /* ---- Lot 4, troisième relecture à l'œil (07/12/2026) ---- */
@@ -1743,22 +1739,22 @@ button.mood-photo:not(:disabled) {
   .product-add .qty,
   .product-add-row button.primary,
   .product-add button.primary {
-    height: 44px;
-    min-height: 44px;
+    height: var(--taille-44);
+    min-height: var(--taille-44);
   }
 }
 @media (max-width: 359px) {
   .product-add-row button.primary {
-    padding-inline: 8px;
+    padding-inline: var(--espace-8);
     white-space: nowrap;
-    font-size: 13px;
+    font-size: var(--texte-13);
   }
 }
 /* Fiche : les cartes de caractéristiques partent du même bord que les cartes
    de dimensions au-dessus (3 px d'écart), et celles d'une rangée ont la même
    hauteur. */
 .spec-cards .spec-group {
-  padding-inline: 15px;
+  padding-inline: var(--espace-15);
 }
 .spec-cards {
   align-items: stretch;
@@ -1769,14 +1765,14 @@ button.mood-photo:not(:disabled) {
 }
 @media (max-width: 359px) {
   .ref-sim-controls .price-switch button {
-    padding-inline: 6px;
+    padding-inline: var(--espace-6);
   }
 }
 /* À facturer au doigt : le champ de fichier à la hauteur de son bouton. */
 @media (hover: none), (max-width: 1000px) {
   .invoice-tools form > label input[type="file"] {
-    height: 44px;
-    min-height: 44px;
+    height: var(--taille-44);
+    min-height: var(--taille-44);
   }
 }
 /* Tiroir « Menu » : les sous-liens (Marques, Sélection, À facturer) ont la
@@ -1785,12 +1781,12 @@ button.mood-photo:not(:disabled) {
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
 }
 /* Inscription : la liste sous le numéro de TVA au retrait des autres listes. */
 ul.signup-outcomes {
-  padding-left: 20px;
+  padding-left: var(--espace-20);
 }
 /* Accueil et activité : le même écart avant chaque section. */
 .dash-stats + .dash-section,
@@ -1798,7 +1794,7 @@ ul.signup-outcomes {
   margin-bottom: 0;
 }
 .dash-stats + .dash-section {
-  margin-top: 40px;
+  margin-top: var(--espace-40);
 }
 /* Devis sur téléphone : le titre du projet prend la largeur de l'en-tête. */
 @media (max-width: 700px) {
@@ -1812,36 +1808,36 @@ ul.signup-outcomes {
 .group-footer > details > summary {
   display: inline-flex;
   align-items: center;
-  min-height: 30px;
+  min-height: var(--taille-30);
 }
 @media (min-width: 1001px) and (hover: hover) {
   .coords-band > summary .button,
   .coords-band > summary button {
-    min-height: 36px;
+    min-height: var(--taille-36);
   }
 }
 @media (hover: none), (max-width: 1000px) {
   .group-footer > details > summary {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
 }
 /* Boutons d'ajout du devis : une seule taille de texte. */
 button.add-action {
-  font-size: 13px;
+  font-size: var(--texte-13);
 }
 /* Marques : mêmes gouttières dans la fenêtre « Modifier », et liens de la
    carte à la hauteur de « Modifier » au doigt. */
 .brand-edit-pair {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--espace-20);
 }
 @media (pointer: coarse) {
   .brand-link,
   .brand-fact {
-    min-height: 44px;
+    min-height: var(--taille-44);
   }
   .account-tabs a {
-    min-height: 44px;
+    min-height: var(--taille-44);
     display: inline-flex;
     align-items: center;
   }
@@ -1867,14 +1863,14 @@ button.add-action {
 }
 @media (min-width: 1001px) and (hover: hover) {
   .coords-band > summary > .coords-action.coords-action {
-    min-height: 36px;
+    min-height: var(--taille-36);
   }
 }
 /* Ligne produit : le prix se cale à droite de sa colonne, comme la quantité,
    la remise et le total. */
 .product-row > .line-fixed-price > span:nth-child(2) {
   justify-content: flex-end;
-  padding-right: 10px;
+  padding-right: var(--espace-10);
 }
 
 /* Volet catalogue du devis : le nom et la photo ouvrent un aperçu en fenêtre
@@ -1903,9 +1899,9 @@ button.catalogue-sheet {
 .product-summary a.product-summary-more {
   align-self: flex-start;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--texte-13);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--espace-3);
 }
 @media (max-width: 700px) {
   .product-summary .product-summary-add {
@@ -1938,11 +1934,11 @@ button.catalogue-sheet {
 }
 /* Champs : un seul rayon (10 px) et un seul style de recherche. */
 .pro-app main select {
-  border-radius: 10px;
+  border-radius: var(--rayon-10);
 }
 .brands-search input {
-  border-radius: 10px;
-  background: #f4f4f3;
+  border-radius: var(--rayon-10);
+  background: var(--couleur-f4f4f3);
 }
 /* Liste des devis sur téléphone : la pastille d'état se cale à droite, sous
    le montant. */
@@ -1959,7 +1955,7 @@ button.catalogue-sheet {
 .workspace .list-card.cabinet-logo,
 .workspace .list-card.office-team,
 .workspace .list-card > .user-form {
-  padding: 20px;
+  padding: var(--espace-20);
 }
 @media (max-width: 700px) {
   .workspace .list-card.cabinet-form,
@@ -1968,24 +1964,24 @@ button.catalogue-sheet {
   .workspace .list-card > .user-form,
   .workspace .list-card.invoice-tools,
   .workspace .list-card.danger-card {
-    padding: 16px;
+    padding: var(--espace-16);
   }
 }
 /* Parrainage (suivi) : les tuiles de chiffres au style de celles de l'accueil,
    libellé au-dessus, chiffre de 28 px, rayon 12, gouttière 12. */
 .ref-admin-stats {
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .ref-admin-stats > .ref-stat {
   flex-direction: column;
   justify-content: flex-start;
-  padding: 16px 20px;
-  border-radius: 12px;
+  padding: var(--espace-16) var(--espace-20);
+  border-radius: var(--rayon-12);
 }
 .ref-admin-stats > .ref-stat dd {
-  font-size: 28px;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-size: var(--texte-28);
+  line-height: var(--interligne-1-15);
+  letter-spacing: var(--approche-moins-0-03em);
 }
 @media (max-width: 480px) {
   .ref-admin-stats > .ref-stat:last-child:nth-child(odd) {
@@ -1994,34 +1990,20 @@ button.catalogue-sheet {
 }
 @media (max-width: 700px) {
   .ref-admin-stats > .ref-stat {
-    padding: 16px;
+    padding: var(--espace-16);
   }
 }
 
 /* ---- Contraste (Cyril, 07/12/2026 : « pas assez de contraste ») ----
    Même direction artistique, valeurs plus franches : textes secondaires plus
    foncés, filets et cadres visibles, fond du menu plus soutenu, bleu plus net. */
-:root,
-body,
-.pro-app {
-  --ground: #ecece8;
-  --line: #dcdcd7;
-  --line-strong: #c6c6c0;
-  --line-hover: #a3a39c;
-  --ink: #0d0d0d;
-  --ink-2: #3f3f3b;
-  --ink-3: #55554f;
-  --mikado: #1640a6;
-  --mikado-hover: #10327f;
-  --mikado-soft: #e6ecfa;
-}
 /* Champs : un cadre visible autour du fond gris. */
 .pro-app main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 .pro-app main select,
 .pro-app main textarea,
 .pro-app .quote-pane input[type="search"],
 .pro-app .quote-pane select {
-  border: 1px solid var(--line-strong);
+  border: var(--trait-1) solid var(--line-strong);
 }
 /* Les titres qui s'écrivent en place (projet, pièce) restent sans cadre au
    repos. */
@@ -2032,8 +2014,8 @@ body,
 /* Le panneau de la page se détache du menu par un filet. */
 @media (min-width: 1181px) {
   .pro-app::after {
-    outline: 1px solid var(--line-strong);
-    outline-offset: -1px;
+    outline: var(--trait-1) solid var(--line-strong);
+    outline-offset: var(--espace-moins-1);
   }
 }
 
@@ -2075,22 +2057,22 @@ label > .field-hint,
 }
 .pro-app .pro-nav.pro-nav .nav-section {
   margin: 0;
-  padding: 16px 0 4px;
+  padding: var(--espace-16) 0 var(--espace-4);
 }
 .pro-app .pro-nav.is-collapsed .nav-section {
-  margin: 0 6px;
-  padding: 8px 0;
+  margin: 0 var(--espace-6);
+  padding: var(--espace-8) 0;
 }
 .pane-head > .pane-price-view {
   margin-top: 0;
-  padding-top: 8px;
+  padding-top: var(--espace-8);
 }
 .ref-landing-intro > ul.signup-perks {
   margin: 0;
-  padding-top: 16px;
+  padding-top: var(--espace-16);
 }
 .cabinet-page > .account-tabs {
-  margin-bottom: 24px;
+  margin-bottom: var(--espace-24);
 }
 /* Pas de cadre dans un cadre : le bloc intérieur se distingue par son fond. */
 .cabinet-logo .cabinet-logo-preview {
@@ -2115,13 +2097,13 @@ label > .field-hint,
   margin-bottom: 0;
 }
 .terms-card > h2 {
-  margin-top: 16px;
+  margin-top: var(--espace-16);
 }
 .pro-app .workspace > .account-tabs {
-  margin-bottom: 24px;
+  margin-bottom: var(--espace-24);
 }
 .terms-card > h1 {
-  margin-top: 16px;
+  margin-top: var(--espace-16);
 }
 .terms-card > ul,
 .cabinet-form fieldset.unframed > button.primary {
@@ -2138,8 +2120,8 @@ label > .field-hint,
    deux grands blocs change : fond clair et filet, comme les autres cartes. */
 .ref-hero.ref-hero,
 .ref-sim.ref-sim {
-  border: 1px solid var(--line);
-  background: var(--surface, #fff);
+  border: var(--trait-1) solid var(--line);
+  background: var(--surface, var(--couleur-ffffff));
   color: var(--ink);
 }
 .ref-hero.ref-hero h2,
@@ -2161,13 +2143,13 @@ label > .field-hint,
 .ref-hero.ref-hero .ref-link button {
   border-color: var(--mikado);
   background: var(--mikado);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 @media (hover: hover) and (pointer: fine) {
   .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
     border-color: var(--mikado);
     background: var(--mikado);
-    color: #fff;
+    color: var(--couleur-ffffff);
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -2179,14 +2161,14 @@ label > .field-hint,
 .ref-hero.ref-hero .ref-share-buttons .button,
 .ref-hero.ref-hero .ref-share-buttons button {
   border-color: var(--line-strong);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--couleur-ffffff));
   color: var(--ink);
 }
 @media (hover: hover) and (pointer: fine) {
   .ref-hero.ref-hero .ref-share-buttons .button:hover,
   .ref-hero.ref-hero .ref-share-buttons button:hover:not(:disabled) {
     border-color: var(--line-hover);
-    background: var(--surface, #fff);
+    background: var(--surface, var(--couleur-ffffff));
   }
 }
 /* Les cases de chiffres gardent leur forme, en gris clair sans filet. */
@@ -2211,12 +2193,12 @@ label > .field-hint,
 }
 .ref-sim.ref-sim .price-switch button[aria-pressed="true"] {
   background: var(--ink);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 @media (hover: hover) and (pointer: fine) {
   .ref-sim.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
     background: var(--ink);
-    color: #fff;
+    color: var(--couleur-ffffff);
   }
 }
 .ref-sim.ref-sim .ref-sim-dots span {
@@ -2234,14 +2216,14 @@ label > .field-hint,
    laisser respirer le titre de la pièce et prend 16 px d'arrondi. L'état vide
    garde 8 px à l'intérieur de son contour de -8 px. */
 .quote-lot {
-  border-radius: 10px;
+  border-radius: var(--rayon-10);
 }
 .is-dragging-card .quote-lot,
 .quote-lot.drop-over {
-  outline-offset: 6px;
+  outline-offset: var(--espace-6);
 }
 .empty-state.drop-over {
-  border-radius: 16px;
+  border-radius: var(--rayon-16);
 }
 
 /* Produit retenu dans un groupe d'alternatives : un fond bleu léger qui suit
@@ -2252,7 +2234,7 @@ label > .field-hint,
 .selected-row {
   box-shadow: none;
   background: var(--mikado-soft);
-  border-radius: 9px;
+  border-radius: var(--rayon-9);
 }
 /* Contre une autre ligne du groupe, le bord reste droit : seul le contour de
    la carte est arrondi. */
@@ -2273,7 +2255,7 @@ label > .field-hint,
 .quote-lot .alternative-group.is-target {
   border-color: var(--brass);
   box-shadow: none;
-  outline: 1px solid var(--brass);
+  outline: var(--trait-1) solid var(--brass);
   outline-offset: 0;
 }
 /* Le second pixel du cadre est un contour posé à l'extérieur de la bordure :
@@ -2311,7 +2293,7 @@ label > .field-hint,
    (Cyril, 09/12/2026). Ouverte, la carte continue sous le titre : coins du bas
    droits. */
 .coords-band > summary {
-  border-radius: calc(var(--radius-card) - 1px);
+  border-radius: calc(var(--radius-card) - var(--rayon-1));
 }
 .coords-band[open] > summary {
   border-bottom-left-radius: 0;
@@ -2322,7 +2304,7 @@ label > .field-hint,
    l'éclaircissent plus (Cyril, 09/12/2026). Le survol est un ton plus foncé
    que la colonne, la rubrique choisie deux tons, sans cadre blanc. */
 .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
-  background: rgba(24, 24, 20, 0.05);
+  background: var(--couleur-181814-a5);
 }
 @media (hover: hover) and (pointer: fine) {
   .pro-app .pro-nav.pro-nav .nav-collapse:hover,
@@ -2333,7 +2315,7 @@ label > .field-hint,
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a:not(.active):hover,
   .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a:not(.active):hover {
-    background: rgba(24, 24, 20, 0.05);
+    background: var(--couleur-181814-a5);
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -2345,7 +2327,7 @@ label > .field-hint,
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
   .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
   .pro-nav.menu-open .nav-sub a:not(.active):hover {
-    background: rgba(24, 24, 20, 0.05);
+    background: var(--couleur-181814-a5);
   }
 }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
@@ -2354,7 +2336,7 @@ label > .field-hint,
 .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active,
 .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a.active,
 .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a.active {
-  background: rgba(24, 24, 20, 0.09);
+  background: var(--couleur-181814-a9);
   box-shadow: none;
 }
 
@@ -2366,8 +2348,8 @@ label > .field-hint,
     opacity: 0;
   }
   to {
-    max-height: 240px;
-    opacity: 1;
+    max-height: var(--taille-240);
+    opacity: var(--opacite-1);
   }
 }
 /* Une seule entrée : le sous-menu se déplie, ses liens viennent avec lui.
@@ -2375,7 +2357,7 @@ label > .field-hint,
    un menu ouvert vingt fois par jour (skill choreograph, 14/12/2026). */
 .pro-nav .nav-sub.nav-sub-opening {
   overflow: hidden;
-  animation: nav-sub-unfold 200ms var(--mvt-courbe) both;
+  animation: nav-sub-unfold var(--duree-200ms) var(--mvt-courbe) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .pro-nav .nav-sub.nav-sub-opening {
@@ -2389,37 +2371,37 @@ label > .field-hint,
    de la taille de la liste des pièces, les raccourcis sur la ligne d'aide. */
 .catalogue-pane .pair-banner > p {
   display: grid;
-  gap: 2px;
+  gap: var(--espace-2);
 }
 .catalogue-pane .pair-banner .pair-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  height: 20px;
-  margin-bottom: 2px;
+  gap: var(--espace-8);
+  height: var(--taille-20);
+  margin-bottom: var(--espace-2);
   color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--texte-12);
+  font-weight: var(--graisse-400);
 }
 .catalogue-pane .pair-banner .pair-head > .text-button,
 .catalogue-pane .pair-banner .pair-links > .text-button {
   min-height: 0;
   height: auto;
   padding: 0;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--texte-12);
+  line-height: var(--interligne-18);
 }
 .catalogue-pane .pair-banner .pair-target {
   display: block;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--field, #f4f4f3);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 34px;
+  height: var(--taille-36);
+  padding: 0 var(--espace-12);
+  border: var(--trait-1) solid transparent;
+  border-radius: var(--rayon-10);
+  background: var(--field, var(--couleur-f4f4f3));
+  font-size: var(--texte-14);
+  font-weight: var(--graisse-600);
+  line-height: var(--interligne-34);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2428,8 +2410,8 @@ label > .field-hint,
 .catalogue-pane .pair-banner .pair-links {
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 18px;
+  gap: var(--espace-16);
+  height: var(--taille-18);
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -2442,13 +2424,13 @@ label > .field-hint,
 }
 .catalogue-pane .room-banner:has(.room-switch) > .text-button {
   position: absolute;
-  top: 10px;
-  right: 8px;
+  top: var(--espace-10);
+  right: var(--espace-8);
   min-height: 0;
   height: auto;
   padding: 0;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--texte-12);
+  line-height: var(--interligne-18);
 }
 .catalogue-pane .pair-banner .pair-links > .text-button {
   min-width: 0;
@@ -2463,7 +2445,7 @@ label > .field-hint,
    « Client et conditions » au devis). Le champ suit le coin du menu, sans cadre
    ni halo ; le focus se lit sur le trait du bas, qui passe au bleu. */
 .brand-picker-list .picker-find {
-  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  border-radius: calc(var(--radius-card) - var(--rayon-1)) calc(var(--radius-card) - var(--rayon-1)) 0 0;
 }
 .brand-picker-list .picker-find:focus-within {
   border-bottom-color: var(--primary);
@@ -2471,7 +2453,7 @@ label > .field-hint,
 .brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
 .brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
   border: 0;
-  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  border-radius: calc(var(--radius-card) - var(--rayon-1)) calc(var(--radius-card) - var(--rayon-1)) 0 0;
   box-shadow: none;
   outline: none;
 }
@@ -2479,19 +2461,19 @@ label > .field-hint,
 /* Menu des catégories : un intertitre par rayon du site (« Sièges »,
    « Luminaires »…), comme le menu « Mobilier » de mikadodeco.be. */
 .brand-picker-list .picker-group {
-  margin: 10px 8px 2px;
+  margin: var(--espace-10) var(--espace-8) var(--espace-2);
   color: var(--ink-3);
   font-size: var(--t-small);
-  font-weight: 600;
+  font-weight: var(--graisse-600);
 }
 .brand-picker-list .picker-find + .picker-group {
-  margin-top: 4px;
+  margin-top: var(--espace-4);
 }
 /* Catégorie trouvée par un autre mot (« abat-jour ») : le mot, sous le nom. */
 .brand-picker-list .picker-hint {
   display: block;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--texte-12);
   font-style: normal;
 }
 
@@ -2504,9 +2486,6 @@ label > .field-hint,
    « Boutons et champs : des rectangles aux coins de 8 px »). Les champs
    gardaient 10 px : un champ et le bouton posé à côté n'avaient pas le même
    coin (« Rechercher », « Comparer », « Enregistrer » sous la marge). */
-:root {
-  --radius-field: 8px;
-}
 
 /* Accueil et Activité : les quatre compteurs avaient 12 px de coin, la carte
    du statut juste au-dessus 14 px. Une carte, un seul coin. */
@@ -2524,8 +2503,8 @@ label > .field-hint,
 @media (min-width: 1101px) {
   .pro-app .pro-nav.pro-nav .account-menu > .account-link {
     height: auto;
-    padding-block: 4px;
-    line-height: 1.3;
+    padding-block: var(--espace-4);
+    line-height: var(--interligne-1-3);
   }
 }
 
@@ -2534,7 +2513,7 @@ label > .field-hint,
    droite du titre. Même en-tête sur les deux pages. */
 .stock-page > .list-header {
   align-items: flex-start;
-  gap: 24px;
+  gap: var(--espace-24);
 }
 .stock-page > .list-header > div {
   flex: 1 1 0;
@@ -2546,7 +2525,7 @@ label > .field-hint,
 @media (max-width: 700px) {
   .stock-page > .list-header {
     flex-direction: column;
-    gap: 12px;
+    gap: var(--espace-12);
   }
 }
 
@@ -2567,5 +2546,5 @@ label > .field-hint,
 /* « Ouvrir le devis » : le bouton est en flex, l'espace avant « le devis »
    disparaissait (« Ouvrirle devis »). */
 .catalogue-dock .dock-open .dock-suffix {
-  margin-left: 0.3em;
+  margin-left: var(--espace-0-3em);
 }

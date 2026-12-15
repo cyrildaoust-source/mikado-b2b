@@ -16,7 +16,6 @@ import { translator } from "../i18n/core";
 import { APP_NAME } from "../domain/brand";
 import { quoteRecipient } from "./recipient.server";
 import { KeyedError } from "../lib/keyed-error";
-import { UserRefusal } from "../domain/refusal";
 
 // Problème à la livraison (14/12/2026) : l'architecte signale, Mikado Deco
 // suit et répond. Une alerte part à Mikado Deco à chaque signalement, et un

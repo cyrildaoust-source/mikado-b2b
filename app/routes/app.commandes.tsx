@@ -81,7 +81,7 @@ function ProjectName({ p }: { p: ProjectOrders }) {
           .filter(Boolean)
           .join(" · ")}
       </small>
-      {p.access.length > 0 && <small className="orders-access">Accès : {p.access.join(" · ")}</small>}
+      {p.access.length > 0 && <small>Accès : {p.access.join(" · ")}</small>}
     </div>
   );
 }
@@ -105,7 +105,7 @@ export default function Orders() {
         ? deliveredPage.items
         : [];
   return (
-    <main className="workspace orders-page">
+    <main className="workspace">
       <header className="list-header">
         <div>
           <h1>Commandes</h1>

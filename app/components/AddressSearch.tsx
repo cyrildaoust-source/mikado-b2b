@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PlaceAddress } from "../domain/address";
 import { useT } from "../i18n/react";
+import { jeton } from "../design/jetons";
 
 type Suggestion = { id: string; main: string; secondary: string };
 
@@ -88,7 +89,7 @@ export function AddressSearch({
         setOpen(data.enabled !== false && !down);
         // Téléphone : le champ remonte pour laisser voir les suggestions
         // au-dessus du clavier.
-        if (data.enabled !== false && window.matchMedia("(max-width: 700px)").matches)
+        if (data.enabled !== false && window.matchMedia(`(max-width: ${jeton("--rupture-700")})`).matches)
           input.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       } catch (e) {
         if ((e as Error).name !== "AbortError") setFailed(true);

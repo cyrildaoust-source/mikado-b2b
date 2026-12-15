@@ -7,14 +7,13 @@ import {
   CODE_PATTERN,
   cleanCode,
   codeExpiry,
-  CONFIRM_SECRET,
   MAX_REQUESTS,
   REQUEST_WINDOW_MINUTES,
   maskEmail,
 } from "../domain/acceptance-confirm";
 import { audit } from "./audit-log.server";
 import { checkAcceptance, recordAcceptance } from "./decision.server";
-import { appUrl, sendMail } from "./mail.server";
+import { sendMail } from "./mail.server";
 import { renderMail, senderOf } from "./mail-layout.server";
 import { translate, type Lang } from "../i18n/core";
 import { hashToken, resolveShare } from "./share.server";

@@ -1,6 +1,5 @@
 import {
   Form,
-  redirect,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -14,14 +13,13 @@ import {
   passwordProblem,
   startSession,
 } from "../services/auth.server";
-import { pageTitle, APP_NAME } from "../domain/brand";
+import { pageTitle, WORDMARK } from "../domain/brand";
 import { ChoosePassword } from "../components/signup/ChoosePassword";
 import { useVerification } from "../components/form/Champ";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
 import { publicError } from "../services/errors.server";
-import { publicMessage } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
@@ -61,7 +59,7 @@ export default function NouveauMotDePasse() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <div className="auth-card">
-        <p className="auth-brand">{APP_NAME}</p>
+        <p className="auth-brand">{WORDMARK}</p>
         {data.valid ? (
           <Form method="post" {...check.props}>
             <h1>{t("Nouveau mot de passe")}</h1>

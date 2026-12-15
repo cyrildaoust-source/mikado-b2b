@@ -182,7 +182,7 @@ export function DeliveredControl({
       : null
     : saved;
   return (
-    <f.Form method="post" action="/app/suivi" className="orders-controls orders-deliver-form">
+    <f.Form method="post" action="/app/suivi" className="orders-controls">
       <input type="hidden" name="quote" value={quoteId} />
       <input type="hidden" name="step" value="delivered" />
       <input type="hidden" name="done" value={deliveredAt ? "0" : "1"} />

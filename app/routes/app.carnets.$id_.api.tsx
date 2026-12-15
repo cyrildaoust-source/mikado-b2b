@@ -17,7 +17,6 @@ import {
   savePage,
   whoOf,
 } from "../services/carnets.server";
-import { publicMessage } from "../services/errors.server";
 
 /** Carnet : pages, photos, titre et projet (réponses JSON). */
 export async function action({ request, params }: ActionFunctionArgs) {

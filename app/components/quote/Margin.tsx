@@ -4,7 +4,7 @@
 import { money, type QuoteState } from "../../domain/quote";
 import { marginWarning, projectMargin, type Margin } from "../../domain/margin";
 import { useProPricing } from "../ProPrice";
-import { createContext, useContext } from "react";
+import { createContext } from "react";
 import { useT } from "../../i18n/react";
 
 /** Bureau en franchise de TVA : marge calculée TVAC des deux côtés. */

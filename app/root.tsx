@@ -8,6 +8,7 @@ import clientCss from "./styles/ensemble-client.css?url";
 import entreeCss from "./styles/ensemble-entree.css?url";
 import critiqueCss from "./styles/critique.css?inline";
 import { styleZone, type StyleZone } from "./lib/style-zone";
+import { jeton } from "./design/jetons";
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
 import {
@@ -108,7 +109,7 @@ export default function App() {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content={VIEWPORT} />
-        <meta name="theme-color" content="#ffffff" />
+        <meta name="theme-color" content={jeton("--couleur-ffffff")} />
         <meta name="color-scheme" content="light" />
         <Meta />
         <style dangerouslySetInnerHTML={{ __html: critiqueCss }} />
@@ -156,7 +157,7 @@ export function ErrorBoundary() {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content={VIEWPORT} />
-        <meta name="theme-color" content="#ffffff" />
+        <meta name="theme-color" content={jeton("--couleur-ffffff")} />
         <meta name="color-scheme" content="light" />
         <meta name="robots" content="noindex, nofollow" />
         <title>{missing ? t("Page introuvable") : t("Erreur")} · Mikado Pro</title>

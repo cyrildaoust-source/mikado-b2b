@@ -52,7 +52,7 @@ summary,
     :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not(
       .titre-champ
     ) {
-    font-size: 16px;
+    font-size: var(--texte-16);
   }
 }
 
@@ -61,7 +61,7 @@ summary,
 @media (hover: none) {
   a:not(.button, .catalogue-card):active,
   summary:active {
-    opacity: 0.6;
+    opacity: var(--opacite-0-6);
   }
 }
 

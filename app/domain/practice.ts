@@ -1,4 +1,3 @@
-import { UserRefusal } from "./refusal";
 
 // Profession et pratique des architectes (Cyril, 13/12/2026) : la profession
 // se demande à l'inscription, le reste dans un questionnaire après le premier

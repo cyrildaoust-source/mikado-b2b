@@ -27,11 +27,11 @@
 .pro-app .pro-nav.pro-nav.pro-nav .account-menu > a.account-link:active,
 .pro-app .pro-nav.pro-nav.pro-nav .account-menu > summary.account-link:active,
 .pro-app .pro-nav.pro-nav.pro-nav a.pro-brand:active {
-  background: rgba(24, 24, 20, 0.13);
+  background: var(--couleur-181814-a13);
   transition-duration: 0s;
 }
 details > summary:not(.button):active {
-  opacity: 0.72;
+  opacity: var(--opacite-0-72);
 }
 /* Autres liens (texte, onglets, rayons, pied de page) : ils pâlissent sous
    le doigt, comme sur iPhone. Les boutons, les cartes et le menu ont leur
@@ -45,18 +45,18 @@ details > summary:not(.button):active {
     .pro-nav *,
     .shared-quote *
   ):active {
-  opacity: 0.6;
+  opacity: var(--opacite-0-6);
 }
 /* Cartes cliquables : elles cèdent un peu sous le doigt, comme les cartes
    du catalogue (mouvement.css), et reviennent sur le même ressort. */
 a.dash-stat,
 .lot-summary a.lot-total {
-  transition: scale 380ms var(--mvt-ressort, ease-out);
+  transition: scale var(--duree-380ms) var(--mvt-ressort, ease-out);
 }
 a.dash-stat:active,
 .lot-summary a.lot-total:active {
-  scale: 0.985;
-  transition-duration: 80ms;
+  scale: var(--echelle-0-985);
+  transition-duration: var(--duree-80ms);
 }
 
 /* ------------------------------------------------------------------ */
@@ -65,8 +65,8 @@ a.dash-stat:active,
 /* Une fenêtre (dialog modal) demande une décision : le fond recule sous un
    voile sombre et léger. Le voile blanc laissait la page au même plan. */
 dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
-  background: rgba(24, 24, 20, 0.32);
-  backdrop-filter: blur(2px);
+  background: var(--couleur-181814-a32);
+  backdrop-filter: blur(var(--espace-2));
 }
 
 /* ------------------------------------------------------------------ */
@@ -74,7 +74,7 @@ dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
 /* ------------------------------------------------------------------ */
 .ref-stat dd,
 .ref-stat-main dd {
-  line-height: 1.1;
+  line-height: var(--interligne-1-1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -84,11 +84,11 @@ dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
   .pro-nav,
   .catalogue-dock,
   .total-bar {
-    background: #fff;
+    background: var(--couleur-ffffff);
     backdrop-filter: none;
   }
   dialog::backdrop {
-    background: rgba(24, 24, 20, 0.48);
+    background: var(--couleur-181814-a48);
     backdrop-filter: none;
   }
 }
@@ -96,18 +96,18 @@ dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
   .pro-nav,
   .catalogue-dock,
   .total-bar {
-    background: #fff;
+    background: var(--couleur-ffffff);
     backdrop-filter: none;
   }
   .pro-nav {
-    border-bottom: 1px solid #6b6b66;
+    border-bottom: var(--trait-1) solid var(--couleur-6b6b66);
   }
   .catalogue-dock,
   .total-bar {
-    border: 1px solid #6b6b66;
+    border: var(--trait-1) solid var(--couleur-6b6b66);
   }
   dialog::backdrop {
-    background: rgba(24, 24, 20, 0.56);
+    background: var(--couleur-181814-a56);
     backdrop-filter: none;
   }
 }

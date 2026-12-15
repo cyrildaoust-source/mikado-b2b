@@ -37,7 +37,6 @@ import {
   visitNumber,
   type VisitItem,
   OPEN_VISIT_STATUSES,
-  type VisitStatus,
 } from "../domain/showroom";
 import {
   cancelOwnVisit,

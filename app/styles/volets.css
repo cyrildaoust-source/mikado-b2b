@@ -8,19 +8,19 @@
 }
 @media (min-width: 1001px) {
   .quote-workspace {
-    --catalogue-col: clamp(300px, var(--catalogue-w, clamp(340px, 33vw, 640px)), max(300px, calc(100% - 520px)));
+    --catalogue-col: clamp(var(--taille-300), var(--catalogue-w, clamp(var(--taille-340), var(--taille-33vw), var(--taille-640))), max(var(--taille-300), calc(100% - var(--taille-520))));
     position: relative;
     grid-template-columns: var(--catalogue-col) minmax(0, 1fr);
   }
   .pane-divider {
     position: absolute;
-    z-index: 5;
+    z-index: var(--plan-5);
     top: 0;
     bottom: 0;
     left: var(--catalogue-col);
     display: block;
-    width: 12px;
-    margin-left: -6px;
+    width: var(--taille-12);
+    margin-left: var(--espace-moins-6);
     cursor: col-resize;
     touch-action: none;
   }
@@ -31,20 +31,20 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 5px;
-    width: 2px;
+    left: var(--espace-5);
+    width: var(--taille-2);
     background: transparent;
-    transition: background-color 0.15s ease;
+    transition: background-color var(--duree-0-15s) ease;
   }
   .pane-divider::after {
     content: "";
     position: absolute;
     top: 50%;
-    left: 2px;
-    width: 8px;
-    height: 40px;
-    margin-top: -20px;
-    border: 1px solid var(--line-strong);
+    left: var(--espace-2);
+    width: var(--taille-8);
+    height: var(--taille-40);
+    margin-top: var(--espace-moins-20);
+    border: var(--trait-1) solid var(--line-strong);
     border-radius: var(--radius-small);
     background: var(--paper);
     box-shadow: var(--shadow-control);
@@ -70,8 +70,8 @@
     outline: none;
   }
   .pane-divider:focus-visible::after {
-    outline: 2px solid var(--mikado-ring);
-    outline-offset: 2px;
+    outline: var(--trait-2) solid var(--mikado-ring);
+    outline-offset: var(--espace-2);
   }
   /* Pendant le glissé : pas de texte sélectionné, le curseur reste le même
      au-dessus des photos et des champs. */
@@ -87,10 +87,10 @@
   }
   /* Lâcher au-delà d'une borne : la séparation revient en douceur. */
   .quote-workspace.is-settling {
-    transition: grid-template-columns 0.2s var(--mvt-tiroir);
+    transition: grid-template-columns var(--duree-0-2s) var(--mvt-tiroir);
   }
   .quote-workspace.is-settling > .pane-divider {
-    transition: left 0.2s var(--mvt-tiroir);
+    transition: left var(--duree-0-2s) var(--mvt-tiroir);
   }
   /* Les cartes suivent la largeur du volet, plus celle de la fenêtre :
      trois par ligne dès qu'elles ont la place (règle du 08/12/2026), deux
@@ -101,7 +101,7 @@
 }
 @media (min-width: 1001px) {
   .catalogue-pane .catalogue-grid {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--taille-120), 1fr));
   }
 }
 @container catalogue (min-width: 480px) {
@@ -154,20 +154,20 @@
 .pro-nav .pro-nav-links > .nav-search {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--espace-6);
   width: 100%;
-  height: 32px;
-  min-height: 32px;
-  margin: 0 0 10px;
-  padding: 0 6px 0 8px;
-  border: 1px solid var(--line-strong);
+  height: var(--taille-32);
+  min-height: var(--taille-32);
+  margin: 0 0 var(--espace-10);
+  padding: 0 var(--espace-6) 0 var(--espace-8);
+  border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--radius-field);
   background: var(--surface);
   box-shadow: none;
   color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-400);
+  line-height: var(--interligne-20);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -180,12 +180,12 @@
   }
 }
 .pro-nav .pro-nav-links > .nav-search .nav-icon {
-  width: 16px;
-  height: 16px;
+  width: var(--taille-16);
+  height: var(--taille-16);
   padding: 0;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.4;
+  stroke-width: var(--nombre-1-4);
   stroke-linecap: round;
 }
 .pro-nav .nav-search .nav-label {
@@ -194,21 +194,21 @@
 .nav-search-key,
 .command-palette kbd {
   flex: none;
-  padding: 1px 5px;
-  border: 1px solid var(--line);
+  padding: var(--espace-1) var(--espace-5);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-small);
   background: var(--ground);
   color: var(--ink-3);
   font: inherit;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--texte-11);
+  line-height: var(--interligne-16);
 }
 /* Menu réduit aux icônes : une loupe, à la taille des autres icônes. */
 .pro-app .pro-nav.is-collapsed .pro-nav-links > .nav-search {
   justify-content: center;
-  width: 32px;
-  height: 28px;
-  min-height: 28px;
+  width: var(--taille-32);
+  height: var(--taille-28);
+  min-height: var(--taille-28);
   padding: 0;
   border-color: transparent;
   background: none;
@@ -219,8 +219,8 @@
     width: auto;
     height: var(--control);
     min-height: var(--control);
-    margin: 0 8px 10px;
-    font-size: 14px;
+    margin: 0 var(--espace-8) var(--espace-10);
+    font-size: var(--texte-14);
   }
   .pro-nav:not(.menu-open) .pro-nav-links > .nav-search .nav-search-key {
     display: none;
@@ -236,14 +236,14 @@ dialog.command-palette {
   position: fixed;
   white-space: normal;
   font-size: var(--t-body);
-  font-weight: 400;
-  inset: 12dvh 0 auto;
-  width: min(640px, calc(100vw - 32px));
-  max-height: min(560px, 76dvh);
+  font-weight: var(--graisse-400);
+  inset: var(--espace-12dvh) 0 auto;
+  width: min(var(--taille-640), calc(var(--taille-100vw) - var(--taille-32)));
+  max-height: min(var(--taille-560), var(--taille-76dvh));
   margin: 0 auto;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-float);
@@ -254,30 +254,30 @@ dialog.command-palette[open] {
   flex-direction: column;
 }
 dialog.command-palette::backdrop {
-  background: rgba(24, 24, 20, 0.28);
+  background: var(--couleur-181814-a28);
 }
 .command-palette-field {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--line);
+  gap: var(--espace-10);
+  padding: 0 var(--espace-14);
+  border-bottom: var(--trait-1) solid var(--line);
 }
 .command-palette-field > svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: var(--taille-18);
+  height: var(--taille-18);
   fill: none;
   stroke: var(--ink-3);
-  stroke-width: 1.4;
+  stroke-width: var(--nombre-1-4);
   stroke-linecap: round;
 }
 .pro-app .command-palette-field > input,
 .command-palette-field > input {
   flex: 1 1 auto;
   min-width: 0;
-  height: 52px;
+  height: var(--taille-52);
   margin: 0;
   padding: 0;
   border: 0;
@@ -285,7 +285,7 @@ dialog.command-palette::backdrop {
   background: none;
   box-shadow: none;
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--texte-16);
   outline: none;
 }
 /* Le champ est la fenêtre elle-même : pas de cadre de focus autour du
@@ -304,21 +304,21 @@ dialog.command-palette::backdrop {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 6px;
+  padding: var(--espace-6);
 }
 .command-palette-heading {
   margin: 0;
-  padding: 10px 10px 4px;
+  padding: var(--espace-10) var(--espace-10) var(--espace-4);
   color: var(--ink-3);
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .command-palette-option {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  min-height: 40px;
-  padding: 10px;
+  gap: var(--espace-12);
+  min-height: var(--taille-40);
+  padding: var(--espace-10);
   border-radius: var(--radius-small);
   cursor: pointer;
 }
@@ -340,7 +340,7 @@ dialog.command-palette::backdrop {
 }
 .command-palette-empty {
   margin: 0;
-  padding: 24px 10px;
+  padding: var(--espace-24) var(--espace-10);
   color: var(--ink-3);
   text-align: center;
 }

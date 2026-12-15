@@ -7,7 +7,6 @@ import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
-import { useConfirmation } from "../Confirmation";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {
@@ -121,7 +120,7 @@ export function OfficeTeamCard({
               </small>
             </span>
             {!m.owner && m.active && !m.canCommit && (
-              <small className="muted office-right">{t("Prépare sans engager le bureau")}</small>
+              <small className="muted">{t("Prépare sans engager le bureau")}</small>
             )}
             {editable && !m.owner && m.active && (
               <div className="office-actions">

@@ -158,7 +158,7 @@ export function ShareDialog({
   );
 
   return (
-    <Modal title={t("Partager la R{n}", { n })} wide className="share-dialog" onClose={onClose}>
+    <Modal title={t("Partager la R{n}", { n })} wide onClose={onClose}>
       <p className="share-dialog-recap">
         {tx("{client} · R{n} · {amount}", { client: clientName, n, amount })}
       </p>

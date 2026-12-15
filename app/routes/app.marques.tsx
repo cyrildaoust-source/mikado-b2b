@@ -454,7 +454,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           <div className="brand-logo-side">
             <logo.Form method="post" encType="multipart/form-data" className="brand-logo-actions">
               <input type="hidden" name="vendor" value={b.vendor} />
-              <label className={`button brand-logo-pick${logoBusy ? " is-busy" : ""}`}>
+              <label className={`button${logoBusy ? " is-busy" : ""}`}>
                 {logoBusy ? "Envoi…" : b.logo ? "Remplacer le logo" : "Choisir un logo"}
                 <input
                   type="file"

@@ -2,12 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { isLocked, nextThrottle, THROTTLE } from "../app/services/auth.server";
-import {
-  bearerOk,
-  InternalRefusal,
-  internalRoute,
-  requireInternal,
-} from "../app/services/internal.server";
+import { bearerOk, requireInternal } from "../app/services/internal.server";
 
 test("cinq échecs sur un e-mail verrouillent la connexion un quart d'heure", () => {
   const t0 = new Date("2026-11-27T10:00:00Z");

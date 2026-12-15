@@ -8,24 +8,24 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px 24px;
-  margin: 0 0 24px;
+  gap: var(--espace-16) var(--espace-24);
+  margin: 0 0 var(--espace-24);
 }
 .dash-head h1 {
   margin: 0;
   font-size: var(--t-title);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: var(--graisse-500);
+  letter-spacing: var(--approche-moins-0-02em);
 }
 /* Constat 27 : la date sous « Bonjour », en texte courant. */
 .dash-today {
-  margin: 6px 0 0;
+  margin: var(--espace-6) 0 0;
   color: var(--ink-2);
 }
 .dash-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .dash-actions form {
   margin: 0;
@@ -35,21 +35,21 @@
 .dash-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0 0 20px;
+  gap: var(--espace-12);
+  margin: 0 0 var(--espace-20);
 }
 .dash-stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--espace-4);
   min-width: 0;
-  padding: 16px 18px;
+  padding: var(--espace-16) var(--espace-18);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius);
   color: var(--ink);
   text-decoration: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--duree-0-15s);
 }
 @media (hover: hover) and (pointer: fine) {
   .dash-stat:hover {
@@ -62,8 +62,8 @@
 }
 .dash-stat strong {
   font-size: var(--t-title);
-  font-weight: 500;
-  line-height: 1.15;
+  font-weight: var(--graisse-500);
+  line-height: var(--interligne-1-15);
   font-variant-numeric: tabular-nums;
 }
 .dash-stat small {
@@ -84,25 +84,25 @@
 
 /* Sections */
 .dash-section {
-  padding: 20px 0 4px;
+  padding: var(--espace-20) 0 var(--espace-4);
 }
 .dash-section + .dash-section {
-  margin-top: 20px;
+  margin-top: var(--espace-20);
 }
 .dash-section h2 {
   margin: 0;
   font-size: var(--t-section);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .dash-section > h2,
 .dash-section-head {
-  padding: 0 20px 12px;
+  padding: 0 var(--espace-20) var(--espace-12);
 }
 .dash-section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .dash-section-head a {
   font-size: var(--t-body);
@@ -116,13 +116,13 @@
 .dash-empty,
 .dash-note {
   margin: 0;
-  padding: 4px 20px 16px;
+  padding: var(--espace-4) var(--espace-20) var(--espace-16);
   font-size: var(--t-body);
   color: var(--ink-3);
-  line-height: 1.5;
+  line-height: var(--interligne-1-5);
 }
 .workspace > .dash-note {
-  padding: 12px 0 0;
+  padding: var(--espace-12) 0 0;
 }
 
 /* À faire (constat 12) : date, verbe, devis ; une ligne par tâche. */
@@ -133,11 +133,11 @@
 }
 .dash-todo-list li {
   display: grid;
-  grid-template-columns: 4.5em 6.5em minmax(0, 1fr);
+  grid-template-columns: var(--taille-4-5em) var(--taille-6-5em) minmax(0, 1fr);
   align-items: baseline;
-  gap: 4px 12px;
-  padding: 10px 20px;
-  border-top: 1px solid var(--line);
+  gap: var(--espace-4) var(--espace-12);
+  padding: var(--espace-10) var(--espace-20);
+  border-top: var(--trait-1) solid var(--line);
 }
 .dash-todo-list time {
   color: var(--ink-3);
@@ -146,7 +146,7 @@
 }
 .dash-todo-verb {
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   color: var(--ink-2);
 }
 .dash-todo-list a {
@@ -159,12 +159,12 @@
 @media (hover: hover) and (pointer: fine) {
   .dash-todo-list a:hover strong {
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-underline-offset: var(--espace-3);
   }
 }
 .dash-todo-list strong {
   font-size: var(--t-name);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   overflow-wrap: anywhere;
 }
 .dash-todo-list a span {
@@ -189,37 +189,37 @@ s-badge[tone="info"] {
 }
 .dash-table th,
 .dash-table td {
-  padding: 10px 12px;
+  padding: var(--espace-10) var(--espace-12);
   text-align: left;
   vertical-align: top;
-  border-top: 1px solid var(--line);
+  border-top: var(--trait-1) solid var(--line);
 }
 .dash-table th:first-child,
 .dash-table td:first-child {
-  padding-left: 20px;
+  padding-left: var(--espace-20);
 }
 .dash-table th:last-child,
 .dash-table td:last-child {
-  padding-right: 20px;
+  padding-right: var(--espace-20);
 }
 .dash-table th {
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   color: var(--ink-3);
   white-space: nowrap;
 }
 .dash-table td small {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--espace-2);
   font-size: var(--t-small);
   color: var(--ink-3);
 }
 .dash-table td s-badge + small {
-  margin-top: 4px;
+  margin-top: var(--espace-4);
 }
 .dash-table td:first-child a {
   font-size: var(--t-name);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   color: var(--ink);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -256,7 +256,7 @@ s-badge[tone="info"] {
     align-items: stretch;
   }
   .dash-head h1 {
-    font-size: 24px;
+    font-size: var(--texte-24);
   }
   .dash-actions {
     width: 100%;
@@ -270,24 +270,24 @@ s-badge[tone="info"] {
     justify-content: center;
   }
   .dash-stats {
-    gap: 8px;
+    gap: var(--espace-8);
   }
   .dash-stat {
-    padding: 12px 14px;
+    padding: var(--espace-12) var(--espace-14);
   }
   .dash-stat strong {
-    font-size: 24px;
+    font-size: var(--texte-24);
   }
   .dash-section > h2,
   .dash-section-head,
   .dash-empty,
   .dash-note {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--espace-16);
+    padding-right: var(--espace-16);
   }
   .dash-todo-list li {
     grid-template-columns: auto minmax(0, 1fr);
-    padding: 10px 16px;
+    padding: var(--espace-10) var(--espace-16);
   }
   .dash-todo-list a {
     grid-column: 1 / -1;
@@ -305,9 +305,9 @@ s-badge[tone="info"] {
   .dash-table tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px 12px;
-    padding: 12px 16px;
-    border-top: 1px solid var(--line);
+    gap: var(--espace-8) var(--espace-12);
+    padding: var(--espace-12) var(--espace-16);
+    border-top: var(--trait-1) solid var(--line);
   }
   .dash-table td,
   .dash-table td:first-child,
@@ -338,31 +338,31 @@ s-badge[tone="info"] {
 
 /* Accueil personnel : le prénom en grand */
 .dash-head h1 {
-  font-size: 48px;
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: var(--texte-48);
+  font-weight: var(--graisse-400);
+  line-height: var(--interligne-1-1);
+  letter-spacing: var(--approche-moins-0-03em);
 }
 .dash-name {
   display: inline-block;
-  margin-left: 0.25em;
-  font-weight: 500;
+  margin-left: var(--espace-0-25em);
+  font-weight: var(--graisse-500);
   color: var(--ink);
 }
 
 /* Statut et remise (constat 12) : une ligne, le détail s'ouvre dessous. */
 .dash-status {
-  margin: 0 0 20px;
-  border: 1px solid var(--line);
+  margin: 0 0 var(--espace-20);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
 }
 .dash-status > summary {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--espace-10);
   min-height: var(--touch);
-  padding: 8px 16px;
+  padding: var(--espace-8) var(--espace-16);
   cursor: pointer;
   list-style: none;
 }
@@ -372,15 +372,15 @@ s-badge[tone="info"] {
 .dash-status > summary::after {
   content: "";
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: var(--taille-8);
+  height: var(--taille-8);
   margin-left: auto;
-  border-right: 1.5px solid var(--ink-3);
-  border-bottom: 1.5px solid var(--ink-3);
-  transform: rotate(45deg);
+  border-right: var(--trait-1-5) solid var(--ink-3);
+  border-bottom: var(--trait-1-5) solid var(--ink-3);
+  transform: rotate(var(--angle-45deg));
 }
 .dash-status[open] > summary::after {
-  transform: rotate(-135deg);
+  transform: rotate(var(--angle-moins-135deg));
 }
 .dash-status-line {
   min-width: 0;
@@ -388,17 +388,17 @@ s-badge[tone="info"] {
   overflow-wrap: anywhere;
 }
 .dash-status-line strong {
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   color: var(--ink);
 }
 .dash-status-bonus {
   color: var(--mikado);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .dash-status-panel {
   display: grid;
-  gap: 8px;
-  padding: 4px 16px 16px;
+  gap: var(--espace-8);
+  padding: var(--espace-4) var(--espace-16) var(--espace-16);
 }
 .dash-status-note,
 .dash-status-welcome {
@@ -408,13 +408,13 @@ s-badge[tone="info"] {
 }
 .dash-status-welcome {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .dash-status-soon {
   color: var(--warn);
 }
 .dash-tier-bar {
-  height: 6px;
+  height: var(--taille-6);
   background: var(--ground);
   border-radius: var(--radius-pill);
   overflow: hidden;
@@ -428,7 +428,7 @@ s-badge[tone="info"] {
 
 @media (max-width: 700px) {
   .dash-head h1 {
-    font-size: 34px;
+    font-size: var(--texte-34);
   }
 }
 
@@ -442,8 +442,8 @@ s-badge[tone="info"] {
     display: inline-flex;
     align-items: center;
     min-height: var(--touch);
-    margin: -14px 0;
-    padding-left: 12px;
+    margin: var(--espace-moins-14) 0;
+    padding-left: var(--espace-12);
   }
 }
 
@@ -453,14 +453,14 @@ s-badge[tone="info"] {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: var(--espace-0-35rem);
 }
 .supplier-received {
-  margin-top: 0.75rem;
+  margin-top: var(--espace-0-75rem);
 }
 .supplier-received summary {
   cursor: pointer;
 }
 .supplier-received .supplier-orders {
-  margin-top: 0.5rem;
+  margin-top: var(--espace-0-5rem);
 }

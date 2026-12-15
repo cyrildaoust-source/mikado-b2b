@@ -1,7 +1,7 @@
 import { csvCell } from "./site-sheet";
 import { isOneOf } from "./one-of";
 import { fieldOf } from "./fields";
-import { HAY, haySwatch } from "./hay-samples";
+import { HAY } from "./hay-samples";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
  * marque par marque. La liste se remplit depuis le catalogue : pour un tapis

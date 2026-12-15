@@ -29,7 +29,7 @@ import { presentationBlocks } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
-import { APP_NAME } from "../domain/brand";
+import { APP_NAME, WORDMARK } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { LIBELLES } from "../i18n/libelles";
@@ -538,12 +538,12 @@ function ProNav({
       {collapsed ? (
         <button
           type="button"
-          className="pro-brand nav-expand"
+          className="pro-brand"
           aria-label={`${APP_NAME}, ${t("ouvrir le menu")}`}
           title={t("Ouvrir le menu")}
           onClick={() => collapse(false)}
         >
-          <span className="mk-wordmark">{APP_NAME}</span>
+          <span className="mk-wordmark">{WORDMARK}</span>
         </button>
       ) : (
         <NavLink
@@ -552,7 +552,7 @@ function ProNav({
           className="pro-brand"
           aria-label={`${APP_NAME} : ${t("accueil")}`}
         >
-          <span className="mk-wordmark">{APP_NAME}</span>
+          <span className="mk-wordmark">{WORDMARK}</span>
         </NavLink>
       )}
       {!collapsed && (

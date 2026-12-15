@@ -1,7 +1,5 @@
-import { redirect } from "react-router";
 import { requestLang } from "../i18n/lang.server";
 import { ZodError } from "zod";
-import { isDemo } from "./context.server";
 import { assertSameOrigin, clientIp } from "./auth.server";
 import { createReferralRequest, ReferralRefused } from "./referral.server";
 import { listClasses } from "./classes.server";

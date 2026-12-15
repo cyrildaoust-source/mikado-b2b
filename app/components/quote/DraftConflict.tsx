@@ -44,7 +44,7 @@ export function DraftConflict({
   const [open, setOpen] = useState(false);
   const diff = draftDiff(entry.state, saved);
   return (
-    <div className="notice draft-conflict" role="alert">
+    <div className="notice" role="alert">
       <p>
         {tx("Saisie non enregistrée du {v1} ignorée : le devis a changé ailleurs.", { v1: time(entry.savedAt) })}
       </p>

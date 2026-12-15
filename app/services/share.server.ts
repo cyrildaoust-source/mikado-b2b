@@ -6,11 +6,10 @@ import { endOfBrusselsDay, quoteSchema, reference, validityFrom, type QuoteState
 import { withOrderAddress } from "../domain/order-address";
 import { formatIban } from "../domain/firm-legal";
 import { transferFor } from "./payment-transfer.server";
-import { readChoices } from "../domain/proposal";
 import type { Seller } from "../domain/seller";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { officeOwnerId } from "./office.server";
-import { isReleased, LIVE_DECISION_STATUS } from "../domain/quote-status";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 /**
  * Lien en ligne d'un devis. Le jeton (32 octets aléatoires) n'est jamais

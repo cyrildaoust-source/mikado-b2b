@@ -96,7 +96,7 @@ test("mobile-natif.css : chargée par l'outil pro, avant les mouvements", () => 
   assert.match(css, /-webkit-tap-highlight-color:\s*transparent/);
   assert.match(
     css,
-    /@media \(pointer: coarse\)\s*\{[^}]*:is\(input[\s\S]*?font-size:\s*16px/,
+    /@media \(pointer: coarse\)\s*\{[^}]*:is\(input[\s\S]*?font-size:\s*(?:16px|var\(--texte-16\))/,
   );
   assert.match(css, /env\(safe-area-inset-left/);
   assert.doesNotMatch(css, /body\s*\{[^}]*user-select:\s*none/);

@@ -2,30 +2,30 @@
 
 /* ——— Menu Exporter : deux groupes nommés, lignes de même hauteur ——— */
 .mood-export > div {
-  min-width: 280px;
-  max-width: min(360px, calc(100vw - 32px));
+  min-width: var(--taille-280);
+  max-width: min(var(--taille-360), calc(var(--taille-100vw) - var(--taille-32)));
 }
 .mood-export > div button {
   width: 100%;
   min-height: var(--touch);
-  padding: 6px 12px;
+  padding: var(--espace-6) var(--espace-12);
   white-space: normal;
 }
 .mood-export > div button small {
-  line-height: 1.35;
+  line-height: var(--interligne-1-35);
 }
 .mood-export > div button:disabled small {
   color: inherit;
 }
 .mood-menu-label {
-  padding: 10px 12px 4px;
+  padding: var(--espace-10) var(--espace-12) var(--espace-4);
   color: var(--ink-3);
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .mood-menu-label ~ .mood-menu-label {
-  margin-top: 4px;
-  border-top: 1px solid var(--line);
+  margin-top: var(--espace-4);
+  border-top: var(--trait-1) solid var(--line);
 }
 .mood-export > summary[aria-busy] {
   color: var(--ink-2);
@@ -39,30 +39,30 @@
   min-height: var(--compact);
   color: inherit;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--espace-3);
 }
 
 /* ——— Devis sans produit ——— */
 .mood-empty {
-  border: 1px solid var(--line);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
 }
 .mood-empty h2 {
   font-size: var(--t-section);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   color: var(--ink);
 }
 
 /* ——— Colonne de photos ——— */
 .mood-palette-empty {
   margin: 0;
-  padding: 16px 12px;
-  border: 1px dashed var(--line-strong);
+  padding: var(--espace-16) var(--espace-12);
+  border: var(--trait-1) dashed var(--line-strong);
   border-radius: var(--radius);
   color: var(--ink-2);
   font-size: var(--t-small);
-  line-height: 1.5;
+  line-height: var(--interligne-1-5);
   text-align: center;
 }
 button.mood-photo {
@@ -83,7 +83,7 @@ button.mood-photo .mood-photo-name {
   font-size: var(--t-small);
 }
 .mood-tag {
-  max-width: calc(100% - 20px);
+  max-width: calc(100% - var(--taille-20));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -98,11 +98,11 @@ button.mood-remove {
   border-color: var(--line-strong);
   background: var(--surface);
   box-shadow: var(--shadow-control);
-  font-size: 18px;
-  line-height: 1;
+  font-size: var(--texte-18);
+  line-height: var(--interligne-1);
 }
 .mood-remove-confirm {
-  padding: 4px;
+  padding: var(--espace-4);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-float);
@@ -119,25 +119,25 @@ button.mood-remove {
 .mood-group,
 .mood-swatches {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--espace-4);
 }
 .mood-sep {
   flex: none;
-  height: 24px;
+  height: var(--taille-24);
 }
 
 /* Pastilles : la cible a la taille d'un bouton, le rond reste discret */
 .mood-swatch > span {
-  width: 22px;
-  height: 22px;
+  width: var(--taille-22);
+  height: var(--taille-22);
   border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 var(--espace-1) var(--line-strong);
 }
 .mood-swatch.active > span {
   box-shadow:
-    inset 0 0 0 1px var(--line-strong),
-    0 0 0 2px var(--surface),
-    0 0 0 4px var(--brass);
+    inset 0 0 0 var(--espace-1) var(--line-strong),
+    0 0 0 var(--espace-2) var(--surface),
+    0 0 0 var(--espace-4) var(--brass);
 }
 .mood-color-field input[type="color"] {
   width: var(--control);
@@ -156,11 +156,11 @@ button.mood-remove {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--espace-12);
+  padding: var(--espace-16);
   color: var(--ink-3);
   font-size: var(--t-body);
-  line-height: 1.5;
+  line-height: var(--interligne-1-5);
   text-align: center;
   pointer-events: none;
 }
@@ -168,16 +168,16 @@ button.mood-remove {
   background: var(--paper);
 }
 .mood-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--line-strong);
+  width: var(--taille-20);
+  height: var(--taille-20);
+  border: var(--trait-2) solid var(--line-strong);
   border-top-color: var(--brass);
   border-radius: var(--radius-pill);
-  animation: mood-spin 0.8s linear infinite;
+  animation: mood-spin var(--duree-0-8s) linear infinite;
 }
 @keyframes mood-spin {
   to {
-    transform: rotate(360deg);
+    transform: rotate(var(--angle-360deg));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -187,43 +187,43 @@ button.mood-remove {
 }
 /* Un élément minuscule (sous-titre, légende) reste attrapable */
 .mood-item {
-  min-width: 24px;
-  min-height: 24px;
+  min-width: var(--taille-24);
+  min-height: var(--taille-24);
 }
 /* Poignée : rond visible, zone de prise plus large */
 .mood-handle {
-  right: -12px;
-  bottom: -12px;
-  width: 24px;
-  height: 24px;
+  right: var(--espace-moins-12);
+  bottom: var(--espace-moins-12);
+  width: var(--taille-24);
+  height: var(--taille-24);
   border: 0;
   background: transparent;
 }
 .mood-handle::after {
   content: "";
   position: absolute;
-  inset: 5px;
-  border: 2px solid var(--surface);
+  inset: var(--espace-5);
+  border: var(--trait-2) solid var(--surface);
   border-radius: var(--radius-pill);
   background: var(--brass);
-  box-shadow: 0 1px 3px rgba(22, 24, 26, 0.3);
+  box-shadow: var(--ombre-10);
 }
 @media (pointer: coarse) {
   .mood-handle {
-    right: -22px;
-    bottom: -22px;
+    right: var(--espace-moins-22);
+    bottom: var(--espace-moins-22);
     width: var(--touch);
     height: var(--touch);
   }
   .mood-handle::after {
-    inset: 11px;
+    inset: var(--espace-11);
   }
 }
 
 /* Tablette en portrait et téléphone */
 @media (max-width: 700px) {
   .mood-photos li {
-    flex-basis: 128px;
+    flex-basis: var(--taille-128);
   }
 }
 
@@ -231,7 +231,7 @@ button.mood-remove {
 .mood-shelf-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding: 3px;
+  padding: var(--espace-3);
   border-radius: var(--radius);
   background: var(--ground);
 }
@@ -249,25 +249,25 @@ button.mood-remove {
 }
 .mood-materials {
   display: grid;
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .mood-materials > .mood-add-photo {
   width: 100%;
 }
 .mood-material-group {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 .mood-material-group h3 {
   margin: 0;
   color: var(--ink-3);
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .mood-material-group ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--espace-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -277,7 +277,7 @@ button.mood-remove {
 }
 button.mood-material {
   display: grid;
-  gap: 4px;
+  gap: var(--espace-4);
   width: 100%;
   min-height: 0;
   padding: 0;
@@ -300,34 +300,34 @@ button.mood-material img,
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--radius-small);
-  box-shadow: inset 0 0 0 1px rgba(22, 24, 26, 0.08);
+  box-shadow: var(--ombre-9);
   background: var(--paper);
 }
 @media (hover: hover) and (pointer: fine) {
   button.mood-material:hover:not(:disabled) img,
   button.mood-material:hover:not(:disabled) .mood-material-color {
-    outline: 2px solid var(--brass);
-    outline-offset: 1px;
+    outline: var(--trait-2) solid var(--brass);
+    outline-offset: var(--espace-1);
   }
 }
 @media (max-width: 1000px) {
   .mood-material-group ul {
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--taille-84), 1fr));
   }
 }
 
 /* ——— Bibliothèque de matières (page Matières et onglet du mood board) ——— */
 .mood-library {
   display: grid;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .mood-library-search input {
   width: 100%;
 }
 .library-page .list-card {
   display: grid;
-  gap: 12px;
-  padding: 20px;
+  gap: var(--espace-12);
+  padding: var(--espace-20);
 }
 .library-page h2,
 .library-page h3 {
@@ -337,16 +337,16 @@ button.mood-material img,
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .library-field {
   display: grid;
-  gap: 4px;
-  min-width: 200px;
+  gap: var(--espace-4);
+  min-width: var(--taille-200);
 }
 .library-field span {
-  font-size: var(--t-small, 13px);
-  color: var(--muted, #5f5d58);
+  font-size: var(--t-small, var(--texte-13));
+  color: var(--couleur-5f5d58);
 }
 .library-pick {
   position: relative;
@@ -357,74 +357,74 @@ button.mood-material img,
 }
 .library-thumb {
   display: block;
-  width: 48px;
-  height: 48px;
+  width: var(--taille-48);
+  height: var(--taille-48);
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--rayon-4);
 }
 .library-error {
   display: block;
-  margin-top: 4px;
-  color: var(--danger, #b42318);
+  margin-top: var(--espace-4);
+  color: var(--danger, var(--couleur-b42318));
 }
 .library-list-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .library-list-head input {
-  width: min(320px, 100%);
+  width: min(var(--taille-320), 100%);
 }
 .library-maker {
   display: grid;
-  gap: 8px;
+  gap: var(--espace-8);
 }
 .library-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--taille-140), 1fr));
+  gap: var(--espace-12);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .library-grid li {
   display: grid;
-  gap: 4px;
+  gap: var(--espace-4);
   align-content: start;
-  font-size: var(--t-small, 13px);
+  font-size: var(--t-small, var(--texte-13));
 }
 .library-grid img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 4px;
-  background: var(--ground, #f4f1ea);
-  box-shadow: inset 0 0 0 1px rgba(22, 24, 26, 0.08);
+  border-radius: var(--rayon-4);
+  background: var(--ground, var(--couleur-f4f1ea));
+  box-shadow: var(--ombre-9);
 }
 .library-grid form {
   display: grid;
-  gap: 4px;
+  gap: var(--espace-4);
 }
 .library-grid form input {
-  min-height: 32px;
+  min-height: var(--taille-32);
   width: 100%;
 }
 .library-grid li > div,
 .library-grid form > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  margin-left: -8px;
+  gap: var(--espace-2);
+  margin-left: var(--espace-moins-8);
 }
 .mood-material .mood-material-colour {
-  margin-top: -2px;
-  color: var(--muted, #5f5d58);
+  margin-top: var(--espace-moins-2);
+  color: var(--couleur-5f5d58);
 }
 .library-field-wide {
-  flex: 1 1 360px;
+  flex: 1 1 var(--taille-360);
 }
 .library-field-wide input {
   width: 100%;
@@ -436,17 +436,17 @@ button.mood-material img,
 
 /* ——— Messages : Réessayer et Fermer côte à côte ——— */
 .mood-message > span:first-child {
-  flex: 1 1 200px;
+  flex: 1 1 var(--taille-200);
   min-width: 0;
 }
 .mood-message-actions {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--espace-4);
 }
 
 /* ——— Étiquettes des photos : lisibles ——— */
 .mood-tag {
-  font-size: 11px;
+  font-size: var(--texte-11);
 }
 
 /* ——— Confirmation de suppression d'une photo ajoutée ——— */
@@ -459,7 +459,7 @@ button.mood-material img,
   display: none;
 }
 button.mood-material:focus-visible {
-  outline-offset: 3px;
+  outline-offset: var(--espace-3);
 }
 
 /* ================================================================== */
@@ -467,7 +467,7 @@ button.mood-material:focus-visible {
 /* ================================================================== */
 .library-page .list-card.drop-over {
   border-color: var(--brass);
-  box-shadow: 0 0 0 1px var(--brass);
+  box-shadow: 0 0 0 var(--espace-1) var(--brass);
 }
 .library-page .mood-message {
   flex-wrap: nowrap;
@@ -475,19 +475,19 @@ button.mood-material:focus-visible {
 /* Sélecteurs de fichiers : le champ reste atteignable au clavier */
 .library-pick input[type="file"] {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--taille-1);
+  height: var(--taille-1);
   min-height: 0;
   padding: 0;
   border: 0;
   opacity: 0;
 }
 .library-pick:focus-within {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--brass);
+  outline-offset: var(--espace-2);
 }
 .library-pick:has(input:disabled) {
-  opacity: 0.5;
+  opacity: var(--opacite-0-5);
   cursor: default;
 }
 .library-field input {
@@ -505,8 +505,8 @@ button.mood-material:focus-visible {
 }
 .library-table th,
 .library-table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line);
+  padding: var(--espace-6) var(--espace-8);
+  border-bottom: var(--trait-1) solid var(--line);
   text-align: left;
   vertical-align: middle;
 }
@@ -515,14 +515,14 @@ button.mood-material:focus-visible {
   background: var(--paper);
   color: var(--ink-3);
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .library-table tbody tr:last-child td {
   border-bottom: 0;
 }
 .library-table th:first-child,
 .library-table td:first-child {
-  width: 64px;
+  width: var(--taille-64);
 }
 .library-table th:last-child,
 .library-table td:last-child {
@@ -532,7 +532,7 @@ button.mood-material:focus-visible {
 }
 .library-thumb {
   border-radius: var(--radius-small);
-  box-shadow: inset 0 0 0 1px rgba(22, 24, 26, 0.08);
+  box-shadow: var(--ombre-9);
 }
 .library-error {
   color: var(--error);
@@ -548,14 +548,14 @@ button.mood-material:focus-visible {
   }
   .library-table tr {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-columns: var(--taille-48) minmax(0, 1fr) auto;
     grid-template-areas:
       "photo collection collection"
       "photo coloris retirer";
-    gap: 6px 8px;
+    gap: var(--espace-6) var(--espace-8);
     align-items: center;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
+    padding: var(--espace-10) 0;
+    border-bottom: var(--trait-1) solid var(--line);
   }
   .library-table tbody tr:last-child {
     border-bottom: 0;
@@ -592,13 +592,13 @@ button.mood-material:focus-visible {
 
 /* Bibliothèque : recherche à droite du titre, cartes régulières */
 .library-page .library-list-head input[type="search"] {
-  flex: 0 1 320px;
+  flex: 0 1 var(--taille-320);
   width: auto;
   min-width: 0;
 }
 .library-maker + .library-maker {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  padding-top: var(--espace-14);
+  border-top: var(--trait-1) solid var(--line);
 }
 .library-grid li > strong,
 .library-grid li > span {
@@ -615,7 +615,7 @@ button.mood-material:focus-visible {
 }
 @media (max-width: 700px) {
   .library-page .list-card {
-    padding: 16px;
+    padding: var(--espace-16);
   }
   .library-page .library-list-head input[type="search"] {
     flex-basis: 100%;

@@ -13,6 +13,7 @@ import {
   type MaterialItem,
   type PhotoItem,
 } from "../../domain/moodboard";
+import { jeton } from "../../design/jetons";
 
 /*
  * Rendu d'une planche, le même à l'écran, dans le PDF et dans l'image HD.
@@ -110,7 +111,7 @@ function ItemContent({
               objectFit: "cover",
               userSelect: "none",
               pointerEvents: "none",
-              boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)",
+              boxShadow: `inset 0 0 0 ${jeton("--trait-1")} ${jeton("--couleur-16181a-a8")}`,
             }}
           />
         )}
@@ -123,12 +124,12 @@ function ItemContent({
               width: "max(100%, 14cqw)",
               paddingTop: "0.4cqw",
               fontSize: `${TEXT_STYLES.small.size}cqw`,
-              lineHeight: 1.3,
-              color: dark ? "#d6d3cc" : "#5f5d58",
+              lineHeight: jeton("--interligne-1-3"),
+              color: dark ? jeton("--couleur-d6d3cc") : jeton("--couleur-5f5d58"),
             }}
           >
             {item.name && (
-              <div style={{ color: dark ? "#ffffff" : "#16181a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ color: dark ? jeton("--couleur-ffffff") : jeton("--couleur-16181a"), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {item.name}
               </div>
             )}
@@ -166,7 +167,7 @@ function ItemContent({
             width: "100%",
             height: "100%",
             background: item.color,
-            boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)",
+            boxShadow: `inset 0 0 0 ${jeton("--trait-1")} ${jeton("--couleur-16181a-a8")}`,
           }}
         />
         {item.label && (
@@ -178,8 +179,8 @@ function ItemContent({
               right: 0,
               paddingTop: "0.4cqw",
               fontSize: `${TEXT_STYLES.small.size}cqw`,
-              lineHeight: 1.25,
-              color: "#5f5d58",
+              lineHeight: jeton("--interligne-1-25"),
+              color: jeton("--couleur-5f5d58"),
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -198,8 +199,8 @@ function ItemContent({
         height: "100%",
         fontSize: `${t.size}cqw`,
         fontWeight: t.weight,
-        lineHeight: 1.25,
-        letterSpacing: item.style === "title" ? "-0.01em" : undefined,
+        lineHeight: jeton("--interligne-1-25"),
+        letterSpacing: item.style === "title" ? jeton("--approche-moins-0-01em") : undefined,
         color: item.color,
         textAlign: item.align,
         whiteSpace: "pre-wrap",
@@ -236,7 +237,7 @@ function CroppedImage({ item, src, alt }: { item: PhotoItem | MaterialItem; src:
         }}
       />
       {item.kind === "material" && (
-        <div style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 0 1px rgba(22,24,26,0.08)" }} />
+        <div style={{ position: "absolute", inset: 0, boxShadow: `inset 0 0 0 ${jeton("--trait-1")} ${jeton("--couleur-16181a-a8")}` }} />
       )}
     </div>
   );

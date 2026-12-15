@@ -30,7 +30,6 @@ import {
   sampleNumber,
   STATUS_LABELS,
   OPEN_SAMPLE_STATUSES,
-  type SampleStatus,
 } from "../domain/samples";
 import {
   cancelOwnSampleRequest,

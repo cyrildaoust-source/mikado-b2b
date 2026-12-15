@@ -3,7 +3,6 @@ import { normalizePostalCode, postalCodeValid } from "./postal-address";
 import { PHONE_MESSAGE, ZIP_MESSAGE, phoneValid } from "./form-messages";
 import { KeyedError } from "../lib/keyed-error";
 import { fieldOf } from "./fields";
-import { UserRefusal } from "./refusal";
 
 /**
  * Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis

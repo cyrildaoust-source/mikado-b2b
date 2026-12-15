@@ -28,13 +28,12 @@ import {
 } from "../domain/order-address";
 import { applyChoices, choicesSchema, initialChoices, readChoices } from "../domain/proposal";
 import { quoteSchema } from "../domain/quote";
-import type { Choices } from "../domain/proposal";
 import type { QuoteState } from "../domain/quote";
 import { proBilling } from "../domain/pro";
 import { acceptedLines } from "../domain/acceptance-pdf";
 import { architectStatus } from "./classes.server";
 import { resolveShare, shareExpiry } from "./share.server";
-import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { appUrl, mikadoAlertEmail } from "./mail.server";
 import "./client-notice.server";
 import {
   deliver,
@@ -52,7 +51,7 @@ import {
 import { invoiceBalance, netAfterCredits } from "../domain/invoice-balance";
 import { withFullName } from "../domain/person";
 import { getTermsPdf } from "./firm.server";
-import { isReleased, LIVE_DECISION_STATUS } from "../domain/quote-status";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 /**
  * Adresse donnée à la commande (13/12/2026) : reportée dans le devis de

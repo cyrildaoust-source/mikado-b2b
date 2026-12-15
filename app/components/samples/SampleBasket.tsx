@@ -67,7 +67,7 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
   if (basket.items === null) return <p className="muted" aria-busy="true">{t("Chargement…")}</p>;
   if (!items.length)
     return (
-      <p className="muted sample-basket-empty">
+      <p className="muted">
         {t("Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».")}
       </p>
     );

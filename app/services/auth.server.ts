@@ -11,7 +11,6 @@ import db from "../db.server";
 import { recordAccount } from "./activity.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { KeyedError } from "../lib/keyed-error";
-import { UserRefusal } from "../domain/refusal";
 
 /**
  * Coût scrypt : « scrypt » = réglage par défaut de Node (N = 2^14), gardé pour

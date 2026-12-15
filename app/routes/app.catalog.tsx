@@ -15,7 +15,6 @@ import {
 } from "../services/catalog.server";
 import { lineFor } from "../services/catalog-quote.server";
 import { publicError } from "../services/errors.server";
-import { publicMessage } from "../services/errors.server";
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request),
     u = new URL(request.url),

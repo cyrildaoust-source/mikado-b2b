@@ -56,6 +56,7 @@ import { stockForProduct } from "../services/sample-stock.server";
 import { stockFor } from "../domain/sample-stock";
 import { useT } from "../i18n/react";
 import type { SampleItemInput } from "../domain/samples";
+import { jeton } from "../design/jetons";
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -250,7 +251,7 @@ export default function Product() {
   const canAdd = !readOnly && (panels.length > 0 || quotes.length > 0 || canQuote);
 
   return (
-    <main className="workspace product-page">
+    <main className="workspace">
       <Breadcrumb
         items={[
           // Une pièce détachée ramène à son rayon (Cyril, 10/12/2026).
@@ -290,11 +291,11 @@ export default function Product() {
                   ref={marquerChargee}
                   src={sized(photo.url, 1200)}
                   srcSet={widths(photo.url, [700, 1200])}
-                  sizes="(max-width: 820px) 100vw, 700px"
+                  sizes={`(max-width: ${jeton("--rupture-820")}) ${jeton("--taille-100vw")}, ${jeton("--taille-700")}`}
                   alt={photo.alt}
                 />
                 <span className="product-photo-zoom" aria-hidden="true">
-                  <svg viewBox="0 0 16 16" width="14" height="14">
+                  <svg className="icone-14" viewBox="0 0 16 16">
                     <path
                       d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"
                       fill="none"
