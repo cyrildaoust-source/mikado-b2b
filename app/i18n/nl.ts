@@ -2441,6 +2441,8 @@ export const nl: Record<string, string> = {
   "Pas de designer à choisir pour cette marque": "Geen designer te kiezen voor dit merk",
   "Choisissez d'abord une marque": "Kies eerst een merk",
   "Pas de catégorie à choisir": "Geen categorie te kiezen",
+  "À la fin du devis": "Aan het einde van de offerte",
+  "Stock d’Uccle, quantité confirmée au devis.": "Voorraad in Ukkel, aantal bevestigd in de offerte.",
   "Pas d'autre emplacement dans ce devis": "Geen andere plaats in deze offerte",
   "Emplacement":
     "Plaats",

@@ -3,6 +3,7 @@
 //
 //   node scripts/mesure-cls.mjs [--base http://localhost:3001] [--largeurs 320,375,414,820,1100,1180,1440]
 //                               [--sortie /tmp/cls] [--pages /app,/app/quotes/:devis]
+//                               [--langue nl-BE]
 //
 // Le serveur tourne en démo architecte (voir scripts/controle-visuel-complet.sh).
 // --pages prend les chemins tels qu'ils sont écrits dans PAGES, gabarits compris
@@ -55,6 +56,8 @@ const args = Object.fromEntries(
   }, []),
 );
 const base = args.base ?? "http://localhost:3001";
+// --langue nl-BE ou en-GB : langue du navigateur (français par défaut).
+const locale = args.langue ?? "fr-BE";
 const out = args.sortie ?? "/tmp/cls";
 mkdirSync(out, { recursive: true });
 // 320 : petit téléphone ; 1100 et 1180 : tablette en paysage, catalogue à
@@ -93,7 +96,8 @@ const PAGES = [
 // est un volet dépliant, qui s'ouvre dans la page.
 const MENU =
   "details.action-menu, details.brand-picker, details.organiser-menu";
-const COMMANDES = "select, details > summary, [role=combobox]";
+const COMMANDES =
+  "select, details > summary, [role=combobox], .catalogue-instock-toggle input";
 
 // Observateur posé avant tout script de la page.
 const INIT = () => {
@@ -138,11 +142,11 @@ const top = (s) => {
     .slice(0, 3)
     .map(([k, v]) => `${k} (${v.toFixed(3)})`);
 };
-const moved = (s) =>
+const moved = (s, withInput = false) =>
   Math.max(
     0,
     ...s
-      .filter((x) => !x.input)
+      .filter((x) => withInput || !x.input)
       .flatMap((x) => x.sources.map((src) => Math.abs(src.dy))),
   );
 const settle = async (page, ms = 900) => {
@@ -411,6 +415,24 @@ async function measureSelect(page, h) {
   return { scroll: (await scrollY(page)) - y0 };
 }
 
+async function measureCheckbox(page, h) {
+  // Case seule (« En stock ») : cochée puis décochée, la page reste en place.
+  await placeAt(h, 0.5);
+  await page.waitForTimeout(250);
+  await take(page);
+  const y0 = await scrollY(page);
+  await h.check({ timeout: 2000 });
+  await settle(page, 600);
+  const scroll = (await scrollY(page)) - y0;
+  await page
+    .locator(".catalogue-instock-toggle input")
+    .first()
+    .uncheck({ timeout: 2000 })
+    .catch(() => null);
+  await settle(page, 600);
+  return { scroll };
+}
+
 async function measureOther(page, h) {
   // Volet dépliant ou champ à suggestions : ouvert puis refermé.
   await placeAt(h, 0.5);
@@ -450,6 +472,7 @@ const visible = (h) =>
 
 for (const w of WIDTHS) {
   const ctx = await browser.newContext({
+    locale,
     viewport: { width: w, height: w < 700 ? 780 : w < 1100 ? 1000 : 900 },
     deviceScaleFactor: 1,
     hasTouch: w < 1024,
@@ -553,10 +576,13 @@ for (const w of WIDTHS) {
   // longueur, rien d'autre ne doit bouger.
   await open("/app/catalogue");
   await take(page);
-  for (const label of ["Luminaires", "Pièces détachées", "Mobilier", "Tout"]) {
-    const tab = page
-      .locator(".catalogue-shelves a", { hasText: label })
-      .first();
+  for (const to of [
+    "/app/catalogue?univers=luminaires",
+    "/app/catalogue?rayon=pieces",
+    "/app/catalogue?univers=mobilier",
+    "/app/catalogue",
+  ]) {
+    const tab = page.locator(`.catalogue-shelves a[href="${to}"]`).first();
     if (!(await tab.count())) continue;
     const from = new URL(page.url());
     const href = await tab.getAttribute("href");
@@ -627,7 +653,9 @@ for (const w of WIDTHS) {
           .replace(/\s+/g, " ")
           .slice(0, 40),
       );
-      const tag = await h.evaluate((e) => e.tagName.toLowerCase());
+      const tag = await h.evaluate((e) =>
+        e.matches("input[type=checkbox]") ? "case" : e.tagName.toLowerCase(),
+      );
       const menu = await h.evaluate(
         (e, sel) => !!e.parentElement?.matches(sel),
         MENU,
@@ -640,6 +668,8 @@ for (const w of WIDTHS) {
         r =
           tag === "select"
             ? await measureSelect(page, h)
+            : tag === "case"
+              ? await measureCheckbox(page, h)
             : menu
               ? await measureMenu(page, h)
               : await measureOther(page, h);
@@ -653,6 +683,7 @@ for (const w of WIDTHS) {
         kind: "commande",
         what: `${raw} · ${tag} « ${label} »`,
         cls: sum(s, true),
+        moved: volet ? 0 : moved(s, true),
         volet,
         ...r,
         top: top(s),

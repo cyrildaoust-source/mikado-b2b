@@ -371,18 +371,89 @@ html.menus-places
 /* Téléphone : recherche et « En stock » sur la première ligne, quel que soit
    le rayon, et rien d'autre. Avant, à 320 px, « En stock » passait sur la
    ligne suivante, et « Pièces détachées », qui n'a pas cette case, avait une
-   ligne de filtres de moins : changer de rayon décalait tout de 52 px. La
-   base de 58 % laisse la place de la case mais pas celle d'une liste (50 %),
-   qui reste sur la ligne suivante. */
+   ligne de filtres de moins : changer de rayon décalait tout de 52 px. Le saut
+   de ligne qui suit (plus bas) garde les listes sur la ligne suivante. */
 @media (max-width: 700px) {
   .catalogue form.catalogue-filters > input[type="search"] {
-    flex: 1 1 58%;
+    flex: 1 1 0;
     min-width: 0;
-  }
-  .catalogue form.catalogue-filters:not(:has(> .catalogue-instock-toggle)) > input[type="search"] {
-    flex-basis: 100%;
   }
   .catalogue form.catalogue-filters > .catalogue-instock-toggle {
     flex: none;
+  }
+}
+
+/* Fiche produit : « Ajouter dans <pièce> » sur une ligne, abrégé au besoin
+   (le nom entier au survol). Une pièce au nom long faisait passer le bouton
+   sur deux ou trois lignes en changeant d'emplacement, et la description
+   descendait de 13 px. */
+.product-info .product-add-row button.product-add-go {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+/* Menu des prix : le libellé s'abrège (« … ») au lieu d'être coupé net quand
+   la place manque (néerlandais sur petit téléphone). */
+.price-view-menu > summary {
+  min-width: 0;
+}
+.price-view-menu > summary > .price-view-current {
+  min-width: 0;
+  overflow: hidden;
+  grid-template-columns: minmax(0, max-content);
+}
+.price-view-menu > summary > .price-view-current > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Liste grisée : pas de fond au survol non plus. */
+.brand-picker.is-disabled > summary:hover {
+  background: var(--surface);
+}
+
+/* « Tout effacer » du catalogue du devis : une cible de 29 px au doigt, sans
+   changer sa place à l'œil. */
+.catalogue-pane .catalogue-filters > .pane-reset {
+  padding: 6px 0;
+  margin-top: -6px;
+}
+
+/* Téléphone : la première ligne des filtres (recherche, « En stock ») est
+   fermée par un saut de ligne, quelle que soit la largeur du libellé de la
+   case (« Op voorraad » en néerlandais) ou son absence (pièces détachées) :
+   les listes commencent toujours sur la deuxième ligne. */
+@media (max-width: 700px) {
+  .catalogue form.catalogue-filters::after {
+    content: "";
+    order: 2;
+    flex-basis: 100%;
+    height: 0;
+    margin-top: -8px;
+  }
+}
+
+/* Ligne « En stock » : place gardée, version courte sur téléphone. */
+.catalogue > .catalogue-stock-note.is-empty {
+  visibility: hidden;
+}
+.catalogue > .catalogue-stock-note > .stock-note-short {
+  display: none;
+}
+@media (max-width: 700px) {
+  .catalogue > .catalogue-stock-note {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .catalogue > .catalogue-stock-note > .stock-note-long {
+    display: none;
+  }
+  .catalogue > .catalogue-stock-note > .stock-note-short {
+    display: inline;
   }
 }

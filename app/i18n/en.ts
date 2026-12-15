@@ -2441,6 +2441,8 @@ export const en: Record<string, string> = {
   "Pas de designer à choisir pour cette marque": "No designer to choose for this brand",
   "Choisissez d'abord une marque": "Choose a brand first",
   "Pas de catégorie à choisir": "No category to choose",
+  "À la fin du devis": "At the end of the quote",
+  "Stock d’Uccle, quantité confirmée au devis.": "Uccle stock, quantity confirmed on the quote.",
   "Pas d'autre emplacement dans ce devis": "No other placement in this quote",
   "Emplacement":
     "Position",

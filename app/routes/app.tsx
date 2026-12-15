@@ -796,7 +796,11 @@ function useMenus(enabled: boolean) {
       );
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      menus().forEach((d) => {
+      const open = menus();
+      // Échap ferme la liste ouverte, rien d'autre : le volet du catalogue
+      // qui la contient (téléphone, tablette) reste ouvert.
+      if (open.length) e.stopPropagation();
+      open.forEach((d) => {
         d.open = false;
         d.querySelector("summary")?.focus({ preventScroll: true });
       });

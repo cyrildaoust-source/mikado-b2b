@@ -486,8 +486,9 @@ export default function Catalogue() {
   // Rangées complètes : tant qu'il reste des produits, la dernière rangée
   // incomplète attend la page suivante.
   const grid = useRef<HTMLUListElement>(null);
-  // Rayon affiché : la grille est recréée quand il change (voir sa clé).
-  const shelf = pieces ? "pieces" : univers || "tout";
+  // Rayon et filtres affichés : la grille est recréée quand ils changent
+  // (voir sa clé), pas quand la page suivante s'ajoute.
+  const shelf = query();
   const [cols, setCols] = useState(1);
   useEffect(() => {
     const el = grid.current;
@@ -661,9 +662,16 @@ export default function Catalogue() {
           <Link to={otherShelf}>{pieces ? tt("Voir dans le catalogue") : tt("Voir les pièces détachées")}</Link>
         </p>
       )}
-      {stocked && !error && (
-        <p className="catalogue-stock-note">
-          {tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}
+      {/* La ligne « En stock » a sa place gardée (invisible sans la case
+          cochée) : cocher « En stock » ne pousse plus les produits. Sur
+          téléphone, une version courte tient sur une ligne (15/12/2026). */}
+      {!pieces && !error && (
+        <p
+          className={stocked ? "catalogue-stock-note" : "catalogue-stock-note is-empty"}
+          aria-hidden={stocked ? undefined : true}
+        >
+          <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
+          <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
         </p>
       )}
       {error && (
@@ -673,9 +681,10 @@ export default function Catalogue() {
       )}
       {items.length ? (
         <ul
-          // Un autre rayon : une autre grille. Sans cette clé, une carte déjà
-          // présente plus bas (une suspension dans « Tout ») remontait à sa
-          // nouvelle place et le navigateur comptait un saut (15/12/2026).
+          // Un autre rayon ou d'autres filtres : une autre grille. Sans cette
+          // clé, une carte déjà présente plus bas (une suspension dans « Tout »)
+          // remontait à sa nouvelle place et les cartes se redistribuaient en
+          // glissant ; le navigateur comptait un saut (15/12/2026).
           key={shelf}
           className={`catalogue-grid${openQuote ? " can-drag" : ""}`}
           aria-busy={busy}

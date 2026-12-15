@@ -586,7 +586,11 @@ export default function Product() {
                       setPlacement(pl);
                     }}
                   >
-                    {targets
+                    {/* Devis sans autre emplacement : le champ grisé dit où
+                        ira le produit, pas le nom du devis déjà choisi au-dessus. */}
+                    {(placementsPerQuote.get(chosen.quote) ?? 0) < 2 ? (
+                      <option value={key(chosen)}>{tt("À la fin du devis")}</option>
+                    ) : targets
                       .map((g) => ({
                         ...g,
                         items: g.items.filter((t) => t.quote === chosen.quote),
@@ -607,7 +611,8 @@ export default function Product() {
                             </option>
                           ))}
                         </optgroup>
-                      ))}
+                      ))
+                    }
                   </select>
                 </label>
               )}
@@ -654,7 +659,7 @@ export default function Product() {
                     +
                   </button>
                 </div>
-                <button className="primary" disabled={busy || !variant}>
+                <button className="primary product-add-go" title={chosen.button} disabled={busy || !variant}>
                   {chosen.button}
                 </button>
               </div>
