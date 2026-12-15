@@ -1122,8 +1122,6 @@ export const en = {
     "Other constraints",
   "Cage d'escalier étroite, porte de 80 cm…":
     "Narrow stairwell, 80 cm door…",
-  "À préciser : {v1}.":
-    "To specify: {v1}.",
   "Mikado Pro vérifie avant de fixer la date.":
     "Mikado Pro checks this before setting the date.",
   "Modèle":

@@ -308,7 +308,24 @@ export function SheetEditor({
       next = { ...orig, w: round1(w), h: round1((w * orig.h) / orig.w) };
     } else if (orig.t === "text") next = { ...orig, w: round1(Math.min(PAGE_W, Math.max(60, orig.w + dx))) };
     else return;
-    onPreview(page.id, { ...g.before, items: g.before.items.map((i) => (i.id === orig.id ? next : i)) });
+    // Un rendu par image affichée : le stylet envoie jusqu'à 240 événements par seconde.
+    preview.current = { ...g.before, items: g.before.items.map((i) => (i.id === orig.id ? next : i)) };
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      const p = preview.current;
+      preview.current = null;
+      if (p) onPreview(page.id, p);
+    });
+  };
+  const preview = useRef<PageContent | null>(null);
+  const frame = useRef(0);
+  const takePreview = () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    const p = preview.current;
+    preview.current = null;
+    return p;
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -333,7 +350,8 @@ export function SheetEditor({
       return;
     }
     if (g.kind === "move" || g.kind === "resize") {
-      if (contentRef.current !== g.before) onCommit(page.id, contentRef.current, g.before);
+      const final = takePreview() ?? contentRef.current;
+      if (final !== g.before) onCommit(page.id, final, g.before);
       return;
     }
     if (g.kind !== "tap" || g.moved || e.type === "pointercancel") return;
@@ -346,6 +364,7 @@ export function SheetEditor({
     const g = gesture.current;
     if (!g || g.kind === "pan" || g.pointer !== e.pointerId) return;
     if (g.kind === "move" || g.kind === "resize") {
+      takePreview();
       onPreview(page.id, g.before);
       gesture.current = null;
       return;

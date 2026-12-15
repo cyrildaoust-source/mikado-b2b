@@ -16,6 +16,7 @@ import {
 } from "../../domain/quote";
 import { isOneOf } from "../../domain/one-of";
 import { useT } from "../../i18n/react";
+import { Disclosure } from "../Disclosure";
 const longDay = (iso: string) => {
   const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     weekday: "long",
@@ -234,13 +235,11 @@ function AccessFields({
   return (
     // Replié par défaut : ces détails se précisent plus tard, ils ne doivent
     // pas allonger le devis sur téléphone (Cyril, 06/12/2026).
-    <details className="full-width delivery-access-band">
-      <summary>
-        <span>{t("Accès au lieu de livraison")}</span>
-        <small className="muted">
-          {missing.length ? t("À préciser : {v1}", { v1: missing.join(" et ") }) : t("Renseigné")}
-        </small>
-      </summary>
+    <Disclosure
+      className="full-width delivery-access-band"
+      title={t("Accès au lieu de livraison")}
+      aside={missing.length ? t("À préciser : {v1}", { v1: missing.join(" et ") }) : t("Renseigné")}
+    >
     <fieldset className="delivery-access">
       <label>
         {t("Étage")}
@@ -308,12 +307,11 @@ function AccessFields({
           onChange={(e) => set({ notes: e.target.value })}
         />
       </label>
+      {/* Ce qui manque est déjà dans l'en-tête : la phrase ne le répète pas. */}
       <p className="muted full-width">
-        {missing.length
-          ? t("À préciser : {v1}.", { v1: missing.join(" et ") })
-          : t("Mikado Pro vérifie avant de fixer la date.")}
+        {t("Mikado Pro vérifie avant de fixer la date.")}
       </p>
     </fieldset>
-    </details>
+    </Disclosure>
   );
 }

@@ -11,6 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { z } from "zod";
 import { BoardView } from "./BoardView";
@@ -63,6 +64,13 @@ import {
 import { useT } from "../../i18n/react";
 import { isKeyOf } from "../../domain/one-of";
 import { LIBELLES } from "../../i18n/libelles";
+import {
+  ELASTIC,
+  afterTransition,
+  currentXY,
+  SNAP_BACK,
+  prefersReducedMotion,
+} from "../gestures";
 
 const uploadSchema = z.object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() });
 type Upload = z.infer<typeof uploadSchema>;
@@ -92,6 +100,10 @@ type Gesture = {
   snapshot: Board[];
   /** Seuil avant de déplacer : 8 px au doigt, 4 à la souris. */
   slop: number;
+  /** Élément à l'écran : le geste écrit sur lui, sans rendu React. */
+  el: HTMLElement | null;
+  /** Dernière place valable (dans la planche), retenue au lâcher. */
+  last: BoardItem | null;
 };
 
 const TAGS: Record<PaletteItem["tag"], string> = {
@@ -815,8 +827,9 @@ export function MoodBoardEditor({
   }, [boards, page, key, overview]);
 
   // ——— Glisser dans la planche (souris, doigt, stylet)
-  const frame = useRef(0);
-  const pendingMove = useRef<BoardItem | null>(null);
+  // Pendant le geste, l'élément suit le pointeur par son `transform` (ou sa
+  // taille) écrit directement : la planche ne se redessine pas. L'état
+  // React ne change qu'au lâcher, une fois.
   const onItemDown = (
     e: ReactPointerEvent,
     it: BoardItem,
@@ -826,26 +839,34 @@ export function MoodBoardEditor({
     if (e.button !== 0) return;
     e.stopPropagation();
     const rect = boardRef.current!.getBoundingClientRect();
-    // SAFETY: currentTarget est l'élément de la planche qui reçoit le pointer.
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const el = e.currentTarget.closest<HTMLElement>(".mood-item");
+    // Rattrapé pendant son retour au bord : il repart d'où il est, sans saut.
+    const shown = el ? currentXY(el) : { x: 0, y: 0 };
+    if (el && mode === "move" && (shown.x || shown.y)) {
+      el.style.transition = "none";
+      el.style.transform = `translate3d(${shown.x}px, ${shown.y}px, 0)`;
+    }
     gesture.current = {
       id: it.id,
       mode,
-      startX: e.clientX,
-      startY: e.clientY,
+      startX: e.clientX - (mode === "move" ? shown.x : 0),
+      startY: e.clientY - (mode === "move" ? shown.y : 0),
       item: it,
       rect,
       moved: false,
       wasSelected: selected === it.id,
       snapshot: boards,
       slop: e.pointerType === "mouse" ? 4 : 8,
+      el,
+      last: null,
     };
     setSelected(it.id);
     if (editing && editing !== it.id) setEditing(null);
   };
   const onItemMove = (e: ReactPointerEvent) => {
     const g = gesture.current;
-    if (!g) return;
+    if (!g?.el) return;
     const dx = (e.clientX - g.startX) / g.rect.width,
       dy = (e.clientY - g.startY) / g.rect.height;
     if (
@@ -854,54 +875,68 @@ export function MoodBoardEditor({
     )
       return;
     g.moved = true;
-    const next =
-      g.mode === "move"
-        ? keepInside({ ...g.item, x: g.item.x + dx, y: g.item.y + dy })
-        : resize(g.item, g.item.w + dx, g.item.h + dy);
-    // Une mise à jour par image affichée, pas par événement du pointeur.
-    pendingMove.current = next;
-    if (frame.current) return;
-    frame.current = requestAnimationFrame(() => {
-      frame.current = 0;
-      const moved = pendingMove.current;
-      pendingMove.current = null;
-      if (!moved) return;
-      setBoards((cur) =>
-        cur.map((b) =>
-          b.key === page
-            ? {
-                ...b,
-                items: b.items.map((i) => (i.id === moved.id ? moved : i)),
-              }
-            : b,
-        ),
-      );
-    });
+    if (g.mode === "move") {
+      const want = { ...g.item, x: g.item.x + dx, y: g.item.y + dy };
+      const kept = keepInside(want);
+      // Au-delà du bord, l'élément résiste au lieu de s'arrêter net.
+      const x = kept.x + (want.x - kept.x) * ELASTIC,
+        y = kept.y + (want.y - kept.y) * ELASTIC;
+      g.last = kept;
+      g.el.style.transition = "none";
+      g.el.style.transform = `translate3d(${(x - g.item.x) * g.rect.width}px, ${(y - g.item.y) * g.rect.height}px, 0)`;
+    } else {
+      const next = resize(g.item, g.item.w + dx, g.item.h + dy);
+      g.last = next;
+      g.el.style.width = `${next.w * 100}%`;
+      g.el.style.height = `${next.h * 100}%`;
+    }
   };
   const onItemUp = () => {
-    if (frame.current) cancelAnimationFrame(frame.current);
-    frame.current = 0;
-    const last = pendingMove.current;
-    pendingMove.current = null;
-    if (last)
-      setBoards((cur) =>
-        cur.map((b) =>
-          b.key === page
-            ? { ...b, items: b.items.map((i) => (i.id === last.id ? last : i)) }
-            : b,
-        ),
-      );
     const g = gesture.current;
     gesture.current = null;
     if (!g) return;
-    if (g.moved) {
+    const last = g.last;
+    if (g.moved && last && g.el) {
+      const el = g.el;
+      // Ce qu'on voit, en pixels, avant que la place soit enregistrée.
+      const shown = currentXY(el);
+      flushSync(() =>
+        setBoards((cur) =>
+          cur.map((b) =>
+            b.key === page
+              ? { ...b, items: b.items.map((i) => (i.id === last.id ? last : i)) }
+              : b,
+          ),
+        ),
+      );
+      if (g.mode === "move") {
+        // Lâché au-delà du bord : il revient vite à sa place, sans saut.
+        const rx = shown.x - (last.x - g.item.x) * g.rect.width,
+          ry = shown.y - (last.y - g.item.y) * g.rect.height;
+        el.style.transition = "none";
+        el.style.transform =
+          Math.abs(rx) + Math.abs(ry) > 0.5 ? `translate3d(${rx}px, ${ry}px, 0)` : "";
+        if (el.style.transform && !prefersReducedMotion()) {
+          void el.offsetWidth;
+          el.style.transition = `transform ${SNAP_BACK}`;
+          el.style.transform = "";
+          afterTransition(el, "transform", 200, () => (el.style.transition = ""));
+        } else {
+          el.style.transform = "";
+          el.style.transition = "";
+        }
+      }
       setBoards((cur) => {
         setPast((p) => [...p.slice(-49), g.snapshot]);
         setFuture([]);
         scheduleSave(cur);
         return cur;
       });
-    } else if (g.wasSelected && g.item.kind === "text") setEditing(g.id);
+    } else if (g.el) {
+      g.el.style.transform = "";
+      g.el.style.transition = "";
+    }
+    if (!g.moved && g.wasSelected && g.item.kind === "text") setEditing(g.id);
   };
 
   // Clavier : flèches, Suppr, Annuler.

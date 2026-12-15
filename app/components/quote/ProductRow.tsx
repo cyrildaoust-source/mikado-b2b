@@ -8,6 +8,7 @@ import { isCataloguePrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 import { RowMenu } from "../ui/RowMenu";
+import { Disclosure } from "../Disclosure";
 
 /**
  * Constat 5 : quantité, prix, remise et total restent visibles ; les gestes
@@ -205,8 +206,7 @@ export function ProductRow({
       </RowMenu>
       {!fromCatalogue && (
         <div className="product-details">
-          <details>
-            <summary>{t("Description")}</summary>
+          <Disclosure title={t("Description")}>
             <label>
               {t("Description")}
               <textarea
@@ -216,7 +216,7 @@ export function ProductRow({
                 onChange={(e) => onChange({ detail: e.target.value })}
               />
             </label>
-          </details>
+          </Disclosure>
         </div>
       )}
       {error && (
