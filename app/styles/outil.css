@@ -40,7 +40,6 @@
   --error-bg: #fbf1ef;
   /* Typographie : cinq tailles, deux graisses (400, 500) */
   --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --t-title: 28px;
   --t-section: 16px;
   --t-name: 14px;
@@ -1678,7 +1677,6 @@ button.catalogue-add:hover:not(:disabled) {
 }
 .product-ref {
   margin: 0;
-  font-family: var(--mono);
   font-size: var(--t-small);
   color: var(--ink-3);
 }
@@ -2704,7 +2702,6 @@ dialog > p {
 .invite-link input:not([type="checkbox"]) {
   flex: 1;
   margin: 0;
-  font-family: var(--mono);
   font-size: var(--t-small);
 }
 

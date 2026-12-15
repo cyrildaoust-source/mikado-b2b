@@ -29,6 +29,8 @@
 //   attendu         un contenu attendu manque (titre, message du lien expiré)
 //   action-absente  le bouton d'un état à ouvrir est introuvable
 //   devis-absent    aucun devis : les pages de devis n'ont pas été contrôlées
+//   axe             violation d'accessibilité sérieuse ou critique relevée par axe-core
+//                   (WCAG 2.2 A et AA) ; --axe - saute ce contrôle
 //
 // Un contrôle qui saute une vue échoue (audit, constat 85). Pour vérifier le
 // contrôle lui-même : --ajouter <page,…> ajoute des pages, --etat <page,sélecteur>
@@ -39,7 +41,26 @@
 //
 // Le serveur doit tourner en mode démo (APP_DEMO_MODE=true). --base sert la vue
 // architecte (APP_DEMO_AS), --admin la vue Mikado Deco ; l'un ou l'autre peut manquer.
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
+
+// Constat 28 (audit du 14/12/2026) : axe-core tourne sur chaque vue.
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** Violations sérieuses ou critiques de la vue ouverte, une ligne par règle. */
+async function accessibilite(page) {
+  // Évalué par le protocole du navigateur : la CSP de l'outil ne s'y applique pas.
+  await page.evaluate(AXE);
+  const violations = await page.evaluate(
+    (tags) => window.axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] }).then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => n.target.join(" ")) }))),
+    AXE_TAGS,
+  );
+  return violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => ["axe", `${v.id} (${v.impact}) : ${v.help} · ${v.nodes.slice(0, 3).join(", ")}${v.nodes.length > 3 ? ` et ${v.nodes.length - 3} autres` : ""}`]);
+}
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => {
@@ -635,6 +656,9 @@ for (const [role, base, pages] of targets) {
       pagesSeen++;
       const seen = new Set();
       const label = click ? `${path} (${click} ouvert)` : path;
+      if (args.axe !== "-")
+        for (const [kind, msg] of await accessibilite(page).catch((e) => [["axe", `axe n'a pas tourné : ${e.message.split("\n")[0]}`]]))
+          defaut(kind, msg, `${role} ${label}`, f);
       for (const y of click ? [null] : await scrollSteps(page)) {
         if (y !== null) await page.evaluate((y) => window.scrollTo(0, y), y);
         await page.waitForTimeout(120);

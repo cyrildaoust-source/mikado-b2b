@@ -207,7 +207,6 @@ export default function Quotes() {
       <header className="list-header">
         <div>
           <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>
-          <p>{t("Vos projets.")}</p>
         </div>
       </header>
       {demo && <p className="demo-ribbon">{t("Démonstration · données fictives")}</p>}
@@ -389,21 +388,19 @@ export default function Quotes() {
   );
 }
 
-const EMPTY: Record<string, [string, string]> = {
-  open: ["Aucun devis ouvert", "Les devis pas encore envoyés au client apparaîtront ici."],
-  relance: [
-    "Aucun devis à relancer",
-    `Un devis envoyé depuis ${FOLLOW_UP_DAYS} jours sans réponse apparaîtra ici.`,
-  ],
-  accepted: ["Aucun devis accepté", "Les propositions acceptées en ligne par le client apparaîtront ici."],
-  draft: ["Aucun brouillon", "Les devis en cours de rédaction apparaîtront ici."],
-  ready: ["Aucun devis prêt à envoyer", "Un devis complet, pas encore envoyé, apparaîtra ici."],
-  sent: ["Aucun devis envoyé", "Les devis envoyés au client apparaîtront ici."],
-  unopened: ["Aucun lien en attente", "Un lien client que le client n'a pas encore ouvert apparaîtra ici."],
-  viewed: ["Aucun lien ouvert en attente", "Un lien ouvert par le client, pas encore accepté, apparaîtra ici."],
-  ordered: ["Aucune commande", "Les devis transformés en commande apparaîtront ici."],
-  archived: ["Aucun devis archivé", "Les devis que vous archivez sont rangés ici."],
-  deleted: ["La corbeille est vide", "Les devis supprimés restent ici, prêts à être restaurés."],
+// Constat 15 : un état vide tient en une phrase et un bouton.
+const EMPTY: Record<string, string> = {
+  open: "Aucun devis ouvert.",
+  relance: "Aucun devis à relancer.",
+  accepted: "Aucun devis accepté.",
+  draft: "Aucun brouillon.",
+  ready: "Aucun devis prêt à envoyer.",
+  sent: "Aucun devis envoyé.",
+  unopened: "Aucun lien en attente.",
+  viewed: "Aucun lien ouvert en attente.",
+  ordered: "Aucune commande.",
+  archived: "Aucun devis archivé.",
+  deleted: "La corbeille est vide.",
 };
 
 /** État vide : un premier devis à créer, ou une recherche sans résultat
@@ -433,11 +430,9 @@ function EmptyList({
       </div>
     );
   if (filter !== "all") {
-    const [title, text] = EMPTY[filter] || ["Aucun devis", ""];
     return (
       <div className="empty-state">
-        <h2>{title}</h2>
-        {text && <p>{text}</p>}
+        <p>{t(EMPTY[filter] || "Aucun devis.")}</p>
         <Link className="button" to={base}>
           {t("Voir tous les devis")}
         </Link>
@@ -447,18 +442,14 @@ function EmptyList({
   if (!canQuote)
     return (
       <div className="empty-state">
-        <h2>{t("Aucun devis pour l'instant")}</h2>
-        <p>{t("Les devis des architectes s’afficheront ici.")}</p>
+        <p>{t("Aucun devis pour l’instant.")}</p>
       </div>
     );
   return (
     <div className="empty-state">
-      <h2>{t("Votre premier projet commence ici")}</h2>
-      <p>
-        {t("Votre premier devis s’affichera ici.")}
-      </p>
+      <p>{t("Aucun devis pour l’instant.")}</p>
       <Form method="post">
-        <button className="primary">{t("Créer un devis")}</button>
+        <button className="primary">{t("Nouveau devis")}</button>
       </Form>
     </div>
   );

@@ -4304,4 +4304,159 @@ export const nl: Record<string, string> = {
     "Ondertekend door u en door uw architect. De bestelling is bevestigd.",
   "Signé par vous. Votre architecte contresigne ensuite ; vous recevrez un e-mail.":
     "Ondertekend door u. Uw architect ondertekent daarna mee; u krijgt een e-mail.",
+  // Lot C : accueil, marques, accessibilité
+  "Relancer":
+    "Opvolgen",
+  "Valider":
+    "Bevestigen",
+  "Envoyer":
+    "Versturen",
+  "Commande à vérifier par Mikado Pro":
+    "Bestelling na te kijken door Mikado Pro",
+  "Accepté par le client : à contresigner":
+    "Aanvaard door de klant: mede te ondertekenen",
+  "Choix et remarques du client : préparez une nouvelle version":
+    "Keuzes en opmerkingen van de klant: maak een nieuwe versie",
+  "Validité dépassée : préparez une nouvelle version":
+    "Geldigheid verstreken: maak een nieuwe versie",
+  "Dernier jour de validité":
+    "Laatste geldigheidsdag",
+  "Fin de validité dans {n} jours":
+    "Geldig tot over {n} dagen",
+  "Fin de validité demain":
+    "Geldig tot morgen",
+  "Envoyé il y a {n} jours, sans réponse":
+    "{n} dagen geleden verstuurd, geen antwoord",
+  "PDF prêt : envoyez la révision R{n}":
+    "Pdf klaar: verstuur revisie R{n}",
+  "PDF prêt : à envoyer au client":
+    "Pdf klaar: te versturen naar de klant",
+  "Brouillon à compléter":
+    "Concept aan te vullen",
+  "{n} produits sans délai":
+    "{n} producten zonder termijn",
+  "{n} produit sans délai":
+    "{n} product zonder termijn",
+  "Remise garantie jusqu'au {v1}.":
+    "Korting gegarandeerd tot {v1}.",
+  "Statut acquis 12 mois.":
+    "Status 12 maanden verworven.",
+  "×2 sur votre premier devis accepté avant le {v1}.":
+    "×2 op uw eerste aanvaarde offerte vóór {v1}.",
+  "×2 sur votre premier devis accepté dans les 60 jours.":
+    "×2 op uw eerste offerte die binnen 60 dagen wordt aanvaard.",
+  "{name} à {v1}":
+    "{name} vanaf {v1}",
+  "remise la plus haute":
+    "hoogste korting",
+  "Aucun devis pour l’instant.":
+    "Nog geen offertes.",
+  "dont {v1} prêts à envoyer":
+    "waarvan {v1} klaar om te versturen",
+  "dont {v1} à contresigner":
+    "waarvan {v1} mede te ondertekenen",
+  "Rien à faire.":
+    "Niets te doen.",
+  "Commandes en cours":
+    "Lopende bestellingen",
+  "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
+    "Termijn van het traagste product, in werkdagen. Mikado Pro bevestigt de datum.",
+  "Aucun devis.":
+    "Geen offertes.",
+  "Aucun devis ouvert.":
+    "Geen open offertes.",
+  "Aucun devis à relancer.":
+    "Geen offertes om op te volgen.",
+  "Aucun devis accepté.":
+    "Geen aanvaarde offertes.",
+  "Aucun brouillon.":
+    "Geen concepten.",
+  "Aucun devis prêt à envoyer.":
+    "Geen offertes klaar om te versturen.",
+  "Aucun devis envoyé.":
+    "Geen verstuurde offertes.",
+  "Aucun lien en attente.":
+    "Geen openstaande links.",
+  "Aucun lien ouvert en attente.":
+    "Geen geopende links in afwachting.",
+  "Aucune commande.":
+    "Geen bestellingen.",
+  "Aucun devis archivé.":
+    "Geen gearchiveerde offertes.",
+  "La corbeille est vide.":
+    "De prullenbak is leeg.",
+  "Chercher une marque":
+    "Een merk zoeken",
+  "Aucune marque ne correspond à « {q} ».":
+    "Geen merk komt overeen met ‘{q}’.",
+  "Vouliez-vous dire {marque} ?":
+    "Bedoelde u {marque}?",
+  "Comment lire le délai habituel ?":
+    "Hoe leest u de gebruikelijke termijn?",
+  "Délai indicatif de la marque jusqu'à notre showroom, pièce en stock chez elle. Nous le confirmons sur chaque devis.":
+    "Indicatieve termijn van het merk tot onze showroom, als het stuk bij het merk op voorraad is. We bevestigen hem op elke offerte.",
+  "Une marque vous manque ?":
+    "Mist u een merk?",
+  "Nous comptons les demandes pour choisir les prochaines marques.":
+    "We tellen de aanvragen om de volgende merken te kiezen.",
+  "Par exemple : Bolia":
+    "Bijvoorbeeld: Bolia",
+  "Pour quel produit ou quel projet ? (facultatif)":
+    "Voor welk product of project? (optioneel)",
+  "Demander cette marque":
+    "Dit merk aanvragen",
+  "{brand} : déjà demandée, merci. Nous vous tenons au courant.":
+    "{brand}: al aangevraagd, bedankt. We houden u op de hoogte.",
+  "{brand} : demande enregistrée. Nous vous tenons au courant.":
+    "{brand}: aanvraag geregistreerd. We houden u op de hoogte.",
+  "Délai habituel : {v1}":
+    "Gebruikelijke termijn: {v1}",
+  "Les fichiers 3D se téléchargent sur chaque fiche produit de la marque":
+    "De 3D-bestanden downloadt u op elke productfiche van het merk",
+  "Fichiers 3D sur les fiches produit":
+    "3D-bestanden op de productfiches",
+  "Bibliothèque 3D":
+    "3D-bibliotheek",
+  "Fichiers 3D réservés aux revendeurs : demandez-nous le modèle, nous vous l'envoyons.":
+    "3D-bestanden enkel voor verdelers: vraag ons het model, we sturen het u.",
+  "La bibliothèque 3D demande un compte gratuit.":
+    "De 3D-bibliotheek vraagt een gratis account.",
+  "Téléchargement libre sur le site de la marque.":
+    "Vrij te downloaden op de site van het merk.",
+  "La marque demande un compte gratuit.":
+    "Het merk vraagt een gratis account.",
+  "Espace réservé aux revendeurs.":
+    "Ruimte enkel voor verdelers.",
+  "Indiquez le nom de la marque.":
+    "Geef de naam van het merk op.",
+  "Merci, nous avons déjà vos demandes du jour.":
+    "Bedankt, we hebben uw aanvragen van vandaag al.",
+  "Noter le versement ?":
+    "Uitbetaling noteren?",
+  "Noter le versement":
+    "Uitbetaling noteren",
+  "Tout le crédit, {v1}, est noté comme versé : il passe à zéro. Aucun message ne part.":
+    "Het volledige tegoed, {v1}, wordt als uitbetaald genoteerd en staat dan op nul. Er vertrekt geen bericht.",
+  "Parrainage de {name}":
+    "Peterschap van {name}",
+  "Tous les parrains":
+    "Alle peters",
+  "Créer l'accès de {name} ?":
+    "Toegang voor {name} aanmaken?",
+  "Le lien du mot de passe part par e-mail à {email}.":
+    "De wachtwoordlink wordt gemaild naar {email}.",
+  "Écarter la demande de {name} ?":
+    "Aanvraag van {name} afwijzen?",
+  "La demande quitte la liste et un e-mail part à {email} pour le prévenir.":
+    "De aanvraag verdwijnt uit de lijst en {email} krijgt een e-mail ter verwittiging.",
+  "La demande quitte la liste. Aucun message ne part.":
+    "De aanvraag verdwijnt uit de lijst. Er vertrekt geen bericht.",
+  "Établir les relevés ?":
+    "Overzichten opmaken?",
+  "Les relevés de tous les parrains sont figés. Aucun message ne part.":
+    "De overzichten van alle peters worden vastgelegd. Er vertrekt geen bericht.",
+  "Connexion à {app}":
+    "Aanmelden bij {app}",
+  "dont {v1} prêt à envoyer":
+    "waarvan {v1} klaar om te versturen",
 };

@@ -185,13 +185,30 @@ button.link-button:hover:not(:disabled) {
   color: var(--ink);
   text-decoration-color: currentColor;
 }
+/* Constat 28 : « Compléter », « Retirer le lien »… faisaient 14 px de haut.
+   Une cible fait 24 px au moins, même dans une phrase. */
+button.text-button,
+a.text-button,
+button.link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 
 /* ------------------------------------------------------------------ */
-/* Focus : un seul anneau, bleu                                         */
+/* Focus : un seul contour, bleu, pour tous les contrôles               */
 /* ------------------------------------------------------------------ */
-:where(button, a, summary, [tabindex]):focus-visible {
+:where(button, a, summary, [tabindex], input, select, textarea):focus-visible {
   outline: 2px solid var(--mikado);
   outline-offset: 2px;
+}
+/* Constat 28 : le champ qui prend le focus ne passe plus sous la barre du
+   haut (téléphone, tablette) ni sous la barre de sélection du catalogue. */
+html {
+  scroll-padding-top: calc(var(--nav-h, 0px) + 16px);
+}
+html:has(.catalogue-dock) {
+  scroll-padding-bottom: 72px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -207,8 +224,9 @@ select:focus,
 textarea:focus {
   border-color: var(--mikado);
   background-color: var(--surface);
-  box-shadow: 0 0 0 3px var(--mikado-ring);
-  outline: none;
+  box-shadow: none;
+  outline: 2px solid var(--mikado);
+  outline-offset: 2px;
 }
 /* Quantité − 1 + : un champ comme les autres, fond gris sans filet. */
 .stepper {
@@ -219,11 +237,13 @@ textarea:focus {
 .stepper:focus-within {
   border-color: var(--mikado);
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--mikado-ring);
+  outline: 2px solid var(--mikado);
+  outline-offset: 2px;
 }
 .stepper input:not([type="checkbox"]):not([type="radio"]):focus {
   border: 0;
   box-shadow: none;
+  outline: none;
 }
 /* Bouton qui ouvre un calendrier : il a l'allure d'un champ. */
 .date-field-trigger {
@@ -270,10 +290,13 @@ label textarea {
   color: var(--ink);
   cursor: default;
 }
+/* Le contour de focus reste (constat 28) : seul le cadre du champ disparaît. */
 .cabinet-form input[readonly]:focus,
 .pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus {
   box-shadow: none;
   border-color: transparent;
+  outline: 2px solid var(--mikado);
+  outline-offset: 2px;
 }
 
 /* Cases et boutons radio : bleu Mikado. */
@@ -282,6 +305,14 @@ input[type="radio"],
 input[type="range"],
 progress {
   accent-color: var(--mikado);
+}
+/* Constat 28 : case de 20 px et 2 px de marge, la cible fait 24 px (la case
+   du catalogue en faisait 18). Les interrupteurs gardent leur forme. */
+input[type="checkbox"]:not(.switch *),
+input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  margin: 2px;
 }
 
 /* Choix de fichier : le bouton natif (« Choose File ») prend la pilule. */
