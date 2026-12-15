@@ -270,16 +270,6 @@ export const quoteSchema = z
       if (e.chargePercent === null && e.price > LINE_PRICE_MAX)
         ctx.addIssue({ code: "custom", path: ["extras", index, "price"], message: PRICE_TOO_BIG });
     });
-    const base = chargeBase(s);
-    const total =
-      s.groups.reduce((n, g) => n + lineTotal(g.items.find((i) => i.id === g.selected) ?? g.items[0]), 0) +
-      s.extras
-        .filter((e) => e.selected)
-        .reduce(
-          (n, e) => n + (e.chargePercent === null ? lineTotal(e) : Math.round((base * e.chargePercent) / 100)),
-          0,
-        );
-    if (total > TOTAL_MAX) ctx.addIssue({ code: "custom", message: TOTAL_TOO_BIG });
     if (ids.size > 499)
       ctx.addIssue({
         code: "custom",
@@ -295,6 +285,19 @@ export const quoteSchema = z
       new Date(s.validity).toISOString().slice(0, 10) !== s.validity
     )
       ctx.addIssue({ code: "custom", message: "Date de validité incorrecte." });
+    // Une sélection manquante est déjà signalée : pas de total à calculer.
+    if (s.groups.every((g) => g.items.some((i) => i.id === g.selected))) {
+      const base = chargeBase(s);
+      const total =
+        s.groups.reduce((n, g) => n + lineTotal(g.items.find((i) => i.id === g.selected)!), 0) +
+        s.extras
+          .filter((e) => e.selected)
+          .reduce(
+            (n, e) => n + (e.chargePercent === null ? lineTotal(e) : Math.round((base * e.chargePercent) / 100)),
+            0,
+          );
+      if (total > TOTAL_MAX) ctx.addIssue({ code: "custom", message: TOTAL_TOO_BIG });
+    }
   })
   .transform((raw) => {
     const s = { ...raw, groups: raw.groups.map((g) => ({ ...g, items: g.items.map(syncLot) })) };
