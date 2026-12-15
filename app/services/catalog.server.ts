@@ -26,6 +26,7 @@ import { brandLibraries, type BrandRow } from "../domain/brand-page";
 import { leadTimeLabel } from "../domain/lead-time";
 import { sourcedBrands } from "./lead-times.server";
 import { isSparePart, shelfOf, shelfQuery, type Shelf } from "../domain/spare-parts";
+import { KeyedError } from "../lib/keyed-error";
 
 // Catalogue pro : lecture côté serveur des fiches Shopify, actives et en brouillon
 // (gold ou non), avec les marques que Mikado Deco masque. Rien n'est publié.
@@ -774,7 +775,7 @@ function specsAndCategories(fields: RawMetafield[]) {
 }
 
 /** Fiche dont aucune variante n'est lisible : erreur fournisseur explicite. */
-export class CatalogDataError extends Error {
+export class CatalogDataError extends KeyedError {
   constructor(readonly numericId: string) {
     super("Les données de cette fiche sont incomplètes dans Shopify.");
     this.name = "CatalogDataError";

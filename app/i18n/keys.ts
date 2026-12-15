@@ -1,7 +1,8 @@
 /**
  * Lecture des clés de traduction dans le code (13/12/2026) : chaque texte
  * passé en dur à t(), tx(), tr() ou translate(langue, …). Sert au test qui
- * refuse une clé sans traduction, et au script qui liste les manquantes.
+ * refuse une clé sans traduction ou une traduction sans usage, et au script
+ * qui liste les manquantes.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -33,4 +34,46 @@ export function codeKeys(root = "app"): Map<string, string> {
   }
   for (const k of INDIRECT_KEYS) if (!out.has(k)) out.set(k, "app/i18n/indirect.ts");
   return out;
+}
+
+/** Chaînes entre "…", '…' et `…` (sans ${}) : un motif par sorte, pour qu'une apostrophe n'en avale pas une autre. */
+const LITERALS = [
+  /"((?:[^"\\\n]|\\.)*)"/g,
+  /'((?:[^'\\\n]|\\.)*)'/g,
+  /`((?:[^`\\$]|\\.|\$(?!\{))*)`/g,
+];
+
+/**
+ * Clés d'un dictionnaire que plus rien n'utilise (15/12/2026). Une clé sert si
+ * le code la passe en dur à t(), si elle est dans INDIRECT_KEYS, ou si elle
+ * figure telle quelle dans une chaîne du code : libellé en constante
+ * (LIBELLES, listes de statuts), message renvoyé par le serveur puis passé à
+ * t(message). Une clé construite morceau par morceau n'est pas reconnue :
+ * l'écrire en entier, ou l'ajouter à INDIRECT_KEYS.
+ */
+export function unusedKeys(dict: Record<string, string>, root = "app"): string[] {
+  const used = new Set(codeKeys(root).keys());
+  for (const f of sourceFiles(root)) {
+    const src = readFileSync(f, "utf8");
+    for (const [i, re] of LITERALS.entries())
+      for (const m of src.matchAll(re)) {
+        if (i > 0) used.add(m[1]);
+        else
+          try {
+            used.add(JSON.parse(`"${m[1]}"`) as string);
+          } catch {
+            used.add(m[1]);
+          }
+      }
+  }
+  return Object.keys(dict).filter((k) => !used.has(k));
+}
+
+/** Fichiers du code, dictionnaires exclus. */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) return sourceFiles(p);
+    return /\.(ts|tsx)$/.test(f) && !/^(nl|en)\.ts$/.test(f) ? [p] : [];
+  });
 }

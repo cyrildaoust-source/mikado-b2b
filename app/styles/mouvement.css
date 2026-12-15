@@ -52,31 +52,25 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Bandeaux passagers (« Ajouté · Annuler », « Modification appliquée ») */
+/* Message passager (« Ajouté · Annuler », « Modification appliquée ») */
 /* ------------------------------------------------------------------ */
+/* `translate` et non `transform` : le message est centré par transform. */
 @keyframes mvt-bandeau-entree {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 6px;
   }
 }
 @keyframes mvt-bandeau-sortie {
   to {
     opacity: 0;
-    transform: translateY(4px);
+    translate: 0 4px;
   }
 }
-.list-undo,
-.undo-notice,
-.mood-toast,
-.dock-status > .dock-added,
-.dock-status > .dock-added + .text-button {
+.app-toast {
   animation: mvt-bandeau-entree var(--mvt-entree) var(--mvt-courbe);
 }
-.list-undo[data-sortie],
-.undo-notice[data-sortie],
-.mood-toast[data-sortie],
-.dock-status[data-sortie] > * {
+.app-toast[data-sortie] {
   animation: mvt-bandeau-sortie var(--mvt-sortie) ease-in forwards;
 }
 
@@ -195,35 +189,10 @@ button[aria-busy="true"] {
 /* ------------------------------------------------------------------ */
 /* Acceptation par le client : la coche se dessine d'un trait           */
 /* ------------------------------------------------------------------ */
-.cp-accepted-coche {
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  margin-right: 6px;
-  vertical-align: -3px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.cp-accepted-coche circle {
-  stroke-width: 1.5;
-}
 @keyframes mvt-trait {
   from {
     stroke-dashoffset: var(--longueur);
   }
-}
-.cp-accepted-coche.is-nouvelle circle {
-  --longueur: 57;
-  stroke-dasharray: 57;
-  animation: mvt-trait 420ms ease-out both;
-}
-.cp-accepted-coche.is-nouvelle path {
-  --longueur: 14;
-  stroke-dasharray: 14;
-  animation: mvt-trait 260ms 360ms ease-out both;
 }
 
 /* ------------------------------------------------------------------ */
@@ -344,9 +313,6 @@ button.product-photo-open:has(> img[data-charge]) {
   animation-duration: 260ms;
   animation-timing-function: var(--mvt-ressort);
 }
-.list-undo,
-.undo-notice,
-.mood-toast,
 .dock-status > .dock-added,
 .dock-status > .dock-added + .text-button {
   animation-duration: 320ms;
@@ -532,17 +498,13 @@ dialog.photo-viewer[open] {
 /* « Réduire les animations » : tout s'affiche sans mouvement           */
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  .list-undo,
-  .undo-notice,
-  .mood-toast,
-  .dock-status > *,
+  .app-toast,
   .action-menu[open] > div,
   .brand-picker[open] > .brand-picker-list,
   .squelette-photo,
   .squelette-ligne,
   .catalogue-photo,
   .squelette-suite,
-  .cp-accepted-coche *,
   .dock-total strong,
   .chiffres-roulants > *,
   .status-line .etat-change,

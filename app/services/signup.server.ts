@@ -7,6 +7,7 @@ import { createReferralRequest, ReferralRefused } from "./referral.server";
 import { listClasses } from "./classes.server";
 import { PracticeError, readProfession } from "../domain/practice";
 import { PHONE_MESSAGE } from "../domain/form-messages";
+import { publicError } from "./errors.server";
 
 // Inscription publique, directe (/inscription) ou par le lien d'un parrain
 // (/parrainage/:code) : même formulaire, même contrôle de la TVA.
@@ -60,7 +61,7 @@ export async function handleSignup(
   try {
     readProfession(form.profession, form.professionOther);
   } catch (e) {
-    if (e instanceof PracticeError) return { error: e.message, field: e.field, values };
+    if (e instanceof PracticeError) return { ...publicError(e, "inscription"), field: e.field, values };
     throw e;
   }
   if (String(form.phone ?? "").replace(/\D/g, "").length < 8)
@@ -83,7 +84,7 @@ export async function handleSignup(
         values,
       };
     }
-    if (e instanceof PracticeError) return { error: e.message, field: e.field, values };
+    if (e instanceof PracticeError) return { ...publicError(e, "inscription"), field: e.field, values };
     if (e instanceof ReferralRefused) return { error: e.message, values };
     throw e;
   }

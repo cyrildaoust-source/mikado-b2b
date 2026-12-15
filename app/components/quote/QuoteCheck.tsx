@@ -14,6 +14,7 @@ import { safeImage } from "../LegacyQuoteDocument";
 import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 /**
  * Vérification du devis (Cyril, 10/12/2026, d'après l'audit d'OSC Pro) : ce
@@ -171,7 +172,7 @@ export function QuoteCheckDialog({
       <div className="quote-check">
         {error && (
           <p role="alert" className="error">
-            {error}
+            {t(error)}
           </p>
         )}
         {!check && !error && (
@@ -242,7 +243,7 @@ export function QuoteCheckDialog({
               <section className="quote-check-group" aria-label={t("Plus au catalogue")}>
                 <h3>{t("Plus au catalogue")}</h3>
                 <p className="muted">
-                  {t("Retiré du catalogue. Retirez-le du devis pour préparer le PDF.")}
+                  {t("Retiré du catalogue. Retirez-le du devis pour figer la version.")}
                 </p>
                 <ul>
                   {gone.map((i) => (
@@ -315,7 +316,7 @@ export function QuoteCheckDialog({
             </button>
           ) : (
             <button type="button" className="primary" onClick={onClose}>
-              {t("Fermer")}
+              {t(LIBELLES.fermer)}
             </button>
           )}
         </footer>
