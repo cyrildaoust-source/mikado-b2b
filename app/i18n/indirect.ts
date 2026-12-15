@@ -191,7 +191,7 @@ export const INDIRECT_KEYS: string[] = [
   "Commande transmise à Mikado Deco pour facturation.",
   "Devis rouvert. Le lien est retiré ; préparez une nouvelle version.",
   "Lien retiré. Le client ne peut plus ouvrir la proposition.",
-  "Révision figée. Son PDF est disponible.",
+  "Version figée. Son PDF est disponible.",
   "Version marquée comme envoyée.",
   "Version de nouveau à envoyer.",
   "Calcul terminé. Vérifiez les montants avant création.",

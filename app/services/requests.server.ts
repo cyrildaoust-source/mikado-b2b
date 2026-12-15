@@ -3,6 +3,7 @@ import { ownerWhere, type OwnerScope } from "./context.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
+import { asLang, translator } from "../i18n/core";
 import { requestBrand } from "./brand-demand.server";
 import { issueKindLabel, issueStatusLabel } from "../domain/delivery-issue";
 import { sampleNumber, STATUS_LABELS, type SampleStatus } from "../domain/samples";
@@ -101,7 +102,7 @@ export async function answerRequest(
 ) {
   const r = await db.mikadoRequest.findFirst({
     where: { id, shop },
-    include: { user: { select: { email: true } } },
+    include: { user: { select: { email: true, locale: true } } },
   });
   if (!r) throw new RequestRefused("Demande introuvable. Rechargez la page.");
   if (r.status === input.status && r.answer === input.answer) return false;
@@ -114,17 +115,23 @@ export async function answerRequest(
     },
   });
   await audit({ kind: "request.answer", shop, actor, ref: id, detail: { status: input.status } });
+  // Dans la langue de l'architecte (relecture du 15/12/2026).
+  const lang = asLang(r.user.locale);
+  const t = translator(lang);
+  const status = t(requestStatusLabel(input.status));
+  const kind = t(requestKindLabel(r.kind));
   await sendMail({
     to: [r.user.email],
     replyTo: mikadoAlertEmail(),
-    subject: `${requestStatusLabel(input.status)} · ${requestKindLabel(r.kind)}${r.product ? ` · ${r.product}` : ""}`,
+    subject: `${status} · ${kind}${r.product ? ` · ${r.product}` : ""}`,
     ...renderMail({
-      preheader: input.answer || requestStatusLabel(input.status),
-      title: requestKindLabel(r.kind),
+      lang,
+      preheader: input.answer || status,
+      title: kind,
       lead: [r.product, r.detail].filter(Boolean).join(" · ") || r.message.slice(0, 120),
       blocks: [
         ...(input.answer ? [{ kind: "quote" as const, text: input.answer, by: "Mikado Deco" }] : []),
-        { kind: "button", label: "Voir mes demandes", href: `${appUrl()}/app/demandes#demande-r${id}` },
+        { kind: "button", label: t("Voir mes demandes"), href: `${appUrl()}/app/demandes#demande-r${id}` },
       ],
     }),
     tag: "demandes-reponse",

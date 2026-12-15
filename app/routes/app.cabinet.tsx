@@ -46,6 +46,7 @@ import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import type { Vars } from "../i18n/core";
 
 /** Mention « facultatif » à côté d'un libellé. */
 
@@ -127,8 +128,8 @@ export async function action({ request }: ActionFunctionArgs) {
         email: form.get("email") ?? "",
       });
       return r.mailed
-        ? { ok: `${r.name} a reçu son invitation par e-mail.` }
-        : { error: `Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».` };
+        ? { ok: "{name} a reçu son invitation par e-mail.", vars: { name: r.name } as Vars }
+        : { error: "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation »." };
     }
     if (intent === "reinvite") {
       const r = await reinviteColleague(t.id, Number(form.get("colleague")));
@@ -142,7 +143,7 @@ export async function action({ request }: ActionFunctionArgs) {
     }
     if (intent === "transfer") {
       const n = await transferQuotes(t.id, Number(form.get("colleague")), Number(form.get("to")));
-      return { ok: `${n} devis transféré${n > 1 ? "s" : ""}.` };
+      return { ok: n > 1 ? "{n} devis transférés." : "{n} devis transféré.", vars: { n } as Vars };
     }
     if (intent === "remove") {
       await removeColleague(t.id, Number(form.get("colleague")));
@@ -205,7 +206,7 @@ export async function action({ request }: ActionFunctionArgs) {
       return redirect(`${back}?pdf=1`);
     return { ok: "Fiche enregistrée." };
   } catch (e) {
-    if (e instanceof FirmIssueError) return { error: e.message, field: e.field };
+    if (e instanceof FirmIssueError) return { error: e.key, vars: e.vars, field: e.field };
     const message =
       e instanceof OfficeRefused
         ? e.message
@@ -317,7 +318,7 @@ export default function Cabinet() {
   // présent dans la fiche enregistrée.
   const issue =
     result && "field" in result && result.field
-      ? { field: result.field, message: result.error }
+      ? { field: result.field, message: result.error, vars: "vars" in result ? result.vars : undefined }
       : result && "ok" in result
         ? null
         : stored;
@@ -350,7 +351,7 @@ export default function Cabinet() {
   useEffect(() => {
     if (!result) return;
     if ("ok" in result) {
-      if (result.ok) toast(t(result.ok));
+      if (result.ok) toast(t(result.ok, "vars" in result ? result.vars : undefined));
       return;
     }
     // Refus sur un champ : on ouvre son onglet et on y va, le message est dessous.
@@ -414,9 +415,9 @@ export default function Cabinet() {
         )
       )}
       <div ref={feedback}>
-        {result && "error" in result && !("field" in result && result.field) && (
+        {result && "error" in result && result.error && !("field" in result && result.field) && (
           <p role="alert" className="error">
-            {result.error}
+            {t(result.error, "vars" in result ? result.vars : undefined)}
           </p>
         )}
       </div>
@@ -564,7 +565,7 @@ export default function Cabinet() {
             />
             {addressIssue && (
               <p role="alert" className="error firm-field-issue">
-                {addressIssue.message}
+                {t(addressIssue.message, addressIssue.vars)}
               </p>
             )}
             {firm.address && !firm.street && (
@@ -635,7 +636,7 @@ export default function Cabinet() {
             </div>
             {bankIssue && (
               <p role="alert" className="error firm-field-issue">
-                {bankIssue.message}
+                {t(bankIssue.message, bankIssue.vars)}
               </p>
             )}
           </div>

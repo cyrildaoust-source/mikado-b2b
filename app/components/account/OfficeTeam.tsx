@@ -83,7 +83,7 @@ export function OfficeTeamCard({
           email: <strong>{String(fd.get("email"))}</strong>,
           firm: firm || t("votre bureau"),
         }),
-        label: t("Envoyer l’invitation"),
+        label: t("Inviter"),
       },
       fd,
     );

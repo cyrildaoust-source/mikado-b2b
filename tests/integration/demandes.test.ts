@@ -9,6 +9,7 @@ import {
   sendBasket,
 } from "../../app/services/sample-basket.server";
 import { answerRequest, createRequest, listFeed } from "../../app/services/requests.server";
+import { setMailTransport } from "../../app/services/mail.server";
 
 // Audit architecte du 15/12/2026 : panier d'échantillons en base (constat 11)
 // et boîte « Demandes » (constat 18).
@@ -78,4 +79,29 @@ test("demandes : écrite, listée avec les échantillons, réponse relue", async
   // Une autre personne ne voit pas ces demandes.
   const theirs = await listFeed(shop, { userId: other.id, owner: other.id, admin: false });
   assert.equal(theirs.length, 0);
+});
+
+test("demandes : la réponse part dans la langue de l'architecte", async () => {
+  const u = await db.user.create({
+    data: { email: `nl-${Date.now()}@test.be`, name: "Archi NL", role: "architect", locale: "nl" },
+  });
+  const id = await createRequest(shop, u, u.id, {
+    kind: "prix",
+    productId: "",
+    product: "Tafel",
+    quoteId: null,
+    detail: "",
+    message: "Kan het in eik?",
+  });
+  const sent: { to: string[]; subject: string; text: string }[] = [];
+  setMailTransport(async (m) => (sent.push(m), { sent: true, id: "sim" }));
+  try {
+    await answerRequest(shop, id, { status: "answered", answer: "Ja." }, "test");
+  } finally {
+    setMailTransport(null);
+  }
+  const m = sent.find((x) => x.to.includes(u.email))!;
+  assert.equal(m.subject, "Beantwoord · Prijs of afwerking · Tafel");
+  assert.match(m.text, /Mijn aanvragen bekijken/);
+  assert.doesNotMatch(m.text, /Voir mes demandes/);
 });

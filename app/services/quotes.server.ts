@@ -305,7 +305,7 @@ export async function archiveQuote(
         lostAt: lost ? new Date() : null,
       },
     });
-    // Constat 25 : archiver retire le lien client ; restaurer ne le rouvre pas.
+    // Archiver retire le lien client ; restaurer ne le rouvre pas.
     await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   });
 }
@@ -324,7 +324,7 @@ export async function markSent(shop: string, id: number, version: number) {
     data: { sentAt: new Date() },
   });
   if (!result.count)
-    throw Error("Cette révision est déjà transmise ou n’est pas figée.");
+    throw Error("Cette version est déjà transmise ou n’est pas figée.");
 }
 /**
  * Délai pendant lequel « Annuler » défait « Marquer comme envoyé » : le
@@ -386,7 +386,7 @@ export async function unarchiveQuote(
   /**
    * « Annuler » juste après l'archivage (constat 23, 15/12/2026) : le lien
    * client fermé par cet archivage se rouvre. Une restauration plus tardive,
-   * depuis le devis, ne le rouvre pas (constat 25).
+   * depuis le devis, ne le rouvre pas.
    */
   { undo = false }: { undo?: boolean } = {},
 ) {

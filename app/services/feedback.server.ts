@@ -138,7 +138,7 @@ registerMail("feedback-architect", async (id) => {
     meta: [q.number],
     title: question
       ? t("{name} vous pose une question.", { name: fb.name })
-      : t("{name} demande une révision.", { name: fb.name }),
+      : t("{name} demande des changements.", { name: fb.name }),
     lead: t("Sur « {title} » :", { title: q.title }),
     blocks: [
       ...(fb.message ? [{ kind: "quote" as const, text: fb.message }] : []),
@@ -174,7 +174,7 @@ registerMail("feedback-architect", async (id) => {
     to: [to],
     // La réponse de l'architecte va au client, pas à noreply.
     ...(revState?.email.trim() ? { replyTo: revState.email.trim() } : {}),
-    subject: question ? t("Question du client · {ref}", { ref }) : t("Révision demandée · {ref}", { ref }),
+    subject: question ? t("Question du client · {ref}", { ref }) : t("Changements demandés · {ref}", { ref }),
     ...mail,
   };
 });

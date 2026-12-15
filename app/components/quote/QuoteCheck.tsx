@@ -14,6 +14,7 @@ import { safeImage } from "../LegacyQuoteDocument";
 import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 /**
  * Vérification du devis (Cyril, 10/12/2026, d'après l'audit d'OSC Pro) : ce
@@ -315,7 +316,7 @@ export function QuoteCheckDialog({
             </button>
           ) : (
             <button type="button" className="primary" onClick={onClose}>
-              {t("Fermer")}
+              {t(LIBELLES.fermer)}
             </button>
           )}
         </footer>

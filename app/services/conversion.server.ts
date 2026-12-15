@@ -183,7 +183,7 @@ export async function convertQuote(
     (r) => r.version === version && r.publishedNumber,
   );
   if (!publication?.calculation || !publication.pdfGeneratedAt)
-    throw Error("Figez cette révision avant conversion.");
+    throw Error("Figez cette version avant conversion.");
   if (
     !c ||
     c.status !== "preview" ||
@@ -207,7 +207,7 @@ export async function convertQuote(
     JSON.stringify(fresh) !== JSON.stringify(old)
   )
     throw Error(
-      "Les montants ont changé depuis l’émission. Préparez une nouvelle révision.",
+      "Les montants ont changé depuis l’émission. Préparez une nouvelle version.",
     );
   await db.$transaction(async (tx) => {
     const current = await tx.quote.findFirst({

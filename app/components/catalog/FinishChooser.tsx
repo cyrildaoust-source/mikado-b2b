@@ -4,6 +4,7 @@ import { sized } from "./image";
 import { FinishPicker } from "./FinishPicker";
 import { CataloguePrice } from "../ProPrice";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 /** Ce qu'il faut pour choisir la finition d'une carte du catalogue. */
 export type FinishRequest = {
@@ -139,7 +140,7 @@ export function FinishChooserHost() {
               {req.title}
             </h2>
             <button type="button" onClick={() => finish(null)}>
-              {t("Fermer")}
+              {t(LIBELLES.fermer)}
             </button>
           </header>
           {error ? (

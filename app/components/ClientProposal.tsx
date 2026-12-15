@@ -30,6 +30,7 @@ import { splitName } from "../domain/person";
 import { Champ, useVerification } from "./form/Champ";
 import { OrderAddressFields } from "./quote/OrderAddressFields";
 import { useT } from "../i18n/react";
+import { LIBELLES } from "../i18n/libelles";
 import { SignCard } from "./SignCard";
 
 /**
@@ -212,7 +213,7 @@ function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }
         </figure>
       )}
       <button type="button" className="cp-zoom-close" onClick={onClose}>
-        {t("Fermer")}
+        {t(LIBELLES.fermer)}
       </button>
     </dialog>
   );
@@ -471,7 +472,7 @@ export function ClientProposal({
           <h1>{s.project}</h1>
           <p className="cp-meta">
             {who && <>{t("Proposition pour {who}", { who })} · </>}
-            {number} · {t("révision {n}", { n: publishedNumber })}
+            {number} · {t("version R{n}", { n: publishedNumber })}
             {issuedAt && <> · {longDate(issuedAt)}</>}
           </p>
         </header>

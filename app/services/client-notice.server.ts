@@ -42,8 +42,8 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   const project = parsed.success ? parsed.data.project : "";
   const rows = [
     ...(project ? [{ label: t("Projet"), value: project }] : []),
-    ...(d.revision.publishedNumber ? [{ label: t("Révision"), value: `R${d.revision.publishedNumber}` }] : []),
-    // Constat 35 : le reçu dit qui a donné l'accord et quand.
+    ...(d.revision.publishedNumber ? [{ label: t("Version"), value: `R${d.revision.publishedNumber}` }] : []),
+    // Le reçu dit qui a donné l'accord et quand.
     { label: t("Accord donné par"), value: `${d.clientFirstName} ${d.clientLastName}`.trim() },
     { label: t("Accord enregistré le"), value: t("{date} (heure de Bruxelles)", { date: formatStamp(lang, d.acceptedAt) }) },
     { label: t("Total"), value: `${money(d.gross)}${parsed.success && parsed.data.vatFranchise ? "" : ` ${t("TVAC")}`}`, strong: true },

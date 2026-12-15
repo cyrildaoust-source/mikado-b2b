@@ -20,8 +20,6 @@ export const en: Record<string, string> = {
     "{from} logo",
   "Proposition pour {who}":
     "Proposal for {who}",
-  "révision {n}":
-    "revision {n}",
   "Votre choix parmi {n} propositions":
     "Your choice among {n} options",
   "{n} propositions, à vous de choisir":
@@ -116,8 +114,6 @@ export const en: Record<string, string> = {
     "for reference / excluded",
   "Offre d’aménagement professionnel":
     "Professional interior proposal",
-  "Révision {n}":
-    "Revision {n}",
   "Émis le {date}":
     "Issued on {date}",
   "CLIENT":
@@ -228,8 +224,6 @@ export const en: Record<string, string> = {
     "Appendix: the original proposal R{v} follows for reference. Only the selection above is accepted.",
   "Acceptation du devis":
     "Quote acceptance",
-  "révision R{v}":
-    "revision R{v}",
   "Accepté en ligne par {name} le {date}.":
     "Accepted online by {name} on {date}.",
   "Cases cochées par le client avant d'accepter":
@@ -1008,8 +1002,6 @@ export const en: Record<string, string> = {
     "No content differences.",
   "{name} a envoyé ses choix et remarques{v1}":
     "{name} sent their choices and comments{v1}",
-  " sur la révision R{revision}":
-    " on revision R{revision}",
   "Le {v1}{v2}":
     "On {v1}{v2}",
   " · {v1} TVAC selon ses choix":
@@ -2150,8 +2142,6 @@ export const en: Record<string, string> = {
     "Enter the first name.",
   "Indiquez le nom.":
     "Enter the last name.",
-  "Envoyer l’invitation":
-    "Send invitation",
   "Lien valable 7 jours.":
     "Link valid for 7 days.",
   "Documents joints{v1}":
@@ -2816,16 +2806,12 @@ export const en: Record<string, string> = {
     "{who} accepted “{title}” over 48 hours ago. Nothing is invoiced without countersignature.",
   "La contresignature reste possible.":
     "You can still countersign.",
-  "{name} demande une révision.":
-    "{name} is asking for a revision.",
   "Il garde la composition proposée.":
     "They keep the proposed selection.",
   "Total selon ses choix":
     "Total based on their choices",
   "Préparer la nouvelle version":
     "Prepare the new version",
-  "Révision demandée · {ref}":
-    "Revision requested · {ref}",
   "Vos échantillons sont partis":
     "Your samples have been sent",
   "Demande d'échantillons annulée":
@@ -2884,10 +2870,6 @@ export const en: Record<string, string> = {
     "this quote",
   "Dernière version lisible : sauvegarde du {when}{v1}.":
     "Last readable version: backup from {when}{v1}.",
-  ", révision R{publishedNumber}":
-    ", revision R{publishedNumber}",
-  "Aucune version lisible. Écrivez à Mikado Pro.":
-    "No readable version. Write to Mikado Pro.",
   "Supprimé":
     "Deleted",
   "corbeille":
@@ -3012,8 +2994,6 @@ export const en: Record<string, string> = {
     "Supplier notes and confirmation",
   "Document sans prix, établi d’après le devis {number} ({version}). Merci de confirmer les références, les finitions et le délai de livraison avant de lancer la commande.":
     "Document without prices, based on quote {number} ({version}). Please confirm the references, finishes and delivery time before placing the order.",
-  "Version de travail":
-    "Working version",
   "Fiche fournisseur":
     "Supplier sheet",
   "{n} produit":
@@ -3403,8 +3383,6 @@ export const en: Record<string, string> = {
     "Open their record",
   "Vous n'attendez pas cette personne ? Ignorez ce message.":
     "Not expecting this person? Ignore this message.",
-  "Révision":
-    "Revision",
   "Prochaine étape : la confirmation de la commande.":
     "Next step: confirmation of the order.",
   "Acompte à virer dès que la commande est confirmée :":
@@ -3744,8 +3722,6 @@ export const en: Record<string, string> = {
     "Validity ends tomorrow",
   "Envoyé il y a {n} jours, sans réponse":
     "Sent {n} days ago, no reply",
-  "PDF prêt : envoyez la révision R{n}":
-    "PDF ready: send revision R{n}",
   "PDF prêt : à envoyer au client":
     "PDF ready: to send to the client",
   "Brouillon à compléter":
@@ -4281,8 +4257,6 @@ export const en: Record<string, string> = {
     "Quote reopened. The link has been withdrawn; prepare a new version.",
   "Lien retiré. Le client ne peut plus ouvrir la proposition.":
     "Link withdrawn. The client can no longer open the proposal.",
-  "Révision figée. Son PDF est disponible.":
-    "Revision locked. Its PDF is available.",
   "Version marquée comme envoyée.":
     "Version marked as sent.",
   "Version de nouveau à envoyer.":
@@ -4431,4 +4405,133 @@ export const en: Record<string, string> = {
     "to the quote",
   "en option":
     "as an option",
+  // Tour 3 R5
+  "version R{n}":
+    "version R{n}",
+  "Version R{n}":
+    "Version R{n}",
+  "version R{v}":
+    "version R{v}",
+  " sur la version R{revision}":
+    " on version R{revision}",
+  "{name} demande des changements.":
+    "{name} is asking for changes.",
+  "Changements demandés · {ref}":
+    "Changes requested · {ref}",
+  ", version R{publishedNumber}":
+    ", version R{publishedNumber}",
+  "Aucune version lisible. Écrivez à Mikado Deco.":
+    "No readable version. Write to Mikado Deco.",
+  "PDF prêt : envoyez la version R{n}":
+    "PDF ready: send version R{n}",
+  "Version figée. Son PDF est disponible.":
+    "Version locked. Its PDF is available.",
+  "Voir mes demandes":
+    "View my requests",
+  "Fermé en mode présentation.":
+    "Closed in presentation mode.",
+  "La photo est trop lourde. Essayez une autre photo.":
+    "The photo is too large. Try another photo.",
+  "La photo dépasse 4 Mo.":
+    "The photo is over 4 MB.",
+  "Photo en JPEG, PNG ou WebP.":
+    "Photo in JPEG, PNG or WebP.",
+  "Un problème se signale une fois le projet commandé.":
+    "A problem can be reported once the project is ordered.",
+  "Trop de signalements sur ce projet. Appelez la boutique.":
+    "Too many reports on this project. Please call the shop.",
+  "Signalement introuvable. Rechargez la page.":
+    "Report not found. Reload the page.",
+  "Choisissez le type de problème.":
+    "Choose the type of problem.",
+  "Décrivez le problème en quelques mots.":
+    "Describe the problem in a few words.",
+  "Choisissez le type de demande.":
+    "Choose the type of request.",
+  "Écrivez votre question.":
+    "Write your question.",
+  "Seul un compte architecte écrit une demande.":
+    "Only an architect account can write a request.",
+  "Vingt demandes aujourd'hui. Urgent ? shop@mikadodeco.be":
+    "Twenty requests today. Urgent? shop@mikadodeco.be",
+  "Demande introuvable. Rechargez la page.":
+    "Request not found. Reload the page.",
+  "Invitez depuis le compte de l'architecte.":
+    "Invite from the architect's account.",
+  "{name} a reçu son invitation par e-mail.":
+    "{name} has received the invitation by email.",
+  "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».":
+    "Invitation created, but the email did not go out. Try again with “Resend invitation”.",
+  "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco.":
+    "The email did not go out. Try again in a moment or write to Mikado Deco.",
+  "{n} devis transférés.":
+    "{n} quotes transferred.",
+  "{n} devis transféré.":
+    "{n} quote transferred.",
+  "Choisissez un fichier.":
+    "Choose a file.",
+  "Vérifiez les champs, l'e-mail notamment.":
+    "Check the fields, especially the email address.",
+  "Seul un compte architecte invite des collègues.":
+    "Only an architect account can invite colleagues.",
+  "Seule la personne qui a créé le bureau invite des collègues.":
+    "Only the person who created the studio can invite colleagues.",
+  "Complétez d'abord le nom du bureau et son numéro d'entreprise.":
+    "First fill in the studio's name and company number.",
+  "Cette adresse a déjà un accès. Écrivez à Mikado Deco pour la rattacher à votre bureau.":
+    "This address already has access. Write to Mikado Deco to link it to your studio.",
+  "Votre bureau est complet. Écrivez à Mikado Deco.":
+    "Your studio is full. Write to Mikado Deco.",
+  "Trop d'invitations aujourd'hui. Réessayez demain.":
+    "Too many invitations today. Try again tomorrow.",
+  "Ce collègue a déjà ouvert son accès.":
+    "This colleague has already opened their access.",
+  "Ce collègue n'est plus dans le bureau.":
+    "This colleague is no longer in the studio.",
+  "Choisissez un autre membre du bureau.":
+    "Choose another member of the studio.",
+  "Ces comptes ne sont pas dans votre bureau.":
+    "These accounts are not in your studio.",
+  "Le compte qui reprend les devis doit être actif.":
+    "The account taking over the quotes must be active.",
+  "Indiquez son prénom.":
+    "Enter their first name.",
+  "Indiquez son nom.":
+    "Enter their last name.",
+  "Indiquez une adresse e-mail valable.":
+    "Enter a valid email address.",
+  "BIC : 8 ou 11 caractères, par exemple GEBABEBB.":
+    "BIC: 8 or 11 characters, for example GEBABEBB.",
+  "Indiquez la rue et le numéro.":
+    "Enter the street and number.",
+  "Ajoutez le numéro dans la rue, ou « s/n » si l'adresse n'en a pas.":
+    "Add the number to the street, or “s/n” if the address has none.",
+  "Le code postal belge a quatre chiffres.":
+    "A Belgian postcode has four digits.",
+  "Le code postal {cp} n'existe pas en Belgique.":
+    "The postcode {cp} does not exist in Belgium.",
+  "Indiquez la commune.":
+    "Enter the town.",
+  "Pays inconnu.":
+    "Unknown country.",
+  "Forme juridique inconnue.":
+    "Unknown legal form.",
+  "Lien des conditions de vente : une adresse en https://.":
+    "Terms of sale link: an https:// address.",
+  "IBAN : deux lettres de pays, deux chiffres, puis le numéro de compte.":
+    "IBAN: two country letters, two digits, then the account number.",
+  "Un IBAN belge a 16 caractères : BE suivi de 14 chiffres.":
+    "A Belgian IBAN has 16 characters: BE followed by 14 digits.",
+  "Cet IBAN n'existe pas : vérifiez les chiffres.":
+    "This IBAN does not exist: check the digits.",
+  "Logo de 1 Mo au plus.":
+    "Logo of 1 MB at most.",
+  "Logo en PNG, JPEG ou WebP.":
+    "Logo in PNG, JPEG or WebP.",
+  "Conditions de vente : 3 Mo au plus.":
+    "Terms of sale: 3 MB at most.",
+  "Conditions de vente en PDF.":
+    "Terms of sale as a PDF.",
+  "Ce PDF ne s'ouvre pas : enregistrez-le à nouveau en PDF, sans mot de passe.":
+    "This PDF won't open: save it again as a PDF, without a password.",
 };
