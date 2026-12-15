@@ -118,7 +118,7 @@ function IssueItem({ quoteId, issue: i, team }: { quoteId: number; issue: IssueV
       ) : (
         i.response && (
           <blockquote className="issues-response">
-            <span>{t("Réponse de Mikado Deco")}</span>
+            <span>{t("Réponse de Mikado Pro")}</span>
             {i.response}
           </blockquote>
         )
@@ -185,7 +185,7 @@ function IssueDialog({
   const [error, setError] = useState("");
   useEffect(() => {
     if (f.state === "idle" && f.data?.reported) {
-      toast(t("Signalement envoyé à Mikado Deco."));
+      toast(t("Signalement envoyé à Mikado Pro."));
       onClose();
     }
   }, [f.state, f.data]);
@@ -256,7 +256,7 @@ function IssueDialog({
           <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
         </label>
         <p className="muted issues-form-wide">
-          {t("Mikado Deco suit le signalement avec la marque et vous répond ici.")}
+          {t("Mikado Pro suit le signalement avec la marque et vous répond ici.")}
         </p>
         {(error || f.data?.error) && (
           <p className="error" role="alert">
@@ -268,7 +268,7 @@ function IssueDialog({
             {t("Annuler")}
           </button>
           <button className="primary" disabled={sending} aria-busy={sending || undefined}>
-            {sending ? t("Envoi…") : t("Envoyer à Mikado Deco")}
+            {sending ? t("Envoi…") : t("Envoyer à Mikado Pro")}
           </button>
         </div>
       </form>
