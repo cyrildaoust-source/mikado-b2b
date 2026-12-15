@@ -147,6 +147,26 @@ export function useStableFilters(shelf = "") {
     };
   }, [shelf]);
 
+  // Lorsque la grille est retenue par le bas de la page, agrandir la
+  // réserve avant de peindre les nouvelles rangées pour garder la carte lue.
+  const anchor = useRef<{ list: HTMLElement; top: number }>();
+  function beforeAppend() {
+    const main = page.current;
+    if (!main?.style.minHeight) return;
+    const list = main.querySelector<HTMLElement>(":scope > .catalogue-results");
+    if (list) anchor.current = { list, top: list.getBoundingClientRect().top };
+  }
+  useClientLayoutEffect(() => {
+    const main = page.current;
+    const previous = anchor.current;
+    anchor.current = undefined;
+    if (!previous?.list.isConnected || !main?.style.minHeight) return;
+    const rect = previous.list.getBoundingClientRect();
+    if (rect.top >= previous.top) return;
+    const padding = parseFloat(getComputedStyle(main).paddingBottom);
+    main.style.minHeight = Math.ceil(previous.top - main.getBoundingClientRect().top + rect.height + padding) + "px";
+  });
+
   function apply(form: HTMLFormElement | null, delay = 0) {
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
@@ -161,5 +181,5 @@ export function useStableFilters(shelf = "") {
       }
     }, delay);
   }
-  return { page, apply };
+  return { page, apply, beforeAppend };
 }

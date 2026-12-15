@@ -1405,11 +1405,11 @@ if (args.pagination) {
     }
     await page.evaluate(() => scrollTo(0, 0));
     const search = page.locator('.catalogue-filters input[name="q"]');
-    let release;
+    let release, append;
     const gate = new Promise((ok) => { release = ok; });
-    const first = (url) => url.searchParams.get("q") === "Suspension" && !url.searchParams.has("apres");
-    await page.route(first, async (route) => {
-      await gate;
+    const next = new Promise((ok) => { append = ok; });
+    await page.route((url) => url.searchParams.get("q") === "Suspension", async (route) => {
+      await (new URL(route.request().url()).searchParams.has("apres") ? next : gate);
       await route.continue().catch(() => null);
     });
     let y;
@@ -1423,14 +1423,26 @@ if (args.pagination) {
     } finally {
       release();
     }
-    await page.waitForURL((u) => u.searchParams.get("q") === "Suspension");
-    await settle(page, 400);
+    let index, before;
+    try {
+      await page.waitForURL((u) => u.searchParams.get("q") === "Suspension");
+      await page.locator(".catalogue-more button:disabled").waitFor();
+      await page.waitForTimeout(300);
+      index = await cards.evaluateAll((els) => els.findIndex((el) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom > 64 && r.top < innerHeight - 80;
+      }));
+      if (index < 0) throw new Error("écran vide après filtrage");
+      before = await cards.nth(index).boundingBox();
+    } finally {
+      append();
+    }
+    await page.waitForFunction(() => document.querySelectorAll(".catalogue-card").length > 8);
+    await settle(page, 300);
     row.scroll = await scrollY(page) - y;
-    const visible = await cards.evaluateAll((els) => els.some((el) => {
-      const r = el.getBoundingClientRect();
-      return r.bottom > 64 && r.top < innerHeight - 80;
-    }));
-    if (!visible || await cards.count() <= 8) throw new Error("écran vide ou pagination bloquée après filtrage");
+    const after = await cards.nth(index).boundingBox();
+    if (!before || !after || Math.abs(before.y - after.y) > 2)
+      throw new Error(`produit déplacé à l'arrivée de la suite (${before?.y} → ${after?.y})`);
   }, args.pagination);
   await parcours(390, 700, "/app/catalogue", "catalogue · arrivée de la dernière page", async (page, row) => {
     const cards = page.locator(".catalogue-card");

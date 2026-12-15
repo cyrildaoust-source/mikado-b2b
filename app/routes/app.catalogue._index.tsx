@@ -207,7 +207,7 @@ export default function Catalogue() {
     error,
   } = useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
-  const { page, apply } = useStableFilters(`${filters.rayon}/${filters.univers ?? ""}`);
+  const { page, apply, beforeAppend } = useStableFilters(`${filters.rayon}/${filters.univers ?? ""}`);
   const champ = useRef<HTMLInputElement>(null);
   const aideLongue = pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…");
   useAideCourte(
@@ -416,6 +416,7 @@ export default function Catalogue() {
     const d = more.data;
     if (!d || more.state !== "idle" || !d.filters.after || requested.current !== d.filters.after) return;
     if (shelf !== `?${catalogSearch({ ...d.filters, after: undefined })}`) return;
+    beforeAppend();
     setPages((p) => {
       const previous = p?.scope === scope ? p.items : [];
       const known = new Set([...items, ...previous].map((i) => i.id));
