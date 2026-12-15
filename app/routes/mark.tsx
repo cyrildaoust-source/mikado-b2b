@@ -15,7 +15,6 @@ import { context, requireAdmin } from "../services/context.server";
 import {
   applicables,
   boutonsAPart,
-  mesuresAPart,
   empreinte,
   enregistrer,
   historique,
@@ -106,7 +105,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     ecartees,
     aucune,
     aPart: boutonsAPart(),
-    mesuresAPart: mesuresAPart(),
   };
 }
 
@@ -162,48 +160,50 @@ const useApercu = () => useContext(ApercuStyle);
 const SECTIONS = [
   ["couleurs", "Couleurs"],
   ["boutons", "Boutons"],
-  ["composants", "Champs, pastilles, liens"],
+  ["composants", "Onglets, champs, pastilles et liens"],
   ["typographie", "Typographie"],
-  ["tailles", "Tailles et rayons"],
+  ["tailles", "Tailles et arrondis"],
   ["espacements", "Espacements"],
   ["ombres", "Ombres"],
   ["lisibilite", "Lisibilité"],
-  ["fixes", "Règles fixes"],
-  ["hors", "Ce qui ne se règle pas ici"],
+  ["fixes", "Règles que tout respecte"],
+  ["hors", "Pas encore réglable"],
   ["historique", "Historique"],
   ["code", "Pour le code"],
 ] as const;
 
 const ID_MESURES: Record<string, string> = {
   Typographie: "typographie",
-  "Tailles et rayons": "tailles",
+  "Tailles et arrondis": "tailles",
   Espacements: "espacements",
   Ombres: "ombres",
 };
 
 const DESCRIPTIONS: Record<string, string> = {
   Marque:
-    "Le bleu Mikado marque ce qui se clique pour avancer : bouton principal, case cochée, lien d'action. Avec la case ci-dessus cochée, ses nuances de survol et d'appui le suivent.",
+    "La couleur d'action (d'origine le bleu Mikado) marque ce qui se clique pour avancer : bouton principal, case cochée. Avec la case ci-dessus cochée, ses nuances de survol et d'appui la suivent. Elle ne peut pas ressembler au rouge, au vert ou à l'orange des messages.",
   Fonds: "Les surfaces sur lesquelles tout se pose.",
   "Fonds accentués": "Un fond teinté porte toujours son propre texte : le carré « Aa » montre le couple.",
   Textes: "Les couleurs du texte. Le texte principal marque aussi ce qui est choisi : onglet, filtre, langue.",
   Bordures: "Bordures des champs, des cartes et des boutons, et filets qui séparent.",
+  "Devis et PDF":
+    "Le devis à l'écran et le PDF envoyé au client : texte, gris et filets propres au document, posés sur le fond du document.",
   États: "Une couleur par message : erreur, réussite, avertissement, information.",
   Typographie:
-    "Une police pour tout l'outil, et une taille par rôle. Les écrans récents les suivent ; les plus anciens gardent encore leurs propres tailles (voir « Ce qui ne se règle pas ici »).",
-  "Tailles et rayons":
-    "Hauteurs des commandes et arrondis des formes, montrés sur les vrais éléments. Les écrans récents les suivent ; les plus anciens gardent encore leurs propres tailles (voir « Ce qui ne se règle pas ici »).",
+    "Une police pour tout l'outil, et une taille par rôle. Les titres de page et de section suivent partout ; le texte courant et celui des boutons, sur une partie des écrans seulement (voir « Pas encore réglable »).",
+  "Tailles et arrondis":
+    "Hauteurs des commandes et arrondis des formes, montrés sur les vrais éléments. Les hauteurs suivent partout ; les arrondis des cartes et des champs, sur une partie des écrans seulement (voir « Pas encore réglable »).",
   Espacements: "Marges intérieures des boutons et marge de la page.",
   Ombres: "Seuls les menus, les fenêtres et quelques boutons ronds flottent. Clique sur une ombre pour la choisir.",
 };
 
 /** Mots que la recherche comprend en plus des noms affichés. */
 const SYNONYMES: Record<string, string> = {
-  couleurs: "couleur color fond background encre texte bordure filet brand marque",
+  couleurs: "couleur color teinte brand",
   composants: "champ input formulaire pastille badge statut lien link onglet tab sélection case checkbox radio",
   lisibilite: "lisible contraste contrast accessibilité wcag",
   fixes: "fixe toujours interdit contrôle règle",
-  hors: "interligne trait épaisseur durée animation transition plan z-index rupture icône espacement tableau infobulle bandeau message ancien hors réglable",
+  hors: "tablette téléphone largeur shadcn interligne trait épaisseur durée animation transition plan z-index rupture icône espacement tableau infobulle bandeau message ancien hors réglable",
   historique: "historique version restaurer annuler revenir",
   code: "code export fichier json claude développeur",
 };
@@ -224,15 +224,7 @@ const plat = (t: string) =>
 const pluriel = (n: number, sing: string, plur: string) => `${n} ${n > 1 ? plur : sing}`;
 
 export default function Mark() {
-  const {
-    enregistrees,
-    versions,
-    base,
-    ecartees,
-    aucune,
-    aPart,
-    mesuresAPart: mesuresPropres,
-  } = useLoaderData<typeof loader>();
+  const { enregistrees, versions, base, ecartees, aucune, aPart } = useLoaderData<typeof loader>();
   const resultat = useActionData<typeof action>();
   const nav = useNavigation();
   const [s, setS] = useState<Surcharges>(enregistrees);
@@ -319,10 +311,10 @@ export default function Mark() {
   const mots = n.split(/\s+/).filter(Boolean);
   const voit = (...textes: (string | undefined)[]) =>
     !n ||
-    textes.some((t) => {
-      const debuts = t ? plat(t).split(/[^\p{L}\p{N}]+/u) : [];
-      return mots.every((m) => debuts.some((d) => d.startsWith(m)));
-    });
+    // Les mots peuvent venir de textes différents d'une même règle : « texte gris ».
+    ((debuts) => mots.every((m) => debuts.some((d) => d.startsWith(m))))(
+      textes.flatMap((t) => (t ? plat(t).split(/[^\p{L}\p{N}]+/u) : [])),
+    );
   const voitBouton = (b: Bouton) =>
     voit(
       b.nom,
@@ -344,15 +336,17 @@ export default function Mark() {
   const jetonsVus = JETONS.filter((j) =>
     voit(j.nom, j.role, j.cle, j.groupe, nomTeinte(c.get(j.cle) ?? ""), SYNONYMES.couleurs),
   );
-  const mesuresVues = MESURES.filter((m) => voit(m.nom, m.note, m.cle, m.groupe));
-  const fixesVues = voit("Règles fixes", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
+  const mesuresVues = MESURES.filter((m) =>
+    voit(m.nom, m.note, m.cle, m.groupe, /radius|pill/.test(m.cle) ? "arrondi coin rayon" : undefined),
+  );
+  const fixesVues = voit("Règles que tout respecte", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
   const vues: Record<string, boolean> = {
     couleurs: jetonsVus.length > 0,
     boutons: boutons.length > 0 || voitCommuns,
     composants: autres.length > 0 || voitCases,
     lisibilite: voit("Lisibilité", SYNONYMES.lisibilite),
     fixes: fixesVues.length > 0,
-    hors: voit("Ce qui ne se règle pas ici", SYNONYMES.hors),
+    hors: voit("Pas encore réglable ce qui ne se règle pas ici", SYNONYMES.hors),
     historique: voit("Historique", SYNONYMES.historique),
     code: voit("Pour le code", SYNONYMES.code),
   };
@@ -373,8 +367,7 @@ export default function Mark() {
                 <h1>Règles du design</h1>
                 <p className="mark-chapeau">
                   Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro, écran et PDF des devis
-                  compris. Ce qui ne se règle pas encore ici est listé dans{" "}
-                  <a href="#hors">Ce qui ne se règle pas ici</a>.
+                  compris. Ce qui ne se règle pas encore ici est listé dans <a href="#hors">Pas encore réglable</a>.
                 </p>
                 <p className="mark-legende">
                   <span data-change>Trait bleu : valeur changée</span>
@@ -483,8 +476,9 @@ export default function Mark() {
               <Section id="boutons" titre="Boutons">
                 <p className="mark-desc">
                   Chaque case se choisit parmi les couleurs ci-dessus, jamais une couleur libre. Un texte illisible sur
-                  son fond bloque l'enregistrement. Un bouton « actif » a trois sens : appuyé (pendant le clic), choisi
-                  (onglet, filtre, langue) et page en cours (menu de gauche).
+                  son fond bloque l'enregistrement. Un bouton « actif » a trois sens : appuyé (pendant le clic,
+                  ci-dessous), choisi (onglet, langue, option enfoncée : dans{" "}
+                  <a href="#composants">Onglets, langues et options</a>) et page en cours (dans le menu de gauche).
                 </p>
                 {boutons.map((b) => (
                   <RegleBouton
@@ -503,7 +497,7 @@ export default function Mark() {
             )}
 
             {(autres.length > 0 || voitCases) && (
-              <Section id="composants" titre="Champs, pastilles, liens">
+              <Section id="composants" titre="Onglets, champs, pastilles et liens">
                 <p className="mark-desc">
                   Les règles des autres éléments de l'outil, chacune montrée sur le vrai composant.
                 </p>
@@ -574,7 +568,7 @@ export default function Mark() {
             )}
 
             {vues.fixes && (
-              <Section id="fixes" titre="Règles fixes">
+              <Section id="fixes" titre="Règles que tout respecte">
                 <p className="mark-desc">Elles ne se règlent pas ici. Chacune dit ce qui la fait respecter.</p>
                 <ul className="mark-fixes">
                   {fixesVues.map((f) => (
@@ -588,8 +582,8 @@ export default function Mark() {
             )}
 
             {vues.hors && (
-              <Section id="hors" titre="Ce qui ne se règle pas ici">
-                <HorsReglage aPart={aPart} mesures={mesuresPropres} />
+              <Section id="hors" titre="Pas encore réglable">
+                <HorsReglage aPart={aPart} />
               </Section>
             )}
 
@@ -627,13 +621,13 @@ export default function Mark() {
                 </span>
               ) : resultat?.ok ? (
                 <span className="mark-ok">
-                  Enregistré. Les couleurs s'appliquent à tout l'outil ; tailles et exceptions :{" "}
-                  <a href="#hors">ce qui ne se règle pas ici</a>.
+                  Enregistré. Les couleurs s'appliquent à tout l'outil, les tailles en partie : voir{" "}
+                  <a href="#hors">Pas encore réglable</a>.
                 </span>
               ) : (
                 <span>
-                  Les couleurs s'appliquent à tout l'outil ; tailles et exceptions :{" "}
-                  <a href="#hors">ce qui ne se règle pas ici</a>.
+                  Les couleurs s'appliquent à tout l'outil, les tailles en partie : voir{" "}
+                  <a href="#hors">Pas encore réglable</a>.
                 </span>
               )}
             </div>
@@ -669,8 +663,12 @@ export default function Mark() {
               titre="Appliquer à tout l'outil ?"
             >
               <p className="mark-desc">
-                {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} sur tous les écrans de Mikado
-                Pro, dans la minute. L'historique permet d'y revenir.
+                {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} dans Mikado Pro et le PDF des
+                devis, dans la minute
+                {changements.some((k) => k.startsWith("mesure:"))
+                  ? " ; une taille, un arrondi ou une ombre seulement sur les écrans déjà branchés"
+                  : ""}
+                . L'historique permet d'y revenir.
               </p>
               <ul className="mark-diff">
                 {changements.map((k) => (
@@ -958,6 +956,8 @@ function hexLu(brut: string): string | null {
 /** Saisie hexadécimale : une couleur incomplète reste dans le champ, jamais dans les règles. */
 function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; onValide: (v: string) => void }) {
   const [brouillon, setBrouillon] = useState(valeur);
+  // Le message d'erreur attend qu'on quitte le champ : « #2a6f » en cours de frappe n'est pas une faute.
+  const [sorti, setSorti] = useState(true);
   useEffect(() => setBrouillon(valeur), [valeur]);
   const lu = hexLu(brouillon);
   const valide = lu !== null;
@@ -966,21 +966,27 @@ function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; 
       <input
         className="mark-hex"
         aria-label={`Code couleur : ${label}`}
-        aria-invalid={!valide || undefined}
+        aria-invalid={(sorti && !valide) || undefined}
         value={brouillon}
         spellCheck={false}
         maxLength={8}
+        onFocus={() => setSorti(false)}
         onChange={(e) => {
           const x = e.target.value.trim();
           setBrouillon(x);
+          // Six chiffres s'appliquent aussitôt ; la forme courte à trois chiffres attend la sortie du champ.
           const h = hexLu(x);
-          if (h) onValide(h);
+          if (h && x.replace("#", "").length === 6) onValide(h);
         }}
         onBlur={() => {
-          if (lu) setBrouillon(lu);
+          setSorti(true);
+          if (lu) {
+            setBrouillon(lu);
+            if (lu !== valeur) onValide(lu);
+          }
         }}
       />
-      {!valide && <span className="mark-refus">Pas une couleur : la règle reste {valeur}</span>}
+      {sorti && !valide && <span className="mark-refus">Pas une couleur : la règle reste {valeur}</span>}
     </>
   );
 }
@@ -1062,11 +1068,17 @@ function comparer(b: Bouton, a: string, z: string, c: Map<string, string>, s: Su
 }
 
 /** Le composant lui-même, dans l'état montré, pour l'aperçu d'une case. */
+/** Onglets et menu n'ont pas de bordure : leur filet se dessine en trait intérieur, comme dans l'outil. */
+const enTrait = ({ borderColor, ...reste }: CSSProperties): CSSProperties => ({
+  ...reste,
+  boxShadow: `inset 0 0 0 var(--trait-1) ${borderColor ?? "transparent"}`,
+});
+
 function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSProperties }) {
   switch (b.cle) {
     case "selection":
       return (
-        <span className="mark-faux-onglet" style={style}>
+        <span className="mark-faux-onglet" style={enTrait(style)}>
           {etat === "choisi" ? "Choisi" : "Autre choix"}
         </span>
       );
@@ -1082,7 +1094,7 @@ function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSPropert
     }
     case "navigation":
       return (
-        <span className="mark-faux-nav" style={style}>
+        <span className="mark-faux-nav" style={enTrait(style)}>
           Devis
         </span>
       );
@@ -1193,6 +1205,8 @@ function RegleBouton({
   retablir: (cles: string[]) => void;
 }) {
   const etats = etatsDe(b);
+  // Le résumé montre l'état qui se voit : le choisi d'un onglet, la page en cours du menu.
+  const vitrine = (etats.find((e) => e.cle === "choisi" || e.cle === "actif") ?? etats[0]).cle;
   const souligne = b.cle === "en-ligne" || b.cle === "lien";
   const clesDe = (etat: string) => PROPRIETES.map((p) => cleBouton(b.cle, etat, p.cle));
   const changees = etats.flatMap((e) => clesDe(e.cle)).filter((k) => s[k] !== undefined);
@@ -1219,16 +1233,16 @@ function RegleBouton({
           <span className="mark-scene-fond" aria-hidden style={apercuStyle}>
             <Apercu
               b={b}
-              etat={etats[0].cle}
+              etat={vitrine}
               style={{
-                background: `var(${varBouton(b.cle, etats[0].cle, "fond")})`,
-                color: `var(${varBouton(b.cle, etats[0].cle, "texte")})`,
+                background: `var(${varBouton(b.cle, vitrine, "fond")})`,
+                color: `var(${varBouton(b.cle, vitrine, "texte")})`,
                 ...(souligne
                   ? {
-                      textDecorationColor: `var(${varBouton(b.cle, etats[0].cle, "filet")})`,
+                      textDecorationColor: `var(${varBouton(b.cle, vitrine, "filet")})`,
                     }
                   : {
-                      borderColor: `var(${varBouton(b.cle, etats[0].cle, "filet")})`,
+                      borderColor: `var(${varBouton(b.cle, vitrine, "filet")})`,
                     }),
               }}
             />
@@ -1324,7 +1338,14 @@ function RegleBouton({
           })}
           <div className="mark-etat-case mark-vrai">
             <span className="mark-etat-nom">Dans l'outil</span>
-            <div className="mark-vrai-zone" style={apercuStyle}>
+            {/* Les vrais onglets et le vrai menu sont des liens : ici, on les essaie sans quitter la page. */}
+            <div
+              className="mark-vrai-zone"
+              style={apercuStyle}
+              onClickCapture={(e) => {
+                if ((e.target as HTMLElement).closest("a[href]")) e.preventDefault();
+              }}
+            >
               <VraiComposant b={b} />
             </div>
             <span className="mark-note">
@@ -1568,34 +1589,30 @@ function Cases() {
   );
 }
 
-function HorsReglage({
-  aPart,
-  mesures,
-}: {
-  aPart: Record<string, number>;
-  mesures: { texte: number; arrondi: number; ombre: number };
-}) {
+function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
   const ecrans = horsReglesParEcran(aPart);
   return (
     <div className="mark-hors">
       <p className="mark-desc">
-        Ces éléments suivent l'outil tel qu'il est programmé. Pour les changer, demande-le à Claude. Claude ne peut plus
-        en ajouter : une vérification automatique refuse toute nouvelle couleur ou taille posée à la main.
+        Ces éléments suivent l'outil tel qu'il est programmé. Pour les changer, demande-le à Claude. Une vérification
+        automatique empêche d'en ajouter de nouveaux : couleur de bouton, taille de texte, arrondi ou ombre posés à la
+        main.
       </p>
       <h3>Tailles de texte, arrondis et ombres des anciens écrans</h3>
       <p>
-        Les couleurs ci-dessus s'appliquent partout. Les tailles, arrondis et ombres seulement en partie : les écrans
-        faits avant cette page gardent {mesures.texte} tailles de texte, {mesures.arrondi} arrondis et {mesures.ombre}{" "}
-        ombres à eux (cartes du catalogue, compte, Marques, listes). Ils prendront les tailles standard des nouveaux
-        composants de l'outil, écran par écran.
+        Les couleurs ci-dessus s'appliquent partout. Les tailles de texte, les arrondis et les ombres, en partie
+        seulement : beaucoup d'écrans faits avant cette page (cartes du catalogue, Mon compte, Marques, listes) gardent
+        les leurs. Tu as demandé que l'outil prenne les tailles, marges et arrondis standard des nouveaux composants
+        (shadcn/ui), seules les couleurs venant de la marque : ces écrans les prendront un par un, avec ce passage. Les
+        réglages de taille faits ici d'ici là ne touchent que les écrans déjà branchés.
       </p>
       <h3>Des boutons qui ne suivent pas encore ces règles</h3>
       <p>
         Des boutons faits avant cette page gardent des couleurs posées à la main : icônes (crayon, corbeille, croix),
         articles des menus déroulants, sélecteur de prix, quantité − +, bouton qui replie le menu, le + du catalogue,
         Agrandir et vignettes des photos, boutons noirs des écrans d'administration, pièces du moodboard, quelques liens
-        bleus des pages de connexion et de mot de passe. Les boutons enfoncés (un filtre ou une option qu'on active d'un
-        clic) n'ont pas encore de règle à eux.
+        bleus des pages de connexion et de mot de passe. Le sélecteur de prix et les outils des carnets et des
+        moodboards, qu'on enfonce d'un clic, gardent aussi leur propre style.
       </p>
       <details className="mark-fichiers">
         <summary>Écran par écran</summary>
@@ -1611,8 +1628,10 @@ function HorsReglage({
       <h3>Ce qui reste fixe</h3>
       <ul className="mark-fixes">
         <li>
-          Les {NB_TEINTES} teintes de base : chaque couleur ci-dessus en choisit une, les autres servent aux
-          illustrations, aux transparences et aux anciens écrans.
+          Les {NB_TEINTES} teintes de base de l'outil : les couleurs ci-dessus en partent, et tu peux y taper n'importe
+          quel code. Les autres servent aux illustrations, aux transparences et aux anciens écrans. Quelques détails
+          gardent une teinte fixe : initiales du compte, compteurs des onglets de commandes, vignettes des marques,
+          petits gris de la fiche de devis.
         </li>
         <li>La hauteur des lignes de texte, l'espace entre les lettres, l'épaisseur des traits.</li>
         <li>

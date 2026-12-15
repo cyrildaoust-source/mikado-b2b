@@ -18,12 +18,12 @@
     {
       "cle": "actif",
       "nom": "Page en cours",
-      "alias": "active current courant"
+      "alias": "active current courant actif"
     },
     {
       "cle": "choisi",
       "nom": "Choisi",
-      "alias": "sélectionné selected active aria-current aria-pressed actif sélectionné"
+      "alias": "sélectionné selected active aria-current aria-pressed actif enfoncé"
     },
     {
       "cle": "focus",
@@ -202,9 +202,9 @@
     },
     {
       "cle": "selection",
-      "nom": "Onglets, langues et filtres",
+      "nom": "Onglets, langues et options",
       "classe": "",
-      "usage": "Un choix parmi plusieurs : celui qui est choisi, les autres, et les autres sous la souris. Par défaut, le choisi prend le texte principal en fond.",
+      "usage": "Un choix parmi plusieurs, qu'on enfonce d'un clic : onglets de Mon compte, langue, finitions d'un produit. Celui qui est choisi, les autres, et les autres sous la souris. D'origine, le choisi prend le texte principal en fond.",
       "exemple": "onglet",
       "etats": {
         "repos": {
@@ -224,7 +224,7 @@
         }
       },
       "section": "composants",
-      "alias": "sélection actif active onglet tab filtre langue choisi aria-pressed segment"
+      "alias": "sélection actif active onglet tab filtre langue choisi aria-pressed segment enfoncé actif option finition"
     },
     {
       "cle": "lien",
@@ -306,7 +306,7 @@
       "nom": "Menu de gauche",
       "classe": "",
       "section": "composants",
-      "alias": "nav menu rubrique sidebar navigation",
+      "alias": "nav menu rubrique sidebar navigation actif",
       "usage": "Les rubriques du menu de gauche : un ton plus foncé au survol, deux tons sur la page en cours. Les sous-rubriques gardent le texte secondaire au repos.",
       "etats": {
         "repos": {
@@ -343,7 +343,7 @@
     "mikado": {
       "nom": "Couleur d'action",
       "groupe": "Marque",
-      "role": "Le bleu Mikado : bouton principal, case cochée, information Mikado."
+      "role": "D'origine le bleu Mikado : bouton principal, case cochée, bandeaux d'information."
     },
     "mikado-hover": {
       "nom": "Action au survol",
@@ -489,6 +489,36 @@
       "nom": "Bleu information",
       "groupe": "États",
       "role": "Information neutre."
+    },
+    "doc-encre": {
+      "nom": "Texte du devis",
+      "groupe": "Devis et PDF",
+      "role": "Le texte du devis à l'écran et dans son PDF."
+    },
+    "doc-encre-2": {
+      "nom": "Texte secondaire du devis",
+      "groupe": "Devis et PDF",
+      "role": "Références, sous-titres."
+    },
+    "doc-encre-3": {
+      "nom": "Notes du devis",
+      "groupe": "Devis et PDF",
+      "role": "Libellés, notes et mentions."
+    },
+    "doc-pale": {
+      "nom": "Indications du devis",
+      "groupe": "Devis et PDF",
+      "role": "Repères très discrets, jamais un texte à lire."
+    },
+    "doc-trait": {
+      "nom": "Filet du devis",
+      "groupe": "Devis et PDF",
+      "role": "Les lignes qui séparent les articles."
+    },
+    "doc-trait-clair": {
+      "nom": "Filet léger du devis",
+      "groupe": "Devis et PDF",
+      "role": "Cadres des photos et filets secondaires."
     }
   },
   "paires": [
@@ -563,6 +593,22 @@
     [
       "info",
       "surface"
+    ],
+    [
+      "doc-encre",
+      "paper"
+    ],
+    [
+      "doc-encre-2",
+      "paper"
+    ],
+    [
+      "doc-encre-3",
+      "paper"
+    ],
+    [
+      "ink",
+      "paper"
     ]
   ],
   "mesures": [
@@ -760,7 +806,7 @@
     {
       "cle": "control",
       "nom": "Hauteur d'un bouton ou d'un champ",
-      "groupe": "Tailles et rayons",
+      "groupe": "Tailles et arrondis",
       "famille": "Dimensions",
       "apercu": "hauteur",
       "note": "Au doigt (iPad, téléphone), elle passe à la cible au doigt.",
@@ -780,7 +826,7 @@
     {
       "cle": "compact",
       "nom": "Hauteur compacte",
-      "groupe": "Tailles et rayons",
+      "groupe": "Tailles et arrondis",
       "famille": "Dimensions",
       "apercu": "hauteur",
       "echelle": [
@@ -799,7 +845,7 @@
     {
       "cle": "touch",
       "nom": "Cible au doigt",
-      "groupe": "Tailles et rayons",
+      "groupe": "Tailles et arrondis",
       "famille": "Dimensions",
       "apercu": "hauteur",
       "echelle": [
@@ -817,8 +863,8 @@
     },
     {
       "cle": "pill",
-      "nom": "Rayon des boutons, onglets et filtres",
-      "groupe": "Tailles et rayons",
+      "nom": "Arrondi des boutons, onglets et options",
+      "groupe": "Tailles et arrondis",
       "famille": "Rayons",
       "apercu": "rayon",
       "echelle": [
@@ -836,8 +882,8 @@
     },
     {
       "cle": "radius-field",
-      "nom": "Rayon des champs",
-      "groupe": "Tailles et rayons",
+      "nom": "Arrondi des champs",
+      "groupe": "Tailles et arrondis",
       "famille": "Rayons",
       "apercu": "rayon",
       "echelle": [
@@ -855,8 +901,8 @@
     },
     {
       "cle": "radius-card",
-      "nom": "Rayon des cartes",
-      "groupe": "Tailles et rayons",
+      "nom": "Arrondi des cartes",
+      "groupe": "Tailles et arrondis",
       "famille": "Rayons",
       "apercu": "rayon",
       "echelle": [
@@ -964,7 +1010,7 @@
         "--ombre-4",
         "--ombre-35"
       ],
-      "note": "Le + rond des cartes du catalogue et le choix de prix sélectionné. Les pastilles de statut n'ont pas d'ombre."
+      "note": "Le choix de prix sélectionné. Le + rond du catalogue et les pastilles de statut n'en ont pas."
     }
   ],
   "liees": {
@@ -1013,32 +1059,32 @@
   },
   "fixes": [
     {
-      "regle": "Toute couleur, taille, marge, rayon, ombre ou durée s'écrit avec une variable du design system (app/design/jetons.json), jamais à la main.",
-      "controle": "Refusé par le contrôle de chaque PR."
+      "regle": "Toute couleur, taille, marge, arrondi, ombre ou durée vient de la liste du design de l'outil, jamais d'une valeur tapée à la main.",
+      "controle": "Vérifié automatiquement à chaque modification du code."
     },
     {
-      "regle": "Une variable qui n'existe pas dans le design system est refusée.",
-      "controle": "Refusé par le contrôle de chaque PR."
+      "regle": "Une valeur absente de cette liste est refusée.",
+      "controle": "Vérifié automatiquement à chaque modification du code."
     },
     {
-      "regle": "Une variable que plus rien n'emploie est retirée.",
-      "controle": "Refusé par le contrôle de chaque PR."
+      "regle": "Une valeur que plus rien n'utilise est retirée de la liste.",
+      "controle": "Vérifié automatiquement à chaque modification du code."
     },
     {
-      "regle": "Pas de police à chasse fixe.",
-      "controle": "Refusé par le contrôle de chaque PR."
+      "regle": "Jamais de police de machine à écrire.",
+      "controle": "Vérifié automatiquement à chaque modification du code."
     },
     {
-      "regle": "Pas de surtitre en capitales, pas de titre en deux couleurs.",
-      "controle": "Refusé par le contrôle de chaque PR."
+      "regle": "Pas de petit titre en capitales au-dessus d'un titre, pas de titre en deux couleurs.",
+      "controle": "Vérifié automatiquement à chaque modification du code."
     },
     {
-      "regle": "Pas de classe inventée : chaque classe posée existe dans une feuille de style.",
-      "controle": "Refusé par le contrôle de chaque PR."
+      "regle": "Pas de style inventé : chaque élément reprend un style qui existe.",
+      "controle": "Vérifié automatiquement à chaque modification du code."
     },
     {
-      "regle": "Un nouveau bouton prend une variante de cette page : aucune couleur de bouton posée à la main en plus.",
-      "controle": "Refusé par les tests de chaque PR."
+      "regle": "Un nouveau bouton prend une variante de cette page : aucune couleur de bouton, taille, arrondi ou ombre posés à la main en plus.",
+      "controle": "Vérifié automatiquement à chaque modification du code."
     },
     {
       "regle": "Tout texte se lit sur son fond : 4,5 pour 1 au moins, 3 pour 1 pour le contour au clavier.",
@@ -1046,7 +1092,7 @@
     },
     {
       "regle": "Une seule action principale par écran.",
-      "controle": "Vérifiée à la relecture : aucun script ne peut la juger."
+      "controle": "Vérifiée à la relecture : aucune machine ne peut en juger."
     }
   ]
 }

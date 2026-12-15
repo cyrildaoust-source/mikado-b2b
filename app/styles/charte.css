@@ -373,19 +373,23 @@ input[type="file"]::file-selector-button:hover {
 /* ------------------------------------------------------------------ */
 /* Onglets et sélection : l'encre dit où l'on est                      */
 /* ------------------------------------------------------------------ */
-/* Onglets, filtres et langues : le choix et les autres suivent /mark. */
+/* Onglets et étagères : le choix et les autres suivent /mark. */
 :is(.account-tabs, .catalogue-shelves, .orders-tabs) a:not([aria-current="page"]) {
   border-color: var(--bouton-selection-filet);
+  /* Onglets sans bordure : le filet de /mark se pose en trait intérieur. */
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-selection-filet);
   background: var(--bouton-selection-fond);
   color: var(--bouton-selection-texte);
 }
 :is(.account-tabs, .catalogue-shelves, .orders-tabs) a:not([aria-current="page"]):hover {
   border-color: var(--bouton-selection-survol-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-selection-survol-filet);
   background: var(--bouton-selection-survol-fond);
   color: var(--bouton-selection-survol-texte);
 }
 .account-tabs a[aria-current="page"] {
   border-color: var(--bouton-selection-choisi-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-selection-choisi-filet);
   background: var(--bouton-selection-choisi-fond);
   color: var(--bouton-selection-choisi-texte);
 }
@@ -395,23 +399,28 @@ s-badge,
 .dash-badge,
 s-badge[tone="info"] {
   border-color: var(--bouton-pastille-neutre-filet);
+  /* Le filet de /mark, sans changer la taille de la pastille. */
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-neutre-filet);
   background: var(--bouton-pastille-neutre-fond);
   color: var(--bouton-pastille-neutre-texte);
 }
 s-badge[tone="success"],
 .badge.ok {
   border-color: var(--bouton-pastille-succes-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-succes-filet);
   background: var(--bouton-pastille-succes-fond);
   color: var(--bouton-pastille-succes-texte);
 }
 s-badge[tone="warning"],
 s-badge[tone="caution"] {
   border-color: var(--bouton-pastille-attention-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-attention-filet);
   background: var(--bouton-pastille-attention-fond);
   color: var(--bouton-pastille-attention-texte);
 }
 s-badge[tone="critical"] {
   border-color: var(--bouton-pastille-critique-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-critique-filet);
   background: var(--bouton-pastille-critique-fond);
   color: var(--bouton-pastille-critique-texte);
 }

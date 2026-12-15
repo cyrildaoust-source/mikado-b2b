@@ -177,7 +177,7 @@ test("aucun nouveau style de bouton hors des règles de /mark", () => {
 
 // Tailles de texte, arrondis et ombres posés sans rôle de /mark : le compte
 // ne peut que baisser, chaque écran repris passe aux tailles standard.
-const PLAFOND_MESURES_A_PART = { texte: 597, arrondi: 237, ombre: 72 };
+const PLAFOND_MESURES_A_PART = { texte: 597, arrondi: 237, ombre: 68 };
 test("aucune nouvelle taille, aucun nouvel arrondi ni nouvelle ombre hors des règles de /mark", () => {
   const dossier = new URL("../app/styles/", import.meta.url);
   const feuilles = Object.fromEntries(

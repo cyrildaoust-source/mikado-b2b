@@ -576,7 +576,8 @@
     font-size: var(--texte-13);
     font-weight: var(--graisse-500);
     line-height: var(--interligne-20);
-    box-shadow: none;
+    /* Bordure de /mark en trait intérieur : la rubrique garde sa taille. */
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-filet);
   }
   .pro-app .pro-nav.pro-nav .nav-sub {
     display: flex;
@@ -598,7 +599,7 @@
     font-size: var(--texte-13);
     font-weight: var(--graisse-450);
     line-height: var(--interligne-20);
-    box-shadow: none;
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-filet);
   }
   .pro-app .pro-nav.pro-nav .nav-section {
     display: block;
@@ -2569,6 +2570,7 @@ label > .field-hint,
 .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
 .pro-nav.menu-open .nav-sub a:not(.active):hover {
   border-color: var(--bouton-navigation-survol-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-survol-filet);
   background: var(--bouton-navigation-survol-fond);
   color: var(--bouton-navigation-survol-texte);
 }
@@ -2579,9 +2581,9 @@ label > .field-hint,
 .pro-nav.menu-open .pro-nav-links > a.active,
 .pro-nav.menu-open .nav-sub a.active {
   border-color: var(--bouton-navigation-actif-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-actif-filet);
   background: var(--bouton-navigation-actif-fond);
   color: var(--bouton-navigation-actif-texte);
-  box-shadow: none;
 }
 
 /* Sous-menu qui s'ouvre d'un clic sur sa rubrique : il se déplie en glissant

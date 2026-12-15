@@ -47,6 +47,8 @@ const PAGE = `<!doctype html><html><head><style>${feuille()}</style><style>
 </form></td></tr></tbody></table>
 <div class="account-block"><p>Écris à <a id="lien" href="#l">shop</a>.</p></div>
 <table><tbody><tr><td>Voir <a id="lien-tableau" href="#t">la fiche</a></td></tr></tbody></table>
+<span id="pastille" class="badge">Brouillon</span>
+<nav class="account-tabs"><a id="onglet" href="#o">Cabinet</a><a id="onglet-choisi" href="#c" aria-current="page">Équipe</a></nav>
 <div class="cp"><a id="accepter" class="cp-to-accept" href="#a">Accepter</a></div>
 <div class="modal-actions"><button id="fenetre-danger" class="danger">Supprimer</button></div>
 </main></div></body></html>`;
@@ -137,6 +139,15 @@ test("chaque bouton de l'outil affiche la règle de /mark dans chaque état", as
           );
       }
       await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+    }
+    // Pastilles et onglets sans bordure : le filet de leur règle se pose en trait intérieur.
+    for (const [id, cle] of [
+      ["pastille", varBouton("pastille", "neutre", "filet")],
+      ["onglet", varBouton("selection", "repos", "filet")],
+      ["onglet-choisi", varBouton("selection", "choisi", "filet")],
+    ] as const) {
+      const ombre = await page.$eval(`#${id}`, (el) => getComputedStyle(el).boxShadow);
+      if (!ombre.includes(reperes.get(cle)!)) ecarts.push(`#${id} : filet ${ombre} sans ${reperes.get(cle)}`);
     }
     assert.deepEqual(ecarts, []);
   } finally {

@@ -35,7 +35,7 @@
 .mark-tete-ligne {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--espace-16) var(--espace-32);
 }
@@ -382,14 +382,12 @@
   max-width: 100%;
 }
 .mark-faux-onglet {
+  /* Même mesure qu'un onglet de Mon compte ; le filet en trait intérieur, comme lui. */
   display: inline-flex;
   align-items: center;
-  min-height: var(--compact);
-  padding: 0 var(--compact-pad);
-  border: var(--trait-1) solid transparent;
-  border-radius: var(--pill);
-  font-size: var(--control-font);
-  font-weight: var(--graisse-500);
+  padding: var(--espace-8) var(--espace-16);
+  border-radius: var(--radius-pill);
+  font-size: var(--texte-14);
 }
 .mark-choix {
   display: grid;
@@ -608,7 +606,6 @@
   align-items: center;
   min-height: var(--taille-28);
   padding: 0 var(--espace-8);
-  border: var(--trait-1) solid transparent;
   border-radius: var(--rayon-8);
   font-size: var(--texte-13);
   font-weight: var(--graisse-500);
@@ -880,6 +877,19 @@
   }
 }
 @media (pointer: coarse) {
+  /* Au doigt : le crayon se voit sans survol, les menus et codes en 16 px (Safari ne zoome plus), le sommaire à 44 px. */
+  .mark-crayon {
+    opacity: var(--opacite-1);
+  }
+  .mark select,
+  .mark input:not([type="checkbox"], [type="radio"], [type="color"]) {
+    font-size: var(--texte-16);
+  }
+  .mark-sommaire a {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+  }
   .mark select,
   .mark .mark-ligne .mark-hex,
   .mark .mark-recherche input,
@@ -892,7 +902,7 @@
   }
   /* Liens dans le texte : la zone de toucher grandit sans bouger les lignes. */
   .mark :where(p, li, span) > a {
-    padding-block: var(--espace-12);
+    padding-block: var(--espace-14);
   }
 }
 @media (max-width: 760px) {
@@ -1018,7 +1028,9 @@
   display: grid;
   gap: var(--espace-12);
 }
-.mark-hors > p {
+.mark-hors > p,
+.mark-hors > ul,
+.mark-hors > details {
   margin: 0;
   max-width: var(--taille-72ch);
   font-size: var(--t-body);

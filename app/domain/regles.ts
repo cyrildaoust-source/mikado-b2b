@@ -70,7 +70,7 @@ export type JetonCouleur = {
 type Libelle = { nom: string; groupe: string; role: string; encre?: string };
 const LIBELLES = composantsJson.couleurs as Record<string, Libelle>;
 
-export const GROUPES = ["Marque", "Fonds", "Fonds accentués", "Textes", "Bordures", "États"];
+export const GROUPES = ["Marque", "Fonds", "Fonds accentués", "Textes", "Bordures", "États", "Devis et PDF"];
 
 export const JETONS: JetonCouleur[] = Object.entries(LIBELLES)
   .filter(([cle]) => PAR_VARIABLE.has(`--${cle}`))
@@ -423,11 +423,14 @@ export function constats(s: Surcharges): Constat[] {
       message: `${nomMesure("t-section")} plus grand que le ${minuscule(nomMesure("t-title"))} : la hiérarchie s'inverse`,
     });
   const teinte = (cle: string) => nomTeinte(c.get(cle) ?? "").split(" ")[0];
-  if (c.has("danger") && teinte("mikado") === teinte("danger"))
-    out.push({
-      cle: cleJeton("mikado"),
-      message: `${nomCouleur("mikado")} se confond avec le rouge des actions qui suppriment`,
-    });
+  // La couleur d'action ne doit pas ressembler à un message : rouge, vert ou orange.
+  for (const [etat, sens] of [
+    ["danger", "le rouge des actions qui suppriment"],
+    ["ok", "le vert de ce qui est réussi"],
+    ["warn", "l'orange des avertissements"],
+  ] as const)
+    if (c.has(etat) && teinte("mikado") === teinte(etat))
+      out.push({ cle: cleJeton("mikado"), message: `${nomCouleur("mikado")} se confond avec ${sens}` });
   // Un lien prend la couleur du texte autour : seul son soulignement le montre.
   const lien = BOUTONS.find((x) => x.cle === "lien");
   if (lien) {
@@ -670,6 +673,8 @@ export function mesuresHorsRegles(feuilles: Record<string, string>): { texte: nu
       const v = d[2].trim();
       if (/^(inherit|initial|unset|none|0|100%|50%|1em|0\.\d+em|inherit !important)$/.test(v)) continue;
       if (/var\(--(t-|control|compact|radius-|pill|shadow-)/.test(v)) continue;
+      // Un trait intérieur (filet d'une règle) ou l'anneau d'un champ ne sont pas des ombres.
+      if (/^(inset )?0 0 0 var\(--(trait-|espace-)[\w-]+\) var\(--(bouton-|mikado-ring|focus)/.test(v)) continue;
       out[PROP[d[1] as keyof typeof PROP]]++;
     }
   }

@@ -5,8 +5,8 @@
   padding: var(--espace-45);
   max-width: var(--taille-900);
   margin: auto;
-  background: var(--couleur-ffffff);
-  color: var(--couleur-111111);
+  background: var(--paper);
+  color: var(--doc-encre);
   box-shadow: var(--ombre-8);
 }
 .paper * {
@@ -58,7 +58,7 @@
   border-collapse: collapse;
   width: 100%;
   font-size: var(--texte-11);
-  border-top: var(--trait-1-5) solid var(--couleur-111111);
+  border-top: var(--trait-1-5) solid var(--doc-encre);
 }
 .paper th {
   font-size: var(--texte-10);
@@ -69,7 +69,7 @@
 .paper td {
   padding: var(--espace-12) var(--espace-5);
   vertical-align: top;
-  border-bottom: var(--trait-1) solid var(--couleur-cccccc);
+  border-bottom: var(--trait-1) solid var(--doc-trait);
 }
 .paper td:first-child {
   width: 35%;
@@ -93,7 +93,7 @@
 .doc-product small {
   display: block;
   font-size: var(--texte-9);
-  color: var(--couleur-555555);
+  color: var(--doc-encre-2);
   margin-top: var(--espace-5);
 }
 .doc-product img,
@@ -103,12 +103,12 @@
   width: var(--taille-30);
   height: var(--taille-30);
   flex-shrink: 0;
-  border: var(--trait-1) solid var(--couleur-dddddd);
+  border: var(--trait-1) solid var(--doc-trait-clair);
 }
 .doc-thumb {
   text-align: center;
   line-height: var(--interligne-30);
-  color: var(--couleur-999999);
+  color: var(--doc-pale);
 }
 .paper .doc-section {
   font-size: var(--texte-10);
@@ -119,7 +119,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--espace-35);
-  border-top: var(--trait-2) solid var(--couleur-111111);
+  border-top: var(--trait-2) solid var(--doc-encre);
   padding-top: var(--espace-17);
   break-inside: avoid;
 }
@@ -138,7 +138,7 @@
   padding: var(--espace-8) 0;
 }
 .doc-total {
-  border-top: var(--trait-1) solid var(--couleur-111111);
+  border-top: var(--trait-1) solid var(--doc-encre);
   margin-top: var(--espace-12);
 }
 .docsummary p {
@@ -148,13 +148,13 @@
 .paper footer {
   margin-top: var(--espace-30);
   padding-top: var(--espace-17);
-  border-top: var(--trait-1) solid var(--couleur-cccccc);
+  border-top: var(--trait-1) solid var(--doc-trait);
   break-inside: avoid;
   font-size: var(--texte-11);
 }
 .paper footer p {
   font-size: var(--texte-9);
-  color: var(--couleur-666666);
+  color: var(--doc-encre-3);
   margin-top: var(--espace-20);
 }
 .paper tr {
@@ -164,7 +164,7 @@
   display: table-header-group;
 }
 .paper .muted {
-  color: var(--couleur-666666);
+  color: var(--doc-encre-3);
 }
 @media (max-width: 600px) {
   .paper {
@@ -197,7 +197,7 @@
   }
   html,
   body {
-    background: var(--couleur-ffffff) !important;
+    background: var(--paper) !important;
   }
   body {
     margin: 0;

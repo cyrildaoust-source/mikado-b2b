@@ -64,7 +64,7 @@
   color: var(--couleur-ffffff);
 }
 .pq-chip > input:focus-visible + span {
-  outline: var(--trait-2) solid var(--mikado);
+  outline: var(--trait-2) solid var(--focus);
   outline-offset: var(--espace-2);
 }
 .pq-profession > label.pq-other,

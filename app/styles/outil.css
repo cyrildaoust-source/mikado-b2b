@@ -132,7 +132,7 @@ fieldset.unframed {
 }
 /* Repère clavier en contour : aucune ombre de bouton ou de champ ne le masque. */
 :focus-visible {
-  outline: var(--trait-2) solid var(--brass);
+  outline: var(--trait-2) solid var(--focus);
   outline-offset: var(--espace-2);
 }
 
@@ -1745,8 +1745,10 @@ button.catalogue-add:hover:not(:disabled) {
 }
 .quote-title :is(input, textarea):not([type="checkbox"]):focus,
 .lot-heading :is(input, textarea):not([type="checkbox"]):focus {
-  border-color: var(--ink);
-  background: var(--surface);
+  /* Le titre en cours de saisie prend le focus des champs de /mark, anneau compris. */
+  border-color: var(--bouton-champ-focus-filet);
+  background: var(--bouton-champ-focus-fond);
+  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
 }
 .status-line {
   display: flex;
@@ -4962,7 +4964,7 @@ label.cp-line {
   color: var(--couleur-ffffff);
 }
 .price-switch button:focus-visible {
-  outline: var(--trait-2) solid var(--brass);
+  outline: var(--trait-2) solid var(--focus);
   outline-offset: var(--espace-1);
 }
 .pro-nav.menu-open .pro-nav-account {

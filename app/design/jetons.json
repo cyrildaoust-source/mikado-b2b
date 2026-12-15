@@ -1087,12 +1087,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-ececec",
-      "valeur": "#ececec",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-ededed",
       "valeur": "#ededed",
       "groupe": "Couleurs",
@@ -5453,6 +5447,42 @@
       "valeur": "var(--couleur-fdf3e2)",
       "groupe": "États",
       "role": ""
+    },
+    {
+      "variable": "--doc-encre",
+      "valeur": "var(--couleur-111111)",
+      "groupe": "Devis",
+      "role": "Texte du devis et de son PDF"
+    },
+    {
+      "variable": "--doc-encre-2",
+      "valeur": "var(--couleur-555555)",
+      "groupe": "Devis",
+      "role": "Texte secondaire du devis"
+    },
+    {
+      "variable": "--doc-encre-3",
+      "valeur": "var(--couleur-666666)",
+      "groupe": "Devis",
+      "role": "Notes et libellés du devis"
+    },
+    {
+      "variable": "--doc-pale",
+      "valeur": "var(--couleur-999999)",
+      "groupe": "Devis",
+      "role": "Indications très discrètes du devis"
+    },
+    {
+      "variable": "--doc-trait",
+      "valeur": "var(--couleur-cccccc)",
+      "groupe": "Devis",
+      "role": "Filets entre les lignes du devis"
+    },
+    {
+      "variable": "--doc-trait-clair",
+      "valeur": "var(--couleur-dddddd)",
+      "groupe": "Devis",
+      "role": "Cadres et filets légers du devis"
     }
   ]
 }
