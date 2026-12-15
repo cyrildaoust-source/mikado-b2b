@@ -4966,4 +4966,26 @@ export const en: Record<string, string> = {
     "The PDF could not be produced. Please try again.",
   "Page illisible : rechargez le carnet.":
     "Page unreadable: reload the notebook.",
+  "Actions":
+    "Actions",
+  "Clients":
+    "Clients",
+  "Ses devis":
+    "Their quotes",
+  "Chercher « {q} » dans le catalogue":
+    "Search the catalogue for “{q}”",
+  "Page, devis, client, produit…":
+    "Page, quote, client, product…",
+  "Résultats":
+    "Results",
+  "Aucun résultat pour « {q} »":
+    "No results for “{q}”",
+  "Recherche en cours":
+    "Searching",
+  "Largeur du catalogue":
+    "Catalogue width",
+  "Catalogue : {n} % de la largeur":
+    "Catalogue: {n}% of the width",
+  "Glisser pour élargir le catalogue ou le devis. Double-clic : largeur par défaut.":
+    "Drag to widen the catalogue or the quote. Double-click: default width.",
 };
