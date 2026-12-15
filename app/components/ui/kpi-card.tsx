@@ -79,6 +79,8 @@ export function kpiColumns(n: number) {
  * `rail` (relecture 7, défauts 15 et 16) : sur téléphone, les cartes passent
  * sur une seule rangée qui défile de côté, avec un fondu au bord, et une carte
  * vide s'efface ; le contenu de la page vient tout de suite après.
+ * `rail="etroit"` (relecture 8, défaut 7) : la même rangée sous 360 px
+ * seulement ; au-dessus, la grille de deux colonnes tient déjà.
  */
 export function KpiGrid({
   children,
@@ -89,7 +91,7 @@ export function KpiGrid({
   children: ReactNode;
   className?: string;
   label?: string;
-  rail?: boolean;
+  rail?: boolean | "etroit";
 }) {
   const n = Children.toArray(children).filter(isValidElement).length;
   const ref = useScrollHint<HTMLDivElement>();
@@ -120,7 +122,9 @@ export function KpiGrid({
         "grid gap-3",
         className?.replace(/(^|\s)(\S*:)?grid-cols-\S+/g, ""),
         kpiColumns(n),
-        rail &&
+        rail === "etroit" &&
+          "max-[359px]:-mx-1 max-[359px]:-my-1 max-[359px]:flex max-[359px]:snap-x max-[359px]:overflow-x-auto max-[359px]:px-1 max-[359px]:py-1 max-[359px]:[scrollbar-width:none] max-[359px]:*:w-[min(11rem,62vw)] max-[359px]:*:flex-none max-[359px]:*:snap-start max-[359px]:[&>[data-vide]]:hidden max-[359px]:focus-visible:ring-[3px] max-[359px]:focus-visible:ring-ring/60 max-[359px]:focus-visible:outline-none",
+        rail === true &&
           "max-sm:-mx-1 max-sm:-my-1 max-sm:flex max-sm:snap-x max-sm:overflow-x-auto max-sm:px-1 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:*:w-[min(11rem,62vw)] max-sm:*:flex-none max-sm:*:snap-start max-sm:[&>[data-vide]]:hidden max-sm:focus-visible:ring-[3px] max-sm:focus-visible:ring-ring/60 max-sm:focus-visible:outline-none",
       )}
     >

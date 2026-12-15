@@ -1017,7 +1017,9 @@ function PersonPanel({
                       name="intent"
                       value="invite-mail"
                       disabled={busy}
-                      className="inline-flex h-9 min-h-0 items-center justify-center gap-2 rounded-md border-0 bg-primary px-4 py-0 shadow-none text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                      // Compte actif : action rare, en contour ; le bleu reste
+                      // à « Renvoyer l'invitation » (relecture 8, défaut 19).
+                      variant={u.state.kind !== "invited" ? "outline" : "default"}
                       title={u.state.kind !== "invited" ? `Envoyer un lien de connexion à ${u.name} ?` : `Renvoyer l'invitation à ${u.name} ?`}
                       description={`Un e-mail part à ${u.email}. Les liens précédents ne fonctionnent plus.`}
                       confirmLabel="Envoyer l'e-mail"

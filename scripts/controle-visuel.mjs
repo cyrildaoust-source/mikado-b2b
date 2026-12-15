@@ -32,8 +32,13 @@
 //                   « Contresignature en retard » cachait « public 1 008,00 € »
 //                   sans que rien ne déborde)
 //   mot-coupe       un mot est partagé sur deux lignes
-//   ligne-haute     à 1440 px et plus, une ligne de tableau dépasse 96 px
+//   ligne-haute     une ligne de tableau dépasse 96 px à 1440 px et plus, ou
+//                   112 px de 1024 à 1439 px (relecture 8, défauts 1 et 2)
 //   chiffres        un montant en euros n'est pas en chiffres de largeur fixe
+//   chiffres-texte  un texte sans chiffre (un nom) est en chiffres de largeur
+//                   fixe : ses traits d'union s'élargissent (relecture 8, défaut 4)
+//   menu-bord       un menu ou un popover ouvert touche le bord de l'écran
+//                   (moins de 8 px ; relecture 8, défaut 6)
 //   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
 //   redirection     la page renvoie ailleurs (rôle erroné, session absente)
 //   attendu         un contenu attendu manque (titre, message du lien expiré)
@@ -545,13 +550,15 @@ function inspect() {
   }
 
   // 8 bis. lignes de tableau trop hautes (relecture 7, défauts 3 et 7) : sur
-  // ordinateur (1440 px et plus), une ligne de liste tient en 96 px ; au-delà,
-  // une colonne trop étroite empile le texte.
-  if (vw >= 1440) {
+  // ordinateur (1440 px et plus), une ligne de liste tient en 96 px ; de 1024
+  // à 1439 px, en 112 px (relecture 8, défauts 1 et 2) ; au-delà, une colonne
+  // trop étroite empile le texte.
+  if (vw >= 1024) {
+    const max = vw >= 1440 ? 96 : 112;
     for (const tr of document.querySelectorAll("table tbody tr")) {
       if (!visible(tr) || getComputedStyle(tr).display !== "table-row" || tr.closest("[data-coupe-admise], .paper, .doc-page, dialog, [role=dialog]")) continue;
       const h = tr.getBoundingClientRect().height;
-      if (h > 96) out.push(["ligne-haute", `${label(tr.closest("table"))} : ligne de ${Math.round(h)}px (« ${(tr.innerText || "").trim().replace(/\s+/g, " ").slice(0, 50)} »)`]);
+      if (h > max) out.push(["ligne-haute", `${label(tr.closest("table"))} : ligne de ${Math.round(h)}px (« ${(tr.innerText || "").trim().replace(/\s+/g, " ").slice(0, 50)} »)`]);
     }
   }
 
@@ -569,6 +576,23 @@ function inspect() {
       if (seenNum.has(k)) continue;
       seenNum.add(k);
       out.push(["chiffres", `${k} : montant en chiffres proportionnels`]);
+    }
+  }
+
+  // 8 quater. chiffres de largeur fixe sur un texte sans chiffre (relecture 8,
+  // défaut 4) : « Anne-Sophie » en tabular-nums s'écrit « Anne - Sophie ».
+  {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const seenTxt = new Set();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const t = (n.textContent || "").trim();
+      const el = n.parentElement;
+      if (!el || t.length < 3 || /\d/.test(t) || !/[A-Za-zÀ-ÿ]-[A-Za-zÀ-ÿ]/.test(t) || !visible(el) || el.closest("svg, script, style, input, textarea, .paper, .doc-page, [data-coupe-admise]")) continue;
+      if (!getComputedStyle(el).fontVariantNumeric.includes("tabular-nums")) continue;
+      const k = label(el);
+      if (seenTxt.has(k)) continue;
+      seenTxt.add(k);
+      out.push(["chiffres-texte", `${k} : texte sans chiffre en tabular-nums (« ${t.slice(0, 50)} »)`]);
     }
   }
 
@@ -845,6 +869,13 @@ for (const [role, base, pages] of targets) {
           return r.width > 0 && (r.left < -1 || r.top < -1 || r.right > document.documentElement.clientWidth + 1 || r.bottom > innerHeight + 1);
         }));
         if (hors) defaut("debordement", `${click} : le menu sort de l'écran`, `${role} ${path}`, f);
+        // Marge entre le calque et le bord de l'écran (relecture 8, défaut 6) :
+        // un menu plus étroit que l'écran garde 8 px de chaque côté.
+        const bord = await page.evaluate(() => [...document.querySelectorAll("[data-radix-popper-content-wrapper]")].some((e) => {
+          const r = e.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+          return r.width > 0 && r.width < vw - 16 && (r.left < 8 || r.right > vw - 8);
+        }));
+        if (bord) defaut("menu-bord", `${click} : le menu touche le bord de l'écran`, `${role} ${path}`, f);
       }
       pagesSeen++;
       const seen = new Set();

@@ -122,8 +122,8 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         ) : (
           <EmptyState
             icon={<UsersIcon />}
-            title={t("Pas encore de filleul.")}
-            description={t("Pensez aux bureaux avec qui vous partagez des chantiers.")}
+            title={t("Pas encore de filleul")}
+            description={t("Pensez aux bureaux avec qui vous partagez des chantiers")}
           />
         )}
       </section>

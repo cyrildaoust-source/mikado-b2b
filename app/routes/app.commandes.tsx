@@ -100,14 +100,32 @@ const keyOf = (r: Row) => `${r.p.quoteId}\t${r.b.vendor}`;
 
 /** Lien vers le projet : le titre entier, puis son numéro (même ordre que
  * Devis et À facturer, relecture 5, défaut 15). */
-function ProjectLink({ p }: { p: ProjectOrders }) {
+function ProjectLink({ p, date, reference }: { p: ProjectOrders; date?: string | null; reference?: string | null }) {
   return (
     <span className="grid min-w-0">
-      <Link to={`/app/quotes/${p.quoteId}`} className="inline-flex min-h-6 w-fit items-center font-medium whitespace-normal break-words">
+      {/* Anneau de focus arrondi avec marge, comme les liens de Devis (relecture 8, défaut 9). */}
+      <Link
+        to={`/app/quotes/${p.quoteId}`}
+        className="-mx-1 inline-flex min-h-6 w-fit items-center rounded-md px-1 font-medium whitespace-normal break-words outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {p.title || p.number || `#${p.quoteId}`}
       </Link>
-      {p.number && (
-        <span className="text-xs whitespace-nowrap text-muted-foreground">{p.number}</span>
+      {/* Sous 1180 px, la colonne de date se retire : la date (et la
+          référence) suit le numéro, la place revient au projet (relecture 8,
+          défaut 1). */}
+      {(p.number || date) && (
+        <span className="text-xs text-muted-foreground">
+          {p.number && <span className="whitespace-nowrap">{p.number}</span>}
+          {date && (
+            <span className="hidden whitespace-nowrap sm:max-[1179px]:inline">
+              {p.number ? " · " : ""}
+              {orderDay(date)}
+            </span>
+          )}
+          {reference && (
+            <span className="hidden whitespace-nowrap sm:max-[1179px]:inline"> · réf. {reference}</span>
+          )}
+        </span>
       )}
     </span>
   );
@@ -172,9 +190,9 @@ function BrandRow({
           {/* Téléphone : le projet sur toute la largeur, sous la marque ;
               « … » sur la ligne de la marque et du montant (relecture 6, défaut 14). */}
           <td className="p-2 align-top max-sm:col-span-3 max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0">
-            <ProjectLink p={p} />
+            <ProjectLink p={p} date={date} reference={ordered ? b.reference : null} />
           </td>
-          <td className="w-44 p-2 align-top text-muted-foreground max-sm:hidden">
+          <td className="w-44 p-2 align-top text-muted-foreground max-[1179px]:hidden">
             {date ? <span className="block whitespace-nowrap">{orderDay(date)}</span> : "—"}
             {ordered && b.reference && (
               // Relecture 5, défaut 12 : la référence d'un bloc, jamais coupée à son tiret.
@@ -347,7 +365,7 @@ function BrandList({ rows, view, sort }: { rows: Row[]; view: View; sort: Sort }
               </TableHead>
               <TableHead className="w-40 text-muted-foreground">Marque</TableHead>
               <TableHead className="text-muted-foreground">Projet</TableHead>
-              <SortHeader ui column="date" sort={sort} className="w-44 text-muted-foreground">
+              <SortHeader ui column="date" sort={sort} className="w-44 text-muted-foreground max-[1179px]:hidden">
                 {view === "en-route" ? "Commandé" : "Contresigné"}
               </SortHeader>
               <SortHeader ui column="montant" sort={sort} className="lt-num w-36 text-right text-muted-foreground">
@@ -457,7 +475,7 @@ function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[];
               )}
               <TableHead className="w-40 text-muted-foreground">Marques</TableHead>
               <TableHead className="text-muted-foreground">Projet</TableHead>
-              <SortHeader ui column="date" sort={sort} className="w-44 text-muted-foreground">
+              <SortHeader ui column="date" sort={sort} className="w-44 text-muted-foreground max-[1179px]:hidden">
                 {delivered ? "Livré" : "Contresigné"}
               </SortHeader>
               <SortHeader ui column="montant" sort={sort} className="lt-num w-36 text-right text-muted-foreground">
@@ -498,9 +516,9 @@ function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[];
                   {p.brands.map((b) => b.vendor).join(" · ")}
                 </td>
                 <td className={cn("p-2 align-top max-sm:row-start-2 max-sm:p-0", selectable ? "max-sm:col-span-2 max-sm:col-start-2" : "max-sm:col-span-2")}>
-                  <ProjectLink p={p} />
+                  <ProjectLink p={p} date={date} />
                 </td>
-                <td className="w-44 p-2 align-top whitespace-nowrap text-muted-foreground max-sm:hidden">
+                <td className="w-44 p-2 align-top whitespace-nowrap text-muted-foreground max-[1179px]:hidden">
                   {date ? orderDay(date) : "—"}
                 </td>
                 <td className="w-36 p-2 text-right align-top font-medium tabular-nums max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
@@ -566,11 +584,13 @@ export default function Orders() {
     sort,
     (p, key) => (key === "montant" ? p.net : dateOf(p)),
   );
-  const empty: Record<View, string> = {
-    "a-commander": "Rien à commander",
-    "en-route": "Aucune commande en route",
-    "a-livrer": "Aucun projet en boutique",
-    livres: "Aucun projet livré",
+  // Titre et phrase dans chaque état vide, comme les autres écrans
+  // (relecture 8, défaut 11).
+  const empty: Record<View, [string, string]> = {
+    "a-commander": ["Rien à commander", "Les marques des devis contresignés arrivent ici"],
+    "en-route": ["Aucune commande en route", "Les commandes passées aux marques arrivent ici"],
+    "a-livrer": ["Aucun projet en boutique", "Les projets arrivés au complet attendent ici leur livraison"],
+    livres: ["Aucun projet livré", "Les projets livrés au client restent ici"],
   };
   return (
     <main id="contenu" className="workspace orders-page">
@@ -603,6 +623,11 @@ export default function Orders() {
               </TabsTrigger>
             ))}
           </TabsList>
+          {/* Sous 1180 px, la colonne de date se retire : son tri passe dans
+              « Trier », comme sur Devis (relecture 8, défaut 1). */}
+          <span className="hidden sm:max-[1179px]:inline-flex">
+            <SortSheet sort={sort} always />
+          </span>
         </div>
         {VIEWS.map((v) => (
           <TabsContent key={v.key} value={v.key} className="mt-4">
@@ -610,7 +635,7 @@ export default function Orders() {
               rows.length ? (
                 <BrandList key={v.key} rows={rows} view={v.key} sort={sort} />
               ) : (
-                <EmptyState icon={<PackageIcon />} title={empty[v.key]} />
+                <EmptyState icon={<PackageIcon />} title={empty[v.key][0]} description={empty[v.key][1]} />
               )
             ) : (
               <>
@@ -622,7 +647,7 @@ export default function Orders() {
                 {toDeliver.length ? (
                   <ProjectList projects={toDeliver} sort={sort} delivered={v.key === "livres"} />
                 ) : (
-                  <EmptyState icon={<PackageIcon />} title={empty[v.key]} />
+                  <EmptyState icon={<PackageIcon />} title={empty[v.key][0]} description={empty[v.key][1]} />
                 )}
               </>
             )}

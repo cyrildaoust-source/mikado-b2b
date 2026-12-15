@@ -1792,12 +1792,12 @@ export const nl: Record<string, string> = {
     "Alle offertes bekijken",
   "Aucun devis pour l'instant":
     "Nog geen offertes",
-  "Les devis des architectes s’afficheront ici.":
-    "Offertes van architecten verschijnen hier.",
+  "Les devis des architectes s’afficheront ici":
+    "Offertes van architecten verschijnen hier",
   "Votre premier projet commence ici":
     "Uw eerste project begint hier",
-  "Votre premier devis s’affichera ici.":
-    "Uw eerste offerte verschijnt hier.",
+  "Votre premier devis s’affichera ici":
+    "Uw eerste offerte verschijnt hier",
   "Créer un devis":
     "Een offerte maken",
   "Cochez cette case pour accepter les conditions générales de vente.":
@@ -2004,10 +2004,10 @@ export const nl: Record<string, string> = {
     "Pro-prijs",
   " (estimation)":
     " (schatting)",
-  " · {missing} produits sans délai connu":
-    " · {missing} producten zonder gekende termijn",
-  " · {missing} produit sans délai connu":
-    " · {missing} product zonder gekende termijn",
+  " · {missing}\u00a0produits sans délai connu":
+    " · {missing}\u00a0producten zonder gekende termijn",
+  " · {missing}\u00a0produit sans délai connu":
+    " · {missing}\u00a0product zonder gekende termijn",
   "Aller à":
     "Ga naar",
   "Ajouter le client":
@@ -2190,8 +2190,8 @@ export const nl: Record<string, string> = {
     "Antwoorden",
   "Parrainez un confrère":
     "Breng een collega aan",
-  "Vos devis s’afficheront ici.":
-    "Uw offertes verschijnen hier.",
+  "Vos devis s’afficheront ici":
+    "Uw offertes verschijnen hier",
   "Vos devis par statut":
     "Uw offertes per status",
   "Devis ouverts":
@@ -2510,10 +2510,8 @@ export const nl: Record<string, string> = {
     "{variants} afwerkingen",
   "Aucun produit trouvé":
     "Geen producten gevonden",
-  "Retirez un filtre ou changez de mot.":
-    "Verwijder een filter of zoek anders.",
-  "Catalogue vide.":
-    "Catalogus leeg.",
+  "Catalogue vide":
+    "Catalogus leeg",
   "Chargement…":
     "Laden…",
   "Afficher plus de produits":
@@ -2902,10 +2900,10 @@ export const nl: Record<string, string> = {
     "bureaus",
   "bureau":
     "bureau",
-  "Pas encore de filleul.":
-    "Nog geen petekinderen.",
-  "Pensez aux bureaux avec qui vous partagez des chantiers.":
-    "Denk aan bureaus waarmee u werven deelt.",
+  "Pas encore de filleul":
+    "Nog geen petekinderen",
+  "Pensez aux bureaux avec qui vous partagez des chantiers":
+    "Denk aan bureaus waarmee u werven deelt",
   "Votre crédit":
     "Uw krediet",
   "Vos commissions acquises sont déduites de votre prochaine facture Mikado Deco. Le reste vous est versé en fin d’année.":
@@ -4481,4 +4479,8 @@ export const nl: Record<string, string> = {
     "{REFERRAL_RATE}\u00a0% van de aan het petekind gefactureerde goederen gedurende {REFERRAL_MONTHS} maanden",
   "Vues vides":
     "Lege weergaven",
+  "Prix pro HTVA":
+    "Pro-prijs excl. btw",
+  "Palier {name} ({discount} %)":
+    "Niveau {name} ({discount} %)",
 };

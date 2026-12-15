@@ -19,6 +19,7 @@ type AppData =
       canQuote?: boolean;
       embedded?: boolean;
       presentation?: boolean;
+      user?: { role?: string } | null;
     }
   | undefined;
 
@@ -39,6 +40,8 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
   const submit = useSubmit();
   if (!data || data.embedded || data.presentation || !data.canQuote) return null;
   const pro = data.pro ?? null;
+  // L'admin regarde le palier d'un compte : pas de « Votre » (relecture 8, défaut 18).
+  const admin = data.user?.role === "admin";
   const view = data.view ?? "htva";
   const current = !pro && view === "pro" ? "htva" : view;
   const choices: { value: PriceView; label: string; hint: string }[] = [
@@ -47,11 +50,13 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
       ? [
           {
             value: "pro" as const,
-            label: t("Votre prix pro HTVA"),
+            label: admin ? t("Prix pro HTVA") : t("Votre prix pro HTVA"),
             hint:
               pro.discount === null
                 ? t("Statut à confirmer par Mikado Pro")
-                : t("{name} · {discount} % de remise", { name: pro.className ?? "", discount: pro.discount }),
+                : admin
+                  ? t("Palier {name} ({discount} %)", { name: pro.className ?? "", discount: pro.discount })
+                  : t("{name} · {discount} % de remise", { name: pro.className ?? "", discount: pro.discount }),
           },
         ]
       : []),

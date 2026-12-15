@@ -56,7 +56,7 @@ export function JourneyBar({ steps }: { steps: JourneyStep[] }) {
           aria-valuenow={done}
           aria-valuetext={`${done} étapes sur ${steps.length}${last ? ` : ${last.label}` : ""}`}
           aria-label="Parcours"
-          className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-muted"
+          className="h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-muted"
         >
           <span className="block h-full rounded-full bg-primary" style={{ width: `${(done / steps.length) * 100}%` }} />
         </span>

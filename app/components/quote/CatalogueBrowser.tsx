@@ -594,7 +594,7 @@ export function CatalogueBrowser({
             role="status"
             icon={<SearchXIcon />}
             title={tt("Aucun produit trouvé")}
-            description={filtered ? tt("Retirez un filtre ou changez de mot.") : tt("Catalogue vide.")}
+            description={filtered ? tt("Retirez un filtre ou changez de mot") : tt("Catalogue vide")}
             action={
               filtered && (
                 <Button variant="outline" type="button" onClick={clear}>

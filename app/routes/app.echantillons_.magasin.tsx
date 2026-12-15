@@ -356,11 +356,10 @@ function AdminList({ d }: { d: AdminData }) {
       {/* Vue de Mikado Deco : la liste à tenir et l'ajout à la main ; les
           demandes des architectes dans l'onglet voisin, mêmes mots des deux
           côtés (relecture 5, défauts 7, 23 et 24). */}
+      {/* Même en-tête sur les deux onglets : l'ajout vit dans la barre de
+          l'onglet, à côté de l'export (relecture 8, défaut 21). */}
       <header className="list-header">
         <h1>Échantillons</h1>
-        <Button type="button" variant="outline" onClick={() => setAdding(true)} disabled={!d.vendor}>
-          Ajouter un échantillon
-        </Button>
       </header>
       <SamplesNav current="magasin" />
       <Form method="get" className="mt-4 mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -388,6 +387,9 @@ function AdminList({ d }: { d: AdminData }) {
             </a>
           </Button>
         )}
+        <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => setAdding(true)} disabled={!d.vendor}>
+          Ajouter un échantillon
+        </Button>
       </Form>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchField
@@ -587,7 +589,7 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
           <EmptyState
             icon={<PackageIcon />}
             title="La liste est en préparation"
-            description="Écrivez à shop@mikadodeco.be pour savoir si un échantillon est au magasin."
+            description="Écrivez à shop@mikadodeco.be pour savoir si un échantillon est au magasin"
           />
         </section>
       ) : (

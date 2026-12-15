@@ -419,3 +419,13 @@
     padding: 0;
   }
 }
+
+/* Relecture 8, défaut 12 : une pastille d'information (« 3D sur les fiches »)
+   est grise et ne réagit pas au survol ; les liens gardent le bleu et la
+   flèche ↗. */
+.brand-link.is-info,
+.brand-link.is-info:hover {
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+  cursor: default;
+}

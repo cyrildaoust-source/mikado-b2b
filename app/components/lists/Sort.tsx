@@ -125,8 +125,9 @@ function SortControl({
   const next: Sort = { key: column, dir: active ? (sort.dir === "desc" ? "asc" : "desc") : firstDir(kind) };
   const label = name ?? (typeof children === "string" ? children : column);
   const Arrow = active ? (sort.dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
-  // Premier en-tête, au bord du tableau : sans marge négative, l'anneau de
-  // focus n'est plus rogné par le conteneur défilant (relecture 7, défaut 21).
+  // Premier en-tête, au bord du tableau : sans marge négative, et l'anneau
+  // tracé à l'intérieur du lien, que le conteneur défilant ne rogne plus
+  // (relecture 7, défaut 21 ; relecture 8, défaut 10).
   return (
     <Link
       to={href(next)}
@@ -134,7 +135,7 @@ function SortControl({
       preventScrollReset
       title={sortLabel({ key: column, label, kind }, next.dir, t)}
       className={cn(
-        "-mx-1 inline-flex min-h-6 [th:first-child>&]:ml-0 items-center gap-1 rounded-sm px-1 text-inherit no-underline outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/60",
+        "-mx-1 inline-flex min-h-6 [th:first-child>&]:ml-0 [th:first-child>&]:focus-visible:ring-inset items-center gap-1 rounded-sm px-1 text-inherit no-underline outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/60",
         align === "right" && "justify-end",
         active && "text-foreground",
       )}

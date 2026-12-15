@@ -1042,7 +1042,7 @@ export default function Editor({
       )}
       {sections.map((section, sectionIndex) => (
         <div
-          className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}${
+          className={`quote-lot${locked ? " is-locked" : ""}${dropAt === `s:${section.id}` ? " drop-over" : ""}${
             catalogueTarget?.mode === "room" &&
             (catalogueTarget.section || sections.at(-1)?.id) === section.id
               ? " is-target"
@@ -1140,7 +1140,7 @@ export default function Editor({
               </button>
             )}
             {section.groups.length > 0 && (
-              <span>
+              <span className="lot-heading-total">
                 {tx("{v1} HTVA", { v1: money(
                   section.groups.reduce(
                     (n, g) =>
@@ -2236,7 +2236,7 @@ export default function Editor({
           {delivery && (
             <p className="lot-delivery">
               {tx("Livraison prévue : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: "", v2: delivery.kind === "dates" && delivery.missing > 0 &&
-                (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
+                (delivery.missing > 1 ? tt(" · {missing}\u00a0produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing}\u00a0produit sans délai connu", { missing: delivery.missing })) })}
             </p>
           )}
         </nav>

@@ -509,3 +509,20 @@ fieldset:disabled .quote-lot .line-lead {
     text-align: right;
   }
 }
+
+/* Relecture 8, défaut 3 : devis figé, sans menu « … » ni sa place vide.
+   Les totaux de ligne finissent sous le total de la pièce (le cadre de la
+   ligne : 1 px de bord, puis la marge intérieure de la ligne). */
+@container devis (min-width: 761px) {
+  .quote-lot.is-locked .line-head,
+  .quote-lot.is-locked .product-row,
+  .quote-lot.is-locked .lot-part {
+    grid-template-columns: minmax(0, 1fr) 64px 104px 96px 104px;
+  }
+  .quote-lot.is-locked .product-row > .line-menu-slot {
+    display: none;
+  }
+  .quote-lot.is-locked .lot-heading > .lot-heading-total {
+    padding-right: calc(var(--spacing) * 4 + 1px);
+  }
+}

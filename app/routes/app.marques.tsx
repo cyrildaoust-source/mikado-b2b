@@ -40,7 +40,7 @@ import { SearchField } from "~/components/ui/search-field";
 import { Label } from "~/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
-import { ChevronDownIcon } from "lucide-react";
+import { ArrowUpRightIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import { Switch } from "~/components/ui/switch";
 import { Badge } from "~/components/ui/badge";
 import { ConfirmAction } from "~/components/ui/ConfirmAction";
@@ -267,7 +267,9 @@ function BrandRequestForm({ initial }: { initial: string }) {
           />
         </label>
         <label>
-          Pour quel produit ou quel projet ? (facultatif)
+          <span>
+            Pour quel produit ou quel projet ?<span className="font-normal text-muted-foreground"> · facultatif</span>
+          </span>
           <Input name="note" maxLength={300} autoComplete="off" />
         </label>
         <Button disabled={f.state !== "idle"}>
@@ -467,6 +469,7 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
       <a key={c.url} className="brand-link" href={c.url} {...ext}>
         <Icon name="book" />
         {c.label}
+        <ExternalMark />
       </a>,
     );
   if (b.mediabox)
@@ -474,6 +477,7 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
       <a key="media" className="brand-link" href={b.mediabox} {...ext}>
         <Icon name="photo" />
         Mediabox
+        <ExternalMark />
       </a>,
     );
   if (b.productFiles)
@@ -483,7 +487,7 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
       // au-dessus, et semblait ne mener à rien (Cyril, 07/12/2026).
       <span
         key="files"
-        className="brand-link"
+        className="brand-link is-info"
         title="Les fichiers 3D se téléchargent sur chaque fiche produit de la marque"
       >
         <Icon name="cube" />
@@ -501,6 +505,7 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
       >
         <Icon name="cube" />
         Bibliothèque 3D
+        <ExternalMark />
       </a>,
     );
   if (!items.length && !(lib && lib.access === "dealer_login"))
@@ -519,6 +524,14 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
       )}
     </>
   );
+}
+
+/**
+ * Pastille qui ouvre un site de la marque : la flèche ↗ la distingue d'une
+ * pastille d'information, grise et sans action (relecture 8, défaut 12).
+ */
+function ExternalMark() {
+  return <ArrowUpRightIcon aria-hidden="true" className="brand-ext size-3.5 opacity-70" />;
 }
 
 function Icon({ name }: { name: "book" | "photo" | "cube" }) {
@@ -722,7 +735,10 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
               </div>
             ))}
             {rows < 12 && (
-              <Button variant="link" size="sm" type="button" className="brand-add px-0" onClick={() => setRows(rows + 1)}>
+              // Même motif que « Ajouter une personne » : bouton contour avec +
+              // (relecture 8, défaut 17).
+              <Button variant="outline" size="sm" type="button" className="brand-add justify-self-start" onClick={() => setRows(rows + 1)}>
+                <PlusIcon aria-hidden="true" />
                 Ajouter un catalogue
               </Button>
             )}
@@ -757,7 +773,9 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             </div>
           </fieldset>
           <div className="brand-edit-field brand-edit-wide">
-            <Label htmlFor={id("note")}>Mot de Mikado (facultatif)</Label>
+            <Label htmlFor={id("note")}>
+              Mot de Mikado<span className="font-normal text-muted-foreground"> · facultatif</span>
+            </Label>
             <Textarea
               id={id("note")}
               name="note"

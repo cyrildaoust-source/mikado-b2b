@@ -315,6 +315,17 @@ export function CommandPalette(access: PaletteAccess) {
         : "sku" in m
           ? t("Réf. {sku}", { sku: m.sku })
           : `« ${m.name} »`;
+  // Relecture 8, défaut 15 : un sous-titre court, le n° puis le seul champ
+  // utile (la ligne trouvée, l'architecte cherché, sinon le client), comme
+  // les palettes de référence (Vapi, Devin).
+  const quoteSub = (q: Found["quotes"][number]) => {
+    const hit = matchText(q.match);
+    if (hit) return [q.number, hit].join(" · ");
+    const s = fold(term.trim());
+    const byOwner =
+      !!s && !!q.owner && fold(q.owner).includes(s) && ![q.title, q.customer, q.number].some((v) => fold(v ?? "").includes(s));
+    return [q.number, byOwner ? q.owner : q.customer].filter(Boolean).join(" · ");
+  };
   const pages = useMemo(
     () => palettePages(access, t),
     [access.admin, access.canQuote, access.showroom, t],
@@ -486,7 +497,7 @@ export function CommandPalette(access: PaletteAccess) {
         <Row
           icon={FileText}
           title={q.title || t("Sans titre")}
-          sub={[matchText(q.match), q.number, q.customer, q.owner].filter(Boolean).join(" · ")}
+          sub={quoteSub(q)}
         />
       </CommandItem>
     );

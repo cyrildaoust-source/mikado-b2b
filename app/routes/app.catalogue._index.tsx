@@ -37,7 +37,7 @@ import { sized, widths } from "../components/catalog/image";
 import { FilterChips, type Chip } from "../components/lists/Filters";
 import { SearchField } from "~/components/ui/search-field";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
-import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon, ChevronUpIcon, SearchXIcon } from "lucide-react";
+import { ChevronDownIcon, CircleIcon, ChevronsUpDownIcon, ChevronUpIcon, SearchXIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
 import {
   Command,
@@ -51,6 +51,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -912,7 +913,7 @@ export default function Catalogue() {
                 )}
                 <CommandList className="max-h-[min(60vh,420px)]">
                   <CommandEmpty>{tt("Aucun devis")}</CommandEmpty>
-                  <CommandGroup heading={tt("Devis en cours")}>
+                  <CommandGroup heading={tt("Devis en cours")} className="[&_[cmdk-group-heading]]:font-normal">
                     {(openQuote ? [quotes.find((x) => x.id === openQuote.id) ?? null, ...otherQuotes] : otherQuotes).map((q) => {
                       const current = !q || q.id === openQuote?.id;
                       const title = q ? q.title : openQuote!.title;
@@ -924,8 +925,14 @@ export default function Catalogue() {
                             setPickQuote(false);
                             if (!current) chooseQuote(q!.id);
                           }}
-                          className="items-start"
+                          // Même marqueur que les menus radio (Pièce, Prix affichés) :
+                          // un point à gauche (relecture 8, défaut 5).
+                          className="items-start pl-8"
+                          aria-current={current ? "true" : undefined}
                         >
+                          <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
+                            {current && <CircleIcon aria-hidden="true" className="size-2 fill-current text-foreground" />}
+                          </span>
                           <span className="grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
                             <span className={current ? "font-medium" : undefined}>{title}</span>
                             {/* Le numéro distingue deux devis du même nom. */}
@@ -939,7 +946,6 @@ export default function Catalogue() {
                               )}
                             </span>
                           </span>
-                          <CheckIcon aria-hidden="true" className={current ? "text-foreground" : "invisible"} />
                         </CommandItem>
                       );
                     })}
@@ -980,6 +986,7 @@ export default function Catalogue() {
                 align="start"
                 className="w-[min(320px,calc(100vw-2rem))]"
               >
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{tt("Pièce")}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={room.id} onValueChange={chooseRoom}>
                   {openQuote.sections.map((section) => (
                     <DropdownMenuRadioItem key={section.id} value={section.id} className="items-start">

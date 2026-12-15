@@ -194,7 +194,7 @@ export function AdminHome({
         </p>
       )}
       <nav className="mb-8" aria-label="Chiffres">
-        <KpiGrid className="lg:grid-cols-4">
+        <KpiGrid className="lg:grid-cols-4" rail="etroit">
         <HomeKpi
           label="Facturé HTVA"
           kpi={kpis.invoiced}

@@ -880,3 +880,18 @@ button.mood-material:focus-visible {
     row-gap: 8px;
   }
 }
+
+/* Relecture 8, défaut 11 : la carte « Bibliothèque » a le même en-tête que
+   les autres cartes de liste (Parrainage) : un trait sous le titre, sur toute
+   la largeur de la carte. */
+.library-page .list-card > .library-list-head {
+  margin: calc(var(--spacing) * -5) calc(var(--spacing) * -5) 0;
+  padding: calc(var(--spacing) * 4) calc(var(--spacing) * 5);
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 700px) {
+  .library-page .list-card > .library-list-head {
+    margin: calc(var(--spacing) * -4) calc(var(--spacing) * -4) 0;
+    padding: calc(var(--spacing) * 4);
+  }
+}

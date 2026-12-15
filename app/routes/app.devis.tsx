@@ -602,21 +602,21 @@ export default function Quotes() {
 }
 
 const EMPTY: Record<string, [string, string]> = {
-  open: ["Aucun devis ouvert", "Les devis pas encore envoyés au client apparaîtront ici."],
-  late: ["Aucune contresignature en retard", "Un accord du client resté sans contresignature après l'échéance apparaîtra ici."],
+  open: ["Aucun devis ouvert", "Les devis pas encore envoyés au client apparaîtront ici"],
+  late: ["Aucune contresignature en retard", "Un accord du client resté sans contresignature après l'échéance apparaîtra ici"],
   relance: [
     "Aucun devis à relancer",
-    `Un devis envoyé depuis ${FOLLOW_UP_DAYS} jours sans réponse apparaîtra ici.`,
+    `Un devis envoyé depuis ${FOLLOW_UP_DAYS} jours sans réponse apparaîtra ici`,
   ],
-  accepted: ["Aucun devis accepté", "Les propositions acceptées en ligne par le client apparaîtront ici."],
-  draft: ["Aucun brouillon", "Les devis en cours de rédaction apparaîtront ici."],
-  ready: ["Aucun devis prêt à envoyer", "Un devis complet, pas encore envoyé, apparaîtra ici."],
-  sent: ["Aucun devis envoyé", "Les devis envoyés au client apparaîtront ici."],
-  unopened: ["Aucun lien en attente", "Un lien client que le client n'a pas encore ouvert apparaîtra ici."],
-  viewed: ["Aucun lien ouvert en attente", "Un lien ouvert par le client, pas encore accepté, apparaîtra ici."],
-  ordered: ["Aucune commande", "Les devis transformés en commande apparaîtront ici."],
-  archived: ["Aucun devis archivé", "Les devis que vous archivez sont rangés ici."],
-  deleted: ["La corbeille est vide", "Les devis supprimés restent ici, prêts à être restaurés."],
+  accepted: ["Aucun devis accepté", "Les propositions acceptées en ligne par le client apparaîtront ici"],
+  draft: ["Aucun brouillon", "Les devis en cours de rédaction apparaîtront ici"],
+  ready: ["Aucun devis prêt à envoyer", "Un devis complet, pas encore envoyé, apparaîtra ici"],
+  sent: ["Aucun devis envoyé", "Les devis envoyés au client apparaîtront ici"],
+  unopened: ["Aucun lien en attente", "Un lien client que le client n'a pas encore ouvert apparaîtra ici"],
+  viewed: ["Aucun lien ouvert en attente", "Un lien ouvert par le client, pas encore accepté, apparaîtra ici"],
+  ordered: ["Aucune commande", "Les devis transformés en commande apparaîtront ici"],
+  archived: ["Aucun devis archivé", "Les devis que vous archivez sont rangés ici"],
+  deleted: ["La corbeille est vide", "Les devis supprimés restent ici, prêts à être restaurés"],
 };
 
 /** État vide : un premier devis à créer, ou une recherche sans résultat
@@ -723,14 +723,14 @@ function EmptyList({
       <EmptyState
         icon={<FileText />}
         title={t("Aucun devis pour l'instant")}
-        description={t("Les devis des architectes s’afficheront ici.")}
+        description={t("Les devis des architectes s’afficheront ici")}
       />
     );
   return (
     <EmptyState
       icon={<FileText />}
       title={t("Votre premier projet commence ici")}
-      description={t("Votre premier devis s’affichera ici.")}
+      description={t("Votre premier devis s’affichera ici")}
       action={
         <Form method="post">
           <Button>{t("Créer un devis")}</Button>

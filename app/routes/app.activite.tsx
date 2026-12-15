@@ -139,6 +139,9 @@ export default function Activity() {
           compare={compare}
           span={span}
         />
+        {/* Sans suivi du temps sur la période, la carte se retire, comme sur
+            téléphone (relecture 8, défaut 13). */}
+        {(totals.time > 0 || trends.time.some((v) => v > 0)) && (
         <KpiCard
           label="Temps passé"
           value={totals.time ? duration(totals.time) : "0 min"}
@@ -148,6 +151,7 @@ export default function Activity() {
           compare={compare}
           span={span}
         />
+        )}
         <KpiCard
           label="Devis créés"
           value={totals.recentQuotes}
@@ -362,8 +366,10 @@ function People({ rows }: { rows: LoaderData["rows"] }) {
         <thead>
           <tr className="border-b text-left text-muted-foreground">
             <TableHead>Architecte</TableHead>
-            <TableHead>Dernière visite</TableHead>
-            <TableHead className="text-right">Visites</TableHead>
+            {/* Relecture 8, défaut 14 : la date à 160 px, le nombre de
+                visites à 24 px de la barre, la place à la barre. */}
+            <TableHead className="w-40">Dernière visite</TableHead>
+            <TableHead className="w-20 pr-6 text-right">Visites</TableHead>
             {showTime && <TableHead className="text-right">Temps</TableHead>}
             <TableHead>Parcours</TableHead>
             {showSignals && <TableHead>À regarder</TableHead>}
@@ -381,7 +387,7 @@ function People({ rows }: { rows: LoaderData["rows"] }) {
                 </span>
               </td>
               <td className="p-2 whitespace-nowrap">{seen(r.lastSeen)}</td>
-              <td className="p-2 text-right tabular-nums">{r.visits}</td>
+              <td className="p-2 pr-6 text-right tabular-nums">{r.visits}</td>
               {showTime && <td className="p-2 text-right whitespace-nowrap tabular-nums">{r.time ? duration(r.time) : "—"}</td>}
               <td className="grid gap-1 p-2">
                 <JourneyBar steps={r.steps} />

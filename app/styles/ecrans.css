@@ -1184,6 +1184,12 @@ html:has(dialog.photo-viewer[open]) {
   .pro-app .catalogue-dock {
     left: calc(var(--side) + (100% - var(--side) - 8px) / 2);
   }
+  /* Relecture 8, défaut 8 : la barre prend la largeur du contenu de la page
+     (1280 px au plus, moins ses marges) ; le nom du devis tient sur deux
+     lignes au plus. */
+  .pro-app .catalogue-dock:not(.is-folded) {
+    width: calc(min(100% - var(--side) - 8px, 1280px) - var(--gutter, 16px) * 2);
+  }
 }
 /* Fil d'Ariane sur téléphone : le nom de la page ouverte, déjà en titre
    dessous, ne s'y répète pas (il passait seul sur une deuxième ligne). */

@@ -16,7 +16,16 @@ export function invoiceNumberParts(number: string): string[] {
  * N° de facture entier, partout (relecture 5, défaut 9) : il passe à la ligne
  * après un séparateur s'il le faut, jamais tronqué. Bouton copier à côté.
  */
-export function InvoiceNumber({ number, className }: { number: string; className?: string }) {
+export function InvoiceNumber({
+  number,
+  className,
+  copyClassName,
+}: {
+  number: string;
+  className?: string;
+  /** Classes du bouton copier (par exemple pour le retirer d'une colonne étroite). */
+  copyClassName?: string;
+}) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(number);
@@ -41,7 +50,7 @@ export function InvoiceNumber({ number, className }: { number: string; className
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="-my-1.5 flex-none text-muted-foreground"
+            className={`-my-1.5 flex-none text-muted-foreground ${copyClassName ?? ""}`}
             aria-label={`Copier ${number}`}
             onClick={copy}
           >

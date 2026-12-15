@@ -1792,12 +1792,12 @@ export const en: Record<string, string> = {
     "View all quotes",
   "Aucun devis pour l'instant":
     "No quotes yet",
-  "Les devis des architectes s’afficheront ici.":
-    "Architects’ quotes will show here.",
+  "Les devis des architectes s’afficheront ici":
+    "Architects’ quotes will show here",
   "Votre premier projet commence ici":
     "Your first project starts here",
-  "Votre premier devis s’affichera ici.":
-    "Your first quote will show here.",
+  "Votre premier devis s’affichera ici":
+    "Your first quote will show here",
   "Créer un devis":
     "Create a quote",
   "Cochez cette case pour accepter les conditions générales de vente.":
@@ -2004,10 +2004,10 @@ export const en: Record<string, string> = {
     "Trade price",
   " (estimation)":
     " (estimate)",
-  " · {missing} produits sans délai connu":
-    " · {missing} products with no known lead time",
-  " · {missing} produit sans délai connu":
-    " · {missing} product with no known lead time",
+  " · {missing}\u00a0produits sans délai connu":
+    " · {missing}\u00a0products with no known lead time",
+  " · {missing}\u00a0produit sans délai connu":
+    " · {missing}\u00a0product with no known lead time",
   "Aller à":
     "Go to",
   "Ajouter le client":
@@ -2190,8 +2190,8 @@ export const en: Record<string, string> = {
     "Answer",
   "Parrainez un confrère":
     "Refer a colleague",
-  "Vos devis s’afficheront ici.":
-    "Your quotes will show here.",
+  "Vos devis s’afficheront ici":
+    "Your quotes will show here",
   "Vos devis par statut":
     "Your quotes by status",
   "Devis ouverts":
@@ -2510,10 +2510,8 @@ export const en: Record<string, string> = {
     "{variants} finishes",
   "Aucun produit trouvé":
     "No products found",
-  "Retirez un filtre ou changez de mot.":
-    "Remove a filter or try another word.",
-  "Catalogue vide.":
-    "Catalogue empty.",
+  "Catalogue vide":
+    "Catalogue empty",
   "Chargement…":
     "Loading…",
   "Afficher plus de produits":
@@ -2902,10 +2900,10 @@ export const en: Record<string, string> = {
     "practices",
   "bureau":
     "practice",
-  "Pas encore de filleul.":
-    "No referrals yet.",
-  "Pensez aux bureaux avec qui vous partagez des chantiers.":
-    "Think of studios you share sites with.",
+  "Pas encore de filleul":
+    "No referrals yet",
+  "Pensez aux bureaux avec qui vous partagez des chantiers":
+    "Think of studios you share sites with",
   "Votre crédit":
     "Your credit",
   "Vos commissions acquises sont déduites de votre prochaine facture Mikado Deco. Le reste vous est versé en fin d’année.":
@@ -4481,4 +4479,8 @@ export const en: Record<string, string> = {
     "{REFERRAL_RATE}\u00a0% of the goods invoiced to the referral for {REFERRAL_MONTHS} months",
   "Vues vides":
     "Empty views",
+  "Prix pro HTVA":
+    "Trade price excl. VAT",
+  "Palier {name} ({discount} %)":
+    "{name} tier ({discount} %)",
 };

@@ -405,14 +405,18 @@ function CreditReservation({ row }: { row: Row }) {
   );
 }
 
-/** Rappel de la commande en grille libellé / valeur (modales et tiroir). */
+/**
+ * Rappel de la commande en grille libellé / valeur (modales et tiroir).
+ * Chiffres de largeur fixe sur les montants seuls (valeurs texte) : un nom
+ * en tabular-nums élargit ses traits d'union (relecture 8, défaut 4).
+ */
 function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-y-1.5 text-sm">
       {items.map(([k, v, strong], i) => (
         <Fragment key={i}>
           <dt className={cn("m-0 text-muted-foreground", strong && "font-medium text-foreground", strong && i > 0 && "border-t border-border pt-1.5")}>{k}</dt>
-          <dd className={cn("m-0 pl-4 text-right break-words tabular-nums", strong && "font-medium", strong && i > 0 && "border-t border-border pt-1.5")}>{v}</dd>
+          <dd className={cn("m-0 pl-4 text-right break-words", typeof v === "string" && "tabular-nums", strong && "font-medium", strong && i > 0 && "border-t border-border pt-1.5")}>{v}</dd>
         </Fragment>
       ))}
     </dl>
@@ -423,13 +427,13 @@ function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
 function recap(row: Row): [ReactNode, ReactNode, boolean?][] {
   const items: [ReactNode, ReactNode, boolean?][] = [
     // « Client » : toujours le client final (relecture 4, défaut 7) ; l'architecte par son bureau.
-    ["Client", <span className="block text-right font-sans [overflow-wrap:anywhere]">{row.customer}</span>],
+    ["Client", <span className="block text-right [overflow-wrap:anywhere]">{row.customer}</span>],
     ["Facturé à", <span className="block text-right [overflow-wrap:anywhere]">{row.billing?.kind === "direct" ? row.customer : row.firm}</span>],
   ];
   const net = amountOf(row);
   // Facture à l'architecte (une ancienne facture n'a pas de `kind`) : le prix public en rappel.
   if (row.billing && row.billing.kind !== "direct")
-    items.push([PUBLIC, <span className="text-muted-foreground">{money(row.clientNet)}</span>]);
+    items.push([PUBLIC, <span className="text-muted-foreground tabular-nums">{money(row.clientNet)}</span>]);
   if (row.referralCredit > 0) items.push(["Crédit parrainage", `−${money(row.referralCredit)}`]);
   items.push([BILLED, money(net - row.referralCredit), true]);
   const gross = grossOf(row);
@@ -763,7 +767,9 @@ function InvoiceCell({ r, today }: { r: Row; today: string }) {
   return (
     // Trois lignes au même x d'une facture à l'autre : n°, échéance, échéance relative.
     <span className="grid min-w-0 justify-items-start gap-0.5 text-xs text-muted-foreground">
-      {number ? <InvoiceNumber number={number} /> : <span>sans n° comptable</span>}
+      {/* Tableau de 1024 à 1280 px : le n° sur deux lignes au plus, la copie
+          reste dans le tiroir (relecture 8, défaut 2). */}
+      {number ? <InvoiceNumber number={number} copyClassName="lg:max-xl:hidden" /> : <span>sans n° comptable</span>}
       {r.paidAt ? (
         <span className="whitespace-nowrap">payé le {shortDay(r.paidAt)}</span>
       ) : r.dueDate ? (
@@ -1041,7 +1047,7 @@ function GroupRows({
           data-active={active === r.id ? "" : undefined}
           aria-current={active === r.id ? "true" : undefined}
           className={cn(
-            "data-[active]:bg-muted data-[state=selected]:bg-accent/50 lg:[&>td]:py-1.5 max-lg:relative max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-1 max-lg:py-3",
+            "data-[active]:bg-muted data-[state=selected]:bg-accent/50 lg:[&>td]:py-1.5 lg:max-xl:[&>td]:py-1 max-lg:relative max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-1 max-lg:py-3",
             r.late && "shadow-[inset_3px_0_0_var(--warn)] max-lg:pl-3",
           )}
         >
@@ -1089,17 +1095,16 @@ function GroupRows({
                   {r.number}
                   <span className="hidden lg:max-2xl:inline"> · {shortDay(dateOf(r))}</span>
                 </span>
-                {/* Sous 1280 px : client final, puis l'architecte nommé comme tel
-                    (relecture 4, défaut 7) ; au-delà, colonne Client. */}
-                <span className="block text-xs break-words text-muted-foreground xl:hidden">
-                  {r.customer}
-                  {!r.direct && (
-                    <>
-                      {" · "}
-                      <span className="whitespace-nowrap">Architecte :</span> {r.firm}
-                    </>
-                  )}
-                </span>
+                {/* Sous 1280 px : le client sur une ligne, le bureau sur la
+                    suivante, sans préfixe (relecture 8, défaut 2) ; au-delà,
+                    colonne « Client · Architecte ». */}
+                <span className="block text-xs break-words text-muted-foreground xl:hidden">{r.customer}</span>
+                {!r.direct && (
+                  <span className="block text-xs break-words text-muted-foreground xl:hidden">
+                    <span className="sr-only">Architecte : </span>
+                    {r.firm}
+                  </span>
+                )}
               </div>
             </div>
           </TableCell>
@@ -1138,10 +1143,10 @@ function GroupRows({
               <span className="block text-xs text-muted-foreground max-lg:hidden">au client, prix public</span>
             ) : (
               <span
-                className="block text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                className="block text-xs whitespace-nowrap text-muted-foreground tabular-nums lg:max-xl:whitespace-normal"
                 title={b?.kind === "architect" && b.discount ? `Remise ${b.className ? `${b.className} ` : ""}−${b.discount} %` : undefined}
               >
-                public {money(r.clientNet)}
+                public <span className="whitespace-nowrap">{money(r.clientNet)}</span>
               </span>
             )}
           </TableCell>
@@ -1160,7 +1165,7 @@ function GroupRows({
           </TableCell>
           <TableCell className="pr-0 align-top max-lg:relative max-lg:z-[1] max-lg:col-span-2 max-lg:row-start-3 max-lg:w-auto max-lg:p-0 max-lg:pt-1">
             {/* Actions alignées sur la première ligne du titre (défaut 13). */}
-            <div className="-my-1.5 flex items-center justify-end gap-1 max-lg:my-0 max-lg:justify-start">
+            <div className={cn("-my-1.5 flex items-center justify-end gap-1 max-lg:my-0 max-lg:justify-start", !odoo && "lg:max-xl:flex-col lg:max-xl:items-end")}>
               <MainAction r={r} open={open} odoo={odoo} />
               <RowMenu r={r} open={open} odoo={odoo} />
             </div>
@@ -1372,12 +1377,15 @@ export default function ToInvoice() {
               <SortHeader column="date" sort={sort} className="w-20 max-2xl:w-0 max-2xl:px-0 max-2xl:[&>*]:hidden">
                 Date
               </SortHeader>
-              <SortHeader column="montant" sort={sort} className="lt-num w-32">
+              <SortHeader column="montant" sort={sort} className="lt-num w-32 max-xl:w-26 max-xl:whitespace-normal">
                 {BILLED}
               </SortHeader>
-              <TableHead className="w-52 text-muted-foreground max-xl:w-36">Statut</TableHead>
+              <TableHead className="w-52 text-muted-foreground max-xl:w-41">Statut</TableHead>
               {/* Largeur fixe : « Marquer payé » et « … » au même x dans tous les groupes (défaut 6). */}
-              <TableHead className="w-40 pr-0">
+              {/* De 1024 à 1279 px, sans Odoo, « … » passe sous l'action
+                  principale : la colonne tient dans 128 px et le bureau du
+                  projet sur une ligne (relecture 8, défaut 2). */}
+              <TableHead className={cn("w-40 pr-0", !odooAvailable && "max-xl:w-32")}>
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>

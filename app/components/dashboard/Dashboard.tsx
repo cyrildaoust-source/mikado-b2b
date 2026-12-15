@@ -538,7 +538,7 @@ export function DashboardView({
             <EmptyState
               icon={<FileTextIcon />}
               title={tt("Votre premier projet commence ici")}
-              description={tt("Vos devis s’afficheront ici.")}
+              description={tt("Vos devis s’afficheront ici")}
               action={
                 <Form method="post" action="/app/devis">
                   <Button disabled={creating}>{tt("Créer un devis")}</Button>
