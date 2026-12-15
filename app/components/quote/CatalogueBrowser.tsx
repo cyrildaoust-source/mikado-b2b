@@ -238,7 +238,7 @@ export function CatalogueBrowser({
       <header className="pane-head">
         <h2>{tt("Catalogue")}</h2>
         <small>{tt("Glissez ou utilisez +")}</small>
-        <PriceViewMenu className="pane-price-view" />
+        <PriceViewMenu className="pane-price-view" inQuote />
         <button
           type="button"
           className="text-button pane-close"
@@ -283,7 +283,6 @@ export function CatalogueBrowser({
                 {tx("Ajouter dans {gras}", { gras: <strong>{alternative?.name}</strong> })}
               </>
             )}
-            <small>{tt("+ ou glisser")}</small>
           </p>
           {alternative && (
             <button type="button" className="text-button" onClick={onCancelAlternative}>

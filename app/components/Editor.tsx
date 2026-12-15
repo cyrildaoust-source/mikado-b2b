@@ -25,8 +25,7 @@ import { ProjectOrdersPanel } from "./orders/OrderControls";
 import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
 import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
-import { ProPrice, usePresentation } from "./ProPrice";
-import { proBilling, publicMerchandise } from "../domain/pro";
+import { usePresentation } from "./ProPrice";
 import { NumberField } from "./quote/NumberField";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -87,6 +86,11 @@ import { DraftConflict, SyncLine } from "./quote/DraftConflict";
 import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
 import { LotRow } from "./quote/LotRow";
+import { Financier } from "./quote/QuoteSummary";
+import { useToast } from "./ui/Toast";
+import { LIBELLES } from "../i18n/libelles";
+import { quoteIssues, type QuoteIssue } from "../domain/quote";
+import { withFeedbackChoices } from "../domain/feedback";
 import { ProductInfo } from "./quote/ProductInfo";
 import { QuoteSummary } from "./quote/QuoteSummary";
 import { PaymentTerms } from "./quote/PaymentTerms";
@@ -266,6 +270,24 @@ export default function Editor({
     // Outil pro : coordonnées en bandeau replié d'office (Cyril, 06/12/2026) :
     // le devis commence par ses produits ; le bandeau dit « Client à compléter ».
     [coordsOpen, setCoordsOpen] = useState(false);
+  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
+  const toast = useToast();
+  // Constat 5 : sur un grand devis, les pièces sont repliées sauf la première ;
+  // une pièce repliée ne dessine pas ses lignes.
+  const [folded, setFolded] = useState<Set<string>>(() => {
+    const all = quoteSections(draft.state, { empty: true });
+    const lines = all.reduce((n, x) => n + x.groups.length, 0);
+    return new Set(lines > 40 ? all.slice(1).map((x) => x.id) : []);
+  });
+  const unfold = (id: string) =>
+    setFolded((f) => {
+      if (!f.has(id)) return f;
+      const next = new Set(f);
+      next.delete(id);
+      return next;
+    });
+  // Produit dont on règle la place (pièce, ordre, quantités) : fenêtre « Déplacer ».
+  const [moving, setMoving] = useState<string | null>(null);
   // Fiche client : erreurs posées sous les champs (Cyril, 13/12/2026).
   const clientCheck = useVerification();
   // PDF demandé sans client : on ajoute le client, puis l'aperçu revient.
@@ -338,9 +360,10 @@ export default function Editor({
       const parsed = quoteSchema.safeParse(s);
       if (!parsed.success) {
         autoFailed.current = s;
-        setError(parsed.error.issues.map((e) => e.message).join(" "));
+        reject(quoteIssues(s, parsed.error.issues));
         return;
       }
+      setLineErrors({});
       autoSent.current = s;
       autosave.submit(
         {
@@ -381,6 +404,20 @@ export default function Editor({
       setError("");
     }
   }, [autosave.state, autosave.data]);
+  // Constat 14 : l'erreur d'une ligne se dit sous la ligne, en français ; le
+  // bandeau d'erreur nomme la ligne, la pièce repliée qui la contient s'ouvre.
+  function reject(issues: QuoteIssue[]) {
+    const byLine: Record<string, string> = {};
+    for (const i of issues) if (i.lineId && !byLine[i.lineId]) byLine[i.lineId] = i.message;
+    setLineErrors(byLine);
+    const general = issues.filter((i) => !i.lineId).map((i) => tt(i.message));
+    const names = [...s.groups.flatMap((g) => g.items), ...s.extras]
+      .filter((l) => byLine[l.id])
+      .map((l) => l.name);
+    if (names.length)
+      general.push(tt("Ligne à corriger : {names}.", { names: names.join(", ") }));
+    setError(general.join(" "));
+  }
   function field<K extends keyof QuoteState>(key: K, value: QuoteState[K]) {
     change({ ...s, [key]: value });
     setError("");
@@ -411,7 +448,7 @@ export default function Editor({
     if (["save", "prepare"].includes(intent)) {
       const parsed = quoteSchema.safeParse(s);
       if (!parsed.success) {
-        setError(parsed.error.issues.map((e) => e.message).join(" "));
+        reject(quoteIssues(s, parsed.error.issues));
         return;
       }
       submit(
@@ -425,8 +462,28 @@ export default function Editor({
       );
     } else submit({ intent, version: q.version, ...extra }, { method: "post" });
   }
-  function remove(id: string) {
-    change((current) => removeLine(current, id), true);
+  // Constat 32 : les choix du client se posent sur le brouillon actuel ; le
+  // retour est marqué « repris ». « Annuler » rend le brouillon d'avant.
+  const feedbackMark = useFetcher();
+  function applyFeedback(fb: QuoteFeedbackView) {
+    const before = s;
+    const mark = (applied: boolean) =>
+      feedbackMark.submit(
+        { intent: "feedback-applied", feedback: String(fb.id), applied: applied ? "1" : "0", version: String(q.version) },
+        { method: "post" },
+      );
+    change(withFeedbackChoices(s, fb.choices));
+    mark(true);
+    toast(tt("Choix de {name} repris dans le devis.", { name: fb.name }), () => {
+      change(before);
+      mark(false);
+    });
+  }
+  // Constat 5 : « Supprimer » part tout de suite ; « Annuler » remet la ligne.
+  function remove(id: string, name: string) {
+    const before = s;
+    change((current) => removeLine(current, id));
+    toast(tt("« {name} » retiré du devis.", { name }), () => change(before));
   }
   function add(items: (Line | Customer)[], target: Target, reversible = false) {
     if (target.kind === "customers") {
@@ -809,7 +866,7 @@ export default function Editor({
     }
     const valid = quoteSchema.safeParse(s);
     if (!valid.success) {
-      setError(valid.error.issues.map((i) => i.message).join(" "));
+      reject(quoteIssues(s, valid.error.issues));
       return;
     }
     setModal("pdf");
@@ -827,6 +884,116 @@ export default function Editor({
     if (!firmMissing.length) prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Constat 5 : les gestes rares d'un produit, dans son menu ⋯.
+  function groupActions(g: QuoteState["groups"][number]) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() =>
+            onCatalogueTarget ? aim(g, "alternative") : pick({ kind: "products", group: g.id })
+          }
+        >
+          {tt(LIBELLES.alternative)}
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onCatalogueTarget
+              ? aim(g, "option")
+              : pick({ kind: "products", extra: true, parent: g.id })
+          }
+        >
+          {tt(LIBELLES.option)}
+        </button>
+        {!g.items[0].parts && (
+          <button type="button" onClick={() => startLot(g.items[0])}>
+            {tt(LIBELLES.lot)}
+          </button>
+        )}
+        <button type="button" onClick={() => setMoving(g.id)}>
+          {tt(LIBELLES.deplacer)}
+        </button>
+      </>
+    );
+  }
+  const movingGroup = moving ? s.groups.find((g) => g.id === moving) : undefined;
+  const moveDialog = movingGroup && (
+    <Modal
+      title={tt("Déplacer {name}", { name: movingGroup.items[0].name })}
+      onClose={() => setMoving(null)}
+      className="move-dialog"
+    >
+      <div className="move-dialog-body">
+        <label>
+          {tt("Pièce")}
+          <select
+            value={movingGroup.sectionId}
+            onChange={(e) => {
+              const target = sections.find((x) => x.id === e.target.value);
+              if (!target) return;
+              unfold(target.id);
+              change({
+                ...s,
+                groups: s.groups.map((x) =>
+                  x.id === movingGroup.id
+                    ? { ...x, sectionId: target.id, section: target.title }
+                    : x,
+                ),
+              });
+            }}
+          >
+            {sections.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.title || tt("Produits")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="button-row">
+          <button
+            type="button"
+            disabled={s.groups[0].id === movingGroup.id}
+            onClick={() => move(movingGroup.id, -1)}
+          >
+            {tt("Monter")}
+          </button>
+          <button
+            type="button"
+            disabled={s.groups.at(-1)!.id === movingGroup.id}
+            onClick={() => move(movingGroup.id, 1)}
+          >
+            {tt("Descendre")}
+          </button>
+        </div>
+        {movingGroup.items.length > 1 && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!movingGroup.syncQty}
+              onChange={(e) =>
+                change({
+                  ...s,
+                  groups: s.groups.map((x) =>
+                    x.id === movingGroup.id
+                      ? {
+                          ...x,
+                          syncQty: !e.target.checked,
+                          items: e.target.checked
+                            ? x.items
+                            : x.items.map((i) => ({ ...i, qty: x.items[0].qty })),
+                        }
+                      : x,
+                  ),
+                })
+              }
+            />
+            {tt("Utiliser des quantités différentes")}
+          </label>
+        )}
+      </div>
+    </Modal>
+  );
   // Les blocs du devis, assemblés différemment selon l'écran : colonne
   // de droite dans l'admin Shopify, espace de travail dans l'outil pro.
   const productsSection = (
@@ -858,10 +1025,7 @@ export default function Editor({
           <p>
             {tt("Une pièce par espace, puis ses produits.")}
           </p>
-          <button
-            className="primary"
-            onClick={() => aimRoom() || pick({ kind: "products" })}
-          >
+          <button onClick={() => aimRoom() || pick({ kind: "products" })}>
             {tt("Choisir des produits")}
           </button>
         </div>
@@ -883,6 +1047,30 @@ export default function Editor({
           })}
         >
           <div className="lot-heading">
+            {section.groups.length > 0 && (
+              <button
+                type="button"
+                className="text-button room-fold"
+                data-room-toggle=""
+                aria-expanded={!folded.has(section.id)}
+                aria-controls={`lot-lignes-${section.id}`}
+                aria-label={
+                  folded.has(section.id)
+                    ? tt("Ouvrir la pièce {title}", { title: section.title })
+                    : tt("Replier la pièce {title}", { title: section.title })
+                }
+                onClick={() =>
+                  setFolded((f) => {
+                    const next = new Set(f);
+                    if (next.has(section.id)) next.delete(section.id);
+                    else next.add(section.id);
+                    return next;
+                  })
+                }
+              >
+                <span aria-hidden="true">{folded.has(section.id) ? "▸" : "▾"}</span>
+              </button>
+            )}
             <TitreChamp
               aria-label={tt("Nom de la pièce {title}", { title: section.title })}
               value={section.groups[0]?.section ?? section.title}
@@ -968,15 +1156,19 @@ export default function Editor({
               </span>
             )}
           </div>
-          {section.groups.length > 0 && (
-            <div className="line-head" aria-hidden="true">
-              <span>{tt("Produit")}</span>
-              <span>{tt("Qté")}</span>
-              <span>{admin ? tt("Prix HTVA") : tt("Prix public HTVA")}</span>
-              <span>{admin ? tt("Remise %") : tt("Remise client %")}</span>
-              <span>{tt("Total HTVA")}</span>
-            </div>
-          )}
+          {section.groups.length > 0 &&
+            (!folded.has(section.id) ||
+              section.groups.some((g) =>
+                [...g.items, ...optionsOf(s, g.id)].some((l) => lineErrors[l.id]),
+              )) && (
+          <div id={`lot-lignes-${section.id}`}>
+          <div className="line-head" aria-hidden="true">
+            <span>{tt("Produit")}</span>
+            <span>{tt("Qté")}</span>
+            <span>{admin ? tt(LIBELLES.prix) : tt("Prix public HTVA")}</span>
+            <span>{tt(LIBELLES.remise)}</span>
+            <span>{tt(LIBELLES.total)}</span>
+          </div>
           {section.groups.map((g) => (
             <div
               className={`alternative-group${dropAt === `g:${g.id}` ? " drop-over" : ""}${
@@ -1002,8 +1194,9 @@ export default function Editor({
                   )}
                   {i.parts ? (
                     <LotRow
-                      priceLocked={!admin}
                       line={i}
+                      actions={n ? undefined : groupActions(g)}
+                      error={lineErrors[i.id]}
                       base={n ? g.items[0] : undefined}
                       selected={g.items.length > 1 && g.selected === i.id}
                       onSelect={
@@ -1018,9 +1211,11 @@ export default function Editor({
                           : undefined
                       }
                       onChange={(p) => patch(i.id, p)}
-                      onRemove={() => remove(i.id)}
+                      onRemove={() => remove(i.id, i.name)}
                       onPartQty={(id, qty) => change(setQuantity(s, id, qty))}
-                      onRemovePart={(id) => remove(id)}
+                      onRemovePart={(id) =>
+                        remove(id, i.parts?.find((p) => p.id === id)?.name ?? i.name)
+                      }
                       onAddPart={() => aimLot(i)}
                       onPartInfo={(p) => setInfoLine(p)}
                       adding={
@@ -1032,6 +1227,8 @@ export default function Editor({
                     <ProductRow
                       priceLocked={!admin}
                       line={i}
+                      actions={n ? undefined : groupActions(g)}
+                      error={lineErrors[i.id]}
                       base={n ? g.items[0] : undefined}
                       selected={g.items.length > 1 && g.selected === i.id}
                       onSelect={
@@ -1046,7 +1243,7 @@ export default function Editor({
                           : undefined
                       }
                       onChange={(p) => patch(i.id, p)}
-                      onRemove={() => remove(i.id)}
+                      onRemove={() => remove(i.id, i.name)}
                       onInfo={() => setInfoLine(i)}
                       lead={leadTimes.labels[i.variantId || i.sku] ?? null}
                     />
@@ -1058,20 +1255,21 @@ export default function Editor({
                   <ProductRow
                     priceLocked={!admin}
                     line={e}
+                    error={lineErrors[e.id]}
                     selected={e.selected}
                     option={{
                       of: g.items[0].name,
                       onToggle: (selected) => patch(e.id, { selected }),
                     }}
                     onChange={(p) => patch(e.id, p)}
-                    onRemove={() => remove(e.id)}
+                    onRemove={() => remove(e.id, e.name)}
                     onInfo={() => setInfoLine(e)}
                     lead={leadTimes.labels[e.variantId || e.sku] ?? null}
                   />
                 </div>
               ))}
-              <div className="group-footer">
-                {catalogueTarget?.group === g.id ? (
+              {catalogueTarget?.group === g.id && (
+                <div className="group-footer">
                   <p className="alternative-hint" role="status">
                     {catalogueTarget.mode === "option"
                       ? tt("Choisissez l’option dans le catalogue")
@@ -1100,134 +1298,12 @@ export default function Editor({
                       {tt("Annuler")}
                     </button>
                   </p>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="add-action"
-                      aria-label={tt("Proposer une alternative")}
-                      onClick={() =>
-                        onCatalogueTarget
-                          ? aim(g, "alternative")
-                          : pick({ kind: "products", group: g.id })
-                      }
-                    >
-                      <span>
-                        {tx("{el}alternative", { el: <span className="wide-only">{tt("Proposer une")}{" "} </span> })}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="add-action"
-                      aria-label={tt("Ajouter une option")}
-                      onClick={() =>
-                        onCatalogueTarget
-                          ? aim(g, "option")
-                          : pick({
-                              kind: "products",
-                              extra: true,
-                              parent: g.id,
-                            })
-                      }
-                    >
-                      <span>
-                        {tx("{el}option", { el: <span className="wide-only">{tt("Ajouter une")}{" "} </span> })}
-                      </span>
-                    </button>
-                    {!g.items[0].parts && (
-                      <button
-                        type="button"
-                        className="add-action"
-                        aria-label={tt("Faire un lot")}
-                        title={tt("Vendre en lot")}
-                        onClick={() => startLot(g.items[0])}
-                      >
-                        <span>
-                          {tx("{el}lot", { el: <span className="wide-only">{tt("Faire un")}{" "} </span> })}
-                        </span>
-                      </button>
-                    )}
-                  </>
-                )}
-                <details>
-                  <summary>{tt("Organiser")}</summary>
-                  <div className="group-settings">
-                    {g.items.length > 1 && (
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={!g.syncQty}
-                          onChange={(e) =>
-                            change({
-                              ...s,
-                              groups: s.groups.map((x) =>
-                                x.id === g.id
-                                  ? {
-                                      ...x,
-                                      syncQty: !e.target.checked,
-                                      items: e.target.checked
-                                        ? x.items
-                                        : x.items.map((i) => ({
-                                            ...i,
-                                            qty: x.items[0].qty,
-                                          })),
-                                    }
-                                  : x,
-                              ),
-                            })
-                          }
-                        />
-                        {tt("Utiliser des quantités différentes")}
-                      </label>
-                    )}
-                    <label>
-                      {tt("Déplacer vers la pièce")}
-                      <select
-                        value={section.id}
-                        onChange={(e) => {
-                          const target = sections.find(
-                            (x) => x.id === e.target.value,
-                          )!;
-                          change({
-                            ...s,
-                            groups: s.groups.map((x) =>
-                              x.id === g.id
-                                ? {
-                                    ...x,
-                                    sectionId: target.id,
-                                    section: target.title,
-                                  }
-                                : x,
-                            ),
-                          });
-                        }}
-                      >
-                        {sections.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="button-row">
-                      <button
-                        disabled={s.groups[0].id === g.id}
-                        onClick={() => move(g.id, -1)}
-                      >
-                        {tt("Monter")}
-                      </button>
-                      <button
-                        disabled={s.groups.at(-1)!.id === g.id}
-                        onClick={() => move(g.id, 1)}
-                      >
-                        {tt("Descendre")}
-                      </button>
-                    </div>
-                  </div>
-                </details>
-              </div>
+                </div>
+              )}
             </div>
           ))}
+          </div>
+          )}
           <div className="lot-footer">
             <button
               className="add-action"
@@ -1247,13 +1323,14 @@ export default function Editor({
       >
         {tt("Ajouter une ligne personnalisée")}
       </button>
+      {moveDialog}
     </s-section>
   );
   const optionsSection = (
     <s-section heading={tt("Prestations")}>
       <div className="section-toolbar">
         <p className="muted">
-          {tt("Pose, menuiserie, peinture… Seules les lignes cochées comptent dans le total.")}
+          {tt("Pose, menuiserie, peinture…")}
         </p>
         {/* Prestations saisies librement, à vos prix : plus de
                     catalogue ici (Cyril, 03/12/2026). */}
@@ -1289,7 +1366,7 @@ export default function Editor({
             <button
               className="icon-button"
               aria-label={tt("Retirer {name}", { name: e.name })}
-              onClick={() => remove(e.id)}
+              onClick={() => remove(e.id, e.name)}
             >
               ×
             </button>
@@ -1412,7 +1489,7 @@ export default function Editor({
         hint={
           admin
             ? undefined
-            : tt("Mikado Deco vous facture 40 % à la commande et 60 % avant livraison. Ci-dessous, vos conditions pour le client, 40 % d’acompte par défaut.")
+            : tt("Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.")
         }
       />
       <details className="notes-details">
@@ -1530,11 +1607,13 @@ export default function Editor({
   const summarySection = (
     <s-section heading={tt("Récapitulatif")}>
       <QuoteSummary state={s} />
-      <p className="muted summary-footnote">
-        {ready && !dirty
-          ? tt("Version conservée dans l’historique.")
-          : tt("Vérifiez l’aperçu avant d’envoyer.")}
-      </p>
+      {delivery && (
+        <p className="lot-delivery">
+          {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
+            (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
+        </p>
+      )}
+      <Financier state={s} />
     </s-section>
   );
   const shopifySection = admin && (
@@ -1928,8 +2007,9 @@ export default function Editor({
       {q.status === "draft" && feedbacks.length > 0 && (
         <FeedbackPanel
           feedbacks={feedbacks}
-          version={q.version}
-          disabled={busy || dirty}
+          state={s}
+          disabled={busy || locked}
+          onApply={applyFeedback}
         />
       )}
       {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
@@ -2066,87 +2146,35 @@ export default function Editor({
             <button disabled={busy} onClick={draft.discard}>
               {tt("Abandonner")}
             </button>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => send("save")}
-            >
+            {/* Constat 25 : un seul bouton plein, celui du PDF dans l'en-tête. */}
+            <button disabled={busy} onClick={() => send("save")}>
               {tt("Enregistrer")}
             </button>
           </div>
         </div>
       )}
-      {/* Le total vit avec les pièces, à sa place, et non plus dans une barre
-          flottante qui couvrait les lignes (Cyril, 03/12/2026). */}
-      {sections.length > 0 && (
-        <nav className="lot-summary" aria-label={tt("Sommaire des pièces")}>
-          {sections.length > 1 && <strong>{tt("Vos pièces")}</strong>}
-          <div>
-            {/* Une seule pièce : sa carte répétait le total, seul le total reste. */}
-            {sections.length > 1 && sections.map((section, index) => (
-              <a key={section.id} href={`#lot-${section.id}`}>
-                <span>
-                  {index + 1}. {section.title}
-                </span>
-                <small>
-                  {tx("{v1} HTVA", { v1: money(
-                    section.groups.reduce(
-                      (sum, group) =>
-                        sum +
-                        lineTotal(
-                          group.items.find(
-                            (item) => item.id === group.selected,
-                          )!,
-                        ),
-                      0,
-                    ),
-                  ) })}
-                </small>
-              </a>
-            ))}
-            <a className="lot-total" href="#recapitulatif">
-              <span>{tt("Total du devis")}</span>
-              <strong>{tx("{v1} HTVA", { v1: money(fiscal.net) })}</strong>
-              <small>{s.vatFranchise ? tt("TVA non applicable") : tt("{v1} TVAC", { v1: money(fiscal.gross) })}</small>
-              <ProPrice
-                always
-                cents={publicMerchandise(s)}
-                compute={(d) => proBilling(s, d).merchandisePro}
-                className="lot-total-pro"
-                label={tt("Prix pro")}
-              />
-            </a>
-          </div>
-          {delivery && (
-            <p className="lot-delivery">
-              {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
-                (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
-            </p>
-          )}
-        </nav>
-      )}
       <div className="editor-grid">
         <div className="editor-main">
-          {/* Constat 19 : sur téléphone, un index pour aller au client, à
-              une pièce ou au total sans tout faire défiler. */}
-          <nav className="room-index" aria-label={tt("Aller à")}>
-            <button
-              type="button"
-              disabled={locked || busy}
-              onClick={() => {
-                setClientDraft(draftFrom(s));
-                setModal("client");
-              }}
-            >
-              {s.client ? tt("Client") : tt("Ajouter le client")}
-            </button>
-            {sections.map((section) => (
-              <a key={section.id} href={`#lot-${section.id}`}>
-                {section.title}
+          {/* Constat 17 : un seul sommaire des pièces, collant, au lieu des
+              cartes « Vos pièces » et de l'index du téléphone. Le total y
+              reste en prix public HTVA, comme les lignes. */}
+          {sections.length > 0 && (
+            <nav className="devis-sommaire" aria-label={tt("Sommaire des pièces")}>
+              {sections.length > 1 &&
+                sections.map((section) => (
+                  <a
+                    key={section.id}
+                    href={`#lot-${section.id}`}
+                    onClick={() => unfold(section.id)}
+                  >
+                    {section.title || tt("Produits")}
+                  </a>
+                ))}
+              <a className="devis-sommaire-total" href="#recapitulatif">
+                {tx("Total {v1} HTVA", { v1: <strong>{money(fiscal.net)}</strong> })}
               </a>
-            ))}
-            <a href="#recapitulatif">{tt("Total")}</a>
-          </nav>
+            </nav>
+          )}
           <details
             className="coords-band"
             open={coordsOpen}

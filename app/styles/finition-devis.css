@@ -172,7 +172,7 @@ dialog .modal-head h2 {
   .product-row > .product-heading {
     grid-column: 1 / 6;
   }
-  .product-row > button.icon-button {
+  .product-row > .row-menu {
     grid-column: 6;
   }
   .product-row > label {
@@ -580,4 +580,149 @@ dialog:has(> .picker-search) {
 .invoice-reconcile small,
 .invoice-reconcile .success {
   flex-basis: 100%;
+}
+
+/* ================================================================== */
+/* Lot G (15/12/2026) : lignes, sommaire des pièces, volet Financier.   */
+/* ================================================================== */
+
+/* Constat 5 : menu ⋯ de la ligne, à la place de la croix */
+.product-row > .row-menu {
+  justify-self: end;
+}
+/* Le chevron des volets repliables du devis ne va pas sur le menu */
+.product-row > .row-menu > summary {
+  margin: 0;
+}
+.product-row > .row-menu > summary::before,
+.product-row > .row-menu > summary::after {
+  content: none;
+}
+.row-menu .row-menu-danger {
+  color: var(--danger);
+}
+@container devis (max-width: 760px) {
+  .product-row > .row-menu {
+    grid-row: 1;
+    grid-column: 5;
+    align-self: start;
+  }
+}
+@container devis (max-width: 520px) {
+  .product-row > .row-menu {
+    grid-column: 6;
+  }
+}
+.product-row > .product-row-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--t-small);
+}
+.lot-heading > .room-fold {
+  flex: none;
+  min-width: var(--compact);
+  min-height: var(--compact);
+  padding: 0;
+  color: var(--ink-3);
+}
+/* Téléphone : le nom de la pièce garde la ligne, flèches et total passent dessous */
+@container devis (max-width: 520px) {
+  .lot-heading:has(> .room-fold) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .lot-heading:has(> .room-fold) > :is(input, textarea) {
+    flex: 1 1 calc(100% - var(--compact) - 16px);
+    max-width: none;
+  }
+}
+.move-dialog-body {
+  display: grid;
+  gap: 16px;
+}
+.move-dialog-body select {
+  width: 100%;
+}
+
+/* Constat 17 : un seul sommaire des pièces, collant, liens d'ancre */
+.devis-sommaire {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+  font-size: var(--t-small);
+}
+.devis-sommaire > a {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.devis-sommaire > a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.devis-sommaire > .devis-sommaire-total {
+  margin-left: auto;
+  color: var(--ink);
+}
+.financier {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.financier-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--t-body);
+}
+.financier-lock {
+  display: inline-flex;
+  color: var(--ink-3);
+}
+.price-view-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+/* Constat 32 : ce que la reprise des choix change */
+.feedback-preview {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+
+/* Constat 15 : le calcul de la livraison, replié sous la date */
+.delivery-estimate-detail > summary {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+
+/* 300 px : un prix à sept chiffres passe à la ligne au lieu d'être coupé */
+@container devis (max-width: 360px) {
+  .product-row > .line-fixed-price > span:nth-child(2) {
+    padding-right: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
 }

@@ -4079,4 +4079,75 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  // Lot G : lignes du devis et prix
+  "Ligne à corriger : {names}.":
+    "Line to correct: {names}.",
+  "Choix de {name} repris dans le devis.":
+    "{name}'s choices applied to the quote.",
+  "« {name} » retiré du devis.":
+    "‘{name}’ removed from the quote.",
+  "Déplacer":
+    "Move",
+  "Déplacer {name}":
+    "Move {name}",
+  "Ouvrir la pièce {title}":
+    "Open room {title}",
+  "Replier la pièce {title}":
+    "Collapse room {title}",
+  "Pose, menuiserie, peinture…":
+    "Fitting, joinery, painting…",
+  "Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.":
+    "Mikado Deco invoices you 40/60. Here, your terms for your client.",
+  "Le devis reste en prix public HTVA.":
+    "The quote stays at public prices excl. VAT.",
+  "Comment c’est calculé ?":
+    "How is this calculated?",
+  "Choix repris dans le devis.":
+    "Choices applied to the quote.",
+  "Reprendre les choix de {name}":
+    "Apply {name}'s choices",
+  "{to} retenu à la place de {from}":
+    "{to} chosen instead of {from}",
+  "Option ajoutée : {name}":
+    "Option added: {name}",
+  "Option retirée : {name}":
+    "Option removed: {name}",
+  "Le devis contient déjà ses choix.":
+    "The quote already contains these choices.",
+  "Reprendre ces choix":
+    "Apply these choices",
+  "Marquer comme repris":
+    "Mark as applied",
+  "Autres actions pour {name}":
+    "More actions for {name}",
+  "1 mois par version":
+    "1 month per version",
+  "Financier":
+    "Financials",
+  "Produits du catalogue, prix public HTVA":
+    "Catalogue products, public price excl. VAT",
+  "Quantité maximale : 10 000.":
+    "Maximum quantity: 10,000.",
+  "Quantité minimale : 1.":
+    "Minimum quantity: 1.",
+  "Prix maximal : 1 000 000 €.":
+    "Maximum price: €1,000,000.",
+  "Le prix ne peut pas être négatif.":
+    "The price cannot be negative.",
+  "Remise entre 0 et 100 %.":
+    "Discount between 0 and 100%.",
+  "La désignation est obligatoire.":
+    "The description is required.",
+  "Désignation trop longue.":
+    "Description too long.",
+  "Le projet est obligatoire.":
+    "The project is required.",
+  "Adresse e-mail du client invalide.":
+    "Invalid client email address.",
+  "Valeur refusée sur cette ligne.":
+    "Value rejected on this line.",
+  "Une valeur du devis est refusée.":
+    "A value in the quote was rejected.",
+  "Le total du devis dépasserait 10 000 000 000 €.":
+    "The quote total would exceed €10,000,000,000.",
 };

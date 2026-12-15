@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { screenIntl } from "../../i18n/core";
-import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
+import type { QuoteState } from "../../domain/quote";
+import { feedbackChanges } from "../../domain/feedback";
 import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
+import { Modal } from "./Modal";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(screenIntl(), {
@@ -13,24 +17,27 @@ const when = (iso: string) =>
 
 /**
  * Choix et remarques du client envoyés depuis le lien sans accepter
- * (Cyril, 02/12/2026). L'architecte reprend ses choix d'un clic, ajuste,
- * puis prépare le PDF d'une nouvelle version et renvoie le lien.
+ * (Cyril, 02/12/2026). Constat 32 : « Reprendre ses choix » montre d'abord ce
+ * qui change dans le brouillon actuel, puis applique ; le retour est alors
+ * marqué « repris » et le bouton s'en va.
  */
 export function FeedbackPanel({
   feedbacks,
-  version,
+  state,
   disabled,
+  onApply,
 }: {
   feedbacks: QuoteFeedbackView[];
-  version: number;
+  /** Brouillon actuel : la comparaison se fait avec lui. */
+  state: QuoteState;
   disabled: boolean;
+  onApply: (fb: QuoteFeedbackView) => void;
 }) {
   const { t, tx } = useT();
-  const f = useFetcher<{ ok?: string; error?: string }>();
+  const [preview, setPreview] = useState<QuoteFeedbackView | null>(null);
   const [last, ...older] = feedbacks;
-  const Item = ({ fb, apply }: { fb: QuoteFeedbackView; apply: boolean }) => {
-  const { t, tx } = useT();
-  return (
+  const changes = preview ? feedbackChanges(state, preview.choices) : [];
+  const Item = ({ fb, apply }: { fb: QuoteFeedbackView; apply: boolean }) => (
     <article className="feedback-item">
       <div className="decision-head">
         <strong>
@@ -52,35 +59,24 @@ export function FeedbackPanel({
       ) : fb.choosable ? (
         <p className="muted">{t("Garde la composition proposée.")}</p>
       ) : null}
-      {apply && fb.changes.length > 0 && (
-        <f.Form method="post">
-          <input type="hidden" name="version" value={version} />
-          <input type="hidden" name="feedback" value={fb.id} />
-          <button
-            className="primary"
-            name="intent"
-            value="apply-feedback"
-            disabled={disabled || f.state !== "idle"}
-            title={disabled ? t("Enregistrez d’abord vos modifications.") : undefined}
-          >
-            {f.state !== "idle" ? t("Reprise…") : t("Reprendre ses choix dans le devis")}
+      {fb.applied ? (
+        <p className="muted">{t("Choix repris dans le devis.")}</p>
+      ) : (
+        apply &&
+        fb.changes.length > 0 && (
+          <button type="button" disabled={disabled} onClick={() => setPreview(fb)}>
+            {t("Reprendre ses choix dans le devis")}
           </button>
-        </f.Form>
+        )
       )}
     </article>
   );
-};
   return (
     <section
-      className={`decision-panel feedback-panel${last.current ? " is-new" : ""}`}
+      className={`decision-panel feedback-panel${last.current && !last.applied ? " is-new" : ""}`}
       aria-label={t("Retours du client")}
     >
       <Item fb={last} apply />
-      {last.current && (
-        <p className="muted">
-          {t("Ajustez le devis, préparez le PDF, puis créez un nouveau lien.")}
-        </p>
-      )}
       {older.length > 0 && (
         <details className="feedback-older">
           <summary>
@@ -91,15 +87,42 @@ export function FeedbackPanel({
           ))}
         </details>
       )}
-      {f.data?.error && (
-        <p role="alert" className="error">
-          {f.data.error}
-        </p>
-      )}
-      {f.data?.ok && (
-        <p role="status" className="success">
-          {f.data.ok}
-        </p>
+      {preview && (
+        <Modal
+          title={t("Reprendre les choix de {name}", { name: preview.name })}
+          onClose={() => setPreview(null)}
+        >
+          {changes.length ? (
+            <ul className="feedback-preview">
+              {changes.map((c) => (
+                <li key={c.kind === "alternative" ? `a:${c.from}:${c.to}` : `o:${c.name}`}>
+                  {c.kind === "alternative"
+                    ? t("{to} retenu à la place de {from}", { to: c.to, from: c.from })
+                    : c.included
+                      ? t("Option ajoutée : {name}", { name: c.name })
+                      : t("Option retirée : {name}", { name: c.name })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{t("Le devis contient déjà ses choix.")}</p>
+          )}
+          <div className="modal-actions">
+            <button type="button" className="secondary" onClick={() => setPreview(null)}>
+              {t(LIBELLES.annuler)}
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                onApply(preview);
+                setPreview(null);
+              }}
+            >
+              {changes.length ? t("Reprendre ces choix") : t("Marquer comme repris")}
+            </button>
+          </div>
+        </Modal>
       )}
     </section>
   );
