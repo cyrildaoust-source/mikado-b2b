@@ -41,7 +41,8 @@ export function secouer(...elements: (Element | null | undefined)[]) {
         { transform: "translateX(1px)" },
         { transform: "translateX(0)" },
       ],
-      { duration: 320, easing: "ease-out" },
+      // Courbe et durée du skill animate (--mvt-courbe, sous 300 ms).
+      { duration: 300, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
     );
 }
 

@@ -287,6 +287,9 @@ export async function archiveQuote(
   loss: { reason: LossReason | null; note: string } = { reason: null, note: "" },
 ) {
   return db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69, vérification formelle
+    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const q = await tx.quote.findFirst({
       where: { id, shop, version, status: { not: "deleted" } },
       include: { conversion: true },
@@ -393,6 +396,9 @@ export async function unarchiveQuote(
 ) {
   const q = await getQuote(shop, id);
   await db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69, vérification formelle
+    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const result = await tx.quote.updateMany({
       // Un devis mis à la corbeille avant le 15/12/2026 se restaure de même.
       where: { id, shop, version, status: { in: ["archived", "deleted"] } },

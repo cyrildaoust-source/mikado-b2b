@@ -1183,7 +1183,7 @@
   display: inline-block;
   width: 10px;
   color: var(--ink-3, #888);
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .stock-brand[open] > summary::before,
 .stock-family[open] > summary::before {
@@ -1357,7 +1357,7 @@
   content: "▸";
   display: inline-block;
   width: 1.1em;
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .stock-page .stock-collection[open] summary strong::before {
   transform: rotate(90deg);

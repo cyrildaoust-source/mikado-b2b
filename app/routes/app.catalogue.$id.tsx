@@ -36,7 +36,7 @@ import { readForm } from "../services/form.server";
 import { publicMessage } from "../services/errors.server";
 import { presentation } from "../services/pro-price.server";
 import db from "../db.server";
-import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
+import { brandData } from "../services/brand-data.server";
 import { leadInfo, type LeadInfo } from "../domain/lead-source";
 import { placementFromForm } from "../domain/add-target";
 import { sized, widths } from "../components/catalog/image";
@@ -80,7 +80,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     },
   );
   if (!product) throw new Response("Produit introuvable", { status: 404 });
-  const [quotes, target, brand, samples] = await Promise.all([
+  const [quotes, target, brand, samples, { usualLeadTimes }] = await Promise.all([
     readOnly ? [] : openQuotes(c.shop, ownerScope(c)),
     readOnly ? null : currentQuotePanel(request, c.shop, ownerScope(c)),
     db.brandSetting
@@ -90,8 +90,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       })
       .catch(() => null),
     stockForProduct(product),
+    brandData(),
   ]);
-  const lead = leadInfo(product, brand, DEFAULT_LEAD_TIMES);
+  const lead = leadInfo(product, brand, usualLeadTimes);
   // Constat 13 : en présentation, « Ajouter au devis » ne montre que le
   // devis cible, jamais les projets des autres clients.
   const shown = presentation(request)

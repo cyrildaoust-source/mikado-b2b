@@ -4,7 +4,7 @@ import { leadInfo } from "../app/domain/lead-source";
 
 // Constat 11 : délai de la fiche, sinon délai de marque daté, sinon « à confirmer ».
 test("délai : fiche, marque réglée, défaut de l'outil, inconnu", () => {
-  const defaults = new Map([["HAY", "7-10 jours ouvrés"]]);
+  const defaults = { HAY: "7-10 jours ouvrés" };
   assert.deepEqual(
     leadInfo({ vendor: "HAY", leadTime: "En stock" }, null, defaults),
     { kind: "product", text: "En stock" },

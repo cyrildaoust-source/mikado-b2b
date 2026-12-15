@@ -56,6 +56,10 @@ export async function createShare(
   await requireCommitRight(userId);
   const token = randomBytes(32).toString("base64url");
   const share = await db.$transaction(async (tx) => {
+    // Constat 69 : même verrou que l'accord du client. Un lien qui en remplace
+    // un autre attend la fin d'une signature en cours, puis trouve le devis
+    // accepté (vérification formelle du 14/12/2026).
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${quoteId} FOR UPDATE`;
     const q = await tx.quote.findFirst({
       where: { id: quoteId, shop, version, status: "draft" },
       select: { id: true },

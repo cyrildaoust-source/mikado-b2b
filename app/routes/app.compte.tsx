@@ -131,6 +131,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Mot de passe actuel")}
             <PasswordField
               name="current"
+              aria-label={t("Mot de passe actuel")}
               autoComplete="current-password"
               required
               autoFocus
@@ -140,6 +141,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Nouveau mot de passe (10 caractères min.)")}
             <PasswordField
               name="password"
+              aria-label={t("Nouveau mot de passe (10 caractères min.)")}
               autoComplete="new-password"
               minLength={10}
               required
@@ -149,6 +151,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Confirmer le nouveau mot de passe")}
             <PasswordField
               name="confirm"
+              aria-label={t("Confirmer le nouveau mot de passe")}
               autoComplete="new-password"
               minLength={10}
               required

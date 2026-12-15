@@ -10,7 +10,8 @@ const form = (v: Record<string, string | string[]>) => ({
 });
 
 test("valeurs relevées par défaut, sans réglage", () => {
-  const b = brandPage("Muuto");
+  // Délai habituel publié par l'importateur (mikado.pro_lead_times).
+  const b = brandPage("Muuto", undefined, "5-7 jours ouvrés");
   assert.equal(b.leadTime, "5-7 jours ouvrés");
   assert.equal(b.mediabox, "https://download.muuto.com/digitalshowroom/");
   assert.equal(b.library?.url, BRAND_LIBRARIES.get("Muuto")?.url);
@@ -20,7 +21,7 @@ test("valeurs relevées par défaut, sans réglage", () => {
 });
 
 test("chaîne vide : Cyril retire la valeur par défaut", () => {
-  const b = brandPage("Muuto", { vendor: "Muuto", visible: true, leadTime: "", mediabox: "", library3d: "" });
+  const b = brandPage("Muuto", { vendor: "Muuto", visible: true, leadTime: "", mediabox: "", library3d: "" }, "5-7 jours ouvrés");
   assert.equal(b.leadTime, "");
   assert.equal(b.mediabox, "");
   assert.equal(b.library, null);
@@ -62,6 +63,7 @@ test("formulaire : valeur identique au défaut gardée à null, lien http refus�
         catalogueUrl: ["https://muuto.example/cat.pdf", ""],
       }),
     ) as [(n: string) => string, (n: string) => string[]],
+    "5-7 jours ouvrés",
   );
   assert.ok("data" in ok);
   assert.equal(ok.data.leadTime, null);

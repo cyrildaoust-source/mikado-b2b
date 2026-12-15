@@ -633,10 +633,9 @@ html, body { font-variant-numeric: tabular-nums; }
 .ref-landing-intro > ul.signup-perks { margin: 0px; padding-top: 16px; }
 .pro-app .pro-nav.pro-nav .nav-collapse:hover, .pro-app .pro-nav.pro-nav .pro-brand:hover, .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover, .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover, .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover, .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover, .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a:not(.active):hover, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a:not(.active):hover { background: rgba(24, 24, 20, 0.05); }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active, .pro-app .pro-nav.pro-nav .nav-sub a.active, .pro-app .pro-nav.pro-nav .account-menu > .account-link.active, .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a.active, .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a.active { background: rgba(24, 24, 20, 0.09); box-shadow: none; }
-.pro-nav .nav-sub.nav-sub-opening { overflow: hidden; animation: 0.24s cubic-bezier(0.2, 0, 0, 1) 0s 1 normal both running nav-sub-unfold; }
-.pro-nav .nav-sub.nav-sub-opening > * { animation: 0.24s cubic-bezier(0.2, 0, 0, 1) 0s 1 normal both running nav-sub-slide; }
+.pro-nav .nav-sub.nav-sub-opening { overflow: hidden; animation: 0.2s var(--mvt-courbe) 0s 1 normal both running nav-sub-unfold; }
 @media (prefers-reduced-motion: reduce) {
-.pro-nav .nav-sub.nav-sub-opening, .pro-nav .nav-sub.nav-sub-opening > * { animation: auto ease 0s 1 normal none running none; }
+.pro-nav .nav-sub.nav-sub-opening { animation: auto ease 0s 1 normal none running none; }
 }
 :root { --radius-field: 8px; }
 .dash-stat, .ref-admin-stats .ref-stat { border-radius: var(--radius-card); }
@@ -663,7 +662,7 @@ html, body { font-variant-numeric: tabular-nums; }
 .lang-switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 .lang-switch.lang-corner { position: absolute; top: 16px; right: 16px; z-index: 2; }
 .auth-page, .ref-landing { position: relative; }
-:root { --mvt-entree: .2s; --mvt-sortie: .12s; --mvt-courbe: cubic-bezier(.2, .8, .2, 1); --mvt-ressort: linear( 0, .088, .279, .495, .69, .842, .948, 1.012, 1.044, 1.054, 1.051, 1.041, 1.029, 1.018, 1.01, 1.004, 1, .998, .997, .997, 1 ); }
+:root { --mvt-entree: .2s; --mvt-sortie: .12s; --mvt-courbe: cubic-bezier(0.23, 1, 0.32, 1); --mvt-ressort: linear( 0, .088, .279, .495, .69, .842, .948, 1.012, 1.044, 1.054, 1.051, 1.041, 1.029, 1.018, 1.01, 1.004, 1, .998, .997, .997, 1 ); }
 button, .button { transition: background-color .12s,border-color .12s,box-shadow .12s,color .12s,scale .38s var(--mvt-ressort); }
 @supports (interpolate-size: allow-keywords) {
 details:not(.action-menu, .brand-picker, .cp-detail) { interpolate-size: allow-keywords; }

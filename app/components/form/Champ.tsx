@@ -25,7 +25,7 @@ import {
  * nom du champ, puis l'aide et l'erreur comme description.
  */
 /** Props que Champ lit et pose sur le contrôle qu'il entoure. */
-type ControleProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
+export type ControleProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
 
 const texte = z.string();
 
@@ -67,8 +67,10 @@ export function Champ({
     >
       <label htmlFor={id} className="champ-nom">
         {tr(label)}
-        {requis && <span className="field-required">{t("obligatoire")}</span>}
-        {facultatif && <span className="field-optional">{t("facultatif")}</span>}
+        {/* L'espace sépare les mots dans le nom lu par un lecteur d'écran
+            (« Prénom obligatoire », pas « Prénomobligatoire »). */}
+        {requis && <> <span className="field-required">{t("obligatoire")}</span></>}
+        {facultatif && <> <span className="field-optional">{t("facultatif")}</span></>}
       </label>
       {cloneElement(children, {
         id,
