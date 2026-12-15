@@ -241,7 +241,7 @@ export default function Catalogue() {
   const nextTarget = nextParams ? nextParams.get(QUOTE_PARAM) : target;
   const nextFilters = nextParams && parseCatalogQuery(nextParams);
   const changingShelf = nextFilters && (nextFilters.rayon !== filters.rayon || nextFilters.univers !== filters.univers);
-  const { page, apply, beforeAppend, beginSelection } = useStableFilters(
+  const { page, apply, beforeAppend, beginSelection, resetFromLink } = useStableFilters(
     `${filters.rayon}/${filters.univers ?? ""}`,
   );
   const champ = useRef<HTMLInputElement>(null);
@@ -273,8 +273,9 @@ export default function Catalogue() {
   const keepQuote = catalogueLinks(nextTarget);
   const navigate = useNavigate();
   const afterQuote = useRef<{ href: string; target: string }>();
-  // Pendant le chargement d’un rayon, appliquer uniquement le filtre qui
-  // vient de changer. Les autres champs appartiennent encore à l’ancien.
+  // Après « Tout effacer » ou un changement de rayon, les champs
+  // appartiennent encore à la vue précédente jusqu’à la réponse.
+  const destinationFilters = () => changingShelf || resetFromLink.current ? nextParams : null;
   const filter = (form: HTMLFormElement, name: string, delay = 0) => {
     // Le rayon peut encore attendre que le nouveau devis soit enregistré
     // dans l’historique. Compléter alors le lien sans lancer une autre requête.
@@ -282,7 +283,7 @@ export default function Catalogue() {
     const link = queued && new URL(queued.href, window.location.origin);
     const shelf = link?.pathname === "/app/catalogue" ? link.searchParams : null;
     if (!shelf) afterQuote.current = undefined;
-    const destination = shelf ?? (changingShelf ? nextParams : null);
+    const destination = shelf ?? destinationFilters();
     if (!destination) return apply(form, delay);
     const params = new URLSearchParams(destination);
     params.delete(name);
@@ -293,14 +294,15 @@ export default function Catalogue() {
       queued.href = `/app/catalogue?${params}`;
       return;
     }
-    void navigate({ search: params.toString() });
+    void navigate({ search: params.toString() }, { preventScrollReset: !changingShelf });
   };
   const withFilters = (id?: number | null) => {
     // En changeant de tarif, conserver l'adresse exacte si le catalogue
     // est à jour. Sinon reprendre la saisie, comme au changement de devis.
     const pending = beginSelection();
-    if (!changingShelf && id === undefined && !pending && nextTarget === target) return location.pathname + location.search;
-    const form = changingShelf ? null : champ.current?.form;
+    const destination = destinationFilters();
+    if (!destination && id === undefined && !pending && nextTarget === target) return location.pathname + location.search;
+    const form = destination ? null : champ.current?.form;
     const p = new URLSearchParams(form ? "" : nextParams ?? location.search);
     if (form) for (const [name, value] of new FormData(form))
       if (typeof value === "string" && value) p.append(name, value);

@@ -143,9 +143,11 @@ export function useStableFilters(shelf = "") {
       const link = event.target instanceof Element && event.target.closest("a[href]");
       if (!link || link.matches('[target="_blank"], [download]')) return;
       cancelDelay();
-      // Un lien vers l’adresse déjà affichée remplace l’entrée courante,
-      // mais doit aussi annuler les valeurs saisies avant le clic.
-      resetFromLink.current = link instanceof HTMLAnchorElement && link.href === window.location.href;
+      // Le lien peut enlever des filtres sans changer de page. Même si
+      // un changement de tarif remplace ensuite cette entrée, le formulaire
+      // devra refléter les filtres demandés par le lien.
+      resetFromLink.current = link instanceof HTMLAnchorElement &&
+        link.origin === window.location.origin && link.pathname === window.location.pathname;
       openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
         ? { href: link.getAttribute("href")!, keyboard: event.detail === 0 }
         : undefined;
@@ -255,5 +257,5 @@ export function useStableFilters(shelf = "") {
     reserve();
     return true;
   }
-  return { page, apply, beforeAppend, beginSelection };
+  return { page, apply, beforeAppend, beginSelection, resetFromLink };
 }

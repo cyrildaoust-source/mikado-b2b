@@ -1227,6 +1227,48 @@ async function parcours(w, height, raw, what, run, origin = base, language = loc
   }
   note(row);
 }
+if (ouvert) for (const action of ["rechercher", "changer de devis", "changer de tarif"]) {
+  const start = "/app/catalogue?q=Wave&stock=1&marque=HKliving&devis=:ouvert";
+  await parcours(1280, 850, start, `catalogue · tout effacer puis ${action}`, async (page) => {
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    const reset = (url) => url.pathname.endsWith("catalogue.data") && !url.searchParams.has("q");
+    await page.route(reset, async (route) => {
+      await gate;
+      await route.continue().catch(() => null);
+    });
+    const search = page.locator(".catalogue-filters input[name=q]");
+    const price = page.locator(".price-view-menu");
+    try {
+      await Promise.all([
+        page.waitForRequest((r) => reset(new URL(r.url()))),
+        page.locator("a.catalogue-reset:visible").first().click(),
+      ]);
+      if (action === "rechercher") {
+        await search.fill("Serax");
+      } else if (action === "changer de devis") {
+        await page.locator(".dock-pick-quote summary").click();
+        await page.locator(".dock-pick-leave").click();
+      } else {
+        await price.locator("summary").click();
+        await price.locator("button").last().click();
+      }
+      await page.waitForTimeout(450);
+    } finally {
+      release();
+    }
+    const q = action === "rechercher" ? "Serax" : "";
+    const devis = action === "changer de devis" ? "aucun" : String(ouvert);
+    await page.waitForURL((url) => url.searchParams.get("devis") === devis && (url.searchParams.get("q") || "") === q);
+    if (action === "changer de tarif")
+      await price.locator("button[aria-pressed=true]:last-child").waitFor({ state: "attached" });
+    await settle(page, 300);
+    const params = new URL(page.url()).searchParams;
+    if (params.has("stock") || params.has("marque") || await search.inputValue() !== q ||
+        await page.locator(".catalogue-filters input:checked").count() || !await page.locator(".catalogue-card").count())
+      throw new Error("les filtres effacés sont revenus");
+  });
+}
 for (const [w, h] of [[740, 360], [800, 360], [844, 390]]) {
   await parcours(w, h, "/app/catalogue", "catalogue · tarif TVAC en paysage", async (page, row) => {
     const y = await scrollY(page);
