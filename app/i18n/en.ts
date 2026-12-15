@@ -4765,8 +4765,6 @@ export const en: Record<string, string> = {
     "Shopify search unavailable. Check the permissions, then try again.",
   "Marque manquante.":
     "Brand missing.",
-  "Logo refusé.":
-    "Logo refused.",
   "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte n'a pas de vignette.":
     "SVG, PNG, JPEG or WebP, 1 MB maximum. Without a logo, the card has no thumbnail.",
   "Demande écartée. Le demandeur en est prévenu par e-mail.":

@@ -38,7 +38,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const data = await brandData();
     const img =
       brand === "vitra" ? vitraSwatch(data.vitraMaterials, model, finish, group) : fermobSwatch(data.fermobColours, finish);
-    return VITRA_IMAGE.test(img) || FERMOB_IMAGE.test(img)
+    // Chaque nuancier vérifie sa propre adresse d'image.
+    return (brand === "vitra" ? VITRA_IMAGE : FERMOB_IMAGE).test(img)
       ? new Response(null, { status: 302, headers: { Location: img, "Cache-Control": "private, max-age=86400" } })
       : new Response(null, { status: 404, headers: { "Cache-Control": "private, max-age=600" } });
   }

@@ -18,6 +18,7 @@ import {
   visitMs,
   type Journey,
 } from "../domain/activity";
+import { isLiveDecision } from "../domain/quote-status";
 
 /**
  * Suivi d'usage de l'outil pro. Seuls les comptes architecte sont suivis :
@@ -280,12 +281,12 @@ async function journeys(shop: string, users: Architect[]) {
       for (const d of q.decisions) {
         j.accepted = min(j.accepted, d.acceptedAt);
         j.signed = min(j.signed, d.architectSignedAt);
-        // Une décision rouverte n'a plus de suite.
-        if (d.status === "reopened") continue;
+        // Une décision rouverte ou annulée n'a plus de suite.
+        if (!isLiveDecision(d)) continue;
         j.invoiced = min(j.invoiced, d.invoicedAt);
         j.paid = min(j.paid, d.paidAt);
       }
-      if (q.decisions.some((d) => d.status !== "reopened")) {
+      if (q.decisions.some(isLiveDecision)) {
         for (const o of q.brandOrders) j.ordered = min(j.ordered, o.orderedAt);
         j.delivered = min(j.delivered, q.deliveredAt);
       }

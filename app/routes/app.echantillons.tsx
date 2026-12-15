@@ -12,7 +12,11 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { canCreateQuotes, context } from "../services/context.server";
+import {
+  canCreateQuotes,
+  context,
+  isMikadoDesk,
+} from "../services/context.server";
 import { pageTitle } from "../domain/brand";
 import { sized } from "../components/catalog/image";
 import {
@@ -36,7 +40,7 @@ import {
 } from "../services/samples.server";
 import { listStock, warmSamples } from "../services/sample-stock.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
-import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { langOfMatches, screenDay, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
@@ -52,13 +56,10 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
   { title: pageTitle(translate(langOfMatches(matches), "Échantillons")) },
 ];
 
-const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
-  c.user?.role === "admin" && !canCreateQuotes(c);
-
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user) throw redirect("/app");
-  const admin = isAdmin(c);
+  const admin = isMikadoDesk(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   // Préchauffage : les listes à cocher se lisent pendant que Mikado Deco
   // regarde cette page, et « Échantillons en main » s'ouvre ensuite d'un coup.
@@ -133,7 +134,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return r.ok ? { ok: true } : data({ error: r.error }, { status: 409 });
   }
   if (intent === "move") {
-    if (!isAdmin(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
+    if (!isMikadoDesk(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
     const to = form.get("to");
     if (!isStatus(to)) return data({ error: "État inconnu." }, { status: 400 });
     const r = await moveSampleRequest(id, to, String(form.get("answer") || ""));
@@ -142,8 +143,6 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 const OPEN: readonly string[] = OPEN_SAMPLE_STATUSES;
 
@@ -273,14 +272,14 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           {steps.map(([label, at]) => (
             <li key={label} className={at ? "done" : undefined}>
               <span>{label}</span>
-              {at && <small>{day(at)}</small>}
+              {at && <small>{screenDay(at)}</small>}
             </li>
           ))}
         </ol>
       )}
       <p className="samples-meta muted">
         {DELIVERY_LABELS[r.delivery]}
-        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: day(r.neededBy) }) : ""}
+        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: screenDay(r.neededBy) }) : ""}
       </p>
       <ul className="samples-items">
         {r.items.map((i) => (

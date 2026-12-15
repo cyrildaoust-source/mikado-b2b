@@ -131,6 +131,14 @@ export function catalogReadOnly(c: Context) {
   return !canCreateQuotes(c);
 }
 
+/**
+ * Bureau Mikado Deco : un compte admin connecté, hors démo anonyme. Il gère
+ * les échantillons, le magasin et les visites du showroom des architectes.
+ */
+export function isMikadoDesk(c: Context) {
+  return c.user?.role === "admin" && !canCreateQuotes(c);
+}
+
 export function requireCanCreateQuotes(c: Context) {
   if (!canCreateQuotes(c))
     throw new Response(

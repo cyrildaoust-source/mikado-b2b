@@ -44,7 +44,7 @@ import { withFullName } from "../domain/person";
 import { Optional } from "../components/Optional";
 import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
-import { langOfMatches, translate } from "../i18n/core";
+import { formatList, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import type { Vars } from "../i18n/core";
 import { settledOutcome, type Pending } from "../lib/fetcher-outcome";

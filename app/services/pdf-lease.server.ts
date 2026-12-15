@@ -75,3 +75,12 @@ export async function pdfStatus(revisionId: number, now = new Date()): Promise<P
   return { state: "idle", startedAt: null, error: null, attempts };
 }
 
+
+/** État du PDF d'une version du devis ; null si la version n'existe pas. */
+export async function versionPdfStatus(quoteId: number, version: number) {
+  const r = await db.revision.findUnique({
+    where: { quoteId_version: { quoteId, version } },
+    select: { id: true },
+  });
+  return r ? pdfStatus(r.id) : null;
+}

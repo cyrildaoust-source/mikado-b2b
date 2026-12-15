@@ -30,6 +30,7 @@ import { ACCESS_NOTE } from "../domain/models3d";
 import { closest, matches } from "../domain/search-fold";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { publicMessage } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Marques")) },
@@ -106,7 +107,7 @@ export async function action({ request }: ActionFunctionArgs) {
     try {
       await saveBrandLogo(vendor, intent === "logo" ? (file as File) : null);
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Logo refusé." };
+      return { error: publicMessage(e, "brand.logo") };
     }
     return { ok: intent === "logo" ? `${vendor} : logo enregistré.` : `${vendor} : logo retiré.` };
   }

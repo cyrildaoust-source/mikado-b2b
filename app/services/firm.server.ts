@@ -18,6 +18,7 @@ import {
 import { citiesFor } from "./postcodes.server";
 import { translate } from "../i18n/core";
 import { KeyedError } from "../lib/keyed-error";
+import { UserRefusal } from "../domain/refusal";
 
 const text = (max: number) => z.string().trim().max(max).default("");
 

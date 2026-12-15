@@ -1,13 +1,19 @@
 import { shownError } from "../lib/browser-error";
 import { KeyedError } from "../lib/keyed-error";
-import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
 import { ShareDialog, ShareStatus, UnshareConfirm } from "./quote/SharePanel";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { RowMenu } from "./ui/RowMenu";
 import { useToast } from "./ui/Toast";
 import { FirmFields } from "./quote/FirmFields";
+import {
+  asLang,
+  formatList,
+  LANG_NAMES,
+  LANGS,
+  screenIntl,
+  screenLangNow,
+} from "../i18n/core";
 import { FranchiseContext } from "./quote/Margin";
-import { liste } from "../lib/liste";
 import { clientLeadText } from "../domain/lead-time";
 import { useChangement, useEtapes } from "../lib/mouvement";
 import { TitreChamp } from "./TitreChamp";
@@ -120,6 +126,13 @@ import {
 } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
 import { Disclosure } from "./Disclosure";
+import {
+  conversionLocks,
+  conversionPending,
+  currentRelease,
+  lastReleased,
+  quoteEditable,
+} from "../domain/quote-status";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
 /** « Annuler » un ajout : retire les lignes ajoutées, rien d'autre. */
@@ -341,12 +354,7 @@ export default function Editor({
       navigation.state === "submitting" &&
       navigation.formData?.get("intent") === "prepare",
     legacy = s.schemaVersion === 1,
-    locked =
-      legacy ||
-      q.status !== "draft" ||
-      ["creating", "uncertain", "complete"].includes(
-        q.conversion?.status || "",
-      ),
+    locked = legacy || !quoteEditable(q),
     sections = quoteSections(s, { empty: true });
   const prepareStep = useEtapes(preparing, PREPARE_STEPS, 1800);
   // Vérification du devis (Cyril, 10/12/2026) : prix du catalogue relus à
@@ -1642,7 +1650,7 @@ export default function Editor({
           {tt("Client décidé ? Créez la commande provisoire.")}
         </p>
       )}
-      {["creating", "uncertain"].includes(q.conversion?.status || "") ? (
+      {conversionPending(q.conversion) ? (
         <button disabled={busy} onClick={() => send("reconcile")}>
           {tt("Vérifier dans Shopify")}
         </button>
@@ -2563,7 +2571,7 @@ export default function Editor({
           {/* Audit architecte du 12/12/2026 : dit avant de figer, pas après. */}
           {s.client.trim() && missingEssentials(s).length > 0 && (
             <p className="notice">
-              {tx("Il manque {v1} : accord de principe seulement.", { v1: liste(missingEssentials(s)) })}{" "}
+              {tx("Il manque {v1} : accord de principe seulement.", { v1: formatList("fr", missingEssentials(s)) })}{" "}
               <button
                 type="button"
                 className="text-button"

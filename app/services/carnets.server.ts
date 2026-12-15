@@ -22,6 +22,7 @@ import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
 import { KeyedError } from "../lib/keyed-error";
+import { UserRefusal } from "../domain/refusal";
 
 /**
  * Carnets libres (Cyril, 10/12/2026). Qui voit un carnet : son auteur (et,

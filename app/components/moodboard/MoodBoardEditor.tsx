@@ -31,35 +31,39 @@ import {
   libraryRowsSchema,
 } from "../../domain/library";
 import {
-  BACKGROUNDS,
-  BOARD_RATIO,
-  TEXT_STYLES,
-  WHOLE_PROJECT,
   applyCrop,
   autoLayout,
+  BACKGROUNDS,
   blankPage,
+  BOARD_RATIO,
+  boardImagePath,
   duplicatePage,
-  projectPages,
-  roomOf,
-  roomPages,
   frameRatio,
-  isDark,
-  replacePhoto,
-  sourceRatio,
-  keepInside,
   freeSpot,
+  isDark,
+  keepInside,
+  libraryId,
   newId,
   photoHeight,
+  projectPages,
+  replacePhoto,
   resize,
-  snapToGrid,
-  stepSize,
+  roomOf,
+  roomPages,
   sized,
+  snapToGrid,
+  sourceRatio,
+  stepSize,
+  TEXT_STYLES,
   type Board,
   type BoardItem,
   type BoardSection,
   type Crop,
   type MoodState,
   type PaletteItem,
+  type TextStyle,
+  uploadId,
+  WHOLE_PROJECT,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
@@ -351,23 +355,13 @@ export function MoodBoardEditor({
   }, [message]);
 
   const resolve = useCallback(
-    (src: string) =>
-      src.startsWith("upload:")
-        ? `/app/quotes/${id}/moodboard/image/${src.slice(7)}`
-        : src.startsWith("library:")
-          ? `/app/matieres/image/${src.slice(8)}?w=800`
-          : sized(src, 1200),
+    (src: string) => boardImagePath(id, src, 800) ?? sized(src, 1200),
     [id],
   );
 
   // Vignettes des pages : photos plus petites.
   const thumbResolve = useCallback(
-    (src: string) =>
-      src.startsWith("upload:")
-        ? `/app/quotes/${id}/moodboard/image/${src.slice(7)}`
-        : src.startsWith("library:")
-          ? `/app/matieres/image/${src.slice(8)}?w=240`
-          : sized(src, 300),
+    (src: string) => boardImagePath(id, src, 240) ?? sized(src, 300),
     [id],
   );
 
@@ -717,7 +711,7 @@ export function MoodBoardEditor({
     [],
   );
   const libraryThumb = useCallback(
-    (f: PaletteItem) => `/app/matieres/image/${f.src.slice(8)}?w=240`,
+    (f: PaletteItem) => `/app/matieres/image/${libraryId(f.src)}?w=240`,
     [],
   );
   const addFinish = (f: PaletteItem, at?: { x: number; y: number }) => {
@@ -2145,7 +2139,7 @@ export function MoodBoardEditor({
                             >
                               <img
                                 src={
-                                  p.src.startsWith("upload:")
+                                  uploadId(p.src) !== null
                                     ? resolve(p.src)
                                     : sized(p.src, 400)
                                 }

@@ -28,6 +28,7 @@ import { DocumentCover } from "../components/documents/DocumentCover";
 import { InspirationDocument, type BoardImage } from "../components/documents/InspirationDocument";
 import { SupplierDocument } from "../components/documents/SupplierDocument";
 import { translate, type Lang } from "../i18n/core";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 const fonts = (css: string) =>
   css.replaceAll("/fonts/inter-400.woff2", inter400).replaceAll("/fonts/inter-700.woff2", inter700);
@@ -62,7 +63,7 @@ export async function documentSource(shop: string, id: number, version: number):
   // Adresse donnée à la commande (13/12/2026) : documents de livraison et
   // bons fournisseurs la reprennent quand la révision n'en avait pas.
   const ordered = await db.quoteDecision.findFirst({
-    where: { revisionId: r.id, status: { notIn: ["reopened", "cancelled"] }, deliveryAddress: { not: null } },
+    where: { revisionId: r.id, status: LIVE_DECISION_STATUS, deliveryAddress: { not: null } },
     select: { deliveryAddress: true },
   });
   const state = withOrderAddress(quoteSchema.parse(JSON.parse(r.state)), ordered?.deliveryAddress);

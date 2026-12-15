@@ -28,6 +28,8 @@ import { officeTeam } from "../services/office.server";
 import { Optional } from "../components/Optional";
 import { useToast } from "../components/ui/Toast";
 import { publicError } from "../services/errors.server";
+import { LangSwitch } from "../components/LangSwitch";
+import { publicMessage } from "../services/errors.server";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée

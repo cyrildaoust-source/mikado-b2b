@@ -1,6 +1,5 @@
-import { screenIntl } from "../../i18n/core";
+import { formatList, screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
-import { liste } from "../../lib/liste";
 import { useState } from "react";
 import { Link } from "react-router";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
@@ -9,9 +8,11 @@ import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
 import { todos, type Todo } from "./todos";
 import {
-  FOLLOW_UP_DAYS,
   afterOrder,
+  ago,
+  FOLLOW_UP_DAYS,
   percent,
+  plural,
   type ClassStatus,
 } from "../../domain/dashboard";
 import type {
@@ -410,7 +411,7 @@ export function DashboardView({
       )}
       {firmMissing.length > 0 && (
         <p className="notice firm-notice">
-          {tx("Il manque {v1} pour vos PDF. {lien}", { v1: liste(firmMissing), lien: <Link to="/app/cabinet">{tt("Compléter Mon bureau")}</Link> })}
+          {tx("Il manque {v1} pour vos PDF. {lien}", { v1: formatList("fr", firmMissing), lien: <Link to="/app/cabinet">{tt("Compléter Mon bureau")}</Link> })}
         </p>
       )}
       {practice === "thanks" && (

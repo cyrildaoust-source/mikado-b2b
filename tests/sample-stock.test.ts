@@ -320,3 +320,42 @@ test("échantillons : la recherche des produits liés à un échantillon", () =>
     "/app/catalogue?q=Hallingdal+0130",
   );
 });
+
+test("magasin : marques du catalogue plus Kvadrat et HAY, prioritaires d'abord", async () => {
+  const { stockVendors } = await import("../app/domain/sample-stock");
+  assert.deepEqual(stockVendors(["Zanotta", "Vitra", "Artek", "hay"]), [
+    "Vitra",
+    "Kvadrat",
+    "hay",
+    "Artek",
+    "Zanotta",
+  ]);
+});
+
+test("magasin : propositions marquées au magasin, ajouts à la main à part", async () => {
+  const { mergeStock, stockKey } = await import("../app/domain/sample-stock");
+  const row = (id: number, model: string, finish: string) => ({
+    id,
+    key: stockKey(model, finish),
+    model,
+    finish,
+    kind: "carte",
+    reference: `R${id}`,
+    note: "",
+  });
+  const { list, manual } = mergeStock(
+    [
+      { model: "Eames", finish: "Noyer" },
+      { model: "Eames", finish: "Chêne" },
+    ],
+    [row(1, "eames", "noyer"), row(2, "Panton", "Rouge")],
+  );
+  assert.deepEqual(
+    list.map((p) => [p.finish, p.held, p.reference]),
+    [
+      ["Noyer", true, "R1"],
+      ["Chêne", false, ""],
+    ],
+  );
+  assert.deepEqual(manual.map((m) => m.model), ["Panton"]);
+});

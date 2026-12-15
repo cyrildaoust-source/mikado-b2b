@@ -39,6 +39,7 @@ import { NO_QUOTE, QUOTE_PARAM, targetRoomId } from "../domain/add-target";
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
+import { catalogSearch, parseCatalogQuery } from "../domain/catalog-query";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -58,36 +59,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Compte Mikado Deco : catalogue en consultation, sans devis ouvert ni
   // ajout rapide (Cyril, 13/12/2026).
   const readOnly = catalogReadOnly(c);
-  const u = new URL(request.url),
-    filters = {
-      vendors: [...new Set(u.searchParams.getAll("marque"))]
-        .map((v) => v.slice(0, 150))
-        .filter(Boolean)
-        .slice(0, 30),
-      type: "",
-      types: [...new Set(u.searchParams.getAll("famille"))]
-        .map((t) => t.slice(0, 150))
-        .filter(Boolean)
-        .slice(0, 30),
-      designers: [...new Set(u.searchParams.getAll("designer"))]
-        .map((d) => d.slice(0, 150))
-        .filter(Boolean)
-        .slice(0, 30),
-      model: (u.searchParams.get("modele") || "").slice(0, 200),
-      q: (u.searchParams.get("q") || "").slice(0, 150),
-      after: u.searchParams.get("apres") || undefined,
-      // Pièces détachées : un catalogue à part (Cyril, 10/12/2026).
-      rayon: shelfOf(u.searchParams.get("rayon")),
-      // En stock : une case des filtres (Cyril, 11/12/2026), pièces détachées à part.
-      enStock:
-        u.searchParams.get("stock") === "1" &&
-        shelfOf(u.searchParams.get("rayon")) !== "pieces",
-      // Mobilier, luminaires ou objets (Cyril, 11/12/2026) ; sans univers, tout le catalogue.
-      univers:
-        shelfOf(u.searchParams.get("rayon")) === "pieces"
-          ? undefined
-          : universeOf(u.searchParams.get("univers")),
-    };
+  const filters = parseCatalogQuery(new URL(request.url).searchParams);
   try {
     // Devis ouvert : permet l'ajout rapide depuis une carte (action de la fiche produit).
     // Page suivante du défilement : seule la liste sert, le reste est déjà affiché.
@@ -361,35 +333,17 @@ export default function Catalogue() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => submit(form, { replace: true }), delay);
   };
-  const query = (apres?: string) => {
-    const p = new URLSearchParams();
-    if (pieces) p.set("rayon", "pieces");
-    if (univers) p.set("univers", univers);
-    if (stocked) p.set("stock", "1");
-    if (filters.q) p.set("q", filters.q);
-    filters.vendors.forEach((v) => p.append("marque", v));
-    filters.types.forEach((t) => p.append("famille", t));
-    filters.designers.forEach((d) => p.append("designer", d));
-    if (filters.model) p.set("modele", filters.model);
-    if (apres) p.set("apres", apres);
-    return `?${p}`;
-  };
+  const query = (apres?: string) => `?${catalogSearch({ ...filters, after: apres })}`;
   /** Adresse du catalogue avec une autre recherche ou un modèle ouvert. */
-  const link = (change: { q?: string; model?: string }) => {
-    const p = new URLSearchParams();
-    if (pieces) p.set("rayon", "pieces");
-    if (univers) p.set("univers", univers);
-    if (stocked) p.set("stock", "1");
-    const q = change.q ?? (change.model ? "" : filters.q);
-    if (q) p.set("q", q);
-    filters.vendors.forEach((v) => p.append("marque", v));
-    if (change.model === undefined || !change.model) {
-      filters.types.forEach((t) => p.append("famille", t));
-      filters.designers.forEach((d) => p.append("designer", d));
-    }
-    if (change.model) p.set("modele", change.model);
-    return `/app/catalogue?${p}`;
-  };
+  const link = (change: { q?: string; model?: string }) =>
+    `/app/catalogue?${catalogSearch({
+      ...filters,
+      q: change.q ?? (change.model ? "" : filters.q),
+      types: change.model ? [] : filters.types,
+      designers: change.model ? [] : filters.designers,
+      model: change.model,
+      after: undefined,
+    })}`;
   const busy = useNavigation().state === "loading";
   const filtered = !!(
     filters.q ||

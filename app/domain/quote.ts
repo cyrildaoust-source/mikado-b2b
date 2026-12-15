@@ -3,6 +3,7 @@ import { expandLine } from "./lot";
 import { LANGS, translate, type Lang } from "../i18n/core";
 export { expandLine, isLot } from "./lot";
 import { dashed, money } from "./format";
+import { conversionNeedsCheck, lastReleased } from "./quote-status";
 export { dashed, money };
 const text = z.string().max(4000);
 /** Plafond d'un prix unitaire saisi : 1 000 000 €. */
@@ -1113,7 +1114,7 @@ export function paymentSchedule(s: QuoteState, gross: number, lang: Lang = s.lan
 export function commercialStatus(q: {
   status: string;
   version: number;
-  conversion?: { status: string } | null;
+  conversion?: { status: string; orderStatus?: string | null } | null;
   /** Décisions en cours : commande directe, contresignature, facture (constat 34). */
   decisions?: { direct: boolean; status?: string }[];
   revisions?: {
@@ -1125,8 +1126,9 @@ export function commercialStatus(q: {
 }) {
   // Constat 23 (15/12/2026) : plus de corbeille, un devis supprimé avant se lit archivé.
   if (q.status === "deleted" || q.status === "archived") return "Archivé";
-  if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
-    return "À vérifier";
+  // Même règle que stage() du tableau de bord : une commande Shopify à
+  // vérifier compte aussi (la liste l'ignorait avant le 14/12/2026).
+  if (conversionNeedsCheck(q.conversion)) return "À vérifier";
   if (q.status === "converted") return "Commande créée";
   if (q.status === "accepted") {
     if (q.decisions?.some((d) => d.direct)) return "Commandé directement";
@@ -1135,7 +1137,7 @@ export function commercialStatus(q: {
     if (d?.status === "invoiced") return "Facturé · commande à créer";
     return "Accepté par le client";
   }
-  const ready = q.revisions?.find((r) => r.publishedNumber && r.pdfGeneratedAt);
+  const ready = lastReleased(q.revisions);
   if (!ready)
     return q.revisions?.some((r) => r.publishedNumber)
       ? "PDF à préparer"

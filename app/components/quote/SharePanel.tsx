@@ -1,6 +1,5 @@
-import { screenIntl } from "../../i18n/core";
+import { formatList, screenIntl } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
-import { liste } from "../../lib/liste";
 import { useFetcher } from "react-router";
 import type { ActiveShare } from "../../services/share.server";
 import { useT } from "../../i18n/react";
@@ -171,7 +170,7 @@ export function ShareDialog({
       {missing.length > 0 && mode !== "pdf" && (
         <p className="notice">
           {tx("Accord de principe seulement : précisez {v1}. {v2}", {
-            v1: liste(missing),
+            v1: formatList("fr", missing),
             v2: onComplete && (
               <button type="button" className="text-button" onClick={onComplete}>
                 {t("Compléter")}

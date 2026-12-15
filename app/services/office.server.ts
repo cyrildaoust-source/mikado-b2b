@@ -8,6 +8,7 @@ import { APP_NAME } from "../domain/brand";
 import { firstName } from "../domain/dashboard";
 import { asLang, translate } from "../i18n/core";
 import { KeyedError } from "../lib/keyed-error";
+import { UserRefusal } from "../domain/refusal";
 
 /**
  * Bureau partagé (Cyril, 03/12/2026). La personne qui crée le bureau en tient

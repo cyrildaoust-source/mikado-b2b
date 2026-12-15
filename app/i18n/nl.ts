@@ -4765,8 +4765,6 @@ export const nl: Record<string, string> = {
     "Zoeken in Shopify niet beschikbaar. Controleer de machtigingen en probeer opnieuw.",
   "Marque manquante.":
     "Merk ontbreekt.",
-  "Logo refusé.":
-    "Logo geweigerd.",
   "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte n'a pas de vignette.":
     "SVG, PNG, JPEG of WebP, maximaal 1 MB. Zonder logo heeft de kaart geen miniatuur.",
   "Demande écartée. Le demandeur en est prévenu par e-mail.":

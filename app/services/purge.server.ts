@@ -2,6 +2,7 @@ import db from "../db.server";
 import { isDemo } from "./context.server";
 import { audit } from "./audit-log.server";
 import { KeyedError } from "../lib/keyed-error";
+import { UserRefusal } from "../domain/refusal";
 
 /**
  * Les actions qui effacent des devis en masse ne servent qu'avant le
