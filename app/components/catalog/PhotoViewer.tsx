@@ -64,11 +64,17 @@ export function PhotoViewer({
     // Tant que la fiche et la HD chargent, la miniature détermine le cadrage.
     const sample = sheet.naturalWidth ? sheet : new Image();
     if (sample !== sheet) sample.src = fallback;
+    // L'arrondi des dimensions d'une autre résolution ne doit pas changer
+    // le mode de zoom d'une photo déjà visible.
+    let ratio: number | undefined;
     const measure = () => {
-      const original = image.naturalWidth ? image : sample;
-      const ratio = original.naturalWidth ? Math.min(1, original.naturalHeight / original.naturalWidth) : 1;
-      const sheetHeight = sheet.clientHeight * ratio;
-      const height = Math.round(Math.min(trigger.clientWidth, box.offsetWidth) * ratio);
+      const original = sample.naturalWidth ? sample : image;
+      if (original.naturalWidth) ratio ??= Math.min(1, original.naturalHeight / original.naturalWidth);
+      // Quand la fiche affiche la miniature en fond, son img est masqué.
+      const css = getComputedStyle(trigger);
+      const contentHeight = trigger.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+      const sheetHeight = contentHeight * (ratio ?? 1);
+      const height = Math.round(Math.min(trigger.clientWidth, box.offsetWidth) * (ratio ?? 1));
       const top = (height - box.clientHeight) / 2;
       setZoom(box.clientHeight < (sheetHeight + height) / 2 && top > 0 ? { height, top } : undefined);
     };

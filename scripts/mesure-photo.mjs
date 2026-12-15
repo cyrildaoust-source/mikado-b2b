@@ -95,6 +95,13 @@ async function cadre(page, photo, grande) {
   return [clip.x + gauche, clip.y + haut, clip.x + droite, clip.y + bas];
 }
 
+// Les deux résolutions d'une photo 3:2 peuvent avoir des proportions
+// légèrement différentes après arrondi au pixel.
+function mire(width, couleur) {
+  const height = Math.round(width * 2 / 3);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${couleur}"/></svg>`;
+}
+
 // La HD et l'aperçu ont des couleurs distinctes. Si la fiche n'a pas chargé,
 // la visionneuse démarre avec la miniature verte de la carte.
 async function verifierZoom(page, photo, panne) {
@@ -107,7 +114,7 @@ async function verifierZoom(page, photo, panne) {
     if (panne === "hd") return route.abort("failed");
     await route.fulfill({
       contentType: "image/svg+xml",
-      body: `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="${ficheChargee ? "lime" : "magenta"}"/></svg>`,
+      body: mire(2000, ficheChargee ? "lime" : "magenta"),
     });
   };
   await page.route(hd, reponse);
@@ -117,6 +124,11 @@ async function verifierZoom(page, photo, panne) {
     await scene.waitFor();
     await page.locator(".photo-viewer[open]").evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
     const avant = await cadre(page, scene, ficheChargee);
+    if (!ficheChargee) {
+      const largeur = await photo.evaluate((el) => el.clientWidth - 2 * parseFloat(getComputedStyle(el).paddingLeft));
+      if (avant[2] - avant[0] <= largeur)
+        throw new Error("la miniature rétrécit dans la visionneuse en cas de panne");
+    }
     liberer();
     await page.waitForLoadState("networkidle");
     const apres = await cadre(page, scene, panne === "hd" || !ficheChargee);
@@ -133,6 +145,8 @@ async function verifierZoom(page, photo, panne) {
 export async function mesurePhoto(browser, base, w, panne = false) {
   const page = await browser.newPage({
     locale: "fr-BE",
+    hasTouch: w < 700,
+    isMobile: w < 700,
     viewport: { width: w, height: w < 700 ? 780 : 900 },
   });
 
@@ -166,7 +180,7 @@ export async function mesurePhoto(browser, base, w, panne = false) {
       }
       await route.fulfill({
         contentType: "image/svg+xml",
-        body: `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="${grande ? "magenta" : "lime"}"/></svg>`,
+        body: mire(700, grande ? "magenta" : "lime"),
       });
     });
     await page.goto(base + "/app", { waitUntil: "networkidle" });
@@ -202,10 +216,11 @@ export async function mesurePhoto(browser, base, w, panne = false) {
 
     if (ecart > 2) throw new Error(`la photo se déplace de ${ecart}px à son chargement`);
     if (panne) {
-      await page.setViewportSize({ width: 844, height: 390 });
+      await page.setViewportSize({ width: 844, height: 344 });
       await verifierZoom(page, photo, "fiche");
     } else {
       await verifierZoom(page, photo, "hd");
+      if (w < 700) await page.setViewportSize({ width: 844, height: 374 });
       await verifierZoom(page, photo);
     }
   } finally {
