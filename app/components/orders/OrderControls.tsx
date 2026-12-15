@@ -8,13 +8,17 @@ import {
   type OrderLine,
 } from "../../domain/orders";
 import type { ProjectOrders } from "../../services/orders.server";
+import { screenIntl } from "../../i18n/core";
+import { useT } from "../../i18n/react";
 
 // Commandes par marque : Mikado Deco coche, l'architecte et le client lisent
 // (Cyril, 02/12/2026). Chaque clic part vers /app/suivi et s'affiche aussitôt.
+// Les contrôles de Mikado Deco restent en français ; ce que l'architecte lit
+// passe par la traduction.
 
 const TZ = "Europe/Brussels";
 export const orderDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
+  new Date(iso).toLocaleDateString(screenIntl(), {
     day: "numeric",
     month: "short",
     timeZone: TZ,
@@ -72,8 +76,9 @@ export function BrandLines({
   quoteId?: number;
   editable?: boolean;
 }) {
+  const { t } = useT();
   if (!brand.lines.length)
-    return <p className="muted orders-lines">Retirée du devis depuis la commande.</p>;
+    return <p className="muted orders-lines">{t("Retirée du devis depuis la commande.")}</p>;
   const receiving = Boolean(editable && quoteId && brand.orderedAt);
   return (
     <ul className={`orders-lines${receiving ? " is-receiving" : ""}`}>
@@ -84,9 +89,15 @@ export function BrandLines({
             {l.sku && <small> · {l.sku}</small>}
             {!receiving && l.received > 0 && l.received < l.qty && (
               <small className="orders-partial">
-                {" "}
-                · {l.received} reçu{l.received > 1 ? "s" : ""} sur {l.qty}, {l.qty - l.received} restant
-                {l.qty - l.received > 1 ? "s" : ""}
+                {" · "}
+                {t(l.received > 1 ? "{received} reçus sur {qty}" : "{received} reçu sur {qty}", {
+                  received: l.received,
+                  qty: l.qty,
+                })}
+                {", "}
+                {t(l.qty - l.received > 1 ? "{left} restants" : "{left} restant", {
+                  left: l.qty - l.received,
+                })}
               </small>
             )}
           </span>
@@ -99,14 +110,15 @@ export function BrandLines({
 
 /** Dates annoncée et révisée, et cause du retard (constat 36). */
 export function BrandSchedule({ brand }: { brand: BrandOrderView }) {
+  const { t } = useT();
   if (!brand.expectedAt && !brand.revisedAt) return null;
   return (
     <p className="orders-schedule muted">
-      {brand.expectedAt && <>Arrivée annoncée le {orderDay(brand.expectedAt)}</>}
+      {brand.expectedAt && t("Arrivée annoncée le {day}", { day: orderDay(brand.expectedAt) })}
       {brand.revisedAt && (
         <>
           {brand.expectedAt ? " · " : ""}
-          <strong>révisée au {orderDay(brand.revisedAt)}</strong>
+          <strong>{t("révisée au {day}", { day: orderDay(brand.revisedAt) })}</strong>
           {brand.delayCause && ` (${brand.delayCause})`}
         </>
       )}
@@ -287,13 +299,14 @@ export function ProjectOrdersPanel({
   project: ProjectOrders;
   editable: boolean;
 }) {
+  const { t } = useT();
   const p = projectProgress(project.brands, project.deliveredAt);
   return (
     <section className="orders-panel" aria-labelledby="orders-panel-title">
       <div className="orders-panel-head">
-        <h2 id="orders-panel-title">Suivi de commande</h2>
+        <h2 id="orders-panel-title">{t("Suivi de commande")}</h2>
         <s-badge tone={p.step === "delivered" || p.step === "arrived" ? "success" : undefined}>
-          {PROJECT_STEP_LABEL[p.step]}
+          {t(PROJECT_STEP_LABEL[p.step])}
         </s-badge>
       </div>
       <ul className="orders-brands">
@@ -310,9 +323,9 @@ export function ProjectOrdersPanel({
                 <BrandControls quoteId={project.quoteId} brand={b} />
               ) : (
                 <span className={`orders-state${step === "arrived" ? " is-done" : ""}`}>
-                  {BRAND_STEP_LABEL[step]}
-                  {step === "ordered" && b.orderedAt && ` le ${orderDay(b.orderedAt)}`}
-                  {step === "arrived" && b.arrivedAt && ` le ${orderDay(b.arrivedAt)}`}
+                  {t(BRAND_STEP_LABEL[step])}
+                  {step === "ordered" && b.orderedAt && ` ${t("le {day}", { day: orderDay(b.orderedAt) })}`}
+                  {step === "arrived" && b.arrivedAt && ` ${t("le {day}", { day: orderDay(b.arrivedAt) })}`}
                 </span>
               )}
             </li>
@@ -320,7 +333,7 @@ export function ProjectOrdersPanel({
         })}
       </ul>
       <div className="orders-delivery">
-        <strong>Livraison au client</strong>
+        <strong>{t("Livraison au client")}</strong>
         {editable ? (
           <DeliveredControl
             quoteId={project.quoteId}
@@ -330,8 +343,8 @@ export function ProjectOrdersPanel({
         ) : (
           <span className={`orders-state${project.deliveredAt ? " is-done" : ""}`}>
             {project.deliveredAt
-              ? `Livré le ${orderDay(project.deliveredAt)}`
-              : "Mikado Pro vous contacte pour fixer la date"}
+              ? t("Livré le {day}", { day: orderDay(project.deliveredAt) })
+              : t("Mikado Deco vous contacte pour fixer la date.")}
           </span>
         )}
       </div>

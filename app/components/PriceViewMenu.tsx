@@ -46,7 +46,7 @@ export function PriceViewMenu({
             label: t("Votre prix pro HTVA"),
             hint:
               pro.discount === null
-                ? t("Statut à confirmer par Mikado Pro")
+                ? t("Statut à confirmer par Mikado Deco")
                 : t("{name} · {discount} % de remise", { name: pro.className ?? "", discount: pro.discount }),
           },
         ]

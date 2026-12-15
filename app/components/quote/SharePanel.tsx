@@ -85,7 +85,7 @@ export function ShareDialog({
   const link = useFetcher<{ ok?: string; error?: string; shareUrl?: string }>();
   const mail = useFetcher<{
     error?: string;
-    vars?: Record<string, string>;
+    reason?: string;
     sentTo?: string;
     shareUrl?: string;
   }>();
@@ -129,7 +129,9 @@ export function ShareDialog({
     onClose();
   }, [mail.state, mail.data]);
   const mailError =
-    mail.state === "idle" && mail.data?.error ? t(mail.data.error, mail.data.vars) : "";
+    mail.state === "idle" && mail.data?.error
+      ? t(mail.data.error, { reason: t(mail.data.reason ?? "") })
+      : "";
 
   const copy = async () => {
     if (!url) return;
@@ -207,7 +209,7 @@ export function ShareDialog({
           </label>
           <div className="share-dialog-preview" aria-label={t("Aperçu de l’e-mail")}>
             {preview?.error ? (
-              <p className="muted">{preview.error}</p>
+              <p className="muted">{t(preview.error)}</p>
             ) : (
               <>
                 <p>
@@ -414,7 +416,7 @@ export function UnshareConfirm({
       <p>{t("{client} ne pourra plus ouvrir la proposition ni l’accepter.", { client: clientName })}</p>
       {f.data?.error && (
         <p role="alert" className="error">
-          {f.data.error}
+          {t(f.data.error)}
         </p>
       )}
     </ConfirmDialog>

@@ -446,7 +446,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         error: r.replaced
           ? "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous."
           : "Le lien est créé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.",
-        vars: { reason: publicMessage(r.error, "devis") },
+        // La raison est une clé : l'écran la traduit avant de la placer.
+        reason: publicMessage(r.error, "devis"),
         shareUrl: r.url,
       };
     }

@@ -62,7 +62,7 @@ export default function Repair() {
         <p>
           {tx("« {v1} » ne se lit plus. Rien n’est effacé, les autres devis vont bien.", { v1: broken.title || t("ce devis") })}
         </p>
-        {result?.error && <p className="danger-text" role="alert">{result.error}</p>}
+        {result?.error && <p className="danger-text" role="alert">{t(result.error)}</p>}
         {broken.source ? (
           <Form method="post">
             <input type="hidden" name="version" value={broken.version} />

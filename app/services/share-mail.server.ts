@@ -201,7 +201,7 @@ export async function askForNewLink(token: string) {
       preheader: t("{client} a ouvert l'ancien lien de « {project} ».", { client, project: state.project }),
       meta: [share.quote.number || ""].filter(Boolean),
       title: t("Nouveau lien demandé"),
-      lead: `${t("{client} a ouvert l'ancien lien de « {project} ».", { client, project: state.project })} ${t("Envoyez-le depuis « Proposition en ligne ».")}`,
+      lead: `${t("{client} a ouvert l'ancien lien de « {project} ».", { client, project: state.project })} ${t("Envoyez-le depuis « Partager ».")}`,
       blocks: [{ kind: "button", label: t("Ouvrir le devis"), href: `${appUrl()}/app/quotes/${share.quote.id}` }],
     }),
   });

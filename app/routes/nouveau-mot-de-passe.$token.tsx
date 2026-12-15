@@ -67,7 +67,7 @@ export default function NouveauMotDePasse() {
             <ChoosePassword email={data.email} erreur={check.erreurs.password} autoFocus />
             {result?.error && !fieldError && (
               <p role="alert" className="error">
-                {result.error}
+                {t(result.error)}
               </p>
             )}
             <button className="primary" disabled={busy}>

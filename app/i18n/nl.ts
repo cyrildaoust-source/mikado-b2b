@@ -1124,8 +1124,8 @@ export const nl: Record<string, string> = {
     "Smalle traphal, deur van 80 cm…",
   "À préciser : {v1}.":
     "Aan te vullen: {v1}.",
-  "Mikado Pro vérifie avant de fixer la date.":
-    "Mikado Pro controleert dit vóór de datum.",
+  "Mikado Deco vérifie avant de fixer la date.":
+    "Mikado Deco controleert dit vóór de datum.",
   "Modèle":
     "Model",
   "A4 paysage":
@@ -1734,8 +1734,8 @@ export const nl: Record<string, string> = {
     "Rond {v1}",
   "Du {v1} au {v2}":
     "Van {v1} tot {v2}",
-  "date passée : à confirmer avec Mikado Pro":
-    "datum verstreken: te bevestigen met Mikado Pro",
+  "date passée : à confirmer avec Mikado Deco":
+    "datum verstreken: te bevestigen met Mikado Deco",
   "estimation partielle":
     "gedeeltelijke schatting",
   "Sur demande":
@@ -2918,8 +2918,8 @@ export const nl: Record<string, string> = {
     "Winkelprijs, excl. btw",
   "Votre prix pro HTVA":
     "Uw pro-prijs excl. btw",
-  "Statut à confirmer par Mikado Pro":
-    "Status te bevestigen door Mikado Pro",
+  "Statut à confirmer par Mikado Deco":
+    "Status te bevestigen door Mikado Deco",
   "{name} · {discount} % de remise":
     "{name} · {discount} % korting",
   "Prix public TVAC":
@@ -3654,8 +3654,8 @@ export const nl: Record<string, string> = {
     "Nieuwe link gevraagd",
   "{client} a ouvert l'ancien lien de « {project} ».":
     "{client} opende de oude link van ‘{project}’.",
-  "Envoyez-le depuis « Proposition en ligne ».":
-    "Verstuur hem via ‘Online voorstel’.",
+  "Envoyez-le depuis « Partager ».":
+    "Verstuur hem via ‘Delen’.",
   // Lot B : page client et adresse
   "Commencez à taper l’adresse":
     "Begin het adres te typen",
@@ -3706,8 +3706,8 @@ export const nl: Record<string, string> = {
     "Bevestigen",
   "Envoyer":
     "Versturen",
-  "Commande à vérifier par Mikado Pro":
-    "Bestelling na te kijken door Mikado Pro",
+  "Commande à vérifier par Mikado Deco":
+    "Bestelling na te kijken door Mikado Deco",
   "Accepté par le client : à contresigner":
     "Aanvaard door de klant: mede te ondertekenen",
   "Choix et remarques du client : préparez une nouvelle version":
@@ -3752,8 +3752,8 @@ export const nl: Record<string, string> = {
     "Niets te doen.",
   "Commandes en cours":
     "Lopende bestellingen",
-  "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
-    "Termijn van het traagste product, in werkdagen. Mikado Pro bevestigt de datum.",
+  "Délai du produit le plus lent, en jours ouvrés. Mikado Deco confirme la date.":
+    "Termijn van het traagste product, in werkdagen. Mikado Deco bevestigt de datum.",
   "Aucun devis.":
     "Geen offertes.",
   "Aucun devis ouvert.":
@@ -4534,4 +4534,115 @@ export const nl: Record<string, string> = {
     "Verkoopvoorwaarden in pdf.",
   "Ce PDF ne s'ouvre pas : enregistrez-le à nouveau en PDF, sans mot de passe.":
     "Deze pdf gaat niet open: sla hem opnieuw op als pdf, zonder wachtwoord.",
+  // Tour 4 R6 : erreurs traduites, suivi de commande
+  "Retirée du devis depuis la commande.":
+    "Sinds de bestelling uit de offerte gehaald.",
+  "Arrivée annoncée le {day}":
+    "Aankomst aangekondigd op {day}",
+  "révisée au {day}":
+    "herzien naar {day}",
+  "Suivi de commande":
+    "Opvolging van de bestelling",
+  "le {day}":
+    "op {day}",
+  "Livraison au client":
+    "Levering aan de klant",
+  "Livré le {day}":
+    "Geleverd op {day}",
+  "Mikado Deco vous contacte pour fixer la date.":
+    "Mikado Deco neemt contact met u op om de datum vast te leggen.",
+  "Logo du bureau":
+    "Logo van het bureau",
+  "À commander":
+    "Te bestellen",
+  "Commande en cours":
+    "Bestelling loopt",
+  "Commandé chez les marques":
+    "Besteld bij de merken",
+  "Arrivé chez Mikado Deco":
+    "Aangekomen bij Mikado Deco",
+  "Livré":
+    "Geleverd",
+  "Commandé":
+    "Besteld",
+  "Arrivé":
+    "Aangekomen",
+  "Ajouté au devis.":
+    "Toegevoegd aan de offerte.",
+  "Quantité invalide.":
+    "Ongeldige hoeveelheid.",
+  "Devis introuvable.":
+    "Offerte niet gevonden.",
+  "Ce produit n'est plus dans le devis. Rechargez la page.":
+    "Dit product staat niet meer in de offerte. Laad de pagina opnieuw.",
+  "Cette pièce n'est plus dans le devis. Rechargez la page.":
+    "Deze ruimte staat niet meer in de offerte. Laad de pagina opnieuw.",
+  "Cette finition n'appartient pas au produit.":
+    "Deze afwerking hoort niet bij het product.",
+  "Cet article est configuré sans taxe dans Shopify. Demandez à Mikado Pro de le corriger.":
+    "Dit artikel staat zonder btw ingesteld in Shopify. Vraag Mikado Pro het te corrigeren.",
+  "Un incident technique empêche l'opération. Réessayez dans un instant.":
+    "Een technisch probleem verhindert de bewerking. Probeer het zo meteen opnieuw.",
+  "Figez une version avant de la partager.":
+    "Leg een versie vast voor u ze deelt.",
+  "Le compte Mikado Deco ne crée pas de devis : connectez-vous avec un compte architecte.":
+    "Het Mikado Deco-account maakt geen offertes: meld u aan met een architectenaccount.",
+  "Cette version prend en charge les boutiques en EUR.":
+    "Deze versie ondersteunt winkels in EUR.",
+  "Impossible de créer le devis. Vérifiez la connexion puis réessayez.":
+    "De offerte kon niet worden aangemaakt. Controleer de verbinding en probeer opnieuw.",
+  "Cochez la case des conditions générales de vente pour commander.":
+    "Vink het vakje van de algemene verkoopvoorwaarden aan om te bestellen.",
+  "Cochez la case de commande ferme pour commander.":
+    "Vink het vakje van de vaste bestelling aan om te bestellen.",
+  "Seul l'architecte du devis peut le commander directement.":
+    "Alleen de architect van de offerte kan ze rechtstreeks bestellen.",
+  "Ce devis a déjà reçu une réponse.":
+    "Deze offerte heeft al een antwoord gekregen.",
+  "Ce devis a changé. Rechargez la page.":
+    "Deze offerte is gewijzigd. Laad de pagina opnieuw.",
+  "Préparez le PDF de cette version avant de commander.":
+    "Maak de pdf van deze versie klaar voor u bestelt.",
+  "Cette version a été émise pour être facturée au client : préparez une nouvelle version.":
+    "Deze versie is uitgegeven om aan de klant te factureren: maak een nieuwe versie.",
+  "Cette version n'est plus valable : préparez une nouvelle version (prix recalculés) avant de commander.":
+    "Deze versie is niet meer geldig: maak een nieuwe versie (prijzen herberekend) voor u bestelt.",
+  "Ce devis a des prix à confirmer : il ne peut pas encore être commandé.":
+    "Deze offerte heeft nog te bevestigen prijzen: ze kan nog niet worden besteld.",
+  "Ce devis a changé ou a déjà reçu une réponse. Rechargez la page.":
+    "Deze offerte is gewijzigd of heeft al een antwoord gekregen. Laad de pagina opnieuw.",
+  "Vérifiez les champs du devis.":
+    "Controleer de velden van de offerte.",
+  "Le mot de passe doit contenir au moins 10 caractères.":
+    "Het wachtwoord moet minstens 10 tekens bevatten.",
+  "Mot de passe trop long.":
+    "Wachtwoord te lang.",
+  "Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Pro.":
+    "Deze link is niet meer geldig. Vraag een nieuwe aan Mikado Pro.",
+  "Ce lien n'est plus valable. Demandez-en un nouveau depuis « Mot de passe oublié ? ».":
+    "Deze link is niet meer geldig. Vraag een nieuwe via ‘Wachtwoord vergeten?’.",
+  "Lien invalide.":
+    "Ongeldige link.",
+  "Ce devis est lisible : rien à réparer.":
+    "Deze offerte is leesbaar: er valt niets te herstellen.",
+  "Aucune version lisible : Mikado Pro doit reprendre ce devis.":
+    "Geen leesbare versie: Mikado Pro moet deze offerte overnemen.",
+  "Ce devis n'est plus un brouillon : Mikado Pro le reprend avec vous.":
+    "Deze offerte is geen ontwerp meer: Mikado Pro herneemt ze met u.",
+  "Réparation impossible.":
+    "Herstel niet mogelijk.",
+  "Le questionnaire appartient à l'architecte.":
+    "De vragenlijst hoort bij de architect.",
+  "Ce compte ne demande pas d'échantillons.":
+    "Dit account vraagt geen stalen aan.",
+  "Demande introuvable.":
+    "Aanvraag niet gevonden.",
+  "État inconnu.":
+    "Onbekende status.",
+  "Cette demande a déjà changé : rechargez la page.":
+    "Deze aanvraag is al gewijzigd: laad de pagina opnieuw.",
+  "Cette demande est déjà en préparation.":
+    "Deze aanvraag wordt al klaargemaakt.",
+  "Catalogue indisponible pour le moment. Réessayez dans un instant.":
+    "Catalogus momenteel niet beschikbaar. Probeer het zo meteen opnieuw.",
 };

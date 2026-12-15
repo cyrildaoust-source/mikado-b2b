@@ -1696,7 +1696,7 @@ export default function Editor({
     setError("");
     try {
       const r = await fetch(`/app/quotes/${q.id}/export`, { method: "POST" });
-      if (!r.ok) throw Error(tt("Le dossier n’a pas pu être préparé. Réessayez."));
+      if (!r.ok) throw Error(r.statusText);
       const name =
         /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ??
         `${q.number}-export.zip`;
@@ -1706,8 +1706,9 @@ export default function Editor({
       a.download = name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : tt("Le dossier n’a pas pu être préparé. Réessayez."));
+    } catch {
+      // Panne réseau comprise : jamais le texte anglais du navigateur.
+      setError(tt("Le dossier n’a pas pu être préparé. Réessayez."));
     } finally {
       setZipBusy(false);
     }

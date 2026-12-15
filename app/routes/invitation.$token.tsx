@@ -92,7 +92,7 @@ export default function Invitation() {
             <ChoosePassword email={data.email} erreur={check.erreurs.password} autoFocus />
             {refused && !fieldError && (
               <p role="alert" className="error">
-                {refused.error}
+                {t(refused.error ?? "")}
               </p>
             )}
             <button className="primary" disabled={busy}>

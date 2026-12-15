@@ -442,7 +442,7 @@ export function CatalogueBrowser({
       <div className="pane-scroll">
         {data?.error && (
           <p role="alert" className="error">
-            {data.error}
+            {tt(data.error)}
           </p>
         )}
         {items.length > 0 && (

@@ -310,7 +310,7 @@ function AccessFields({
       <p className="muted full-width">
         {missing.length
           ? t("À préciser : {v1}.", { v1: missing.join(" et ") })
-          : t("Mikado Pro vérifie avant de fixer la date.")}
+          : t("Mikado Deco vérifie avant de fixer la date.")}
       </p>
     </fieldset>
     </details>

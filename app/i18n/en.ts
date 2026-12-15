@@ -1124,8 +1124,8 @@ export const en: Record<string, string> = {
     "Narrow stairwell, 80 cm door…",
   "À préciser : {v1}.":
     "To specify: {v1}.",
-  "Mikado Pro vérifie avant de fixer la date.":
-    "Mikado Pro checks this before setting the date.",
+  "Mikado Deco vérifie avant de fixer la date.":
+    "Mikado Deco checks this before setting the date.",
   "Modèle":
     "Template",
   "A4 paysage":
@@ -1734,8 +1734,8 @@ export const en: Record<string, string> = {
     "Around {v1}",
   "Du {v1} au {v2}":
     "From {v1} to {v2}",
-  "date passée : à confirmer avec Mikado Pro":
-    "date passed: to confirm with Mikado Pro",
+  "date passée : à confirmer avec Mikado Deco":
+    "date passed: to confirm with Mikado Deco",
   "estimation partielle":
     "partial estimate",
   "Sur demande":
@@ -2918,8 +2918,8 @@ export const en: Record<string, string> = {
     "Shop price, excl. VAT",
   "Votre prix pro HTVA":
     "Your trade price excl. VAT",
-  "Statut à confirmer par Mikado Pro":
-    "Tier to be confirmed by Mikado Pro",
+  "Statut à confirmer par Mikado Deco":
+    "Tier to be confirmed by Mikado Deco",
   "{name} · {discount} % de remise":
     "{name} · {discount}% discount",
   "Prix public TVAC":
@@ -3654,8 +3654,8 @@ export const en: Record<string, string> = {
     "New link requested",
   "{client} a ouvert l'ancien lien de « {project} ».":
     "{client} opened the old link for ‘{project}’.",
-  "Envoyez-le depuis « Proposition en ligne ».":
-    "Send it from ‘Online proposal’.",
+  "Envoyez-le depuis « Partager ».":
+    "Send it from ‘Share’.",
   // Lot B : page client et adresse
   "Commencez à taper l’adresse":
     "Start typing the address",
@@ -3706,8 +3706,8 @@ export const en: Record<string, string> = {
     "Confirm",
   "Envoyer":
     "Send",
-  "Commande à vérifier par Mikado Pro":
-    "Order to be checked by Mikado Pro",
+  "Commande à vérifier par Mikado Deco":
+    "Order to be checked by Mikado Deco",
   "Accepté par le client : à contresigner":
     "Accepted by the client: to countersign",
   "Choix et remarques du client : préparez une nouvelle version":
@@ -3752,8 +3752,8 @@ export const en: Record<string, string> = {
     "Nothing to do.",
   "Commandes en cours":
     "Orders in progress",
-  "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
-    "Lead time of the slowest product, in working days. Mikado Pro confirms the date.",
+  "Délai du produit le plus lent, en jours ouvrés. Mikado Deco confirme la date.":
+    "Lead time of the slowest product, in working days. Mikado Deco confirms the date.",
   "Aucun devis.":
     "No quotes.",
   "Aucun devis ouvert.":
@@ -4534,4 +4534,115 @@ export const en: Record<string, string> = {
     "Terms of sale as a PDF.",
   "Ce PDF ne s'ouvre pas : enregistrez-le à nouveau en PDF, sans mot de passe.":
     "This PDF won't open: save it again as a PDF, without a password.",
+  // Tour 4 R6 : erreurs traduites, suivi de commande
+  "Retirée du devis depuis la commande.":
+    "Removed from the quote since the order.",
+  "Arrivée annoncée le {day}":
+    "Arrival announced for {day}",
+  "révisée au {day}":
+    "revised to {day}",
+  "Suivi de commande":
+    "Order tracking",
+  "le {day}":
+    "on {day}",
+  "Livraison au client":
+    "Delivery to the client",
+  "Livré le {day}":
+    "Delivered on {day}",
+  "Mikado Deco vous contacte pour fixer la date.":
+    "Mikado Deco will contact you to set the date.",
+  "Logo du bureau":
+    "Practice logo",
+  "À commander":
+    "To order",
+  "Commande en cours":
+    "Order in progress",
+  "Commandé chez les marques":
+    "Ordered from the brands",
+  "Arrivé chez Mikado Deco":
+    "Arrived at Mikado Deco",
+  "Livré":
+    "Delivered",
+  "Commandé":
+    "Ordered",
+  "Arrivé":
+    "Arrived",
+  "Ajouté au devis.":
+    "Added to the quote.",
+  "Quantité invalide.":
+    "Invalid quantity.",
+  "Devis introuvable.":
+    "Quote not found.",
+  "Ce produit n'est plus dans le devis. Rechargez la page.":
+    "This product is no longer in the quote. Reload the page.",
+  "Cette pièce n'est plus dans le devis. Rechargez la page.":
+    "This room is no longer in the quote. Reload the page.",
+  "Cette finition n'appartient pas au produit.":
+    "This finish does not belong to the product.",
+  "Cet article est configuré sans taxe dans Shopify. Demandez à Mikado Pro de le corriger.":
+    "This item is set up without tax in Shopify. Ask Mikado Pro to correct it.",
+  "Un incident technique empêche l'opération. Réessayez dans un instant.":
+    "A technical problem is preventing this. Try again in a moment.",
+  "Figez une version avant de la partager.":
+    "Finalise a version before sharing it.",
+  "Le compte Mikado Deco ne crée pas de devis : connectez-vous avec un compte architecte.":
+    "The Mikado Deco account does not create quotes: sign in with an architect account.",
+  "Cette version prend en charge les boutiques en EUR.":
+    "This version supports shops in EUR.",
+  "Impossible de créer le devis. Vérifiez la connexion puis réessayez.":
+    "The quote could not be created. Check the connection and try again.",
+  "Cochez la case des conditions générales de vente pour commander.":
+    "Tick the general terms of sale box to order.",
+  "Cochez la case de commande ferme pour commander.":
+    "Tick the firm order box to order.",
+  "Seul l'architecte du devis peut le commander directement.":
+    "Only the quote's architect can order it directly.",
+  "Ce devis a déjà reçu une réponse.":
+    "This quote has already received a reply.",
+  "Ce devis a changé. Rechargez la page.":
+    "This quote has changed. Reload the page.",
+  "Préparez le PDF de cette version avant de commander.":
+    "Prepare this version's PDF before ordering.",
+  "Cette version a été émise pour être facturée au client : préparez une nouvelle version.":
+    "This version was issued to be invoiced to the client: prepare a new version.",
+  "Cette version n'est plus valable : préparez une nouvelle version (prix recalculés) avant de commander.":
+    "This version is no longer valid: prepare a new version (prices recalculated) before ordering.",
+  "Ce devis a des prix à confirmer : il ne peut pas encore être commandé.":
+    "This quote has prices to confirm: it cannot be ordered yet.",
+  "Ce devis a changé ou a déjà reçu une réponse. Rechargez la page.":
+    "This quote has changed or has already received a reply. Reload the page.",
+  "Vérifiez les champs du devis.":
+    "Check the quote's fields.",
+  "Le mot de passe doit contenir au moins 10 caractères.":
+    "The password must contain at least 10 characters.",
+  "Mot de passe trop long.":
+    "Password too long.",
+  "Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Pro.":
+    "This link is no longer valid. Ask Mikado Pro for a new one.",
+  "Ce lien n'est plus valable. Demandez-en un nouveau depuis « Mot de passe oublié ? ».":
+    "This link is no longer valid. Request a new one from ‘Forgotten password?’.",
+  "Lien invalide.":
+    "Invalid link.",
+  "Ce devis est lisible : rien à réparer.":
+    "This quote is readable: nothing to repair.",
+  "Aucune version lisible : Mikado Pro doit reprendre ce devis.":
+    "No readable version: Mikado Pro needs to take this quote over.",
+  "Ce devis n'est plus un brouillon : Mikado Pro le reprend avec vous.":
+    "This quote is no longer a draft: Mikado Pro will go over it with you.",
+  "Réparation impossible.":
+    "Repair not possible.",
+  "Le questionnaire appartient à l'architecte.":
+    "The questionnaire belongs to the architect.",
+  "Ce compte ne demande pas d'échantillons.":
+    "This account does not request samples.",
+  "Demande introuvable.":
+    "Request not found.",
+  "État inconnu.":
+    "Unknown status.",
+  "Cette demande a déjà changé : rechargez la page.":
+    "This request has already changed: reload the page.",
+  "Cette demande est déjà en préparation.":
+    "This request is already being prepared.",
+  "Catalogue indisponible pour le moment. Réessayez dans un instant.":
+    "Catalogue unavailable for now. Try again in a moment.",
 };

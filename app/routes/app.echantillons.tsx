@@ -179,7 +179,7 @@ export default function Echantillons() {
       )}
       {result?.error && (
         <p className="error" role="alert">
-          {result.error}
+          {t(result.error)}
         </p>
       )}
       {/* En cours / Terminées en onglets (audit architecte, constat 11) :
@@ -352,7 +352,7 @@ function Withdraw({ id, number }: { id: number; number: string }) {
       </button>
       {f.data?.error && (
         <p className="error" role="alert">
-          {f.data.error}
+          {t(f.data.error)}
         </p>
       )}
       {confirm && (

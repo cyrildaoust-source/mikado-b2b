@@ -208,7 +208,7 @@ export function DirectOrderPanel({
             {check.erreurs.firm && <p className="champ-erreur">{check.erreurs.firm}</p>}
             {f.data?.error && !f.data.field && (
               <p role="alert" className="error">
-                {f.data.error}
+                {t(f.data.error)}
               </p>
             )}
           </f.Form>

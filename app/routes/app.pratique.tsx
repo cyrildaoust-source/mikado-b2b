@@ -249,12 +249,12 @@ export default function Pratique() {
       <div ref={feedback}>
         {result && "error" in result && (
           <p role="alert" className="error">
-            {result.error}
+            {t(result.error ?? "")}
           </p>
         )}
         {auto.error && (
           <p role="alert" className="error">
-            {auto.error}
+            {t(auto.error)}
           </p>
         )}
       </div>

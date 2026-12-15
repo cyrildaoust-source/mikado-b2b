@@ -209,7 +209,7 @@ export function AddToQuote({
         </div>
         {add.data?.error && add.state === "idle" && (
           <p role="alert" className="error">
-            {add.data.error}
+            {t(add.data.error)}
           </p>
         )}
       </add.Form>

@@ -245,3 +245,26 @@ test("partager par e-mail : envoi refusé, le nouveau lien reste à copier", asy
   const again = await createAndSendShare(shop, q.id, 1, u.id, "https://pro.test", "");
   assert.equal(!again.sent && again.replaced, false);
 });
+
+// Relecture du 15/12/2026 : le panneau « Proposition en ligne » n'existe
+// plus ; l'e-mail à l'architecte renvoie vers « Partager ».
+test("ancien lien : l'architecte est prévenu et renvoyé vers « Partager »", async () => {
+  const { askForNewLink } = await import("../../app/services/share-mail.server");
+  const { setMailTransport } = await import("../../app/services/mail.server");
+  const { q, token, u } = await sharedQuote();
+  await createShare(shop, q.id, 1, u.id, true);
+  const outbox: { to: string[]; subject: string; text?: string; html?: string }[] = [];
+  setMailTransport(async (mail) => {
+    outbox.push(mail);
+    return { sent: true, id: `sim-${outbox.length}` };
+  });
+  try {
+    await askForNewLink(token);
+  } finally {
+    setMailTransport(null);
+  }
+  assert.equal(outbox.length, 1);
+  assert.deepEqual(outbox[0].to, [u.email]);
+  assert.match(outbox[0].text ?? "", /Envoyez-le depuis « Partager »\./);
+  assert.doesNotMatch(`${outbox[0].text}${outbox[0].html}`, /Proposition en ligne/);
+});

@@ -34,9 +34,11 @@ const SOCIETE = new Set([
 // Audit architecte du 15/12/2026 (constats 1, 18 et 33) : ce qui part chez
 // Mikado Deco, la boutique, le dit : « Envoyer à Mikado Deco », « Réponse de
 // Mikado Deco ». Une erreur qui renvoie vers la boutique dit « Écrivez à
-// Mikado Deco » (relecture du 15/12/2026, constat 16).
+// Mikado Deco » (relecture du 15/12/2026, constat 16). La boutique qui
+// vérifie, confirme une date ou un statut, ou contacte l'architecte, est la
+// société (relecture du tour 3, 15/12/2026).
 const ADMIS =
-  /[Ee]nvoy(?:er|ée?) à Mikado Deco|[EeÉé]crivez à Mikado Deco|[Rr]éponse de Mikado Deco|by: "Mikado Deco"|Écrire à Mikado Deco|Mikado Deco vous répond|Mikado Deco reçoit|Mikado Deco est prévenu|factur|conditions générales|équipe (de )?Mikado Deco|ompte Mikado Deco|Compte de la boutique|[Rr]éservée? à Mikado Deco|chez Mikado Deco|\(Mikado Deco\)|seller\?\.name|architect\?\.name|Rue du Doyenné|v !== "Mikado Deco"|<h2>Mikado Deco<\/h2>|de Mikado Deco\.$|Mikado Deco n'y apparaît pas|: "Mikado Deco";$|^Mikado Deco le \{|de Mikado Deco : ils voient|l'outil par Mikado Deco|ou Mikado Deco, est prévenue|Mikado Deco suit|les \{(?:link|lien)\} de Mikado Deco\./i;
+  /vérifier par Mikado Deco|confirmer (?:avec|par) Mikado Deco|Mikado Deco (?:vérifie|confirme|vous contacte)|[Ee]nvoy(?:er|ée?) à Mikado Deco|[EeÉé]crivez à Mikado Deco|[Rr]éponse de Mikado Deco|by: "Mikado Deco"|Écrire à Mikado Deco|Mikado Deco vous répond|Mikado Deco reçoit|Mikado Deco est prévenu|factur|conditions générales|équipe (de )?Mikado Deco|ompte Mikado Deco|Compte de la boutique|[Rr]éservée? à Mikado Deco|chez Mikado Deco|\(Mikado Deco\)|seller\?\.name|architect\?\.name|Rue du Doyenné|v !== "Mikado Deco"|<h2>Mikado Deco<\/h2>|de Mikado Deco\.$|Mikado Deco n'y apparaît pas|: "Mikado Deco";$|^Mikado Deco le \{|de Mikado Deco : ils voient|l'outil par Mikado Deco|ou Mikado Deco, est prévenue|Mikado Deco suit|les \{(?:link|lien)\} de Mikado Deco\./i;
 
 function* files(dir: string): Generator<string> {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

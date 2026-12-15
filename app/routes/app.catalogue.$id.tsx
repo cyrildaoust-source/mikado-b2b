@@ -406,13 +406,13 @@ export default function Product() {
           )}
           {result?.ok && (
             <p role="status" className="success">
-              {result.ok}
+              {tt(result.ok)}
               {result.quote && <Link to={`/app/quotes/${result.quote}`}>{tt("Ouvrir le devis")}</Link>}
             </p>
           )}
           {result?.error && (
             <p role="alert" className="error">
-              {result.error}
+              {tt(result.error)}
             </p>
           )}
           {canAdd && variant && !addVisible && (

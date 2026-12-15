@@ -215,7 +215,7 @@ export default function Quotes() {
       {demo && <p className="demo-ribbon">{t("Démonstration · données fictives")}</p>}
       {result?.error && (
         <p role="alert" className="error">
-          {result.error}
+          {t(result.error)}
         </p>
       )}
       <div className="list-card">
