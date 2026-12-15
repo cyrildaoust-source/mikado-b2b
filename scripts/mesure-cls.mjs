@@ -2244,6 +2244,27 @@ if (ouvert) {
     });
   }
 
+  await parcours(1024, 1366, "/app/quotes/:ouvert", "devis · deux rotations successives de tablette", async (page) => {
+    const list = page.locator(".catalogue-pane .pane-scroll");
+    const card = list.locator(".catalogue-item").nth(24);
+    await card.waitFor();
+    await list.evaluate((s) => s.scrollTo(0, 3200));
+    await settle(page, 300);
+    const start = await card.boundingBox();
+    if (!start || start.y < 0 || start.y + start.height > 1366) throw new Error("carte de départ hors écran");
+    for (let i = 0; i < 2; i++) {
+      await page.setViewportSize({ width: 1366, height: 1024 });
+      await settle(page, 350);
+      const wide = await card.boundingBox();
+      if (!wide || wide.y < 0 || wide.y + wide.height > 1024) throw new Error("carte perdue en paysage");
+      await page.setViewportSize({ width: 1024, height: 1366 });
+      await settle(page, 350);
+      const end = await card.boundingBox();
+      if (!end || Math.abs(end.y - start.y) > 2)
+        throw new Error(`carte déplacée à la rotation ${i + 1} (${start.y} → ${end?.y})`);
+    }
+  });
+
   await parcours(1024, 720, "/app/quotes/:ouvert", "devis · filtrage dans le volet défilant", async (page, row) => {
     const pane = page.locator(".catalogue-pane");
     const picker = pane.locator(".brand-picker:has(input[name=famille])");

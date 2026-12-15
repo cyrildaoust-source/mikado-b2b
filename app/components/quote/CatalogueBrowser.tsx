@@ -141,6 +141,7 @@ export function CatalogueBrowser({
     ? extra.items.length ? extra.next : data?.next
     : null;
   const requested = useRef<string>();
+  const reading = useRef<{ card: Element; offset: number; scrollTop: number }>();
   useEffect(() => {
     requested.current = undefined;
     first.load(url(query));
@@ -151,6 +152,7 @@ export function CatalogueBrowser({
   // réponse, remonter jusqu'à la première carte sans déplacer les filtres
   // s'ils sont encore visibles, ni toucher au défilement du devis.
   useClientLayoutEffect(() => {
+    reading.current = undefined;
     const panel = pane.current;
     const list = panel?.querySelector<HTMLElement>(".pane-scroll");
     if (!panel || !list) return;
@@ -194,10 +196,13 @@ export function CatalogueBrowser({
     );
     let root = compact.matches ? panel : list;
     let width = list.clientWidth;
-    let anchor: { card: Element; offset: number } | undefined;
     const remember = () => {
       if (width !== list.clientWidth || compact.matches !== (root === panel)) return;
-      anchor = undefined;
+      // Le défilement de restauration ne change pas le produit lu. Si
+      // trois colonnes en remplacent deux, une autre carte peut passer
+      // en tête de la rangée et décaler la lecture à chaque aller-retour.
+      if (reading.current?.card.isConnected && reading.current.scrollTop === root.scrollTop) return;
+      reading.current = undefined;
       if (!root.scrollTop) return;
       const cards = list.getElementsByClassName("catalogue-item");
       const top = root.getBoundingClientRect().top;
@@ -212,7 +217,7 @@ export function CatalogueBrowser({
       if (!card) return;
       const rect = card.getBoundingClientRect();
       if (rect.height && rect.top < top + root.clientHeight)
-        anchor = { card, offset: (rect.top - top) / rect.height };
+        reading.current = { card, offset: (rect.top - top) / rect.height, scrollTop: root.scrollTop };
     };
     const observe = () => {
       if (!el || !cursor) return;
@@ -228,6 +233,7 @@ export function CatalogueBrowser({
       const next = compact.matches ? panel : list;
       if (next === root && width === list.clientWidth) return;
       width = list.clientWidth;
+      const anchor = reading.current;
       if (next === root && !anchor?.card.isConnected) return;
       io?.disconnect();
       root.removeEventListener("scroll", remember);
@@ -236,6 +242,7 @@ export function CatalogueBrowser({
       if (anchor?.card.isConnected) {
         const rect = anchor.card.getBoundingClientRect();
         root.scrollTop += rect.top - root.getBoundingClientRect().top - rect.height * anchor.offset;
+        anchor.scrollTop = root.scrollTop;
       } else root.scrollTop = 0;
       root.addEventListener("scroll", remember, { passive: true });
       observe();
@@ -252,7 +259,7 @@ export function CatalogueBrowser({
       size.disconnect();
       io?.disconnect();
     };
-  });
+  }, [open, grille, query, cursor, more.state]);
 
   const apply = (form: HTMLFormElement, delay = 0) => {
     clearTimeout(timer.current);
