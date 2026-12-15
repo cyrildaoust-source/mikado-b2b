@@ -1,5 +1,7 @@
 import { Count } from "~/components/ui/count";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { NavTabs } from "~/components/ui/nav-tabs";
+import { DEFAULT_KPI_PERIOD } from "../../domain/trend";
 import { ExternalLinkIcon } from "lucide-react";
 import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
@@ -96,6 +98,25 @@ function HomeKpi({
       zero={zero}
       alert={alert && !zero}
       to={to}
+      compare={`vs ${kpi.days} j préc.`}
+    />
+  );
+}
+
+/** Sélecteur de période des chiffres (Mixpanel W1) : 7, 30 ou 90 jours, dans l'adresse. */
+function PeriodTabs({ days }: { days: number }) {
+  const { search } = useLocation();
+  const to = (n: number) => {
+    const p = new URLSearchParams(search);
+    if (n === DEFAULT_KPI_PERIOD) p.delete("periode");
+    else p.set("periode", String(n));
+    const q = p.toString();
+    return q ? `?${q}` : ".";
+  };
+  return (
+    <NavTabs
+      label="Période des chiffres"
+      items={([7, 30, 90] as const).map((n) => ({ to: to(n), label: `${n} j`, active: n === days }))}
     />
   );
 }
@@ -158,6 +179,9 @@ export function AdminHome({
       <header className="admin-home-head">
         <h1>Accueil</h1>
         <p className="dash-date">{today}</p>
+        <div className="ml-auto self-center max-[479px]:mt-3 max-[479px]:ml-0">
+          <PeriodTabs days={kpis.invoiced.days} />
+        </div>
       </header>
       {error && (
         <p role="alert" className="error">
@@ -167,7 +191,7 @@ export function AdminHome({
       <nav className="mb-8" aria-label="Chiffres">
         <KpiGrid className="lg:grid-cols-4">
         <HomeKpi
-          label="Facturé ce mois (HTVA)"
+          label="Facturé (HTVA)"
           kpi={kpis.invoiced}
           to="/app/a-facturer"
           isMoney
@@ -199,13 +223,17 @@ export function AdminHome({
           <div className="divide-y divide-border border-y border-border">
             {groups.map((g) => (
               <section key={g.key} className="py-2" aria-label={g.name}>
+                {/* Nom entier ; sur mobile, l'architecte passe sur sa propre ligne (défaut 11). */}
                 <h3
-                  className="flex min-w-0 items-baseline gap-1.5 px-2 py-1 text-sm font-medium"
+                  className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 px-2 py-1 text-sm font-medium"
                   title={[g.name, g.meta].filter(Boolean).join(" · ")}
                 >
-                  <span className="min-w-0 shrink truncate">{g.name}</span>
+                  <span className="min-w-0 break-words">{g.name}</span>
                   {g.meta && (
-                    <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">· {g.meta}</span>
+                    <>
+                      <span aria-hidden="true" className="font-normal text-muted-foreground max-[479px]:hidden">·</span>
+                      <span className="min-w-0 truncate font-normal text-muted-foreground max-[479px]:basis-full">{g.meta}</span>
+                    </>
                   )}
                 </h3>
                 <ul className="m-0 grid grid-cols-1 list-none p-0">
@@ -220,7 +248,8 @@ export function AdminHome({
                         >
                           {VERB[x.kind]}
                         </span>
-                        <span className="min-w-0 flex-1 truncate" title={tidy(x.title)}>
+                        {/* Titre sur deux lignes au plus (M8, relecture 2, défaut 11). */}
+                        <span className="line-clamp-2 min-w-0 flex-1" title={tidy(x.title)}>
                           {tidy(x.title)}
                         </span>
                         {x.detail && (
@@ -230,7 +259,7 @@ export function AdminHome({
                       </>
                     );
                     const cls =
-                      "flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
+                      "flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 py-1.5 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
                     return (
                       <li key={x.key} className="min-w-0">
                         {x.external ? (

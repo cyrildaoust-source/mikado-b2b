@@ -49,6 +49,7 @@ export function KpiCard({
   alert = false,
   zero = false,
   title,
+  compare,
 }: {
   label: string;
   value: ReactNode;
@@ -67,9 +68,12 @@ export function KpiCard({
   /** Valeur nulle : chiffre atténué, sans courbe. */
   zero?: boolean;
   title?: string;
+  /** Période de comparaison affichée après l'écart, par défaut « vs mois préc. ». */
+  compare?: string;
 }) {
   const { t } = useT();
-  const curve = !zero && trend && trend.some((v) => v !== 0);
+  // Pas de courbe plate : seulement si la série a bougé.
+  const curve = !zero && trend && trend.some((v) => v !== trend[0]);
   const body = (
     <>
       <span className="flex min-w-0 items-baseline justify-between gap-2 text-sm text-muted-foreground">
@@ -95,7 +99,7 @@ export function KpiCard({
           >
             {delta.text}
           </span>
-          <span className="text-xs whitespace-nowrap text-muted-foreground">{t(KPI_COMPARE)}</span>
+          <span className="text-xs whitespace-nowrap text-muted-foreground">{compare ?? t(KPI_COMPARE)}</span>
         </span>
       )}
       {foot !== undefined && (

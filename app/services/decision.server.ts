@@ -1037,6 +1037,7 @@ export async function invoiceQueue(shop: string, search = "") {
           owner: {
             select: {
               name: true,
+              email: true,
               firm: { select: { name: true } },
               office: { select: { firm: { select: { name: true } } } },
             },
@@ -1082,6 +1083,8 @@ export async function invoiceQueue(shop: string, search = "") {
       d.quote.owner?.office?.firm?.name ||
       d.quote.owner?.name ||
       "Mikado Pro",
+    /** Adresse de l'architecte, pour « Relancer l'architecte » (relecture 2, défaut 16). */
+    ownerEmail: d.quote.owner?.email ?? null,
     client: `${d.clientFirstName} ${d.clientLastName}`,
     direct: d.direct,
     status: d.status,

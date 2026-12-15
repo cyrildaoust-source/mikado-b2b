@@ -3,10 +3,13 @@ import db from "../db.server";
 import { readBilling } from "./decision.server";
 import { visitMs } from "../domain/activity";
 import {
+  DAY,
+  DEFAULT_KPI_PERIOD,
+  KPI_PERIODS,
   levelByWeek,
-  monthStart,
   sumByWeek,
   trendStart,
+  type KpiPeriod,
 } from "../domain/trend";
 import type { Dashboard } from "./dashboard.server";
 import type { SupplierBlock } from "../domain/supplier-orders";
@@ -18,21 +21,19 @@ import type { OpenIssue } from "../components/dashboard/OpenIssues";
 
 export type Kpi = {
   value: number;
+  /** Courbe de la période choisie, du plus ancien à maintenant. */
   trend: number[];
-  /** Valeur de la période de comparaison (relecture du 15/12/2026, défaut 32). */
+  /**
+   * Valeur de la période précédente, de même durée pour les quatre chiffres
+   * (relecture 2, défaut 7) : somme des N jours d'avant pour un flux, niveau
+   * d'il y a N jours pour un stock.
+   */
   previous: number;
-  /** Comparaison : même période du mois précédent, ou niveau d'il y a 4 semaines (ISO). */
-  compare: { kind: "month" | "date"; at: string };
+  /** Durée de la période, en jours. */
+  days: KpiPeriod;
 };
 
-/** Niveau d'il y a quatre semaines : avant-avant-dernier point de la courbe. */
-const BACK = 4;
-const levelKpi = (value: number, trend: number[], now: Date): Kpi => ({
-  value,
-  trend,
-  previous: trend[trend.length - 1 - BACK] ?? 0,
-  compare: { kind: "date", at: new Date(now.getTime() - BACK * 7 * 86_400_000).toISOString() },
-});
+type Span = { from: Date | null; to: Date | null; value?: number };
 
 export type AdminKpis = {
   /** CA facturé du mois, HTVA (centimes). */
@@ -91,8 +92,13 @@ export async function adminKpis(
   shop: string,
   sentNow: number,
   now = new Date(),
+  days: KpiPeriod = DEFAULT_KPI_PERIOD,
 ): Promise<AdminKpis> {
-  const since = trendStart(now);
+  const { points, step } = KPI_PERIODS[days];
+  const period = days * DAY;
+  const before = new Date(now.getTime() - period);
+  // Assez loin pour la courbe et pour la période précédente.
+  const since = new Date(Math.min(trendStart(now, points, step).getTime(), now.getTime() - 2 * period));
   const [decisions, sent] = await Promise.all([
     db.quoteDecision.findMany({
       where: {
@@ -146,10 +152,6 @@ export async function adminKpis(
       },
     }),
   ]);
-  const month = monthStart(now);
-  // Même période du mois précédent : du 1er au même jour.
-  const prevMonth = monthStart(new Date(month.getTime() - 86_400_000));
-  const prevUntil = new Date(prevMonth.getTime() + (now.getTime() - month.getTime()));
   const invoiced = decisions.filter(
     (d) => d.status === "invoiced" && d.invoicedAt,
   );
@@ -161,55 +163,51 @@ export async function adminKpis(
     d.reopenedAt ??
     (d.status === "accepted" ? null : d.deadline);
   const late = decisions.filter((d) => !d.direct);
-  const unansweredTrend = levelByWeek(
-    sent.map((q) => ({
-      from: q.revisions[0]?.sentAt ?? null,
-      to:
-        q.decisions[0]?.acceptedAt ??
-        q.lostAt ??
-        (q.status === "deleted" || q.status === "archived" ? q.updatedAt : null),
-    })),
-    now,
-  );
-  // Le chiffre du jour est celui de la liste des devis « Envoyés ».
-  unansweredTrend[unansweredTrend.length - 1] = sentNow;
+  /** Stock : courbe de la période et niveau d'il y a N jours. */
+  const level = (value: number, spans: Span[], last?: number): Kpi => {
+    const trend = levelByWeek(spans, now, points, step);
+    if (last !== undefined) trend[trend.length - 1] = last;
+    return { value, trend, previous: levelByWeek(spans, before, 1, step)[0], days };
+  };
+  const sumIn = (from: Date, to: Date) =>
+    invoiced
+      .filter((d) => d.invoicedAt! > from && d.invoicedAt! <= to)
+      .reduce((n, d) => n + amount(d), 0);
+  const unansweredSpans: Span[] = sent.map((q) => ({
+    from: q.revisions[0]?.sentAt ?? null,
+    to:
+      q.decisions[0]?.acceptedAt ??
+      q.lostAt ??
+      (q.status === "deleted" || q.status === "archived" ? q.updatedAt : null),
+  }));
   return {
     invoiced: {
-      value: invoiced
-        .filter((d) => d.invoicedAt! >= month)
-        .reduce((n, d) => n + amount(d), 0),
+      value: sumIn(before, now),
       trend: sumByWeek(
         invoiced.map((d) => ({ at: d.invoicedAt, value: amount(d) })),
         now,
+        points,
+        step,
       ),
-      previous: invoiced
-        .filter((d) => d.invoicedAt! >= prevMonth && d.invoicedAt! < prevUntil)
-        .reduce((n, d) => n + amount(d), 0),
-      compare: { kind: "month", at: prevMonth.toISOString() },
+      previous: sumIn(new Date(before.getTime() - period), before),
+      days,
     },
-    toInvoice: levelKpi(
+    toInvoice: level(
       decisions
         .filter((d) => d.status === "signed")
         .reduce((n, d) => n + amount(d), 0),
-      levelByWeek(
-        decisions.map((d) => ({
-          from: signedOpen(d),
-          to: d.invoicedAt ?? d.cancelledAt ?? d.reopenedAt ?? (d.status === "signed" ? null : signedOpen(d)),
-          value: amount(d),
-        })),
-        now,
-      ),
-      now,
+      decisions.map((d) => ({
+        from: signedOpen(d),
+        to: d.invoicedAt ?? d.cancelledAt ?? d.reopenedAt ?? (d.status === "signed" ? null : signedOpen(d)),
+        value: amount(d),
+      })),
     ),
-    lateSignatures: levelKpi(
+    lateSignatures: level(
       late.filter((d) => d.status === "accepted" && d.deadline < now).length,
-      levelByWeek(
-        late.map((d) => ({ from: d.deadline, to: closedSigning(d) })),
-        now,
-      ),
-      now,
+      late.map((d) => ({ from: d.deadline, to: closedSigning(d) })),
     ),
-    unanswered: levelKpi(sentNow, unansweredTrend, now),
+    // Le chiffre du jour est celui de la liste des devis « Envoyés ».
+    unanswered: level(sentNow, unansweredSpans, sentNow),
   };
 }
 

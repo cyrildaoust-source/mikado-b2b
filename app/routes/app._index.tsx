@@ -22,6 +22,7 @@ import {
 } from "../services/admin-home.server";
 import Quotes, { loader as quotesLoader, action } from "./app.devis";
 import { pageTitle } from "../domain/brand";
+import { readKpiPeriod } from "../domain/trend";
 import { firmMissing, getFirm } from "../services/firm.server";
 import { practicePending } from "../services/practice.server";
 import { loadFeed } from "../services/account.server";
@@ -56,7 +57,12 @@ export async function loader(args: LoaderFunctionArgs) {
       loadSupplier(c.demo, dashboard).catch(
         () => ({ state: "error" }) as const,
       ),
-      adminKpis(c.shop, dashboard.counts.sent),
+      adminKpis(
+        c.shop,
+        dashboard.counts.sent,
+        new Date(),
+        readKpiPeriod(new URL(args.request.url).searchParams.get("periode")),
+      ),
     ]);
     return {
       kind: "admin" as const,

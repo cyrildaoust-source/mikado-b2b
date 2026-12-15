@@ -5,19 +5,23 @@
  */
 
 export const TREND_WEEKS = 12;
-const WEEK = 7 * 86_400_000;
+export const DAY = 86_400_000;
+export const WEEK = 7 * DAY;
 
-/** Fin de chaque semaine, de la plus ancienne à maintenant. */
-export function weekEnds(now: Date, weeks = TREND_WEEKS): Date[] {
+/**
+ * Fin de chaque intervalle (une semaine par défaut, `step` sinon), du plus
+ * ancien à maintenant.
+ */
+export function weekEnds(now: Date, weeks = TREND_WEEKS, step = WEEK): Date[] {
   return Array.from(
     { length: weeks },
-    (_, i) => new Date(now.getTime() - (weeks - 1 - i) * WEEK),
+    (_, i) => new Date(now.getTime() - (weeks - 1 - i) * step),
   );
 }
 
-/** Début de la fenêtre : la fin de la première semaine moins sept jours. */
-export const trendStart = (now: Date, weeks = TREND_WEEKS) =>
-  new Date(now.getTime() - weeks * WEEK);
+/** Début de la fenêtre : la fin du premier intervalle moins un intervalle. */
+export const trendStart = (now: Date, weeks = TREND_WEEKS, step = WEEK) =>
+  new Date(now.getTime() - weeks * step);
 
 /**
  * Flux : somme des valeurs de chaque semaine (date dans ]fin − 7 j, fin]).
@@ -27,13 +31,14 @@ export function sumByWeek(
   items: { at: Date | null; value?: number }[],
   now: Date,
   weeks = TREND_WEEKS,
+  step = WEEK,
 ): number[] {
-  const ends = weekEnds(now, weeks);
+  const ends = weekEnds(now, weeks, step);
   const out = ends.map(() => 0);
   for (const it of items) {
     if (!it.at) continue;
     const t = it.at.getTime();
-    const i = ends.findIndex((e) => t <= e.getTime() && t > e.getTime() - WEEK);
+    const i = ends.findIndex((e) => t <= e.getTime() && t > e.getTime() - step);
     if (i >= 0) out[i] += it.value ?? 1;
   }
   return out;
@@ -47,8 +52,9 @@ export function levelByWeek(
   items: { from: Date | null; to: Date | null; value?: number }[],
   now: Date,
   weeks = TREND_WEEKS,
+  step = WEEK,
 ): number[] {
-  return weekEnds(now, weeks).map((e) => {
+  return weekEnds(now, weeks, step).map((e) => {
     const t = e.getTime();
     let n = 0;
     for (const it of items)
@@ -81,4 +87,23 @@ export function monthStart(now: Date) {
   return new Date(
     Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - 3_600_000,
   );
+}
+
+/**
+ * Périodes du sélecteur de l'accueil (relecture 2, défaut 7 ; Mixpanel W1) :
+ * la durée comparée, et la courbe qui la couvre (un point par jour, ou par
+ * semaine pour 90 jours).
+ */
+export const KPI_PERIODS = {
+  7: { points: 7, step: DAY },
+  30: { points: 30, step: DAY },
+  90: { points: 13, step: WEEK },
+} as const;
+export type KpiPeriod = keyof typeof KPI_PERIODS;
+export const DEFAULT_KPI_PERIOD: KpiPeriod = 30;
+
+/** Lit « 7 », « 30 » ou « 90 » ; tout le reste rend la période par défaut. */
+export function readKpiPeriod(raw: string | null | undefined): KpiPeriod {
+  const n = Number(raw);
+  return n === 7 || n === 30 || n === 90 ? n : DEFAULT_KPI_PERIOD;
 }
