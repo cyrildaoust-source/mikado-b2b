@@ -27,6 +27,7 @@ import { PageArt } from "./PageArt";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
+import { useDialogFocus } from "../useDialogFocus";
 import { LIBELLES } from "../../i18n/libelles";
 
 /** Fichier renvoyé par l'API après un envoi. */
@@ -1028,8 +1029,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         <AttachDialog quotes={quotes} current={quote?.id ?? null} onPick={attach} onClose={() => setPanel("")} />
       )}
       {panel === "files" && (
-        <div className="cn-dialog-backdrop" onClick={(e) => e.target === e.currentTarget && setPanel("")}>
-          <div className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby="cn-files-title">
+        <CarnetDialog labelledBy="cn-files-title" onClose={() => setPanel("")}>
             <header>
               <h2 id="cn-files-title">{tt("Documents joints")}</h2>
               <button type="button" className="button compact" onClick={() => setPanel("")}>
@@ -1058,8 +1058,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             <button type="button" className="button primary" onClick={() => docs.current?.click()}>
               {tt("Joindre un document")}
             </button>
-          </div>
-        </div>
+        </CarnetDialog>
       )}
     </main>
   );
@@ -1078,18 +1077,11 @@ function AttachDialog({
 }) {
   const { t } = useT();
   const [q, setQ] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    input.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+
   const term = q.trim().toLowerCase();
   const shown = quotes.filter((x) => !term || `${x.number} ${x.title} ${x.customer}`.toLowerCase().includes(term)).slice(0, 60);
   return (
-    <div className="cn-dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby="cn-attach-title">
+    <CarnetDialog labelledBy="cn-attach-title" onClose={onClose} initial=".cn-search">
         <header>
           <h2 id="cn-attach-title">{t("Rattacher à un projet")}</h2>
           <button type="button" className="button compact" onClick={onClose}>
@@ -1100,7 +1092,6 @@ function AttachDialog({
           {t("Visible depuis le devis, jamais chez le client.")}
         </p>
         <input
-          ref={input}
           type="search"
           className="cn-search"
           placeholder={t("Numéro, projet ou client")}
@@ -1127,6 +1118,28 @@ function AttachDialog({
           ))}
           {!shown.length && <li className="cn-none">{t("Aucun projet trouvé.")}</li>}
         </ul>
+    </CarnetDialog>
+  );
+}
+
+/** Fenêtre du carnet : fond cliquable, focus gardé dedans, Échap ferme. */
+function CarnetDialog({
+  labelledBy,
+  onClose,
+  initial,
+  children,
+}: {
+  labelledBy: string;
+  onClose: () => void;
+  initial?: string;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useDialogFocus(box, onClose, initial);
+  return (
+    <div className="cn-dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={box} className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+        {children}
       </div>
     </div>
   );

@@ -24,8 +24,10 @@
   letter-spacing: 0.04em;
   cursor: pointer;
 }
-.lang-switch button:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .lang-switch button:hover {
+    color: var(--ink);
+  }
 }
 .lang-switch button[aria-pressed="true"] {
   background: var(--ink);

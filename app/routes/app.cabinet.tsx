@@ -536,6 +536,9 @@ export default function Cabinet() {
               <input
                 name="vat"
                 defaultValue={firm.vat}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
                 autoFocus={focus === "vat"}
                 maxLength={20}
                 placeholder={t("BE0123456789")}
@@ -574,7 +577,7 @@ export default function Cabinet() {
             )}
             <label>
               <Optional>{t("N° à l'Ordre des architectes")}</Optional>
-              <input name="orderNumber" defaultValue={firm.orderNumber} maxLength={30} />
+              <input name="orderNumber" defaultValue={firm.orderNumber} autoCorrect="off" spellCheck={false} maxLength={30} />
             </label>
             <h2 className="cabinet-sub">{t("Adresse du siège")}</h2>
             <FirmAddress
@@ -601,16 +604,25 @@ export default function Cabinet() {
             <div className="cabinet-row">
               <label>
                 {t("Téléphone")}
-                <input name="phone" type="tel" defaultValue={firm.phone} maxLength={40} />
+                <input name="phone" type="tel" autoComplete="tel" defaultValue={firm.phone} maxLength={40} />
               </label>
               <label>
                 {t("E-mail")}
-                <input name="email" type="email" defaultValue={firm.email} maxLength={250} />
+                <input name="email" type="email" autoComplete="email" defaultValue={firm.email} maxLength={250} />
               </label>
             </div>
             <label>
               <Optional>{t("Site web")}</Optional>
-              <input name="website" defaultValue={firm.website} maxLength={250} />
+              <input
+                name="website"
+                defaultValue={firm.website}
+                maxLength={250}
+                inputMode="url"
+                autoComplete="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
             </label>
             {/* Ancien lien vers les CGV : visible tant qu'il existe, pour le retirer. */}
             {firm.salesTermsUrl && (

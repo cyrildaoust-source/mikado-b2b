@@ -17,8 +17,10 @@
   color: var(--ink-2);
   text-decoration: none;
 }
-.activity-back a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .activity-back a:hover {
+    color: var(--ink);
+  }
 }
 .activity-stats {
   margin-bottom: 16px;
@@ -370,8 +372,10 @@
   color: inherit;
   text-decoration: none;
 }
-.journal-text a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .journal-text a:hover {
+    text-decoration: underline;
+  }
 }
 .journal-at {
   color: var(--ink-3);

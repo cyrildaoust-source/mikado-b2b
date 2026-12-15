@@ -49,14 +49,22 @@
     background: var(--paper);
     box-shadow: var(--shadow-control);
   }
-  .pane-divider:hover::before,
   .pane-divider:focus-visible::before,
   .quote-workspace.is-resizing .pane-divider::before {
     background: var(--ink-3);
   }
-  .pane-divider:hover::after,
+  @media (hover: hover) and (pointer: fine) {
+    .pane-divider:hover::before {
+      background: var(--ink-3);
+    }
+  }
   .quote-workspace.is-resizing .pane-divider::after {
     border-color: var(--ink-3);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pane-divider:hover::after {
+      border-color: var(--ink-3);
+    }
   }
   .pane-divider:focus-visible {
     outline: none;
@@ -164,10 +172,12 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.pro-nav .pro-nav-links > .nav-search:hover:not(:disabled) {
-  border-color: var(--line-hover);
-  background: var(--surface);
-  color: var(--ink-2);
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-nav-links > .nav-search:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    background: var(--surface);
+    color: var(--ink-2);
+  }
 }
 .pro-nav .pro-nav-links > .nav-search .nav-icon {
   width: 16px;
@@ -227,9 +237,9 @@ dialog.command-palette {
   white-space: normal;
   font-size: var(--t-body);
   font-weight: 400;
-  inset: 12vh 0 auto;
+  inset: 12dvh 0 auto;
   width: min(640px, calc(100vw - 32px));
-  max-height: min(560px, 76vh);
+  max-height: min(560px, 76dvh);
   margin: 0 auto;
   padding: 0;
   overflow: hidden;

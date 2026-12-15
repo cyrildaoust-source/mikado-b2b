@@ -78,9 +78,11 @@
   font-size: 13px;
   text-decoration: none;
 }
-.cn-tabs a:hover {
-  border-color: var(--line-hover);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .cn-tabs a:hover {
+    border-color: var(--line-hover);
+    color: var(--ink);
+  }
 }
 .cn-tabs a[aria-current="page"] {
   border-color: var(--ink);
@@ -120,8 +122,10 @@
     box-shadow 0.15s,
     transform 0.15s var(--mvt-courbe);
 }
-.cn-card:hover .cn-card-cover {
-  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .cn-card:hover .cn-card-cover {
+    box-shadow: 0 6px 18px rgba(16, 24, 40, 0.1);
+  }
 }
 /* La carte ne se soulève qu'à la souris : au doigt, le survol est fantôme. */
 @media (hover: hover) and (pointer: fine) {
@@ -348,9 +352,11 @@ body:has(.cn-editor) {
   color: var(--ink-2);
   text-decoration: none;
 }
-.cn-back:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .cn-back:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .cn-svg {
   flex: none;
@@ -380,8 +386,10 @@ body:has(.cn-editor) {
   font-size: 15px;
   font-weight: 500;
 }
-.pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:hover {
-  border-color: var(--line);
+@media (hover: hover) and (pointer: fine) {
+  .pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:hover {
+    border-color: var(--line);
+  }
 }
 .pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:focus {
   border-color: var(--mikado);
@@ -420,8 +428,10 @@ body:has(.cn-editor) {
 .cn-editor .cn-project.none {
   color: var(--ink-3);
 }
-.cn-editor .cn-project:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cn-editor .cn-project:hover {
+    text-decoration: underline;
+  }
 }
 .cn-spacer {
   flex: 1 1 0;
@@ -459,8 +469,10 @@ body:has(.cn-editor) {
   box-shadow: none;
   color: var(--ink);
 }
-.cn-editor .cn-icon:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .cn-editor .cn-icon:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .cn-editor .cn-icon:disabled {
   opacity: 0.35;
@@ -478,8 +490,10 @@ body:has(.cn-editor) {
   color: var(--ink);
   text-decoration: none;
 }
-.cn-more > div a:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .cn-more > div a:hover {
+    background: var(--ground);
+  }
 }
 
 /* Barre d'outils */
@@ -517,8 +531,10 @@ body:has(.cn-editor) {
   box-shadow: none;
   color: var(--ink-2);
 }
-.cn-editor .cn-tool:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .cn-editor .cn-tool:hover {
+    color: var(--ink);
+  }
 }
 .cn-editor .cn-tool[aria-pressed="true"] {
   background: var(--surface);
@@ -696,9 +712,11 @@ body:has(.cn-editor) {
   box-shadow: none;
   color: var(--ink-2);
 }
-.cn-editor .cn-add-page:hover {
-  border-color: var(--mikado);
-  color: var(--mikado);
+@media (hover: hover) and (pointer: fine) {
+  .cn-editor .cn-add-page:hover {
+    border-color: var(--mikado);
+    color: var(--mikado);
+  }
 }
 
 /* Sélection */
@@ -762,9 +780,11 @@ body:has(.cn-editor) {
   font-weight: 400;
   text-decoration: none;
 }
-.cn-sel-bar button:hover,
-.cn-sel-bar a:hover {
-  background: rgba(255, 255, 255, 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .cn-sel-bar button:hover,
+  .cn-sel-bar a:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 .cn-sel-bar .danger {
   color: #ffb4ab;
@@ -834,8 +854,10 @@ body:has(.cn-editor) {
   box-shadow: none;
   text-align: left;
 }
-.cn-dialog .cn-quotes button:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .cn-dialog .cn-quotes button:hover {
+    background: var(--ground);
+  }
 }
 .cn-dialog .cn-quotes button[aria-pressed="true"] {
   background: var(--mikado-soft);

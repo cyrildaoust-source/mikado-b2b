@@ -32,10 +32,15 @@
 .disclosure > summary::-webkit-details-marker {
   display: none;
 }
-.disclosure > summary:hover,
 .disclosure[open] > summary {
   background: none;
   color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .disclosure > summary:hover {
+    background: none;
+    color: var(--ink);
+  }
 }
 /* Chevron : même trait que les autres dépliants, aligné sur le texte. */
 .disclosure > summary::before {

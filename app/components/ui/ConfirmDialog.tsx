@@ -11,6 +11,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  cancelLabel,
   busy = false,
   danger = false,
   onConfirm,
@@ -19,6 +20,8 @@ export function ConfirmDialog({
   title: string;
   children?: ReactNode;
   confirmLabel: string;
+  /** Libellé du refus, quand « Annuler » prêterait à confusion. */
+  cancelLabel?: string;
   busy?: boolean;
   danger?: boolean;
   onConfirm: () => void;
@@ -30,7 +33,7 @@ export function ConfirmDialog({
       {children && <div className="confirm-dialog-body">{children}</div>}
       <div className="modal-actions">
         <button type="button" className="secondary" onClick={onClose}>
-          {t("Annuler")}
+          {cancelLabel ?? t("Annuler")}
         </button>
         <button
           type="button"

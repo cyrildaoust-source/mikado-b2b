@@ -60,6 +60,16 @@ function useZoneSheets() {
   return (seen.includes(zone) ? seen : [...seen, zone]).map((z) => SHEETS[z]);
 }
 
+/**
+ * Écran du téléphone (skill mobile-native) : la page va sous l'encoche et la
+ * barre d'accueil (viewport-fit=cover, mobile-natif.css s'en écarte par
+ * env(safe-area-inset-*)) ; sur Android, le clavier réduit la page au lieu de
+ * la recouvrir. Le zoom reste permis : les champs font 16 px sur écran tactile.
+ * Une seule couleur de barre d'état : l'outil n'a pas de thème sombre, son
+ * bandeau du haut est blanc dans les deux réglages du système.
+ */
+const VIEWPORT = "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content";
+
 export async function loader({ request }: LoaderFunctionArgs) {
   return {
     lang: await requestLang(request),
@@ -96,7 +106,9 @@ export default function App() {
     <html lang={lang}>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="viewport" content={VIEWPORT} />
+        <meta name="theme-color" content="#ffffff" />
+        <meta name="color-scheme" content="light" />
         <Meta />
         <style dangerouslySetInnerHTML={{ __html: critiqueCss }} />
         {sheets.map((href) => (
@@ -142,7 +154,9 @@ export function ErrorBoundary() {
     <html lang={lang}>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="viewport" content={VIEWPORT} />
+        <meta name="theme-color" content="#ffffff" />
+        <meta name="color-scheme" content="light" />
         <meta name="robots" content="noindex, nofollow" />
         <title>{missing ? t("Page introuvable") : t("Erreur")} · Mikado Pro</title>
         {STYLES.map((href) => (

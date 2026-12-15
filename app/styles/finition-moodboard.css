@@ -288,8 +288,10 @@ button.mood-material {
   text-align: left;
   cursor: grab;
 }
-button.mood-material:hover:not(:disabled) {
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  button.mood-material:hover:not(:disabled) {
+    background: transparent;
+  }
 }
 button.mood-material img,
 .mood-material-color {
@@ -301,10 +303,12 @@ button.mood-material img,
   box-shadow: inset 0 0 0 1px rgba(22, 24, 26, 0.08);
   background: var(--paper);
 }
-button.mood-material:hover:not(:disabled) img,
-button.mood-material:hover:not(:disabled) .mood-material-color {
-  outline: 2px solid var(--brass);
-  outline-offset: 1px;
+@media (hover: hover) and (pointer: fine) {
+  button.mood-material:hover:not(:disabled) img,
+  button.mood-material:hover:not(:disabled) .mood-material-color {
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+  }
 }
 @media (max-width: 1000px) {
   .mood-material-group ul {

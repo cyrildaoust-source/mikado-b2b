@@ -96,8 +96,10 @@ a {
   text-decoration-color: transparent;
   font-weight: 500;
 }
-a:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -160,7 +162,6 @@ select {
     overflow-y: auto;
   }
   .pro-nav .pro-brand,
-  .pro-nav .pro-brand:hover,
   .pro-nav .pro-brand.active {
     order: 0;
     min-height: 32px;
@@ -169,6 +170,17 @@ select {
     font-size: 15px;
     font-weight: 700;
     letter-spacing: -0.01em;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-nav .pro-brand:hover {
+      order: 0;
+      min-height: 32px;
+      margin: 0 0 16px;
+      padding: 0 8px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
   }
   .pro-nav-end {
     display: contents;
@@ -191,9 +203,11 @@ select {
     line-height: 1;
     margin-top: -2px;
   }
-  .pro-nav .pro-new-quote button:hover:not(:disabled) {
-    background: var(--ink-hover);
-    border-color: var(--ink-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .pro-nav .pro-new-quote button:hover:not(:disabled) {
+      background: var(--ink-hover);
+      border-color: var(--ink-hover);
+    }
   }
   .pro-nav-links {
     order: 2;
@@ -212,9 +226,11 @@ select {
     font-size: 14px;
     font-weight: 500;
   }
-  .pro-nav .pro-nav-links a:hover {
-    background: var(--ground);
-    color: var(--ink);
+  @media (hover: hover) and (pointer: fine) {
+    .pro-nav .pro-nav-links a:hover {
+      background: var(--ground);
+      color: var(--ink);
+    }
   }
   .pro-nav .pro-nav-links a.active {
     background: var(--ground);
@@ -354,11 +370,13 @@ s-badge[tone="critical"] {
   font-size: 12px;
   color: var(--ink-3);
 }
-.quote-table:not(.brand-table) tbody tr:hover {
-  background: var(--ground);
-  box-shadow:
+@media (hover: hover) and (pointer: fine) {
+  .quote-table:not(.brand-table) tbody tr:hover {
+    background: var(--ground);
+    box-shadow:
     -12px 0 0 var(--ground),
     12px 0 0 var(--ground);
+  }
 }
 .pagination {
   padding: 12px 0 0;
@@ -748,8 +766,10 @@ input[type="radio"] {
   font-weight: 600;
   text-decoration: none;
 }
-.cp a.cp-to-accept:hover {
-  background: var(--ink-hover);
+@media (hover: hover) and (pointer: fine) {
+  .cp a.cp-to-accept:hover {
+    background: var(--ink-hover);
+  }
 }
 .list-card:has(> table) table th:first-child,
 .list-card:has(> table) table td:first-child {
@@ -770,6 +790,8 @@ input[type="radio"] {
   border: 0;
   background: var(--surface);
 }
-.dash-stat:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .dash-stat:hover {
+    background: var(--ground);
+  }
 }

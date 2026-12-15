@@ -85,7 +85,7 @@ html {
 }
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
@@ -144,8 +144,10 @@ a {
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
-a:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 /* Liens-blocs (cartes, onglets, boutons) : pas de soulignement */
 a[class] {
@@ -219,10 +221,12 @@ textarea {
   resize: vertical;
   min-height: 88px;
 }
-input:not([type="checkbox"]):not([type="radio"]):hover,
-select:hover,
-textarea:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  input:not([type="checkbox"]):not([type="radio"]):hover,
+  select:hover,
+  textarea:hover {
+    border-color: var(--line-hover);
+  }
 }
 input:not([type="checkbox"]):not([type="radio"]):focus,
 select:focus,
@@ -391,10 +395,12 @@ button,
     box-shadow 0.12s,
     color 0.12s;
 }
-button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  background: var(--paper);
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
+  .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+    background: var(--paper);
+    border-color: var(--line-hover);
+  }
 }
 button:active:not(:disabled) {
   background: var(--ground);
@@ -412,10 +418,12 @@ button.primary,
   color: #fff;
   box-shadow: 0 1px 2px rgba(22, 24, 26, 0.2);
 }
-button.primary:hover:not(:disabled),
-.button.primary:hover {
-  background: var(--ink-hover);
-  border-color: var(--ink-hover);
+@media (hover: hover) and (pointer: fine) {
+  button.primary:hover:not(:disabled),
+  .button.primary:hover {
+    background: var(--ink-hover);
+    border-color: var(--ink-hover);
+  }
 }
 button.primary:active:not(:disabled) {
   background: #000;
@@ -428,8 +436,10 @@ button.text-button {
   background: transparent;
   box-shadow: none;
 }
-button.text-button:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  button.text-button:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 /* Ajouts (+) : même forme partout, alignés sur le bord du contenu */
 button.add-action {
@@ -447,11 +457,13 @@ button.add-action::before {
   line-height: 1;
   margin-top: -1px;
 }
-button.add-action:hover:not(:disabled) {
-  border-style: solid;
-  border-color: var(--line-hover);
-  background: var(--surface);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button.add-action:hover:not(:disabled) {
+    border-style: solid;
+    border-color: var(--line-hover);
+    background: var(--surface);
+    color: var(--ink);
+  }
 }
 /* Icône seule (retirer) */
 button.icon-button {
@@ -465,9 +477,11 @@ button.icon-button {
   font-size: 18px;
   font-weight: 400;
 }
-button.icon-button:hover:not(:disabled) {
-  background: var(--ground);
-  color: var(--error);
+@media (hover: hover) and (pointer: fine) {
+  button.icon-button:hover:not(:disabled) {
+    background: var(--ground);
+    color: var(--error);
+  }
 }
 .button-row,
 .header-actions {
@@ -511,10 +525,12 @@ details > summary::-webkit-details-marker {
     background-color 0.12s,
     border-color 0.12s;
 }
-.action-menu > summary:hover,
-.brand-picker > summary:hover {
-  background: var(--paper);
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .action-menu > summary:hover,
+  .brand-picker > summary:hover {
+    background: var(--paper);
+    border-color: var(--line-hover);
+  }
 }
 .action-menu > summary::after,
 .brand-picker > summary::after {
@@ -563,8 +579,10 @@ details > summary::-webkit-details-marker {
   font-weight: 400;
   text-align: left;
 }
-.action-menu > div button:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .action-menu > div button:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .action-menu > div button.danger {
   position: relative;
@@ -579,8 +597,10 @@ details > summary::-webkit-details-marker {
   top: -5px;
   border-top: 1px solid var(--line);
 }
-.action-menu > div button.danger:hover:not(:disabled) {
-  background: var(--error-bg);
+@media (hover: hover) and (pointer: fine) {
+  .action-menu > div button.danger:hover:not(:disabled) {
+    background: var(--error-bg);
+  }
 }
 /* Marques et Familles : largeur fixe, le libellé change sans rien pousser */
 .brand-picker > summary {
@@ -597,7 +617,7 @@ details > summary::-webkit-details-marker {
 .brand-picker-list {
   left: 0;
   width: 300px;
-  max-height: min(70vh, 520px);
+  max-height: min(70dvh, 520px);
   overflow-y: auto;
   overscroll-behavior: contain;
   align-content: start;
@@ -666,9 +686,11 @@ details > summary::-webkit-details-marker {
   font-size: 18px;
   line-height: 1;
 }
-.brand-picker-list .picker-clear:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .brand-picker-list .picker-clear:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .brand-picker-list label {
   display: flex;
@@ -681,8 +703,10 @@ details > summary::-webkit-details-marker {
   color: var(--ink);
   cursor: pointer;
 }
-.brand-picker-list label:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .brand-picker-list label:hover {
+    background: var(--ground);
+  }
 }
 .brand-picker-list label[hidden] {
   display: none;
@@ -741,9 +765,11 @@ details > summary::-webkit-details-marker {
   font-weight: 400;
   white-space: nowrap;
 }
-.pro-nav a:hover {
-  color: var(--ink);
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav a:hover {
+    color: var(--ink);
+    background: var(--ground);
+  }
 }
 .pro-nav a.active {
   color: var(--ink);
@@ -751,7 +777,6 @@ details > summary::-webkit-details-marker {
   font-weight: 500;
 }
 .pro-nav .pro-brand,
-.pro-nav .pro-brand:hover,
 .pro-nav .pro-brand.active {
   padding-left: 0;
   margin-right: 16px;
@@ -759,6 +784,16 @@ details > summary::-webkit-details-marker {
   color: var(--ink);
   font-size: var(--t-name);
   font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-brand:hover {
+    padding-left: 0;
+    margin-right: 16px;
+    background: none;
+    color: var(--ink);
+    font-size: var(--t-name);
+    font-weight: 600;
+  }
 }
 .pro-nav-links {
   display: flex;
@@ -815,8 +850,10 @@ details > summary::-webkit-details-marker {
   margin-bottom: 8px;
   color: var(--ink-2);
 }
-.back-link:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .back-link:hover {
+    color: var(--ink);
+  }
 }
 .eyebrow {
   margin-bottom: 4px;
@@ -975,8 +1012,10 @@ s-badge[tone="critical"] {
   padding: 0 8px;
   color: var(--ink-2);
 }
-.catalogue-reset:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-reset:hover {
+    color: var(--ink);
+  }
 }
 .catalogue-grid {
   display: grid;
@@ -1086,10 +1125,12 @@ button.catalogue-add {
   font-weight: 400;
   box-shadow: 0 1px 3px rgba(22, 24, 26, 0.12);
 }
-button.catalogue-add:hover:not(:disabled) {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  button.catalogue-add:hover:not(:disabled) {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
 }
 .catalogue-more {
   display: flex;
@@ -1142,8 +1183,10 @@ button.catalogue-add:hover:not(:disabled) {
   font-size: 18px;
   font-weight: 400;
 }
+@media (hover: hover) and (pointer: fine){
 .app-toast button:hover:not(:disabled) {
   background: var(--on-dark-hover);
+}
 }
 /* Catalogue : au-dessus de la barre du bas. */
 body:has(.catalogue-dock) .app-toast {
@@ -1171,8 +1214,10 @@ body:has(.catalogue-dock) .app-toast {
   color: var(--ink);
   text-decoration: none;
 }
+@media (hover: hover) and (pointer: fine){
 .row-menu > div a:hover {
   background: var(--ground);
+}
 }
 /* Confirmation d'un geste à effet externe (ui/ConfirmDialog.tsx) */
 .confirm-dialog {
@@ -1254,7 +1299,7 @@ body:has(.catalogue-dock) .app-toast {
 .dock-menu > div {
   top: auto;
   bottom: calc(100% + 6px);
-  max-height: min(60vh, 420px);
+  max-height: min(60dvh, 420px);
   overflow-y: auto;
 }
 .dock-menu > div button {
@@ -1328,9 +1373,11 @@ body:has(.catalogue-dock) .app-toast {
   color: var(--ink-2);
   text-decoration: none;
 }
-.breadcrumb a:hover {
-  color: var(--ink);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .breadcrumb a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
 }
 .breadcrumb [aria-current="page"] {
   display: block;
@@ -1432,9 +1479,11 @@ body:has(.catalogue-dock) .app-toast {
   box-shadow: none;
   font-weight: 400;
 }
-.product-values button:hover:not(:disabled, [aria-pressed="true"]) {
-  border-color: var(--line-hover);
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  .product-values button:hover:not(:disabled, [aria-pressed="true"]) {
+    border-color: var(--line-hover);
+    background: var(--surface);
+  }
 }
 .product-values button[aria-pressed="true"] {
   border-color: var(--ink);
@@ -1611,9 +1660,11 @@ body:has(.catalogue-dock) .app-toast {
   letter-spacing: inherit;
   color: var(--ink);
 }
-.quote-title :is(input, textarea):not([type="checkbox"]):hover,
-.lot-heading :is(input, textarea):not([type="checkbox"]):hover {
-  border-color: var(--line);
+@media (hover: hover) and (pointer: fine) {
+  .quote-title :is(input, textarea):not([type="checkbox"]):hover,
+  .lot-heading :is(input, textarea):not([type="checkbox"]):hover {
+    border-color: var(--line);
+  }
 }
 .quote-title :is(input, textarea):not([type="checkbox"]):focus,
 .lot-heading :is(input, textarea):not([type="checkbox"]):focus {
@@ -1964,6 +2015,7 @@ s-section details > summary::before {
 details[open] > summary::before {
   transform: rotate(45deg);
 }
+@media (hover: hover) and (pointer: fine){
 .product-details summary:hover,
 .group-footer > details > summary:hover,
 .notes-details > summary:hover,
@@ -1971,6 +2023,7 @@ details[open] > summary::before {
 s-section details > summary:hover {
   /* Le texte fonce, sans bloc gris autour (Cyril, 14/12/2026). */
   color: var(--ink);
+}
 }
 /* Pied de produit : ajouter une alternative, organiser */
 .group-footer {
@@ -2156,7 +2209,7 @@ dialog > p {
   margin-bottom: 16px;
 }
 .preview-scroll {
-  max-height: 65vh;
+  max-height: 65dvh;
   overflow: auto;
   padding: 18px;
   border-radius: var(--radius);
@@ -2204,9 +2257,13 @@ dialog > p {
   text-align: left;
   white-space: normal;
 }
-.email-suggestions button:hover,
 .email-suggestions button:focus-visible {
   background: var(--ground);
+}
+@media (hover: hover) and (pointer: fine) {
+  .email-suggestions button:hover {
+    background: var(--ground);
+  }
 }
 .email-suggestions small {
   display: block;
@@ -2286,8 +2343,10 @@ dialog > p {
   position: absolute;
   inset: 0;
 }
-.quote-table:not(.brand-table) tbody tr:hover {
-  background: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .quote-table:not(.brand-table) tbody tr:hover {
+    background: var(--paper);
+  }
 }
 /* Mes devis (constat 9) : un nom saisi passe à la ligne au lieu de pousser
    le tableau hors de l'écran ; le titre tient sur deux lignes, en entier
@@ -2344,8 +2403,10 @@ dialog > p {
   box-shadow: none;
   font-weight: 400;
 }
-.row-actions button:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .row-actions button:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .user-form {
   display: grid;
@@ -2379,7 +2440,7 @@ dialog > p {
 .auth-page {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  min-height: 100svh;
   padding: 20px;
 }
 .auth-card,
@@ -2431,9 +2492,13 @@ dialog > p {
   opacity: 0;
   transition: opacity 0.15s;
 }
-.drag-row:hover > .drag-handle,
 .drag-handle:active {
   opacity: 0.8;
+}
+@media (hover: hover) and (pointer: fine) {
+  .drag-row:hover > .drag-handle {
+    opacity: 0.8;
+  }
 }
 .drag-handle:active {
   cursor: grabbing;
@@ -2570,9 +2635,13 @@ dialog > p {
     padding: 8px var(--gutter);
   }
   .pro-nav .pro-brand,
-  .pro-nav .pro-brand:hover,
   .pro-nav .pro-brand.active {
     margin-right: auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-nav .pro-brand:hover {
+      margin-right: auto;
+    }
   }
   .pro-nav-toggle {
     display: inline-flex;
@@ -2640,7 +2709,7 @@ dialog > p {
     top: auto;
     left: 16px;
     width: auto;
-    max-height: 55vh;
+    max-height: 55dvh;
   }
   /* Fiche */
   .product-layout {
@@ -2943,9 +3012,11 @@ html:has(.quote-workspace) {
   color: #fff;
   font-size: 18px;
 }
-.catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
-  background: var(--ink);
-  border-color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
 }
 .add-label {
   font-size: var(--t-small);
@@ -3182,9 +3253,11 @@ html:has(.quote-workspace) {
     color: #fff;
     box-shadow: var(--shadow-float);
   }
-  .catalogue-toggle:hover:not(:disabled) {
-    background: var(--ink-hover);
-    border-color: var(--ink-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .catalogue-toggle:hover:not(:disabled) {
+      background: var(--ink-hover);
+      border-color: var(--ink-hover);
+    }
   }
   .catalogue-open .catalogue-toggle {
     display: none;
@@ -3380,7 +3453,7 @@ html:has(.quote-workspace) {
 }
 .picker-list {
   display: grid;
-  max-height: min(55vh, 480px);
+  max-height: min(55dvh, 480px);
   margin: 0 -8px;
   padding: 0;
   overflow-y: auto;
@@ -3411,9 +3484,11 @@ label.picker-item {
   text-align: left;
   cursor: pointer;
 }
-button.picker-item:hover,
-label.picker-item:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  button.picker-item:hover,
+  label.picker-item:hover {
+    background: var(--ground);
+  }
 }
 .picker-item input[type="checkbox"] {
   flex: none;
@@ -3469,8 +3544,10 @@ label.picker-item:hover {
   color: var(--ink-3);
   font-size: var(--t-small);
 }
-button.picker-item:hover .picker-go {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button.picker-item:hover .picker-go {
+    color: var(--ink);
+  }
 }
 .picker-more {
   margin-top: 8px;
@@ -3626,10 +3703,15 @@ button.mood-swatch {
   border-radius: var(--radius-pill);
   border-color: var(--line-strong);
 }
-button.mood-swatch.active,
-button.mood-swatch.active:hover:not(:disabled) {
+button.mood-swatch.active {
   border-color: var(--surface);
   box-shadow: 0 0 0 2px var(--brass);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.mood-swatch.active:hover:not(:disabled) {
+    border-color: var(--surface);
+    box-shadow: 0 0 0 2px var(--brass);
+  }
 }
 .mood-color-field {
   display: inline-flex;
@@ -3667,8 +3749,10 @@ button.mood-swatch.active:hover:not(:disabled) {
   touch-action: none;
   outline: none;
 }
-.mood-item:hover {
-  box-shadow: 0 0 0 1px rgba(138, 106, 61, 0.5);
+@media (hover: hover) and (pointer: fine) {
+  .mood-item:hover {
+    box-shadow: 0 0 0 1px rgba(138, 106, 61, 0.5);
+  }
 }
 .mood-item.selected,
 .mood-item:focus-visible {
@@ -3784,8 +3868,10 @@ button.mood-swatch.active:hover:not(:disabled) {
   font-weight: 500;
   color: var(--ink);
 }
-.coords-band > summary:hover .coords-action {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .coords-band > summary:hover .coords-action {
+    border-color: var(--line-hover);
+  }
 }
 
 /* Mon cabinet */
@@ -4351,15 +4437,22 @@ label.cp-line {
   cursor: pointer;
   transition: background-color 0.12s, color 0.12s;
 }
-.price-switch button:hover:not(:disabled) {
-  border: 0;
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .price-switch button:hover:not(:disabled) {
+    border: 0;
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
-.price-switch button[aria-pressed="true"],
-.price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+.price-switch button[aria-pressed="true"] {
   background: var(--ink);
   color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--ink);
+    color: #fff;
+  }
 }
 .price-switch button:focus-visible {
   outline: 2px solid var(--brass);
@@ -4381,18 +4474,6 @@ label.cp-line {
   line-height: 40px;
 }
 
-/* Téléphone : 16 px dans tous les champs, sinon iOS zoome sur la page à
- * chaque saisie et ne revient pas en arrière. */
-@media (max-width: 700px) and (pointer: coarse) {
-  :is(.pro-app, .cp, .auth-card)
-    :is(
-      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-      select,
-      textarea
-    ) {
-    font-size: 16px;
-  }
-}
 /* Constat 14 : marge privée de l'architecte. */
 .project-margin.is-low .sumrow strong {
   color: #a3361f;

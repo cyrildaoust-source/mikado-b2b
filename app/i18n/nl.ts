@@ -938,8 +938,6 @@ export const nl = {
     "Saldo, betaald",
   "Solde à payer":
     "Te betalen saldo",
-  "Livraison estimée{v1}":
-    "Geschatte levering{v1}",
   "estimation":
     "schatting",
   ", livraison comprise":
@@ -4979,4 +4977,6 @@ export const nl = {
     "Alles wordt getoond",
   "Voir les plus anciens":
     "Oudere tonen",
+  "Livraison prévue{v1}":
+    "Verwachte levering{v1}",
 } satisfies Record<string, string>;

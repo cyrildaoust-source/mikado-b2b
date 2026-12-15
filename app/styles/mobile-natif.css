@@ -1,0 +1,89 @@
+/*
+ * Mobile natif (skill mobile-native d'Emil Kowalski, 14/12/2026) : sur
+ * téléphone et tablette, l'outil se comporte comme une app installée et non
+ * comme un site dans un navigateur. Chaque règle porte sa raison.
+ * tests/mobile-natif.test.ts vérifie ce qui peut l'être sans téléphone.
+ * Le survol (:hover) vit partout sous @media (hover: hover) and (pointer: fine).
+ */
+
+html {
+  /* Pas de voile gris ou bleu au toucher : chaque commande a son :active. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tirer en haut de page ne recharge pas l'outil (Android) et la page entière
+   ne rebondit pas derrière un volet ou l'éditeur de planche (iOS). Les zones
+   qui défilent seules gardent overscroll-behavior: contain. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+/* Un toucher déclenche le clic tout de suite : le navigateur n'attend plus
+   un éventuel double toucher pour zoomer. */
+button,
+a,
+summary,
+label,
+select,
+[role="button"],
+input[type="checkbox"],
+input[type="radio"] {
+  touch-action: manipulation;
+}
+
+/* Un appui long sur une commande ne sélectionne pas son libellé et n'ouvre
+   pas la bulle de copie. Le texte des pages reste sélectionnable. */
+button,
+.button,
+summary,
+[role="button"],
+[role="tab"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Écran tactile (téléphone et tablette) : 16 px dans les champs, sinon iOS
+   zoome sur la page à la saisie et ne revient pas en arrière. Le titre du
+   devis, plus grand, garde sa taille. */
+@media (pointer: coarse) {
+  :is(.pro-app, .cp, .auth-card, body)
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not(
+      .titre-champ
+    ) {
+    font-size: 16px;
+  }
+}
+
+/* Retour au doigt : un lien ou un volet pâlit dès que le doigt se pose, comme
+   une commande d'iOS. Les boutons ont déjà leur :active (charte.css). */
+@media (hover: none) {
+  a:not(.button, .catalogue-card):active,
+  summary:active {
+    opacity: 0.6;
+  }
+}
+
+/* Encoche, Dynamic Island et barre d'accueil (viewport-fit=cover, root.tsx) :
+   le fond va jusqu'au bord, le contenu s'en écarte. Les valeurs sont nulles
+   sur un écran sans encoche. En paysage, l'encoche est sur le côté. */
+body {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+/* Éléments posés sur l'écran : ils ne suivent pas la marge du corps. */
+.product-sticky,
+.catalogue-dock,
+.catalogue-pane,
+.drop-panel,
+.mbe {
+  margin-left: env(safe-area-inset-left, 0px);
+  margin-right: env(safe-area-inset-right, 0px);
+}
+.catalogue-pane {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.mbe {
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+}

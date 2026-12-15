@@ -99,10 +99,12 @@ button,
   font-size: 13px;
   font-weight: 500;
 }
-button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  border-color: var(--line-hover);
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
+  .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+    border-color: var(--line-hover);
+    background: var(--surface);
+  }
 }
 button.primary,
 .button.primary {
@@ -111,10 +113,12 @@ button.primary,
   color: #fff;
   box-shadow: none;
 }
-button.primary:hover:not(:disabled),
-.button.primary:hover {
-  border-color: var(--ink-hover);
-  background: var(--ink-hover);
+@media (hover: hover) and (pointer: fine) {
+  button.primary:hover:not(:disabled),
+  .button.primary:hover {
+    border-color: var(--ink-hover);
+    background: var(--ink-hover);
+  }
 }
 button.text-button,
 .text-button {
@@ -128,10 +132,12 @@ button.text-button,
   text-decoration-color: var(--line-hover);
   text-underline-offset: 3px;
 }
-button.text-button:hover:not(:disabled) {
-  background: none;
-  color: var(--ink);
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  button.text-button:hover:not(:disabled) {
+    background: none;
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
 }
 
 /* Champs : fond gris clair, sans bordure (Mercury). Les jetons sont lus
@@ -191,7 +197,6 @@ s-badge,
   gap: 12px;
 }
 .pro-nav .pro-brand,
-.pro-nav .pro-brand:hover,
 .pro-nav .pro-brand.active {
   min-height: 40px;
   margin-right: 4px;
@@ -200,6 +205,17 @@ s-badge,
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.01em;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-brand:hover {
+    min-height: 40px;
+    margin-right: 4px;
+    padding: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
 }
 .pro-nav .pro-brand > span::before {
   content: "M";
@@ -229,8 +245,10 @@ s-badge,
   color: #fff;
   font-size: 13px;
 }
-.pro-nav .pro-new-quote button:hover:not(:disabled) {
-  background: var(--ink-hover);
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-new-quote button:hover:not(:disabled) {
+    background: var(--ink-hover);
+  }
 }
 .pro-nav-end {
   gap: 8px;
@@ -306,9 +324,11 @@ s-section,
   border-radius: 12px;
   background: var(--surface);
 }
-.dash-stat:hover {
-  border-color: var(--line-strong);
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  .dash-stat:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
 }
 .dash-stat span {
   font-size: 12px;
@@ -363,11 +383,13 @@ s-section,
 .quote-table td:first-child a {
   font-weight: 500;
 }
-.quote-table:not(.brand-table) tbody tr:hover {
-  background: var(--ground);
-  box-shadow:
+@media (hover: hover) and (pointer: fine) {
+  .quote-table:not(.brand-table) tbody tr:hover {
+    background: var(--ground);
+    box-shadow:
     -16px 0 0 var(--ground),
     16px 0 0 var(--ground);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -432,9 +454,11 @@ s-section,
   font-size: 18px;
   font-weight: 400;
 }
-.catalogue-add:hover:not(:disabled) {
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(17, 17, 17, 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-add:hover:not(:disabled) {
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(17, 17, 17, 0.14);
+  }
 }
 /* Barre du bas : une pilule flottante (« Added 1 element · View ») */
 .catalogue-dock {
@@ -493,9 +517,11 @@ s-section,
   font-weight: 500;
   letter-spacing: -0.02em;
 }
-.quote-title :is(input, textarea):not([type="checkbox"]):hover {
-  border-color: transparent;
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .quote-title :is(input, textarea):not([type="checkbox"]):hover {
+    border-color: transparent;
+    background: var(--ground);
+  }
 }
 s-section {
   border: 1px solid var(--line);
@@ -550,8 +576,10 @@ s-section[heading]::before {
   background: var(--surface);
   transition: border-color 0.12s;
 }
-.quote-lot .alternative-group:hover {
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .alternative-group:hover {
+    border-color: var(--line-strong);
+  }
 }
 .quote-lot .alternative-group + .alternative-group {
   border-top: 1px solid var(--line);
@@ -572,9 +600,11 @@ button.add-action {
   color: var(--ink-2);
   font-size: 12px;
 }
-button.add-action:hover:not(:disabled) {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button.add-action:hover:not(:disabled) {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 /* « Nouvelle pièce » et ajouts de bas de pièce : pleine largeur, comme
    « + New Section » de Programa */
@@ -1158,8 +1188,10 @@ dialog::backdrop {
   flex: none;
   color: var(--ink-3);
 }
-.date-field-trigger:hover:not(:disabled) {
-  background: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .date-field-trigger:hover:not(:disabled) {
+    background: var(--line-strong);
+  }
 }
 .date-field-trigger[aria-expanded="true"] {
   background: var(--surface);
@@ -1194,8 +1226,10 @@ dialog::backdrop {
   font-size: 18px;
   line-height: 1;
 }
-.date-pop-head button:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .date-pop-head button:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .date-grid {
   display: grid;
@@ -1219,8 +1253,10 @@ dialog::backdrop {
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-.date-grid .date-day:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .date-grid .date-day:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .date-grid .date-day[data-outside] {
   color: var(--ink-3);
@@ -1228,11 +1264,17 @@ dialog::backdrop {
 .date-grid .date-day[data-today] {
   box-shadow: inset 0 0 0 1px var(--line-hover);
 }
-.date-grid .date-day[aria-pressed="true"],
-.date-grid .date-day[aria-pressed="true"]:hover {
+.date-grid .date-day[aria-pressed="true"] {
   background: var(--ink);
   color: #fff;
   box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .date-grid .date-day[aria-pressed="true"]:hover {
+    background: var(--ink);
+    color: #fff;
+    box-shadow: none;
+  }
 }
 .date-grid .date-day:disabled {
   color: var(--line-hover);
@@ -1360,8 +1402,10 @@ dialog::backdrop {
   color: rgba(255, 255, 255, 0.65);
   font-size: var(--t-small);
 }
-.ref-teaser:hover {
-  background: var(--mikado-hover);
+@media (hover: hover) and (pointer: fine) {
+  .ref-teaser:hover {
+    background: var(--mikado-hover);
+  }
 }
 .ref-teaser-go {
   display: grid;
@@ -1386,11 +1430,17 @@ dialog::backdrop {
 .ref-hero .ref-hero-text {
   color: rgba(255, 255, 255, 0.65);
 }
-.ref-hero .ref-link button,
-.ref-hero .ref-link button:hover:not(:disabled) {
+.ref-hero .ref-link button {
   border-color: #fff;
   background: #fff;
   color: var(--mikado);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero .ref-link button:hover:not(:disabled) {
+    border-color: #fff;
+    background: #fff;
+    color: var(--mikado);
+  }
 }
 .ref-hero .ref-share-buttons .button,
 .ref-hero .ref-share-buttons button {
@@ -1398,10 +1448,12 @@ dialog::backdrop {
   background: transparent;
   color: #fff;
 }
-.ref-hero .ref-share-buttons .button:hover,
-.ref-hero .ref-share-buttons button:hover:not(:disabled) {
-  border-color: #fff;
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero .ref-share-buttons .button:hover,
+  .ref-hero .ref-share-buttons button:hover:not(:disabled) {
+    border-color: #fff;
+    background: transparent;
+  }
 }
 .ref-hero .ref-stat {
   border-color: rgba(255, 255, 255, 0.18);
@@ -1447,7 +1499,6 @@ dialog::backdrop {
 /* droite, qui mène à « Mon compte ».                                  */
 /* ------------------------------------------------------------------ */
 .pro-nav .pro-brand,
-.pro-nav .pro-brand:hover,
 .pro-nav .pro-brand.active,
 .pro-app:has(.quote-workspace) .pro-nav .pro-brand {
   display: inline-flex;
@@ -1456,6 +1507,16 @@ dialog::backdrop {
   min-height: 40px;
   color: var(--ink);
   text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-brand:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    color: var(--ink);
+    text-decoration: none;
+  }
 }
 .pro-nav .pro-brand > span::before,
 .pro-app:has(.quote-workspace) .pro-brand > span::before {
@@ -1480,7 +1541,6 @@ dialog::backdrop {
 
 /* Compte : pastille aux initiales en bleu Mikado, puis le nom du compte */
 .pro-nav .account-link,
-.pro-nav .account-link:hover,
 .pro-nav .account-link.active {
   display: inline-flex;
   align-items: center;
@@ -1494,9 +1554,28 @@ dialog::backdrop {
   font-size: 13px;
   font-weight: 500;
 }
-.pro-nav .account-link:hover,
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .account-link:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 12px 0 2px;
+    border: 1px solid transparent;
+    border-radius: var(--pill);
+    background: none;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+  }
+}
 .pro-nav .account-link.active {
   border-color: var(--line-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .account-link:hover {
+    border-color: var(--line-strong);
+  }
 }
 .account-initials {
   display: inline-grid;
@@ -1521,9 +1600,13 @@ dialog::backdrop {
     display: none;
   }
   .pro-nav .account-link,
-  .pro-nav .account-link:hover,
   .pro-nav .account-link.active {
     padding: 0 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-nav .account-link:hover {
+      padding: 0 2px;
+    }
   }
 }
 /* Au-dessus de 1180 px, la pastille suffit ; en dessous, « Mon compte » est
@@ -1562,8 +1645,10 @@ dialog::backdrop {
   align-items: center;
   min-height: 24px;
 }
-.pro-footer a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .pro-footer a:hover {
+    color: var(--ink);
+  }
 }
 .pro-app:has(.quote-workspace) .pro-footer {
   display: none;
@@ -1684,10 +1769,12 @@ dialog::backdrop {
   font-size: 13px;
   text-decoration: none;
 }
-.feed-row p a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .feed-row p a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .feed-row p a small {
   margin-left: 8px;
@@ -1957,8 +2044,10 @@ dialog::backdrop {
   text-decoration: none;
   white-space: nowrap;
 }
-.account-tabs a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .account-tabs a:hover {
+    color: var(--ink);
+  }
 }
 .account-tabs a[aria-current="page"] {
   background: var(--ink);
@@ -2047,9 +2136,11 @@ button.primary.signup-submit {
   border-color: var(--mikado);
   color: #fff;
 }
-button.primary.signup-submit:hover:not(:disabled) {
-  background: var(--mikado-hover);
-  border-color: var(--mikado-hover);
+@media (hover: hover) and (pointer: fine) {
+  button.primary.signup-submit:hover:not(:disabled) {
+    background: var(--mikado-hover);
+    border-color: var(--mikado-hover);
+  }
 }
 .auth-signup {
   margin: 4px 0 0;
@@ -2316,10 +2407,15 @@ button.primary.signup-submit:hover:not(:disabled) {
   font-size: 13px;
   font-weight: 500;
 }
-.action-menu > summary:hover,
 .action-menu[open] > summary {
   border-color: var(--line-hover);
   background: var(--surface);
+}
+@media (hover: hover) and (pointer: fine) {
+  .action-menu > summary:hover {
+    border-color: var(--line-hover);
+    background: var(--surface);
+  }
 }
 
 /* Recherche d'adresse Google (Cyril, 04/12/2026) : suggestions sous le champ,
@@ -2361,9 +2457,13 @@ button.primary.signup-submit:hover:not(:disabled) {
   font-size: var(--t-small);
   color: var(--ink-2);
 }
-.address-suggestions li[aria-selected="true"],
-.address-suggestions li[role="option"]:hover {
+.address-suggestions li[aria-selected="true"] {
   background: var(--field);
+}
+@media (hover: hover) and (pointer: fine) {
+  .address-suggestions li[role="option"]:hover {
+    background: var(--field);
+  }
 }
 .address-suggestions .address-empty {
   color: var(--ink-2);
