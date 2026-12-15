@@ -26,8 +26,12 @@ export function FirmFields({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const { t } = useT();
-  const f = useFetcher<{ ok?: string; error?: string; field?: string }>();
+  const { t, list } = useT();
+  const f = useFetcher<{ ok?: string; error?: string; field?: string; missing?: string[] }>();
+  // Erreur du serveur, traduite ; les champs manquants le sont un par un.
+  const message = f.data?.error
+    ? t(f.data.error, f.data.missing ? { missing: list(f.data.missing.map((m) => t(m))) } : undefined)
+    : "";
   const busy = f.state !== "idle";
   useEffect(() => {
     if (f.state === "idle" && f.data?.ok) onDone();
@@ -35,7 +39,7 @@ export function FirmFields({
   const issue = (name: string) =>
     f.state === "idle" && f.data?.error && f.data.field === name ? (
       <p role="alert" className="error">
-        {f.data.error}
+        {message}
       </p>
     ) : null;
   const has = (k: string) => fields.includes(k);
@@ -91,7 +95,7 @@ export function FirmFields({
             corrige dans « Mon bureau ». */}
         {f.state === "idle" && f.data?.error && !shown(f.data.field) && (
           <p role="alert" className="error">
-            {f.data.error}{" "}
+            {message}{" "}
             <Link to={`/app/cabinet?retour=/app/quotes/${quoteId}`}>{t("Ouvrir Mon bureau")}</Link>
           </p>
         )}

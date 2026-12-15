@@ -1,5 +1,5 @@
 import { documentSeller } from "../services/seller.server";
-import { readLoss } from "../domain/loss";
+import { archiveLoss } from "../domain/loss";
 import { OrderAddressError } from "../domain/order-address";
 import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
 import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
@@ -9,7 +9,7 @@ import { completeFirm, FirmIssueError, firmMissing, firmQuickFields, getFirm } f
 import { officeTeam } from "../services/office.server";
 import { audit } from "../services/audit-log.server";
 import { ownerVatFranchise } from "../services/seller.server";
-import { sendShareToClient } from "../services/share-mail.server";
+import { createAndSendShare } from "../services/share-mail.server";
 import { lockPrices } from "../domain/pro";
 import {
   data,
@@ -267,7 +267,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       try {
         const missing = await completeFirm(c.user.id, form);
         return missing.length
-          ? { error: `Il manque encore ${missing.join(", ")}.`, firm: true }
+          ? { error: "Il manque encore {missing}.", missing, firm: true }
           : { ok: "Mon bureau est complété.", firm: true };
       } catch (e) {
         if (e instanceof FirmIssueError) return { error: e.message, field: e.field, firm: true };
@@ -301,6 +301,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         throw Error("Choisissez un client avant de préparer le PDF.");
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
       await publishQuote(c.shop, id, v, c.admin);
+      // Figée depuis « Partager » : l'écran ouvre ensuite la fenêtre de partage.
+      const share = form.get("then") === "share";
       // Constat 80 : la version est figée quoi qu'il arrive au rendu ; un PDF
       // en préparation ou en échec se reprend depuis « Télécharger ».
       try {
@@ -313,11 +315,13 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
               : "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».",
           pdfPending: v,
           frozen: true,
+          share,
         };
       }
       return {
         ok: "Version figée. Son PDF est prêt.",
         frozen: true,
+        share,
       };
     }
     if (intent === "photos") {
@@ -393,10 +397,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         c.user?.id ?? null,
         form.get("replace") === "1",
       );
-      return {
-        ok: "Lien créé. Envoyez-le à votre client maintenant : il ne sera plus affiché.",
-        shareUrl: `${new URL(request.url).origin}/d/${token}`,
-      };
+      return { shareUrl: `${new URL(request.url).origin}/d/${token}` };
     }
     if (intent === "sign") {
       await signDecision(c.shop, id, signer(c), {
@@ -422,17 +423,22 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     // Constat 2 (15/12/2026) : « Partager › E-mail » crée le lien et
     // l'envoie d'un geste ; un lien actif est remplacé (son jeton n'est pas gardé).
     if (intent === "share-send") {
-      const { token } = await createShare(c.shop, id, version, c.user?.id ?? null, true);
-      const shareUrl = `${new URL(request.url).origin}/d/${token}`;
-      try {
-        const { to } = await sendShareToClient(c.shop, id, version, {
-          url: shareUrl,
-          message: form.get("message"),
-        });
-        return { ok: `Proposition envoyée à ${to}.`, sentTo: to };
-      } catch (e) {
-        return { error: publicMessage(e, "devis"), shareUrl };
-      }
+      const r = await createAndSendShare(
+        c.shop,
+        id,
+        version,
+        c.user?.id ?? null,
+        new URL(request.url).origin,
+        form.get("message"),
+      );
+      if (r.sent) return { sentTo: r.to };
+      return {
+        error: r.replaced
+          ? "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous."
+          : "Le lien est créé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.",
+        vars: { reason: publicMessage(r.error, "devis") },
+        shareUrl: r.url,
+      };
     }
     if (intent === "share-copied") {
       await markShareCopied(c.shop, id);
@@ -471,13 +477,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       // Constat 23 (15/12/2026) : un motif facultatif ; seul « perdu » compte
       // dans les devis perdus.
       const motive = String(form.get("motive") || "done");
-      const loss = readLoss(form);
-      await archiveQuote(
-        c.shop,
-        id,
-        version,
-        motive !== "lost" ? { reason: null, note: "" } : loss.reason ? loss : { reason: "other", note: "" },
-      );
+      await archiveQuote(c.shop, id, version, archiveLoss(form));
       await audit({ kind: "quote.archive", shop: c.shop, actor: c.actor, ref: id, detail: { motive } });
       return redirect(`/app/devis?archive=${id}`);
     }
@@ -545,6 +545,8 @@ export default function Quote() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const editorKey = useEditorKey(data.q);
+  // Résultats déjà traités : ils survivent au remontage de l'éditeur.
+  const [handled] = useState(() => new WeakSet<object>());
   // Pièces du devis enregistré, pour choisir la pièce depuis le catalogue.
   const rooms = useMemo(() => {
     const state = readState(data.q.state);
@@ -600,13 +602,15 @@ export default function Quote() {
     );
   if (!editable || !data.canQuote)
     return (
-      <Editor key={editorKey} {...data} result={result} />
+      <Editor key={editorKey} {...data} result={result}
+      handled={handled} />
     );
   const editor = (
     <Editor
       key={editorKey}
       {...data}
       result={result}
+      handled={handled}
       catalogueTarget={alternative}
       onCatalogueTarget={chooseAlternative}
     />

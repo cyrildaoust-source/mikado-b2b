@@ -400,40 +400,6 @@ export async function unarchiveQuote(
 /** Délai pendant lequel « Annuler » rouvre le lien fermé par l'archivage. */
 const UNDO_WINDOW_MS = 5 * 60 * 1000;
 
-// La suppression est réversible et ne détruit aucun PDF ni historique.
-export async function trashQuote(shop: string, id: number, version: number) {
-  return db.$transaction(async (tx) => {
-    const q = await tx.quote.findFirst({
-      where: { id, shop, version, status: { in: ["draft", "archived"] } },
-      include: { conversion: true },
-    });
-    if (!q) throw Error("Ce devis a changé. Rechargez la page.");
-    if (
-      q.conversion &&
-      ["creating", "uncertain", "complete"].includes(q.conversion.status)
-    )
-      throw Error(
-        "Ce devis est lié à une commande. Utilisez les archives pour conserver son suivi.",
-      );
-    await tx.quote.update({ where: { id }, data: { status: "deleted" } });
-    // Constat 25 : la corbeille retire le lien client ; restaurer ne le rouvre pas.
-    await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
-  });
-}
-export async function restoreTrashedQuote(
-  shop: string,
-  id: number,
-  version: number,
-) {
-  await db.$transaction(async (tx) => {
-    const result = await tx.quote.updateMany({
-      where: { id, shop, version, status: "deleted" },
-      data: { status: await businessStatus(tx, id) },
-    });
-    if (!result.count) throw Error("Ce devis a changé. Rechargez la page.");
-  });
-}
-
 /**
  * Constat 70 : devis dont l'état enregistré est illisible. La réparation
  * reprend la dernière version lisible, comme « Reprendre cette version » :

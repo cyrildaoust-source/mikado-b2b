@@ -180,8 +180,6 @@ export const en: Record<string, string> = {
     "Professional interior proposal",
   "Révision {n}":
     "Revision {n}",
-  "BROUILLON":
-    "DRAFT",
   "Émis le {date}":
     "Issued on {date}",
   "CLIENT":
@@ -4868,8 +4866,6 @@ export const en: Record<string, string> = {
     "Subject: {gras}",
   "Copié. La R{n} est marquée envoyée.":
     "Copied. R{n} is marked as sent.",
-  "Ce lien ne s’affiche qu’une fois.":
-    "This link is shown only once.",
   "Lien de la R{n} actif jusqu’au {v1} · {v2}":
     "R{n} link active until {v1} · {v2}",
   "Un lien privé, sans compte : {client} ouvre la R{n} et peut l’accepter en ligne.":
@@ -5008,4 +5004,107 @@ export const en: Record<string, string> = {
     "Library full screen",
   "Demander une marque":
     "Request a brand",
+  // Tour 2 R1 : messages du devis, du mood board et des réglages.
+  "Le devis a changé depuis : ce geste ne s’annule plus.":
+    "The quote has changed since: this can no longer be undone.",
+  "Devis trop volumineux.":
+    "Quote too large.",
+  "Complétez la fiche depuis « Mon bureau ».":
+    "Complete the details in ‘My studio’.",
+  "Il manque encore {missing}.":
+    "Still missing: {missing}.",
+  "Version figée. Son PDF est prêt.":
+    "Version locked. Its PDF is ready.",
+  "Version figée. Son PDF est en préparation et se télécharge dans un instant.":
+    "Version locked. Its PDF is being prepared and can be downloaded in a moment.",
+  "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».":
+    "Version locked, but its PDF could not be produced for now: try again from ‘Project › Export’.",
+  "Devis enregistré.":
+    "Quote saved.",
+  "Contresigné. Mikado Deco a reçu la commande pour facturation.":
+    "Countersigned. Mikado Deco has received the order for invoicing.",
+  "Commande transmise à Mikado Deco pour facturation.":
+    "Order sent to Mikado Deco for invoicing.",
+  "Devis rouvert. Le lien est retiré ; préparez une nouvelle version.":
+    "Quote reopened. The link has been withdrawn; prepare a new version.",
+  "Lien retiré. Le client ne peut plus ouvrir la proposition.":
+    "Link withdrawn. The client can no longer open the proposal.",
+  "Révision figée. Son PDF est disponible.":
+    "Revision locked. Its PDF is available.",
+  "Version marquée comme envoyée.":
+    "Version marked as sent.",
+  "Version de nouveau à envoyer.":
+    "Version back to be sent.",
+  "Calcul terminé. Vérifiez les montants avant création.":
+    "Calculation done. Check the amounts before creating.",
+  "Commande provisoire créée.":
+    "Provisional order created.",
+  "Commande retrouvée.":
+    "Order found.",
+  "Action inconnue.":
+    "Unknown action.",
+  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.":
+    "The new link has been created and the old one closed, but the email was not sent: {reason} Copy the link below.",
+  "Le lien est créé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.":
+    "The link has been created, but the email was not sent: {reason} Copy the link below.",
+  "L'e-mail n'a pas pu partir. Copiez le lien et envoyez-le vous-même.":
+    "The email could not be sent. Copy the link and send it yourself.",
+  "Lien illisible : créez un nouveau lien.":
+    "Unreadable link: create a new link.",
+  "Ce lien n'est plus actif : créez un nouveau lien.":
+    "This link is no longer active: create a new link.",
+  "Ajoutez l'e-mail du client dans « Client et conditions », puis renvoyez.":
+    "Add the client's email in ‘Client and terms’, then send again.",
+  "Cette adresse ne peut pas recevoir d'e-mail : son domaine n'existe pas. Corrigez l'e-mail du client dans « Client et conditions ».":
+    "This address cannot receive email: its domain does not exist. Correct the client's email in ‘Client and terms’.",
+  "le nom du bureau":
+    "the studio name",
+  "la forme juridique":
+    "the legal form",
+  "le numéro d'entreprise":
+    "the company number",
+  "l'adresse":
+    "the address",
+  "l'IBAN du compte qui reçoit les acomptes":
+    "the IBAN of the account that receives deposits",
+  "Alerte sous {v} % de marge enregistrée.":
+    "Alert below {v}% margin saved.",
+  "Ce réglage appartient au bureau.":
+    "This setting belongs to the studio.",
+  "Seule la personne qui a créé le bureau règle ce seuil.":
+    "Only the person who created the studio sets this threshold.",
+  "Seuil refusé.":
+    "Threshold refused.",
+  "Seuil en pour cent entier, de 0 à 90, ou vide.":
+    "Threshold as a whole percentage, from 0 to 90, or empty.",
+  "Démonstration : le mot de passe ne se change pas ici.":
+    "Demo: the password cannot be changed here.",
+  "Les deux nouveaux mots de passe ne sont pas identiques.":
+    "The two new passwords do not match.",
+  "Le mot de passe n'a pas changé.":
+    "The password has not changed.",
+  "Aucun échantillon à demander.":
+    "No samples to request.",
+  "Trente échantillons au plus par demande.":
+    "Thirty samples at most per request.",
+  "Finition illisible. Rechargez la page.":
+    "Unreadable finish. Reload the page.",
+  "Cochez au moins une finition.":
+    "Tick at least one finish.",
+  "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.":
+    "You have already sent ten requests today. Write to shop@mikadodeco.be if it is urgent.",
+  "Seule la personne qui a créé le bureau modifie sa fiche.":
+    "Only the person who created the studio edits its details.",
+  "Ajouté à la planche « {title} ».":
+    "Added to the board ‘{title}’.",
+  "Ajouté à la planche.":
+    "Added to the board.",
+  "Planche « {title} » recomposée depuis le devis.":
+    "Board ‘{title}’ rebuilt from the quote.",
+  "Page supprimée.":
+    "Page deleted.",
+  "R{n}":
+    "R{n}",
+  "Brouillon repris.":
+    "Draft restored.",
 };

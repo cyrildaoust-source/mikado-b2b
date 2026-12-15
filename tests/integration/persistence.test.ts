@@ -373,8 +373,7 @@ test("recherche paginée, statut et restauration des archives", async () => {
 });
 
 test("statuts commerciaux, corbeille et restauration conservent les versions", async () => {
-  const { trashQuote, restoreTrashedQuote } =
-    await import("../../app/services/quotes.server");
+  const { unmarkSent } = await import("../../app/services/quotes.server");
   const { commercialStatus } = await import("../../app/domain/quote");
   const tenant = `${shop}-lifecycle`;
   try {
@@ -395,14 +394,23 @@ test("statuts commerciaux, corbeille et restauration conservent les versions", a
     );
     await markSent(tenant, q.id, 1);
     assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
-    await assert.rejects(() => trashQuote("other-shop", q.id, 1));
-    await trashQuote(tenant, q.id, 1);
+    // « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer.
+    await assert.rejects(() => unmarkSent("other-shop", q.id, 1));
+    await unmarkSent(tenant, q.id, 1);
+    assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Prêt à envoyer · R1");
+    await unmarkSent(tenant, q.id, 1);
+    await markSent(tenant, q.id, 1);
+    assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
+    // Ancienne corbeille : plus aucun geste n'y met un devis, ceux qui y
+    // sont restent lisibles et se restaurent.
+    await db.quote.update({ where: { id: q.id }, data: { status: "deleted" } });
     assert.equal((await listQuotes(tenant)).total, 0);
     assert.equal((await listQuotes(tenant, "", "deleted")).total, 1);
     await assert.rejects(() => saveQuote(tenant, q.id, 1, state()));
     await assert.rejects(() => markSent(tenant, q.id, 1));
     await assert.rejects(() => archiveQuote(tenant, q.id, 1));
-    await restoreTrashedQuote(tenant, q.id, 1);
+    await assert.rejects(() => unarchiveQuote("other-shop", q.id, 1));
+    await unarchiveQuote(tenant, q.id, 1);
     assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
     const changed = state();
     changed.project = "Nouvelle proposition";

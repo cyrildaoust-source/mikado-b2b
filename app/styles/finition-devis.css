@@ -492,9 +492,8 @@ dialog:has(> .picker-search) {
 /* Catalogue en volet : les messages flottants passent au-dessus de la
    bande « Catalogue / Total », sur une seule ligne. */
 @media (max-width: 1000px) {
-  .quote-pane .quote-editor > .undo-notice {
+  body:has(.quote-pane) .app-toast {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
-    width: max-content;
   }
   .quote-pane .quote-editor > .error[role="alert"] {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 132px);

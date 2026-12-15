@@ -67,15 +67,11 @@
   }
 }
 .list-undo,
-.undo-notice,
-.mood-toast,
 .dock-status > .dock-added,
 .dock-status > .dock-added + .text-button {
   animation: mvt-bandeau-entree var(--mvt-entree) var(--mvt-courbe);
 }
 .list-undo[data-sortie],
-.undo-notice[data-sortie],
-.mood-toast[data-sortie],
 .dock-status[data-sortie] > * {
   animation: mvt-bandeau-sortie var(--mvt-sortie) ease-in forwards;
 }
@@ -345,8 +341,6 @@ button.product-photo-open:has(> img[data-charge]) {
   animation-timing-function: var(--mvt-ressort);
 }
 .list-undo,
-.undo-notice,
-.mood-toast,
 .dock-status > .dock-added,
 .dock-status > .dock-added + .text-button {
   animation-duration: 320ms;
@@ -533,8 +527,6 @@ dialog.photo-viewer[open] {
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   .list-undo,
-  .undo-notice,
-  .mood-toast,
   .dock-status > *,
   .action-menu[open] > div,
   .brand-picker[open] > .brand-picker-list,

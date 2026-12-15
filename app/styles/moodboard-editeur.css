@@ -626,9 +626,6 @@ body:has(.mbe) {
   padding: 0 10px;
   font-size: var(--t-small);
 }
-.mbe-toast.mbe-toast {
-  z-index: 40;
-}
 
 /* ——— Confirmation « Recomposer » et recadrage ——— */
 .mbe-confirm {

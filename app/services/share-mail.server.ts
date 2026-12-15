@@ -9,7 +9,7 @@ import { mailDomainExists } from "./mail-domain.server";
 import { renderMail, senderOf } from "./mail-layout.server";
 import { translate } from "../i18n/core";
 import { markSent } from "./quotes.server";
-import { hashToken } from "./share.server";
+import { createShare, hashToken } from "./share.server";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -207,4 +207,33 @@ export async function askForNewLink(token: string) {
   });
   await audit({ kind: "share.relink", ref: share.quote.id, detail: { share: share.id, sent: res.sent } });
   if (!res.sent) throw Error("Le message n'a pas pu partir. Réessayez plus tard.");
+}
+
+/**
+ * « Partager › E-mail » (constat 2) : crée le lien, qui ferme le lien actif,
+ * puis l'envoie. Si l'envoi échoue, le nouveau lien reste le seul valable :
+ * l'écran le montre à copier et dit si l'ancien est fermé.
+ */
+export async function createAndSendShare(
+  shop: string,
+  quoteId: number,
+  version: number,
+  userId: number | null,
+  origin: string,
+  message: unknown,
+) {
+  const replaced = Boolean(
+    await db.quoteShare.findFirst({
+      where: { quoteId, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true },
+    }),
+  );
+  const { token } = await createShare(shop, quoteId, version, userId, true);
+  const url = `${origin}/d/${token}`;
+  try {
+    const { to } = await sendShareToClient(shop, quoteId, version, { url, message });
+    return { sent: true as const, to, url };
+  } catch (error) {
+    return { sent: false as const, error, url, replaced };
+  }
 }

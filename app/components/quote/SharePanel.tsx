@@ -83,7 +83,12 @@ export function ShareDialog({
   const { t, tx } = useT();
   const toast = useToast();
   const link = useFetcher<{ ok?: string; error?: string; shareUrl?: string }>();
-  const mail = useFetcher<{ ok?: string; error?: string; sentTo?: string; shareUrl?: string }>();
+  const mail = useFetcher<{
+    error?: string;
+    vars?: Record<string, string>;
+    sentTo?: string;
+    shareUrl?: string;
+  }>();
   const mark = useFetcher();
   const [mode, setMode] = useState<Mode>(clientEmail ? "email" : "link");
   const [message, setMessage] = useState("");
@@ -114,12 +119,17 @@ export function ShareDialog({
     };
   }, [mode, message, quoteId, version]);
 
-  // E-mail parti : la fenêtre se ferme, un message le confirme.
+  // E-mail parti : la fenêtre se ferme, un message le confirme. Lien créé
+  // mais e-mail refusé : le lien s'affiche, à copier.
   useEffect(() => {
-    if (mail.state !== "idle" || !mail.data?.sentTo) return;
+    if (mail.state !== "idle" || !mail.data) return;
+    if (mail.data.shareUrl) setMode("link");
+    if (!mail.data.sentTo) return;
     toast(t("Proposition envoyée à {to}.", { to: mail.data.sentTo }));
     onClose();
   }, [mail.state, mail.data]);
+  const mailError =
+    mail.state === "idle" && mail.data?.error ? t(mail.data.error, mail.data.vars) : "";
 
   const copy = async () => {
     if (!url) return;
@@ -214,9 +224,9 @@ export function ShareDialog({
               </>
             )}
           </div>
-          {mail.state === "idle" && mail.data?.error && (
+          {mailError && (
             <p role="alert" className="error">
-              {mail.data.error}
+              {mailError}
             </p>
           )}
         </div>
@@ -236,11 +246,12 @@ export function ShareDialog({
                   onCopy={() => mark.submit({ intent: "share-copied", version }, { method: "post" })}
                 />
               </div>
-              <p className="muted">
-                {copied
-                  ? t("Copié. La R{n} est marquée envoyée.", { n })
-                  : t("Ce lien ne s’affiche qu’une fois.")}
-              </p>
+              {mailError && (
+                <p role="alert" className="error">
+                  {mailError}
+                </p>
+              )}
+              {copied && <p className="muted">{t("Copié. La R{n} est marquée envoyée.", { n })}</p>}
             </>
           ) : live ? (
             <p>
@@ -259,7 +270,7 @@ export function ShareDialog({
           )}
           {!linkBusy && link.data?.error && (
             <p role="alert" className="error">
-              {link.data.error}
+              {t(link.data.error)}
             </p>
           )}
         </div>

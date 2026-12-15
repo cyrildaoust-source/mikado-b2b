@@ -1,5 +1,5 @@
 import { screenIntl } from "../../i18n/core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { RowMenu } from "../ui/RowMenu";
@@ -62,6 +62,12 @@ export function DecisionPanel({
   // Constat 1 (15/12/2026) : contresigner et rouvrir passent par une fenêtre
   // qui dit ce qui part et à qui.
   const [ask, setAsk] = useState<"sign" | "reopen" | null>(null);
+  // La fenêtre ne se ferme qu'une fois le geste accepté : refusé, il garde
+  // prénom, nom et case cochée (relecture du 15/12/2026).
+  useEffect(() => {
+    if (f.state === "idle" && f.data?.ok) setAsk(null);
+  }, [f.state, f.data]);
+  const failure = !busy && f.data?.error ? t(f.data.error) : "";
   const signForm = useRef<HTMLFormElement>(null);
   return (
     <section
@@ -222,9 +228,9 @@ export function DecisionPanel({
           )}
         </div>
       )}
-      {!busy && f.data?.error && (
+      {failure && !ask && (
         <p role="alert" className="error">
-          {f.data.error}
+          {failure}
         </p>
       )}
       {ask === "sign" && (
@@ -248,7 +254,6 @@ export function DecisionPanel({
               const data = new FormData(e.currentTarget);
               data.set("intent", "sign");
               f.submit(data, { method: "post" });
-              setAsk(null);
             }}
           >
             <input type="hidden" name="seal" value={signPreview?.seal ?? ""} />
@@ -281,6 +286,11 @@ export function DecisionPanel({
               </span>
             </label>
           </form>
+          {failure && (
+            <p role="alert" className="error">
+              {failure}
+            </p>
+          )}
         </ConfirmDialog>
       )}
       {ask === "reopen" && (
@@ -292,12 +302,16 @@ export function DecisionPanel({
           onClose={() => setAsk(null)}
           onConfirm={() => {
             f.submit({ intent: "reopen" }, { method: "post" });
-            setAsk(null);
           }}
         >
           <p>
             {t("{client} reçoit un e-mail, son accord est annulé et son lien se ferme. Vous lui enverrez la nouvelle version.", { client: d.clientName })}
           </p>
+          {failure && (
+            <p role="alert" className="error">
+              {failure}
+            </p>
+          )}
         </ConfirmDialog>
       )}
     </section>
