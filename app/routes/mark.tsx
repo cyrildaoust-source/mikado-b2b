@@ -198,6 +198,25 @@ const DESCRIPTIONS: Record<string, string> = {
   Ombres: "Seuls les menus, les fenêtres et quelques boutons ronds flottent. Clique sur une ombre pour la choisir.",
 };
 
+/** Mots ignorés par la recherche. */
+const PETITS_MOTS = new Set([
+  "de",
+  "du",
+  "des",
+  "la",
+  "le",
+  "les",
+  "a",
+  "au",
+  "aux",
+  "d",
+  "l",
+  "un",
+  "une",
+  "et",
+  "pour",
+]);
+
 /** Mots que la recherche comprend en plus des noms affichés. */
 const SYNONYMES: Record<string, string> = {
   couleurs: "couleur color teinte brand code hex",
@@ -312,7 +331,11 @@ export default function Mark() {
 
   const n = plat(q.trim());
   // Chaque mot cherché doit commencer un mot : « ord » ne trouve pas « bordure ».
-  const mots = n.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  // Les petits mots d'une phrase (« taille du texte ») ne filtrent rien ; un pluriel trouve son singulier.
+  const mots = n
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((m) => m && !PETITS_MOTS.has(m))
+    .map((m) => (m.length > 3 && m.endsWith("s") ? m.slice(0, -1) : m));
   const voit = (...textes: (string | undefined)[]) =>
     !n ||
     // Les mots peuvent venir de textes différents d'une même règle : « texte gris ».
@@ -328,7 +351,7 @@ export default function Mark() {
       b.section === "boutons" ? "bouton button" : undefined,
       ...etatsDe(b).flatMap((e) => [e.nom, e.alias]),
       ...PROPRIETES.map((p) => p.nom),
-      "fond texte bordure background color border",
+      "fond texte bordure couleur background color border",
     );
 
   const boutons = BOUTONS.filter((b) => (b.section ?? "boutons") === "boutons" && voitBouton(b));
@@ -338,11 +361,24 @@ export default function Mark() {
     COMMUNS.focus.nom,
     COMMUNS.focus.usage,
   );
-  const voitCases = voit(SYNONYMES.composants, "case cochée choix");
+  const voitCases = voit(SYNONYMES.composants, "case cochée cocher choix");
 
   const [actif, aller] = useSectionActive();
   const jetonsVus = JETONS.filter((j) =>
-    voit(j.nom, j.role, j.cle, j.groupe, nomTeinte(c.get(j.cle) ?? ""), c.get(j.cle), SYNONYMES.couleurs),
+    voit(
+      j.nom,
+      j.role,
+      j.cle,
+      j.groupe,
+      nomTeinte(c.get(j.cle) ?? ""),
+      // « bleue » trouve « bleu ».
+      plat(nomTeinte(c.get(j.cle) ?? ""))
+        .split(" ")
+        .map((w) => `${w}e`)
+        .join(" "),
+      c.get(j.cle),
+      SYNONYMES.couleurs,
+    ),
   );
   const mesuresVues = MESURES.filter((m) =>
     voit(
@@ -886,6 +922,8 @@ function Problemes({ refus }: { refus: Constat[] }) {
                 const cible = document.getElementById(ancre(r.cle));
                 if (!cible) return;
                 e.preventDefault();
+                // La liste se referme : sur téléphone, elle couvrirait le champ atteint.
+                e.currentTarget.closest("details")?.removeAttribute("open");
                 // Un volet fermé s'ouvre, puis le champ fautif prend le focus.
                 cible.closest("details")?.setAttribute("open", "");
                 cible.scrollIntoView({ block: "center" });

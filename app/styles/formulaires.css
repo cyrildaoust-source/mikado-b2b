@@ -46,11 +46,12 @@ legend > .field-required {
   background: currentColor;
   vertical-align: var(--taille-1);
 }
-.champ[data-erreur] > input[aria-invalid],
+/* Le :not() des champs de charte.css est repris : sans lui, la règle de base gagne. */
+.champ[data-erreur] > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"])[aria-invalid],
 .champ[data-erreur] > select[aria-invalid],
 .champ[data-erreur] > textarea[aria-invalid],
-.champ[data-erreur] .address-search input,
-.champ[data-erreur] .password-field input {
+.champ[data-erreur] .address-search input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+.champ[data-erreur] .password-field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]) {
   border-color: var(--bouton-champ-erreur-filet);
   background-color: var(--bouton-champ-erreur-fond);
   color: var(--bouton-champ-erreur-texte);

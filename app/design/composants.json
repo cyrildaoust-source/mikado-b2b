@@ -557,6 +557,10 @@
       "surface"
     ],
     [
+      "ink-hover",
+      "surface"
+    ],
+    [
       "ink",
       "ground"
     ],
@@ -888,6 +892,7 @@
       "groupe": "Tailles et arrondis",
       "famille": "Dimensions",
       "apercu": "hauteur",
+      "note": "Au doigt (iPad, téléphone), elle passe à la cible au doigt.",
       "echelle": [
         "--taille-24",
         "--taille-28",

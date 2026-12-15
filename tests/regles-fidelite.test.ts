@@ -50,6 +50,8 @@ const PAGE = `<!doctype html><html><head><style>${feuille()}</style><style>
 <span id="pastille" class="badge">Brouillon</span>
 <nav class="account-tabs"><a id="onglet" href="#o">Cabinet</a><a id="onglet-choisi" href="#c" aria-current="page">Équipe</a></nav>
 <div class="cp"><a id="accepter" class="cp-to-accept" href="#a">Accepter</a></div>
+<label class="champ"><input id="champ" value="Villa"></label>
+<label class="champ" data-erreur><input id="champ-erreur" aria-invalid="true" value="x"></label>
 <div class="modal-actions"><button id="fenetre-danger" class="danger">Supprimer</button></div>
 </main></div></body></html>`;
 
@@ -137,6 +139,24 @@ test("chaque bouton de l'outil affiche la règle de /mark dans chaque état", as
           ecarts.push(
             `#${id} (lien, ${e.nom.toLowerCase()}) : ${vu.ligne} ${vu.trait} au lieu de underline ${attendu}`,
           );
+      }
+      await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+    }
+    // Champs : au repos, en saisie et refusé, fond, texte et bordure de leur règle.
+    for (const [id, etat, pseudo] of [
+      ["champ", "repos", []],
+      ["champ", "focus", ["focus"]],
+      ["champ-erreur", "erreur", []],
+    ] as const) {
+      const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: `#${id}` });
+      await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [...pseudo] });
+      const vu = await page.$eval(`#${id}`, (el) => {
+        const c = getComputedStyle(el);
+        return { fond: c.backgroundColor, texte: c.color, filet: c.borderTopColor };
+      });
+      for (const p of ["fond", "texte", "filet"] as const) {
+        const attendu = reperes.get(varBouton("champ", etat, p))!;
+        if (vu[p] !== attendu) ecarts.push(`#${id} (champ, ${etat}) : ${p} ${vu[p]} au lieu de ${attendu}`);
       }
       await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
     }
