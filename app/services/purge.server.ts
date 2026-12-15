@@ -38,7 +38,6 @@ export async function purgeQuotes(shop: string, actor: string | null = null) {
     const where = { quote: { shop } };
     const decisions = await tx.quoteDecision.count({ where });
     const conversions = await tx.conversion.count({ where });
-    await tx.billingRequest.deleteMany({ where });
     await tx.quoteDecision.deleteMany({ where });
     const { count } = await tx.quote.deleteMany({ where: { shop } });
     if ((await tx.quote.count()) === 0) await tx.quoteCounter.deleteMany({});
@@ -77,7 +76,6 @@ export async function resetPro(shop: string, actor: string | null = null) {
       );
     const where = { quote: { shop } };
     const shopify = await tx.conversion.count({ where });
-    await tx.billingRequest.deleteMany({ where });
     await tx.quoteDecision.deleteMany({ where });
     const quotes = (await tx.quote.deleteMany({ where: { shop } })).count;
     if ((await tx.quote.count()) === 0) await tx.quoteCounter.deleteMany({});
@@ -111,7 +109,6 @@ export async function backupPro(shop: string) {
     decisions: await db.quoteDecision.findMany({ where }),
     feedback: await db.quoteFeedback.findMany({ where }),
     conversions: await db.conversion.findMany({ where }),
-    billing: await db.billingRequest.findMany({ where }),
     brandOrders: await db.brandOrder.findMany({ where }),
     referralRequests: await db.referralRequest.findMany(),
     classes: await db.architectClass.findMany(),

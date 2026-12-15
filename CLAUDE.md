@@ -1,8 +1,7 @@
 # CLAUDE.md — mikado-b2b (Mikado Pro)
 
 Outil pro de Mikado Deco pour les architectes, en ligne sur `pro.mikadodeco.be` :
-catalogue visuel, devis, mood board, échantillons, parrainage, accès. Le même code
-tourne aussi comme app intégrée à l'admin Shopify quand `APP_MODE` n'est pas posé.
+catalogue visuel, devis, mood board, échantillons, parrainage, accès.
 
 Une règle qu'un script peut vérifier se vérifie par un test ou un contrôle, pas par une
 phrase dans un document. Les tests (`tests/`) décrivent le comportement voulu.
@@ -52,8 +51,8 @@ visuel à sa description.
 - Tâche quotidienne Vercel : `/internal/decisions` (rappels, reprise des e-mails,
   purge, moteur PDF). `/internal/etat` répond 503 si une tâche n'a pas réussi depuis
   26 h ; aucune surveillance externe n'y est encore branchée.
-- La facturation Odoo (`scripts/billing-worker.mjs`, pont Python) ne tourne pas sur
-  Vercel : elle est désactivée.
+- Bibliothèque de matières : `/internal/bibliotheque?editeur=…` (jeton `INTERNAL_TOKEN`
+  ou session admin) importe les coloris Dedar, Élitis, Kvadrat, Rubelli et Designers Guild.
 
 ## Ne jamais
 

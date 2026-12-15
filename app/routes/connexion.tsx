@@ -7,7 +7,6 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
   currentUser,
@@ -28,14 +27,12 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 ];
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   const next = safeNext(new URL(request.url).searchParams.get("suite") || "");
   if (await currentUser(request)) throw redirect(next);
   return { next };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
   const form = await request.formData(),
     email = String(form.get("email") || "").slice(0, 250),

@@ -1,5 +1,4 @@
 import type { ActionFunctionArgs } from "react-router";
-import { isStandalone } from "../services/mode.server";
 import { assertSameOrigin, currentUser } from "../services/auth.server";
 import { readPing, recordPing, tracked } from "../services/activity.server";
 
@@ -13,7 +12,7 @@ export async function loader() {
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (!isStandalone() || request.method !== "POST")
+  if (request.method !== "POST")
     return new Response(null, { status: 204 });
   assertSameOrigin(request);
   const user = await currentUser(request);
