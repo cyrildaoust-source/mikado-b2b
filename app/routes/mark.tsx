@@ -187,7 +187,7 @@ const DESCRIPTIONS: Record<string, string> = {
   Textes: "Les couleurs du texte. Le texte principal marque aussi ce qui est choisi : onglet, filtre, langue.",
   Bordures: "Bordures des champs, des cartes et des boutons, et filets qui séparent.",
   "Devis et PDF":
-    "Le devis à l'écran et le PDF envoyé au client : texte, gris et filets propres au document, posés sur le fond du document.",
+    "Le devis à l'écran, son PDF et les présentations PDF (inspiration, fiche fournisseur) : textes, gris et filets propres aux documents, posés sur le fond du document.",
   États: "Une couleur par message : erreur, réussite, avertissement, information.",
   Typographie:
     "Une police pour tout l'outil, et une taille par rôle. Les titres de page et de section suivent presque partout ; le texte courant et celui des boutons, sur une partie des écrans seulement (voir « Pas encore réglable »).",
@@ -204,7 +204,7 @@ const SYNONYMES: Record<string, string> = {
   composants: "champ input formulaire pastille badge statut lien link onglet tab sélection case checkbox radio",
   lisibilite: "lisible contraste contrast accessibilité wcag",
   fixes: "fixe toujours interdit contrôle règle",
-  hors: "tablette téléphone largeur shadcn interligne trait épaisseur durée animation transition plan z-index rupture icône espacement tableau infobulle bandeau message ancien hors réglable",
+  hors: "pdf en-tête pied page acceptation initiales compteur matières vignette tablette téléphone largeur shadcn interligne trait épaisseur durée animation transition plan z-index rupture icône espacement tableau infobulle bandeau message ancien hors réglable",
   historique: "historique version restaurer annuler revenir",
   code: "code export fichier json claude développeur",
 };
@@ -370,9 +370,10 @@ export default function Mark() {
               <div>
                 <h1>Règles du design</h1>
                 <p className="mark-chapeau">
-                  Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro et aux PDF produits
-                  ensuite (devis, présentations) ; un devis déjà publié garde ses couleurs. Ce qui ne se règle pas
-                  encore ici est listé dans <a href="#hors">Pas encore réglable</a>.
+                  Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro, à la page en ligne des
+                  devis et aux PDF produits ensuite (devis, présentations). Le PDF d'un devis déjà publié garde ses
+                  couleurs ; sa page en ligne prend les nouvelles. Ce qui ne se règle pas encore ici est listé dans{" "}
+                  <a href="#hors">Pas encore réglable</a>.
                 </p>
                 <p className="mark-legende">
                   <span data-change>Trait bleu : valeur changée</span>
@@ -686,7 +687,8 @@ export default function Mark() {
             >
               <p className="mark-desc">
                 {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} dans Mikado Pro et les PDF
-                produits ensuite, dans la minute ; les devis déjà publiés gardent leurs couleurs
+                produits ensuite, dans la minute. Le PDF d'un devis déjà publié garde ses couleurs ; sa page en ligne
+                prend les nouvelles
                 {changements.some((k) => k.startsWith("mesure:"))
                   ? " ; une taille, un arrondi ou une ombre seulement sur les écrans déjà branchés"
                   : ""}
@@ -1429,9 +1431,8 @@ function Communs({
             </button>
           ))}
         </div>
-        <label className="mark-choix" data-change={s[CLE_DESACTIVE] !== undefined || undefined}>
+        <label className="mark-choix mark-choix-seul" data-change={s[CLE_DESACTIVE] !== undefined || undefined}>
           <span className="mark-choix-nom">Opacité</span>
-          <span aria-hidden />
           <select
             aria-label={`${COMMUNS.desactive.nom} : opacité`}
             value={desactive(s)}
@@ -1826,7 +1827,7 @@ function PourLeCode({ enregistrees, essai }: { enregistrees: Surcharges; essai: 
             ))}
           </ul>
           <div className="mark-rangee">
-            <button type="button" className="primary" onClick={() => copier("demande", demande)}>
+            <button type="button" onClick={() => copier("demande", demande)}>
               {copie === "demande" ? "Demande copiée" : "Copier la demande pour Claude"}
             </button>
           </div>

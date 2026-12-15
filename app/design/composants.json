@@ -343,7 +343,7 @@
     "mikado": {
       "nom": "Couleur d'action",
       "groupe": "Marque",
-      "role": "D'origine le bleu Mikado : bouton principal, case cochée, bandeaux d'information."
+      "role": "D'origine le bleu Mikado : bouton principal, case cochée."
     },
     "mikado-hover": {
       "nom": "Action au survol",
@@ -393,7 +393,7 @@
     "mikado-soft": {
       "nom": "Fond d'action",
       "groupe": "Fonds accentués",
-      "role": "Ligne choisie, zone de dépôt, information Mikado.",
+      "role": "Ligne choisie d'un tableau, devis choisi dans un carnet, estimation de livraison.",
       "encre": "mikado"
     },
     "ok-bg": {
@@ -488,7 +488,7 @@
     "info": {
       "nom": "Bleu information",
       "groupe": "États",
-      "role": "Information neutre."
+      "role": "Filet d'une note de suivi après-vente."
     },
     "doc-encre": {
       "nom": "Texte du devis",
@@ -519,6 +519,31 @@
       "nom": "Filet léger du devis",
       "groupe": "Devis et PDF",
       "role": "Cadres des photos et filets secondaires."
+    },
+    "pres-encre": {
+      "nom": "Texte des présentations",
+      "groupe": "Devis et PDF",
+      "role": "Inspiration, fiche fournisseur et couvertures en PDF."
+    },
+    "pres-encre-2": {
+      "nom": "Texte secondaire des présentations",
+      "groupe": "Devis et PDF",
+      "role": "Légendes et références des présentations."
+    },
+    "pres-pale": {
+      "nom": "Mentions des présentations",
+      "groupe": "Devis et PDF",
+      "role": "Numéros et repères discrets, pas un texte à lire."
+    },
+    "pres-trait": {
+      "nom": "Filet des présentations",
+      "groupe": "Devis et PDF",
+      "role": "Lignes fines des présentations."
+    },
+    "pres-fond-photo": {
+      "nom": "Fond des photos des présentations",
+      "groupe": "Devis et PDF",
+      "role": "Le papier chaud derrière les photos."
     }
   },
   "paires": [
@@ -609,6 +634,18 @@
     [
       "ink",
       "paper"
+    ],
+    [
+      "pres-encre",
+      "paper"
+    ],
+    [
+      "pres-encre-2",
+      "paper"
+    ],
+    [
+      "pres-encre",
+      "pres-fond-photo"
     ]
   ],
   "mesures": [

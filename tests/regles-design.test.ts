@@ -192,3 +192,14 @@ test("aucune nouvelle taille, hauteur, marge, aucun nouvel arrondi ni nouvelle o
       `${k} : ${n[k]} posés à la main (plafond ${PLAFOND_MESURES_A_PART[k]})`,
     );
 });
+
+// Les PDF (devis, présentations) ne prennent leurs couleurs que des rôles
+// réglables sur /mark, jamais d'une teinte de base (relecture du 15/12/2026).
+test("les feuilles des PDF n'emploient aucune teinte de base", () => {
+  for (const f of ["document.css", "legacy-document.css", "presentations.css"]) {
+    const css = readFileSync(new URL(`../app/styles/${f}`, import.meta.url), "utf8");
+    const teintes = css.match(/var\(--couleur-[\w-]+\)/g) ?? [];
+    assert.deepEqual(teintes, [], `${f} : ${teintes.join(", ")}`);
+    assert.ok(!/^\s*--(ink|paper|soft|faint|rule)\s*:/m.test(css), `${f} redéfinit un rôle de l'outil`);
+  }
+});

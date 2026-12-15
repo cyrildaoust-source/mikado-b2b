@@ -133,12 +133,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-3e3d3a",
-      "valeur": "#3e3d3a",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-3e4a3e",
       "valeur": "#3e4a3e",
       "groupe": "Couleurs",
@@ -5483,6 +5477,36 @@
       "valeur": "var(--couleur-dddddd)",
       "groupe": "Devis",
       "role": "Cadres et filets légers du devis"
+    },
+    {
+      "variable": "--pres-encre",
+      "valeur": "var(--couleur-16181a)",
+      "groupe": "Devis",
+      "role": "Texte des présentations PDF"
+    },
+    {
+      "variable": "--pres-encre-2",
+      "valeur": "var(--couleur-5f5d58)",
+      "groupe": "Devis",
+      "role": "Texte secondaire des présentations PDF"
+    },
+    {
+      "variable": "--pres-pale",
+      "valeur": "var(--couleur-8d8a83)",
+      "groupe": "Devis",
+      "role": "Mentions discrètes des présentations PDF"
+    },
+    {
+      "variable": "--pres-trait",
+      "valeur": "var(--couleur-dcd8d0)",
+      "groupe": "Devis",
+      "role": "Filets des présentations PDF"
+    },
+    {
+      "variable": "--pres-fond-photo",
+      "valeur": "var(--couleur-f4f2ee)",
+      "groupe": "Devis",
+      "role": "Fond derrière les photos des présentations PDF"
     }
   ]
 }

@@ -27,7 +27,6 @@ export const JETONS = {
   "--couleur-2f6b4a": "#2f6b4a",
   "--couleur-3a9a5b": "#3a9a5b",
   "--couleur-3d3d3d": "#3d3d3d",
-  "--couleur-3e3d3a": "#3e3d3a",
   "--couleur-3e4a3e": "#3e4a3e",
   "--couleur-3e4247": "#3e4247",
   "--couleur-3f3f3b": "#3f3f3b",
@@ -919,6 +918,11 @@ export const JETONS = {
   "--doc-pale": "var(--couleur-999999)",
   "--doc-trait": "var(--couleur-cccccc)",
   "--doc-trait-clair": "var(--couleur-dddddd)",
+  "--pres-encre": "var(--couleur-16181a)",
+  "--pres-encre-2": "var(--couleur-5f5d58)",
+  "--pres-pale": "var(--couleur-8d8a83)",
+  "--pres-trait": "var(--couleur-dcd8d0)",
+  "--pres-fond-photo": "var(--couleur-f4f2ee)",
 } as const;
 
 export type NomJeton = keyof typeof JETONS;

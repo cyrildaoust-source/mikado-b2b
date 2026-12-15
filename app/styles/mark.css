@@ -1124,3 +1124,19 @@ html:has(.mark) {
     margin: 0;
   }
 }
+
+/* Un choix sans pastille de couleur (opacité) : la liste s'aligne sur son libellé. */
+.mark-choix.mark-choix-seul {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "nom" "liste";
+}
+/* Les vrais onglets passent à la ligne plutôt que d'être coupés. */
+.mark-vrai-zone .account-tabs {
+  flex-wrap: wrap;
+  width: auto;
+}
+/* Contour au clavier : un peu d'air autour du bouton en ligne, comme dans l'outil. */
+.mark-rangee-focus > .link-button,
+.mark-rangee-focus > .text-button {
+  padding-inline: var(--espace-4);
+}
