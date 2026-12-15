@@ -257,8 +257,18 @@ export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
 type Row = Awaited<ReturnType<typeof invoiceQueue>>[number] & { odoo?: { number: string | null } | null };
 type Done = (message: string) => void;
 
-/** Montant de la ligne : facturé à l'architecte au prix pro, ou au client. */
+/**
+ * Deux bases de prix, jamais sous le même libellé (relecture 3, défaut 1) :
+ * « À facturer HTVA » (la facture : prix pro à l'architecte, ou prix public
+ * au client en commande directe), connu dès la contresignature, et « Prix
+ * public HTVA » (ce que paie le client). Avant la contresignature, seul le
+ * prix public existe.
+ */
 const amountOf = (r: Row) => r.billing?.net ?? r.clientNet;
+/** Montant à facturer, null tant que le devis n'est pas contresigné. */
+const billedOf = (r: Row) => r.billing?.net ?? null;
+const BILLED = "À facturer HTVA";
+const PUBLIC = "Prix public HTVA";
 /** Montant TVAC, quand il est connu. */
 const grossOf = (r: Row) => r.billing?.gross ?? (r.billing?.kind === "architect" ? null : r.clientGross);
 /** Date de l'étape où en est la ligne. */
@@ -382,10 +392,13 @@ function recap(row: Row): [ReactNode, ReactNode, boolean?][] {
     ["Facturé à", <span className="block text-right [overflow-wrap:anywhere]">{row.billing?.kind === "direct" ? row.client : row.firm}</span>],
   ];
   const net = amountOf(row);
+  // Facture à l'architecte (une ancienne facture n'a pas de `kind`) : le prix public en rappel.
+  if (row.billing && row.billing.kind !== "direct")
+    items.push([PUBLIC, <span className="text-muted-foreground">{money(row.clientNet)}</span>]);
   if (row.referralCredit > 0) items.push(["Crédit parrainage", `−${money(row.referralCredit)}`]);
-  items.push(["Total HTVA", money(net - row.referralCredit), true]);
+  items.push([BILLED, money(net - row.referralCredit), true]);
   const gross = grossOf(row);
-  if (gross !== null) items.push(["Total TVAC", money(gross)]);
+  if (gross !== null) items.push(["À facturer TVAC", money(gross)]);
   if (row.deposit && row.balance?.deposit != null)
     items.push([`Acompte ${row.deposit.percent} %`, money(row.balance.deposit)]);
   return items;
@@ -450,7 +463,7 @@ function InvoiceManyDialog({
   return (
     <Modal title={odoo ? `Créer ${rows.length} factures dans Odoo` : `Facturer ${rows.length} commandes`} onClose={onClose}>
       <p className="-mt-2 text-sm text-muted-foreground">
-        <span className="tabular-nums">{money(total)}</span> HTVA au total
+        <span className="tabular-nums">{money(total)}</span> à facturer HTVA au total
       </p>
       <f.Form method="post" className="lt-form">
         <input type="hidden" name="intent" value={odoo ? "odoo-create-many" : "invoice-many"} />
@@ -464,7 +477,7 @@ function InvoiceManyDialog({
                   <span className="whitespace-nowrap">{r.number}</span> · {r.project}
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
-                  {r.firm} · <span className="tabular-nums">{money(amountOf(r) - r.referralCredit)}</span> HTVA
+                  {r.firm} · <span className="tabular-nums">{money(amountOf(r) - r.referralCredit)}</span> à facturer HTVA
                 </span>
               </span>
               {!odoo && (
@@ -508,7 +521,7 @@ function PaidDialog({ row, today, onDone, onClose }: { row: Row; today: string; 
       <Facts
         items={[
           ["Facture", number ? <InvoiceNumber number={number} full /> : "sans n° comptable"],
-          ["Montant HTVA", money(row.balance?.due ?? amountOf(row)), true],
+          ["À encaisser HTVA", money(row.balance?.due ?? amountOf(row)), true],
         ]}
       />
       <p className="text-sm text-muted-foreground">La commission de parrainage devient acquise</p>
@@ -524,7 +537,7 @@ function PaidDialog({ row, today, onDone, onClose }: { row: Row; today: string; 
             Annuler
           </Button>
           <Button disabled={f.state !== "idle"}>
-            Noter payé
+            Marquer payé
           </Button>
         </div>
       </f.Form>
@@ -619,7 +632,7 @@ function breakdown(row: Row) {
   const b = row.billing;
   const lines: [ReactNode, ReactNode, boolean?][] = [];
   if (b?.kind === "architect") {
-    lines.push(["Prix public", money(b.merchandisePublic!)]);
+    lines.push(["Marchandise prix public", money(b.merchandisePublic!)]);
     lines.push([
       `Remise${b.className ? ` ${b.className}` : ""} −${b.discount} %`,
       `−${money(b.merchandisePublic! - b.merchandisePro!)}`,
@@ -629,16 +642,17 @@ function breakdown(row: Row) {
   }
   if (b) {
     const gross = b.gross ?? (b.kind === "direct" ? row.clientGross : null);
-    lines.push(["Total HTVA", money(b.net), true]);
+    lines.push([BILLED, money(b.net), true]);
     if (gross !== null) {
       lines.push(["TVA", money(b.tax ?? gross - b.net)]);
-      lines.push(["Total TVAC", money(gross)]);
+      lines.push(["À facturer TVAC", money(gross)]);
     }
+    if (b.kind !== "direct") lines.push([PUBLIC, money(row.clientNet)]);
   } else {
-    // Même base que l'en-tête du tiroir : HTVA d'abord, TVAC ensuite (défaut 16).
-    lines.push(["Total HTVA", money(row.clientNet), true]);
+    // Pas encore contresigné : seul le prix public existe, nommé comme tel.
+    lines.push([PUBLIC, money(row.clientNet), true]);
     lines.push(["TVA", money(row.clientGross - row.clientNet)]);
-    lines.push(["Total TVAC", money(row.clientGross)]);
+    lines.push(["Prix public TVAC", money(row.clientGross)]);
   }
   const x = row.balance;
   if (x && (x.creditNotes || x.referral)) {
@@ -720,7 +734,7 @@ function MainAction({ r, open, odoo, size = "sm" }: { r: Row; open: (o: Open) =>
   if (r.status === "invoiced" && !r.paidAt && !odoo)
     return (
       <Button type="button" variant="outline" size={size} onClick={() => open({ kind: "paid", row: r })}>
-        Noter payé
+        Marquer payé
       </Button>
     );
   if (canRemind(r)) return <RemindButton r={r} />;
@@ -830,12 +844,14 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
             <SheetHeader className="gap-1 border-b pr-12">
               <SheetTitle className="whitespace-nowrap">{r.number}</SheetTitle>
               <SheetDescription>{r.project}</SheetDescription>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <p className="text-2xl font-semibold whitespace-nowrap tabular-nums">
-                  {money(amountOf(r))} <span className="text-sm font-normal text-muted-foreground">HTVA</span>
-                </p>
+              {/* Badge sous le titre, sur le bord gauche (relecture 3, défaut 27). */}
+              <div className="mt-1">
                 <Status r={r} today={today} />
               </div>
+              <p className="mt-3 grid gap-0.5">
+                <span className="text-sm text-muted-foreground">{r.billing ? BILLED : PUBLIC}</span>
+                <span className="text-2xl font-semibold whitespace-nowrap tabular-nums">{money(amountOf(r))}</span>
+              </p>
             </SheetHeader>
             <div className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain p-4">
               <section aria-labelledby="detail-etapes" className="grid gap-3">
@@ -878,7 +894,7 @@ function MainActionDefault({ r, open, odoo }: { r: Row; open: (o: Open) => void;
   if (r.status === "signed")
     return <Button type="button" onClick={() => open({ kind: odoo ? "odoo" : "invoice", row: r })}>{odoo ? "Créer dans Odoo" : "Facturer"}</Button>;
   if (r.status === "invoiced" && !r.paidAt && !odoo)
-    return <Button type="button" onClick={() => open({ kind: "paid", row: r })}>Noter payé</Button>;
+    return <Button type="button" onClick={() => open({ kind: "paid", row: r })}>Marquer payé</Button>;
   if (canRemind(r)) return <RemindButton r={r} primary />;
   return null;
 }
@@ -893,6 +909,7 @@ function GroupRows({
   today,
   selected,
   toggle,
+  active,
 }: {
   g: Group;
   sort: Sort;
@@ -901,8 +918,10 @@ function GroupRows({
   today: string;
   selected: Set<number>;
   toggle: (ids: number[], on: boolean) => void;
+  /** Ligne ouverte dans le tiroir : surlignée derrière lui (relecture 3, défaut 27). */
+  active: number | null;
 }) {
-  const sorted = sortRows(g.rows, sort, (r, key) => (key === "montant" ? amountOf(r) : new Date(dateOf(r)).getTime()));
+  const sorted = sortRows(g.rows, sort, (r, key) => (key === "montant" ? billedOf(r) : new Date(dateOf(r)).getTime()));
   const selectable = g.key === "signed";
   const all = selectable && sorted.length > 0 && sorted.every((r) => selected.has(r.id));
   const some = selectable && sorted.some((r) => selected.has(r.id));
@@ -943,23 +962,25 @@ function GroupRows({
           key={r.id}
           id={`decision-${r.id}`}
           data-state={checked ? "selected" : undefined}
+          data-active={active === r.id ? "" : undefined}
+          aria-current={active === r.id ? "true" : undefined}
           className={cn(
-            "data-[state=selected]:bg-accent/50 max-sm:relative max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3",
+            "data-[active]:bg-muted data-[state=selected]:bg-accent/50 max-sm:relative max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3",
             r.late && "shadow-[inset_3px_0_0_var(--warn)] max-sm:pl-3",
           )}
         >
-          {/* Gouttière des cases seulement dans le groupe sélectionnable (défaut 13). */}
-          {selectable && (
-            <TableCell className="w-8 align-top max-sm:hidden">
+          {/* Colonne des cases dans tous les groupes, vide hors « À facturer » :
+              Projet commence au même x partout (relecture 3, défaut 6). */}
+          <TableCell className="w-8 pr-0 align-top max-sm:hidden">
+            {selectable && (
               <Checkbox
                 checked={checked}
                 onCheckedChange={(v) => toggle([r.id], v === true)}
                 aria-label={`Sélectionner ${r.number}`}
               />
-            </TableCell>
-          )}
+            )}
+          </TableCell>
           <TableCell
-            colSpan={selectable ? undefined : 2}
             className="max-w-0 align-top whitespace-normal max-sm:col-span-2 max-sm:row-start-1 max-sm:max-w-none max-sm:p-0"
           >
             {/* Titre sur deux lignes au plus (M8) ; sur mobile, toute la carte ouvre le détail. */}
@@ -980,13 +1001,24 @@ function GroupRows({
             </span>
           </TableCell>
           <TableCell className="align-top text-muted-foreground tabular-nums max-sm:hidden">{shortDay(dateOf(r))}</TableCell>
-          <TableCell className="w-32 align-top text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:w-auto max-sm:self-center max-sm:p-0">
-            <span className="block font-medium tabular-nums">{money(amountOf(r))}</span>
-            {b?.kind === "architect" && b.discount ? (
-              <span className="block text-xs text-muted-foreground tabular-nums max-sm:hidden">
-                remise {b.className ? `${b.className} ` : ""}−{b.discount} %
+          <TableCell className="w-36 align-top text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:w-auto max-sm:self-center max-sm:p-0">
+            {/* Une seule base dans la colonne : le montant à facturer ; le prix
+                public en sous-ligne grise nommée (relecture 3, défaut 1). */}
+            {b ? (
+              <span className="block font-medium tabular-nums">{money(b.net)}</span>
+            ) : (
+              <span className="block text-muted-foreground max-sm:hidden" title="Connu à la contresignature">—</span>
+            )}
+            {b?.kind === "direct" ? (
+              <span className="block text-xs text-muted-foreground max-sm:hidden">au client, prix public</span>
+            ) : (
+              <span
+                className="block text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                title={b?.kind === "architect" && b.discount ? `Remise ${b.className ? `${b.className} ` : ""}−${b.discount} %` : undefined}
+              >
+                public {money(r.clientNet)}
               </span>
-            ) : null}
+            )}
           </TableCell>
           <TableCell className="w-44 align-top whitespace-normal max-sm:col-start-1 max-sm:row-start-2 max-sm:w-auto max-sm:self-center max-sm:p-0 max-sm:[&_small]:hidden">
             <Status r={r} today={today} />
@@ -995,10 +1027,14 @@ function GroupRows({
               <InvoiceCell r={r} today={today} />
             </span>
           </TableCell>
-          <TableCell className="align-top max-xl:hidden">
-            <InvoiceCell r={r} today={today} />
+          {/* Sous 1280 px la colonne Facture se replie à 0 mais garde sa cellule :
+              les actions restent dans leur colonne. */}
+          <TableCell className="align-top max-xl:p-0 max-sm:hidden">
+            <span className="max-xl:hidden">
+              <InvoiceCell r={r} today={today} />
+            </span>
           </TableCell>
-          <TableCell className="align-top max-sm:relative max-sm:z-[1] max-sm:col-span-2 max-sm:row-start-3 max-sm:w-auto max-sm:p-0 max-sm:pt-1">
+          <TableCell className="pr-0 align-top max-sm:relative max-sm:z-[1] max-sm:col-span-2 max-sm:row-start-3 max-sm:w-auto max-sm:p-0 max-sm:pt-1">
             {/* Actions alignées sur la première ligne du titre (défaut 13). */}
             <div className="-my-1.5 flex items-center justify-end gap-1 max-sm:my-0 max-sm:justify-start">
               {selectable && (
@@ -1131,12 +1167,18 @@ export default function ToInvoice() {
               current={on}
               alert={late > 0}
               foot={
-                late > 0
-                  ? f.key === "accepted"
-                    ? `${late} en retard de contresignature`
-                    : `${late} échéance${late > 1 ? "s" : ""} dépassée${late > 1 ? "s" : ""}`
-                  : "HTVA"
+                <>
+                  {/* La base du montant, toujours nommée (relecture 3, défaut 1). */}
+                  <span className="block font-normal text-muted-foreground">
+                    {f.key === "accepted" ? PUBLIC : f.key === "invoiced" ? "Facturé HTVA" : BILLED}
+                  </span>
+                  {late > 0 &&
+                    (f.key === "accepted"
+                      ? `${late} en retard de contresignature`
+                      : `${late} échéance${late > 1 ? "s" : ""} dépassée${late > 1 ? "s" : ""}`)}
+                </>
               }
+              title={f.key === "accepted" ? "Prix public : le montant à facturer se fixe à la contresignature" : undefined}
             />
           );
         })}
@@ -1174,14 +1216,15 @@ export default function ToInvoice() {
               <SortHeader column="date" sort={sort} className="w-24">
                 Date
               </SortHeader>
-              <SortHeader column="montant" sort={sort} className="lt-num w-32">
-                Montant HTVA
+              <SortHeader column="montant" sort={sort} className="lt-num w-36">
+                {BILLED}
               </SortHeader>
               <TableHead className="w-44 text-muted-foreground">Statut</TableHead>
               <TableHead className="w-64 text-muted-foreground max-xl:w-0 max-xl:px-0">
                 <span className="max-xl:hidden">Facture</span>
               </TableHead>
-              <TableHead className={odooAvailable ? "w-44" : "w-36"}>
+              {/* Largeur fixe : « Marquer payé » et « … » au même x dans tous les groupes (défaut 6). */}
+              <TableHead className="w-48 pr-0">
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
@@ -1195,10 +1238,11 @@ export default function ToInvoice() {
               today={today}
               selected={selected}
               toggle={toggle}
+              active={detail?.id ?? null}
             />
           )}
           {shown.map((g) => (
-            <GroupRows key={g.key} g={g} sort={sort} open={open} odoo={odooAvailable} today={today} selected={selected} toggle={toggle} />
+            <GroupRows key={g.key} g={g} sort={sort} open={open} odoo={odooAvailable} today={today} selected={selected} toggle={toggle} active={detail?.id ?? null} />
           ))}
         </table>
       </Collapsible>
@@ -1211,7 +1255,7 @@ export default function ToInvoice() {
         >
           <span className="text-sm tabular-nums">
             {picked.length} sélectionnée{picked.length > 1 ? "s" : ""} ·{" "}
-            {money(picked.reduce((n, r) => n + amountOf(r), 0))} HTVA
+            {money(picked.reduce((n, r) => n + amountOf(r), 0))} à facturer HTVA
           </span>
           <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
             Désélectionner

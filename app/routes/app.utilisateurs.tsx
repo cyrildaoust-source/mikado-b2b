@@ -22,7 +22,10 @@ import { ClassesDialog, ClassesTable, type Klass } from "../components/account/C
 import { useSettled } from "../components/ui/undo";
 import type { UndoAction } from "../lib/undo";
 import { toast } from "sonner";
-import { CopyIcon, MoreHorizontalIcon, SendIcon } from "lucide-react";
+import { CopyIcon, MailIcon, MoreHorizontalIcon, PlusIcon, SendIcon } from "lucide-react";
+import { Textarea } from "~/components/ui/textarea";
+import { FormField } from "~/components/ui/form-field";
+import { cn } from "~/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "~/components/ui/sheet";
 import {
   DropdownMenu,
@@ -38,6 +41,7 @@ import { z } from "zod";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
 import {
+  INVITE_DAYS,
   createInvite,
   normalizeEmail,
   refusedAdmin,
@@ -145,6 +149,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
     classes,
     me: c.user?.id ?? null,
+    inviteDays: INVITE_DAYS,
   };
 }
 
@@ -155,6 +160,30 @@ const newUser = z.object({
   // facturés au client) ou équipe (tableau de bord, règle l'outil).
   kind: z.enum(["architect", "house"]).default("architect"),
 });
+
+/** Personnes invitées d'un coup, au plus (relecture 3, « atteindre 9 » C, W5). */
+const INVITE_MAX = 10;
+
+/**
+ * E-mail d'invitation, le même pour une création et pour « Renvoyer
+ * l'invitation ». Le mot de Mikado Deco, facultatif, passe après le bonjour.
+ */
+function inviteMail(name: string, link: string, mode: "activation" | "recovery", message = "") {
+  return [
+    `Bonjour ${firstName(name) || name},`,
+    "",
+    ...(message ? [message, ""] : []),
+    mode === "activation"
+      ? `Votre accès à ${APP_NAME} est prêt.`
+      : `Voici un lien pour choisir un nouveau mot de passe ${APP_NAME}.`,
+    `Choisissez votre mot de passe avec ce lien, valable ${INVITE_DAYS} jours :`,
+    link,
+    "",
+    "Une question ? Répondez à cet e-mail.",
+    "",
+    APP_NAME,
+  ].join("\n");
+}
 
 // L'adresse de la page ouverte : un lien créé sur une Preview mène à cette Preview.
 function inviteUrl(request: Request, token: string) {
@@ -268,27 +297,63 @@ export async function action({ request }: ActionFunctionArgs) {
       ? { ok: "Palier enregistré." }
       : { error: "Accès introuvable." };
   }
+  // Invitation (relecture 3, « atteindre 9 » C, W5 Render) : une ou plusieurs
+  // personnes d'un coup, chacune reçoit son e-mail avec son lien ; le lien
+  // d'un e-mail qui ne part pas reste à copier.
   if (intent === "create") {
-    const parsed = newUser.safeParse(withFullName(Object.fromEntries(form)));
-    if (!parsed.success) return { error: "Vérifiez le prénom, le nom et l'e-mail." };
-    const email = normalizeEmail(parsed.data.email);
-    if (await db.user.findUnique({ where: { email } }))
-      return { error: "Cet e-mail a déjà un accès." };
-    const user = await db.user.create({
-      data: {
-        name: parsed.data.name,
-        email,
-        // Jamais de second administrateur depuis cet écran.
-        role: "architect",
-        house: parsed.data.kind === "house",
-        // Créé par Mikado Deco : rattachement vérifié (constat 61).
-        identityVerifiedAt: new Date(),
-      },
-    });
-    await audit({ kind: "account.create", actor: c.actor, ref: user.id, detail: { house: user.house } });
+    const kind = form.get("kind");
+    const message = String(form.get("message") ?? "").trim().slice(0, 1000);
+    const people = Array.from({ length: INVITE_MAX }, (_, i) => ({
+      firstName: String(form.get(`firstName-${i}`) ?? ""),
+      lastName: String(form.get(`lastName-${i}`) ?? ""),
+      email: String(form.get(`email-${i}`) ?? ""),
+    })).filter((p) => (p.firstName + p.lastName + p.email).trim());
+    if (!people.length) return { error: "Indiquez au moins une personne." };
+    const parsed = people.map((p) => newUser.safeParse(withFullName({ ...p, kind })));
+    if (parsed.some((p) => !p.success))
+      return { error: "Vérifiez le prénom, le nom et l'e-mail de chaque personne." };
+    const rows = parsed.map((p) => ({ ...p.data!, email: normalizeEmail(p.data!.email) }));
+    if (new Set(rows.map((r) => r.email)).size !== rows.length)
+      return { error: "Une même adresse figure deux fois." };
+    const taken = await db.user.findMany({ where: { email: { in: rows.map((r) => r.email) } }, select: { email: true } });
+    if (taken.length)
+      return {
+        error: taken.length > 1
+          ? `Ces adresses ont déjà un accès : ${taken.map((t) => t.email).join(", ")}.`
+          : `${taken[0].email} a déjà un accès.`,
+      };
+    const unsent: { name: string; link: string }[] = [];
+    for (const r of rows) {
+      const user = await db.user.create({
+        data: {
+          name: r.name,
+          email: r.email,
+          // Jamais de second administrateur depuis cet écran.
+          role: "architect",
+          house: r.kind === "house",
+          // Créé par Mikado Deco : rattachement vérifié (constat 61).
+          identityVerifiedAt: new Date(),
+        },
+      });
+      await audit({ kind: "account.create", actor: c.actor, ref: user.id, detail: { house: user.house } });
+      const link = inviteUrl(request, await createInvite(user.id));
+      const sent = await sendMail({
+        to: [user.email],
+        subject: `Votre accès à ${APP_NAME}`,
+        text: inviteMail(user.name, link, "activation", message),
+        replyTo: mikadoAlertEmail(),
+      });
+      await audit({ kind: "account.invite-mail", actor: c.actor, ref: user.id, detail: { mode: "activation", sent: sent.sent } });
+      if (!sent.sent) unsent.push({ name: user.name, link });
+    }
+    const n = rows.length;
+    const who = n > 1 ? `${n} personnes` : rows[0].name;
+    if (!unsent.length) return { ok: `Invitation envoyée à ${who}.` };
+    if (n === 1)
+      return { ok: `Accès créé pour ${who}. L'e-mail n'est pas parti : copiez le lien.`, link: unsent[0].link };
     return {
-      ok: `Accès créé pour ${user.name}.`,
-      link: inviteUrl(request, await createInvite(user.id)),
+      ok: `${n} accès créés. ${unsent.length} e-mail${unsent.length > 1 ? "s ne sont" : " n'est"} pas parti${unsent.length > 1 ? "s" : ""} : copiez les liens.`,
+      links: unsent,
     };
   }
   const id = Number(form.get("id"));
@@ -307,19 +372,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const sent = await sendMail({
       to: [user.email],
       subject: `Votre accès à ${APP_NAME}`,
-      text: [
-        `Bonjour ${firstName(user.name) || user.name},`,
-        "",
-        mode === "activation"
-          ? `Votre accès à ${APP_NAME} est prêt.`
-          : `Voici un lien pour choisir un nouveau mot de passe ${APP_NAME}.`,
-        "Choisissez votre mot de passe avec ce lien, valable 7 jours :",
-        link,
-        "",
-        "Une question ? Répondez à cet e-mail.",
-        "",
-        APP_NAME,
-      ].join("\n"),
+      text: inviteMail(user.name, link, mode),
       replyTo: mikadoAlertEmail(),
     });
     await audit({ kind: "account.invite-mail", actor: c.actor, ref: user.id, detail: { mode, sent: sent.sent } });
@@ -407,7 +460,7 @@ export async function action({ request }: ActionFunctionArgs) {
 type Person = ReturnType<typeof useLoaderData<typeof loader>>["users"][number];
 
 export default function Users() {
-  const { users, me, classes } = useLoaderData<typeof loader>();
+  const { users, me, classes, inviteDays } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const navigation = useNavigation();
   const [params] = useSearchParams();
@@ -447,6 +500,7 @@ export default function Users() {
   }, [result]);
   const busy = navigation.state !== "idle";
   const link = result && "link" in result ? result.link : undefined;
+  const links = result && "links" in result ? result.links : undefined;
   // Colonne Type seulement s'il y a plus d'un type (constat 66).
   const kinds = new Set(users.map(kindLabel));
   const architects = users.filter((u) => u.role !== "admin" && !u.house && u.active);
@@ -468,12 +522,25 @@ export default function Users() {
         )}
         {link && !person && (
           <div role="status" className="success">
-            <p>Lien à envoyer vous-même, valable 7 jours, une seule fois :</p>
+            <p>Lien à envoyer vous-même, valable {inviteDays} jours, une seule fois :</p>
             <LinkBox link={link} />
           </div>
         )}
+        {links && !person && (
+          <div role="status" className="success grid gap-3">
+            <p>Liens à envoyer vous-même, valables {inviteDays} jours, une seule fois chacun :</p>
+            {links.map((l) => (
+              <div key={l.link} className="grid gap-1">
+                <span className="text-sm font-medium [overflow-wrap:anywhere]">{l.name}</span>
+                <LinkBox link={l.link} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-      <div className="list-card">
+      {/* Même tableau à plat que les paliers et que Devis, texte 14 px
+          (relecture 3, défaut 25). */}
+      <div className="mb-8">
         {users.length > 0 ? (
           <Table className="table-fixed">
             {/* Téléphone : des cartes, pas d'en-tête seul au-dessus (défaut 35). */}
@@ -509,16 +576,18 @@ export default function Users() {
                     }}
                   >
                     <TableCell className="min-w-0 whitespace-normal">
-                      <button
+                      {/* Bouton shadcn : 14 px comme les lignes de Devis (relecture 3, défaut 25). */}
+                      <Button
                         type="button"
-                        className="block w-full min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-medium text-foreground shadow-none hover:underline"
+                        variant="link"
+                        className="block h-auto w-full min-w-0 truncate p-0 text-left font-medium text-foreground"
                         title={u.name}
                         aria-haspopup="dialog"
                         onClick={() => setOpenId(u.id)}
                       >
                         {u.name}
                         {u.id === me && <span className="font-normal text-muted-foreground"> · vous</span>}
-                      </button>
+                      </Button>
                       <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{u.email}</span>
                       {/* Écran étroit : palier, chiffre et état sous le nom. */}
                       <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:hidden">
@@ -596,6 +665,7 @@ export default function Users() {
         <InviteDialog
           error={result && "error" in result ? result.error : undefined}
           busy={busy}
+          days={inviteDays}
           onClose={() => setInviting(false)}
         />
       )}
@@ -615,6 +685,9 @@ export default function Users() {
 const kindLabel = (u: { role: string; house: boolean }) =>
   u.role === "admin" ? "Administrateur" : u.house ? "Mikado Studio" : "Architecte";
 
+/** Lignes de la fenêtre d'invitation, au plus (même borne que le serveur). */
+const INVITE_LIMIT = 10;
+
 /** Types d'accès et leur rôle, à choisir à l'invitation (constat 51). */
 const KINDS = [
   {
@@ -629,37 +702,74 @@ const KINDS = [
   },
 ] as const;
 
-/** Inviter une personne (constats 17 et 51) : prénom, nom, e-mail et type. */
-function InviteDialog({ error, busy, onClose }: { error?: string; busy: boolean; onClose: () => void }) {
+/**
+ * Inviter (constats 17 et 51 ; relecture 3, défaut 25 et « atteindre 9 » C,
+ * W5 Render) : une ou plusieurs personnes, le type d'accès, un mot facultatif.
+ * La fenêtre dit ce qui part (un e-mail par personne) et combien de temps le
+ * lien vaut (INVITE_DAYS, lu par le loader).
+ */
+function InviteDialog({ error, busy, days, onClose }: { error?: string; busy: boolean; days: number; onClose: () => void }) {
   const invite = useVerification();
+  // Clés stables des lignes : retirer une personne ne mélange pas les saisies.
+  const [rows, setRows] = useState([0]);
+  const next = useRef(1);
+  const add = () => setRows((r) => (r.length < INVITE_LIMIT ? [...r, next.current++] : r));
+  const many = rows.length > 1;
   return (
-    <Modal title="Inviter" onClose={onClose}>
+    <Modal title={many ? `Inviter ${rows.length} personnes` : "Inviter"} onClose={onClose}>
       <Form method="post" className="lt-form grid gap-4" {...invite.props}>
-        <div className="name-pair">
-          <Champ label="Prénom" erreur={invite.erreurs.firstName}>
-            <Input name="firstName" required maxLength={70} autoComplete="off" data-requis="Indiquez le prénom." />
-          </Champ>
-          <Champ label="Nom" erreur={invite.erreurs.lastName}>
-            <Input name="lastName" required maxLength={70} autoComplete="off" data-requis="Indiquez le nom." />
-          </Champ>
+        <div className="grid gap-3">
+          {rows.map((key, i) => (
+            <fieldset key={key} className={cn("m-0 grid min-w-0 gap-3 border-0 p-0", i > 0 && "border-t border-border pt-3")}>
+              <legend className={many ? "mb-2 flex w-full items-center justify-between p-0 text-sm font-medium" : "sr-only"}>
+                Personne {i + 1}
+                {many && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-muted-foreground"
+                    onClick={() => setRows((r) => r.filter((k) => k !== key))}
+                    aria-label={`Retirer la personne ${i + 1}`}
+                  >
+                    Retirer
+                  </Button>
+                )}
+              </legend>
+              <div className="name-pair">
+                <Champ label="Prénom" erreur={invite.erreurs[`firstName-${i}`]}>
+                  <Input name={`firstName-${i}`} required maxLength={70} autoComplete="off" data-requis="Indiquez le prénom." />
+                </Champ>
+                <Champ label="Nom" erreur={invite.erreurs[`lastName-${i}`]}>
+                  <Input name={`lastName-${i}`} required maxLength={70} autoComplete="off" data-requis="Indiquez le nom." />
+                </Champ>
+              </div>
+              <Champ label="E-mail pro" erreur={invite.erreurs[`email-${i}`]}>
+                <Input
+                  name={`email-${i}`}
+                  type="email"
+                  inputMode="email"
+                  required
+                  maxLength={250}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="nom@cabinet.be"
+                  title="Le lien d'invitation est lié à cette adresse. Pas celle du compte admin."
+                  pattern={EMAIL_PATTERN}
+                  data-requis="Indiquez l'adresse e-mail, comme nom@cabinet.be."
+                  data-format={EMAIL_MESSAGE}
+                />
+              </Champ>
+            </fieldset>
+          ))}
+          {rows.length < INVITE_LIMIT && (
+            <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={add}>
+              <PlusIcon aria-hidden="true" />
+              Ajouter une personne
+            </Button>
+          )}
         </div>
-        <Champ label="E-mail pro" erreur={invite.erreurs.email}>
-          <Input
-            name="email"
-            type="email"
-            inputMode="email"
-            required
-            maxLength={250}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="nom@cabinet.be"
-            title="Le lien d'invitation est lié à cette adresse. Pas celle du compte admin."
-            pattern={EMAIL_PATTERN}
-            data-requis="Indiquez l'adresse e-mail, comme nom@cabinet.be."
-            data-format={EMAIL_MESSAGE}
-          />
-        </Champ>
         <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-sm font-medium">Type d'accès</legend>
           <RadioGroup name="kind" defaultValue="architect" className="gap-2">
@@ -678,6 +788,16 @@ function InviteDialog({ error, busy, onClose }: { error?: string; busy: boolean;
             ))}
           </RadioGroup>
         </fieldset>
+        <FormField label="Message" hint="facultatif, en tête de l'e-mail">
+          <Textarea name="message" rows={3} maxLength={1000} />
+        </FormField>
+        <p className="m-0 flex items-start gap-2 text-sm text-muted-foreground">
+          <MailIcon aria-hidden="true" className="mt-0.5 size-4 flex-none" />
+          <span>
+            {many ? "Chaque personne reçoit un e-mail" : "Un e-mail part"} avec un lien pour choisir son mot de
+            passe, valable {days} jours et utilisable une fois
+          </span>
+        </p>
         {error && (
           <p role="alert" className="error">
             {error}
@@ -688,7 +808,7 @@ function InviteDialog({ error, busy, onClose }: { error?: string; busy: boolean;
             Annuler
           </Button>
           <Button name="intent" value="create" disabled={busy}>
-            Créer l'accès
+            {many ? `Envoyer ${rows.length} invitations` : "Envoyer l'invitation"}
           </Button>
         </div>
       </Form>

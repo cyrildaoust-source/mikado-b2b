@@ -3176,10 +3176,10 @@ export const en: Record<string, string> = {
     "mikadodeco.be",
   "Déconnecter tous les appareils":
     "Sign out all devices",
-  "{toPrepare} demandes à préparer.":
-    "{toPrepare} requests to prepare.",
-  "{toPrepare} demande à préparer.":
-    "{toPrepare} request to prepare.",
+  "{toPrepare} demandes à préparer":
+    "{toPrepare} requests to prepare",
+  "{toPrepare} demande à préparer":
+    "{toPrepare} request to prepare",
   "Aucune demande à préparer.":
     "No requests to prepare.",
   "Vos demandes d’échantillons.":
@@ -4427,4 +4427,16 @@ export const en: Record<string, string> = {
     "Each architect refers from their Referral page",
   "Pour un bureau arrivé sans passer par le lien de son parrain. Les {REFERRAL_MONTHS} mois partent de l'ouverture du compte":
     "For a firm that arrived without its referrer's link. The {REFERRAL_MONTHS} months run from the account opening",
+  "Contresignature attendue depuis le {v1}":
+    "Countersignature due since {v1}",
+  "{v1} : premières étapes d'abord":
+    "{v1}: earliest stages first",
+  "{v1} : dernières étapes d'abord":
+    "{v1}: latest stages first",
+  "Aucune commission acquise à relever":
+    "No earned commission to include",
+  "Aucune demande à préparer":
+    "No requests to prepare",
+  "En retard":
+    "Late",
 };

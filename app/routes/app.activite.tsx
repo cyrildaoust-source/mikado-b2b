@@ -1,4 +1,11 @@
-import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { useEffect, useState } from "react";
+import {
+  Link,
+  useLoaderData,
+  useSearchParams,
+  type LoaderFunctionArgs,
+  type ShouldRevalidateFunctionArgs,
+} from "react-router";
 import { TableHead } from "~/components/ui/table";
 import { context, requireAdmin } from "../services/context.server";
 import { activityOverview } from "../services/activity.server";
@@ -6,7 +13,8 @@ import { KEY_STEPS, WINDOW_DAYS, duration } from "../domain/activity";
 import { Steps, StepHalt, SignalBadges, seen } from "../components/activity/Activity";
 import { pageTitle } from "../domain/brand";
 import { adminJournal } from "../services/journal.server";
-import { JOURNAL_DAYS } from "../domain/journal";
+import { JOURNAL_DAYS, type JournalKind } from "../domain/journal";
+import { FilterChips, type Chip } from "../components/lists/Filters";
 import { Journal } from "../components/activity/Journal";
 import { models3dUsage } from "../services/models3d-usage.server";
 import { activityTrends } from "../services/admin-home.server";
@@ -27,11 +35,73 @@ export async function loader({ request }: LoaderFunctionArgs) {
     models3dUsage(c.shop, WINDOW_DAYS),
     activityTrends(c.shop),
   ]);
-  return { ...overview, journal: journal.entries, models3d, trends };
+  return { ...overview, journal: journal.entries, models3d, trends, now: new Date().toISOString() };
 }
 
+/** Filtrer le fil se fait à l'écran : ?qui et ?type ne relisent rien. */
+export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
+  const { currentUrl, nextUrl, formMethod } = args;
+  if (!formMethod && currentUrl.pathname === nextUrl.pathname) {
+    const strip = (u: URL) => {
+      const p = new URLSearchParams(u.search);
+      p.delete("qui");
+      p.delete("type");
+      p.sort();
+      return p.toString();
+    };
+    if (strip(currentUrl) === strip(nextUrl)) return false;
+  }
+  return args.defaultShouldRevalidate;
+}
+
+/**
+ * Types du fil (relecture 3, défaut 22 ; W6 Vercel, Basecamp) : quatre
+ * familles, une couleur de point chacune pour les deux qui comptent.
+ */
+const TYPES: { key: string; label: string; kinds: JournalKind[] }[] = [
+  { key: "ventes", label: "Ventes", kinds: ["accepted", "direct", "signed", "invoiced", "paid", "order"] },
+  { key: "client", label: "Réactions du client", kinds: ["viewed", "reviewed", "feedback"] },
+  { key: "devis", label: "Devis et liens", kinds: ["quote", "link", "sent"] },
+  { key: "acces", label: "Accès", kinds: ["account"] },
+];
+/** Le fil s'ouvre sur 10 événements, puis 10 de plus à chaque « Voir plus ». */
+const PAGE = 10;
+
 export default function Activity() {
-  const { rows, funnel: steps, totals, journal, losses, models3d, trends } = useLoaderData<typeof loader>();
+  const { rows, funnel: steps, totals, journal, losses, models3d, trends, now } = useLoaderData<typeof loader>();
+  const [params] = useSearchParams();
+  const who = Number(params.get("qui")) || null;
+  const type = TYPES.find((x) => x.key === params.get("type")) ?? null;
+  const feed = journal.filter((e) => (!who || e.userId === who) && (!type || type.kinds.includes(e.kind)));
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [who, type?.key]);
+  // « Par qui » : les architectes qui ont au moins un événement dans le fil.
+  const inFeed = new Set(journal.map((e) => e.userId));
+  const people = rows.filter((r) => inFeed.has(r.id));
+  const chips: Chip[] = [
+    {
+      label: "Par qui",
+      value: who ? (rows.find((r) => r.id === who)?.name ?? null) : null,
+      params: ["qui"],
+      searchLabel: "Rechercher un architecte",
+      options: people.map((r) => ({
+        value: String(r.id),
+        label: r.name,
+        hint: journal.filter((e) => e.userId === r.id).length,
+      })),
+    },
+    {
+      label: "Type",
+      value: type?.label ?? null,
+      params: ["type"],
+      searchLabel: "Rechercher un type",
+      options: TYPES.map((x) => ({
+        value: x.key,
+        label: x.label,
+        hint: journal.filter((e) => x.kinds.includes(e.kind)).length,
+      })),
+    },
+  ];
   const active = rows.filter((r) => r.active);
   const retired = rows.filter((r) => !r.active);
   const pcon = models3d.pconOpens > 0 || models3d.requests > 0;
@@ -80,8 +150,36 @@ export default function Activity() {
         </TabsList>
 
         <TabsContent value="fil">
-          <section className="list-card dash-section" aria-label="Fil d'activité">
-            <Journal entries={journal} empty={`Rien ces ${JOURNAL_DAYS} derniers jours.`} />
+          <section className="list-card dash-section grid gap-4" aria-label="Fil d'activité">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <FilterChips chips={chips} />
+              {/* Ce que dit la couleur du point. */}
+              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-muted-foreground" aria-label="Légende des points">
+                <li className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-(--ok)" aria-hidden="true" />
+                  Vente
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-(--warn)" aria-hidden="true" />
+                  Réaction du client
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-(--line-strong)" aria-hidden="true" />
+                  Devis, lien, accès
+                </li>
+              </ul>
+            </div>
+            <Journal
+              entries={feed.slice(0, limit)}
+              now={now}
+              empty={who || type ? "Rien pour ce filtre." : `Rien ces ${JOURNAL_DAYS} derniers jours.`}
+            />
+            {feed.length > limit && (
+              <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setLimit((n) => n + PAGE)}>
+                Voir plus
+                <span className="text-muted-foreground tabular-nums">{feed.length - limit}</span>
+              </Button>
+            )}
           </section>
         </TabsContent>
 
@@ -92,6 +190,10 @@ export default function Activity() {
               <p className="muted">Sur {totals.accounts} architectes</p>
             </div>
             <Funnel steps={steps.filter((s) => KEY_STEPS.includes(s.key))} total={totals.accounts} />
+            <p className="mt-1 flex items-center gap-2 px-(--control-pad) text-xs text-muted-foreground">
+              <span className="admin-funnel-lost inline-block h-2.5 w-6 rounded-full" aria-hidden="true" />
+              Perdus en route
+            </p>
             <Collapsible>
               <CollapsibleTrigger asChild>
                 <Button variant="ghost" size="sm" className="group mt-2 -ml-2">
@@ -139,7 +241,9 @@ function Funnel({ steps, total }: { steps: LoaderData["funnel"]; total: number }
   return (
     <ol className="admin-funnel">
       {steps.map((s, i) => {
-        const drop = i > 0 ? Math.max(0, steps[i - 1].count - s.count) : 0;
+        // Part perdue (Amplitude) : depuis l'étape précédente, ou, pour la
+        // première, les comptes invités qui ne l'ont pas franchie.
+        const drop = Math.max(0, (i > 0 ? steps[i - 1].count : total) - s.count);
         return (
           <li key={s.key}>
             <span className="admin-funnel-label">{s.label}</span>
@@ -150,7 +254,8 @@ function Funnel({ steps, total }: { steps: LoaderData["funnel"]; total: number }
             <span className="admin-funnel-count">
               {s.count}
               <span className="muted"> / {total}</span>
-              {drop > 0 && <span className="admin-funnel-drop"> −{drop}</span>}
+              {/* Place réservée : « 1 / 5 » au même x, avec ou sans perte. */}
+              <span className="admin-funnel-drop inline-block w-7 text-right">{drop > 0 ? `−${drop}` : ""}</span>
             </span>
           </li>
         );

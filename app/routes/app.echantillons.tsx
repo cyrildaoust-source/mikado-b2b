@@ -56,8 +56,9 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
   { title: pageTitle(translate(langOfMatches(matches), "Échantillons")) },
 ];
 
-const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
-  c.user?.role === "admin" && !canCreateQuotes(c);
+// Le compte Mikado Deco voit toujours la file des demandes reçues, démo
+// comprise : il ne demande pas d'échantillons (relecture 3, défaut 17).
+const isAdmin = (c: Awaited<ReturnType<typeof context>>) => c.user?.role === "admin";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -162,7 +163,7 @@ export default function Echantillons() {
           <h1>{t("Échantillons")}</h1>
           {admin && toPrepare > 0 && (
             <p className="muted">
-              {toPrepare > 1 ? t("{toPrepare} demandes à préparer.", { toPrepare }) : t("{toPrepare} demande à préparer.", { toPrepare })}
+              {toPrepare > 1 ? t("{toPrepare} demandes à préparer", { toPrepare }) : t("{toPrepare} demande à préparer", { toPrepare })}
             </p>
           )}
         </div>
@@ -221,7 +222,7 @@ export default function Echantillons() {
               <EmptyMedia variant="icon">
                 <PackageIcon />
               </EmptyMedia>
-              <EmptyTitle>{t("Aucune demande")}</EmptyTitle>
+              <EmptyTitle>{admin ? t("Aucune demande à préparer") : t("Aucune demande")}</EmptyTitle>
               <EmptyDescription>
                 {admin
                   ? t("Les demandes des architectes arrivent ici")
@@ -235,7 +236,7 @@ export default function Echantillons() {
           {open.length > 0 && (
             <section aria-labelledby="samples-open">
               <h2 id="samples-open" className="samples-section">
-                {t("En cours")}
+                {admin ? t("À traiter") : t("En cours")}
               </h2>
               <div className="samples-list">
                 {open.map((r) => (

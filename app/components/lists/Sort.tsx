@@ -23,8 +23,10 @@ export { HEAD_CELL };
 export type SortKey = string;
 export type SortDir = "asc" | "desc";
 export type Sort = { key: SortKey; dir: SortDir };
-/** Nature d'une colonne : fixe le premier sens et les libellés du tri. */
-export type SortKind = "amount" | "date" | "text";
+/** Nature d'une colonne : fixe le premier sens et les libellés du tri.
+ * `step` : un statut, rangé dans l'ordre des étapes (Brouillon → Payé), pas
+ * dans l'ordre alphabétique (relecture 3, défaut 30). */
+export type SortKind = "amount" | "date" | "text" | "step";
 export type SortColumn = { key: SortKey; label: string; kind: SortKind };
 
 export const SORT_PARAM = "tri";
@@ -81,7 +83,7 @@ function useSortHref() {
 }
 
 /** Premier sens d'une colonne : A → Z pour un texte, le plus grand d'abord sinon. */
-const firstDir = (kind: SortKind): SortDir => (kind === "text" ? "asc" : "desc");
+const firstDir = (kind: SortKind): SortDir => (kind === "text" || kind === "step" ? "asc" : "desc");
 const kindOf = (key: SortKey): SortKind =>
   key === "montant" ? "amount" : key === "date" ? "date" : "text";
 
@@ -94,6 +96,10 @@ export function sortLabel(c: SortColumn, dir: SortDir, t: Tr = (s, v) => s.repla
     return dir === "desc" ? t("{v1} : le plus haut d'abord", { v1 }) : t("{v1} : le plus bas d'abord", { v1 });
   if (c.kind === "date")
     return dir === "desc" ? t("{v1} : la plus récente d'abord", { v1 }) : t("{v1} : la plus ancienne d'abord", { v1 });
+  if (c.kind === "step")
+    return dir === "asc"
+      ? t("{v1} : premières étapes d'abord", { v1 })
+      : t("{v1} : dernières étapes d'abord", { v1 });
   return dir === "asc" ? t("{v1} : de A à Z", { v1 }) : t("{v1} : de Z à A", { v1 });
 }
 

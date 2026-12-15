@@ -85,9 +85,10 @@ type AccountRow = { id: number; name: string; createdAt: Date; house: boolean };
 const euros = (cents: number) =>
   new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(cents / 100);
 
-/** Montant d'une acceptation : HTVA ; TVAC seulement pour une ancienne sans HTVA. */
+/** Montant d'une acceptation : HTVA ; TVAC seulement pour une ancienne sans
+ * HTVA. La base est nommée : c'est le prix public (relecture 3, défaut 1). */
 const amount = (d: { gross: number; net?: number | null }) =>
-  d.net != null ? `${euros(d.net)} HTVA` : `${euros(d.gross)} TVAC`;
+  d.net != null ? `${euros(d.net)} prix public HTVA` : `${euros(d.gross)} prix public TVAC`;
 
 const times = (n: number) => (n === 2 ? "2e fois" : `${n}e fois`);
 

@@ -29,8 +29,10 @@ import { readSort, sortValue, SortHeader, SortSheet, type SortColumn } from "../
 const QUOTE_SORTS: SortColumn[] = [
   { key: "projet", label: "Projet", kind: "text" },
   { key: "client", label: "Client", kind: "text" },
-  { key: "statut", label: "Statut", kind: "text" },
-  { key: "montant", label: "Total HTVA", kind: "amount" },
+  // Statut : dans l'ordre des étapes (Brouillon → Payé), pas alphabétique (relecture 3, défaut 30).
+  { key: "statut", label: "Statut", kind: "step" },
+  // Base nommée : ce que paie le client (relecture 3, défaut 1).
+  { key: "montant", label: "Prix public HTVA", kind: "amount" },
   { key: "date", label: "Modifié", kind: "date" },
 ];
 const QUOTE_SORT_KEYS = QUOTE_SORTS.map((c) => c.key);
@@ -144,6 +146,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const m = mergeHits(lists);
     return m.hits.length ? m : null;
   };
+  const now = new Date();
   return {
     ...result,
     // Constat 70 : un devis illisible reste dans la liste, marqué, sans
@@ -158,6 +161,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
         shares: undefined,
         link: linkState(q.shares),
         total: finals.get(q.id) ?? (state ? totals(state).total : null),
+        // Contresignature en retard : même règle qu'À facturer et que la vue
+        // « late » (relecture 3, défaut 16).
+        late: lateSince(q, now),
         final: finals.has(q.id),
         unreadable,
         hits: hitsOf(q),
@@ -175,6 +181,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
     canQuote: canCreateQuotes(c),
   };
 }
+/** Échéance dépassée d'un accord du client pas encore contresigné, sinon null. */
+function lateSince(
+  q: { status: string; decisions?: { direct: boolean; status?: string; deadline?: Date | null }[] },
+  now: Date,
+) {
+  const d = q.decisions?.[0];
+  if (q.status !== "accepted" || !d || d.direct || d.status !== "accepted" || !d.deadline) return null;
+  return d.deadline <= now ? d.deadline.toISOString() : null;
+}
+
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   if (!canCreateQuotes(c))
@@ -327,9 +343,15 @@ export default function Quotes() {
     const el = searchRef.current;
     if (el && document.activeElement !== el && el.value !== search) el.value = search;
   }, [search]);
-  const badgeOf = (q: (typeof quotes)[number]) => (
-    <StatusBadge status={statusOf(commercialStatus(q))}>{parts(commercialStatus(q))}</StatusBadge>
-  );
+  // `short` : carte mobile, libellé court pour laisser sa place au titre.
+  const badgeOf = (q: (typeof quotes)[number], short = false) =>
+    q.late ? (
+      <StatusBadge status="late" title={t("Contresignature attendue depuis le {v1}", { v1: formatDate(q.late, "fiche") })}>
+        {short ? t("En retard") : t("Contresignature en retard")}
+      </StatusBadge>
+    ) : (
+      <StatusBadge status={statusOf(commercialStatus(q))}>{parts(commercialStatus(q))}</StatusBadge>
+    );
   const amountOf = (q: (typeof quotes)[number]) =>
     q.total === null ? (
       <small className="danger-text">{t("Données illisibles, à réparer")}</small>
@@ -429,10 +451,10 @@ export default function Quotes() {
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <SortHeader column="projet" sort={sort} className="pl-0">{t("Projet")}</SortHeader>
-                  <SortHeader column="client" sort={sort} className="w-[30%]">{t("Client")}</SortHeader>
-                  <SortHeader column="statut" sort={sort} className="w-36">{t("Statut")}</SortHeader>
-                  <SortHeader column="montant" sort={sort} className="w-32">
-                    {t("Total HTVA")}
+                  <SortHeader column="client" sort={sort} className="w-[26%]">{t("Client")}</SortHeader>
+                  <SortHeader column="statut" sort={sort} kind="step" className="w-52">{t("Statut")}</SortHeader>
+                  <SortHeader column="montant" sort={sort} className="w-36">
+                    {t("Prix public HTVA")}
                   </SortHeader>
                   <SortHeader column="date" sort={sort} className="w-28 pr-0">
                     {t("Modifié")}
@@ -455,7 +477,8 @@ export default function Quotes() {
                       {hitsOf(q)}
                     </TableCell>
                     <TableCell className="py-2">
-                      <span className="line-clamp-2 whitespace-normal" title={q.customer || undefined}>
+                      {/* Une ligne, nom entier au survol (relecture 3, défaut 16). */}
+                      <span className="block truncate" title={q.customer || undefined}>
                         {q.customer || t("Client à choisir")}
                       </span>
                       {showOwner && q.owner && (
@@ -491,7 +514,7 @@ export default function Quotes() {
                     >
                       {tidy(q.title)}
                     </Link>
-                    <span className="flex-none">{badgeOf(q)}</span>
+                    <span className="flex-none">{badgeOf(q, true)}</span>
                   </div>
                   <span className="truncate text-sm text-muted-foreground">
                     {[q.customer || t("Client à choisir"), showOwner ? q.owner : null].filter(Boolean).join(" · ")}
