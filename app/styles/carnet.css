@@ -118,11 +118,21 @@
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
   transition:
     box-shadow 0.15s,
-    transform 0.15s;
+    transform 0.15s var(--mvt-courbe);
 }
 .cn-card:hover .cn-card-cover {
   box-shadow: 0 6px 18px rgba(16, 24, 40, 0.1);
-  transform: translateY(-1px);
+}
+/* La carte ne se soulève qu'à la souris : au doigt, le survol est fantôme. */
+@media (hover: hover) and (pointer: fine) {
+  .cn-card:hover .cn-card-cover {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-card-cover {
+    transition-property: box-shadow;
+  }
 }
 .cn-card:focus-visible {
   outline: 2px solid var(--mikado);

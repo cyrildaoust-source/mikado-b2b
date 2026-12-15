@@ -2333,10 +2333,10 @@ label > .field-hint,
 }
 .pro-nav .nav-sub.nav-sub-opening {
   overflow: hidden;
-  animation: nav-sub-unfold 0.24s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: nav-sub-unfold 200ms var(--mvt-courbe) both;
 }
 .pro-nav .nav-sub.nav-sub-opening > * {
-  animation: nav-sub-slide 0.24s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: nav-sub-slide 200ms var(--mvt-courbe) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .pro-nav .nav-sub.nav-sub-opening,
