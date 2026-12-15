@@ -1,6 +1,7 @@
 import db from "../db.server";
 import { isDemo } from "./context.server";
 import { audit } from "./audit-log.server";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Les actions qui effacent des devis en masse ne servent qu'avant le
@@ -16,7 +17,7 @@ export function purgeAllowed() {
   return process.env.NODE_ENV !== "production";
 }
 
-export class PurgeRefused extends Error {
+export class PurgeRefused extends KeyedError {
   constructor() {
     super("Effacement désactivé en production. Rien n'a été supprimé.");
   }

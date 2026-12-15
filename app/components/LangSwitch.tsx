@@ -33,8 +33,8 @@ export function LangSwitch({
           value={l}
           lang={l}
           aria-pressed={l === lang}
-          title={LANG_NAMES[l]}
-          aria-label={LANG_NAMES[l]}
+          // Constat 28 : le nom accessible commence par le texte visible (« NL, Nederlands »).
+          aria-label={full ? undefined : `${LANG_SHORT[l]}, ${LANG_NAMES[l]}`}
         >
           {full ? LANG_NAMES[l] : LANG_SHORT[l]}
         </button>

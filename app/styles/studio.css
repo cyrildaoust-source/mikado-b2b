@@ -157,8 +157,7 @@ input[type="search"],
 
 /* Pastilles d'état : petites, arrondies, sans bordure */
 s-badge,
-.badge,
-.dash-badge {
+.badge {
   min-height: 20px;
   padding: 1px 8px;
   border: 0;
@@ -217,9 +216,6 @@ s-badge,
   font-weight: 600;
   letter-spacing: 0;
   vertical-align: middle;
-}
-.pro-nav .pro-brand-suffix {
-  color: var(--ink-3);
 }
 .pro-nav-toggle {
   min-height: 40px;
@@ -280,8 +276,6 @@ s-badge,
 /* Cartes : plus de cadre ni d'ombre, des filets très fins */
 s-section,
 .list-card,
-.share-panel,
-.dash-tier,
 .dash-stats,
 .quote-lot {
   border-color: var(--line);
@@ -294,22 +288,6 @@ s-section,
 /* ------------------------------------------------------------------ */
 .dash-head {
   margin-bottom: 32px;
-}
-.dash-date {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-.dash-tier {
-  border: 0;
-  background: var(--ground);
-}
-.dash-tier-label {
-  color: var(--ink-2);
-  font-weight: 400;
-}
-.dash-tier-now strong {
-  font-weight: 500;
-  letter-spacing: -0.03em;
 }
 .dash-tier-bar {
   height: 4px;
@@ -357,7 +335,6 @@ s-section,
 .dash-section-head a {
   font-weight: 400;
 }
-.dash-recent strong,
 .dash-table td:first-child a {
   font-weight: 500;
 }
@@ -467,11 +444,6 @@ s-section,
   backdrop-filter: blur(16px);
   box-shadow: var(--shadow-float);
 }
-.catalogue-toast {
-  border: 0;
-  border-radius: var(--pill);
-  box-shadow: var(--shadow-float);
-}
 
 /* Fiche produit */
 .product-vendor {
@@ -568,10 +540,8 @@ s-section[heading]::before {
   min-height: 24px;
   border-bottom: 0;
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .quote-lot .alternative-group {
   margin-top: 8px;
@@ -616,46 +586,16 @@ s-section > button.add-action {
   border: 1px solid var(--line-strong);
   background: var(--surface);
 }
-.lot-summary > strong {
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 400;
-}
-.lot-summary a {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: none;
-  font-weight: 500;
-}
-.lot-summary a:hover {
-  border-color: var(--line-strong);
-}
 
-/* Libellés des champs d'une ligne : petites capitales espacées */
+/* Libellés des champs d'une ligne */
 .quote-lot label,
 .product-row label,
 .option-fields label {
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .quote-lot input:not([type="checkbox"]):not([type="radio"]) {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Total : barre flottante en pilule */
-.total-bar {
-  border: 0;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(16px);
-  box-shadow: var(--shadow-float);
-  font-size: 13px;
-}
-.total-bar strong {
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -722,34 +662,6 @@ dialog::backdrop {
 /* Les colonnes disent déjà « Prix HTVA » */
 .section-toolbar > span.muted {
   visibility: hidden;
-}
-
-/* Lien client : une ligne, le bouton à droite */
-.share-panel:not(:has(.share-url)) {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  padding: 10px 12px 10px 16px;
-}
-.share-panel:not(:has(.share-url)) .share-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-}
-.share-panel:not(:has(.share-url)) .share-actions {
-  justify-content: flex-end;
-}
-/* Notes, erreurs et confirmation passent sous la ligne, sur toute la largeur
-   (une note tombait dans la colonne du bouton et poussait celui-ci sous le
-   catalogue). */
-.share-panel:not(:has(.share-url)) > .share-head {
-  grid-area: 1 / 1;
-}
-.share-panel:not(:has(.share-url)) > .share-actions {
-  grid-area: 1 / 2;
-}
-.share-panel:not(:has(.share-url)) > :not(.share-head, .share-actions) {
-  grid-column: 1 / -1;
 }
 
 /* Prix pro : gris discret, il reste lisible sans tirer l'œil */
@@ -1171,13 +1083,6 @@ dialog::backdrop {
   justify-self: start;
   padding: 0 18px;
 }
-.cp-sent {
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius);
-  background: var(--ok-bg);
-  color: var(--ok);
-}
 .cp a.cp-to-feedback {
   display: block;
   margin-top: 12px;
@@ -1358,44 +1263,6 @@ dialog::backdrop {
 /* Accueil architecte : classes en échantillons de matière             */
 /* (Cyril, 03/12/2026 : une vraie identité, sans aplat beige)          */
 /* ------------------------------------------------------------------ */
-.dash-tier {
-  grid-template-columns: minmax(260px, 340px) 1fr;
-  gap: 32px;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-}
-.dash-tier-now {
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
-}
-.dash-tier-figures {
-  display: grid;
-  gap: 2px;
-}
-.dash-tier-label {
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.dash-tier-now strong {
-  font-size: 40px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-}
-.dash-tier-sub {
-  color: var(--ink-2);
-  font-size: var(--t-small);
-}
-.dash-tier-goal {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .dash-tier-bar {
   height: 3px;
   border-radius: var(--pill);
@@ -1475,38 +1342,6 @@ dialog::backdrop {
 }
 .mat-autre {
   background: var(--ink);
-}
-
-/* Bonus de bienvenue : une marque ×2 */
-.dash-welcome {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px dashed var(--line-hover);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.dash-welcome > span {
-  display: grid;
-  gap: 2px;
-}
-.dash-welcome strong {
-  font-size: var(--t-name);
-  font-weight: 500;
-  line-height: 1.4;
-}
-.dash-welcome-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  aspect-ratio: 1;
-  border-radius: var(--pill);
-  background: var(--mikado);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
 }
 
 /* Parrainage : bandeau bleu Mikado */
@@ -1595,16 +1430,8 @@ dialog::backdrop {
   background: var(--ground);
   color: var(--ink);
 }
-.ref-perks li {
-  border-left-color: var(--ink);
-}
 
 @media (max-width: 700px) {
-  .dash-tier {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 18px;
-  }
   .mat:not(.mat-small) {
     width: 72px;
   }
@@ -1649,85 +1476,6 @@ dialog::backdrop {
     font-size: 14px;
     letter-spacing: 0.16em;
   }
-}
-
-/* Prix affichés : un menu déroulant qui nomme le prix choisi */
-.pro-nav .price-menu > summary {
-  min-height: 32px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--surface);
-  font-size: 13px;
-  font-weight: 500;
-}
-.price-menu > .price-menu-list {
-  min-width: 260px;
-  padding: 6px;
-}
-.price-menu-list button,
-.action-menu > .price-menu-list button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 16px;
-  grid-template-rows: auto auto;
-  column-gap: 12px;
-  row-gap: 2px;
-  align-items: center;
-  width: 100%;
-  min-height: 0;
-  padding: 9px 12px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  box-shadow: none;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
-}
-.price-menu-list button:hover:not(:disabled) {
-  background: var(--ground);
-}
-.price-menu-list button small {
-  grid-column: 1;
-  color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 400;
-}
-.price-menu-list button::after {
-  content: "";
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  justify-self: center;
-  width: 5px;
-  height: 10px;
-  margin-top: -3px;
-  border-right: 2px solid transparent;
-  border-bottom: 2px solid transparent;
-  transform: rotate(45deg);
-}
-.price-menu-list button[aria-pressed="true"]::after {
-  border-color: var(--mikado);
-}
-.price-menu-list button[aria-pressed="true"] span {
-  color: var(--mikado);
-}
-/* Dans le panneau du téléphone et de l'iPad, la même liste à plat */
-.pro-nav-account .price-menu-inline {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-}
-.price-menu-title {
-  padding: 0 12px;
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.pro-nav.menu-open .pro-nav-account .price-menu-list button {
-  min-height: var(--touch, 44px);
 }
 
 /* Compte : pastille aux initiales en bleu Mikado, puis le nom du compte */
@@ -1841,19 +1589,6 @@ dialog::backdrop {
   gap: 16px;
   margin-bottom: 32px;
 }
-.account-hero-mark {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--mikado);
-  color: #fff;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
 .account-hero h1 {
   margin: 0;
   font-size: var(--t-title);
@@ -1891,10 +1626,8 @@ dialog::backdrop {
 .account-page h2 {
   margin: 0 0 12px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .feed-day + .feed-day {
   margin-top: 32px;
@@ -1926,10 +1659,8 @@ dialog::backdrop {
 }
 .feed-actor {
   justify-self: start;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-small);
+  font-weight: 500;
 }
 .feed-client .feed-actor {
   color: var(--mikado);
@@ -2022,11 +1753,6 @@ dialog::backdrop {
     grid-column: 2;
     flex-direction: column;
   }
-  .account-hero-mark {
-    width: 52px;
-    height: 52px;
-    font-size: 17px;
-  }
 }
 
 /* Parrainage : paiements, avoirs et relevés figés (Cyril, 03/12/2026) */
@@ -2039,6 +1765,15 @@ dialog::backdrop {
   display: grid;
   gap: 6px;
   justify-items: end;
+}
+/* Commande Shopify de la ligne, sous le devis (audit S1, 15/12/2026). */
+.invoice-shopify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  justify-self: start;
+  margin: 4px 0 0;
 }
 .invoice-paid {
   color: var(--mikado);
@@ -2098,9 +1833,6 @@ dialog::backdrop {
   flex: 1;
   min-width: 0;
 }
-.ref-st-empty {
-  margin: 0;
-}
 .ref-group .ref-st-list {
   margin-top: 8px;
 }
@@ -2117,14 +1849,12 @@ dialog::backdrop {
   }
 }
 .ref-group .ref-st-list,
-.ref-statements > .ref-st-list,
-.ref-statements > .ref-st-empty {
+.ref-statements > .ref-st-list {
   padding: 0 20px 8px;
 }
 @media (max-width: 700px) {
   .ref-group .ref-st-list,
-  .ref-statements > .ref-st-list,
-  .ref-statements > .ref-st-empty {
+  .ref-statements > .ref-st-list {
     padding: 0 16px 8px;
   }
 }
@@ -2133,13 +1863,6 @@ dialog::backdrop {
 }
 
 /* Crédit de parrainage (03/12/2026) */
-.invoice-referral {
-  color: var(--mikado);
-  font-size: 13px;
-}
-.invoice-referral strong {
-  font-weight: 600;
-}
 .ref-credit-balance {
   font-size: 20px;
   font-variant-numeric: tabular-nums;
@@ -2214,44 +1937,6 @@ dialog::backdrop {
   }
 }
 
-/* Page publique du lien : comment ça se passe (03/12/2026) */
-.ref-landing-steps {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-.ref-landing-steps h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 500;
-}
-.ref-landing-steps ol {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ref-landing-steps li {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  color: var(--ink-2);
-  line-height: 1.5;
-}
-.ref-landing-steps .ref-step-n {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-pill);
-  background: var(--mikado);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 /* Onglets de Mon compte (03/12/2026) */
 .account-tabs {
   display: flex;
@@ -2281,11 +1966,6 @@ dialog::backdrop {
 }
 .cabinet-page > .account-tabs {
   margin: 0 0 24px;
-}
-.account-referral-lead {
-  margin: 0;
-  max-width: 62ch;
-  color: var(--ink-2);
 }
 
 /* Fiche cabinet : identité figée (03/12/2026). Le style est dans charte.css
@@ -2371,18 +2051,12 @@ button.primary.signup-submit:hover:not(:disabled) {
   background: var(--mikado-hover);
   border-color: var(--mikado-hover);
 }
-.signup-login {
-  margin: 4px 0 0;
-  text-align: center;
-  font-size: 13.5px;
-}
 .auth-signup {
   margin: 4px 0 0;
   text-align: center;
   font-size: 14px;
 }
-.auth-signup a,
-.signup-login a {
+.auth-signup a {
   color: var(--mikado);
   font-weight: 500;
 }
@@ -2400,12 +2074,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
-}
-.direct-order-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
 }
 .direct-order.is-open {
   grid-template-columns: minmax(0, 1fr);
@@ -2561,18 +2229,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   align-items: center;
   gap: 12px;
 }
-.office-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
-}
-.office-link input {
-  flex: 1 1 280px;
-  min-width: 0;
-  font-size: var(--t-small);
-}
 .office-readonly {
   margin: 0 0 16px;
 }
@@ -2594,39 +2250,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   .office-invite-actions button {
     width: 100%;
   }
-}
-
-/* Devis : le PDF est l'action du devis, en bleu Mikado ; « Nouveau devis »
-   reste noir dans la barre du haut (Cyril, 03/12/2026). */
-button.primary.pdf-action {
-  background: var(--mikado);
-  border-color: var(--mikado);
-  color: #fff;
-}
-button.primary.pdf-action:hover:not(:disabled) {
-  background: var(--mikado-hover);
-  border-color: var(--mikado-hover);
-}
-
-/* Total du devis : une carte à côté des pièces, à sa place dans la page,
-   au lieu de la barre flottante qui couvrait les lignes. */
-.lot-summary a.lot-total {
-  border-color: var(--line-strong);
-  background: var(--ground);
-}
-.lot-total > span {
-  color: var(--ink-2);
-  font-size: var(--t-small);
-}
-.lot-total > strong {
-  font-weight: 600;
-}
-.lot-total > small {
-  color: var(--ink-2);
-}
-.lot-total .lot-total-pro {
-  display: block;
-  margin: 0;
 }
 
 /* Mon bureau, venu d'un devis : ce qui manque au PDF, et le retour */
@@ -2663,18 +2286,6 @@ button.primary.pdf-action:hover:not(:disabled) {
     margin-left: auto;
     align-self: center;
   }
-  .group-footer > details[open] > .group-settings {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 20;
-    width: 320px;
-    max-width: none;
-    padding: 14px 16px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-float);
-  }
 }
 
 /* Catalogue du devis : libellé visible au-dessus du champ de recherche */
@@ -2689,10 +2300,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   width: 100%;
   max-width: none;
   margin: 0;
-}
-.catalogue-pane .catalogue-searching {
-  padding: 24px 0;
-  text-align: center;
 }
 
 /* Charte des boutons (Cyril, 03/12/2026) : « Autres actions » et tout menu
