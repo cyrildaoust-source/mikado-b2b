@@ -1,3 +1,4 @@
+import { isOneOf } from "../domain/one-of";
 import { tidy } from "../domain/typography";
 import {
   Form,
@@ -25,7 +26,7 @@ import {
   parseDelivery,
   sampleNumber,
   STATUS_LABELS,
-  type SampleStatus,
+  OPEN_SAMPLE_STATUSES,
 } from "../domain/samples";
 import {
   cancelOwnSampleRequest,
@@ -40,6 +41,8 @@ import { useT } from "../i18n/react";
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
 // demande enregistrée, de la sélection au retour. L'architecte voit les
@@ -60,13 +63,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Préchauffage : les listes à cocher se lisent pendant que Mikado Deco
   // regarde cette page, et « Échantillons en main » s'ouvre ensuite d'un coup.
   if (admin && c.admin) void warmSamples(c.admin).catch(() => {});
-  const [rows, stock] = await Promise.all([
-    listSampleRequests({ id: c.user.id, admin }),
+  // Terminées : 25 par tranche, « Voir plus » (14/12/2026).
+  const done = voirPlus(request.url, "terminees");
+  const [lists, stock] = await Promise.all([
+    listSampleRequests({ id: c.user.id, admin }, done.take),
     listStock().catch(() => []),
   ]);
   const now = new Date();
+  const { items: closed, ...closedPage } = done.cut(lists.closed);
+  const rows = [...lists.open, ...closed];
   return {
     admin,
+    closedPage,
     // Échantillons en main : la liste entière, rangée à l'écran par marque puis
     // par famille de matière (StockBrowser).
     inStore: stock.map((r) => ({ vendor: r.vendor, model: r.model, finish: r.finish, kind: r.kind, group: r.group, note: r.note })),
@@ -137,15 +145,15 @@ export async function action({ request }: ActionFunctionArgs) {
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
-const OPEN: readonly string[] = ["requested", "ready", "sent"] satisfies SampleStatus[];
+const OPEN = OPEN_SAMPLE_STATUSES;
 
 export default function Echantillons() {
   const { t, tx } = useT();
-  const { admin, created, requests, inStore } = useLoaderData<typeof loader>();
+  const { admin, created, requests, inStore, closedPage } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
-  const open = requests.filter((r) => OPEN.includes(r.status));
-  const closed = requests.filter((r) => !OPEN.includes(r.status));
+  const open = requests.filter((r) => isOneOf(OPEN, r.status));
+  const closed = requests.filter((r) => !isOneOf(OPEN, r.status));
   const toPrepare = requests.filter((r) => r.status === "requested").length;
   const done = useSearchParams()[0].get("onglet") === "terminees";
   return (
@@ -207,6 +215,7 @@ export default function Echantillons() {
           {(done ? closed : open).map((r) => (
             <Request key={r.id} r={r} admin={admin} busy={busy} />
           ))}
+          {done && <VoirPlus page={{ ...closedPage, items: closed }} />}
         </div>
       )}
       <section aria-labelledby="samples-in-store" className="samples-in-store">

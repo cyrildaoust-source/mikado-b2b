@@ -23,6 +23,7 @@ const EXCLUES = {
     "carnet.css",
     "devis-entete.css",
     "volets.css",
+    "voir-plus.css",
   ],
   "ensemble-entree.css": [
     "finition-moodboard.css",
@@ -37,6 +38,7 @@ const EXCLUES = {
     "adresse.css",
     "devis-entete.css",
     "volets.css",
+    "voir-plus.css",
   ],
 };
 

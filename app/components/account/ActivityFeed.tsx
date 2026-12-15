@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { FEED_ACTOR, byDay, type FeedActor, type FeedEvent } from "../../domain/account";
 import type { loadFeed } from "../../services/account.server";
 import { useT } from "../../i18n/react";
+import { VoirPlus } from "../VoirPlus";
 
 // Journal des devis du compte : envois, ouvertures, accords, commandes. Il
 // quitte « Mon compte » pour l'accueil (Cyril, 09/12/2026) : « Mon compte »
@@ -61,10 +62,9 @@ function FeedRow({ e, admin }: { e: FeedEvent; admin: boolean }) {
   );
 }
 
-const query = (actor: FeedActor | null, page?: number) => {
+const query = (actor: FeedActor | null) => {
   const q = new URLSearchParams();
   if (actor) q.set("qui", actor);
-  if (page && page > 1) q.set("page", String(page));
   const s = q.toString();
   return s ? `?${s}` : "?";
 };
@@ -101,7 +101,7 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
       </nav>
       {feed.total > 0 && (
         <p className="muted feed-scope">
-          {tx("{windowDays} derniers jours, {v1}{v2}.", { windowDays: feed.windowDays, v1: feed.total === 1 ? t("1 événement") : t("{total} événements", { total: feed.total }), v2: feed.pages > 1 && t(" (page {page} sur {pages})", { page: feed.page, pages: feed.pages }) })}
+          {tx("{windowDays} derniers jours, {v1}.", { windowDays: feed.windowDays, v1: feed.total === 1 ? t("1 événement") : t("{total} événements", { total: feed.total }) })}
         </p>
       )}
       {days.map((g) => (
@@ -114,21 +114,11 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
           </ol>
         </div>
       ))}
-      {feed.pages > 1 && (
-        <nav className="feed-pager" aria-label={t("Pages du journal")}>
-          {feed.page > 1 ? (
-            <Link to={query(feed.actor, feed.page - 1)} preventScrollReset>
-              {t("Plus récents")}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {feed.page < feed.pages && (
-            <Link to={query(feed.actor, feed.page + 1)} preventScrollReset>
-              {t("Plus anciens")}
-            </Link>
-          )}
-        </nav>
+      {days.length > 0 && (
+        <VoirPlus
+          page={{ items: feed.events, key: "page", pages: feed.pages, more: feed.more, total: feed.total }}
+          label={t("Voir les plus anciens")}
+        />
       )}
       {!days.length && (
         <p className="account-empty">

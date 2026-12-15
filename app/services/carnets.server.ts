@@ -69,15 +69,53 @@ export async function assertNotebook(who: Who, id: string) {
 
 const quoteSelect = { id: true, number: true, title: true, customer: true, status: true } as const;
 
+/**
+ * Filtre de la liste des carnets : rattachés à un devis ou non, et recherche
+ * dans le titre et le projet (« Voir plus », 14/12/2026 : la recherche se fait
+ * dans la base, plus dans la page).
+ */
+export function notebookWhere(
+  who: Who,
+  opts: { quoteId?: number; unattached?: boolean; linked?: boolean; search?: string } = {},
+): Prisma.NotebookWhereInput {
+  const and: Prisma.NotebookWhereInput[] = [visibleWhere(who)];
+  if (opts.quoteId) and.push({ quoteId: opts.quoteId });
+  if (opts.unattached) and.push({ quoteId: null });
+  if (opts.linked) and.push({ quoteId: { not: null } });
+  const q = opts.search?.trim().slice(0, 100);
+  if (q) {
+    const has = { contains: q, mode: "insensitive" as const };
+    and.push({
+      OR: [
+        { title: has },
+        { quote: { title: has } },
+        { quote: { number: has } },
+        { quote: { customer: has } },
+      ],
+    });
+  }
+  return { AND: and };
+}
+
+/** Comptes des onglets de la liste des carnets, pour la recherche en cours. */
+export async function countNotebooks(who: Who, search = "") {
+  const [all, free] = await Promise.all([
+    db.notebook.count({ where: notebookWhere(who, { search }) }),
+    db.notebook.count({ where: notebookWhere(who, { search, unattached: true }) }),
+  ]);
+  return { all, free, linked: all - free };
+}
+
 /** Carnets visibles, le plus récent en tête, avec la première page pour l'aperçu. */
-export async function listNotebooks(who: Who, opts: { quoteId?: number; unattached?: boolean } = {}) {
-  const where: Prisma.NotebookWhereInput = { ...visibleWhere(who) };
-  if (opts.quoteId) where.quoteId = opts.quoteId;
-  if (opts.unattached) where.quoteId = null;
+export async function listNotebooks(
+  who: Who,
+  opts: { quoteId?: number; unattached?: boolean; linked?: boolean; search?: string; take?: number } = {},
+) {
+  const where = notebookWhere(who, opts);
   const rows = await db.notebook.findMany({
     where,
-    orderBy: { updatedAt: "desc" },
-    take: 300,
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: opts.take ?? 300,
     select: {
       id: true,
       title: true,

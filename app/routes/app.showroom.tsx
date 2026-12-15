@@ -1,5 +1,6 @@
 // Visites au showroom masquées sur décision de Cyril du 11/12/2026 (trop peu
 // de pièces exposées) ; code gardé pour rouvrir : SHOWROOM_ENABLED, domain/showroom.ts.
+import { isOneOf } from "../domain/one-of";
 import { tidy } from "../domain/typography";
 import {
   Form,
@@ -30,7 +31,7 @@ import {
   VISIT_LABELS,
   visitNumber,
   type VisitItem,
-  type VisitStatus,
+  OPEN_VISIT_STATUSES,
 } from "../domain/showroom";
 import {
   cancelOwnVisit,
@@ -41,6 +42,8 @@ import {
 } from "../services/showroom.server";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 // Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
 // l'architecte vient avec son client, les produits du devis sont sortis.
@@ -60,8 +63,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   const u = new URL(request.url);
   const quoteId = Number(u.searchParams.get("devis"));
-  const [rows, quotes, chosen] = await Promise.all([
-    listVisits({ id: c.user.id, admin }),
+  // Passées et annulées : 25 par tranche, « Voir plus » (14/12/2026).
+  const done = voirPlus(u, "passees");
+  const [lists, quotes, chosen] = await Promise.all([
+    listVisits({ id: c.user.id, admin }, done.take),
     admin
       ? []
       : db.quote.findMany({
@@ -75,8 +80,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
       : null,
   ]);
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const { items: closed, ...closedPage } = done.cut(lists.closed);
+  const rows = [...lists.open, ...closed];
   return {
     admin,
+    closedPage,
     tomorrow,
     created: u.searchParams.get("demandee"),
     quotes,
@@ -136,17 +144,17 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const OPEN: readonly string[] = ["requested", "confirmed"] satisfies VisitStatus[];
+const OPEN = OPEN_VISIT_STATUSES;
 
 export default function Showroom() {
   const { t, tx } = useT();
-  const { admin, tomorrow, created, quotes, chosen, visits } = useLoaderData<typeof loader>();
+  const { admin, tomorrow, created, quotes, chosen, visits, closedPage } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
   const [params] = useSearchParams();
   const submit = useSubmit();
-  const open = visits.filter((v) => OPEN.includes(v.status));
-  const closed = visits.filter((v) => !OPEN.includes(v.status));
+  const open = visits.filter((v) => isOneOf(OPEN, v.status));
+  const closed = visits.filter((v) => !isOneOf(OPEN, v.status));
   const toConfirm = visits.filter((v) => v.status === "requested").length;
   return (
     <main className="workspace samples-page showroom-page">
@@ -258,6 +266,7 @@ export default function Showroom() {
               <Visit key={v.id} v={v} admin={admin} busy={busy} />
             ))}
           </div>
+          <VoirPlus page={{ ...closedPage, items: closed }} />
         </section>
       )}
       {admin && !visits.length && (

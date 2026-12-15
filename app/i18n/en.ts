@@ -1364,14 +1364,6 @@ export const en = {
     "Unreadable data, needs repair",
   "Vente finale acceptée":
     "Final sale accepted",
-  "{total} devis{v1}":
-    "{total} quotes{v1}",
-  " · page {page} sur {pages}":
-    " · page {page} of {pages}",
-  "Précédent":
-    "Previous",
-  "Suivant":
-    "Next",
   "Aucun devis pour « {search} »":
     "No quotes for “{search}”",
   "Essayez un client ou une référence.":
@@ -2080,20 +2072,12 @@ export const en = {
     "Filter the log",
   "Tout":
     "All",
-  "{windowDays} derniers jours, {v1}{v2}.":
-    "Last {windowDays} days, {v1}{v2}.",
+  "{windowDays} derniers jours, {v1}.":
+    "Last {windowDays} days, {v1}.",
   "1 événement":
     "1 event",
   "{total} événements":
     "{total} events",
-  " (page {page} sur {pages})":
-    " (page {page} of {pages})",
-  "Pages du journal":
-    "Log pages",
-  "Plus récents":
-    "Newer",
-  "Plus anciens":
-    "Older",
   "Rien depuis {windowDays} jours.":
     "Nothing in {windowDays} days.",
   "Avenue Brugmann 12":
@@ -4986,4 +4970,13 @@ export const en = {
     "Catalogue: {n}% of the width",
   "Glisser pour élargir le catalogue ou le devis. Double-clic : largeur par défaut.":
     "Drag to widen the catalogue or the quote. Double-click: default width.",
+  // « Voir plus » sous les listes paginées (14/12/2026).
+  "Voir plus":
+    "Show more",
+  "{shown} sur {total}":
+    "{shown} of {total}",
+  "Tout est affiché":
+    "Everything is shown",
+  "Voir les plus anciens":
+    "Show older",
 } satisfies Record<string, string>;

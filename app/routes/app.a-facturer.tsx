@@ -26,6 +26,8 @@ import { decisionOrders, orderFromDecision } from "../services/conversion.server
 import { publishStatusAfter } from "../services/program-status.server";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useT } from "../i18n/react";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -35,14 +37,55 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Les rappels de 48 h partent aussi à l'ouverture de cette page.
   await remindOverdue().catch((e) => console.error("[rappels]", e));
   const q = (new URL(request.url).searchParams.get("q") || "").trim();
+  const url = new URL(request.url);
   const rows = await invoiceQueue(c.shop);
-  const found = q ? await invoiceQueue(c.shop, q) : null;
+  // Chaque groupe montre 25 lignes, « Voir plus » pour les suivantes
+  // (14/12/2026) ; le compte du titre porte sur tout le groupe.
+  const group = (key: string, page: string, title: string, help: string, of: typeof rows) => ({
+    key,
+    title,
+    help,
+    // Lien d'un e-mail (`?dossier=12#decision-12`) : la tranche du dossier est là.
+    page: voirPlus(url, page).cut(of, of.length, (r) => r.id === focus),
+  });
+  const focus = Number(url.searchParams.get("dossier")) || null;
+  const results = voirPlus(url, "resultats");
+  const found = q ? await invoiceQueue(c.shop, q, results.take) : null;
   const orders = await decisionOrders([...rows, ...(found ?? [])].map((r) => r.quoteId));
   return {
-    rows,
+    groups: [
+      group(
+        "signed",
+        "a-facturer",
+        "À facturer",
+        "Contresignés ou commandés directement par l’architecte. Fixez l’échéance une fois la facture faite.",
+        rows.filter((r) => r.status === "signed"),
+      ),
+      group(
+        "accepted",
+        "contresignature",
+        "En attente de contresignature",
+        "Le client a accepté ; l’architecte a 48 h pour contresigner. Rien n’est facturé avant.",
+        rows.filter((r) => r.status === "accepted"),
+      ),
+      group(
+        "invoiced",
+        "impayes",
+        "Facturés, en attente de paiement",
+        "Notez le paiement : la commission de parrainage du devis n’est acquise qu’à ce moment-là. Un avoir la réduit.",
+        rows.filter((r) => r.status === "invoiced" && !r.paidAt),
+      ),
+      group(
+        "paid",
+        "payes",
+        "Payés ces 30 derniers jours",
+        "",
+        rows.filter((r) => r.status === "invoiced" && r.paidAt),
+      ),
+    ],
     // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
     q,
-    found,
+    found: found ? results.cut(found) : null,
     /** Audit S1 : commande Shopify liée à chaque devis, par numéro de devis. */
     orders: Object.fromEntries(orders),
     shop: c.shop,
@@ -566,33 +609,7 @@ function ReconcileForm() {
 }
 
 export default function ToInvoice() {
-  const { rows, q, found } = useLoaderData<typeof loader>();
-  const groups = [
-    {
-      key: "signed",
-      title: "À facturer",
-      help: "Contresignés ou commandés directement par l’architecte. Fixez l’échéance une fois la facture faite.",
-      rows: rows.filter((r) => r.status === "signed"),
-    },
-    {
-      key: "accepted",
-      title: "En attente de contresignature",
-      help: "Le client a accepté ; l’architecte a 48 h pour contresigner. Rien n’est facturé avant.",
-      rows: rows.filter((r) => r.status === "accepted"),
-    },
-    {
-      key: "invoiced",
-      title: "Facturés, en attente de paiement",
-      help: "Notez le paiement : la commission de parrainage du devis n’est acquise qu’à ce moment-là. Un avoir la réduit.",
-      rows: rows.filter((r) => r.status === "invoiced" && !r.paidAt),
-    },
-    {
-      key: "paid",
-      title: "Payés ces 30 derniers jours",
-      help: "",
-      rows: rows.filter((r) => r.status === "invoiced" && r.paidAt),
-    },
-  ];
+  const { groups, q, found } = useLoaderData<typeof loader>();
   return (
     <main className="workspace invoice-page">
       <header className="list-header">
@@ -624,16 +641,16 @@ export default function ToInvoice() {
           <div className="invoice-group-head">
             <h2>
               Résultats pour « {q} »{" "}
-              <span className="muted">· {found.length}</span>
+              <span className="muted">· {found.items.length}{found.more ? "+" : ""}</span>
             </h2>
             <p className="muted">
               Toutes les factures émises, payées ou non, quelle que soit leur
-              date (50 au plus).
+              date.
             </p>
           </div>
-          {found.length ? (
+          {found.items.length ? (
             <ul className="invoice-list">
-              {found.map((r) => (
+              {found.items.map((r) => (
                 <InvoiceRow key={r.id} r={r} />
               ))}
             </ul>
@@ -642,25 +659,27 @@ export default function ToInvoice() {
               Aucune facture émise ne correspond.
             </p>
           )}
+          <VoirPlus page={found} />
         </section>
       )}
       {groups.map((g) => (
         <section key={g.key} className="list-card invoice-group">
           <div className="invoice-group-head">
             <h2>
-              {g.title} <span className="muted">· {g.rows.length}</span>
+              {g.title} <span className="muted">· {g.page.total}</span>
             </h2>
             {g.help && <p className="muted">{g.help}</p>}
           </div>
-          {g.rows.length === 0 ? (
+          {g.page.items.length === 0 ? (
             <p className="muted invoice-empty">Rien pour l’instant.</p>
           ) : (
             <ul className="invoice-list">
-              {g.rows.map((r) => (
+              {g.page.items.map((r) => (
                 <InvoiceRow key={r.id} r={r} />
               ))}
             </ul>
           )}
+          <VoirPlus page={g.page} />
         </section>
       ))}
     </main>

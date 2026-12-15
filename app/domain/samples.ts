@@ -11,6 +11,8 @@ import { isOneOf } from "./one-of";
 
 export const SAMPLE_STATUSES = ["requested", "ready", "sent", "returned", "cancelled"] as const;
 export type SampleStatus = (typeof SAMPLE_STATUSES)[number];
+/** Demandes en cours : toutes affichées ; les terminées passent par « Voir plus ». */
+export const OPEN_SAMPLE_STATUSES: SampleStatus[] = ["requested", "ready", "sent"];
 
 export const SAMPLE_DELIVERIES = ["magasin", "envoi"] as const;
 export type SampleDelivery = (typeof SAMPLE_DELIVERIES)[number];
