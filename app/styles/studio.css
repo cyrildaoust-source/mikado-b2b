@@ -165,32 +165,8 @@ s-badge,
   font-weight: var(--graisse-500);
   letter-spacing: var(--approche-moins-0-01em);
 }
-@media (hover: hover) and (pointer: fine) {
-  .pro-nav .pro-brand:hover {
-    min-height: var(--taille-40);
-    margin-right: var(--espace-4);
-    padding: 0;
-    background: none;
-    font-size: var(--texte-14);
-    font-weight: var(--graisse-500);
-    letter-spacing: var(--approche-moins-0-01em);
-  }
-}
-.pro-nav .pro-brand > span::before {
-  content: "M";
-  display: inline-grid;
-  place-items: center;
-  width: var(--taille-40);
-  height: var(--taille-40);
-  margin-right: var(--espace-12);
-  border: var(--trait-1) solid var(--line);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: var(--texte-15);
-  font-weight: var(--graisse-600);
-  letter-spacing: 0;
-  vertical-align: middle;
+.pro-nav .pro-brand-suffix {
+  color: var(--ink-3);
 }
 .pro-nav-toggle {
   min-height: var(--taille-40);
@@ -428,15 +404,7 @@ s-section,
   box-shadow: var(--shadow-float);
 }
 
-/* Fiche produit */
-.product-vendor {
-  font-size: var(--texte-12);
-  font-weight: var(--graisse-400);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink-3);
-}
-.product-info h1 {
+/* Fiche produit */.product-info h1 {
   font-size: var(--texte-28);
   font-weight: var(--graisse-500);
   letter-spacing: var(--approche-moins-0-02em);
@@ -1441,36 +1409,6 @@ dialog::backdrop {
   color: var(--ink);
   text-decoration: none;
 }
-@media (hover: hover) and (pointer: fine) {
-  .pro-nav .pro-brand:hover {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--espace-12);
-    min-height: var(--taille-40);
-    color: var(--ink);
-    text-decoration: none;
-  }
-}
-.pro-nav .pro-brand > span::before,
-.pro-app:has(.quote-workspace) .pro-brand > span::before {
-  content: none;
-  display: none;
-}
-.pro-nav .pro-brand .mk-wordmark,
-.pro-app:has(.quote-workspace) .pro-brand .mk-wordmark {
-  font-size: var(--texte-15);
-  font-weight: var(--graisse-700);
-  letter-spacing: var(--approche-0-18em);
-  line-height: var(--interligne-1);
-  white-space: nowrap;
-}
-@media (max-width: 700px) {
-  .pro-nav .pro-brand .mk-wordmark {
-    font-size: var(--texte-14);
-    letter-spacing: var(--approche-0-16em);
-  }
-}
-
 /* Compte : pastille aux initiales en bleu Mikado, puis le nom du compte */
 .pro-nav .account-link,
 .pro-nav .account-link.active {
@@ -1554,49 +1492,6 @@ dialog::backdrop {
   }
 }
 
-/* Bas de page : une ligne discrète, comme une application */
-.pro-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-6) var(--espace-20);
-  max-width: var(--taille-1440);
-  margin: var(--espace-48) auto 0;
-  padding: var(--espace-18) var(--gutter) var(--espace-28);
-  border-top: var(--trait-1) solid var(--line);
-  color: var(--ink-3);
-  font-size: var(--texte-12);
-}
-.pro-footer span {
-  margin-right: auto;
-}
-.pro-footer a {
-  color: var(--ink-3);
-  text-decoration: none;
-  /* Constat 53 : cible de 24 px au moins, 44 px au doigt. */
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--taille-24);
-}
-@media (hover: hover) and (pointer: fine) {
-  .pro-footer a:hover {
-    color: var(--ink);
-  }
-}
-.pro-app:has(.quote-workspace) .pro-footer {
-  display: none;
-}
-@media (max-width: 700px) {
-  .pro-footer {
-    flex-direction: column;
-    gap: 0;
-  }
-  .pro-footer span {
-    margin-bottom: var(--espace-6);
-  }
-  .pro-footer a {
-    min-height: var(--taille-44);
-  }
-}
 
 /* Mon compte : les réglages du compte, en une colonne (09/12/2026). Le
    journal « Ce qui se passe » est sur l'accueil (.dash-feed). */

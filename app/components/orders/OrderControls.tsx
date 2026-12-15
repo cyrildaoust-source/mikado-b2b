@@ -9,6 +9,7 @@ import type { ProjectOrders } from "../../services/orders.server";
 import { useT } from "../../i18n/react";
 import { orderDay } from "./order-day";
 import { BrandControls, DeliveredControl, ReceivedInput } from "./TeamOrderControls";
+import { BrandLink } from "../catalog/BrandLink";
 
 // Commandes par marque : l'équipe coche (TeamOrderControls), l'architecte et
 // le client lisent ici, traduit (Cyril, 02/12/2026).
@@ -98,7 +99,9 @@ export function ProjectOrdersPanel({
           return (
             <li key={b.vendor} className={`is-${step}`}>
               <div className="orders-brand">
-                <strong>{b.vendor}</strong>
+                <strong>
+                  <BrandLink vendor={b.vendor} />
+                </strong>
                 <BrandLines brand={b} quoteId={project.quoteId} editable={editable} />
                 {!(editable && step === "ordered") && <BrandSchedule brand={b} />}
               </div>

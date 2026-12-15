@@ -24,6 +24,9 @@ const EXCLUES = {
     "devis-entete.css",
     "volets.css",
     "voir-plus.css",
+    "logo.css",
+    "fiche.css",
+    "navigation.css",
   ],
   "ensemble-entree.css": [
     "finition-moodboard.css",
@@ -39,6 +42,8 @@ const EXCLUES = {
     "devis-entete.css",
     "volets.css",
     "voir-plus.css",
+    "fiche.css",
+    "navigation.css",
   ],
 };
 

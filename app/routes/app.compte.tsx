@@ -27,6 +27,7 @@ import { officeTeam } from "../services/office.server";
 import { Optional } from "../components/Optional";
 import { useToast } from "../components/ui/Toast";
 import { publicError } from "../services/errors.server";
+import { SALES_TERMS_URL } from "../domain/legal";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
@@ -62,6 +63,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     marginAlert,
     // Le seuil vaut pour tout le bureau : la personne qui l'a créé le règle.
     marginEditable: Boolean(team?.isOwner),
+    // Numéro de TVA de Mikado Deco, s'il est réglé (ancien pied de page).
+    vat: process.env.SELLER_VAT || "",
     // Mot de passe changé : la page le dit une fois, au retour.
     changed: url.searchParams.get("mot-de-passe") === "change",
   };
@@ -300,6 +303,40 @@ export default function Account() {
         )}
 
         {!d.admin && <MarginAlert value={d.marginAlert} editable={d.marginEditable} />}
+        {/* L'outil n'a plus de pied de page (Cyril, 14/12/2026 : « sur un
+            logiciel pro, pas besoin des conditions et de la langue en bas de
+            toutes les pages ») : tout est ici, avec la langue plus haut. */}
+        <section className="account-block">
+          <h2>Mikado Deco</h2>
+          <p>
+            {t("Rue du Doyenné 75, 1180 Uccle")}
+            {d.vat ? (
+              <>
+                <br />
+                {t("TVA")} {d.vat}
+              </>
+            ) : null}
+            <br />
+            <a href="mailto:shop@mikadodeco.be">{t("shop@mikadodeco.be")}</a>
+            <br />
+            <a href="https://www.mikadodeco.be" target="_blank" rel="noreferrer">
+              {t("mikadodeco.be")}
+            </a>
+          </p>
+          <ul className="account-legal-links">
+            <li>
+              <a href="/conditions">{t("Conditions d'utilisation")}</a>
+            </li>
+            <li>
+              <a href="/mentions-legales">{t("Mentions légales")}</a>
+            </li>
+            <li>
+              <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
+                {t("Conditions de vente")}
+              </a>
+            </li>
+          </ul>
+        </section>
 
         {!d.demo && (
           <Form method="post" action="/deconnexion" className="account-logout">

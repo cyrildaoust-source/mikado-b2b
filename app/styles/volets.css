@@ -213,22 +213,6 @@
   border-color: transparent;
   background: none;
 }
-/* Tiroir « Menu » (tablette, téléphone) : le champ à la taille des liens. */
-@media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links > .nav-search {
-    width: auto;
-    height: var(--control);
-    min-height: var(--control);
-    margin: 0 var(--espace-8) var(--espace-10);
-    font-size: var(--texte-14);
-  }
-  .pro-nav:not(.menu-open) .pro-nav-links > .nav-search .nav-search-key {
-    display: none;
-  }
-  .pro-nav.menu-open .nav-search-key {
-    display: none;
-  }
-}
 
 /* La fenêtre est rendue dans le menu : elle n'en hérite ni le texte sur
    une ligne ni la taille des libellés. */

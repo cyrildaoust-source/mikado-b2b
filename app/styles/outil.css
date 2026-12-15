@@ -1434,10 +1434,6 @@ body:has(.catalogue-dock) .app-toast {
   display: grid;
   gap: var(--espace-6);
 }
-.product-vendor {
-  font-size: var(--t-small);
-  color: var(--ink-3);
-}
 .product-info h1 {
   line-height: var(--interligne-1-2);
   letter-spacing: var(--approche-moins-0-01em);
@@ -1550,67 +1546,7 @@ body:has(.catalogue-dock) .app-toast {
   text-align: center;
   font-size: var(--t-name);
 }
-.product-description {
-  color: var(--ink-2);
-  line-height: var(--interligne-1-65);
-  white-space: pre-line;
-}
-.product-description p {
-  margin: 0 0 var(--espace-12);
-}
-.product-specs {
-  display: grid;
-  gap: var(--espace-20);
-  padding-top: var(--espace-24);
-  border-top: var(--trait-1) solid var(--line);
-}
-.product-specs h2 {
-  margin: 0;
-  font-size: var(--t-section);
-  font-weight: var(--graisse-600);
-}
-.spec-group {
-  display: grid;
-  gap: var(--espace-8);
-}
-.spec-group h3 {
-  margin: 0;
-  font-size: var(--t-small);
-  font-weight: var(--graisse-500);
-  color: var(--ink-3);
-}
-.spec-group dl {
-  margin: 0;
-}
-.spec-group dl > div {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: var(--espace-16);
-  padding: var(--espace-8) 0;
-  border-bottom: var(--trait-1) solid var(--line);
-}
-.spec-group dl > div:last-child {
-  border-bottom: 0;
-}
-.spec-group dt {
-  color: var(--ink-2);
-}
-.spec-group dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.spec-group dd a {
-  position: relative;
-  color: var(--ink);
-  text-underline-offset: var(--espace-3);
-}
-/* Zone de clic de 44 px autour du lien, sans changer la ligne */
-.spec-group dd a::after {
-  content: "";
-  position: absolute;
-  inset: var(--espace-moins-14) var(--espace-moins-12);
-}
-.product-add .success {
+/* Zone de clic de 44 px autour du lien, sans changer la ligne */.product-add .success {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2644,26 +2580,6 @@ dialog > p {
   .pro-nav-end button {
     padding: 0 var(--espace-12);
   }
-  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
-    order: 3;
-    flex-basis: 100%;
-    display: grid;
-    gap: var(--espace-2);
-    padding: var(--espace-8) 0 var(--espace-4);
-    border-top: var(--trait-1) solid var(--line);
-  }
-  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links a {
-    min-height: var(--touch);
-  }
-  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--espace-12);
-    padding-top: var(--espace-8);
-    margin-top: var(--espace-4);
-    border-top: var(--trait-1) solid var(--line);
-  }
   .workspace {
     padding-top: var(--espace-20);
   }
@@ -3362,10 +3278,8 @@ html:has(.quote-workspace) {
     display: none;
   }
 }
-@media (max-width: 420px) {
-  .spec-group dl > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--espace-2);
+@media (max-width: 420px) {  .dock-actions .action-menu > summary {
+    padding: 0 var(--espace-10);
   }
   .dock-total small {
     display: none;
@@ -4446,22 +4360,11 @@ label.cp-line {
   outline: var(--trait-2) solid var(--brass);
   outline-offset: var(--espace-1);
 }
-.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account {
-  grid-template-columns: minmax(0, 1fr);
-}
 .pro-nav-account .price-switch {
   display: flex;
   width: 100%;
   height: var(--taille-48);
 }
-.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account .price-switch button {
-  width: auto;
-  min-height: 0;
-  flex: 1;
-  height: var(--taille-40);
-  line-height: var(--interligne-40);
-}
-
 /* Constat 14 : marge privée de l'architecte. */
 .project-margin.is-low .sumrow strong {
   color: var(--couleur-a3361f);

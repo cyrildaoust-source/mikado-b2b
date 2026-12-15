@@ -2200,8 +2200,6 @@ export const nl: Record<string, string> = {
     "Wissen ({length}) {el}",
   "Tout désélectionner":
     "Alles deselecteren",
-  "Caractéristiques":
-    "Kenmerken",
   "Recadrer":
     "Bijsnijden",
   "Choisissez la partie de la photo à montrer.":
@@ -2384,6 +2382,8 @@ export const nl: Record<string, string> = {
     "Btw actief. Vink uit bij vrijstelling: de pdf vermeldt dan ‘Ondernemingsnr.’.",
   "shop@mikadodeco.be":
     "shop@mikadodeco.be",
+  "mikadodeco.be":
+    "mikadodeco.be",
   "{v1} et numéro d'entreprise : définitifs une fois enregistrés.":
     "{v1} en ondernemingsnummer: definitief na opslaan.",
   "Le nom commercial":
@@ -4977,4 +4977,8 @@ export const nl: Record<string, string> = {
     "Oudere tonen",
   "Livraison prévue{v1}":
     "Verwachte levering{v1}",
+  "À propos du produit":
+    "Over het product",
+  "par {designer}":
+    "door {designer}",
 };

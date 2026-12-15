@@ -2200,8 +2200,6 @@ export const en: Record<string, string> = {
     "Clear ({length}) {el}",
   "Tout désélectionner":
     "Deselect all",
-  "Caractéristiques":
-    "Specifications",
   "Recadrer":
     "Crop",
   "Choisissez la partie de la photo à montrer.":
@@ -2384,6 +2382,8 @@ export const en: Record<string, string> = {
     "VAT registered. Untick if exempt: the PDF will say “Company no.”.",
   "shop@mikadodeco.be":
     "shop@mikadodeco.be",
+  "mikadodeco.be":
+    "mikadodeco.be",
   "{v1} et numéro d'entreprise : définitifs une fois enregistrés.":
     "{v1} and company number are final once saved.",
   "Le nom commercial":
@@ -4977,4 +4977,8 @@ export const en: Record<string, string> = {
     "Show older",
   "Livraison prévue{v1}":
     "Expected delivery{v1}",
+  "À propos du produit":
+    "About the product",
+  "par {designer}":
+    "by {designer}",
 };

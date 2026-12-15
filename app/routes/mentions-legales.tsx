@@ -1,5 +1,6 @@
 import { useLoaderData } from "react-router";
-import { pageTitle, APP_NAME, WORDMARK } from "../domain/brand";
+import { Logo } from "../components/Logo";
+import { pageTitle, APP_NAME } from "../domain/brand";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { companyIdentity } from "../services/company.server";
 
@@ -19,7 +20,9 @@ export default function Mentions() {
   return (
     <main className="auth-page terms-page">
       <article className="auth-card terms-card">
-        <p className="auth-brand">{WORDMARK}</p>
+        <p className="auth-brand">
+          <Logo />
+        </p>
         <h1>Mentions légales</h1>
 
         <h2>Éditeur et fournisseur</h2>

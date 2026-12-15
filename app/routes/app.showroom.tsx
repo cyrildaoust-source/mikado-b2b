@@ -49,6 +49,7 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
+import { BrandLink } from "../components/catalog/BrandLink";
 
 // Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
 // l'architecte vient avec son client, les produits du devis sont sortis.
@@ -292,7 +293,7 @@ function Items({ items, empty }: { items: VisitItem[]; empty: string }) {
           {i.image ? <img src={sized(i.image, 120)} alt="" loading="lazy" /> : <span className="thumb" />}
           <span>
             <small className="muted">
-              {i.vendor}
+              <BrandLink vendor={i.vendor} />
               {i.room ? ` · ${i.room}` : ""}
             </small>
             <strong>{tidy(i.title)}</strong>

@@ -37,6 +37,8 @@
 @import "./mobile-natif.css";
 /* Mesure du texte : 60 signes par ligne au plus (14/12/2026). */
 @import "./mesure.css";
+/* Logo « Mikado. Pro » (14/12/2026). */
+@import "./logo.css";
 /* Principes d'interface d'Apple : appui, fenêtres, matières (14/12/2026). */
 @import "./apple-design.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
