@@ -81,7 +81,7 @@ export function DirectOrderPanel({
           {...check.props}
           ref={(el) => {
             form.current = el;
-            (check.props.ref as { current: HTMLFormElement | null }).current = el;
+            check.setForm(el);
           }}
         >
           <input type="hidden" name="intent" value="order-direct" />
