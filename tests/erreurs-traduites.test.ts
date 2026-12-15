@@ -32,6 +32,18 @@ const EQUIPE = new Map([
   ["app/services/kvadrat.server.ts", "import des coloris Kvadrat par l'équipe"],
   // Les écrans de l'architecte disent « Il manque encore … » avant d'y arriver ;
   // seule la commande Shopify de l'équipe (convertQuote) laisse passer ce refus.
+  // app/domain (relecture du tour 7) : refus lus seulement par l'équipe, ou
+  // invariants du code qui ne doivent jamais atteindre l'écran.
+  ["app/domain/accounting-csv.ts", "import du journal comptable, réservé à l'équipe"],
+  ["app/domain/zip.ts", "import des archives de la bibliothèque de matières"],
+  ["app/domain/billing.ts#billingMilestones", "facturation, réservée à l'équipe"],
+  ["app/domain/brand-page.ts#readBrandForm", "fiche marque modifiée par l'équipe"],
+  ["app/domain/delivery-issue.ts#readIssueUpdate", "suivi d'un signalement par l'équipe"],
+  ["app/domain/requests.ts#readAnswer", "réponse de l'équipe à une demande"],
+  ["app/domain/quote.ts#assertPriced", "commande Shopify, réservée à l'équipe"],
+  ["app/domain/quote.ts#fromGross", "invariant du code : prix source toujours présent"],
+  ["app/domain/quote.ts#cents", "invariant du code : montant déjà validé par le schéma"],
+  ["app/domain/acceptance-pdf.ts#drawAcceptedLines", "invariant du code : pdf-lib chargé"],
   ["app/services/seller.server.ts#documentSeller", "commande Shopify, réservée à l'équipe"],
   ["app/services/accounting.server.ts", "import des factures, réservé à l'équipe"],
   ["app/services/purge.server.ts", "purge lancée par l'équipe"],
@@ -189,7 +201,7 @@ function serverTexts(text: string, throwers = THROWERS): { key: string; at: numb
 
 test("erreurs du serveur : chaque texte a sa clé en néerlandais et en anglais", () => {
   const missing: string[] = [];
-  for (const dir of ["app/services", "app/routes"])
+  for (const dir of ["app/services", "app/routes", "app/domain"])
     for (const f of files(dir, /\.tsx?$/)) {
       const text = readFileSync(f, "utf8");
       for (const { key, at } of serverTexts(text)) {
@@ -219,7 +231,7 @@ test("erreurs du serveur : le relevé voit les formes courantes", () => {
 
 test("erreurs du serveur : toute classe d'erreur hérite de KeyedError", () => {
   const plain = [...CLASSES.found]
-    .filter(([name, c]) => isError(name) && !isKeyed(name) && name !== "KeyedError")
+    .filter(([name]) => isError(name) && !isKeyed(name) && name !== "KeyedError")
     .filter(([name, c]) => !CLASSES_EQUIPE.has(name) && !EQUIPE.has(c.file))
     .map(([name, c]) => `${c.file} ${name}`);
   assert.deepEqual(plain, [], "Écrire `extends KeyedError` : son texte est une clé, ses variables vont à l'écran.");
@@ -308,11 +320,13 @@ test("erreurs du navigateur : un refus du serveur se relance en KeyedError", () 
   const found: string[] = [];
   for (const dir of ["app/components", "app/routes", "app/lib"])
     for (const f of files(dir, /\.tsx?$/))
-      for (const m of readFileSync(f, "utf8").matchAll(RELANCE)) {
-        const text = readFileSync(f, "utf8");
+    {
+      const text = readFileSync(f, "utf8");
+      for (const m of text.matchAll(RELANCE)) {
         if (dir === "app/routes" && !browserPart(owner(text, m.index))) continue;
         if (!exempt(f, text, m.index)) found.push(`${f}:${lineOf(text, m.index)}`);
       }
+    }
   assert.deepEqual(found, [], "Écrire throw new KeyedError(data.error || \"Repli.\", data.vars).");
 });
 

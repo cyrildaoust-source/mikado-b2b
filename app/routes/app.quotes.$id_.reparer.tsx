@@ -15,6 +15,7 @@ import { audit } from "../services/audit-log.server";
 import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { publicError } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis à réparer")) },
@@ -40,7 +41,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     await audit({ kind: "quote.repair", shop: c.shop, actor: c.actor, ref: id, detail: { from: source.version } });
     return redirect(`/app/quotes/${id}`);
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Réparation impossible." };
+    return publicError(e, "reparer", "Réparation impossible.");
   }
 }
 

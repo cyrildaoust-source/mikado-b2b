@@ -4939,8 +4939,6 @@ export const en: Record<string, string> = {
     "Mikado Pro is still verifying your studio. You can prepare your quotes; sending to the client and ordering open once it is confirmed.",
   "Votre bureau vous permet de préparer et modifier les devis. L'envoi au client, la commande et la contresignature reviennent à un collègue habilité.":
     "Your studio lets you prepare and edit quotes. Sending to the client, ordering and countersigning are for an authorised colleague.",
-  "Le PDF n'a pas pu être produit : {error}. Réessayez.":
-    "The PDF could not be produced: {error}. Try again.",
   "Le PDF de cette version est en préparation.":
     "The PDF for this version is being prepared.",
   "Le catalogue ne répond pas : les prix ne peuvent pas être vérifiés. Le brouillon est enregistré ; réessayez dans un instant.":
@@ -4963,4 +4961,9 @@ export const en: Record<string, string> = {
     "One photo added. Save a new version to include it.",
   "{n} photos ajoutées. Figez une nouvelle version pour les inclure.":
     "{n} photos added. Save a new version to include them.",
+  // Relecture, tour 7 : refus du rendu PDF
+  "Le PDF n'a pas pu être produit. Réessayez.":
+    "The PDF could not be produced. Please try again.",
+  "Page illisible : rechargez le carnet.":
+    "Page unreadable: reload the notebook.",
 };

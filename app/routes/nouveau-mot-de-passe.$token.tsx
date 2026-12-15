@@ -20,6 +20,7 @@ import { useVerification } from "../components/form/Champ";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { publicError } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
@@ -44,7 +45,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const userId = await completePasswordReset(String(params.token), password);
     return startSession(request, userId, "/app");
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Lien invalide." };
+    return publicError(e, "nouveau-mot-de-passe", "Lien invalide.");
   }
 }
 

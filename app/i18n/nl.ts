@@ -4939,8 +4939,6 @@ export const nl: Record<string, string> = {
     "Mikado Pro controleert uw bureau nog. U kunt uw offertes voorbereiden; versturen naar de klant en bestellen worden mogelijk na de bevestiging.",
   "Votre bureau vous permet de préparer et modifier les devis. L'envoi au client, la commande et la contresignature reviennent à un collègue habilité.":
     "Uw bureau laat u offertes voorbereiden en wijzigen. Versturen naar de klant, bestellen en medeondertekenen doet een bevoegde collega.",
-  "Le PDF n'a pas pu être produit : {error}. Réessayez.":
-    "De pdf kon niet worden gemaakt: {error}. Probeer opnieuw.",
   "Le PDF de cette version est en préparation.":
     "De pdf van deze versie wordt voorbereid.",
   "Le catalogue ne répond pas : les prix ne peuvent pas être vérifiés. Le brouillon est enregistré ; réessayez dans un instant.":
@@ -4963,4 +4961,9 @@ export const nl: Record<string, string> = {
     "Eén foto toegevoegd. Leg een nieuwe versie vast om die op te nemen.",
   "{n} photos ajoutées. Figez une nouvelle version pour les inclure.":
     "{n} foto’s toegevoegd. Leg een nieuwe versie vast om ze op te nemen.",
+  // Relecture, tour 7 : refus du rendu PDF
+  "Le PDF n'a pas pu être produit. Réessayez.":
+    "De PDF kon niet worden gemaakt. Probeer opnieuw.",
+  "Page illisible : rechargez le carnet.":
+    "Pagina onleesbaar: laad het notitieboek opnieuw.",
 };

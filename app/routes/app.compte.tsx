@@ -27,6 +27,7 @@ import { getMarginAlert, saveMarginAlert } from "../services/firm.server";
 import { officeTeam } from "../services/office.server";
 import { Optional } from "../components/Optional";
 import { useToast } from "../components/ui/Toast";
+import { publicError } from "../services/errors.server";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
@@ -82,7 +83,8 @@ export async function action({ request }: ActionFunctionArgs) {
         ? { ok: "Alerte de marge retirée." }
         : { ok: "Alerte sous {v} % de marge enregistrée.", vars: { v } };
     } catch (e) {
-      return { marginError: e instanceof Error ? e.message : "Seuil refusé." };
+      const r = publicError(e, "compte-marge", "Seuil refusé.");
+      return { marginError: r.error, marginVars: r.vars };
     }
   }
   if (c.demo)
@@ -96,7 +98,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (e) {
     if (e instanceof Response) throw e;
     return {
-      error: e instanceof Error ? e.message : "Le mot de passe n'a pas changé.",
+      ...publicError(e, "compte-mot-de-passe", "Le mot de passe n'a pas changé."),
     };
   }
 }
@@ -213,7 +215,7 @@ function MarginAlert({ value, editable }: { value: number | null; editable: bool
   useEffect(() => {
     if (data && "ok" in data && data.ok) toast(t(data.ok, "vars" in data ? data.vars : undefined));
   }, [data, toast, t]);
-  const error = data && "marginError" in data && data.marginError ? t(data.marginError) : "";
+  const error = data && "marginError" in data && data.marginError ? t(data.marginError, "marginVars" in data ? data.marginVars : undefined) : "";
   return (
     <section className="account-block account-margin" aria-labelledby="margin-title">
       <h2 id="margin-title">{t("Alerte de marge")}</h2>

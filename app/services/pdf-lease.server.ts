@@ -17,14 +17,17 @@ export type PdfStatus = {
   attempts: number;
 };
 
+const PDF_FAILED = "Le PDF n'a pas pu être produit. Réessayez.";
+
 /** PDF pas encore prêt : le navigateur redemande (202, Retry-After). */
 export class PdfPending extends KeyedError {
   constructor(public status: PdfStatus) {
+    // releaseRender garde déjà une phrase complète (clé traduite) : on la
+    // renvoie seule, sans l'insérer dans une seconde phrase.
     super(
       status.state === "failed"
-        ? "Le PDF n'a pas pu être produit : {error}. Réessayez."
+        ? status.error || PDF_FAILED
         : "Le PDF de cette version est en préparation.",
-      { error: status.error ?? "" },
     );
   }
 }
@@ -50,7 +53,7 @@ export async function releaseRender(revisionId: number, e: unknown) {
   const error =
     e === null
       ? null
-      : publicMessage(e, "pdf", "Le PDF n'a pas pu être produit. Réessayez.").slice(0, 300);
+      : publicMessage(e, "pdf", PDF_FAILED).slice(0, 300);
   await db.revision
     .updateMany({
       where: { id: revisionId, pdf: null },
