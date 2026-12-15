@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * Menu « ⋯ » : les gestes rares d'une ligne ou d'un écran, rangés derrière un
@@ -28,7 +28,7 @@ export function RowMenu({
         details.querySelector<HTMLElement>("summary")?.focus();
         return;
       }
-      if (!details.contains(e.target as Node)) details.open = false;
+      if (!(e.target instanceof Node && details.contains(e.target))) details.open = false;
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
@@ -43,13 +43,13 @@ export function RowMenu({
       className={["action-menu row-menu", className].filter(Boolean).join(" ")}
       onToggle={(e) => setOpen(e.currentTarget.open)}
       onClick={(e) => {
-        const target = e.target as HTMLElement;
-        if (target.closest("button, a") && !target.closest("summary"))
+        const target = e.target;
+        if (target instanceof Element && target.closest("button, a") && !target.closest("summary"))
           e.currentTarget.open = false;
       }}
     >
       <summary aria-label={label} title={label}>
-        {typeof summary === "string" ? <span aria-hidden="true">{summary}</span> : summary}
+        {isValidElement(summary) ? summary : <span aria-hidden="true">{summary}</span>}
       </summary>
       {open && (
         <div className="row-menu-list" role="group" aria-label={label}>

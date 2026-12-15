@@ -230,10 +230,11 @@ test("erreurs du serveur : le relevé voit les formes courantes", () => {
 });
 
 test("erreurs du serveur : toute classe d'erreur hérite de KeyedError", () => {
-  const plain = [...CLASSES.found]
-    .filter(([name]) => isError(name) && !isKeyed(name) && name !== "KeyedError")
-    .filter(([name, c]) => !CLASSES_EQUIPE.has(name) && !EQUIPE.has(c.file))
-    .map(([name, c]) => `${c.file} ${name}`);
+  const plain = [...CLASSES.found].flatMap(([name, c]) =>
+    isError(name) && !isKeyed(name) && name !== "KeyedError" && !CLASSES_EQUIPE.has(name) && !EQUIPE.has(c.file)
+      ? [`${c.file} ${name}`]
+      : [],
+  );
   assert.deepEqual(plain, [], "Écrire `extends KeyedError` : son texte est une clé, ses variables vont à l'écran.");
   for (const name of CLASSES_EQUIPE.keys()) assert.ok(CLASSES.found.has(name), name);
 });

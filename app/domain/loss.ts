@@ -55,10 +55,7 @@ export function readLoss(form: { get(name: string): FormValue }): LossChoice {
  * les devis perdus, avec sa raison ou « autre » ; tout autre motif range le
  * devis sans raison.
  */
-export function archiveLoss(form: { get(name: string): FormValue }): {
-  reason: LossReason | null;
-  note: string;
-} {
+export function archiveLoss(form: { get(name: string): FormValue }): LossChoice {
   if ((rawText(form.get("motive")) || "done") !== "lost") return { reason: null, note: "" };
   const loss = readLoss(form);
   return loss.reason ? loss : { reason: "other", note: "" };

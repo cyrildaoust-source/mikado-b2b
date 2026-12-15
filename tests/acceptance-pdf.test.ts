@@ -36,10 +36,12 @@ test("PDF signé : bureau au nom long, adresse saisie, virement et journal", asy
   const pdfLib = await import("pdf-lib");
   const drawn: { text: string; x: number; size: number; page: number }[] = [];
   const orig = pdfLib.PDFPage.prototype.drawText;
+  // SAFETY: l'enveloppe garde la signature de drawText et lui passe ses options telles quelles.
   pdfLib.PDFPage.prototype.drawText = function (this: import("pdf-lib").PDFPage, text: string, o?: { x?: number; size?: number; font?: { widthOfTextAtSize(t: string, s: number): number } }) {
     const w = o?.font ? o.font.widthOfTextAtSize(text, o.size ?? 12) : 0;
     assert.ok((o?.x ?? 0) + w <= this.getWidth() - 40, `hors page : ${text}`);
     drawn.push({ text, x: o?.x ?? 0, size: o?.size ?? 12, page: 0 });
+    // SAFETY: o est l'objet d'options reçu par drawText, rendu sans changement.
     return orig.call(this, text, o as never);
   } as typeof orig;
   try {

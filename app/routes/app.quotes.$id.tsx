@@ -1,3 +1,4 @@
+import { errorFields } from "../domain/fields";
 import { documentSeller } from "../services/seller.server";
 import { archiveLoss } from "../domain/loss";
 import { OrderAddressError } from "../domain/order-address";
@@ -283,7 +284,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
           : { ok: "Mon bureau est complété.", firm: true };
       } catch (e) {
         if (e instanceof FirmIssueError) return { ...publicError(e, "devis"), field: e.field, firm: true };
-        const issue = (e as { issues?: { message?: string }[] }).issues?.[0]?.message;
+        const issue =
+          e instanceof Error && "issues" in e && Array.isArray(e.issues) ? errorFields(e.issues[0]).message : "";
         if (issue) return { error: issue, firm: true };
         throw e;
       }

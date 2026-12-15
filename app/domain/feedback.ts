@@ -1,3 +1,4 @@
+import type { FormValue } from "./form-value";
 import { repriceExtras, type QuoteState } from "./quote";
 import { choosableOptions, selectChoices, type Choices } from "./proposal";
 
@@ -22,7 +23,7 @@ export function feedbackChanges(s: QuoteState, choices: Partial<Choices>): Feedb
   }
   for (const e of choosableOptions(s)) {
     const v = choices.options?.[e.id];
-    if (typeof v === "boolean" && v !== e.selected)
+    if (v !== undefined && v !== e.selected)
       out.push({ kind: "option", name: e.name, included: v });
   }
   return out;
@@ -69,7 +70,7 @@ export function feedbackMarkFields(mark: FeedbackMark | null): Record<string, st
   return mark ? { feedback: String(mark.feedback), applied: mark.applied ? "1" : "0" } : {};
 }
 
-export function readFeedbackMark(form: { get(name: string): unknown }): FeedbackMark | null {
+export function readFeedbackMark(form: { get(name: string): FormValue }): FeedbackMark | null {
   const id = Number(form.get("feedback"));
   return Number.isInteger(id) && id > 0 ? { feedback: id, applied: form.get("applied") === "1" } : null;
 }

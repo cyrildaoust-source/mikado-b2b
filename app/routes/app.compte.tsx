@@ -12,7 +12,6 @@ import {
 } from "react-router";
 import { changePassword } from "../services/auth.server";
 import { PasswordField } from "../components/PasswordField";
-import db from "../db.server";
 import { context } from "../services/context.server";
 import { architectStatus } from "../services/classes.server";
 import { percent } from "../domain/dashboard";

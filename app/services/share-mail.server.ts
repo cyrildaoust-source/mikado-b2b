@@ -1,4 +1,5 @@
 import db from "../db.server";
+import type { FormValue } from "../domain/form-value";
 import { quoteSchema, type QuoteState } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 import { audit } from "./audit-log.server";
@@ -24,7 +25,7 @@ export async function sendShareToClient(
   shop: string,
   quoteId: number,
   version: number,
-  raw: { url: unknown; message: unknown },
+  raw: { url: string; message: FormValue },
 ) {
   const url = String(raw.url ?? "");
   const token = url.split("/d/")[1]?.split(/[?#]/)[0] ?? "";
@@ -94,7 +95,7 @@ export function shareMail({
   seller: Seller | null;
   number: string | null;
   url: string;
-  message: unknown;
+  message: FormValue;
 }) {
   const from = seller?.name || "Mikado Deco";
   const message = String(rawMessage ?? "").trim().slice(0, 2000);
@@ -113,11 +114,7 @@ export function shareMail({
     // Test complet du 14/12/2026 : quand l'architecte écrit son mot, il
     // remplace le texte d'accueil (pas de second « Bonjour » ni de seconde
     // signature) ; reste une ligne discrète sous le bouton.
-    ...(message
-      ? {}
-      : {
-          lead: `${greeting} ${t("voici votre proposition, à consulter et signer en ligne, sans compte.")}`,
-        }),
+    lead: message ? undefined : `${greeting} ${t("voici votre proposition, à consulter et signer en ligne, sans compte.")}`,
     blocks: [
       ...(message ? [{ kind: "text" as const, text: message }] : []),
       { kind: "button" as const, label: t("Voir la proposition"), href: url },
@@ -129,15 +126,10 @@ export function shareMail({
       },
     ],
   });
-  return {
-    from,
-    subject: `${t("Votre proposition")} · ${state.project}`,
-    headers: {
-      ...(seller?.kind === "firm" ? { fromName: from } : {}),
-      ...(seller?.email ? { replyTo: seller.email } : {}),
-    },
-    ...body,
-  };
+  const headers: Pick<Mail, "fromName" | "replyTo"> = {};
+  if (seller?.kind === "firm") headers.fromName = from;
+  if (seller?.email) headers.replyTo = seller.email;
+  return { from, subject: `${t("Votre proposition")} · ${state.project}`, headers, ...body };
 }
 
 /**
@@ -148,7 +140,7 @@ export async function shareMailPreview(
   shop: string,
   quoteId: number,
   version: number,
-  message: unknown,
+  message: FormValue,
   origin: string,
 ) {
   const r = await db.revision.findFirst({
@@ -191,12 +183,14 @@ export async function askForNewLink(token: string) {
   const to = await quoteRecipient(share.quote.id);
   const t = (src: string, v?: Record<string, string>) => translate(to.lang, src, v);
   const client = [state.firstName, state.lastName].flatMap((s) => s.trim() || []).join(" ") || state.client || t("Votre client");
+  // Une réponse va au client, pas à noreply (audit du 15/12/2026).
+  const reply: Pick<Mail, "replyTo"> = {};
+  if (state.email.trim()) reply.replyTo = state.email.trim();
   const res = await sendMail({
     to: [to.email],
     subject: `${t("Nouveau lien demandé")} · ${share.quote.number || state.project}`,
     tag: `share-relink-${share.id}`,
-    // Une réponse va au client, pas à noreply (audit du 15/12/2026).
-    ...(state.email.trim() ? { replyTo: state.email.trim() } : {}),
+    ...reply,
     ...renderMail({
       lang: to.lang,
       preheader: t("{client} a ouvert l'ancien lien de « {project} ».", { client, project: state.project }),
@@ -221,7 +215,7 @@ export async function createAndSendShare(
   version: number,
   userId: number | null,
   origin: string,
-  message: unknown,
+  message: FormValue,
 ) {
   const replaced = Boolean(
     await db.quoteShare.findFirst({

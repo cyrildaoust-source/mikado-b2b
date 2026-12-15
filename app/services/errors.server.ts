@@ -40,12 +40,10 @@ export function publicMessage(cause: unknown, where: string, fallback = TECHNICA
   return fallback;
 }
 
+export type PublicError = { error: string; vars?: Vars };
+
 /** Corps d'une réponse d'erreur : la clé à passer à t() et ses variables. */
-export function publicError(
-  e: unknown,
-  where: string,
-  fallback = TECHNICAL_MESSAGE,
-): { error: string; vars?: Vars } {
-  if (e instanceof KeyedError) return { error: e.key, vars: e.vars };
-  return { error: publicMessage(e, where, fallback) };
+export function publicError(cause: unknown, where: string, fallback = TECHNICAL_MESSAGE): PublicError {
+  if (cause instanceof KeyedError) return { error: cause.key, vars: cause.vars };
+  return { error: publicMessage(cause, where, fallback) };
 }

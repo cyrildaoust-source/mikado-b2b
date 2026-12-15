@@ -24,8 +24,10 @@ import {
   readRequest,
   REQUEST_STATUSES,
   type FeedRow,
+  type RequestStatus,
 } from "../domain/requests";
 import { pageTitle } from "../domain/brand";
+import { isOneOf } from "../domain/one-of";
 import { RequestDialog } from "../components/requests/RequestDialog";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
@@ -189,11 +191,13 @@ function RequestItem({ r, admin }: { r: FeedRow; admin: boolean }) {
 }
 
 /** Mikado Deco répond : l'architecte reçoit la réponse par e-mail. */
+const REQUEST_STATUS_KEYS = REQUEST_STATUSES.map((s) => s.key);
+
 function AnswerForm({ r }: { r: FeedRow }) {
   const { t } = useT();
   const toast = useToast();
   const f = useFetcher<{ ok?: boolean; error?: string }>();
-  const [status, setStatus] = useState(r.state === "done" ? "answered" : r.state);
+  const [status, setStatus] = useState<RequestStatus>(r.state === "done" ? "answered" : r.state);
   const [answer, setAnswer] = useState(r.answer);
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
@@ -212,7 +216,12 @@ function AnswerForm({ r }: { r: FeedRow }) {
     >
       <label>
         {t("Statut")}
-        <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+        <select
+          value={status}
+          onChange={(e) => {
+            if (isOneOf(REQUEST_STATUS_KEYS, e.target.value)) setStatus(e.target.value);
+          }}
+        >
           {REQUEST_STATUSES.map((s) => (
             <option key={s.key} value={s.key}>
               {t(s.label)}

@@ -470,10 +470,8 @@ export default function Editor({
     const byLine: Record<string, string> = {};
     for (const i of issues) if (i.lineId && !byLine[i.lineId]) byLine[i.lineId] = i.message;
     setLineErrors(byLine);
-    const general = issues.filter((i) => !i.lineId).map((i) => tt(i.message));
-    const names = [...s.groups.flatMap((g) => g.items), ...s.extras]
-      .filter((l) => byLine[l.id])
-      .map((l) => l.name);
+    const general = issues.flatMap((i) => (i.lineId ? [] : [tt(i.message)]));
+    const names = [...s.groups.flatMap((g) => g.items), ...s.extras].flatMap((l) => (byLine[l.id] ? [l.name] : []));
     if (names.length)
       general.push(tt("Ligne à corriger : {names}.", { names: names.join(", ") }));
     setError(general.join(" "));
@@ -1675,7 +1673,7 @@ export default function Editor({
   );
   const active = q.status !== "deleted" && q.status !== "archived";
   const clientName =
-    [s.firstName, s.lastName].map((x) => x.trim()).filter(Boolean).join(" ") ||
+    [s.firstName, s.lastName].flatMap((x) => x.trim() || []).join(" ") ||
     s.client.trim() ||
     tt("Votre client");
   // Page du projet (mood board, carnet) : on prévient si la saisie n'est pas enregistrée.
@@ -2123,8 +2121,7 @@ export default function Editor({
                   s.shipping.address2,
                   `${s.shipping.zip} ${s.shipping.city}`.trim(),
                 ]
-                  .map((x) => x.trim())
-                  .filter(Boolean)
+                  .flatMap((x) => x.trim() || [])
                   .join(", ")}
                 leadText={clientLeadText(delivery, screenLangNow())}
               />

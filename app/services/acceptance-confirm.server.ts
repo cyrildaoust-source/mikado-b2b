@@ -15,9 +15,9 @@ import {
 } from "../domain/acceptance-confirm";
 import { audit } from "./audit-log.server";
 import { checkAcceptance, recordAcceptance } from "./decision.server";
-import { appUrl, sendMail, type Mail } from "./mail.server";
+import { sendMail } from "./mail.server";
 import { renderMail, senderOf } from "./mail-layout.server";
-import { formatStamp, translate, type Lang } from "../i18n/core";
+import { translate, type Lang } from "../i18n/core";
 import { hashToken, resolveShare } from "./share.server";
 
 /**
@@ -115,7 +115,7 @@ export async function requestAcceptance(
   const res = await sendMail({
     to: [email],
     fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
-    ...(share.seller?.email ? { replyTo: share.seller.email } : {}),
+    replyTo: share.seller?.email || undefined,
     // Le code reste hors de l'objet, lisible sur l'écran verrouillé (audit du 15/12/2026).
     subject: `${t("Votre code de signature")} · ${share.number}`,
     idempotencyKey: `accept-request-${req.id}`,

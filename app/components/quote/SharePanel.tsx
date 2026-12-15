@@ -38,6 +38,9 @@ export function ShareStatus({ share }: { share: ActiveShare | null }) {
 }
 
 type Mode = "email" | "link" | "pdf";
+/** Champs envoyés pour créer le lien ; `replace` ferme le lien actif. */
+type ShareFields = { intent: "share"; version: number; replace?: "1" };
+
 type Preview = { to?: string; subject?: string; html?: string; error?: string };
 
 /**
@@ -106,6 +109,7 @@ export function ShareDialog({
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
       const q = new URLSearchParams({ version: String(version), message });
+      // SAFETY: la route « partage » répond par un Preview, erreur comprise.
       fetch(`/app/quotes/${quoteId}/partage?${q}`, { signal: ctrl.signal })
         .then((r) => r.json() as Promise<Preview>)
         .then(setPreview)
@@ -145,11 +149,11 @@ export function ShareDialog({
   };
   const linkBusy = link.state !== "idle";
   const sending = mail.state !== "idle";
-  const createLink = (replace: boolean) =>
-    link.submit(
-      { intent: "share", version, ...(replace ? { replace: "1" } : {}) },
-      { method: "post" },
-    );
+  const createLink = (replace: boolean) => {
+    const fields: ShareFields = { intent: "share", version };
+    if (replace) fields.replace = "1";
+    link.submit(fields, { method: "post" });
+  };
 
   const tab = (m: Mode, label: string) => (
     <label className={`share-dialog-tab${mode === m ? " is-on" : ""}`}>

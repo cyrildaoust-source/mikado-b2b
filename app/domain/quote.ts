@@ -326,6 +326,9 @@ export type QuoteState = z.infer<typeof quoteSchema>;
 /** Erreur de validation rattachée à sa ligne, avec un message français. */
 export type QuoteIssue = { lineId: string | null; message: string };
 
+/** Position dans un tableau, dans le chemin d'une erreur zod. */
+const isIndex = (k: PropertyKey | undefined): k is number => Number.isInteger(k);
+
 /**
  * Constat 14 : le message brut de Zod (« Too big: expected number… ») ne sort
  * plus. Chaque erreur est rattachée à la ligne en cause et dite en français ;
@@ -336,9 +339,9 @@ export function quoteIssues(s: QuoteState, issues: readonly z.core.$ZodIssue[]):
   return issues.flatMap((issue) => {
     const [where, a, b, c] = issue.path;
     let lineId: string | null = null;
-    if (where === "groups" && typeof a === "number" && b === "items" && typeof c === "number")
+    if (where === "groups" && isIndex(a) && b === "items" && isIndex(c))
       lineId = s.groups[a]?.items[c]?.id ?? null;
-    if (where === "extras" && typeof a === "number") lineId = s.extras[a]?.id ?? null;
+    if (where === "extras" && isIndex(a)) lineId = s.extras[a]?.id ?? null;
     const field = issue.path.at(-1);
     const big = issue.code === "too_big", small = issue.code === "too_small";
     const message =

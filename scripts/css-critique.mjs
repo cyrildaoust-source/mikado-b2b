@@ -59,17 +59,16 @@ function serialize(keptList) {
   const sheet = [...document.styleSheets].find((s) => /\/ensemble[-.]/.test(s.href || ""));
   const out = (rules, path) =>
     [...rules]
-      .map((r, i) => {
+      .flatMap((r, i) => {
         const at = [...path, i].join(".");
         if (r.cssRules && !(r instanceof CSSStyleRule)) {
           const inner = out(r.cssRules, [...path, i]);
-          if (!inner) return "";
+          if (!inner) return [];
           const head = r.cssText.slice(0, r.cssText.indexOf("{")).trim();
-          return `${head} {\n${inner}\n}`;
+          return [`${head} {\n${inner}\n}`];
         }
-        return kept.has(at) ? r.cssText : "";
+        return kept.has(at) && r.cssText ? [r.cssText] : [];
       })
-      .filter(Boolean)
       .join("\n");
   return out(sheet.cssRules, []);
 }

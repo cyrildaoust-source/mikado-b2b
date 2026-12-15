@@ -1,3 +1,5 @@
+import { errorFields } from "../domain/fields";
+import { isOneOf } from "../domain/one-of";
 import {
   Form,
   Link,
@@ -45,7 +47,6 @@ import { INDIVIDUAL, LEGAL_FORMS, formatIban } from "../domain/firm-legal";
 import { FirmAddress } from "../components/account/FirmAddress";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
-import { errorFields } from "../domain/fields";
 import type { Vars } from "../i18n/core";
 import { settledOutcome, type Pending } from "../lib/fetcher-outcome";
 import { tabKeyTarget } from "../lib/tabs";
@@ -129,8 +130,9 @@ export async function action({ request }: ActionFunctionArgs) {
         lastName: form.get("lastName") ?? "",
         email: form.get("email") ?? "",
       });
+      const vars: Vars = { name: r.name };
       return r.mailed
-        ? { ok: "{name} a reçu son invitation par e-mail.", vars: { name: r.name } as Vars }
+        ? { ok: "{name} a reçu son invitation par e-mail.", vars }
         : { error: "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation »." };
     }
     if (intent === "reinvite") {
@@ -145,7 +147,8 @@ export async function action({ request }: ActionFunctionArgs) {
     }
     if (intent === "transfer") {
       const n = await transferQuotes(t.id, Number(form.get("colleague")), Number(form.get("to")));
-      return { ok: n > 1 ? "{n} devis transférés." : "{n} devis transféré.", vars: { n } as Vars };
+      const vars: Vars = { n };
+      return { ok: n > 1 ? "{n} devis transférés." : "{n} devis transféré.", vars };
     }
     if (intent === "remove") {
       await removeColleague(t.id, Number(form.get("colleague")));
@@ -211,7 +214,7 @@ export async function action({ request }: ActionFunctionArgs) {
     if (e instanceof FirmIssueError) return { ...publicError(e, "cabinet"), field: e.field };
     const message =
       e instanceof Error && "issues" in e
-        ? ((e as { issues?: { message?: string }[] }).issues?.[0]?.message ??
+        ? (errorFields(Array.isArray(e.issues) ? e.issues[0] : undefined).message ||
           "Vérifiez les champs, l'e-mail notamment.")
         : publicMessage(e, "cabinet", "Vérifiez les champs, l'e-mail notamment.");
     return { error: message };
@@ -343,11 +346,12 @@ export default function Cabinet() {
   const [params] = useSearchParams();
   const [section, setSection] = useState<Section>(() => {
     const asked = params.get("section");
-    if (SECTIONS.some(([k]) => k === asked)) return asked as Section;
+    if (isOneOf(SECTIONS.map(([k]) => k), asked)) return asked;
     return focus ? sectionOf(focus) : "identite";
   });
   const [dirty, setDirty] = useState(false);
   const [asking, setAsking] = useState(false);
+  // SAFETY: locked est la liste des champs verrouillés du loader.
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
   const busy = useNavigation().state !== "idle";
   const removal = useRemoveWithUndo();

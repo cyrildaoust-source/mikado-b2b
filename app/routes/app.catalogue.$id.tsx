@@ -1,4 +1,4 @@
-import { rawText } from "../domain/form-value";
+import { rawText, type FormValue } from "../domain/form-value";
 import { screenIntl } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
@@ -105,9 +105,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       .slice(0, 7)
       .map((q) => quotePanel(c.shop, q.id, ownerScope(c)).catch(() => null)),
   );
-  const panels = [target, ...others]
-    .filter((p): p is NonNullable<typeof p> => !!p)
-    .map((p) => ({
+  const panels = [target, ...others].flatMap((p) =>
+    !p
+      ? []
+      : {
       id: p.id,
       title: p.title,
       sections: p.sections.map((x) => ({
@@ -115,7 +116,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         title: x.title,
         groups: x.groups.map((g) => ({ id: g.id, name: g.name })),
       })),
-    }));
+    },
+  );
   const wanted = new URL(request.url).searchParams.get("variante") || "";
   const initial =
     product.productVariants.find((v) => v.id.endsWith(`/${wanted}`))?.id ||
@@ -135,8 +137,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 }
 
 /** Retour du bouton + du catalogue envoyé sans JavaScript : vers le catalogue seulement. */
-const backTo = (raw: unknown) => {
-  const s = typeof raw === "string" ? raw : "";
+const backTo = (raw: FormValue) => {
+  const s = rawText(raw) ?? "";
   return /^\/app\/catalogue(\?|$)/.test(s) ? s : null;
 };
 
@@ -211,7 +213,7 @@ export default function Product() {
   const { product, quotes, panels, initial, lead, samples, demo, canQuote, canSample, readOnly } =
     useLoaderData<typeof loader>();
   // Envoi sans JavaScript : la page revient avec le résultat.
-  const result = useActionData<typeof action>() as AddResult | undefined;
+  const result: AddResult | undefined = useActionData<typeof action>();
   const [variantId, setVariantId] = useState(initial);
   const [qty, setQty] = useState(1);
   const variant =
@@ -347,7 +349,10 @@ export default function Product() {
               <PriceViewMenu />
             </div>
           )}
-          <LeadLine lead={lead as LeadInfo} onAsk={readOnly ? undefined : () => setAsking("delai")} />
+          <LeadLine
+            // SAFETY: le loader renvoie un LeadInfo, aplati en JSON sans perte.
+            lead={lead as LeadInfo}
+            onAsk={readOnly ? undefined : () => setAsking("delai")} />
           {!!product.hiddenVariants && (
             <p className="notice">
               {(product.hiddenVariants > 1 ? tt("{hiddenVariants} finitions masquées, données incomplètes.", { hiddenVariants: product.hiddenVariants }) : tt("{hiddenVariants} finition masquée, données incomplètes.", { hiddenVariants: product.hiddenVariants }))}

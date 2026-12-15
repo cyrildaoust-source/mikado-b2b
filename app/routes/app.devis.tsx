@@ -361,7 +361,7 @@ export default function Quotes() {
 }
 
 // Constat 15 : un état vide tient en une phrase et un bouton.
-const EMPTY: Record<string, string> = {
+const EMPTY: ReadonlyMap<string, string> = new Map(Object.entries({
   open: "Aucun devis ouvert.",
   relance: "Aucun devis à relancer.",
   accepted: "Aucun devis accepté.",
@@ -372,7 +372,7 @@ const EMPTY: Record<string, string> = {
   viewed: "Aucun lien ouvert en attente.",
   ordered: "Aucune commande.",
   archived: "Aucun devis archivé.",
-};
+}));
 
 /** État vide : un premier devis à créer, ou une recherche sans résultat
  * qu'on efface d'un clic. */
@@ -403,7 +403,7 @@ function EmptyList({
   if (filter !== "all") {
     return (
       <div className="empty-state">
-        <p>{t(EMPTY[filter] || "Aucun devis.")}</p>
+        <p>{t(EMPTY.get(filter) || "Aucun devis.")}</p>
         <Link className="button" to={base}>
           {t("Voir tous les devis")}
         </Link>

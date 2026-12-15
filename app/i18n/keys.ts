@@ -61,6 +61,7 @@ export function unusedKeys(dict: Record<string, string>, root = "app"): string[]
         if (i > 0) used.add(m[1]);
         else
           try {
+            // SAFETY: une chaîne JSON entre guillemets se lit toujours en chaîne.
             used.add(JSON.parse(`"${m[1]}"`) as string);
           } catch {
             used.add(m[1]);

@@ -18,7 +18,7 @@ export const placesEnabled = () => key() !== "";
  * Langue des suggestions et des noms de commune : celle du client (constat 35,
  * un client néerlandophone lit « Gent », pas « Gand »). Français par défaut.
  */
-export const placesLanguage = (lang: unknown) =>
+export const placesLanguage = (lang: string | undefined) =>
   lang === "nl" || lang === "en" ? lang : "fr";
 
 export type PlaceSuggestion = { id: string; main: string; secondary: string };

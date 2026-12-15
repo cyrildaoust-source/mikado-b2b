@@ -98,7 +98,7 @@ type ResendPayload = {
   text: string;
   html?: string;
   reply_to?: string;
-  attachments?: { filename: string; content: string }[];
+  attachments?: { filename: string; content: string; content_id?: string }[];
 };
 
 /** Réponse de Resend : l'identifiant du message accepté, "" s'il manque. */
@@ -122,41 +122,22 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
     const payload: ResendPayload = { from: fromHeader(mail.fromName), to, subject: mail.subject, text: mail.text };
     if (mail.html) payload.html = mail.html;
     if (mail.replyTo) payload.reply_to = mail.replyTo;
-    if (mail.attachments?.length)
-      payload.attachments = mail.attachments.map((a) => ({
+    const attachments = [
+      ...(mail.attachments ?? []).map((a) => ({
         filename: a.filename,
         content: a.content.toString("base64"),
-      }));
+      })),
+      ...(mail.inline ?? []).map((a) => ({
+        filename: a.filename,
+        content: a.content.toString("base64"),
+        content_id: a.contentId,
+      })),
+    ];
+    if (attachments.length) payload.attachments = attachments;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-        ...(mail.idempotencyKey ? { "Idempotency-Key": mail.idempotencyKey } : {}),
-      },
-      body: JSON.stringify({
-        from: fromHeader(mail.fromName),
-        to,
-        subject: mail.subject,
-        text: mail.text,
-        ...(mail.html ? { html: mail.html } : {}),
-        ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
-        ...(mail.attachments?.length || mail.inline?.length
-          ? {
-              attachments: [
-                ...(mail.attachments ?? []).map((a) => ({
-                  filename: a.filename,
-                  content: a.content.toString("base64"),
-                })),
-                ...(mail.inline ?? []).map((a) => ({
-                  filename: a.filename,
-                  content: a.content.toString("base64"),
-                  content_id: a.contentId,
-                })),
-              ],
-            }
-          : {}),
-      }),
+      headers,
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) {

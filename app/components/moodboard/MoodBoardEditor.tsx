@@ -1020,7 +1020,7 @@ export function MoodBoardEditor({
         const json = await r.json().catch(() => ({}));
         if (!r.ok || !json.upload)
           throw new KeyedError(json.error || "Envoi impossible.", json.vars);
-        const u = json.upload as Upload;
+        const u = uploadSchema.parse(json.upload);
         ratios.current.set(`upload:${u.id}`, u.width / u.height);
         setUploads((cur) => [...cur, u]);
         if (asMaterial)
@@ -2381,7 +2381,7 @@ function ProjectOverview({
   resolve: (src: string) => string;
   onOpen: (room: string, page: string) => void;
 }) {
-  const { t, tx } = useT();
+  const { tx } = useT();
   return (
     <div className="mbe-overview">
       {rooms.map((r) => {

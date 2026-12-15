@@ -700,8 +700,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     </span>
   );
 
+  const zoomStyle: CSSProperties & { "--zoom": number } = { "--zoom": zoom };
   return (
-    <main className={`cn-editor${reading ? " cn-reading" : ""}`} style={{ ["--zoom" as string]: zoom }}>
+    <main className={`cn-editor${reading ? " cn-reading" : ""}`} style={zoomStyle}>
       <header className="cn-top">
         <Link
           className="cn-back"

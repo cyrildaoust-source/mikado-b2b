@@ -265,12 +265,12 @@ registerMail("issue-architect", async (logId) => {
   if (to.via === "mikado") return null;
   // Dans la langue de l'architecte (audit du 15/12/2026).
   const t = translator(to.lang);
-  const kinds: Record<string, string> = {
-    broken: t("Pièce abîmée ou cassée"),
-    missing: t("Pièce manquante"),
-    wrong: t("Mauvaise pièce ou mauvaise finition"),
-  };
-  const kind = kinds[i.kind] ?? t("Autre problème");
+  const kinds = new Map([
+    ["broken", t("Pièce abîmée ou cassée")],
+    ["missing", t("Pièce manquante")],
+    ["wrong", t("Mauvaise pièce ou mauvaise finition")],
+  ]);
+  const kind = kinds.get(i.kind) ?? t("Autre problème");
   const resolved = i.status === "resolved";
   const status = resolved ? t("réglé") : i.status === "progress" ? t("pris en charge") : t("signalé");
   const subject = `${kind} : ${status} · ${i.quote.number || t("devis n° {id}", { id: i.quote.id })}`;

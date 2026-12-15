@@ -363,11 +363,12 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   const from = r.seller?.name || "Mikado Deco";
   const signed = Boolean(r.architectName && r.architectSignedAt);
   const col = (width - 20) / 2;
+  const acceptedAt: Date | null = r.acceptedAt;
   const cells = [
     {
       label: tr("Le client"),
       who: name,
-      date: r.acceptedAt as Date | null,
+      date: acceptedAt,
       mention: tr("Bon pour accord, signé en ligne par code envoyé par e-mail."),
     },
     {

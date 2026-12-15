@@ -403,9 +403,7 @@ function addressLines(a: QuoteState["shipping"], lang: Lang) {
     a.address2,
     [a.zip, a.city].filter(Boolean).join(" "),
     country,
-  ]
-    .map((l) => (l || "").trim())
-    .filter(Boolean);
+  ].flatMap((l) => (l || "").trim() || []);
 }
 
 /**

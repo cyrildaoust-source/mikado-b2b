@@ -13,9 +13,9 @@ export const NETWORK_MESSAGE = "Connexion interrompue. Vérifiez votre réseau, 
 
 export type Shown = { text: string; vars?: Vars };
 
-export function shownError(e: unknown, fallback: string): Shown {
-  if (e instanceof TypeError) return { text: NETWORK_MESSAGE };
-  if (e instanceof KeyedError) return { text: e.key, vars: e.vars };
-  if (e instanceof Error && e.name === "Error" && e.message) return { text: e.message };
+export function shownError(cause: unknown, fallback: string): Shown {
+  if (cause instanceof TypeError) return { text: NETWORK_MESSAGE };
+  if (cause instanceof KeyedError) return { text: cause.key, vars: cause.vars };
+  if (cause instanceof Error && cause.name === "Error" && cause.message) return { text: cause.message };
   return { text: fallback };
 }

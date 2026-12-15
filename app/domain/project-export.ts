@@ -28,13 +28,13 @@ export type ExportDecision = {
   dueDate: Date | null;
 };
 
-const STATUS: Record<string, string> = {
+const STATUS: ReadonlyMap<string, string> = new Map(Object.entries({
   accepted: "Accepté, contresignature attendue",
   signed: "Contresigné",
   invoiced: "Facturé",
   reopened: "Rouvert pour une nouvelle version",
   cancelled: "Annulé",
-};
+}));
 
 const day = (d: Date | null | undefined) =>
   d ? d.toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" }) : "";
@@ -76,7 +76,7 @@ export function projectCsv(
       d.revision ?? "",
       day(d.acceptedAt),
       d.client,
-      STATUS[d.status] ?? d.status,
+      STATUS.get(d.status) ?? d.status,
       "",
       "",
       euros(d.net),

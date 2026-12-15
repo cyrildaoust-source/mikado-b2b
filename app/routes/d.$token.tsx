@@ -354,6 +354,7 @@ export default function SharedQuote() {
         pending={result && result.ok && "pending" in result ? result.pending : d.pending}
         transfer={d.transfer}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
+        // SAFETY: les refus de l'action portent leurs variables de traduction en Vars.
         errorVars={result && !result.ok && "vars" in result ? (result.vars as Vars | undefined) : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />

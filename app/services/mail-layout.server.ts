@@ -196,11 +196,12 @@ export function renderMailText(c: MailContent): string {
   return out.join("\n");
 }
 
-export function renderMail(c: MailContent) {
+/** E-mail rendu : HTML, texte, et le logo du bureau joint en ligne s'il y en a un. */
+export type RenderedMail = { html: string; text: string; inline?: NonNullable<ReturnType<typeof logoImage>>[] };
+
+export function renderMail(c: MailContent): RenderedMail {
   const logo = logoImage(c.sender);
-  return {
-    html: renderMailHtml(c, Boolean(logo)),
-    text: renderMailText(c),
-    ...(logo ? { inline: [logo] } : {}),
-  };
+  const rendered: RenderedMail = { html: renderMailHtml(c, Boolean(logo)), text: renderMailText(c) };
+  if (logo) rendered.inline = [logo];
+  return rendered;
 }

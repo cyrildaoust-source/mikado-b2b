@@ -92,7 +92,7 @@ export function AddressSearch({
         if (data.enabled !== false && window.matchMedia("(max-width: 700px)").matches)
           input.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setFailed(true);
+        if (errorFields(e).name !== "AbortError") setFailed(true);
       } finally {
         if (abort.current === ctl) setBusy(false);
       }

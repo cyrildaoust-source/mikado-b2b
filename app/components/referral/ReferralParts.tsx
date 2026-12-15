@@ -8,7 +8,6 @@ import type {
   Statement,
 } from "../../services/referral.server";
 import {
-  REFERRAL_MONTHS,
   REFERRAL_RATE,
   STAGES,
   simulate,
@@ -43,7 +42,7 @@ export type ReferralData = {
 
 /** Lien, chiffres, étapes, filleuls, crédit et simulateur. */
 export function ReferralSections({ data }: { data: ReferralData }) {
-  const { t, tx } = useT();
+  const { t } = useT();
   const count = data.filleuls.length;
   return (
     <>
