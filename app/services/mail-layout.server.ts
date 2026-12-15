@@ -1,11 +1,11 @@
-import { APP_NAME } from "../domain/brand";
+import { safeLogo, type Seller } from "../domain/seller";
 
 /**
- * Gabarit commun des e-mails (Cyril, 04/12/2026 : direction « maison »,
- * inspirée de Really Good Emails). Une colonne de 600 px, des tableaux et des
- * styles en ligne pour Gmail, Outlook et Apple Mail ; le mot « MIKADO PRO » en
- * tête, un grand titre, des lignes fines, un seul bouton bleu Mikado, un pied
- * Mikado Deco. Chaque e-mail part aussi en texte brut, construit des mêmes
+ * Gabarit unique des e-mails (audit du 15/12/2026, constat 16) : le logo, une
+ * phrase en titre, le contenu utile, un seul bouton bleu Mikado, un pied d'une
+ * ligne qui sert de signature. Le nom du bureau n'apparaît que dans
+ * l'expéditeur et ce pied. Tableaux et styles en ligne pour Gmail, Outlook et
+ * Apple Mail ; chaque e-mail part aussi en texte brut, construit des mêmes
  * blocs. Toute valeur venue d'un utilisateur est échappée.
  */
 
@@ -24,25 +24,36 @@ export type MailBlock =
   | { kind: "button"; label: string; href: string }
   /** Petite note sous le bouton. */
   | { kind: "note"; text: string }
-  /** Code à recopier (signature, 14/12/2026) : gros chiffres espacés. */
+  /** Code à recopier (signature) : gros chiffres, groupés « 246 810 ». */
   | { kind: "code"; code: string };
+
+/** Signataire d'un message au client d'un bureau : son nom, son e-mail, son logo. */
+export type MailSender = { name: string; email?: string; logo?: string };
 
 export type MailContent = {
   /** Langue du message (attribut lang du HTML) ; le français par défaut. */
   lang?: "fr" | "nl" | "en";
   /** Texte d'aperçu affiché par la boîte de réception après l'objet. */
   preheader: string;
-  /** En haut à droite : référence du devis, nom du bureau… */
+  /** Référence du devis, en petit dans le pied. */
   meta?: (string | null | undefined)[];
+  /** La phrase qui dit l'essentiel. */
   title: string;
   lead?: string;
   blocks: MailBlock[];
-  /**
-   * Message au client d'un bureau (audit architecte du 12/12/2026) : le nom du
-   * bureau en tête et en pied, ses coordonnées, jamais Mikado.
-   */
-  sender?: { name: string; email?: string };
+  /** Message au client d'un bureau : le bureau signe, jamais Mikado. */
+  sender?: MailSender;
 };
+
+/** Signataire tiré de l'émetteur figé d'une révision : un bureau seulement. */
+export function senderOf(seller: Seller | null | undefined): MailSender | undefined {
+  return seller?.kind === "firm"
+    ? { name: seller.name, email: seller.email || undefined, logo: seller.logo }
+    : undefined;
+}
+
+/** Code à six chiffres groupé par trois, comme sur la page : « 246 810 ». */
+export const groupCode = (code: string) => code.replace(/^(\d{3})(\d{3})$/, "$1 $2");
 
 const MIKADO = "#1a3f8e";
 const INK = "#1d1d1f";
@@ -55,11 +66,19 @@ const FONT =
 const FOOTER_NAME = "Mikado Deco · Uccle, Bruxelles";
 const FOOTER_EMAIL = "shop@mikadodeco.be";
 export const FOOTER = `${FOOTER_NAME} · ${FOOTER_EMAIL}`;
+/** Marque en tête des messages de Mikado Deco, faute de logo image. */
+const WORDMARK = "Mikado Deco";
 
-function footerHtml(sender?: { name: string; email?: string }) {
+function footerHtml(sender: MailSender | undefined, meta: string[]) {
   const name = sender ? sender.name : FOOTER_NAME;
   const email = sender ? sender.email || "" : FOOTER_EMAIL;
-  return `${escapeHtml(name)}${email ? ` · <a href="mailto:${escapeHtml(email)}" style="color:${MUTE};text-decoration:underline;">${escapeHtml(email)}</a>` : ""}`;
+  return [
+    ...meta.map(html),
+    escapeHtml(name),
+    ...(email
+      ? [`<a href="mailto:${escapeHtml(email)}" style="color:${MUTE};text-decoration:underline;">${escapeHtml(email)}</a>`]
+      : []),
+  ].join(" · ");
 }
 
 export function escapeHtml(s: string) {
@@ -70,9 +89,9 @@ export function escapeHtml(s: string) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
-/** Échappe, garde les retours à la ligne et colle « », : ? ! à leur mot. */
 /** Texte écrit par une personne : ses retours à la ligne sont gardés. */
 const lines = (s: string) => html(s).replace(/\r?\n/g, "<br>");
+/** Échappe, garde les retours à la ligne et colle « », : ? ! à leur mot. */
 const html = (s: string) =>
   escapeHtml(s)
     .replace(/« /g, "«&nbsp;")
@@ -115,27 +134,43 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
     case "note":
       return `<tr><td class="mk-pad" style="${pad}padding-bottom:22px;font:13.5px/1.55 ${FONT};color:${MUTE};">${html(b.text)}</td></tr>`;
     case "code":
-      return `<tr><td class="mk-pad" style="${pad}padding-bottom:24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:14px 22px;border:1px solid ${LINE};border-radius:10px;font:600 32px/1 ${FONT};letter-spacing:0.28em;color:${INK};">${escapeHtml(b.code)}</td></tr></table></td></tr>`;
+      return `<tr><td class="mk-pad" style="${pad}padding-bottom:24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:14px 22px;border:1px solid ${LINE};border-radius:10px;font:600 32px/1 ${FONT};letter-spacing:0.04em;color:${INK};white-space:nowrap;">${escapeHtml(groupCode(b.code)).replace(" ", "&nbsp;")}</td></tr></table></td></tr>`;
   }
 }
 
-export function renderMailHtml(c: MailContent): string {
-  const meta = (c.meta ?? []).filter((m): m is string => Boolean(m)).map(html).join("<br>");
+/** Logo du bureau, joint en image intégrée : Gmail n'affiche pas les data URL. */
+function logoImage(sender?: MailSender) {
+  const src = safeLogo(sender?.logo);
+  const m = src && /^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(src);
+  return m
+    ? { filename: `logo.${m[1] === "jpeg" ? "jpg" : m[1]}`, content: Buffer.from(m[2], "base64"), contentId: "logo" }
+    : null;
+}
+
+function headerHtml(c: MailContent, logo: boolean) {
+  if (logo)
+    return `<img src="cid:logo" alt="${escapeHtml(c.sender!.name)}" height="40" style="display:block;height:40px;width:auto;max-width:200px;border:0;">`;
+  // Un bureau sans logo : son nom est déjà dans l'expéditeur et le pied.
+  if (c.sender) return "";
+  return `<span style="font:600 16px/1.2 ${FONT};color:${INK};">${WORDMARK}</span>`;
+}
+
+export function renderMailHtml(c: MailContent, logo = false): string {
+  const meta = (c.meta ?? []).filter((m): m is string => Boolean(m));
+  const head = headerHtml(c, logo);
   return `<!DOCTYPE html>
 <html lang="${c.lang ?? "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(c.title)}</title>
-<style>@media (max-width:620px){.mk-card{width:100%!important}.mk-pad{padding-left:24px!important;padding-right:24px!important}.mk-h{font-size:26px!important}}</style>
+<style>@media (max-width:620px){.mk-card{width:100%!important}.mk-pad{padding-left:22px!important;padding-right:22px!important}.mk-h{font-size:22px!important}}</style>
 </head><body style="margin:0;padding:0;background:#f1f1ef;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(c.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f1ef;"><tr><td align="center" style="padding:28px 12px;">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" class="mk-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:6px;">
-<tr><td class="mk-pad" style="${pad}padding-top:34px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="font:700 13px/1.2 ${FONT};letter-spacing:0.18em;color:${INK};text-transform:uppercase;">${escapeHtml(c.sender?.name || APP_NAME)}</td>
-<td align="right" style="font:12px/1.45 ${FONT};color:${MUTE};text-align:right;">${meta}</td></tr></table></td></tr>
-<tr><td class="mk-h mk-pad" style="${pad}padding-top:40px;padding-bottom:12px;font:500 28px/1.15 ${FONT};letter-spacing:-0.01em;color:${INK};">${html(c.title)}</td></tr>
-${c.lead ? `<tr><td class="mk-pad" style="${pad}padding-bottom:26px;font:15.5px/1.6 ${FONT};color:${BODY};">${html(c.lead)}</td></tr>` : ""}
+${head ? `<tr><td class="mk-pad" style="${pad}padding-top:32px;">${head}</td></tr>` : ""}
+<tr><td class="mk-h mk-pad" style="${pad}padding-top:${head ? 28 : 36}px;padding-bottom:14px;font:600 24px/1.25 ${FONT};color:${INK};">${html(c.title)}</td></tr>
+${c.lead ? `<tr><td class="mk-pad" style="${pad}padding-bottom:24px;font:15.5px/1.6 ${FONT};color:${BODY};">${html(c.lead)}</td></tr>` : ""}
 ${c.blocks.map((b, i) => block(b, c.blocks[i + 1], c.blocks[i - 1])).join("\n")}
-<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:18px;font:14px/1.6 ${FONT};color:${MUTE};">${footerHtml(c.sender)}</td></tr></table></td></tr>
+<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:16px;font:13px/1.6 ${FONT};color:${MUTE};">${footerHtml(c.sender, meta)}</td></tr></table></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
@@ -143,9 +178,8 @@ ${c.blocks.map((b, i) => block(b, c.blocks[i + 1], c.blocks[i - 1])).join("\n")}
 
 /** Même contenu en texte brut, pour les boîtes qui n'affichent pas le HTML. */
 export function renderMailText(c: MailContent): string {
-  // Constat 94 : la référence affichée en haut du HTML figure aussi en texte.
   const meta = (c.meta ?? []).filter((m): m is string => Boolean(m));
-  const out: string[] = [...(meta.length ? [meta.join(" · "), ""] : []), c.title, ""];
+  const out: string[] = [c.title, ""];
   if (c.lead) out.push(c.lead, "");
   for (const b of c.blocks) {
     if (b.kind === "text" || b.kind === "note") out.push(b.text, "");
@@ -154,12 +188,18 @@ export function renderMailText(c: MailContent): string {
     else if (b.kind === "rows") out.push(...b.rows.map((r) => `${r.label} : ${r.value}`), "");
     else if (b.kind === "list") out.push(...b.items.map((i) => `- ${i}`), "");
     else if (b.kind === "button") out.push(`${b.label} :`, b.href, "");
-    else if (b.kind === "code") out.push(b.code, "");
+    else if (b.kind === "code") out.push(groupCode(b.code), "");
   }
-  out.push("—", c.sender ? [c.sender.name, c.sender.email].filter(Boolean).join(" · ") : FOOTER);
+  const sign = c.sender ? [c.sender.name, c.sender.email].filter(Boolean).join(" · ") : FOOTER;
+  out.push("—", [...meta, sign].join(" · "));
   return out.join("\n");
 }
 
 export function renderMail(c: MailContent) {
-  return { html: renderMailHtml(c), text: renderMailText(c) };
+  const logo = logoImage(c.sender);
+  return {
+    html: renderMailHtml(c, Boolean(logo)),
+    text: renderMailText(c),
+    ...(logo ? { inline: [logo] } : {}),
+  };
 }

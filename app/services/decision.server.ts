@@ -1187,7 +1187,7 @@ registerMail("accepted-architect", async (decisionId) => {
       preheader: t("Contresignez avant le {date}.", { date: until }),
       meta: [q.number],
       title: t("Votre proposition est acceptée."),
-      lead: t("{who} a accepté « {title} ». Il manque votre contresignature.", { who, title: q.title }),
+      lead: t("Il ne manque que votre contresignature."),
       blocks: [
         ...(d.remark
           ? [{ kind: "quote" as const, text: d.remark, by: who }]
@@ -1196,7 +1196,7 @@ registerMail("accepted-architect", async (decisionId) => {
         { kind: "button", label: t("Contresigner le devis"), href: link },
         {
           kind: "note",
-          text: t("Rien n’est facturé sans contresignature."),
+          text: t("Sans contresignature, rien n’est facturé."),
         },
       ],
     }),
@@ -1354,13 +1354,14 @@ async function warnBeforeDeadline(now: Date) {
       reminders: { none: { kind: "soon", sentAt: { not: null } } },
     },
     orderBy: [{ deadline: "asc" }, { id: "asc" }],
-    select: { id: true, quoteId: true, deadline: true },
+    select: { id: true, quoteId: true, deadline: true, clientFirstName: true, clientLastName: true, gross: true },
   });
   let sent = 0;
   for (const d of soon) {
     const { q, architect, link, lang } = await contacts(d.quoteId);
     const t = translator(lang);
     const until = fullStamp(lang, d.deadline);
+    const who = `${d.clientFirstName} ${d.clientLastName}`.trim();
     const res = await deliverOnce(
       d.id,
       "soon",
@@ -1369,11 +1370,20 @@ async function warnBeforeDeadline(now: Date) {
         subject: t("Contresignature attendue sous 24 h · {ref}", { ref: subjectRef(q, lang) }),
         ...renderMail({
           lang,
-          preheader: t("Objectif de contresignature : {date}.", { date: until }),
+          preheader: t("À contresigner avant le {date}.", { date: until }),
           meta: [q.number],
-          title: t("La contresignature est attendue demain."),
-          lead: t("À contresigner avant le {date} : « {title} ».", { title: q.title, date: until }),
+          // L'échéance exacte, le client et le total (audit du 15/12/2026) :
+          // « demain » était faux quand elle tombait dans quelques heures.
+          title: t("{who} attend votre contresignature.", { who }),
+          lead: `${t("À contresigner avant le {date}.", { date: until })} ${t("La validité du devis ne change pas.")}`,
           blocks: [
+            {
+              kind: "rows",
+              rows: [
+                { label: t("Projet"), value: q.title },
+                { label: t("Total"), value: t("{montant} TVAC", { montant: formatMoney(lang, d.gross) }), strong: true },
+              ],
+            },
             { kind: "button", label: t("Contresigner le devis"), href: link },
           ],
         }),

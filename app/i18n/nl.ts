@@ -4079,4 +4079,175 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
+  // Lot A : e-mails et PDF
+  "{amount} ({label}) à virer dès que la commande est confirmée.":
+    "{amount} ({label}) over te maken zodra de bestelling bevestigd is.",
+  "Copiée":
+    "Gekopieerd",
+  "Copier":
+    "Kopiëren",
+  "À indiquer à la commande":
+    "Op te geven bij de bestelling",
+  "Virement":
+    "Overschrijving",
+  "Signatures":
+    "Handtekeningen",
+  "Le client":
+    "De klant",
+  "Bon pour accord, signé en ligne par code envoyé par e-mail.":
+    "Voor akkoord, online ondertekend met een code per e-mail.",
+  "Commande confirmée, contresignée en ligne.":
+    "Bestelling bevestigd, online medeondertekend.",
+  "Annexe : journal de signature":
+    "Bijlage: ondertekeningslogboek",
+  "Code demandé : {iso} (UTC)":
+    "Code aangevraagd: {iso} (UTC)",
+  "Code envoyé à : {email}":
+    "Code verzonden naar: {email}",
+  "Contresignature : {iso} (UTC)":
+    "Medeondertekening: {iso} (UTC)",
+  "Valable {minutes} minutes.":
+    "{minutes} minuten geldig.",
+  "Votre code pour signer la proposition":
+    "Uw code om het voorstel te ondertekenen",
+  "Pas vous ? Ignorez ce message : rien n’est signé sans ce code.":
+    "Niet u? Negeer dit bericht: zonder deze code wordt niets ondertekend.",
+  "Valable une heure, une seule fois.":
+    "Eén uur geldig, één keer te gebruiken.",
+  "Bonjour {name}, choisissez un nouveau mot de passe.":
+    "Beste {name}, kies een nieuw wachtwoord.",
+  "{name} demande une nouvelle invitation":
+    "{name} vraagt een nieuwe uitnodiging",
+  "Son invitation n'est plus valable.":
+    "De uitnodiging is niet meer geldig.",
+  "{email} n'a pas pu ouvrir son accès : son invitation n'est plus valable.":
+    "{email} kon de toegang niet openen: de uitnodiging is niet meer geldig.",
+  "Renvoyer depuis Mon bureau":
+    "Opnieuw versturen via Mijn bureau",
+  "Ouvrir sa fiche":
+    "Fiche openen",
+  "Vous n'attendez pas cette personne ? Ignorez ce message.":
+    "Verwacht u deze persoon niet? Negeer dit bericht.",
+  "Révision":
+    "Revisie",
+  "Prochaine étape : la confirmation de la commande.":
+    "Volgende stap: de bevestiging van de bestelling.",
+  "Acompte à virer dès que la commande est confirmée :":
+    "Voorschot over te maken zodra de bestelling bevestigd is:",
+  "Prochaine étape : la confirmation de la commande, puis un e-mail.":
+    "Volgende stap: de bevestiging van de bestelling, daarna een e-mail.",
+  "Contresignée le {date}.":
+    "Medeondertekend op {date}.",
+  "Virez l'acompte pour lancer la commande :":
+    "Maak het voorschot over om de bestelling te starten:",
+  "Le QR code joint préremplit le virement.":
+    "De bijgevoegde QR-code vult de overschrijving vooraf in.",
+  "Une nouvelle version vous sera envoyée.":
+    "U krijgt een nieuwe versie.",
+  "Une nouvelle version vous sera envoyée. L’ancien lien ne permet plus de signer.":
+    "U krijgt een nieuwe versie. Met de oude link kunt u niet meer ondertekenen.",
+  "Ne virez pas d'acompte.":
+    "Maak geen voorschot over.",
+  "Il ne manque que votre contresignature.":
+    "Alleen uw medeondertekening ontbreekt nog.",
+  "Sans contresignature, rien n’est facturé.":
+    "Zonder medeondertekening wordt niets gefactureerd.",
+  "À contresigner avant le {date}.":
+    "Mede te ondertekenen vóór {date}.",
+  "{who} attend votre contresignature.":
+    "{who} wacht op uw medeondertekening.",
+  "La validité du devis ne change pas.":
+    "De geldigheid van de offerte verandert niet.",
+  "Pièce abîmée ou cassée":
+    "Beschadigd of gebroken stuk",
+  "Pièce manquante":
+    "Ontbrekend stuk",
+  "Mauvaise pièce ou mauvaise finition":
+    "Verkeerd stuk of verkeerde afwerking",
+  "Autre problème":
+    "Ander probleem",
+  "réglé":
+    "opgelost",
+  "pris en charge":
+    "in behandeling",
+  "signalé":
+    "gemeld",
+  "Problème réglé.":
+    "Probleem opgelost.",
+  "Nous nous en occupons.":
+    "We nemen het op ons.",
+  "Voir le suivi":
+    "Opvolging bekijken",
+  "{name} propose {n} changements.":
+    "{name} stelt {n} wijzigingen voor.",
+  "{name} propose 1 changement.":
+    "{name} stelt 1 wijziging voor.",
+  "Sur « {title} ».":
+    "Over ‘{title}’.",
+  "{name} vous pose une question.":
+    "{name} stelt u een vraag.",
+  "Sur « {title} » :":
+    "Over ‘{title}’:",
+  "Répondez à cet e-mail : la réponse part au client.":
+    "Antwoord op deze e-mail: het antwoord gaat naar de klant.",
+  "Question du client · {ref}":
+    "Vraag van de klant · {ref}",
+  "{owner} vous invite sur {app}":
+    "{owner} nodigt u uit op {app}",
+  "vous rejoignez le bureau {firm}. Vos devis porteront son nom.":
+    "u sluit aan bij het bureau {firm}. Uw offertes dragen zijn naam.",
+  "Choisir mon mot de passe":
+    "Mijn wachtwoord kiezen",
+  "Arrivée repoussée au {date}":
+    "Aankomst uitgesteld tot {date}",
+  "Arrivée avancée au {date}":
+    "Aankomst vervroegd naar {date}",
+  "{vendor}, pour « {title} ».":
+    "{vendor}, voor ‘{title}’.",
+  "Prévue":
+    "Gepland",
+  "Nouvelle date":
+    "Nieuwe datum",
+  "Cause":
+    "Oorzaak",
+  "Vous avez déjà un accès.":
+    "U hebt al toegang.",
+  "Quelqu'un a demandé un accès avec votre adresse : vous en avez déjà un.":
+    "Iemand vroeg toegang aan met uw adres: u hebt al toegang.",
+  "Ce n'était pas vous ? Ignorez ce message.":
+    "Was u het niet? Negeer dit bericht.",
+  "Nous la vérifions et vous répondons ici.":
+    "We controleren ze en antwoorden u hier.",
+  "Votre demande d'accès est bien reçue (n° {id}).":
+    "Uw toegangsaanvraag is goed ontvangen (nr. {id}).",
+  "Votre demande est acceptée.":
+    "Uw aanvraag is aanvaard.",
+  "{app} ne donne pas suite à votre demande d’accès (n° {id}).":
+    "{app} geeft geen gevolg aan uw toegangsaanvraag (nr. {id}).",
+  "Demande d’accès non retenue · n° {id}":
+    "Toegangsaanvraag niet aanvaard · nr. {id}",
+  "Pour voir vos prix pro, choisissez « Votre prix pro HTVA » dans le sélecteur de prix.":
+    "Kies ‘Uw pro-prijs excl. btw’ in de prijskiezer om uw pro-prijzen te zien.",
+  "Choisissez votre mot de passe (lien valable 7 jours).":
+    "Kies uw wachtwoord (link 7 dagen geldig).",
+  "choisissez votre mot de passe (lien valable 7 jours).":
+    "kies uw wachtwoord (link 7 dagen geldig).",
+  "Vos échantillons sont prêts":
+    "Uw stalen liggen klaar",
+  "À retirer rue du Doyenné 75, 1180 Uccle.":
+    "Af te halen in de Dekenijstraat 75, 1180 Ukkel.",
+  "Cette demande est annulée.":
+    "Deze aanvraag is geannuleerd.",
+  "À rapporter sous 30 jours, sauf s'ils restent pour le projet.":
+    "Terug te brengen binnen 30 dagen, tenzij ze voor het project blijven.",
+  "Votre proposition, à consulter et signer en ligne, sans compte.":
+    "Uw voorstel, online te bekijken en te ondertekenen, zonder account.",
+  "voici votre proposition, à consulter et signer en ligne, sans compte.":
+    "hier is uw voorstel, online te bekijken en te ondertekenen, zonder account.",
+  "Nouveau lien demandé":
+    "Nieuwe link gevraagd",
+  "{client} a ouvert l'ancien lien de « {project} ».":
+    "{client} opende de oude link van ‘{project}’.",
+  "Envoyez-le depuis « Proposition en ligne ».":
+    "Verstuur hem via ‘Online voorstel’.",
 };

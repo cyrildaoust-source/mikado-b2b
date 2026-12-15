@@ -6,7 +6,7 @@ import { appUrl, sendMail } from "./mail.server";
 import { quoteRecipient } from "./recipient.server";
 import { underLimit } from "./throttle.server";
 import { mailDomainExists } from "./mail-domain.server";
-import { renderMail } from "./mail-layout.server";
+import { renderMail, senderOf } from "./mail-layout.server";
 import { translate } from "../i18n/core";
 import { markSent } from "./quotes.server";
 import { hashToken } from "./share.server";
@@ -69,9 +69,9 @@ export async function sendShareToClient(
     subject: `${t("Votre proposition")} · ${state.project}`,
     tag: `share-send-${share.id}`,
     ...renderMail({
-      ...(seller?.kind === "firm" ? { sender: { name: from, email: seller.email } } : {}),
+      sender: senderOf(seller),
       lang,
-      preheader: t("{from} vous envoie sa proposition pour {project}.", { from, project: state.project }),
+      preheader: t("Votre proposition, à consulter et signer en ligne, sans compte."),
       meta: [share.quote.number],
       title: state.project,
       // Test complet du 14/12/2026 : quand l'architecte écrit son mot, il
@@ -80,7 +80,7 @@ export async function sendShareToClient(
       ...(message
         ? {}
         : {
-            lead: `${greeting} ${t("{from} vous envoie sa proposition, à consulter en ligne sans compte.", { from })}`,
+            lead: `${greeting} ${t("voici votre proposition, à consulter et signer en ligne, sans compte.")}`,
           }),
       blocks: [
         ...(message ? [{ kind: "text" as const, text: message }] : []),
@@ -89,7 +89,7 @@ export async function sendShareToClient(
           kind: "note" as const,
           text: message
             ? t("Signez ou posez une question depuis la page.")
-            : t("Une question ? Répondez à cet e-mail, il arrive chez {from}.", { from }),
+            : t("Une question ? Répondez à cet e-mail."),
         },
       ],
     }),
@@ -134,14 +134,16 @@ export async function askForNewLink(token: string) {
   const client = [state.firstName, state.lastName].map((s) => s.trim()).filter(Boolean).join(" ") || state.client || t("Votre client");
   const res = await sendMail({
     to: [to.email],
-    subject: `${t("{client} demande le nouveau lien", { client })} · ${share.quote.number || state.project}`,
+    subject: `${t("Nouveau lien demandé")} · ${share.quote.number || state.project}`,
     tag: `share-relink-${share.id}`,
+    // Une réponse va au client, pas à noreply (audit du 15/12/2026).
+    ...(state.email.trim() ? { replyTo: state.email.trim() } : {}),
     ...renderMail({
       lang: to.lang,
-      preheader: t("{client} a ouvert un ancien lien de {project}.", { client, project: state.project }),
+      preheader: t("{client} a ouvert l'ancien lien de « {project} ».", { client, project: state.project }),
       meta: [share.quote.number || ""].filter(Boolean),
-      title: t("{client} demande le nouveau lien", { client }),
-      lead: t("{client} demande le nouveau lien de « {project} ». Envoyez-le depuis « Proposition en ligne ».", { client, project: state.project }),
+      title: t("Nouveau lien demandé"),
+      lead: `${t("{client} a ouvert l'ancien lien de « {project} ».", { client, project: state.project })} ${t("Envoyez-le depuis « Proposition en ligne ».")}`,
       blocks: [{ kind: "button", label: t("Ouvrir le devis"), href: `${appUrl()}/app/quotes/${share.quote.id}` }],
     }),
   });
