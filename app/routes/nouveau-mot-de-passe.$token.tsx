@@ -1,13 +1,11 @@
 import {
   Form,
-  redirect,
   useActionData,
   useLoaderData,
   useNavigation,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
   completePasswordReset,
@@ -28,7 +26,6 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 export const headers = () => ({ "Referrer-Policy": "no-referrer" });
 
 export async function loader({ params }: LoaderFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   const reset = await findPasswordReset(String(params.token));
   return reset
     ? { valid: true as const, email: reset.user.email }
@@ -36,7 +33,6 @@ export async function loader({ params }: LoaderFunctionArgs) {
 }
 
 export async function action({ request, params }: ActionFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
   const form = await request.formData(),
     password = String(form.get("password") || ""),

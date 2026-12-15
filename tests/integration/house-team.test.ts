@@ -40,7 +40,7 @@ async function account(house: boolean, name: string) {
 const ctx = (u: { id: number; name: string; email: string }, team?: number[]): Context => {
   const user: SessionUser = { id: u.id, email: u.email, name: u.name, role: "architect" };
   if (team) user.team = team;
-  return { shop, admin: null, demo: false, actor: `user:${u.id}`, embedded: false, user };
+  return { shop, admin: null, demo: false, actor: `user:${u.id}`, user };
 };
 
 test("comptes boutique : devis communs à l'équipe, l'architecte reste chez lui", async () => {
