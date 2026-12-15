@@ -143,9 +143,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       confirmTo: confirmTarget(share.state.email),
       // Code déjà envoyé et encore valable : la carte attend le code (14/12/2026).
       pending: decision ? null : await pendingCode(share.shareId),
-      // Commande confirmée : virement de l'acompte avec QR code (14/12/2026).
+      // Virement de l'acompte (14/12/2026), une seule communication structurée
+      // dès l'accord (audit du 15/12/2026) ; le QR code une fois la commande confirmée.
       transfer: await (async () => {
-        if (!decision?.confirmedAt) return null;
+        if (!decision) return null;
         const t = transferFor(decision, share.state, share.seller);
         return t
           ? {
@@ -155,7 +156,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
               amount: t.amount,
               label: t.label,
               reference: t.reference,
-              qr: await transferQrSvg(t),
+              qr: decision.confirmedAt ? await transferQrSvg(t) : null,
             }
           : null;
       })(),
