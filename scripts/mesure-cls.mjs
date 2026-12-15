@@ -30,6 +30,8 @@
 //                  mais ne compte pas comme un défaut.
 //   sans-js      une liste ouverte avant le chargement du script reste visible
 //   menu-reduit  menu réduit aux icônes (témoin) : rien ne bouge au chargement
+// Une page qui ne répond pas en 2xx est un défaut ; sans fiche ni devis dans
+// la démo, ou avec trop peu de mesures, le script s'arrête (code 2).
 // Code de sortie 1 s'il reste un défaut.
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -54,6 +56,8 @@ const SEUIL = 0.01;
 // de chaque ligne du devis, ne comptent qu'une fois).
 const MAX_COMMANDES = 16;
 
+// Pages de l'architecte. /app/commandes et /app/suivi sont réservées à
+// Mikado Deco (403 pour un architecte) : hors mesure.
 const PAGES = [
   "/app",
   "/app/devis",
@@ -66,8 +70,6 @@ const PAGES = [
   "/app/carnets",
   "/app/marques",
   "/app/echantillons",
-  "/app/commandes",
-  "/app/suivi",
   "/app/pratique",
   "/app/compte",
   "/app/compte?onglet=parrainage",
@@ -159,6 +161,13 @@ let devis = args.devis;
   )?.match(/(\d+)/)?.[1];
   await p.close();
 }
+// Sans fiche ni devis, la moitié des mesures manquerait sans le dire.
+if (!args.pages && (!fiche || !devis)) {
+  console.error(
+    `Démo incomplète : ${!fiche ? "aucune fiche au catalogue" : ""} ${!devis ? "aucun devis" : ""}`.trim(),
+  );
+  process.exit(2);
+}
 const fill = (p) =>
   p.replace(":fiche", fiche ?? "").replace(":devis", devis ?? "");
 const only = args.pages ? args.pages.split(",") : null;
@@ -174,6 +183,7 @@ const defects = (r) => {
   if (Math.abs(r.scroll ?? 0) > 2) d.push(`défilement ${r.scroll}px`);
   if ((r.grow ?? 0) > 2) d.push(`page allongée ${r.grow}px`);
   if (r.unusable) d.push(r.unusable);
+  if (r.status && (r.status < 200 || r.status > 299)) d.push(`HTTP ${r.status}`);
   return d;
 };
 const note = (r) => {
@@ -393,19 +403,23 @@ for (const w of WIDTHS) {
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage();
   const open = async (raw) => {
-    await page.goto(base + fill(raw), { waitUntil: "load" }).catch(() => null);
+    const res = await page
+      .goto(base + fill(raw), { waitUntil: "load" })
+      .catch(() => null);
     await settle(page);
+    return res?.status() ?? 0;
   };
 
   // 1. Chargement de chaque page.
   for (const raw of pages) {
-    await open(raw);
+    const status = await open(raw);
     await page.waitForTimeout(600);
     const s = await take(page);
     note({
       w,
       kind: "chargement",
       what: raw,
+      status,
       cls: sum(s),
       top: top(s.filter((x) => !x.input)),
     });
@@ -447,11 +461,38 @@ for (const w of WIDTHS) {
       top: top(s),
     });
   }
+  // Ouvrir une fiche depuis le catalogue, un devis depuis la liste : clic
+  // sur la carte ou la ligne, sans recharger.
+  for (const [list, sel] of [
+    ["/app/catalogue", 'a[href^="/app/catalogue/"]:visible'],
+    ["/app/devis", 'a[href^="/app/quotes/"]:visible'],
+  ]) {
+    await open(list);
+    await take(page);
+    const link = page.locator(sel).first();
+    const href = await link.getAttribute("href").catch(() => null);
+    if (!href) {
+      note({ w, kind: "navigation", what: `${list} → ?`, cls: 0, top: [], unusable: "aucun lien" });
+      continue;
+    }
+    await link.click().catch(() => null);
+    await page
+      .waitForURL((u) => u.pathname === new URL(href, base).pathname)
+      .catch(() => null);
+    await settle(page, 1500);
+    const s = await take(page);
+    note({
+      w,
+      kind: "navigation",
+      what: `${list} → ${new URL(href, base).pathname}`,
+      cls: sum(s, true),
+      top: top(s),
+    });
+  }
 
   // 3. Listes, menus et volets, page descendue. Les commandes sont relues
   // à chaque tour : une case cochée ou une valeur choisie redessine la page.
   for (const raw of pages) {
-    if (raw.includes("moodboard") || raw.includes("carnet")) continue;
     await open(raw);
     let measured = 0;
     const seen = new Set();
@@ -545,7 +586,19 @@ for (const w of WIDTHS) {
     await page.goto(base + raw, { waitUntil: "load" }).catch(() => null);
     await settle(page, 1200);
     const s = await take(page);
-    note({ w: 1440, kind: "menu-reduit", what: raw, cls: sum(s), top: top(s) });
+    // Le témoin doit avoir pris : sinon la mesure ne dit rien.
+    const reduit = await page
+      .locator(".pro-nav.is-collapsed")
+      .count()
+      .catch(() => 0);
+    note({
+      w: 1440,
+      kind: "menu-reduit",
+      what: raw,
+      cls: sum(s),
+      top: top(s),
+      unusable: reduit ? "" : "menu pas réduit (témoin ignoré)",
+    });
   }
   await ctx.close();
 }
@@ -562,4 +615,11 @@ console.log(
       3,
     )}, attendus). Somme chargement ${total("chargement").toFixed(3)}, navigation ${total("navigation").toFixed(3)}, commandes ${total("commande").toFixed(3)}.`,
 );
+// Une démo vide ou un serveur à moitié parti donnerait « 0 défaut » sur
+// presque rien.
+const MIN_MESURES = args.pages ? 1 : 40 * WIDTHS.length;
+if (rows.length < MIN_MESURES) {
+  console.error(`Trop peu de mesures : ${rows.length} (au moins ${MIN_MESURES}).`);
+  process.exit(2);
+}
 process.exit(bad.length ? 1 : 0);

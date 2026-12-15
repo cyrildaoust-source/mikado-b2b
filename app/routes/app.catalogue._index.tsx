@@ -2,7 +2,6 @@ import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  useRouteLoaderData,
   Form,
   Link,
   data,
@@ -374,17 +373,8 @@ export default function Catalogue() {
   // filtre ne pousse plus la liste ouverte ni les produits (Cyril, 14/12/2026).
   // Grand écran : dans l'en-tête, à gauche des prix ; téléphone : sous les
   // listes (sans-sauts.css montre l'un ou l'autre).
-  // App intégrée à l'admin (sans sans-sauts.css) : un seul « Tout effacer »,
-  // dans les filtres, quand il sert.
-  const embedded = !!(useRouteLoaderData("routes/app") as { embedded?: boolean } | undefined)?.embedded;
   const reset = (className: string) =>
-    embedded ? (
-      filtered && className === "catalogue-reset" ? (
-        <Link to={home} reloadDocument className={className}>
-          {tt("Tout effacer")}
-        </Link>
-      ) : null
-    ) : filtered ? (
+    filtered ? (
       <Link to={home} reloadDocument className={className}>
         {tt("Tout effacer")}
       </Link>
@@ -577,7 +567,10 @@ export default function Catalogue() {
             onChange={(form) => apply(form)}
           />
         )}
-        {designers.length > 1 && (
+        {/* Les designers dépendent de la marque. Sans choix possible, la
+            liste reste à sa place, grisée : elle n'apparaît plus d'un coup en
+            faisant passer les filtres sur deux lignes (15/12/2026). */}
+        {(designers.length > 1 || filters.designers.length > 0 || !pieces) && (
           <Picker
             className="picker-designer"
             name="designer"
@@ -586,6 +579,7 @@ export default function Catalogue() {
             options={designers.map((d) => ({ value: d.name, count: d.count }))}
             selected={filters.designers}
             onChange={(form) => apply(form)}
+            disabled={designers.length < 2 && filters.designers.length === 0}
           />
         )}
         {filters.model && <input type="hidden" name="modele" value={filters.model} />}

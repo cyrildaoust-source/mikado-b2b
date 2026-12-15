@@ -23,6 +23,7 @@ export function Picker({
   options,
   selected,
   onChange,
+  disabled = false,
 }: {
   /** Classe en plus de `brand-picker`. */
   className?: string;
@@ -34,6 +35,9 @@ export function Picker({
   options: { value: string; count: number; group?: string; keywords?: string[] }[];
   selected: string[];
   onChange: (form: HTMLFormElement) => void;
+  /** Liste montrée grisée, qui ne s'ouvre pas : elle garde sa place tant
+   * qu'elle n'a rien à proposer. */
+  disabled?: boolean;
 }) {
   const { t, tx } = useT();
   const ref = useRef<HTMLDetailsElement>(null);
@@ -55,7 +59,7 @@ export function Picker({
   };
   return (
     <details
-      className={className ? `brand-picker ${className}` : "brand-picker"}
+      className={["brand-picker", className, disabled && "is-disabled"].filter(Boolean).join(" ")}
       ref={ref}
       onToggle={(e) => {
         // Saisie directe à l'ouverture, sauf au doigt : le clavier du
@@ -67,7 +71,12 @@ export function Picker({
           search.current?.focus({ preventScroll: true });
       }}
     >
-      <summary title={label}>
+      <summary
+        title={label}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : undefined}
+        onClick={disabled ? (e) => e.preventDefault() : undefined}
+      >
         {/* Le libellé « Toutes les marques », invisible sous le choix, garde
             la largeur de la liste : choisir une marque ne déplace pas les
             filtres voisins (14/12/2026). */}

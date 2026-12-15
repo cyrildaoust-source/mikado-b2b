@@ -2438,8 +2438,7 @@ export const nl: Record<string, string> = {
     "Toevoegen aan",
   "{title} (devis ouvert)":
     "{title} (open offerte)",
-  "Ce devis n'a qu'un emplacement":
-    "Deze offerte heeft maar één plaats",
+  "Pas d'autre emplacement dans ce devis": "Geen andere plaats in deze offerte",
   "Emplacement":
     "Plaats",
   "Moins":

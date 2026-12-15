@@ -436,6 +436,8 @@ export function CatalogueBrowser({
             onChange={(form) => apply(form)}
           />
         )}
+        {/* Posé à droite de « Rechercher un produit » (sans-sauts.css), hors
+            de la ligne des listes : il ne la resserre pas. */}
         <button
           type="button"
           className={filtered ? "text-button pane-reset" : "text-button pane-reset is-empty"}

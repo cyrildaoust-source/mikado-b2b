@@ -54,8 +54,7 @@
   transform-origin: bottom right;
   animation-name: mvt-menu-haut;
 }
-.action-menu[open] > div.menu-up.flip,
-.brand-picker[open] > .brand-picker-list.menu-up {
+.action-menu[open] > div.menu-up.flip {
   transform-origin: bottom left;
 }
 
@@ -115,6 +114,11 @@ button.product-photo-open,
 button.product-photo-open:hover:not(:disabled),
 button.product-photo-open:active:not(:disabled) {
   padding: 6%;
+  /* Même fond que le cadre, et la petite photo fondue dedans comme la
+     grande (multiply) : un packshot sur blanc ne passe plus du blanc au
+     gris à l'arrivée de la grande. */
+  background-color: inherit;
+  background-blend-mode: multiply;
   background-origin: content-box;
   background-clip: content-box;
   background-position: center;
@@ -161,13 +165,35 @@ html.menus-places
 .brand-picker > summary > .picker-label > .picker-label-ghost {
   visibility: hidden;
 }
-/* Grand écran : de la place pour un choix long (« Tables basses et tables
-   d'appoint ») sans abréger ; le libellé entier reste au survol. */
-@media (min-width: 1260px) {
-  .catalogue .catalogue-filters .brand-picker {
-    min-width: 248px;
+/* Filtres du catalogue, tablette et ordinateur : deux lignes fixes. La
+   recherche et « En stock » en haut ; marques, catégories et designers en
+   bas, à parts égales. La liste des designers est toujours là (grisée sans
+   marque choisie) : en apparaissant, elle ne fait plus passer la ligne à la
+   ligne, et elle n'écrase plus la recherche (15/12/2026). */
+@media (min-width: 701px) {
+  .catalogue form.catalogue-filters {
+    flex-wrap: wrap;
   }
-  .catalogue .catalogue-filters .brand-picker > summary {
+  .catalogue form.catalogue-filters > input[type="search"] {
+    order: 1;
+    flex: 1 1 66%;
+    max-width: none;
+    min-width: 0;
+  }
+  .catalogue form.catalogue-filters > .catalogue-instock-toggle {
+    order: 2;
+    flex: none;
+  }
+  /* Pièces détachées, sans « En stock » : la recherche seule en haut. */
+  .catalogue form.catalogue-filters:not(:has(> .catalogue-instock-toggle)) > input[type="search"] {
+    flex-basis: 100%;
+  }
+  .catalogue form.catalogue-filters > .brand-picker {
+    order: 3;
+    flex: 1 1 26%;
+    min-width: 0;
+  }
+  .catalogue form.catalogue-filters > .brand-picker > summary {
     width: 100%;
   }
 }
@@ -208,14 +234,6 @@ html.menus-places
   }
 }
 
-/* Filtre « Designers » (il n'existe qu'une marque choisie) : en bout de
-   ligne, son arrivée ne décale pas les autres filtres. */
-@media (min-width: 701px) {
-  .catalogue .catalogue-filters .picker-designer {
-    order: 98;
-  }
-}
-
 /* Menu des prix : le bouton a la largeur de son libellé le plus long ; le
    choix ne change ni sa largeur ni la ligne de l'en-tête. */
 .price-view-menu > summary > .price-view-current {
@@ -224,4 +242,64 @@ html.menus-places
 .price-view-menu > summary > .price-view-current > span {
   grid-area: 1 / 1;
   white-space: nowrap;
+}
+
+/* Catalogue du devis : « Tout effacer » sur la ligne de « Rechercher un
+   produit », à droite, hors du flux. Toujours là (invisible sans filtre), il
+   ne prend plus de place dans la ligne des listes ni ne la fait passer à la
+   ligne en apparaissant. */
+.catalogue-pane .catalogue-filters {
+  position: relative;
+}
+.catalogue-pane .catalogue-filters > .pane-reset {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  font-size: var(--t-small);
+  line-height: inherit;
+}
+
+/* Liste grisée (designers sans marque choisie) : à sa place, sans s'ouvrir. */
+.brand-picker.is-disabled > summary {
+  cursor: default;
+  opacity: 0.45;
+}
+.brand-picker.is-disabled > summary:hover {
+  border-color: var(--line-strong);
+}
+
+/* Devis : de l'air au-dessus du titre, comme sur les autres pages. */
+.pro-app .quote-pane .quote-editor {
+  padding-top: 32px;
+}
+@media (min-width: 1181px) {
+  .pro-app .quote-pane .quote-editor {
+    padding-top: 40px;
+  }
+}
+
+/* Deux « Tout effacer » de l'en-tête (lien ou bouton grisé) : même largeur. */
+@media (min-width: 701px) {
+  .catalogue-head > .catalogue-head-reset {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 7.5em;
+  }
+}
+
+/* Téléphone : designers et « Tout effacer » partagent la dernière ligne
+   (sous 375 px, une liste par ligne, comme les autres). */
+@media (min-width: 375px) and (max-width: 700px) {
+  .catalogue .catalogue-filters > .picker-designer {
+    order: 98;
+    flex: 1 1 calc(50% - 4px);
+  }
+  .catalogue .catalogue-filters > .catalogue-reset {
+    flex: 1 1 calc(50% - 4px);
+  }
+}
+@media (max-width: 374px) {
+  .catalogue .catalogue-filters > .picker-designer {
+    order: 98;
+  }
 }

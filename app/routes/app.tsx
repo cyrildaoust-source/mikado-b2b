@@ -72,7 +72,7 @@ export default function App() {
   } = useLoaderData<typeof loader>();
   useActivity(track);
   // Menus de l'outil pro, aussi en mode présentation (sans barre de menu).
-  useMenus(!embedded);
+  useMenus(true);
   // Éditeur (mood board) : la page prend toute la place à côté du menu,
   // sans pied de page.
   const editor = useMatches().some(
@@ -883,7 +883,7 @@ export function ErrorBoundary() {
  * elle peut s'afficher, et deux chemins ramènent au travail. */
 function ErrorPage({ error }: { error: unknown }) {
   const app = useRouteLoaderData<typeof loader>("routes/app");
-  useMenus(!!app && !app.embedded);
+  useMenus(!!app);
   const { t } = useT();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const track = !!app?.track;

@@ -2438,8 +2438,7 @@ export const en: Record<string, string> = {
     "Add to",
   "{title} (devis ouvert)":
     "{title} (open quote)",
-  "Ce devis n'a qu'un emplacement":
-    "This quote has only one placement",
+  "Pas d'autre emplacement dans ce devis": "No other placement in this quote",
   "Emplacement":
     "Position",
   "Moins":

@@ -609,13 +609,16 @@ export default function Product() {
                         </optgroup>
                       ))}
                   </select>
-                  {(placementsPerQuote.get(chosen.quote) ?? 0) < 2 && (
-                    <span id="emplacement-unique" className="visually-hidden">
-                      {tt("Ce devis n'a qu'un emplacement")}
-                    </span>
-                  )}
                 </label>
               )}
+              {/* Description du choix grisé, hors du libellé : elle ne
+                  s'ajoute pas au nom du champ. */}
+              {[...placementsPerQuote.values()].some((n) => n > 1) &&
+                (placementsPerQuote.get(chosen.quote) ?? 0) < 2 && (
+                  <span id="emplacement-unique" className="visually-hidden">
+                    {tt("Pas d'autre emplacement dans ce devis")}
+                  </span>
+                )}
               <div className="product-add-row">
                 <div className="stepper" role="group" aria-label={tt("Quantité")}>
                   <button
