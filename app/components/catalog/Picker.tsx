@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
 
@@ -32,11 +32,12 @@ export function Picker({
       ? selected[0]
       : `${selected.length} ${t(plural)}`
     : t(all);
-  const f = find.trim().toLowerCase();
-  // Une réponse tardive peut réduire les choix pendant la saisie.
-  // Garder le champ et sa commande d'effacement jusqu'à la fermeture.
-  const [keepSearch, setKeepSearch] = useState(false);
-  const searchable = options.length > 8 || keepSearch;
+  // Un changement de marque peut arriver pendant que cette liste est
+  // ouverte. La recherche doit garder le focus et sa place jusqu'à la fermeture.
+  const [searchAtOpen, setSearchAtOpen] = useState<boolean | null>(null);
+  const searchable = searchAtOpen ?? options.length > 8;
+  const query = searchable ? find.trim() : "";
+  const matches = query ? options.map((o) => keywordMatch(o.value, o.keywords, query)) : null;
   useEffect(() => {
     if (disabled && ref.current?.open) ref.current.open = false;
   }, [disabled]);
@@ -54,12 +55,12 @@ export function Picker({
         .join(" ")}
       ref={ref}
       onToggle={(e) => {
-        setKeepSearch(e.currentTarget.open && !!search.current);
-        if (!e.currentTarget.open) {
-          setFind("");
-        } else if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        setSearchAtOpen(e.currentTarget.open ? options.length > 8 : null);
+        if (!e.currentTarget.open) return setFind("");
+        // Saisie directe à l'ouverture, sauf au doigt : le clavier du
+        // téléphone cacherait la liste avant qu'on la voie.
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches)
           search.current?.focus({ preventScroll: true });
-        }
       }}
     >
       <summary
@@ -69,7 +70,11 @@ export function Picker({
       >
         <span className="picker-label">
           <span>{label}</span>
-          <span className="picker-label-ghost" aria-hidden="true">
+          <span
+            className="picker-label-ghost"
+            aria-hidden="true"
+            style={{ visibility: "hidden" }}
+          >
             {t(all)}
           </span>
         </span>
@@ -134,40 +139,34 @@ export function Picker({
               )}
             </div>
           )}
-          {options.map((o, i) => [
-            o.group && o.group !== options[i - 1]?.group && !f ? (
-              <p
-                key={`g-${o.group}`}
-                className="picker-group"
-                aria-hidden="true"
-              >
-                {o.group}
-              </p>
-            ) : null,
-            <label
-              key={o.value}
-              hidden={!!f && keywordMatch(o.value, o.keywords, find) === null}
-            >
-              <input
-                type="checkbox"
-                name={name}
-                value={o.value}
-                defaultChecked={selected.includes(o.value)}
-                onChange={(e) => onChange(e.currentTarget.form!)}
-              />
-              <span>
-                {o.value}
-                {f && keywordMatch(o.value, o.keywords, find) ? (
-                  <em className="picker-hint">
-                    {keywordMatch(o.value, o.keywords, find)}
-                  </em>
-                ) : null}
-              </span>
-              {o.count > 0 && <small>{o.count}</small>}
-            </label>,
-          ])}
-          {f && !options.some((o) => keywordMatch(o.value, o.keywords, find) !== null) && (
-            <p className="picker-group" role="status">{t("Aucun résultat pour « {q} »", { q: find })}</p>
+          {options.map((o, i) => {
+            const match = matches?.[i];
+            return (
+              <Fragment key={o.value}>
+                {o.group && o.group !== options[i - 1]?.group && !query && (
+                  <p className="picker-group" aria-hidden="true">
+                    {o.group}
+                  </p>
+                )}
+                <label hidden={match === null}>
+                  <input
+                    type="checkbox"
+                    name={name}
+                    value={o.value}
+                    defaultChecked={selected.includes(o.value)}
+                    onChange={(e) => onChange(e.currentTarget.form!)}
+                  />
+                  <span>
+                    {o.value}
+                    {match && <em className="picker-hint">{match}</em>}
+                  </span>
+                  {o.count > 0 && <small>{o.count}</small>}
+                </label>
+              </Fragment>
+            );
+          })}
+          {matches?.every((match) => match === null) && (
+            <p className="picker-group" role="status">{t("Aucun résultat pour « {q} »", { q: query })}</p>
           )}
           {!searchable && selected.length > 0 && (
             <div className="picker-foot">

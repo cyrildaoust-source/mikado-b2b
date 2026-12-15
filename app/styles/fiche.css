@@ -181,7 +181,7 @@
 @media (min-width: 701px) {
   .product-layout > .product-gallery {
     position: sticky;
-    top: var(--espace-24);
+    top: calc(var(--nav-h) + var(--espace-24));
     align-self: start;
   }
 }

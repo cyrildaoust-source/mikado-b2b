@@ -10,6 +10,8 @@ import {
   useLocation,
   useNavigate,
   useNavigation,
+  useNavigationType,
+  useRouteLoaderData,
   type LoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
@@ -178,6 +180,13 @@ export function shouldRevalidate({
     currentUrl.searchParams.has("apres") || currentUrl.searchParams.has("index");
   return !fetcher && defaultShouldRevalidate;
 }
+
+type ExtraPage = Pick<Awaited<ReturnType<typeof loader>>, "items" | "next"> & { scope: string };
+// ScrollRestoration a besoin de toute la hauteur de la grille dès le premier
+// rendu du retour. Garder une seule grille en mémoire, sans écrire les prix
+// dans l'historique ou le stockage du navigateur.
+let lastGrid: { key: string; page: ExtraPage } | undefined;
+
 export default function Catalogue() {
   const { t: tt, tx } = useT();
   const {
@@ -198,6 +207,7 @@ export default function Catalogue() {
     error,
   } = useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
+  const { page, apply } = useStableFilters(`${filters.rayon}/${filters.univers ?? ""}`);
   const champ = useRef<HTMLInputElement>(null);
   const aideLongue = pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…");
   useAideCourte(
@@ -225,8 +235,20 @@ export default function Catalogue() {
   // Devis cible dans l'adresse (audit architecte, constat 10) : deux onglets
   // ouverts sur deux devis ne se mélangent plus.
   const location = useLocation();
+  const target = new URLSearchParams(location.search).get(QUOTE_PARAM);
+  const keepQuote = (path: string) => {
+    if (!target) return path;
+    const [url, search] = path.split("?");
+    const params = new URLSearchParams(search);
+    params.set(QUOTE_PARAM, target);
+    return `${url}?${params}`;
+  };
   const withQuote = (id: number | null) => {
-    const p = new URLSearchParams(location.search);
+    // Une recherche peut encore être en attente quand on change de devis.
+    const form = champ.current?.form;
+    const p = new URLSearchParams(form ? "" : location.search);
+    if (form) for (const [name, value] of new FormData(form))
+      if (typeof value === "string" && value) p.append(name, value);
     p.delete("apres");
     p.set(QUOTE_PARAM, id === null ? NO_QUOTE : String(id));
     return `/app/catalogue?${p}`;
@@ -235,7 +257,7 @@ export default function Catalogue() {
   const chooseQuote = (id: number | null) =>
     navigate(withQuote(id), { replace: true, preventScrollReset: true });
   // Le devis suit sur la fiche ouverte depuis une carte.
-  const devis = openQuote ? `${QUOTE_PARAM}=${openQuote.id}` : "";
+  const devis = openQuote ? `${QUOTE_PARAM}=${openQuote.id}` : target === NO_QUOTE ? `${QUOTE_PARAM}=${NO_QUOTE}` : "";
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
@@ -245,7 +267,7 @@ export default function Catalogue() {
   useEffect(() => {
     setRoomId(openQuote ? targetRoomId(openQuote.sections, readRoom(openQuote.id)) : "");
   }, [openQuote?.id]);
-  const room = openQuote?.sections.find((s) => s.id === roomId);
+  const room = openQuote?.sections.find((s) => s.id === roomId) ?? openQuote?.sections.at(-1);
   const lastRoom = room?.title || "";
   const chooseRoom = (id: string) => {
     if (!openQuote) return;
@@ -334,11 +356,10 @@ export default function Catalogue() {
     () => setAdded(null),
   );
   const addedHere = added && adder.state === "idle" && adder.data?.ok ? added.product : "";
-  const { page, apply } = useStableFilters(home);
 
   const reset = (className: string) =>
     filtered ? (
-      <Link to={home} reloadDocument className={className}>
+      <Link to={keepQuote(home)} preventScrollReset className={className}>
         {tt("Tout effacer")}
       </Link>
     ) : (
@@ -350,14 +371,14 @@ export default function Catalogue() {
   const query = (apres?: string) => `?${catalogSearch({ ...filters, after: apres })}`;
   /** Adresse du catalogue avec une autre recherche ou un modèle ouvert. */
   const link = (change: { q?: string; model?: string }) =>
-    `/app/catalogue?${catalogSearch({
+    keepQuote(`/app/catalogue?${catalogSearch({
       ...filters,
       q: change.q ?? (change.model ? "" : filters.q),
       types: change.model ? [] : filters.types,
       designers: change.model ? [] : filters.designers,
       model: change.model,
       after: undefined,
-    })}`;
+    })}`);
   const busy = useNavigation().state === "loading";
   const filtered = !!(
     filters.q ||
@@ -371,28 +392,49 @@ export default function Catalogue() {
     families.length ? families : facets.types.map((type) => ({ type, count: 0 }))
   ).filter((f) => !univers || universeOfCategory(f.type) === univers);
 
-  const search = location.search;
+  const shelf = query();
   const more = useFetcher<typeof loader>();
-  const [extra, setExtra] = useState<{ items: typeof items; next: string | null }>({
-    items: [],
-    next: null,
-  });
-  useEffect(() => setExtra({ items: [], next: null }), [search]);
+  const userId = useRouteLoaderData<typeof import("./app").loader>("routes/app")?.user?.id;
+  const navigationType = useNavigationType();
+  // Ne pas rattacher les pages suivantes à une première page qui a changé.
+  const scope = useMemo(
+    () => JSON.stringify([userId, shelf, next, items.map((i) => i.id)]),
+    [userId, shelf, next, items],
+  );
+  const [pages, setPages] = useState<ExtraPage | null>(() =>
+    navigationType === "POP" && userId != null && lastGrid?.key === location.key
+      ? lastGrid.page
+      : null,
+  );
+  const requested = useRef<string>();
+  useEffect(() => {
+    requested.current = undefined;
+    setPages((p) => p?.scope === scope ? p : null);
+  }, [scope]);
   useEffect(() => {
     const d = more.data;
-    if (!d || more.state !== "idle") return;
-    setExtra((e) => {
-      const known = new Set([...items, ...e.items].map((i) => i.id));
+    if (!d || more.state !== "idle" || !d.filters.after || requested.current !== d.filters.after) return;
+    if (shelf !== `?${catalogSearch({ ...d.filters, after: undefined })}`) return;
+    setPages((p) => {
+      const previous = p?.scope === scope ? p.items : [];
+      const known = new Set([...items, ...previous].map((i) => i.id));
       return {
-        items: [...e.items, ...d.items.filter((i) => !known.has(i.id))],
+        scope,
+        items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
         next: d.next,
       };
     });
   }, [more.data, more.state]);
-  const cursor = extra.items.length ? extra.next : next;
+  const extra = pages?.scope === scope ? pages : null;
+  useEffect(() => {
+    if (extra && userId != null) lastGrid = { key: location.key, page: extra };
+  }, [location.key, extra, userId]);
+  const cursor = extra ? extra.next : next;
   const loadMore = () => {
-    if (cursor && more.state === "idle")
-      more.load(`/app/catalogue${query(cursor)}`);
+    // L'observateur peut se déclencher de nouveau avant le rendu du fetcher.
+    if (!cursor || more.state !== "idle" || requested.current === cursor) return;
+    requested.current = cursor;
+    more.load(`/app/catalogue${query(cursor)}`);
   };
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -406,7 +448,6 @@ export default function Catalogue() {
     return () => io.disconnect();
   });
   const grid = useRef<HTMLUListElement>(null);
-  const shelf = query();
   const [cols, setCols] = useState(1);
   useEffect(() => {
     const el = grid.current;
@@ -421,10 +462,10 @@ export default function Catalogue() {
     return () => ro.disconnect();
   }, [items.length > 0, shelf]);
   const shown = useMemo(() => {
-    const all = [...items, ...extra.items];
+    const all = extra ? [...items, ...extra.items] : items;
     if (!cursor || all.length < cols) return all;
     return all.slice(0, all.length - (all.length % cols));
-  }, [items, extra.items, cursor, cols]);
+  }, [items, extra, cursor, cols]);
   return (
     <main ref={page} className="workspace catalogue">
       <header className="catalogue-head">
@@ -434,7 +475,7 @@ export default function Catalogue() {
       </header>
       <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
         <Link
-          to="/app/catalogue"
+          to={keepQuote("/app/catalogue")}
           aria-current={pieces || univers ? undefined : "page"}
           prefetch="intent"
         >
@@ -443,7 +484,7 @@ export default function Catalogue() {
         {UNIVERSES.map((u) => (
           <Link
             key={u}
-            to={`/app/catalogue?univers=${u}`}
+            to={keepQuote(`/app/catalogue?univers=${u}`)}
             aria-current={univers === u ? "page" : undefined}
             prefetch="intent"
           >
@@ -451,7 +492,7 @@ export default function Catalogue() {
           </Link>
         ))}
         <Link
-          to="/app/catalogue?rayon=pieces"
+          to={keepQuote("/app/catalogue?rayon=pieces")}
           aria-current={pieces ? "page" : undefined}
           prefetch="intent"
         >
@@ -468,6 +509,7 @@ export default function Catalogue() {
           apply(e.currentTarget);
         }}
       >
+        {target && <input type="hidden" name={QUOTE_PARAM} value={target} />}
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}
         <input
@@ -573,7 +615,7 @@ export default function Catalogue() {
           {pieces
             ? (elsewhere > 1 ? tt("{v1} autres produits pour « {q} ».", { v1: elsewhere >= 1000 ? tt("Plus de 1 000") : elsewhere, q: filters.q }) : tt("{v1} autre produit pour « {q} ».", { v1: elsewhere, q: filters.q }))
             : (elsewhere > 1 ? tt("{v1} pièces détachées pour « {q} ».", { v1: elsewhere >= 1000 ? tt("Plus de 1 000") : elsewhere, q: filters.q }) : tt("{v1} pièce détachée pour « {q} ».", { v1: elsewhere, q: filters.q }))}{" "}
-          <Link to={otherShelf}>{pieces ? tt("Voir dans le catalogue") : tt("Voir les pièces détachées")}</Link>
+          <Link to={keepQuote(otherShelf)}>{pieces ? tt("Voir dans le catalogue") : tt("Voir les pièces détachées")}</Link>
         </p>
       )}
       {error && (
@@ -720,7 +762,7 @@ export default function Catalogue() {
               </p>
             )}
             {filtered && (
-              <Link to={home} reloadDocument className="button">
+              <Link to={keepQuote(home)} preventScrollReset className="button">
                 {pieces
                   ? tt("Voir toutes les pièces détachées")
                   : univers === "mobilier"

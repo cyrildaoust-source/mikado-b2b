@@ -261,7 +261,8 @@ export default function Product() {
   }, [addBox.current]);
   const [shown, setShown] = useState<number | null>(null);
   const photo = images[shown ?? 0];
-  const [viewer, setViewer] = useState(false);
+  const preview = photo && (photoDeCarte(photo.url) ?? sized(photo.url, 600));
+  const [viewer, setViewer] = useState<{ url: string; src: string }>();
   const [asking, setAsking] = useState<RequestKind | null>(null);
   const canAdd = !readOnly && (panels.length > 0 || quotes.length > 0 || canQuote);
 
@@ -287,9 +288,12 @@ export default function Product() {
               <button
                 type="button"
                 className="product-photo-open"
-                onClick={() => setViewer(true)}
+                onClick={(e) => {
+                  const image = e.currentTarget.querySelector<HTMLImageElement>("img[data-charge]");
+                  setViewer({ url: photo.url, src: image?.currentSrc || preview });
+                }}
                 aria-label={tt("Agrandir la photo de {title}", { title: product.title })}
-                style={{ backgroundImage: `url("${photoDeCarte(photo.url) ?? sized(photo.url, 600)}")` }}
+                style={{ backgroundImage: `url("${preview}")` }}
               >
                 <img
                   key={photo.url}
@@ -484,8 +488,9 @@ export default function Product() {
         <PhotoViewer
           images={images}
           index={shown ?? 0}
+          preview={viewer.url === photo?.url ? viewer.src : undefined}
           onIndex={setShown}
-          onClose={() => setViewer(false)}
+          onClose={() => setViewer(undefined)}
           title={product.title}
         />
       )}

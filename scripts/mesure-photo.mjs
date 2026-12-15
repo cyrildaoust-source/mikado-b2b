@@ -35,6 +35,40 @@ async function cadre(page, photo, grande) {
   return [clip.x + gauche, clip.y + haut, clip.x + droite, clip.y + bas];
 }
 
+// Après l’agrandissement, la fiche magenta doit rester visible jusqu’au
+// décodage de la photo HD verte, y compris si le téléchargement échoue.
+async function verifierZoom(page, photo, panne) {
+  let liberer;
+  const attente = new Promise((ok) => { liberer = ok; });
+  const hd = (url) => url.hostname === "cdn.shopify.com" && url.searchParams.get("width") === "2000";
+  const reponse = async (route) => {
+    await attente;
+    if (panne) return route.abort("failed");
+    await route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="lime"/></svg>',
+    });
+  };
+  await page.route(hd, reponse);
+  try {
+    await Promise.all([page.waitForRequest((req) => hd(new URL(req.url()))), photo.click()]);
+    const scene = page.locator(".photo-viewer-stage");
+    await scene.waitFor();
+    await page.locator(".photo-viewer[open]").evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
+    const avant = await cadre(page, scene, true);
+    liberer();
+    await page.waitForLoadState("networkidle");
+    const apres = await cadre(page, scene, panne);
+    if (apres.some((bord, i) => Math.abs(bord - avant[i]) > 2))
+      throw new Error("la photo agrandie change de cadre au chargement");
+    await page.keyboard.press("Escape");
+    await scene.waitFor({ state: "hidden" });
+  } finally {
+    liberer();
+    await page.unroute(hd, reponse);
+  }
+}
+
 export async function mesurePhoto(browser, base, w, panne = false) {
   const page = await browser.newPage({
     locale: "fr-BE",
@@ -106,6 +140,10 @@ export async function mesurePhoto(browser, base, w, panne = false) {
     const ecart = Math.max(...avant.map((bord, i) => Math.abs(bord - apres[i])));
 
     if (ecart > 2) throw new Error(`la photo se déplace de ${ecart}px à son chargement`);
+    if (!panne) {
+      await verifierZoom(page, photo, true);
+      await verifierZoom(page, photo, false);
+    }
   } finally {
     liberer();
     await page.close();

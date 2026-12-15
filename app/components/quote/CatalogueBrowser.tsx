@@ -160,16 +160,31 @@ export function CatalogueBrowser({
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !cursor) return;
-    const list = pane.current?.querySelector(".pane-scroll");
-    const io = new IntersectionObserver(
-      (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
-      {
-        root: list && getComputedStyle(list).overflowY !== "visible" ? list : pane.current,
-        rootMargin: `${jeton("--taille-600")} 0px`,
-      },
+    const panel = pane.current;
+    const list = panel?.querySelector(".pane-scroll");
+    let io: IntersectionObserver | undefined;
+    // En paysage ou sur tablette courte, le volet entier défile. Une
+    // rotation peut changer le conteneur sans provoquer de rendu React.
+    const landscape = window.matchMedia(
+      `(max-height: ${jeton("--rupture-640")}), ` +
+      `(min-width: ${jeton("--rupture-1001")}) and (max-width: ${jeton("--rupture-1180")}) and (max-height: ${jeton("--rupture-720")})`,
     );
-    io.observe(el);
-    return () => io.disconnect();
+    const observe = () => {
+      const root = list && getComputedStyle(list).overflowY !== "visible" ? list : panel;
+      if (io?.root === root) return;
+      io?.disconnect();
+      io = new IntersectionObserver(
+        (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
+        { root, rootMargin: `${jeton("--taille-600")} 0px` },
+      );
+      io.observe(el);
+    };
+    observe();
+    landscape.addEventListener("change", observe);
+    return () => {
+      landscape.removeEventListener("change", observe);
+      io?.disconnect();
+    };
   });
 
   const apply = (form: HTMLFormElement, delay = 0) => {

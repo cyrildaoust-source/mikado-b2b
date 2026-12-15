@@ -17,6 +17,7 @@ export function useStableFilters(shelf = "") {
   const destination = useNavigation().location;
   const { key, search } = useLocation();
   const currentKey = useRef(key);
+  const currentShelf = useRef(shelf);
   const keyboardLink = useRef<string>();
   const navigationType = useNavigationType();
 
@@ -24,6 +25,11 @@ export function useStableFilters(shelf = "") {
   // ne rétablisse le défilement, y compris pour un seul résultat.
   useClientLayoutEffect(() => {
     const main = page.current;
+    // Retirer la réserve seulement en changeant de rayon. React peut rejouer
+    // les effets après le retour et une page même brièvement plus courte
+    // ramène alors le défilement au bas de la liste.
+    if (currentShelf.current !== shelf) main?.style.removeProperty("min-height");
+    currentShelf.current = shelf;
     // Les filtres remplacent l'adresse pendant la frappe. Un lien ou un
     // retour dans l'historique, lui, doit restaurer les cases de cette URL.
     if (currentKey.current !== key && navigationType !== "REPLACE") {
@@ -51,7 +57,7 @@ export function useStableFilters(shelf = "") {
       saved.set(key, { width: window.innerWidth, height: main.style.minHeight, link });
       if (saved.size > 32) saved.delete(saved.keys().next().value!);
     };
-  }, [key, navigationType, search]);
+  }, [key, navigationType, search, shelf]);
 
   // Un clic vers la fiche ou un autre rayon pendant la frappe doit
   // l'emporter sur la recherche encore en attente.
@@ -71,8 +77,6 @@ export function useStableFilters(shelf = "") {
     main.style.minHeight = `${keep}px`;
   }
 
-  // Le nettoyage du rayon quitté doit précéder la restauration du nouveau
-  // rayon, même quand React réutilise le même élément main.
   useClientLayoutEffect(() => {
     const main = page.current;
     // React peut différer le rendu de la prochaine route. Annuler la
@@ -109,7 +113,6 @@ export function useStableFilters(shelf = "") {
     return () => {
       pending.current = undefined;
       clearTimeout(timer.current);
-      main?.style.removeProperty("min-height");
       document.removeEventListener("click", followLink, true);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", scroll);

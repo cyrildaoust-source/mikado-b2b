@@ -15,7 +15,7 @@
 }
 .workspace.devis-page > .list-card {
   position: sticky;
-  top: 0;
+  top: var(--nav-h);
 }
 
 .action-menu > div,

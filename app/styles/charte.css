@@ -238,7 +238,7 @@ a.text-button {
 html {
   scroll-padding-top: calc(var(--nav-h, 0px) + var(--espace-16));
 }
-html:has(.catalogue-dock) {
+html:has(.catalogue-dock):not(:has(.catalogue .brand-picker[open])) {
   scroll-padding-bottom: var(--espace-72);
 }
 
@@ -800,9 +800,12 @@ dialog.photo-viewer::backdrop {
   user-select: none;
 }
 .photo-viewer-stage img {
-  max-width: 100%;
-  max-height: min(100%, calc(var(--taille-100svh) - var(--taille-200)));
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
 }
 .photo-viewer .photo-viewer-nav {
   position: absolute;

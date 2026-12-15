@@ -1,4 +1,5 @@
-import { isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
+import { isValidElement, useState, type ReactNode } from "react";
+import { placeMenu } from "../useMenus";
 
 /**
  * Menu « ⋯ » : les gestes rares d'une ligne ou d'un écran, rangés derrière un
@@ -16,30 +17,9 @@ export function RowMenu({
   className?: string;
   summary?: ReactNode;
 }) {
-  const ref = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const details = ref.current;
-    if (!open || !details) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent) {
-        if (e.key !== "Escape") return;
-        details.open = false;
-        details.querySelector<HTMLElement>("summary")?.focus();
-        return;
-      }
-      if (!(e.target instanceof Node && details.contains(e.target))) details.open = false;
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
   return (
     <details
-      ref={ref}
       className={["action-menu row-menu", className].filter(Boolean).join(" ")}
       onToggle={(e) => setOpen(e.currentTarget.open)}
       onClick={(e) => {
@@ -52,7 +32,7 @@ export function RowMenu({
         {isValidElement(summary) ? summary : <span aria-hidden="true">{summary}</span>}
       </summary>
       {open && (
-        <div className="row-menu-list" role="group" aria-label={label}>
+        <div ref={placeMenu} className="row-menu-list" role="group" aria-label={label}>
           {children}
         </div>
       )}

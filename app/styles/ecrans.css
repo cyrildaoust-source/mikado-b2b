@@ -1533,9 +1533,18 @@ button.catalogue-sheet {
 .quote-pane .catalogue-photo {
   cursor: pointer;
 }
+/* L’aperçu s’allonge vers le bas quand la fiche arrive. La photo, le prix
+   et l’action restent à la même place, même si une barre de défilement apparaît. */
+dialog.product-summary-dialog {
+  margin-block-start: max(var(--espace-16), (var(--taille-100svh) - var(--taille-760)) / 2);
+  max-height: min(var(--taille-760), var(--taille-100svh) - var(--taille-32));
+  scrollbar-gutter: stable;
+}
+.product-summary-body {
+  align-self: start;
+}
 .product-summary .product-summary-add {
   align-self: flex-start;
-  margin-top: auto;
 }
 .product-summary a.product-summary-more {
   align-self: flex-start;
