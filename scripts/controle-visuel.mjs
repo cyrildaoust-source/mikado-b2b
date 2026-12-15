@@ -389,7 +389,7 @@ function inspect() {
   // n'ayant ni cadre ni fond.
   const inner = (e) => {
     const parts = textRects(e).filter(({ node }) => !node.closest("svg")).map(({ r }) => r);
-    for (const g of e.querySelectorAll("svg, img")) if (visible(g)) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
+    for (const g of e.querySelectorAll("svg, img")) if (visible(g) && !g.closest("[data-apercu]")) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
     if (!parts.length) return null;
     return (Math.min(...parts.map((r) => r.top)) + Math.max(...parts.map((r) => r.bottom))) / 2;
   };
