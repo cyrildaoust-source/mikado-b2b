@@ -27,13 +27,35 @@ export type Mail = {
   tag?: string;
   /** Pièces jointes (reçu PDF du client, constat 35). */
   attachments?: { filename: string; content: Buffer }[];
+  /** Images intégrées au HTML (logo du bureau, appelé par « cid:logo »). */
+  inline?: { filename: string; content: Buffer; contentId: string }[];
 };
 
 const DEFAULT_FROM = `${APP_NAME} <noreply@mikadodeco.be>`;
-/** En-tête From : l'adresse de MAIL_FROM, avec le nom du bureau s'il est donné. */
+const LEGAL_FORM = /[\s,]+(SRL|SPRL|SPRLU|SA|SC|SCRL|SNC|SCS|ASBL|BV|BVBA|NV|CV|CVBA|VOF|COMMV|VZW|Sàrl|SARL|SAS|SASU|EURL|GmbH|Ltd|LLP)\.?$/i;
+const MAX_FROM = 50;
+/**
+ * Nom court d'un bureau pour l'expéditeur (audit du 15/12/2026) : sans forme
+ * juridique, la partie avant la première virgule, et au besoin coupé entre
+ * deux mots, jamais au milieu d'un mot.
+ */
+export function shortSenderName(name: string) {
+  let n = name.replace(/["<>\r\n]/g, "").replace(/\s+/g, " ").trim();
+  n = n.replace(LEGAL_FORM, "").trim();
+  if (n.length > MAX_FROM && n.includes(",")) n = n.split(",")[0].trim();
+  if (n.length <= MAX_FROM) return n;
+  const words = n.split(" ");
+  let out = words[0];
+  for (const w of words.slice(1)) {
+    if (`${out} ${w}`.length > MAX_FROM) break;
+    out = `${out} ${w}`;
+  }
+  return out.replace(/[\s,;:&·-]+$/, "");
+}
+/** En-tête From : l'adresse de MAIL_FROM, avec le nom court du bureau s'il est donné. */
 export function fromHeader(name?: string, env = process.env.MAIL_FROM) {
   const base = env || DEFAULT_FROM;
-  const clean = (name || "").replace(/["<>\r\n]/g, "").trim().slice(0, 70);
+  const clean = shortSenderName(name || "");
   if (!clean) return base;
   const address = base.match(/<([^>]+)>/)?.[1] ?? base.trim();
   return `"${clean}" <${address}>`;
@@ -91,12 +113,19 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
         text: mail.text,
         ...(mail.html ? { html: mail.html } : {}),
         ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
-        ...(mail.attachments?.length
+        ...(mail.attachments?.length || mail.inline?.length
           ? {
-              attachments: mail.attachments.map((a) => ({
-                filename: a.filename,
-                content: a.content.toString("base64"),
-              })),
+              attachments: [
+                ...(mail.attachments ?? []).map((a) => ({
+                  filename: a.filename,
+                  content: a.content.toString("base64"),
+                })),
+                ...(mail.inline ?? []).map((a) => ({
+                  filename: a.filename,
+                  content: a.content.toString("base64"),
+                  content_id: a.contentId,
+                })),
+              ],
             }
           : {}),
       }),

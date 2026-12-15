@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   LOSS_NOTE_MAX,
   LOSS_REASONS,
+  archiveLoss,
   canDeclareLoss,
   isLossReason,
   lossCounts,
@@ -56,4 +57,19 @@ test("devis perdu : compte des motifs, dans l'ordre de la liste", () => {
   assert.equal(isLossReason("delay"), true);
   assert.equal(lossLabel("brand"), "Marque ou produit absent du catalogue");
   assert.equal(lossLabel(null), "");
+});
+
+// Constat 23 : le motif de l'archivage décide seul du devis perdu.
+test("archivage : seul le motif « perdu » pose une raison", () => {
+  assert.deepEqual(archiveLoss(form({})), { reason: null, note: "" });
+  assert.deepEqual(archiveLoss(form({ motive: "done", lossReason: "price", lossNote: "x" })), {
+    reason: null,
+    note: "",
+  });
+  assert.deepEqual(archiveLoss(form({ motive: "lost", lossReason: "delay", lossNote: " trop long " })), {
+    reason: "delay",
+    note: "trop long",
+  });
+  // « Perdu » sans raison choisie : compté en « autre raison ».
+  assert.deepEqual(archiveLoss(form({ motive: "lost" })), { reason: "other", note: "" });
 });

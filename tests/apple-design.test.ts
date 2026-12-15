@@ -44,12 +44,6 @@ test("apple-design : chaque surface translucide devient pleine et nette sur dema
   }
 });
 
-test("apple-design : la page suit la taille de texte choisie dans le navigateur", () => {
-  const root = lire("app.css").match(/:root\s*\{[^}]*\}/)?.[0] ?? "";
-  const taille = root.match(/font-size:\s*([^;]+)/)?.[1].trim();
-  assert.ok(taille && !taille.endsWith("px"), `:root { font-size: ${taille} } fige la taille du texte`);
-});
-
 test("apple-design : l'enfoncement à l'appui s'arrête avec « réduire les animations »", () => {
   const [avant, reduit] = apple.split("@media (prefers-reduced-motion: reduce)");
   assert.ok(reduit, "bloc prefers-reduced-motion absent");

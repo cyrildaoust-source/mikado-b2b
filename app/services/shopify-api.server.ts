@@ -14,15 +14,16 @@ import {
   type QuoteState,
   type Line,
 } from "../domain/quote";
+import { KeyedError } from "../lib/keyed-error";
 export type Admin = {
   graphql: (
     query: string,
     options?: { variables?: Record<string, unknown> },
   ) => Promise<Response>;
 };
-export class ShopifyRejected extends Error {
-  constructor(message: string) {
-    super(message);
+export class ShopifyRejected extends KeyedError {
+  constructor(key: string) {
+    super(key);
     this.name = "ShopifyRejected";
   }
 }
@@ -31,7 +32,7 @@ export class ShopifyRejected extends Error {
  * montre ce qu'elle a ; pour une écriture, le résultat est incertain et se
  * vérifie avant toute nouvelle tentative (jamais une rejection définitive).
  */
-export class ShopifyTimeout extends Error {
+export class ShopifyTimeout extends KeyedError {
   constructor(public readonly write: boolean) {
     super(
       write
