@@ -206,7 +206,7 @@ export function shouldRevalidate({
   return !fetcher && defaultShouldRevalidate;
 }
 
-type ExtraPage = Pick<Awaited<ReturnType<typeof loader>>, "items" | "next"> & { scope: string };
+type ExtraPage = Pick<Awaited<ReturnType<typeof loader>>, "items" | "next" | "error"> & { scope: string };
 // ScrollRestoration a besoin de toute la hauteur de la grille dès le premier
 // rendu du retour. Chaque entrée de l'historique peut avoir une profondeur
 // différente. Garder les cinq dernières grilles dans cet onglet seulement.
@@ -297,15 +297,22 @@ export default function Catalogue() {
     else if (nextTarget) p.set(QUOTE_PARAM, nextTarget);
     return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
-  const chooseQuote = (id: number | null) =>
-    navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf });
+  const choice = useRef(0);
+  const chooseQuote = (id: number | null) => {
+    choice.current++;
+    void navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf, flushSync: true });
+  };
+  // Les liens suivent le nouveau choix dès le clic. L’ajout doit attendre
+  // que le devis et les emplacements correspondants soient disponibles.
+  const changingQuote = nextTarget !== target;
+  const addingBlocked = changingQuote || !!(navigation.location && !nextParams);
   // Le devis suit sur la fiche ouverte depuis une carte.
-  const linkedQuote = nextTarget !== target ? nextTarget : openQuote?.id ?? (target === NO_QUOTE ? NO_QUOTE : null);
+  const linkedQuote = changingQuote ? nextTarget : openQuote?.id ?? (target === NO_QUOTE ? NO_QUOTE : null);
   const devis = linkedQuote ? `${QUOTE_PARAM}=${linkedQuote}` : "";
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
-  const [added, setAdded] = useState<{ title: string; product: string; where: string } | null>(null);
+  const [added, setAdded] = useState<{ title: string; product: string; where: string; quote: number } | null>(null);
   const [roomId, setRoomId] = useState("");
   // Même règle que la fiche : la pièce choisie en dernier, sinon la dernière.
   useEffect(() => {
@@ -314,7 +321,7 @@ export default function Catalogue() {
   const room = openQuote?.sections.find((s) => s.id === roomId) ?? openQuote?.sections.at(-1);
   const lastRoom = room?.title || "";
   const chooseRoom = (id: string) => {
-    if (!openQuote) return;
+    if (!openQuote || addingBlocked) return;
     setRoomId(id);
     saveRoom(openQuote.id, id);
   };
@@ -324,7 +331,8 @@ export default function Catalogue() {
     placement = room ? `section:${room.id}` : "end",
     where = lastRoom ? tt("dans {room}", { room: lastRoom }) : "",
   ) => {
-    if (!openQuote) return;
+    if (!openQuote || addingBlocked) return;
+    const initialChoice = choice.current;
     const variant =
       p.variants > 1
         ? await chooseFinish({
@@ -334,8 +342,8 @@ export default function Catalogue() {
             action: where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
           })
         : p.id;
-    if (!variant) return;
-    setAdded({ title: p.title, product: p.numericId, where });
+    if (!variant || initialChoice !== choice.current) return;
+    setAdded({ title: p.title, product: p.numericId, where, quote: openQuote.id });
     adder.submit(
       { variant, qty: "1", quote: String(openQuote.id), placement },
       { method: "post", action: `/app/catalogue/${p.numericId}` },
@@ -372,8 +380,8 @@ export default function Catalogue() {
   const toast = useToast();
   useEffect(() => {
     const d = adder.data;
-    if (adder.state !== "idle" || !d?.ok || !added || !openQuote) return;
-    const quote = String(openQuote.id),
+    if (adder.state !== "idle" || !d?.ok || !added) return;
+    const quote = String(added.quote),
       product = added.product;
     toast(
       tt("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" }),
@@ -399,7 +407,7 @@ export default function Catalogue() {
     added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
     () => setAdded(null),
   );
-  const addedHere = added && adder.state === "idle" && adder.data?.ok ? added.product : "";
+  const addedHere = added && added.quote === openQuote?.id && adder.state === "idle" && adder.data?.ok ? added.product : "";
 
   const reset = (className: string) =>
     filtered ? (
@@ -452,20 +460,18 @@ export default function Catalogue() {
   const current = pages?.key === location.key || navigationType === "REPLACE";
   const extra = current && pages?.scope === scope ? pages : saved?.scope === scope ? saved : null;
   const requested = useRef<string>();
-  const [pageError, setPageError] = useState<string | null>(null);
+  const pageError = extra?.error ?? null;
   useEffect(() => {
     requested.current = undefined;
-    setPageError(null);
     setPages(extra && { ...extra, key: location.key });
   }, [scope, location.key]);
   useEffect(() => {
     const d = more.data;
-    if (!d || more.state !== "idle" || !d.filters.after || requested.current !== d.filters.after) return;
+    const after = d?.filters.after;
+    if (!d || more.state !== "idle" || !after || requested.current !== after) return;
     if (shelf !== `?${catalogSearch({ ...d.filters, after: undefined })}`) return;
-    // Une panne ne termine pas la liste. Garder les cartes et le curseur
-    // jusqu’à une nouvelle tentative explicite sur le même rayon.
-    if (d.error) return setPageError(d.error);
-    setPageError(null);
+    // L’erreur fait partie de la grille mémorisée. Sa dernière rangée
+    // reste visible au retour de fiche et pendant un changement de devis.
     beforeAppend();
     setPages((p) => {
       const previous = p?.scope === scope ? p.items : [];
@@ -474,7 +480,8 @@ export default function Catalogue() {
         key: location.key,
         scope,
         items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
-        next: d.next,
+        next: d.error ? after : d.next,
+        error: d.error,
       };
     });
   }, [more.data, more.state]);
@@ -669,7 +676,7 @@ export default function Catalogue() {
       {items.length ? (
         <div key={shelf} className="catalogue-results">
           <ul
-            className={`catalogue-grid${openQuote ? " can-drag" : ""}`}
+            className={`catalogue-grid${openQuote && !addingBlocked ? " can-drag" : ""}`}
             aria-busy={busy}
           >
             {shown.map((p, rank) => (
@@ -678,6 +685,7 @@ export default function Catalogue() {
                 data-reprise={pageError && rank === shown.length - 1 ? "" : undefined}
                 className={`catalogue-item${dragCard?.id === p.id ? " is-dragging" : ""}`}
                 onDragStart={(e) => {
+                  if (addingBlocked) return e.preventDefault();
                   if (!openQuote || p.group) return;
                   e.dataTransfer.effectAllowed = "copy";
                   dragRef.current = p;
@@ -712,7 +720,7 @@ export default function Catalogue() {
                       className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
                       aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
                       title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
-                      disabled={adder.state !== "idle"}
+                      disabled={addingBlocked || adder.state !== "idle"}
                     >
                       <span aria-hidden="true" className="catalogue-add-signe">
                         +
@@ -730,7 +738,7 @@ export default function Catalogue() {
                       : `/app/catalogue/${p.numericId}?${[p.variants > 1 && !p.variantTitle ? "" : `variante=${p.variantNumericId}`, devis].filter(Boolean).join("&")}`
                   }
                   className={p.group ? "catalogue-card is-group" : "catalogue-card"}
-                  draggable={p.group ? false : undefined}
+                  draggable={p.group || addingBlocked ? false : undefined}
                   viewTransition={!p.group}
                   onClick={p.group ? undefined : nommerPhoto}
                 >

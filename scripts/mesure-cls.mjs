@@ -1699,6 +1699,36 @@ if (args.pagination) {
     await settle(page, 200);
     row.moved = Math.abs((await position()) - y);
   }, args.pagination);
+  if (ouvert) await parcours(1440, 690, "/app", "catalogue · retrouver une rangée après une coupure", async (page, row) => {
+    let attempts = 0;
+    await page.route((url) => url.searchParams.get("apres") === "8", (route) => {
+      attempts++;
+      return route.abort("failed");
+    });
+    await page.goto(args.pagination + fill("/app/catalogue?devis=:ouvert"), { waitUntil: "domcontentloaded" });
+    const card = page.locator(".catalogue-card").nth(7);
+    await page.locator(".catalogue-more [role=alert]").waitFor({ state: "attached" });
+    await card.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+    await settle(page, 250);
+    const href = await card.getAttribute("href");
+    const y = await scrollY(page);
+    const initial = await card.boundingBox();
+    await card.click();
+    await page.locator(".product-layout").waitFor();
+    await page.goBack();
+    await card.waitFor();
+    await settle(page, 350);
+    await checkCard(page, card, href);
+    row.scroll = await scrollY(page) - y;
+    row.moved = Math.abs((await card.boundingBox()).y - initial.y);
+    if (attempts !== 1) throw new Error("la page en échec a été rechargée sans action");
+    await page.locator(".dock-pick-quote summary").click();
+    await page.locator(".dock-pick-leave").click();
+    await page.waitForURL((url) => url.searchParams.get("devis") === "aucun");
+    await settle(page, 300);
+    if (attempts !== 1 || !await card.isVisible() || !await page.locator(".catalogue-more button").isEnabled())
+      throw new Error("la dernière rangée est perdue au changement de devis");
+  }, args.pagination);
   if (ouvert) for (const toShelf of [true, false]) {
     const target = toShelf ? "rayon" : "produit";
     await parcours(1366, 840, "/app/catalogue?devis=:ouvert", `catalogue · ouvrir un ${target} pendant le changement de devis`, async (page) => {
@@ -1714,6 +1744,9 @@ if (args.pagination) {
         await page.locator(".dock-pick-quote summary").click();
         await Promise.all([page.waitForRequest((r) => leave(new URL(r.url()))), page.locator(".dock-pick-leave").click()]);
         await page.waitForTimeout(150);
+        if (await page.locator(".catalogue-add:enabled").count() ||
+            await page.locator(".catalogue-card").first().evaluate((a) => a.draggable))
+          throw new Error("ajout à l’ancien devis encore possible");
         if (toShelf) await page.locator('.catalogue-shelves a[href*="univers=mobilier"]').click();
         else await page.locator(".catalogue-card:not(.is-group)").first().click();
       } finally {
