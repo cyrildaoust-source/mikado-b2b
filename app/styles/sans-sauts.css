@@ -178,12 +178,9 @@ html.menus-places
   visibility: hidden;
 }
 
-/* Ligne « En stock » : place gardée dans tous les rayons (pièces détachées
-   comprises), version courte sur téléphone. */
-.catalogue > .catalogue-stock-note.is-empty {
-  visibility: hidden;
-}
-.catalogue > .catalogue-stock-note > .stock-note-short {
+/* Ligne « En stock » (en tête de la grille) : version courte sur
+   téléphone. */
+.catalogue-grid > .catalogue-stock-note > .stock-note-short {
   display: none;
 }
 
@@ -296,15 +293,15 @@ html.menus-places
     color: var(--ink-2);
     font: inherit;
   }
-  .catalogue > .catalogue-stock-note {
+  .catalogue-grid > .catalogue-stock-note {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .catalogue > .catalogue-stock-note > .stock-note-long {
+  .catalogue-grid > .catalogue-stock-note > .stock-note-long {
     display: none;
   }
-  .catalogue > .catalogue-stock-note > .stock-note-short {
+  .catalogue-grid > .catalogue-stock-note > .stock-note-short {
     display: inline;
   }
 }
@@ -413,4 +410,13 @@ html.menus-places
   min-height: 64px;
   padding-top: 14px;
   padding-bottom: 14px;
+}
+
+/* Marques : la recherche, calée sur la ligne du titre, remontait 5 px
+   au-dessus de lui et rognait l'air du haut (27 px au lieu de 32). Elle
+   commence maintenant à la hauteur du titre. */
+@media (min-width: 1001px) {
+  .pro-app .brands-head > .brands-search {
+    margin-top: 0;
+  }
 }

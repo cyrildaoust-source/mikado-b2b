@@ -1,5 +1,15 @@
 import { useEffect, type RefObject } from "react";
 
+/** Le premier (le plus complet) des textes qui tient dans `place` ; à défaut,
+ *  le dernier, le plus court. */
+export function choisirAide(
+  textes: string[],
+  place: number,
+  largeur: (texte: string) => number,
+): string {
+  return textes.find((t) => largeur(t) <= place) ?? textes[textes.length - 1];
+}
+
 // Texte d'aide d'un champ de recherche : le plus long des textes proposés qui
 // tient dans le champ, recalculé quand le champ change de largeur. Sur petit
 // téléphone, la recherche partage sa ligne avec d'autres commandes et le texte
@@ -20,8 +30,7 @@ export function useAideCourte(
       ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const place =
         input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      input.placeholder =
-        textes.find((t) => ctx.measureText(t).width <= place) ?? textes[textes.length - 1];
+      input.placeholder = choisirAide(textes, place, (t) => ctx.measureText(t).width);
     };
     choisir();
     const ro = new ResizeObserver(choisir);

@@ -683,19 +683,6 @@ export default function Catalogue() {
           <Link to={otherShelf}>{pieces ? tt("Voir dans le catalogue") : tt("Voir les pièces détachées")}</Link>
         </p>
       )}
-      {/* La ligne « En stock » a sa place gardée (invisible sans la case
-          cochée), rayon des pièces compris : cocher « En stock » ou changer
-          de rayon ne pousse plus les produits. Sur
-          téléphone, une version courte tient sur une ligne (15/12/2026). */}
-      {!error && (
-        <p
-          className={stocked && !pieces ? "catalogue-stock-note" : "catalogue-stock-note is-empty"}
-          aria-hidden={stocked && !pieces ? undefined : true}
-        >
-          <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
-          <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
-        </p>
-      )}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -712,6 +699,16 @@ export default function Catalogue() {
           aria-busy={busy}
           ref={grid}
         >
+          {/* « En stock » coché : d'où vient le stock, en tête de la grille.
+              La grille est recréée en cochant (voir sa clé) : la ligne arrive
+              avec elle, sans pousser de produits déjà là ni réserver de
+              place vide quand la case n'est pas cochée (15/12/2026). */}
+          {stocked && !pieces && (
+            <li className="catalogue-stock-note" role="note">
+              <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
+              <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
+            </li>
+          )}
           {shown.map((p, rank) => (
             <li
               key={p.id}

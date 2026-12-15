@@ -36,7 +36,7 @@
 //   sans-js      une liste ouverte avant le chargement du script reste visible
 //   menu-reduit  menu réduit aux icônes (témoin) : rien ne bouge au chargement
 //   marge        premier élément visible de chaque page à 28 px au moins du haut
-//                (390, 820, 1440)
+//                (320, 390, 820, 1100, 1440)
 //   clavier      Entrée dans les recherches (page descendue), Échap dans la
 //                recherche d'une liste, Échap avec le tiroir du menu ouvert
 //   photo        fiche : photo d'attente et grande photo dans le même cadre, et la
@@ -307,8 +307,10 @@ async function measureMenu(page, h) {
   }
   // Liste à cases (filtres) : une case cochée garde la page où elle est.
   const box = await h.evaluateHandle((e) =>
+    // La dernière case : ses produits sont plus bas dans la liste, ils
+    // remontent au premier rang (la première case garde souvent l'ordre).
     e.parentElement.matches(".brand-picker")
-      ? e.parentElement.querySelector("input[type=checkbox]")
+      ? [...e.parentElement.querySelectorAll("input[type=checkbox]")].at(-1) ?? null
       : null,
   );
   let scroll = 0;
@@ -485,6 +487,13 @@ for (const w of WIDTHS) {
     isMobile: w < 1024,
   });
   await ctx.addInitScript(INIT);
+  // Réponses de données lentes (700 ms, un réseau mobile ordinaire) : un
+  // saut qui suit l'arrivée des résultats tombe hors des 500 ms qui suivent
+  // le clic, et le navigateur le compte comme un vrai saut.
+  await ctx.route(/\.data(\?|$)/, async (r) => {
+    await new Promise((ok) => setTimeout(ok, 700));
+    await r.continue().catch(() => null);
+  });
   const page = await ctx.newPage();
   const open = async (raw) => {
     const res = await page
@@ -821,7 +830,7 @@ for (const w of WIDTHS) {
 // le titre de chaque page, et celui du catalogue à côté du devis, a au moins
 // 28 px d'air sous la barre du haut (téléphone, tablette) ou sous le bord du
 // panneau blanc (ordinateur).
-for (const w of [390, 820, 1440]) {
+for (const w of [320, 390, 820, 1100, 1440]) {
   const ctx = await browser.newContext({
     viewport: { width: w, height: 900 },
     isMobile: w < 1024,
@@ -991,7 +1000,11 @@ for (const w of [375, 1440]) {
     await page.evaluate((sel) => {
       const e = document.querySelector(sel);
       const bar = document.querySelector(".pro-nav");
-      const h = bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0;
+      // Barre collée en haut (téléphone, tablette), pas la colonne de gauche.
+      const h =
+        bar && /sticky|fixed/.test(getComputedStyle(bar).position) && bar.offsetWidth >= innerWidth / 2
+          ? bar.getBoundingClientRect().height
+          : 0;
       window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - h - 12));
     }, champ);
     await page.waitForTimeout(300);

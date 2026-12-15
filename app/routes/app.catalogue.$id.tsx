@@ -48,7 +48,7 @@ import { addPicked, readSelection, removePicked } from "../lib/selection";
 import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
-import { marquerChargee } from "../lib/mouvement";
+import { marquerChargee, photoDeCarte } from "../lib/mouvement";
 import { SpecsBlock } from "../components/catalog/Specs";
 import { FinishPicker } from "../components/catalog/FinishPicker";
 import { PriceCategoriesTable } from "../components/catalog/PriceCategories";
@@ -409,9 +409,10 @@ export default function Product() {
                 className="product-photo-open"
                 onClick={() => setViewer(true)}
                 aria-label={tt("Agrandir la photo de {title}", { title: product.title })}
-                // Arrivée depuis le catalogue : la photo de la carte, déjà
-                // chargée, tient la place pendant que la grande arrive.
-                style={{ backgroundImage: `url("${sized(photo.url, 600)}")` }}
+                // Arrivée depuis le catalogue : la photo de la carte, à la
+                // taille qu'elle a chargée (donc en cache), tient la place
+                // pendant que la grande arrive.
+                style={{ backgroundImage: `url("${photoDeCarte(photo.url) ?? sized(photo.url, 600)}")` }}
               >
                 <img
                   ref={marquerChargee}

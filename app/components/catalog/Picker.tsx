@@ -72,6 +72,9 @@ export function Picker({
         .join(" ")}
       ref={ref}
       onToggle={(e) => {
+        // Refermée (Échap, clic à côté) : la recherche se vide, la liste
+        // rouverte montre tout, dans tous les navigateurs.
+        if (!e.currentTarget.open) setFind("");
         // Saisie directe à l'ouverture, sauf au doigt : le clavier du
         // téléphone cacherait la liste avant qu'on la voie.
         if (
@@ -82,7 +85,7 @@ export function Picker({
       }}
     >
       <summary
-        title={label}
+        title={disabled && hint ? hint : label}
         aria-disabled={disabled || undefined}
         onClick={disabled ? (e) => e.preventDefault() : undefined}
       >

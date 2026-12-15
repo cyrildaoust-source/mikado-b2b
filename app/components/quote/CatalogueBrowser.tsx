@@ -187,6 +187,10 @@ export function CatalogueBrowser({
   }, [more.data, more.state]);
 
   const data = first.data;
+  // Numéro de la grille : il change avec chaque première page de résultats
+  // (nouveaux filtres), pas quand la suite s'ajoute en bas.
+  const grille = useRef<{ d: unknown; n: number }>({ d: undefined, n: 0 });
+  if (grille.current.d !== data) grille.current = { d: data, n: grille.current.n + 1 };
   const items = [...(data?.items || []), ...extra.items];
   const cursor = extra.items.length ? extra.next : data?.next || null;
   const loadMore = () => {
@@ -469,7 +473,14 @@ export function CatalogueBrowser({
           </p>
         )}
         {items.length > 0 && (
-          <ul className="catalogue-grid squelette-suite" aria-busy={busy}>
+          <ul
+            // D'autres résultats : une autre grille. Sans cette clé, une carte
+            // déjà présente plus bas remontait à sa nouvelle place et les
+            // cartes glissaient (comme au catalogue, 15/12/2026).
+            key={grille.current.n}
+            className="catalogue-grid squelette-suite"
+            aria-busy={busy}
+          >
             {items.map((p) => {
               // Même variante que le produit visé : on ne la propose pas deux fois.
               // Plusieurs finitions : celles déjà proposées se grisent au choix.
