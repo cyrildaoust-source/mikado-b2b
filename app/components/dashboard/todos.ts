@@ -37,7 +37,7 @@ export function todos(quotes: DashboardQuote[]): Todo[] {
   for (const q of quotes) {
     if (q.stage === "check")
       add({ q, kind: "check", verb: "Valider", date: q.updatedAt, rank: 0 });
-    // Constat 34 : la tâche vient de la décision. Contresigné ou facturé : rien à signer.
+    // La tâche vient de la décision. Contresigné ou facturé : rien à signer.
     if (q.stage === "accepted" && q.decision?.status === "accepted" && !q.decision.direct)
       add({ q, kind: "countersign", verb: "Valider", date: q.decision.deadline, rank: 0 });
     if (q.feedbackAt)

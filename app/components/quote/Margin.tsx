@@ -1,5 +1,5 @@
-// Constat 14 : marge privée de l'architecte, dans le volet « Financier » du
-// devis (constat 17). Rien sans remise pro connue, rien en mode présentation
+// Constat 17 (15/12/2026) : marge privée de l'architecte, dans le volet
+// « Financier » du devis. Rien sans remise pro connue, rien en mode présentation
 // (useProPricing est alors null), jamais au PDF.
 import { money, type QuoteState } from "../../domain/quote";
 import { marginWarning, projectMargin, type Margin } from "../../domain/margin";
