@@ -37,7 +37,6 @@ export async function proPricing(
   request: Request,
   c: Context,
 ): Promise<ProPricing | null> {
-  if (c.embedded) return null;
   // Constat 13 : en présentation, ni remise, ni classe, ni prix pro.
   if (presentation(request)) return null;
   const show = showProCookie(request);

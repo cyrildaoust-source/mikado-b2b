@@ -30,8 +30,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     assertQuoteAccess(c.shop, id, ownerScope(c)),
     getQuote(c.shop, id),
   ]);
-  if (q.status === "deleted")
-    throw new Response("Ce devis est à la corbeille.", { status: 404 });
   const state = await quoteState(q.state);
   const [sections, saved, uploads, shelf] = await Promise.all([
     boardSections(state, c.admin),

@@ -34,8 +34,10 @@ test("mouvements : chaque animation a sa place dans « réduire les animations �
 
 // Skill animate d'Emil Kowalski (.claude/skills/animate, 14/12/2026) : ce qu'il
 // refuse d'office, vérifié sur toutes les feuilles de l'outil.
+// critique.css est une copie générée (scripts/css-critique.mjs) : elle reprend
+// les jetons de mouvement.css et se régénère avec eux.
 const feuilles = readdirSync(new URL("../app/styles/", import.meta.url))
-  .filter((f) => f.endsWith(".css"))
+  .filter((f) => f.endsWith(".css") && f !== "critique.css")
   .map((f) => ({
     f,
     css: readFileSync(new URL(`../app/styles/${f}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),

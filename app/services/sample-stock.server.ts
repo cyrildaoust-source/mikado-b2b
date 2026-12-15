@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { HAY, hayProposals } from "../domain/hay-samples";
+import { brandData } from "./brand-data.server";
 import { audit } from "./audit-log.server";
 import { memo } from "./memo.server";
 import { cached, recache } from "./read-cache.server";
@@ -119,7 +120,7 @@ export function stockThumbs(admin: Admin | null, vendor: string, model: string):
 }
 
 export async function vendorProposals(admin: Admin | null, vendor: string): Promise<Proposal[]> {
-  if (norm(vendor) === norm(HAY)) return hayProposals();
+  if (norm(vendor) === norm(HAY)) return hayProposals((await brandData()).haySamples);
   // Liste gardée en base, pour toutes les instances : la relire demande
   // jusqu'à quinze pages de fiches Shopify (6 à 12 s). Périmée après une heure,
   // elle est encore servie tout de suite et relue en arrière-plan.

@@ -1,7 +1,9 @@
 import { norm } from "./sample-stock";
 
 /*
- * Vignettes Kvadrat (13/12/2026). Chaque collection a sa page sur kvadrat.dk ;
+ * Vignettes Kvadrat (13/12/2026). Chaque collection a sa page sur kvadrat.dk,
+ * relevée par l'importateur (config/outil_pro/kvadrat.yaml, métachamp
+ * mikado.pro_kvadrat, domain/brand-data.ts) ;
  * la page porte, pour chaque couleur, l'image « Colour setting image » de
  * l'échantillon, servie par le redimensionneur d'images de Kvadrat. Cyril,
  * 13/12/2026 : la vignette montre le tissu lui-même, pas un meuble.
@@ -9,43 +11,15 @@ import { norm } from "./sample-stock";
 
 const SITE = "https://www.kvadrat.dk/en/products/upholstery/";
 
-/**
- * Collection telle que nos fiches la nomment → pages kvadrat.dk, dernière
- * édition d'abord. Une couleur se cherche page après page.
- */
-export const KVADRAT_PAGES: Record<string, string | string[]> = {
-  atlas: "1310-atlas",
-  canvas: "1221-canvas-2",
-  cifrado: "600765-cifrado",
-  clay: "600662-clay",
-  coda: "1005-coda-2",
-  divina: ["1200-divina-3", "1078-divina", "1219-divina-md"],
-  harald: "8555-harald-3",
-  savanna: "8567-savanna",
-  ecriture: "600751-ecriture",
-  fiord: "1279-fiord-2",
-  fuse: "1261-fuse",
-  gentle: "13018-gentle-2",
-  haku: "8086-haku",
-  hallingdal: "1000-hallingdal-65",
-  moss: "600664-moss",
-  mylla: "13033-mylla",
-  "re-wool": "7833-re-wool-2",
-  remix: "2968-remix-3",
-  sisu: "8088-sisu",
-  steelcut: "2223-steelcut-3",
-  "steelcut trio": "2965-steelcut-trio-3",
-  tonus: "1110-tonus-4",
-  vidar: "8484-vidar-4",
-};
-
 export const KVADRAT_IMAGE =
   /^https:\/\/kvadrat-imageresizer\.azureedge\.net\/iri\/[A-F0-9-]{20,40}\?width=240&height=240&mode=crop&scale=both&format=webp$/;
 
-/** Pages kvadrat.dk d'une collection ; vide si elle n'est pas relevée. */
-export function kvadratPages(collection: string): string[] {
-  const slugs = KVADRAT_PAGES[norm(collection)] ?? [];
-  return (Array.isArray(slugs) ? slugs : [slugs]).map((s) => SITE + s);
+/**
+ * Pages kvadrat.dk d'une collection telle que nos fiches la nomment, dernière
+ * édition d'abord ; vide si elle n'est pas relevée.
+ */
+export function kvadratPages(pages: Record<string, readonly string[]>, collection: string): string[] {
+  return (pages[norm(collection)] ?? []).map((s) => SITE + s);
 }
 
 /**

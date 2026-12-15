@@ -1,4 +1,4 @@
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -19,8 +19,6 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import { AppProvider } from "@shopify/shopify-app-react-router/react";
-import { boundary } from "@shopify/shopify-app-react-router/server";
 import { canCreateQuotes, context } from "../services/context.server";
 import {
   presentation,
@@ -28,14 +26,13 @@ import {
   proPricing,
 } from "../services/pro-price.server";
 import { presentationBlocks } from "../domain/pro";
-import type { PriceView } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
-import { LangSwitch } from "../components/LangSwitch";
+import { LIBELLES } from "../i18n/libelles";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -43,29 +40,25 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   // Constat 13 : en présentation, seules les pages sans données d'autres
   // clients ni prix d'achat s'ouvrent ; le reste ramène au catalogue.
-  const showing = !c.embedded && presentation(request);
+  const showing = presentation(request);
   if (showing && presentationBlocks(new URL(request.url).pathname))
     throw redirect("/app/catalogue");
   return {
     presentation: showing,
-    apiKey: process.env.SHOPIFY_API_KEY || "",
     demo: c.demo,
-    embedded: c.embedded,
     user: c.user,
     canQuote: canCreateQuotes(c),
     pro: await proPricing(request, c),
-    view: c.embedded ? ("htva" as PriceView) : priceView(request),
+    view: priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
-    track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
+    track: !c.demo && !!c.user && c.user.role !== "admin",
     // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
     vat: process.env.SELLER_VAT || "",
   };
 }
 export default function App() {
   const {
-    apiKey,
     demo,
-    embedded,
     user,
     canQuote,
     track,
@@ -78,13 +71,6 @@ export default function App() {
   const editor = useMatches().some(
     (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
   );
-  if (embedded)
-    return (
-      <AppProvider embedded apiKey={apiKey}>
-        <Outlet />
-        <FinishChooserHost />
-      </AppProvider>
-    );
   return (
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
       {presentation ? (
@@ -139,7 +125,8 @@ function PresentationBar() {
 }
 
 /** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
- * application. Le détail est dans « Mon compte ». */
+ * application. La langue se choisit dans « Mon compte » seulement (audit du
+ * 15/12/2026). */
 function ProFooter({ vat }: { vat: string }) {
   const { t } = useT();
   return (
@@ -153,7 +140,6 @@ function ProFooter({ vat }: { vat: string }) {
       <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
         {t("Conditions de vente")}
       </a>
-      <LangSwitch />
     </footer>
   );
 }
@@ -439,7 +425,7 @@ function ProNav({
   // Mobilier, Luminaires et Objets sont des onglets du catalogue, pas du menu
   // (Cyril, 11/12/2026) : le lien Catalogue reste actif sur ces pages.
   const inShelf = inPieces;
-  const toggle = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLElement>(null);
   useEffect(() => {
     navReady = true;
   }, []);
@@ -638,6 +624,7 @@ function ProNav({
             {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
           </NavSub>
         )}
+        {user && <NavLink to="/app/demandes" title={t("Demandes")} className={() => (within("/app/demandes") ? "active" : undefined)}><svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v7H6l-3 2.5v-2.5H2z" /></svg><span className="nav-label">{t("Demandes")}</span></NavLink>}
         {admin && (
           <>
             <span className="nav-section">{t("Gestion")}</span>
@@ -731,7 +718,7 @@ function ProNav({
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button aria-label={t("Nouveau devis")} disabled={creating}>
+            <button aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
               <span>
                 {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
@@ -745,16 +732,21 @@ function ProNav({
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />
-        <button
-          ref={toggle}
-          type="button"
-          className="pro-nav-toggle"
-          aria-expanded={open}
-          aria-controls="pro-nav-links"
-          onClick={() => setOpen(!open)}
+        {/* Constat 19 : « Menu » s'ouvre avant le JavaScript (details natif ;
+            les règles .menu-open valent aussi pour details[open]). */}
+        <details
+          className="pro-nav-menu"
+          open={open}
+          onToggle={(e) => setOpen(e.currentTarget.open)}
         >
-          {open ? t("Fermer") : t("Menu")}
-        </button>
+          <summary
+            ref={toggle}
+            className="pro-nav-toggle button"
+            aria-controls="pro-nav-links"
+          >
+            {open ? t(LIBELLES.fermer) : t("Menu")}
+          </summary>
+        </details>
       </div>
       {open && (
         <div
@@ -822,13 +814,6 @@ function useMenus() {
 }
 export function ErrorBoundary() {
   const error = useRouteError();
-  if (
-    isRouteErrorResponse(error) &&
-    typeof error.data === "string" &&
-    error.data.includes("<")
-  )
-    // Les réponses d'authentification Shopify portent du HTML à exécuter.
-    return boundary.error(error);
   return <ErrorPage error={error} />;
 }
 
@@ -877,7 +862,7 @@ function ErrorPage({ error }: { error: unknown }) {
         <div className="error-actions">
           <a
             className="button primary"
-            href={app && !app.embedded ? "/app/devis" : "/app"}
+            href="/app/devis"
           >
             {t("Voir les devis")}
           </a>
@@ -890,7 +875,7 @@ function ErrorPage({ error }: { error: unknown }) {
       </div>
     </main>
   );
-  if (!app || app.embedded) return body;
+  if (!app) return body;
   return (
     <div className="pro-app">
       <ProNav
@@ -902,4 +887,3 @@ function ErrorPage({ error }: { error: unknown }) {
     </div>
   );
 }
-export const headers: HeadersFunction = (args) => boundary.headers(args);

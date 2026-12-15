@@ -64,15 +64,12 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Bandeaux passagers (« Ajouté · Annuler », « Modification appliquée ») */
+/* Message passager (« Ajouté · Annuler », « Modification appliquée ») */
 /* ------------------------------------------------------------------ */
-/* Transitions, pas d'images-clés : un bandeau relancé pendant qu'il entre ou
-   sort repart de là où il en est au lieu de recommencer à zéro. */
-.list-undo,
-.undo-notice,
-.mood-toast,
-.dock-status > .dock-added,
-.dock-status > .dock-added + .text-button {
+/* Transitions, pas d'images-clés : un message relancé pendant qu'il entre ou
+   sort repart de là où il en est au lieu de recommencer à zéro.
+   `translate` et non `transform` : le message est centré par transform. */
+.app-toast {
   transition:
     opacity var(--mvt-entree) var(--mvt-courbe),
     translate var(--mvt-entree) var(--mvt-courbe),
@@ -80,20 +77,13 @@
     color 0.12s;
 }
 @starting-style {
-  .list-undo,
-  .undo-notice,
-  .mood-toast,
-  .dock-status > .dock-added,
-  .dock-status > .dock-added + .text-button {
+  .app-toast {
     opacity: 0;
     translate: 0 6px;
   }
 }
 /* Sortie par le chemin de l'entrée, plus vite. */
-.list-undo[data-sortie],
-.undo-notice[data-sortie],
-.mood-toast[data-sortie],
-.dock-status[data-sortie] > * {
+.app-toast[data-sortie] {
   opacity: 0;
   translate: 0 4px;
   transition-duration: var(--mvt-sortie);
@@ -218,35 +208,10 @@ button[aria-busy="true"] {
 /* ------------------------------------------------------------------ */
 /* Acceptation par le client : la coche se dessine d'un trait           */
 /* ------------------------------------------------------------------ */
-.cp-accepted-coche {
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  margin-right: 6px;
-  vertical-align: -3px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.cp-accepted-coche circle {
-  stroke-width: 1.5;
-}
 @keyframes mvt-trait {
   from {
     stroke-dashoffset: var(--longueur);
   }
-}
-.cp-accepted-coche.is-nouvelle circle {
-  --longueur: 57;
-  stroke-dasharray: 57;
-  animation: mvt-trait 420ms var(--mvt-courbe) both;
-}
-.cp-accepted-coche.is-nouvelle path {
-  --longueur: 14;
-  stroke-dasharray: 14;
-  animation: mvt-trait 260ms 360ms var(--mvt-courbe) both;
 }
 
 /* ------------------------------------------------------------------ */
@@ -564,11 +529,7 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
 @media (prefers-reduced-motion: reduce) {
   /* Moins de mouvement, pas zéro : les fondus restent, ils aident à suivre
      ce qui change ; les déplacements et les agrandissements partent. */
-  .list-undo,
-  .undo-notice,
-  .mood-toast,
-  .dock-status > .dock-added,
-  .dock-status > .dock-added + .text-button,
+  .app-toast,
   .action-menu[open] > div,
   .brand-picker[open] > .brand-picker-list {
     transition-property: opacity, background-color, color;
@@ -588,7 +549,6 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
   .squelette-photo,
   .squelette-ligne,
   .catalogue-photo,
-  .cp-accepted-coche *,
   .dock-total strong,
   .catalogue-add-coche path {
     animation: none !important;

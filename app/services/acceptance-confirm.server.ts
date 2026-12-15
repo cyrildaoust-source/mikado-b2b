@@ -15,8 +15,8 @@ import {
 import { audit } from "./audit-log.server";
 import { checkAcceptance, recordAcceptance } from "./decision.server";
 import { appUrl, sendMail } from "./mail.server";
-import { renderMail } from "./mail-layout.server";
-import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
+import { renderMail, senderOf } from "./mail-layout.server";
+import { translate, type Lang } from "../i18n/core";
 import { hashToken, resolveShare } from "./share.server";
 
 /**
@@ -60,7 +60,6 @@ export async function requestAcceptance(
   // Messages et e-mail dans la langue du client (13/12/2026).
   const lang: Lang = share.state.language ?? "fr";
   const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
-  const when = (d: Date) => formatStamp(lang, d);
   if (share.quoteStatus !== "draft") throw Error(t("Cette proposition a déjà reçu une réponse."));
   const email = share.state.email.trim();
   if (!email) throw Error(t(NO_EMAIL));
@@ -111,30 +110,25 @@ export async function requestAcceptance(
       expiresAt,
     },
   });
-  const from = share.seller?.name || "Mikado Deco";
-  const who = `${input.firstName} ${input.lastName}`;
   const res = await sendMail({
     to: [email],
     fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
     ...(share.seller?.email ? { replyTo: share.seller.email } : {}),
-    subject: `${t("Votre code de signature : {code}", { code })} · ${share.number}`,
+    // Le code reste hors de l'objet, lisible sur l'écran verrouillé (audit du 15/12/2026).
+    subject: `${t("Votre code de signature")} · ${share.number}`,
     idempotencyKey: `accept-request-${req.id}`,
     tag: `accept-request-${req.id}`,
     ...renderMail({
-      ...(share.seller?.kind === "firm" ? { sender: { name: share.seller.name, email: share.seller.email } } : {}),
+      sender: senderOf(share.seller),
       lang,
-      preheader: t("Tapez ce code sur la proposition de {from} pour la signer.", { from }),
+      preheader: t("Valable {minutes} minutes.", { minutes: CODE_MINUTES }),
       meta: [share.number],
-      title: t("Votre code de signature"),
-      lead: t("Tapez ce code sur la proposition de {from} au nom de {who}.", { who, from }),
+      title: t("Votre code pour signer la proposition"),
       blocks: [
         { kind: "code", code },
         {
           kind: "note",
-          text: t(
-            "Valable {minutes} minutes, jusqu’à {date} (heure de Bruxelles). Pas vous ? Ignorez ce message : rien n’est signé sans ce code.",
-            { minutes: CODE_MINUTES, date: when(expiresAt) },
-          ),
+          text: `${t("Valable {minutes} minutes.", { minutes: CODE_MINUTES })} ${t("Pas vous ? Ignorez ce message : rien n’est signé sans ce code.")}`,
         },
       ],
     }),
@@ -148,7 +142,7 @@ export async function requestAcceptance(
     // Le secret n'est parti nulle part : la demande est close tout de suite.
     await db.acceptanceRequest.update({ where: { id: req.id }, data: { usedAt: now } });
     throw Error(
-      t("Envoi impossible. Réessayez plus tard ou contactez {from}.", { from }),
+      t("Envoi impossible. Réessayez plus tard ou contactez {from}.", { from: share.seller?.name || "Mikado Deco" }),
     );
   }
   return { sentTo: maskEmail(email), expiresAt: expiresAt.toISOString() };
@@ -194,17 +188,25 @@ export async function confirmWithCode(
   const code = cleanCode(rawCode);
   if (!CODE_PATTERN.test(code)) throw Error(t("Code à 6 chiffres reçu par e-mail."));
   const now = new Date();
-  const req = await db.acceptanceRequest.findFirst({
+  const open = await db.acceptanceRequest.findFirst({
     where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now }, codeHash: { not: null } },
     orderBy: { createdAt: "desc" },
   });
-  if (!req) throw Error(t("Ce code a expiré. Demandez-en un nouveau avec « Signer »."));
+  const expired = Error(t("Ce code a expiré. Demandez-en un nouveau avec « Signer »."));
+  if (!open) throw expired;
+  // L'essai est réservé avant la comparaison, en une écriture conditionnelle :
+  // des codes envoyés en même temps ne dépassent pas CODE_ATTEMPTS
+  // (vérification formelle du 14/12/2026, AttemptsCapped).
+  const reserved = await db.acceptanceRequest.updateMany({
+    where: { id: open.id, usedAt: null, expiresAt: { gt: now }, attempts: { lt: CODE_ATTEMPTS } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (reserved.count !== 1) throw expired;
+  const req = await db.acceptanceRequest.findUniqueOrThrow({ where: { id: open.id } });
   if (codeHash(req.tokenHash, code) !== req.codeHash) {
-    const left = CODE_ATTEMPTS - req.attempts - 1;
-    await db.acceptanceRequest.update({
-      where: { id: req.id },
-      data: { attempts: { increment: 1 }, ...(left <= 0 ? { expiresAt: now } : {}) },
-    });
+    const left = CODE_ATTEMPTS - req.attempts;
+    if (left <= 0)
+      await db.acceptanceRequest.update({ where: { id: req.id }, data: { expiresAt: now } });
     await audit({ kind: "accept.code.wrong", ref: req.quoteId, detail: { share: req.shareId, request: req.id } });
     throw Error(
       left <= 0
