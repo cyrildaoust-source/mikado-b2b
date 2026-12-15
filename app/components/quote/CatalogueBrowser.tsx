@@ -82,6 +82,19 @@ type Page = {
 /** Le catalogue à gauche du devis. Il vit hors de l'éditeur, qui se
  * recharge à chaque enregistrement : la recherche et le défilement
  * restent en place. */
+// Un numéro par réponse reçue (le même objet garde le même numéro).
+const numeros = new WeakMap<object, number>();
+let dernierNumero = 0;
+function numeroDe(reponse: object | undefined): number {
+  if (!reponse) return 0;
+  let n = numeros.get(reponse);
+  if (n === undefined) {
+    n = ++dernierNumero;
+    numeros.set(reponse, n);
+  }
+  return n;
+}
+
 export function CatalogueBrowser({
   open,
   onClose,
@@ -189,8 +202,7 @@ export function CatalogueBrowser({
   const data = first.data;
   // Numéro de la grille : il change avec chaque première page de résultats
   // (nouveaux filtres), pas quand la suite s'ajoute en bas.
-  const grille = useRef<{ d: unknown; n: number }>({ d: undefined, n: 0 });
-  if (grille.current.d !== data) grille.current = { d: data, n: grille.current.n + 1 };
+  const grille = numeroDe(data);
   const items = [...(data?.items || []), ...extra.items];
   const cursor = extra.items.length ? extra.next : data?.next || null;
   const loadMore = () => {
@@ -477,7 +489,7 @@ export function CatalogueBrowser({
             // D'autres résultats : une autre grille. Sans cette clé, une carte
             // déjà présente plus bas remontait à sa nouvelle place et les
             // cartes glissaient (comme au catalogue, 15/12/2026).
-            key={grille.current.n}
+            key={grille}
             className="catalogue-grid squelette-suite"
             aria-busy={busy}
           >

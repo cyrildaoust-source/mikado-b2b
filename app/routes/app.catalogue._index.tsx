@@ -1,6 +1,6 @@
 import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -689,26 +689,25 @@ export default function Catalogue() {
         </p>
       )}
       {items.length ? (
+        // Un autre rayon ou d'autres filtres : une autre grille. Sans cette
+        // clé, une carte déjà présente plus bas (une suspension dans « Tout »)
+        // remontait à sa nouvelle place et les cartes se redistribuaient en
+        // glissant ; le navigateur comptait un saut (15/12/2026).
+        <Fragment key={shelf}>
+        {/* « En stock » coché : d'où vient le stock, juste au-dessus de la
+            grille et recréée avec elle : elle arrive sans pousser de produits
+            déjà là, et ne réserve pas de place vide sans la case. */}
+        {stocked && !pieces && (
+          <p className="catalogue-stock-note">
+            <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
+            <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
+          </p>
+        )}
         <ul
-          // Un autre rayon ou d'autres filtres : une autre grille. Sans cette
-          // clé, une carte déjà présente plus bas (une suspension dans « Tout »)
-          // remontait à sa nouvelle place et les cartes se redistribuaient en
-          // glissant ; le navigateur comptait un saut (15/12/2026).
-          key={shelf}
           className={`catalogue-grid${openQuote ? " can-drag" : ""}`}
           aria-busy={busy}
           ref={grid}
         >
-          {/* « En stock » coché : d'où vient le stock, en tête de la grille.
-              La grille est recréée en cochant (voir sa clé) : la ligne arrive
-              avec elle, sans pousser de produits déjà là ni réserver de
-              place vide quand la case n'est pas cochée (15/12/2026). */}
-          {stocked && !pieces && (
-            <li className="catalogue-stock-note" role="note">
-              <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
-              <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
-            </li>
-          )}
           {shown.map((p, rank) => (
             <li
               key={p.id}
@@ -806,6 +805,7 @@ export default function Catalogue() {
             </li>
           ))}
         </ul>
+        </Fragment>
       ) : (
         !error && (
           <div className="empty-state">

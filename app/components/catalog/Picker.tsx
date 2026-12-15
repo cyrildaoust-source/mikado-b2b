@@ -102,7 +102,6 @@ export function Picker({
             {t(all)}
           </span>
         </span>
-        {disabled && hint && <span className="visually-hidden">{hint}</span>}
       </summary>
       {/* Grisée, la liste n'a pas de contenu : même ouverte sans script, elle
           ne montre rien. */}

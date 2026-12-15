@@ -443,10 +443,8 @@
 
 /* Onglet « En stock » (Cyril, 11/12/2026) : une ligne qui dit d'où vient le stock,
    et la mention sous le prix de chaque carte. */
-.catalogue-grid > .catalogue-stock-note {
-  display: block;
-  grid-column: 1 / -1;
-  margin: -8px 0 -16px;
+.catalogue > .catalogue-stock-note {
+  margin: 8px 0 -4px;
   color: var(--ink-2);
   font-size: 14px;
 }
