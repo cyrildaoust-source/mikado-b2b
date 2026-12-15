@@ -30,14 +30,19 @@ import { firstName } from "../domain/dashboard";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import {
+  ConfirmButton,
   CopyButton,
   CreditLedger,
   FilleulRow,
   ReferralSections,
   date,
+  useFormConfirm,
 } from "../components/referral/ReferralParts";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
@@ -80,7 +85,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
       ...overview,
     };
   }
-  return { kind: "admin" as const, ...(await referralAdmin(c.shop)) };
+  const { groups, ...data } = await referralAdmin(c.shop);
+  // Parrains : 10 par tranche, « Voir plus » (14/12/2026) ; les sommes de la
+  // page portent sur tous les parrains.
+  const sum = (k: "earned" | "pending" | "open") => groups.reduce((n, g) => n + g[k], 0);
+  return {
+    kind: "admin" as const,
+    ...data,
+    totals: { earned: sum("earned"), pending: sum("pending"), open: sum("open") },
+    groups: voirPlus(request.url, "parrains", 10).cut(groups, groups.length),
+  };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -272,12 +286,13 @@ function ArchitectView({ data }: { data: ArchitectData }) {
     <main className="workspace ref-page">
       <header className="list-header">
         <div>
+          {/* Constat 27 : Mikado Deco voit le nom dans le titre, pas en surtitre. */}
+          <h1>{data.who ? t("Parrainage de {name}", { name: data.who.name }) : t("Parrainage")}</h1>
           {data.who && (
-            <p className="ref-eyebrow">
-              {tx("{lien} · page de {name}", { lien: <Link to="/app/parrainage">{t("Parrainage")}</Link>, name: data.who.name })}
+            <p>
+              <Link to="/app/parrainage">{t("Tous les parrains")}</Link>
             </p>
           )}
-          <h1>{t("Parrainage")}</h1>
           <p>
             {tx("Vous touchez {REFERRAL_RATE}\u00a0% des commandes des bureaux que vous parrainez, pendant {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
@@ -298,8 +313,9 @@ function AdminView({ data }: { data: AdminData }) {
   const { t, tx } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
-  const totalEarned = data.groups.reduce((n, g) => n + g.earned, 0);
-  const totalPending = data.groups.reduce((n, g) => n + g.pending, 0);
+  const statements = useFormConfirm();
+  const totalEarned = data.totals.earned;
+  const totalPending = data.totals.pending;
   return (
     <main className="workspace ref-page">
       <header className="list-header">
@@ -390,41 +406,36 @@ function AdminView({ data }: { data: AdminData }) {
                   {r.message && <p className="ref-request-msg">{r.message}</p>}
                 </div>
                 <div className="ref-request-actions">
-                  <Form method="post">
-                    <input type="hidden" name="id" value={r.id} />
-                    <button
-                      name="intent"
-                      value="invite"
-                      className="primary"
-                      disabled={busy}
-                    >
-                      {t("Créer l'accès")}
-                    </button>
-                  </Form>
-                  <Form method="post">
-                    <input type="hidden" name="id" value={r.id} />
-                    <button
-                      name="intent"
-                      value="dismiss"
-                      className="text-button"
-                      disabled={busy}
-                    >
-                      {t("Écarter et prévenir")}
-                    </button>
-                    <input type="hidden" name="notify" value="1" />
-                  </Form>
-                  <Form method="post">
-                    <input type="hidden" name="id" value={r.id} />
-                    <input type="hidden" name="notify" value="0" />
-                    <button
-                      name="intent"
-                      value="dismiss"
-                      className="text-button"
-                      disabled={busy}
-                    >
-                      {t("Écarter sans message")}
-                    </button>
-                  </Form>
+                  {/* Constat 1 : chaque geste qui écrit au demandeur ou efface sa demande se confirme. */}
+                  <ConfirmButton
+                    data={{ intent: "invite", id: String(r.id) }}
+                    label={t("Créer l'accès")}
+                    className="primary"
+                    title={t("Créer l'accès de {name} ?", { name: r.name })}
+                    confirmLabel={t("Créer l'accès")}
+                  >
+                    {t("Le lien du mot de passe part par e-mail à {email}.", { email: r.email })}
+                  </ConfirmButton>
+                  <ConfirmButton
+                    data={{ intent: "dismiss", id: String(r.id), notify: "1" }}
+                    label={t("Écarter et prévenir")}
+                    className="text-button"
+                    title={t("Écarter la demande de {name} ?", { name: r.name })}
+                    confirmLabel={t("Écarter et prévenir")}
+                    danger
+                  >
+                    {t("La demande quitte la liste et un e-mail part à {email} pour le prévenir.", { email: r.email })}
+                  </ConfirmButton>
+                  <ConfirmButton
+                    data={{ intent: "dismiss", id: String(r.id), notify: "0" }}
+                    label={t("Écarter sans message")}
+                    className="text-button"
+                    title={t("Écarter la demande de {name} ?", { name: r.name })}
+                    confirmLabel={t("Écarter sans message")}
+                    danger
+                  >
+                    {t("La demande quitte la liste. Aucun message ne part.")}
+                  </ConfirmButton>
                 </div>
               </li>
             ))}
@@ -443,7 +454,7 @@ function AdminView({ data }: { data: AdminData }) {
         <div className="ref-section-head">
           <h2 id="ref-make-title">{t("Relevés")}</h2>
           <span className="muted">
-            {tx("{v1} acquis, pas encore relevés", { v1: money(data.groups.reduce((n, g) => n + g.open, 0)) })}
+            {tx("{v1} acquis, pas encore relevés", { v1: money(data.totals.open) })}
           </span>
         </div>
         <p className="muted">
@@ -452,14 +463,8 @@ function AdminView({ data }: { data: AdminData }) {
         <Form
           method="post"
           className="ref-link-row"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                "Établir et figer les relevés de tous les parrains ?",
-              )
-            )
-              e.preventDefault();
-          }}
+          ref={statements.ref}
+          onSubmit={statements.onSubmit}
         >
           <input type="hidden" name="intent" value="statements" />
           <label>
@@ -473,6 +478,17 @@ function AdminView({ data }: { data: AdminData }) {
             />
           </label>
           <button disabled={busy}>{t("Établir les relevés")}</button>
+          {statements.open && (
+            <ConfirmDialog
+              title={t("Établir les relevés ?")}
+              confirmLabel={t("Établir les relevés")}
+              busy={busy}
+              onConfirm={statements.confirm}
+              onClose={statements.close}
+            >
+              {t("Les relevés de tous les parrains sont figés. Aucun message ne part.")}
+            </ConfirmDialog>
+          )}
         </Form>
       </section>
 
@@ -480,9 +496,9 @@ function AdminView({ data }: { data: AdminData }) {
         <div className="ref-section-head">
           <h2 id="ref-groups-title">{t("Parrains et filleuls")}</h2>
         </div>
-        {data.groups.length ? (
+        {data.groups.items.length ? (
           <div className="ref-groups">
-            {data.groups.map((g) => (
+            {data.groups.items.map((g) => (
               <div key={g.id} className="ref-group">
                 <div className="ref-group-head">
                   <strong>{g.name}</strong>
@@ -518,6 +534,7 @@ function AdminView({ data }: { data: AdminData }) {
             </p>
           </div>
         )}
+        <VoirPlus page={data.groups} />
       </section>
 
       <section

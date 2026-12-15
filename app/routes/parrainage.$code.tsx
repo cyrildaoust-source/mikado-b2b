@@ -66,7 +66,7 @@ export default function ReferralLanding() {
           {/* Un code inconnu ou retiré n'est pas une invitation expirée (audit du 11/12/2026). */}
           <h1>{t("Lien de parrainage inconnu")}</h1>
           <p className="muted">
-            {tx("Lien de parrainage inconnu. Vérifiez-le, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
+            {tx("Vérifiez-le, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
           </p>
         </div>
       </main>

@@ -1,3 +1,6 @@
+import type { Vars } from "../i18n/core";
+import { KeyedError } from "../lib/keyed-error";
+
 /**
  * Message d'erreur montré à l'écran (audit du 12/12/2026). Les refus voulus
  * du code (« Ce lien a expiré », « Vérifiez le formulaire ») passent tels
@@ -35,4 +38,14 @@ export function publicMessage(e: unknown, where: string, fallback = TECHNICAL_ME
   const err = e as { name?: unknown; code?: unknown } | null;
   console.error(`[${where}] ${String(err?.name ?? typeof e)}${err?.code ? ` ${String(err.code)}` : ""}`);
   return fallback;
+}
+
+/** Corps d'une réponse d'erreur : la clé à passer à t() et ses variables. */
+export function publicError(
+  e: unknown,
+  where: string,
+  fallback = TECHNICAL_MESSAGE,
+): { error: string; vars?: Vars } {
+  if (e instanceof KeyedError) return { error: e.key, vars: e.vars };
+  return { error: publicMessage(e, where, fallback) };
 }

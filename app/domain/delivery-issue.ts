@@ -16,7 +16,7 @@ export type IssueKind = (typeof ISSUE_KINDS)[number]["key"];
 
 export const ISSUE_STATUSES = [
   { key: "open", label: "Signalé" },
-  { key: "progress", label: "Pris en charge par Mikado Pro" },
+  { key: "progress", label: "Pris en charge" },
   { key: "resolved", label: "Réglé" },
 ] as const;
 

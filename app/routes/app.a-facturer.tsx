@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Form,
   Link,
@@ -21,6 +22,12 @@ import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
+import { decisionOrders, orderFromDecision } from "../services/conversion.server";
+import { publishStatusAfter } from "../services/program-status.server";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useT } from "../i18n/react";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -30,11 +37,59 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Les rappels de 48 h partent aussi à l'ouverture de cette page.
   await remindOverdue().catch((e) => console.error("[rappels]", e));
   const q = (new URL(request.url).searchParams.get("q") || "").trim();
+  const url = new URL(request.url);
+  const rows = await invoiceQueue(c.shop);
+  // Chaque groupe montre 25 lignes, « Voir plus » pour les suivantes
+  // (14/12/2026) ; le compte du titre porte sur tout le groupe.
+  const group = (key: string, page: string, title: string, help: string, of: typeof rows) => ({
+    key,
+    title,
+    help,
+    // Lien d'un e-mail (`?dossier=12#decision-12`) : la tranche du dossier est là.
+    page: voirPlus(url, page).cut(of, of.length, (r) => r.id === focus),
+  });
+  const focus = Number(url.searchParams.get("dossier")) || null;
+  const results = voirPlus(url, "resultats");
+  const found = q ? await invoiceQueue(c.shop, q, results.take) : null;
+  const orders = await decisionOrders([...rows, ...(found ?? [])].map((r) => r.quoteId));
   return {
-    rows: await invoiceQueue(c.shop),
+    groups: [
+      group(
+        "signed",
+        "a-facturer",
+        "À facturer",
+        "Contresignés ou commandés directement par l’architecte. Fixez l’échéance une fois la facture faite.",
+        rows.filter((r) => r.status === "signed"),
+      ),
+      group(
+        "accepted",
+        "contresignature",
+        "En attente de contresignature",
+        "Le client a accepté ; l’architecte a 48 h pour contresigner. Rien n’est facturé avant.",
+        rows.filter((r) => r.status === "accepted"),
+      ),
+      group(
+        "invoiced",
+        "impayes",
+        "Facturés, en attente de paiement",
+        "Notez le paiement : la commission de parrainage du devis n’est acquise qu’à ce moment-là. Un avoir la réduit.",
+        rows.filter((r) => r.status === "invoiced" && !r.paidAt),
+      ),
+      group(
+        "paid",
+        "payes",
+        "Payés ces 30 derniers jours",
+        "",
+        rows.filter((r) => r.status === "invoiced" && r.paidAt),
+      ),
+    ],
     // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
     q,
-    found: q ? await invoiceQueue(c.shop, q) : null,
+    found: found ? results.cut(found) : null,
+    /** Audit S1 : commande Shopify liée à chaque devis, par numéro de devis. */
+    orders: Object.fromEntries(orders),
+    shop: c.shop,
+    connected: Boolean(c.admin),
   };
 }
 
@@ -56,6 +111,10 @@ export async function action({ request }: ActionFunctionArgs) {
     if (form.get("intent") === "cancel") {
       await cancelSignedDecision(c.shop, id, c.user?.id ?? null, String(form.get("reason") || ""));
       return { ok: "Commande annulée : le devis est archivé." };
+    }
+    if (form.get("intent") === "shopify-order") {
+      const o = await orderFromDecision(c.shop, id, c.admin);
+      return { ok: `Commande Shopify ${o.draftName ?? ""} créée en brouillon.` };
     }
     if (form.get("intent") === "release") {
       await releaseCredit(c.shop, id);
@@ -95,6 +154,7 @@ export async function action({ request }: ActionFunctionArgs) {
         Math.round(euros * 100),
         c.user?.id ?? null,
       );
+      publishStatusAfter(c.shop, c.admin, { decisionId: id });
       return {
         ok: left
           ? `Avoir noté. Crédit parrainage restant sur la facture : ${money(left)}.`
@@ -109,6 +169,7 @@ export async function action({ request }: ActionFunctionArgs) {
       Number(form.get("credit") || 0),
       String(form.get("invoiceNumber") || ""),
     );
+    publishStatusAfter(c.shop, c.admin, { decisionId: id });
     return {
       ok: credit
         ? `Noté comme facturé, crédit parrainage de ${money(credit)} déduit.`
@@ -253,6 +314,69 @@ function CancelOrder({ row }: { row: Row }) {
   );
 }
 
+type Order = { status: string; draftId: string | null; draftName: string | null };
+
+/**
+ * Audit S1 (15/12/2026) : Mikado Deco crée le brouillon de commande Shopify
+ * de la composition acceptée. Rien ne part chez le client ni chez l'architecte.
+ */
+function ShopifyOrder({ row, order }: { row: Row; order?: Order }) {
+  const { shop, connected } = useLoaderData<typeof loader>();
+  const { t } = useT();
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  const [asking, setAsking] = useState(false);
+  const busy = f.state !== "idle";
+  const send = () => {
+    f.submit({ id: String(row.id), intent: "shopify-order" }, { method: "post" });
+    setAsking(false);
+  };
+  if (order?.status === "ordered" && order.draftId)
+    return (
+      <p className="invoice-shopify">
+        {t("Commande Shopify {name}", { name: order.draftName ?? "" })} ·{" "}
+        <a
+          href={`https://${shop}/admin/draft_orders/${order.draftId.split("/").at(-1)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("Ouvrir dans Shopify")}
+        </a>
+      </p>
+    );
+  const pending = order?.status === "order-creating" || order?.status === "order-uncertain";
+  return (
+    <div className="invoice-shopify">
+      <button
+        type="button"
+        disabled={busy || !connected}
+        aria-busy={busy || undefined}
+        onClick={() => (pending ? send() : setAsking(true))}
+      >
+        {pending ? t("Vérifier dans Shopify") : t("Créer la commande Shopify")}
+      </button>
+      {!connected && <small className="muted">{t("Boutique non connectée.")}</small>}
+      {f.data?.ok && <span className="success">{f.data.ok}</span>}
+      {f.data?.error && <span className="error">{f.data.error}</span>}
+      {asking && (
+        <ConfirmDialog
+          title={t("Créer la commande Shopify ?")}
+          confirmLabel={t("Créer la commande")}
+          busy={busy}
+          onConfirm={send}
+          onClose={() => setAsking(false)}
+        >
+          <p>
+            {t(
+              "Brouillon de commande de {client}, {amount} TVAC, avec les choix acceptés. Le client ne le voit pas ; rien n'est envoyé.",
+              { client: row.client, amount: money(row.clientGross) },
+            )}
+          </p>
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
 /** Facture émise : noter le paiement, ou un avoir sur la marchandise. */
 function PaymentForms({ row }: { row: Row }) {
   const paid = useFetcher<{ ok?: string; error?: string }>();
@@ -393,6 +517,7 @@ function BalanceSteps({ row }: { row: Row }) {
 }
 
 function InvoiceRow({ r }: { r: Row }) {
+  const { orders } = useLoaderData<typeof loader>();
   return (
     <li id={`decision-${r.id}`} className={r.late ? "is-late" : undefined}>
       <div className="invoice-what">
@@ -417,6 +542,9 @@ function InvoiceRow({ r }: { r: Row }) {
           <span className="notice">
             Délai de 48 h dépassé le {day(r.deadline)}
           </span>
+        )}
+        {(r.status === "signed" || r.status === "invoiced") && (
+          <ShopifyOrder row={r} order={orders[r.quoteId]} />
         )}
       </div>
       <Amount row={r} />
@@ -483,33 +611,7 @@ function ReconcileForm() {
 }
 
 export default function ToInvoice() {
-  const { rows, q, found } = useLoaderData<typeof loader>();
-  const groups = [
-    {
-      key: "signed",
-      title: "À facturer",
-      help: "Contresignés ou commandés directement par l’architecte. Fixez l’échéance une fois la facture faite.",
-      rows: rows.filter((r) => r.status === "signed"),
-    },
-    {
-      key: "accepted",
-      title: "En attente de contresignature",
-      help: "Le client a accepté ; l’architecte a 48 h pour contresigner. Rien n’est facturé avant.",
-      rows: rows.filter((r) => r.status === "accepted"),
-    },
-    {
-      key: "invoiced",
-      title: "Facturés, en attente de paiement",
-      help: "Notez le paiement : la commission de parrainage du devis n’est acquise qu’à ce moment-là. Un avoir la réduit.",
-      rows: rows.filter((r) => r.status === "invoiced" && !r.paidAt),
-    },
-    {
-      key: "paid",
-      title: "Payés ces 30 derniers jours",
-      help: "",
-      rows: rows.filter((r) => r.status === "invoiced" && r.paidAt),
-    },
-  ];
+  const { groups, q, found } = useLoaderData<typeof loader>();
   return (
     <main className="workspace invoice-page">
       <header className="list-header">
@@ -541,16 +643,16 @@ export default function ToInvoice() {
           <div className="invoice-group-head">
             <h2>
               Résultats pour « {q} »{" "}
-              <span className="muted">· {found.length}</span>
+              <span className="muted">· {found.items.length}{found.more ? "+" : ""}</span>
             </h2>
             <p className="muted">
               Toutes les factures émises, payées ou non, quelle que soit leur
-              date (50 au plus).
+              date.
             </p>
           </div>
-          {found.length ? (
+          {found.items.length ? (
             <ul className="invoice-list">
-              {found.map((r) => (
+              {found.items.map((r) => (
                 <InvoiceRow key={r.id} r={r} />
               ))}
             </ul>
@@ -559,25 +661,27 @@ export default function ToInvoice() {
               Aucune facture émise ne correspond.
             </p>
           )}
+          <VoirPlus page={found} />
         </section>
       )}
       {groups.map((g) => (
         <section key={g.key} className="list-card invoice-group">
           <div className="invoice-group-head">
             <h2>
-              {g.title} <span className="muted">· {g.rows.length}</span>
+              {g.title} <span className="muted">· {g.page.total}</span>
             </h2>
             {g.help && <p className="muted">{g.help}</p>}
           </div>
-          {g.rows.length === 0 ? (
+          {g.page.items.length === 0 ? (
             <p className="muted invoice-empty">Rien pour l’instant.</p>
           ) : (
             <ul className="invoice-list">
-              {g.rows.map((r) => (
+              {g.page.items.map((r) => (
                 <InvoiceRow key={r.id} r={r} />
               ))}
             </ul>
           )}
+          <VoirPlus page={g.page} />
         </section>
       ))}
     </main>

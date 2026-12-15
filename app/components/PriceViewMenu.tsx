@@ -20,7 +20,14 @@ type AppData =
  * Pas de formulaire : le menu se pose aussi à l'intérieur d'un formulaire
  * (fiche produit), et un formulaire dans un autre n'est pas permis.
  */
-export function PriceViewMenu({ className = "" }: { className?: string }) {
+export function PriceViewMenu({
+  className = "",
+  inQuote = false,
+}: {
+  className?: string;
+  /** Catalogue du devis : les lignes restent en prix public HTVA (constat 17). */
+  inQuote?: boolean;
+}) {
   const { t } = useT();
   const data = useRouteLoaderData("routes/app") as AppData;
   const { pathname, search } = useLocation();
@@ -76,6 +83,9 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
           ))}
         </div>
       </details>
+      {inQuote && current !== "htva" && (
+        <small className="price-view-note">{t("Le devis reste en prix public HTVA.")}</small>
+      )}
     </div>
   );
 }

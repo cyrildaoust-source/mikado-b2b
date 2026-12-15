@@ -1,8 +1,13 @@
-import { useEffect } from "react";
+import { ToastProvider } from "./components/ui/Toast";
+import { useEffect, useState } from "react";
 import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
 import type { LoaderFunctionArgs } from "react-router";
 import ensembleCss from "./styles/ensemble.css?url";
+import clientCss from "./styles/ensemble-client.css?url";
+import entreeCss from "./styles/ensemble-entree.css?url";
+import critiqueCss from "./styles/critique.css?inline";
+import { styleZone, type StyleZone } from "./lib/style-zone";
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
 import {
@@ -34,6 +39,26 @@ export const meta = () => [
 
 // Un seul fichier, ensemble.css, réunit les feuilles dans l'ordre.
 const STYLES = [ensembleCss];
+const SHEETS: Record<StyleZone, string> = {
+  outil: ensembleCss,
+  client: clientCss,
+  entree: entreeCss,
+};
+
+/**
+ * Constat 19 (15/12/2026) : en connexion lente, la feuille complète bloquait
+ * l'affichage 6 à 7 s. La page se peint avec la feuille critique (en ligne),
+ * la feuille de la zone arrive en fin de page sans bloquer. Une zone déjà
+ * chargée reste : passer de l'entrée à l'outil ne dépouille pas la page.
+ */
+function useZoneSheets() {
+  const zone = styleZone(useMatches().map((m) => m.id));
+  const [seen, setSeen] = useState<StyleZone[]>([zone]);
+  useEffect(() => {
+    setSeen((s) => (s.includes(zone) ? s : [...s, zone]));
+  }, [zone]);
+  return (seen.includes(zone) ? seen : [...seen, zone]).map((z) => SHEETS[z]);
+}
 
 /**
  * Écran du téléphone (skill mobile-native) : la page va sous l'encoche et la
@@ -75,6 +100,7 @@ export default function App() {
   const root = useRouteLoaderData<typeof loader>("root");
   const nonce = useNonce();
   const lang = usePageLang();
+  const sheets = useZoneSheets();
   useEffect(() => installSteadyButtons(), []);
   return (
     <html lang={lang}>
@@ -84,8 +110,9 @@ export default function App() {
         <meta name="theme-color" content="#ffffff" />
         <meta name="color-scheme" content="light" />
         <Meta />
-        {STYLES.map((href) => (
-          <link key={href} rel="stylesheet" href={href} />
+        <style dangerouslySetInnerHTML={{ __html: critiqueCss }} />
+        {sheets.map((href) => (
+          <link key={href} rel="preload" as="style" href={href} />
         ))}
         {/* Les deux graisses du texte courant partent avec la feuille de style,
             sans attendre qu'elle soit lue : le texte s'affiche d'emblée dans
@@ -97,8 +124,13 @@ export default function App() {
       </head>
       <body>
         <LangProvider lang={lang}>
-          <Outlet />
+          <ToastProvider>
+            <Outlet />
+          </ToastProvider>
         </LangProvider>
+        {sheets.map((href) => (
+          <link key={href} rel="stylesheet" href={href} />
+        ))}
         {root?.insights && <MesureVitesse />}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
@@ -134,9 +166,6 @@ export function ErrorBoundary() {
       <body>
         <main className="workspace error-page">
           <div className="error-card">
-            <p className="error-code">
-              {missing ? t("Erreur {status}", { status }) : t("Erreur")}
-            </p>
             <h1>{missing ? t("Page introuvable") : t("Une erreur est survenue")}</h1>
             <p>
               {missing

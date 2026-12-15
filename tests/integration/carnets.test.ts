@@ -16,6 +16,7 @@ import {
   importLegacy,
   listNotebooks,
   photoToMoodBoard,
+  restorePage,
   savePage,
   type Who,
 } from "../../app/services/carnets.server";
@@ -80,6 +81,17 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   assert.deepEqual(nb.pages.map((p) => p.id), [nb.pages[0].id, first.id, second.id]);
   assert.equal(nb.pages[0].content.paper, "grid");
   assert.equal(nb.pages[2].content.paper, "lines");
+  // Page supprimée puis remise par « Annuler » : même place, même identifiant.
+  const kept = { ...emptyPage("dots"), items: [] };
+  await deletePage(anne, n.id, first.id);
+  assert.equal((await getNotebook(anne, n.id)).pages.length, 2);
+  await assert.rejects(restorePage(bob, n.id, first.id, 1, kept));
+  const back = await restorePage(anne, n.id, first.id, 1, kept);
+  assert.deepEqual([back.id, back.index, back.version], [first.id, 1, 0]);
+  nb = await getNotebook(anne, n.id);
+  assert.deepEqual(nb.pages.map((p) => p.id), [nb.pages[0].id, first.id, second.id]);
+  assert.equal(nb.pages[1].content.paper, "dots");
+  await assert.rejects(restorePage(anne, n.id, first.id, 1, kept), /existe déjà/);
   await deletePage(anne, n.id, first.id);
   assert.equal((await getNotebook(anne, n.id)).pages.length, 2);
 

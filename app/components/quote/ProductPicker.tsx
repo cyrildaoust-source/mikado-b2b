@@ -9,6 +9,11 @@ export type Customer = {
   email: string;
   address: QuoteState["shipping"];
 };
+/**
+ * Fenêtre de recherche : clients Shopify du devis, et produits quand
+ * l'éditeur n'a pas le catalogue à côté (devis ouvert par l'équipe Mikado
+ * Deco, constat 10). L'architecte ajoute ses produits depuis le catalogue.
+ */
 export function ProductPicker({
   kind,
   onClose,
@@ -100,7 +105,7 @@ export function ProductPicker({
       </p>
       {error && (
         <p role="alert" className="error">
-          {error}
+          {t(error)}
         </p>
       )}
       {busy && !items.length && <SqueletteLignes />}

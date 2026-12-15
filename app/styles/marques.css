@@ -53,8 +53,8 @@
 .brand-card.is-hidden .brand-cover > * {
   opacity: 0.45;
 }
-/* Vignette de marque : le logo sur fond blanc, ou le nom en capitales espacées
-   (même graphie que MIKADO PRO) tant qu'aucun logo n'est posé. */
+/* Vignette de marque : le logo sur fond blanc. Sans logo, pas de vignette :
+   le nom est déjà le titre de la carte (constat 26). */
 .brand-cover {
   display: grid;
   place-items: center;
@@ -62,7 +62,7 @@
   padding: 10% 12%;
   border: 1px solid var(--line);
   border-radius: var(--radius-card, 14px);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   text-decoration: none;
   transition: border-color 0.2s ease;
@@ -78,17 +78,6 @@
   width: 80%;
   height: 48px;
   object-fit: contain;
-}
-.brand-wordmark {
-  max-width: 100%;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.35;
-  letter-spacing: 0.18em;
-  text-align: center;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
 }
 .brand-body {
   display: grid;
@@ -111,6 +100,9 @@
   white-space: nowrap;
 }
 .brand-title h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: inherit;
   text-decoration: none;
 }
@@ -135,25 +127,9 @@
   font-size: 11px;
 }
 .brand-lead {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
   margin: 0;
-}
-.brand-label {
   color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.brand-lead strong {
-  font-weight: 500;
-}
-/* Champ vide : la ligne reste, en texte discret, pour que les cartes
-   gardent la même hauteur. */
-.brand-unset {
-  color: var(--ink-3);
+  font-size: var(--t-small);
 }
 .brand-links {
   display: flex;
@@ -167,7 +143,7 @@
   min-height: 30px;
   padding: 0 12px;
   border-radius: var(--pill, 999px);
-  background: #eef2f9;
+  background: var(--mikado-soft);
   color: var(--mikado, #1a3f8e);
   font-size: 13px;
   font-weight: 500;
@@ -176,7 +152,7 @@
 @media (hover: hover) and (pointer: fine) {
   .brand-link:hover {
     background: var(--mikado, #1a3f8e);
-    color: #fff;
+    color: var(--surface);
   }
 }
 .brand-icon {
@@ -200,6 +176,17 @@
 .brands-foot {
   margin-top: 32px;
   font-size: var(--t-small);
+}
+.brands-foot summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.brands-foot p {
+  margin: 0;
+  max-width: 70ch;
 }
 
 /* Réglages de Cyril */
@@ -344,9 +331,8 @@
     width: 100%;
     height: 32px;
   }
-  .brand-wordmark {
-    font-size: 10px;
-    letter-spacing: 0.12em;
+  .brand-card-bare {
+    grid-template-columns: minmax(0, 1fr);
   }
   .brand-logo-edit {
     grid-template-columns: 120px minmax(0, 1fr);
@@ -388,19 +374,6 @@
   margin: 0 0 14px;
   max-width: 70ch;
 }
-.brand-request-form {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(220px, 2fr) auto;
-  gap: 12px;
-  align-items: end;
-}
-.brand-request-form label {
-  display: grid;
-  gap: 6px;
-}
-.brand-request-form input {
-  min-height: var(--control);
-}
 .brand-request .success,
 .brand-request .error {
   margin: 12px 0 0;
@@ -420,9 +393,4 @@
 .brand-demand-table td small {
   display: block;
   color: var(--ink-2);
-}
-@media (max-width: 720px) {
-  .brand-request-form {
-    grid-template-columns: 1fr;
-  }
 }

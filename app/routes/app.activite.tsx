@@ -8,24 +8,37 @@ import { adminJournal } from "../services/journal.server";
 import { JOURNAL_DAYS } from "../domain/journal";
 import { Journal } from "../components/activity/Journal";
 import { models3dUsage } from "../services/models3d-usage.server";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 export const meta = () => [{ title: pageTitle("Activité") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
+  const url = new URL(request.url);
   const [overview, journal, models3d] = await Promise.all([
     activityOverview(c.shop),
-    adminJournal(c.shop),
+    // Tout le fil de la période est calculé en mémoire ; l'écran n'en reçoit
+    // qu'une tranche, « Voir plus » donne la suivante (14/12/2026).
+    adminJournal(c.shop, { limit: Infinity }),
     models3dUsage(c.shop, WINDOW_DAYS),
   ]);
-  return { ...overview, journal: journal.entries, models3d };
+  const { rows, ...rest } = overview;
+  const active = rows.filter((r) => r.active);
+  return {
+    ...rest,
+    journal: voirPlus(url, "journal").cut(journal.entries, journal.entries.length),
+    active: voirPlus(url, "architectes").cut(active, active.length),
+    retired: rows.filter((r) => !r.active).map((r) => ({ id: r.id, name: r.name })),
+    models3d,
+  };
 }
 
 export default function Activity() {
-  const { rows, funnel: steps, totals, journal, losses, models3d } = useLoaderData<typeof loader>();
-  const active = rows.filter((r) => r.active);
-  const retired = rows.filter((r) => !r.active);
+  const { active: people, retired, funnel: steps, totals, journal, losses, models3d } =
+    useLoaderData<typeof loader>();
+  const active = people.items;
   return (
     <main className="workspace activity-page">
       <header className="list-header">
@@ -79,9 +92,10 @@ export default function Activity() {
           </p>
         </div>
         <Journal
-          entries={journal}
+          entries={journal.items}
           empty={`Rien ces ${JOURNAL_DAYS} derniers jours.`}
         />
+        <VoirPlus page={journal} />
       </section>
 
       <section className="list-card dash-section" aria-labelledby="act-funnel">
@@ -258,6 +272,7 @@ export default function Activity() {
             « Accès ».
           </p>
         )}
+        <VoirPlus page={people} />
         {retired.length > 0 && (
           <p className="dash-note activity-retired">
             Accès retirés :{" "}

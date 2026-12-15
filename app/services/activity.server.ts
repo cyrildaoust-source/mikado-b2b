@@ -418,39 +418,59 @@ async function lostQuotes(shop: string, ids: number[], since: Date) {
   };
 }
 
-/** Fiche d'une architecte : parcours daté, visites, pages, incidents. */
-export async function activityDetail(shop: string, userId: number, now = new Date()) {
+/**
+ * Fiche d'une architecte : parcours daté, visites, pages, incidents.
+ * Visites et incidents affichés : les `take` plus récents (« Voir plus »,
+ * 14/12/2026) ; les chiffres des 30 jours se lisent à part, sur toute la
+ * période, et ne dépendent pas de la tranche affichée.
+ */
+export async function activityDetail(
+  shop: string,
+  userId: number,
+  now = new Date(),
+  take: { visits?: number; incidents?: number } = {},
+) {
   const [user] = await architects({ id: userId });
   if (!user) return null;
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
-  const [paths, visits, pages, incidents, logins] = await Promise.all([
+  const [paths, visits, recent, last, pages, incidents, counts, logins] = await Promise.all([
     journeys(shop, [user]),
     db.proVisit.findMany({
       where: { userId },
-      orderBy: { startedAt: "desc" },
-      take: 40,
+      orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+      take: take.visits ?? 40,
       include: {
         events: { where: { kind: "page" }, orderBy: { at: "asc" }, select: { path: true } },
       },
     }),
+    db.proVisit.findMany({
+      where: { userId, lastSeenAt: { gte: since } },
+      select: { startedAt: true, lastSeenAt: true },
+    }),
+    db.proVisit.aggregate({ where: { userId }, _max: { lastSeenAt: true } }),
     db.proEvent.findMany({
       where: { userId, kind: "page", at: { gte: since } },
       select: { path: true },
     }),
     db.proEvent.findMany({
       where: { userId, kind: { in: ["error", "login_failed"] } },
-      orderBy: { at: "desc" },
-      take: 20,
+      orderBy: [{ at: "desc" }, { id: "desc" }],
+      take: take.incidents ?? 20,
       select: { kind: true, path: true, detail: true, at: true },
+    }),
+    db.proEvent.groupBy({
+      by: ["kind"],
+      where: { userId, kind: { in: ["error", "login_failed"] }, at: { gte: since } },
+      _count: { _all: true },
     }),
     db.proEvent.count({ where: { userId, kind: "login", at: { gte: since } } }),
   ]);
   const p = paths.get(userId)!;
-  const recent = visits.filter((v) => v.lastSeenAt >= since);
   const time = recent.reduce((n, v) => n + visitMs(v), 0);
-  const lastSeen = visits[0]?.lastSeenAt ?? user.lastLoginAt;
-  const errors = incidents.filter((i) => i.kind === "error" && i.at >= since).length;
-  const failed = incidents.filter((i) => i.kind === "login_failed" && i.at >= since).length;
+  const lastSeen = last._max.lastSeenAt ?? user.lastLoginAt;
+  const count = (kind: string) => counts.find((c) => c.kind === kind)?._count._all ?? 0;
+  const errors = count("error");
+  const failed = count("login_failed");
   return {
     user: {
       id: user.id,

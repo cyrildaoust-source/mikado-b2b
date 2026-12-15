@@ -11,13 +11,16 @@ import {
   assertSameOrigin,
   completePasswordReset,
   findPasswordReset,
+  passwordProblem,
   startSession,
 } from "../services/auth.server";
 import { pageTitle, APP_NAME } from "../domain/brand";
-import { PasswordField } from "../components/PasswordField";
+import { ChoosePassword } from "../components/signup/ChoosePassword";
+import { useVerification } from "../components/form/Champ";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { publicError } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
@@ -35,16 +38,14 @@ export async function loader({ params }: LoaderFunctionArgs) {
 
 export async function action({ request, params }: ActionFunctionArgs) {
   assertSameOrigin(request);
-  const form = await request.formData(),
-    password = String(form.get("password") || ""),
-    confirm = String(form.get("confirm") || "");
-  if (password !== confirm)
-    return { error: "Les deux mots de passe ne sont pas identiques." };
+  const password = String((await request.formData()).get("password") || "");
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem, field: "password" };
   try {
     const userId = await completePasswordReset(String(params.token), password);
     return startSession(request, userId, "/app");
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Lien invalide." };
+    return publicError(e, "nouveau-mot-de-passe", "Lien invalide.");
   }
 }
 
@@ -53,45 +54,21 @@ export default function NouveauMotDePasse() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
+  const fieldError = result && "field" in result && result.field ? result : null;
+  const check = useVerification(fieldError);
   return (
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <div className="auth-card">
         <p className="auth-brand">{APP_NAME}</p>
         {data.valid ? (
-          <Form method="post">
+          <Form method="post" {...check.props}>
             <h1>{t("Nouveau mot de passe")}</h1>
             <p className="muted">{tx("Pour l'accès {email}.", { email: data.email })}</p>
-            <input
-              type="email"
-              name="username"
-              autoComplete="username"
-              value={data.email}
-              readOnly
-              style={{ display: "none" }}
-            />
-            <label>
-              {t("Nouveau mot de passe (10 caractères min.)")}
-              <PasswordField
-                name="password"
-                autoComplete="new-password"
-                minLength={10}
-                required
-                autoFocus
-              />
-            </label>
-            <label>
-              {t("Confirmer le mot de passe")}
-              <PasswordField
-                name="confirm"
-                autoComplete="new-password"
-                minLength={10}
-                required
-              />
-            </label>
-            {result?.error && (
+            <ChoosePassword email={data.email} erreur={check.erreurs.password} autoFocus />
+            {result?.error && !fieldError && (
               <p role="alert" className="error">
-                {result.error}
+                {t(result.error)}
               </p>
             )}
             <button className="primary" disabled={busy}>

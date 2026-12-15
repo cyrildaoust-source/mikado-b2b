@@ -1,0 +1,15 @@
+{
+  "_lisezmoi": "Plafonds de vitesse de l'outil pro (scripts/mesure-vitesse-complet.sh, sur chaque PR). Fixés le 14/12/2026 sur la mesure de départ, avec 15 à 25 % de marge pour le bruit de la machine. Un plafond se baisse quand une PR fait gagner du terrain ; il ne se relève que sur décision de Cyril. jsKoBrotli : JavaScript chargé à la première ouverture de la page, Ko brotli (scripts/poids-js.mjs). lighthouse : par format (tel, ordi), « * » pour toutes les pages, ou une page précise ; noteMin (sur 100), lcp et tbt en ms, cls.",
+  "jsKoBrotli": {
+    "*": 150,
+    "/app/quotes/:id": 210
+  },
+  "lighthouse": {
+    "tel": {
+      "*": { "noteMin": 85, "lcp": 4000, "tbt": 200, "cls": 0.1 }
+    },
+    "ordi": {
+      "*": { "noteMin": 95, "lcp": 1000, "tbt": 100, "cls": 0.1 }
+    }
+  }
+}

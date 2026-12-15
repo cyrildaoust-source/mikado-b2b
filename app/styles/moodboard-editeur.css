@@ -121,29 +121,16 @@ body:has(.mbe) {
   width: 36px;
   padding: 0;
 }
+/* « Enregistré » s'écrit à toutes les largeurs, jamais un point seul (constat 22). */
 .mbe .mbe-status {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: 6px;
   margin-right: 4px;
   color: var(--ink-3);
   font-size: var(--t-small);
-}
-.mbe .mbe-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--ok);
-}
-.mbe .mbe-status.saving .mbe-status-dot {
-  background: var(--line-hover);
+  white-space: nowrap;
 }
 .mbe .mbe-status.error {
   color: var(--error);
-}
-.mbe .mbe-status.error .mbe-status-dot {
-  background: var(--error);
 }
 .mbe .mbe-export > summary {
   list-style: none;
@@ -181,13 +168,14 @@ body:has(.mbe) {
 /* Un nom de pièce long passe sur deux lignes : en « … », le texte centré
    était coupé des deux côtés (« n côté jardin avec cheminée et bibliothèqu »,
    10/12/2026). */
-.mbe .mbe-rooms button {
+.mbe .mbe-rooms [role="tablist"] button {
   flex: none;
   max-width: 260px;
   height: auto;
   min-height: 44px;
   padding: 4px 12px;
   line-height: 1.25;
+  overflow-wrap: anywhere;
   text-wrap: balance;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -198,16 +186,24 @@ body:has(.mbe) {
   font-weight: 400;
 }
 @media (hover: hover) and (pointer: fine) {
-  .mbe .mbe-rooms button:hover:not(.active) {
+  .mbe .mbe-rooms [role="tablist"] button:hover:not(.active) {
     background: transparent;
     color: var(--ink);
   }
 }
-.mbe .mbe-rooms button.active {
+.mbe .mbe-rooms [role="tablist"] button.active {
   border-bottom-color: var(--brass);
   background: transparent;
   color: var(--ink);
   font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-rooms [role="tablist"] button.active:hover {
+    border-bottom-color: var(--brass);
+    background: transparent;
+    color: var(--ink);
+    font-weight: 500;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .mbe .mbe-rooms button.active:hover {
@@ -271,7 +267,7 @@ body:has(.mbe) {
   box-shadow: none;
 }
 .mbe button.mbe-library-close svg {
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .mbe.mbe-library-closed button.mbe-library-close svg {
   transform: rotate(180deg);
@@ -312,7 +308,7 @@ body:has(.mbe) {
   left: 0;
 }
 .mbe button.mbe-library-edge svg {
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .mbe.mbe-library-closed button.mbe-library-edge svg {
   transform: rotate(180deg);
@@ -339,7 +335,9 @@ body:has(.mbe) {
   width: 100%;
   min-height: var(--control);
 }
-.mbe .mbe-sheet-handle {
+.mbe button.mbe-sheet-size,
+.mbe .mbe-top-menu,
+.mbe .mbe-room-menu {
   display: none;
 }
 .mbe .mbe-library.replacing {
@@ -635,14 +633,23 @@ body:has(.mbe) {
   min-width: 0;
   max-width: none;
 }
+/* Aide des gestes, à la première visite seulement (constat 15). */
 .mbe .mbe-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
   margin: 0;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: var(--t-small);
   text-align: center;
 }
-.mbe-toast.mbe-toast {
-  z-index: 40;
+.mbe button.mbe-hint-close {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--t-small);
 }
 
 /* ——— Confirmation « Recomposer » et recadrage ——— */
@@ -772,6 +779,8 @@ body:has(.mbe) {
   outline: none;
   touch-action: pan-y;
   user-select: none;
+  /* La planche qu'on balaie sort par le bord de l'écran. */
+  overflow: clip;
 }
 .mbe-present-stage {
   display: grid;
@@ -846,8 +855,7 @@ body:has(.mbe) {
 
 /* ——— Ordinateur moyen et iPad paysage : libellés courts ——— */
 @media (max-width: 1279px) {
-  .mbe .mbe-export .mbe-label,
-  .mbe .mbe-status .mbe-label {
+  .mbe .mbe-export .mbe-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -881,7 +889,7 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     visibility: visible;
-    height: var(--mbe-sheet, 42svh);
+    height: 42svh;
     border-top: 1px solid var(--line);
     border-right: 0;
     border-radius: 14px 14px 0 0;
@@ -900,29 +908,31 @@ body:has(.mbe) {
   .mbe.mbe-library-closed button.mbe-library-close svg {
     transform: rotate(90deg);
   }
-  .mbe .mbe-sheet-handle {
-    display: grid;
-    place-items: center;
-    height: 20px;
-    cursor: ns-resize;
-    touch-action: none;
+  /* Deux hauteurs : mi-hauteur, la planche reste visible ; plein, la
+     bibliothèque couvre la planche le temps de chercher. */
+  .mbe button.mbe-sheet-size {
+    display: inline-flex;
+    width: 36px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0;
+    border-color: transparent;
+    box-shadow: none;
   }
-  .mbe.mbe-library-closed .mbe-sheet-handle {
-    visibility: hidden;
-    height: 8px;
+  .mbe.mbe-library-closed button.mbe-sheet-size {
+    display: none;
   }
-  .mbe .mbe-sheet-handle > span {
-    width: 40px;
-    height: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--line-strong);
-  }
-  .mbe .mbe-sheet-handle:focus-visible {
-    outline: none;
-    box-shadow: inset var(--focus);
+  .mbe.mbe-sheet-full .mbe-library {
+    /* Toute la zone de la planche : un enfant placé d'une grille se cale sur sa zone. */
+    grid-area: 1 / 1 / -1 / -1;
+    position: absolute;
+    z-index: 6;
+    inset: 0;
+    height: auto;
+    border-radius: 0;
   }
   .mbe .mbe-library-head {
-    padding-top: 0;
+    padding-top: 12px;
   }
   .mbe .mbe-library-content .mood-photos {
     display: grid;
@@ -942,7 +952,6 @@ body:has(.mbe) {
     padding: 0 8px 0 4px;
   }
   .mbe .mbe-back-label,
-  .mbe .mbe-project,
   .mbe .mbe-present .mbe-label,
   .mbe .mbe-remove .mbe-label {
     position: absolute;
@@ -958,8 +967,85 @@ body:has(.mbe) {
     justify-content: center;
   }
   .mbe .mbe-title {
+    flex: 1 1 auto;
     padding-left: 4px;
     border-left: 0;
+  }
+  /* Titre tronqué : le nom entier est dans l'infobulle et dans le devis. */
+  .mbe .mbe-project {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mbe .mbe-spacer {
+    display: none;
+  }
+  .mbe .mbe-export {
+    display: none;
+  }
+  .mbe .mbe-top-menu {
+    display: block;
+    flex: none;
+  }
+  .mbe .mbe-top-menu > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  .mbe .mbe-top-menu > div {
+    right: 0;
+    left: auto;
+    width: min(320px, calc(100vw - 24px));
+    max-height: 70svh;
+    overflow: auto;
+  }
+  .mbe .mbe-top-menu-history {
+    display: none;
+  }
+  /* Pièces : un menu au lieu des onglets qui se recouvraient. */
+  .mbe .mbe-rooms > [role="tablist"] {
+    display: none;
+  }
+  .mbe .mbe-room-menu {
+    display: block;
+    padding: 4px 8px;
+  }
+  .mbe .mbe-room-menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    height: auto;
+    padding: 4px 10px;
+    text-align: left;
+    white-space: normal;
+  }
+  .mbe .mbe-room-current {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .mbe .mbe-rooms .mbe-room-menu > div {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 60svh;
+    overflow: auto;
+  }
+  .mbe .mbe-rooms .mbe-room-menu > div button {
+    height: auto;
+    min-height: 40px;
+    overflow-wrap: anywhere;
+    text-align: left;
+    white-space: normal;
+  }
+  .mbe .mbe-rooms .mbe-room-menu > div button[aria-current="true"] {
+    font-weight: 500;
   }
   .mbe button.mbe-present {
     width: 44px;
@@ -1203,9 +1289,25 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     /* Par défaut, la planche et ses pages restent entières au-dessus. */
-    height: var(--mbe-sheet, max(140px, calc(100svh - var(--nav-h) - 52px - 45px - 130px - 56.25vw)));
+    height: max(140px, calc(100svh - var(--nav-h) - 52px - 45px - 130px - 56.25vw));
   }
   .mbe.mbe-library-closed .mbe-library {
     height: auto;
+  }
+}
+
+/* ——— Petit téléphone : l'historique passe dans ⋯, les « + » s'effacent ——— */
+@media (max-width: 420px) {
+  .mbe .mbe-history {
+    display: none;
+  }
+  .mbe .mbe-top-menu .mbe-top-menu-history {
+    display: contents;
+  }
+  .mbe .mbe-tools > button {
+    padding: 0 10px;
+  }
+  .mbe .mbe-tools > button > svg {
+    display: none;
   }
 }

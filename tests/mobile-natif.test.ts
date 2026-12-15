@@ -90,7 +90,8 @@ test("mobile-natif.css : chargée par l'outil pro, avant les mouvements", () => 
       /@import "\.\/([\w-]+)\.css"/g,
     ),
   ].map((m) => m[1]);
-  assert.equal(imports.at(-2), "mobile-natif");
+  const at = imports.indexOf("mobile-natif");
+  assert.ok(at >= 0 && at < imports.indexOf("mouvement"), "mobile-natif.css avant mouvement.css");
   const css = sheets.find(([f]) => f === "mobile-natif.css")![1];
   assert.match(css, /-webkit-tap-highlight-color:\s*transparent/);
   assert.match(
