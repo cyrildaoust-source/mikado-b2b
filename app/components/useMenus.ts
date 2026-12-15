@@ -31,6 +31,9 @@ function bounds(panel: HTMLElement) {
 export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) {
   const menu = panel?.parentElement;
   if (!panel || !(menu instanceof HTMLDetailsElement) || !menu.open) return;
+  // Lever la limite de hauteur pour la mesure peut ramener la liste vers
+  // le haut. Rétablir sa position une fois la hauteur définitive appliquée.
+  const scrollTop = panel.scrollTop;
   const searchTop = preserveSearch && panel.classList.contains("menu-placed") && panel.querySelector(".picker-search")
     ? panel.getBoundingClientRect().top
     : null;
@@ -81,6 +84,7 @@ export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) 
   const dy = y === null ? 0 : y - panel.getBoundingClientRect().top;
   if (dx || dy) panel.style.translate = `${dx}px ${dy}px`;
   panel.classList.add("menu-placed");
+  if (scrollTop) panel.scrollTop = scrollTop;
   if (searchTop === null) panel.style.transition = "";
 }
 

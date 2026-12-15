@@ -48,7 +48,7 @@
 // la démo, ou avec trop peu de mesures, le script s'arrête (code 2).
 // Code de sortie 1 s'il reste un défaut.
 import { chromium } from "playwright";
-import { mesurePhoto } from "./mesure-photo.mjs";
+import { mesurePhoto, mesurePhotoPaysage } from "./mesure-photo.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const args = Object.fromEntries(
@@ -357,6 +357,19 @@ async function measureMenu(page, h) {
       throw new Error("liste toujours ouverte après Échap");
     if (Math.abs((await scrollY(page)) - y0) > 2)
       unusable ||= "défilement de la page après fermeture de la liste";
+    if (distance > 0) {
+      await page.keyboard.press("Enter");
+      await panel.asElement().waitForElementState("visible", { timeout: 2000 });
+      const restored = await panel.evaluate((p) => p.scrollTop);
+      if (Math.abs(restored - distance) > 2)
+        unusable ||= `position perdue dans la liste à la réouverture (${distance} → ${restored}px)`;
+      if (await h.evaluate((e) => e === document.activeElement && !!e.parentElement.querySelector(".picker-search"))) {
+        await page.keyboard.press("Tab");
+        if (Math.abs(await panel.evaluate((p) => p.scrollTop) - restored) > 2)
+          unusable ||= "la liste défile quand la recherche fixe reçoit le focus";
+      }
+      await page.keyboard.press("Escape");
+    }
     // Page descendue au plus loin : la liste juste sous la barre du haut,
     // le début des filtres caché dessous.
     await h.evaluate((e) => {
@@ -1050,6 +1063,10 @@ for (const w of WIDTHS) {
     unusable = error.message.split("\n")[0];
   }
   note({ w, kind: "photo", what: "carte → fiche → agrandissement · photo retardée puis échec réseau", cls: 0, top: [], unusable });
+}
+if (pages.includes("/app/catalogue/:fiche")) {
+  for (const [w, h] of [[568, 320], [844, 390], [844, 482]])
+    await parcours(w, h, "/app/catalogue/:fiche", `photo en paysage ${w} × ${h} · agrandir puis revoir la photo entière`, mesurePhotoPaysage);
 }
 // 8. Clavier, téléphone (375) et ordinateur (1440) :
 // - Entrée dans la recherche du catalogue et de la liste des devis (la touche

@@ -799,7 +799,15 @@ dialog.photo-viewer::backdrop {
   touch-action: pan-y;
   user-select: none;
 }
+.photo-viewer-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
 .photo-viewer-stage img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -809,6 +817,7 @@ dialog.photo-viewer::backdrop {
 }
 .photo-viewer .photo-viewer-nav {
   position: absolute;
+  grid-area: 2 / 1;
   top: 50%;
   width: var(--taille-44);
   min-height: var(--taille-44);
@@ -826,7 +835,7 @@ dialog.photo-viewer::backdrop {
 }
 .photo-viewer-thumbs {
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   gap: var(--espace-8);
   padding: var(--espace-12) var(--gutter, var(--espace-24)) max(var(--espace-16), env(safe-area-inset-bottom));
   overflow-x: auto;
@@ -856,10 +865,54 @@ dialog.photo-viewer::backdrop {
     padding: var(--espace-12);
   }
   .photo-viewer .photo-viewer-nav {
-    top: auto;
-    bottom: var(--espace-16);
+    grid-row: 3;
+    top: var(--espace-18);
     margin: 0;
-    background: var(--couleur-ffffff-a92);
+  }
+  .photo-viewer-thumbs {
+    margin-inline: var(--espace-72);
+    padding-inline: var(--espace-2);
+  }
+}
+
+@media (max-height: 640px) {
+  .photo-viewer > header {
+    gap: var(--espace-8);
+    padding-block: var(--espace-4);
+  }
+  .photo-viewer-title {
+    font-size: var(--t-name);
+    line-height: var(--interligne-18);
+    max-height: var(--taille-54);
+    overflow-y: auto;
+  }
+  .photo-viewer-stage {
+    padding-block: var(--espace-4);
+  }
+  .photo-viewer-thumbs {
+    padding-block: var(--espace-4) max(var(--espace-4), env(safe-area-inset-bottom));
+  }
+  .photo-viewer-thumbs button {
+    width: var(--touch);
+    height: var(--touch);
+  }
+  @media (max-width: 700px) {
+    .photo-viewer .photo-viewer-nav {
+      top: var(--espace-4);
+    }
+  }
+}
+@media (max-width: 480px) {
+  .photo-viewer > header {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: var(--espace-4);
+  }
+  .photo-viewer-title {
+    flex-basis: 100%;
+  }
+  .photo-viewer-count {
+    margin-right: auto;
   }
 }
 
